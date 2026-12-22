@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Starts the Pi engine: harness-bridge's long-lived Pi service, holding the Pi processes of the threads pi-host's engine
+# bridge drives when GIGACHAD_ENGINE=pi. It runs on either value of the setting.
+#
+# - Runs pi-host's keeper (pi-host/src/engine/piService.ts), which starts the service through `connectPi` the way
+#   harness-bridge documents it and stays running: the service lives where the keeper runs, never in pi-host
+# - The service keeps the environment of whoever started it: its Pi processes reach pi-host's completion gateway through
+#   PI_GATEWAY_URL and PI_GATEWAY_TOKEN, exported here (export_pi_gateway_environment in deploy/lib.sh)
+# - Installs the bun workspace first when it is stale (install_workspace_deps), so a restart after a deploy runs the
+#   harness-bridge the deploy brought
+# - Runs as gigachad-bot-pi-engine.service in production, from run.sh in development when that unit is not installed
+set -euo pipefail
+
+root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$root_dir/deploy/lib.sh"
+# The unit names its env file; development runs never read production's.
+if [[ -n ${GIGACHAD_ENV_FILE+x} ]]; then
+    source "$root_dir/deploy/load-env.sh"
+fi
+
+if ! command -v bun >/dev/null 2>&1; then
+    printf 'bun not on PATH; skipping the Pi engine\n' >&2
+    exit 0
+fi
+
+install_workspace_deps
+export_pi_gateway_environment
+cd -- "$root_dir/pi-host"
+# Plain `bun`, not `bun run`: that would put node_modules/.bin first on PATH, which Pi's processes inherit.
+exec bun src/engine/piService.ts

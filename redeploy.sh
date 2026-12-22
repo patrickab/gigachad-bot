@@ -19,11 +19,16 @@
 #   (run-learnharness.sh --select) or its sources changed (LEARN_PATHS), else regenerates its models; then
 #   restarts its Tailnet gate and starts the backup timer.
 # - pi-host: request the deferred job (systemd-run unit gigachad-bot-pi-host-restart), never waited for.
-#   It restarts gigachad-bot-pi-host.service at once: pi-host holds no agent runs (threads run in the t3 engine,
-#   factory runners are the backend's). The full deploy also requests it when the installed pi differs from the served one
+#   It restarts gigachad-bot-pi-host.service at once: pi-host holds no agent runs (threads run in the engines'
+#   own units, factory runners are the backend's). The full deploy also requests it when the installed pi differs from the served one
 #   or pi-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
 # - t3 engine (gigachad-bot-t3-engine.service): restarted only by a gigachad-t3code landing; every full run and landed
 #   master run starts it when it does not answer.
+# - Pi engine (gigachad-bot-pi-engine.service): the unit runs a keeper that started the Pi service; restarting the unit
+#   restarts only the keeper, never the service (KillMode=process). The deferred pi-host job restarts the keeper right
+#   before pi-host, so the keeper, with the harness-bridge the deploy brought, replaces an older idle service before
+#   pi-host could (pi-host's replacement would live in pi-host's cgroup). Every full run and landed master run starts
+#   the unit when it is not active.
 # Upstreams: each upstream's factory.yaml `after_land` calls `landed <upstream>`; the factory tested and pushed the
 # landing, so it goes live without further checks.
 #
@@ -63,6 +68,7 @@ preview_gate_unit=gigachad-bot-preview-gate.service
 preview_gate_url=http://127.0.0.1:30185
 
 t3_engine_unit=gigachad-bot-t3-engine.service
+pi_engine_unit=gigachad-bot-pi-engine.service
 
 if [[ -z ${GIGACHAD_REDEPLOY_FRESH:-} ]]; then
     exec env -i \
@@ -221,6 +227,7 @@ restart_pi_host_job() {
         fail pi-host "$pi_host_unit is not installed: run $prod/deploy/install-systemd-service.sh"
     fi
     pi_host_token_file="$(prod_setting PI_HOST_TOKEN_FILE "$state_dir/pi-host.token")"
+    restart_pi_engine_keeper
     systemctl --user restart "$pi_host_unit"
     # The first start installs pi-host's dependencies (bun install).
     if ! wait_until 300 1 pi_host_up; then
@@ -228,6 +235,22 @@ restart_pi_host_job() {
         fail pi-host "$pi_host_unit did not come up within 5 min"
     fi
     report ran pi-host "restarted with Pi $(pi_host_version)"
+}
+
+# Restarts the Pi engine unit's keeper, which ends no turn: the service it started keeps running. The new keeper installs
+# the workspace and replaces an older idle service from the unit (a busy one stays until idle, then the keeper's next
+# round replaces it). Returns once the keeper has reached a service.
+restart_pi_engine_keeper() {
+    if ! systemctl --user cat "$pi_engine_unit" >/dev/null 2>&1; then
+        report failed "pi engine" "$pi_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
+        return
+    fi
+    if ! systemctl --user restart "$pi_engine_unit"; then
+        journalctl --user -u "$pi_engine_unit" -n 30 --no-pager -o cat >&2 || true
+        report failed "pi engine" "$pi_engine_unit did not come up"
+        return
+    fi
+    report ran "pi engine" "keeper restarted, the service kept running"
 }
 
 # Starts the deferred job unless one is pending (it then does this request's work too).
@@ -376,6 +399,26 @@ start_t3_engine() {
     report ran "t3 engine" "started, up on $t3_engine_url"
 }
 
+# Starts the Pi engine's unit when it is not active (it then starts the service when none runs); a running one is left
+# to the pi-host job.
+start_pi_engine() {
+    if systemctl --user is-active --quiet "$pi_engine_unit"; then
+        report skipped "pi engine" "$pi_engine_unit is running, never restarted"
+        return
+    fi
+    if ! systemctl --user cat "$pi_engine_unit" >/dev/null 2>&1; then
+        report failed "pi engine" "$pi_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
+        return
+    fi
+    # Returns once the service answers (the unit's ExecStartPost).
+    if ! systemctl --user start "$pi_engine_unit"; then
+        journalctl --user -u "$pi_engine_unit" -n 30 --no-pager -o cat >&2 || true
+        report failed "pi engine" "$pi_engine_unit did not start"
+        return
+    fi
+    report ran "pi engine" "$pi_engine_unit started"
+}
+
 # Succeeds when the full deploy must restart pi-host besides a pi-host/ change: another pi or pi-host down.
 is_pi_host_stale() {
     local pi_installed pi_served
@@ -480,6 +523,7 @@ deploy_full() {
     fi
     deploy_gigachad "$old" "$new"
     start_t3_engine
+    start_pi_engine
 }
 
 # Pushes exactly <commit> to <branch> on the repo's origin, refusing a commit not on that branch.
@@ -517,6 +561,7 @@ deploy_master() {
     areas="$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
     deploy_gigachad "$old" "$new"
     start_t3_engine
+    start_pi_engine
 }
 
 # Commits <files> of the main checkout (only those, other work there stays uncommitted) and pushes master.

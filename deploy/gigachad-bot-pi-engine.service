@@ -1,0 +1,29 @@
+[Unit]
+Description=gigachad-bot Pi engine (harness-bridge's Pi service running agent threads for pi-host)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# Ready once the keeper has reached the service (systemd-notify, a child of the keeper): pi-host starts after that
+Type=notify
+NotifyAccess=all
+WorkingDirectory=%h/git/gigachad-bot-prod
+# PI_CODING_AGENT_DIR may be set there; one service serves development and production alike
+Environment=GIGACHAD_ENV_FILE=%h/.config/gigachad-bot/env
+# bun (linuxbrew) runs the keeper and the service, pi comes from mise's shims; the service's Pi processes inherit this PATH
+Environment=PATH=%h/.local/bin:%h/.local/share/mise/shims:/home/linuxbrew/.linuxbrew/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/git/gigachad-bot-prod/run-pi-engine.sh
+# Stopping or restarting the unit ends only the keeper: the service it started, its Pi processes and their turns keep
+# running, and the next keeper connects to them. End the service itself with `systemctl --user kill` (ends its turns)
+KillMode=process
+# The keeper retries a failed connect itself; it exits only on an error of its own
+Restart=on-failure
+RestartSec=5s
+# The first start after a deploy installs the workspace (bun install)
+TimeoutStartSec=5min
+TimeoutStopSec=10s
+# No NoNewPrivileges, PrivateTmp or UMask: like pi-host, the service runs the user's agents, which need the real /tmp,
+# sudo and normal file modes
+
+[Install]
+WantedBy=default.target

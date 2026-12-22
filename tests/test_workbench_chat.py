@@ -65,6 +65,8 @@ class FakeOwners:
         if thread_id not in self.owned_ids:
             self.owned_ids.append(thread_id)
 
+    register_import = register
+
     def require(self, thread_id: str) -> None:
         if thread_id not in self.owned_ids:
             raise ThreadNotOwned(thread_id)

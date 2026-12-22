@@ -20,6 +20,11 @@
   `${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/imports/omp/`, the record keeps the original path
 - `importable_sessions` is the one never-both rule: the `/importable` list and the terminal-session sweep
   (`lib.factory_sessions`) both take the files it answers, so a session shows either as a file or as its thread
+- Where the engine lists sessions itself (contract engine-choice, `engine.lists_sessions_itself`, the Pi engine): a
+  continuable import's engine transcript is whole and the engine's alone, so `read_history` answers it no items and
+  `without_projected_history` cuts nothing; its summary does not follow the original file; `hidden_original_ids` names
+  the originals lists leave out beside their import. Read-only imports stay served from their file. Everywhere else
+  (also while the catalog is unknown) all of it acts as before, and `importable_sessions` offers an adopted session's file
 - Used by `backend.routes.threads`, `backend.routes.workbench` and `lib.factory_sessions`
 """
 
@@ -133,6 +138,12 @@ class ThreadImports:
             ).fetchall()
         return {row[0]: _imported_thread(row) for row in rows}
 
+    def every_import(self) -> list[ImportedThread]:
+        """Every import, of every user."""
+        with self._pool.connection() as connection:
+            rows = connection.execute(f"SELECT {_COLUMNS} FROM imported_threads").fetchall()
+        return [_imported_thread(row) for row in rows]
+
     def recorded_paths(self) -> set[Path]:
         """The original file of every import, of every user."""
         with self._pool.connection() as connection:
@@ -171,17 +182,24 @@ def importable_sessions(
     Left out: files an import records (their thread shows), files whose id is a thread's, and the engine's own files
     (`pi_session_files.is_engine_file`). An engine file outlives its thread and may belong to another backend's user,
     so neither the import record nor the owner list catches every one; importing one would copy a thread.
+    Unless the engine lists sessions itself, an adopted session's id counts as no thread's: an engine that imports does
+    not serve it, its file is a terminal session again.
     """
     roots = tuple(roots)
     recorded_paths = imports.recorded_paths()
-    thread_ids = owners.registered()
+    registered = owners.registered()
+    thread_ids = registered if engine.lists_sessions_itself() else registered - owners.adopted()
     return [
         listing
-        for listing in pi_session_files.list_sessions(roots)
-        if listing.path not in recorded_paths
-        and listing.header.session_id not in thread_ids
-        and not pi_session_files.is_engine_file(listing, roots)
+        for listing in terminal_sessions(roots)
+        if listing.path not in recorded_paths and listing.header.session_id not in thread_ids
     ]
+
+
+def terminal_sessions(roots: Iterable[Path]) -> list[pi_session_files.SessionListing]:
+    """The session files under *roots* a user ran in a terminal, newest first: never the engine's own files."""
+    roots = tuple(roots)
+    return [listing for listing in pi_session_files.list_sessions(roots) if not pi_session_files.is_engine_file(listing, roots)]
 
 
 async def import_session_file(
@@ -220,7 +238,7 @@ async def _import(
             history_end_item_id=None,
             archived=pi_session_files.is_archived_session_file(session_file),
         )
-        await asyncio.to_thread(owners.register, imported.thread_id)
+        await asyncio.to_thread(owners.register_import, imported.thread_id)
     try:
         await asyncio.to_thread(imports.record, imported)
     except DuplicateImport:
@@ -238,7 +256,7 @@ async def _continuable_import(
     # Read before the engine copies the file: an entry written meanwhile then reads as not synced yet.
     synced_last_entry = await asyncio.to_thread(last_entry_time, session_file)
     thread = await engine.import_session(pi_file)
-    await asyncio.to_thread(owners.register, thread.thread_id)
+    await asyncio.to_thread(owners.register_import, thread.thread_id)
     config = ThreadConfig(role=engine.IMPORT_ROLE, deviations=Deviations.of_model(thread.model))
     await asyncio.to_thread(configs.create, thread.thread_id, config)
     return ImportedThread(
@@ -315,7 +333,9 @@ def with_imported(summary: engine.ThreadSummary, imported: ImportedThread | None
     if imported is None:
         return summary
     update: dict[str, object] = {"imported": imported.imported_from()}
-    original_updated_at = last_entry_time(imported.path) if imported.continuable else None
+    # Where the engine lists sessions itself a continued original is a thread of its own (`hidden_original_ids`).
+    is_following_original = imported.continuable and not engine.lists_sessions_itself()
+    original_updated_at = last_entry_time(imported.path) if is_following_original else None
     if original_updated_at is not None and _is_later(original_updated_at, summary.updated_at):
         update["updated_at"] = original_updated_at
     return summary.model_copy(update=update)
@@ -372,8 +392,36 @@ def read_only_summary(imported: ImportedThread) -> engine.ThreadSummary | None:
     )
 
 
+def hidden_original_ids(imports: ThreadImports) -> set[str]:
+    """The session ids of import originals lists leave out where the engine lists sessions itself: their import shows them.
+
+    Kept listed: a continuable import's original that got entries after the import's last sync (continued in a
+    terminal). An import whose last sync is not known counts as synced.
+    """
+    hidden: set[str] = set()
+    for imported in imports.every_import():
+        if _is_continued_since_sync(imported):
+            continue
+        session_id = imported.native_session_id()
+        if session_id is not None:
+            hidden.add(session_id)
+    return hidden
+
+
+def _is_continued_since_sync(imported: ImportedThread) -> bool:
+    if not imported.continuable or imported.synced_last_entry is None:
+        return False
+    last_entry = last_entry_time(imported.path)
+    return last_entry is not None and last_entry != imported.synced_last_entry
+
+
 def read_history(imported: ImportedThread) -> SessionTranscript | None:
-    """The original file's items, ids prefixed so they never meet engine ids; None when the file is gone."""
+    """The original file's items, ids prefixed so they never meet engine ids; None when the file is gone.
+
+    A continuable import has none where the engine lists sessions itself: its engine transcript holds the whole session.
+    """
+    if imported.continuable and engine.lists_sessions_itself():
+        return SessionTranscript(items=[], is_complete=True)
     header = pi_session_files.read_session_header(imported.path)
     if header is None:
         return None
@@ -383,8 +431,10 @@ def read_history(imported: ImportedThread) -> SessionTranscript | None:
 
 
 def without_projected_history(items: list[engine.Item], imported: ImportedThread | None) -> list[engine.Item]:
-    """The engine items after the projected copy of the old history; all of them when no end is recorded or found."""
-    history_end_item_id = None if imported is None else imported.history_end_item_id
+    """The engine items after the projected copy of the old history; all of them where the engine lists
+    sessions itself or when no end is recorded or found."""
+    is_cut = imported is not None and not engine.lists_sessions_itself()
+    history_end_item_id = imported.history_end_item_id if is_cut else None
     item_ids = [item.get("id") for item in items]
     if history_end_item_id is None or history_end_item_id not in item_ids:
         return items

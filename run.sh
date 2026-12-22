@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Starts the development stack: pi-host, the t3 engine, the preview gate, backend, frontend and LearnHarness.
+# Starts the development stack: the Pi engine, pi-host, the t3 engine, the preview gate, backend, frontend and
+# LearnHarness.
 #
 # - Optional services opt out with GIGACHAD_<SERVICE>=0 and reuse an instance already on their port
 # - Only the backend or the frontend ending ends the run; cleanup then stops this run's own cgroup, so factory
-#   runners (own systemd scopes) and the t3 engine's systemd unit survive a restart of the stack
+#   runners (own systemd scopes) and the engines' systemd units survive a restart of the stack
 # - Frees ports an earlier killed run left behind, syncs Python and frontend deps once before any service starts
 # - Activates the repository's git hooks (.githooks) in the shared git config
 # - Works with deploy/lib.sh (helpers) and the run-*.sh launchers
@@ -78,6 +79,20 @@ export GIGACHAD_DEPS_SYNCED=1
 printf 'Installing frontend deps\n'
 install_frontend_deps
 export GIGACHAD_FRONTEND_DEPS_INSTALLED=1
+
+# Opt out with GIGACHAD_PI_ENGINE=0. The Pi engine's service, on either GIGACHAD_ENGINE: it holds running threads, so
+# the systemd unit owns it when installed (started there, its start returns once the service is up, a running one is
+# left alone, never stopped by this run's cleanup). Without the unit, this run starts and owns it. Started before
+# pi-host, whose connectPi would otherwise start the service in pi-host's place.
+if [[ "${GIGACHAD_PI_ENGINE:-1}" != "0" ]]; then
+    if systemctl --user cat gigachad-bot-pi-engine.service >/dev/null 2>&1; then
+        systemctl --user start gigachad-bot-pi-engine.service \
+            || printf 'gigachad-bot-pi-engine.service did not start: journalctl --user -u gigachad-bot-pi-engine.service\n' >&2
+    else
+        "$root_dir/run-pi-engine.sh" &
+        service_pids+=($!)
+    fi
+fi
 
 # Opt out with GIGACHAD_PI_HOST=0. Serves the completion gateway the backend's chats and model list use, the engine
 # bridge and the tool server, reusing an instance already on its port. Started before the backend so its first requests find it.

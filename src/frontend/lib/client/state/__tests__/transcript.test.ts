@@ -1,7 +1,8 @@
 // Engine items and events mapped onto ThreadItems as contract thread-view states.
 import { describe, expect, it } from "vitest"
-import type { EngineEvent, TranscriptItem } from "@/lib/domain/threads"
-import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints } from "../transcript"
+import type { EngineEvent, TranscriptItem, UiPart } from "@/lib/domain/threads"
+import type { ThreadState } from "../threadTypes"
+import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withUiParts } from "../transcript"
 
 const THREAD = "t1"
 const base = { turn: "turn-1", at: "2026-01-01T00:00:00Z" }
@@ -212,6 +213,88 @@ describe("applying events", () => {
     ])
     expect(followed.transcript.items.map((item) => item.itemId)).toEqual(["a", "c"])
     expect(followed.transcript.streaming).toBeNull()
+  })
+})
+
+describe("ended background processes", () => {
+  const second = (value: number) => `2026-01-01T00:00:0${value}Z`
+
+  const injected = (id: string, process: string, at: number): TranscriptItem => ({
+    ...base, at: second(at), id, type: "context_injected", text: `Background process ${process} exited 0.`, summary: `${process} exited 0`,
+    outcome: "success", source: { kind: "process", name: process }, react: true,
+  })
+
+  const exitPart = (process: string, output: string, at: number): UiPart =>
+    ({ callId: `terminal-${output}`, tool: "terminal", toolCallId: null, at: second(at), content: { type: "processExit", process, exit: "0", output } })
+
+  /** A transcript built by delivering each step in order: items as `item.added` events, parts as a `ui-parts` read. */
+  type Step = { items: TranscriptItem[] } | { parts: UiPart[] }
+
+  function deliver(steps: Step[]): ThreadState {
+    return steps.reduce((state, step) => "parts" in step
+      ? withUiParts(state, THREAD, step.parts)
+      : applyThreadEvents(state, THREAD, step.items.map((item) => itemEvent("item.added", item))), emptyThreadState())
+  }
+
+  /** Each item as its id, an injected context with its paired output (null: none), a UI-only part as `part`. */
+  function rows(state: ThreadState): (string | null)[][] {
+    return state.transcript.items.map((item) => {
+      if (item.kind === "contextInjected") return [item.itemId, item.processExit?.output ?? null]
+      return [item.kind === "uiPart" ? "part" : item.itemId]
+    })
+  }
+
+  it.each<{ case: string; steps: Step[]; expected: (string | null)[][] }>([
+    {
+      case: "two runs of one process each get the part of their own time",
+      steps: [
+        { items: [injected("i1", "agent-build", 2), injected("i2", "agent-build", 5)] },
+        { parts: [exitPart("agent-build", "first", 1), exitPart("agent-build", "second", 4)] },
+      ],
+      expected: [["i1", "first"], ["i2", "second"]],
+    },
+    {
+      case: "an item without a part keeps its row without output",
+      steps: [{ items: [injected("i1", "agent-build", 2)] }, { parts: [exitPart("agent-other", "other", 1), exitPart("agent-build", "later", 3)] }],
+      expected: [["i1", null]],
+    },
+    {
+      case: "a part without an item shows nothing",
+      steps: [{ items: [{ ...base, id: "a", type: "assistant", text: "ok" }] }, { parts: [exitPart("agent-build", "lonely", 1)] }],
+      expected: [["a"]],
+    },
+    {
+      case: "a part arriving after its item attaches to it",
+      steps: [{ parts: [] }, { items: [injected("i1", "agent-build", 2)] }, { parts: [exitPart("agent-build", "done", 1)] }],
+      expected: [["i1", "done"]],
+    },
+    {
+      case: "an item arriving after its part takes it",
+      steps: [{ parts: [exitPart("agent-build", "done", 1)] }, { items: [injected("i1", "agent-build", 2)] }],
+      expected: [["i1", "done"]],
+    },
+    {
+      case: "other terminal parts without a tool call stay dropped",
+      steps: [
+        { items: [{ ...base, id: "a", type: "assistant", text: "ok" }] },
+        { parts: [{ callId: "old", tool: "terminal", toolCallId: null, at: second(1), content: "agent-build exited 2" }] },
+      ],
+      expected: [["a"]],
+    },
+  ])("pairs exit parts: $case", ({ steps, expected }) => {
+    expect(rows(deliver(steps))).toEqual(expected)
+  })
+
+  it("maps an injection of another source to a row with its summary and text", () => {
+    const state = loadThreadState(THREAD, [{
+      ...base, id: "i", type: "context_injected", text: "Index rebuilt.", summary: "Index rebuilt", outcome: "info",
+      source: { kind: "toolServer", server: "gigachad" }, react: false,
+    }], "idle")
+
+    expect(state.transcript.items).toEqual([{
+      kind: "contextInjected", itemId: "i", turnId: "turn-1", text: "Index rebuilt.", summary: "Index rebuilt", outcome: "info",
+      source: { kind: "toolServer", server: "gigachad" },
+    }])
   })
 })
 

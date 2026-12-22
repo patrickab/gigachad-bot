@@ -10,6 +10,8 @@
 //   them as one row before the next shown turn; a search revealing a hidden turn opens the folds over it
 // - Pruned context (`PrunedContext.tsx`, `contextPruned` items of any harness): calls a prune summary covers, and the reasoning
 //   of their message, hide while the summary is closed and show boxed while open; "Show in N answers" jumps to the first call
+// - Injected context (`InjectedContext.tsx`, `contextInjected` items, e.g. an ended background process): one thin row where it
+//   happened in its turn's answer, never a prompt or a turn of its own
 // - A prompt opening with an expanded skill block (`<skill name=…>…</skill>`) shows it as a "Skill · name" fold, any harness;
 //   an edit keeps the block and replaces the text after it
 // - Factory events render inside the tab's factory view: Alt+V switches cards and agent text (`interactive` views only, not a
@@ -42,6 +44,7 @@ import "./FactoryNotices"
 import "./FactoryTool"
 import { createNoticeKeys, FactoryViewProvider, useTabAgentText, type FactoryView } from "./factoryView"
 import { FoldRow, foldIndex, foldRows, foldsCovering, hiddenTurns } from "./FoldedContext"
+import { InjectedContextRow } from "./InjectedContext"
 import "./MemoryTool"
 import { OpenFileContext } from "./openFile"
 import { createPrunedStore, PrunedBox, PrunedProvider, prunedIndex, PrunedSummaryRow, usePrunedStates, type PrunedState, type PrunedStore } from "./PrunedContext"
@@ -301,6 +304,7 @@ function renderItem(item: ThreadItem, { live, fileLinks, openFile }: ItemContext
       <Fragment key={item.itemId}>{renderHarnessItem(item, () => unrenderedHarnessItem(item, fileLinks))}</Fragment>
     )
     case "contextPruned": return <PrunedSummaryRow key={item.itemId} item={item} />
+    case "contextInjected": return <InjectedContextRow key={item.itemId} item={item} />
     // Its row stands in before the first turn after the turns it folds
     case "contextFolded": return null
     case "subagent": return <p key={item.itemId} className="my-1 text-xs text-ink-muted">{item.label}{item.status && ` · ${item.status}`}</p>

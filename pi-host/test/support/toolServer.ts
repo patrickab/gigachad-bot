@@ -5,9 +5,9 @@
 //   to `/mcp` per message, stateless, answers read as `application/json` or a `message` event of `text/event-stream`
 // - The fake engine implements only `send` (recorded; the kit's wake of a bound session); any other method throws
 // - `close()` must run after every test (e.g. in `afterEach`): it stops the server and aborts running calls
-import type { Engine, Json, SessionId, TurnId } from "harness-bridge";
+import type { Engine, InjectedContext, Json, SessionId, TurnId } from "harness-bridge";
 import { createToolServer, type Tool, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
-import type { SecretStore, ToolDeps } from "../../src/tools/deps";
+import type { PublishedUiPart, SecretStore, ToolDeps } from "../../src/tools/deps";
 
 const SERVER_NAME = "gigachad";
 const PROTOCOL_VERSION = "2025-06-18";
@@ -69,6 +69,8 @@ export async function startToolServer(options: {
 
 export type FakeToolDeps = ToolDeps & {
   wakes: { session: SessionId; line: string }[];
+  injections: { session: SessionId; context: InjectedContext }[];
+  publishedUiParts: PublishedUiPart[];
   errorNotices: { session: SessionId; text: string }[];
   statuses: { session: SessionId; key: string; text: string | null }[];
 };
@@ -76,22 +78,33 @@ export type FakeToolDeps = ToolDeps & {
 export type ToolDepsOverrides = Partial<Omit<ToolDeps, "secrets">> & { secrets?: Partial<SecretStore> };
 
 /**
- * A `ToolDeps` that records wakes, status lines and error notices; every part a test passes replaces the default.
+ * A `ToolDeps` that records wakes, injections, published UI-only parts, status lines and error notices; every part a
+ * test passes replaces the default.
  * Defaults: no known session (`sessionWorkspace` undefined, `listSessions` empty), secrets reject as not faked.
  */
 export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
   const wakes: FakeToolDeps["wakes"] = [];
+  const injections: FakeToolDeps["injections"] = [];
+  const publishedUiParts: FakeToolDeps["publishedUiParts"] = [];
   const errorNotices: FakeToolDeps["errorNotices"] = [];
   const statuses: FakeToolDeps["statuses"] = [];
   const { secrets: secretOverrides, ...depsOverrides } = overrides;
   return {
     wakes,
+    injections,
+    publishedUiParts,
     errorNotices,
     statuses,
     sessionWorkspace: async () => undefined,
     listSessions: async () => [],
     wake: async (session, line) => {
       wakes.push({ session, line });
+    },
+    injectContext: async (session, context) => {
+      injections.push({ session, context });
+    },
+    publishUiPart: async (part) => {
+      publishedUiParts.push(part);
     },
     notifyError: async (session, text) => {
       errorNotices.push({ session, text });

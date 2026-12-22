@@ -1,4 +1,4 @@
-"""The backend's lifespan runs the factory and terminal session sweep only when `GIGACHAD_SESSION_SWEEP=1`."""
+"""The backend's lifespan always runs the session sweep; it imports sessions only when `GIGACHAD_SESSION_SWEEP=1`."""
 
 from __future__ import annotations
 
@@ -52,10 +52,10 @@ def sweep_calls(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 
 
 @pytest.mark.parametrize(
-    ("setting", "is_sweeping"), [(None, False), ("", False), ("0", False), ("1", True)]
+    ("setting", "is_importing"), [(None, False), ("", False), ("0", False), ("1", True)]
 )
-def test_session_sweep_runs_only_when_enabled(
-    monkeypatch: pytest.MonkeyPatch, sweep_calls: MagicMock, setting: str | None, is_sweeping: bool
+def test_session_sweep_imports_only_when_enabled(
+    monkeypatch: pytest.MonkeyPatch, sweep_calls: MagicMock, setting: str | None, is_importing: bool
 ) -> None:
     if setting is None:
         monkeypatch.delenv("GIGACHAD_SESSION_SWEEP", raising=False)
@@ -65,5 +65,6 @@ def test_session_sweep_runs_only_when_enabled(
     with TestClient(server.app):
         pass
 
-    assert sweep_calls.start.called is is_sweeping
-    assert sweep_calls.stop.await_count == int(is_sweeping)
+    sweep_calls.start.assert_called_once()
+    assert sweep_calls.start.call_args.kwargs["is_import_enabled"] is is_importing
+    assert sweep_calls.stop.await_count == 1

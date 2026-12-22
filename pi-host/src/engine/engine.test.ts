@@ -8,7 +8,7 @@ import type { Server } from "bun";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { EngineError, type Engine, type EngineEvent, type ErrorCode, type HarnessId } from "harness-bridge";
+import { EngineError, type Engine, type EngineEvent, type ErrorCode, type HarnessId, type SessionId } from "harness-bridge";
 import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./index.ts";
 
 /** An event stream the test feeds; `isEnded` turns true once the bridge ends the iteration. */
@@ -330,6 +330,30 @@ test("an unknown method answers 400", async () => {
     expect(await response.json()).toMatchObject({ error: { code: "invalid_input" } });
   }
   expect(calls).toEqual([]);
+});
+
+test("the connection passes setAgent and injectContext to the engine; /engine/call refuses both", async () => {
+  const calls: Call[] = [];
+  const recording = (method: string) => async (...args: unknown[]) => void calls.push({ method, args });
+  const engine = fakeEngine(calls, new FakeEventStream(), { setAgent: recording("setAgent"), injectContext: recording("injectContext") });
+  const bridge = createEngineBridge({ connect: async () => engine });
+  const address = serve(bridge);
+  const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+  const context = { text: "t", summary: "s", outcome: "success", source: { kind: "process", name: "build" }, react: true } as const;
+
+  await bridge.connection.setAgent("session-1" as SessionId, agent);
+  await bridge.connection.injectContext("session-1" as SessionId, context);
+  const refused = await Promise.all(
+    ["setAgent", "injectContext"].map((method) =>
+      fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args: ["session-1"] }) }),
+    ),
+  );
+
+  expect(calls).toEqual([
+    { method: "setAgent", args: ["session-1", agent] },
+    { method: "injectContext", args: ["session-1", context] },
+  ]);
+  expect(refused.map((response) => response.status)).toEqual([400, 400]);
 });
 
 test("the engine reconnects after it failed unavailable", async () => {

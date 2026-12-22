@@ -23,7 +23,7 @@ from tests.conftest import create_user
 if TYPE_CHECKING:
     from pathlib import Path
 
-pytestmark = pytest.mark.usefixtures("clean_database", "owner_login")
+pytestmark = pytest.mark.usefixtures("clean_database", "owner_login", "importing_catalog")
 
 OWNER_LOGIN = "owner@example.test"
 
@@ -33,6 +33,18 @@ def owner_login(monkeypatch: pytest.MonkeyPatch) -> None:
     """Configures `OWNER_LOGIN` as the sweep's owner, with no owner problem warned about yet."""
     monkeypatch.setenv("GIGACHAD_SESSION_OWNER_LOGIN", OWNER_LOGIN)
     monkeypatch.setattr(factory_sessions, "_warned_owner_problem", None)
+
+
+@pytest.fixture
+def importing_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An engine whose harness imports and resyncs sessions (t3), the catalog the import sweep runs on."""
+    harness = engine.Harness(id="pi", label="Pi", capabilities=["importSessions", "resyncSessions"], models=[])
+
+    async def harnesses() -> list[engine.Harness]:
+        return [harness]
+
+    monkeypatch.setattr(engine, "harnesses", harnesses)
+    monkeypatch.setattr(engine, "_session_handling", None)
 
 
 def _create_owner(postgres_pool) -> ThreadOwners:

@@ -2,6 +2,8 @@
 // - Fork branches a new thread at the turn's checkpoint and opens it in the tab's place
 // - Edit and delete remove the prompt's engine turn and every later one (`removeTurn`): delete keeps the workspace files,
 //   edit restores them, then sends the edited text, so even the first turn is edited in place
+// - Edit restores files only when the harness has `fileRestore` (absent on the Pi engine, which rejects a restore); without
+//   it the edit keeps the workspace files like delete
 // - Edit and delete are offered only when the thread's harness has `checkpoints` (`useThreadCapabilities`), never by harness name
 // - An edit re-sends the prompt's images: the thread holds them as image URLs, read here and sent again as data
 // - Each handler rejects with an Error carrying the Pi tab's turn-error wording; the thread view shows it as its error notice
@@ -57,7 +59,7 @@ function turnActions(actions: ThreadActions, openThread: (threadId: string) => v
     onEdit: (prompt, text) => asTurnAction(async () => {
       // Read before the removal: it drops the images along with the turn
       const images = await Promise.all(prompt.images.map(outgoingImage))
-      await actions.removeTurn(turnOf(prompt), { restoreFiles: true })
+      await actions.removeTurn(turnOf(prompt), { restoreFiles: capabilities.has("fileRestore") })
       await actions.send(text, images)
     }),
     onDelete: (prompt) => asTurnAction(async () => {

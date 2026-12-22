@@ -3,15 +3,17 @@
 // - Shape-neutral parts (`UserMessage`, `AssistantMessage`, `ReasoningBlock`, `ToolCallRow`) take plain values, so the chat
 //   session view renders its own messages with them; only `TranscriptItemView` knows the thread's `ThreadItem`
 // - Desktop renderer registrations (`features/threads/renderers`) are not consulted: their renderers live in desktop features
+// - An injected context (e.g. an ended background process) is one fold row worded as on the desktop (`injectedContextLabel`),
+//   opening to the process's output or the injected text; an ended process without a paired output part does not open
 // - Touch targets are at least 44 px (`min-h-11`); every fold opens on tap, nothing waits on hover
 "use client"
 
 import Link from "next/link"
 import { memo, useState, type ReactNode } from "react"
-import { ChevronRight, Loader2, TerminalSquare } from "lucide-react"
+import { ArrowDownToLine, ChevronRight, Loader2, TerminalSquare } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { Json, ThreadImage, ThreadItem } from "@/lib/client"
-import { piCustomText, SHELL_UI_PART_TOOL, shellRunOf } from "@/lib/domain/threads"
+import { injectedContextLabel, piCustomText, SHELL_UI_PART_TOOL, shellRunOf } from "@/lib/domain/threads"
 import { cn, isRecord } from "@/lib/utils"
 import { threadHref } from "../routes"
 
@@ -169,6 +171,19 @@ function UiPartView({ part }: { part: UiPartItem }) {
   return <pre className={PRE_CLASS}>{text}</pre>
 }
 
+/** An injected context as one row: an ended process opens to its output (not without one), any other injection to its text. */
+function InjectedContextView({ item }: { item: Extract<ThreadItem, { kind: "contextInjected" }> }) {
+  const isProcess = item.source.kind === "process"
+  const label = injectedContextLabel(item)
+  const iconClass = "h-3.5 w-3.5 shrink-0"
+  const icon = isProcess ? <TerminalSquare className={iconClass} aria-hidden="true" /> : <ArrowDownToLine className={iconClass} aria-hidden="true" />
+  const text = isProcess ? item.processExit && (item.processExit.output || "(no output)") : item.text
+  if (!text) {
+    return <div className="flex min-h-11 min-w-0 items-center gap-2 pl-6 text-xs text-ink-muted">{icon}<span className="truncate font-medium">{label}</span></div>
+  }
+  return <FoldRow label={label} icon={icon}><pre className={PRE_CLASS}>{text}</pre></FoldRow>
+}
+
 const NOTICE_TONE = { info: "text-ink-subtle", warning: "text-ink-muted", error: "text-danger" } as const
 
 /** One thread item at phone width; `isThreadRunning` marks a tool call without answer as running. */
@@ -211,5 +226,7 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item, isStr
       return <HarnessItemView item={item} />
     case "uiPart":
       return <UiPartView part={item} />
+    case "contextInjected":
+      return <InjectedContextView item={item} />
   }
 })

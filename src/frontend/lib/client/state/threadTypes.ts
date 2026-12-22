@@ -35,7 +35,7 @@ export interface ThreadState {
   itemTurns: ReadonlyMap<string, TurnId>
   /** Per `itemId` the ISO time of the engine item (a merged tool item: the call's); places time-ordered UI-only parts. */
   itemTimes: ReadonlyMap<string, string>
-  /** The thread's UI-only parts, oldest first; `transcript.items` holds them as `uiPart` items. */
+  /** The thread's UI-only parts, oldest first; `transcript.items` holds them as `uiPart` items, a `processExit` part inside its process's `contextInjected` item. */
   uiParts: UiPart[]
   /** Status line key -> text, from engine `status` items and tool-server lines; a cleared line is absent. */
   statusLines: Record<string, string>

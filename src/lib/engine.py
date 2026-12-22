@@ -15,7 +15,12 @@
   thinking: pi-host resolves them from the places, `{}` starting the thread on the defaults
 - `resolve` asks pi-host's `POST /engine/resolve` what a role and deviations resolve to in a workspace, also whether its
   place wants a worktree of its own (`Resolution.worktree`); it writes nothing
-- Context given by `inject_context` waits in this process until the thread's next `send`; a restart loses it
+- Context given by `inject_context` waits in this process until the thread's next `send`; a restart loses it. A harness
+  without `contextInjection` (the Pi engine's) refuses it up front, so a send there never carries context it would refuse
+- `list_sessions` pages through every session the engine lists, for adoption (`lib.factory_sessions`)
+- Session handling (contract engine-choice): the backend never knows which engine runs, only what the harness catalog
+  declares. `read_session_handling` reads it (`importSessions`, `resyncSessions`) and keeps the answer in this process,
+  None while it cannot be read; `lists_sessions_itself` answers from that, False while unknown, so paths act as before
 - `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
 - `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
   is fetched once and kept current by the all-threads event stream; without it (tests, scripts) it asks per thread
@@ -316,6 +321,11 @@ class _SearchMatch(ContractModel):
     item: str | None = None
 
 
+class _SessionPage(ContractModel):
+    items: list[_Session]
+    next_cursor: Cursor | None
+
+
 class _TranscriptPage(ContractModel):
     items: list[Item]
     next_cursor: Cursor | None
@@ -446,6 +456,37 @@ def _summary_of(session: _Session, is_waiting: bool) -> ThreadSummary:
 
 async def harnesses() -> list[Harness]:
     return await _call_as(list[Harness], "harnesses")
+
+
+@dataclass(frozen=True)
+class SessionHandling:
+    """What the engine does with session files on disk, from its harness catalog.
+
+    `imports_sessions`: some harness declares `importSessions` (t3); without it the engine lists them itself (Pi).
+    """
+
+    imports_sessions: bool
+    resyncs_sessions: bool
+
+
+# The last catalog read's answer; None before the first read and after a failed one.
+_session_handling: SessionHandling | None = None
+
+
+async def read_session_handling() -> SessionHandling:
+    """Read the catalog's session handling and keep it; a failed read forgets the kept one, then escapes."""
+    global _session_handling
+    _session_handling = None
+    capabilities = {capability for harness in await harnesses() for capability in harness.capabilities}
+    _session_handling = SessionHandling(
+        imports_sessions="importSessions" in capabilities, resyncs_sessions="resyncSessions" in capabilities
+    )
+    return _session_handling
+
+
+def lists_sessions_itself() -> bool:
+    """Whether the last read catalog showed an engine that lists sessions on disk instead of importing them."""
+    return _session_handling is not None and not _session_handling.imports_sessions
 
 
 CODING_ROLE = "coding"
@@ -721,6 +762,19 @@ async def _list_each(thread_ids: list[ThreadId]) -> list[ThreadSummary]:
 
     summaries = await asyncio.gather(*(bounded(thread_id) for thread_id in thread_ids))
     return [summary for summary in summaries if summary is not None]
+
+
+async def list_sessions() -> list[ThreadSummary]:
+    """Every session the engine lists, of any user, newest first; `status` never says `waiting` (no dialog is asked)."""
+    summaries: list[ThreadSummary] = []
+    cursor: Cursor | None = None
+    while True:
+        options: dict[str, JsonValue] = {} if cursor is None else {"cursor": cursor}
+        page = await _call_as(_SessionPage, "list", options)
+        summaries.extend(_summary_of(session, is_waiting=False) for session in page.items)
+        cursor = page.next_cursor
+        if cursor is None:
+            return summaries
 
 
 async def search_threads(thread_ids: Iterable[ThreadId], query: str) -> list[ThreadSearchResult]:

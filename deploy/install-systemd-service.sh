@@ -21,6 +21,7 @@ fi
 require_runner backend "${worktree}/run-backend.sh"
 require_runner pi-host "${script_dir}/run-production-pi-host.sh"
 require_runner "t3 engine" "${worktree}/run-t3-engine.sh"
+require_runner "Pi engine" "${worktree}/run-pi-engine.sh"
 require_runner "preview gate" "${worktree}/run-preview-gate.sh"
 require_runner "learn mode" "${script_dir}/run-production-learnharness.sh"
 require_runner "LearnHarness backup" "${script_dir}/backup-learnharness.sh"
@@ -29,6 +30,7 @@ readonly units=(
     gigachad-bot.service
     gigachad-bot-pi-host.service
     gigachad-bot-t3-engine.service
+    gigachad-bot-pi-engine.service
     gigachad-bot-preview-gate.service
     gigachad-bot-learnharness.service
     gigachad-bot-learnharness-gate.service

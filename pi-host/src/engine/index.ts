@@ -26,7 +26,8 @@
  * Tool server (contract gigachad-tool-server, "Threads get their tools"): once `serveTools` named pi-host's tool server,
  * `createSession` with a place listing `serverTools` issues the thread's grant, binds it to the new session or revokes
  * it when `createSession` fails; `deleteSession` revokes the thread's token. `connection` is this bridge's lazy connection
- * as an `Engine` for the tool server and its tools: no second connection.
+ * as an `Engine` for the tool server and its tools: no second connection. It also serves `image`, `setAgent` and
+ * `injectContext`, which `POST /engine/call` refuses (contract engine-choice).
  *
  * Factory grants (contract thread-supervisor, section 3): a place listing `serverTools.factory` gets agent-factory's grant
  * through the `factory` CLI (`factoryGrants.ts`) the same way, for `createSession` and `importNative` alike: issued
@@ -41,8 +42,9 @@
  * Turn-start refresh: once `serveTools` also named the tool server's token state file and the backend's thread
  * records, every `send`, `runCommand` and `commands` (each may start the thread's agent process; `commands` lists them
  * from a short-lived one) first awaits `threadSetup.ts`'s refresh, also when the tool server calls them through
- * `connection`: the thread's place is resolved again and applied only when its config version changed. The refresh
- * never fails the call.
+ * `connection`: the thread's place is resolved again and applied through `Engine.setAgent` only when its config
+ * version changed. The refresh never fails the call. A definition reaches the engine only through `createSession`,
+ * `importNative` and `setAgent`: pi-host reads none back and writes no engine-private file.
  *
  * Events socket (contract engine-events-resume): the cursor never travels in the URL, a `from` query is refused 400.
  * With `resume=1` the engine iteration starts only after the client's first frame `{type: "resume", from}`; an
@@ -61,19 +63,13 @@ import { stateDir } from "../auth.ts";
 import { isRecord } from "../json.ts";
 import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
 import { createFactoryGrants, type FactoryGrants } from "./factoryGrants.ts";
-import { forkDefinitionStore, type ForkDefinitionStore } from "./forkDefinition.ts";
 import { grantedAgent, parseDeviations, placeSetup, resolveThreadPlace, ROLES_DIRECTORY, type PlaceOptions } from "./roleDefinition.ts";
 import { configVersionStore, createThreadSetup, type ConfigVersions, type ThreadRecords, type ThreadSetup } from "./threadSetup.ts";
 
 const ENGINE_URL = process.env.GIGACHAD_T3_URL ?? "http://127.0.0.1:8310";
 const ENGINE_TOKEN_PATH = process.env.GIGACHAD_T3_TOKEN_FILE ?? `${stateDir}/t3-engine.token`;
-/**
- * Where the engine stores threads' agent definitions. Must follow run-t3-engine.sh's base dir
- * (`${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/t3`): one engine serves development and production alike.
- */
-const ENGINE_DEFINITIONS_DIRECTORY = `${stateDir}/t3/userdata/gigachad/agent-definitions`;
 
-/** Engine methods that may start a thread's agent process, which loads the thread's stored definition. */
+/** Engine methods that may start a thread's agent process, which loads the thread's current definition. */
 const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "runCommand", "commands"]);
 
 /**
@@ -87,6 +83,10 @@ const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
   "pendingMessages", "removeTurn", "contextBreakdown", "resyncNative",
 ];
 const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
+
+/** Engine methods only pi-host's own code reaches, through `connection`: never served by `POST /engine/call`. */
+const CONNECTION_ONLY_METHOD_NAMES: readonly (keyof Engine)[] = ["image", "setAgent", "injectContext"];
+const CONNECTION_METHODS: ReadonlySet<string> = new Set([...CALLABLE_METHOD_NAMES, ...CONNECTION_ONLY_METHOD_NAMES]);
 
 /** The definition `role: null` stands for. */
 const EMPTY_DEFINITION: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -136,10 +136,9 @@ export type EngineBridge = {
   connection: Engine;
   /**
    * Issue, bind and revoke threads' tool grants on `server` from now on; with `setup`, refresh role threads' place
-   * from their backend `records` before a call that may start their agent process (`definitions` defaults to the
-   * engine's own store).
+   * from their backend `records` before a call that may start their agent process.
    */
-  serveTools(server: ToolServer, setup?: { tokenStatePath: string; records: ThreadRecords; definitions?: ForkDefinitionStore }): void;
+  serveTools(server: ToolServer, setup?: { tokenStatePath: string; records: ThreadRecords }): void;
   /** Learn each session `deleteSession` deleted, from now on; a later listener replaces the earlier one. */
   onSessionDeleted(listener: (session: SessionId) => void): void;
   close(): Promise<void>;
@@ -369,7 +368,7 @@ export function createEngineBridge({
 
   const lazyEngine = new Proxy({} as Engine, {
     get(_target, method) {
-      const isServed = typeof method === "string" && (CALLABLE_METHODS.has(method) || method === "image");
+      const isServed = typeof method === "string" && CONNECTION_METHODS.has(method);
       if (!isServed) return undefined;
       return async (...args: unknown[]) => {
         try {
@@ -467,14 +466,11 @@ export function createEngineBridge({
     serveTools(server, setup) {
       toolServer = server;
       if (!setup) return;
-      const definitions =
-        setup.definitions ?? forkDefinitionStore({ url: ENGINE_URL, readToken: readEngineToken, directory: ENGINE_DEFINITIONS_DIRECTORY });
       threadSetup = createThreadSetup({
         toolServer: server,
         tokenStatePath: setup.tokenStatePath,
         records: setup.records,
         versions: configVersions,
-        definitions,
         places: placeOptions,
         factoryGrants,
         pinnedModel,

@@ -1,6 +1,6 @@
 # Pi in gigachad
 
-What still holds from the move from OMP to Pi: the completion gateway, the lasting decisions and the Pi extensions gigachad relies on. Decision and rationale: [ADR 0003](adr/0003-pi-as-agent-runtime.md). Pi sessions themselves run as agent threads in the t3 engine, driven through pi-host's engine bridge: [architecture](architecture.md#pi-tabs).
+What still holds from the move from OMP to Pi: the completion gateway, the lasting decisions and the Pi extensions gigachad relies on. Decision and rationale: [ADR 0003](adr/0003-pi-as-agent-runtime.md). Pi sessions themselves run as agent threads in the agent engine `GIGACHAD_ENGINE` picks (the t3 engine, or harness-bridge's Pi engine service), driven through pi-host's engine bridge: [architecture](architecture.md#pi-tabs). Running and switching the engines: [deployment](deployment.md).
 
 ## Shape
 
@@ -9,13 +9,13 @@ browser (features/pi, features/threads)
   -> backend /api/threads/*, /api/pi/* (host access)
        -> pi-host (Bun, loopback, bearer token)
             /v1/*, /usage      completion gateway (pi-ai, Pi's model registry and auth.json)
-            /engine/*          engine bridge -> t3 engine (Pi threads per role, roles/*.role.md)
+            /engine/*          engine bridge -> t3 engine or Pi engine service (Pi threads per role, roles/*.role.md)
             MCP tool server    tools roles list as serverTools
             /health            {ok, piVersion}
 normal chats, LearnHarness -> gateway
 ```
 
-- pi-host runs no Pi session and no factory action: threads run in the t3 engine, the backend runs the factory CLI
+- pi-host runs no Pi session and no factory action: threads run in the engines' own units, the backend runs the factory CLI
 - Pi credentials are host secrets: `src/lib/host_access.py` blocks `~/.pi/agent/auth.json` and the pi-host token; the LearnHarness unit hides both (`run-learnharness.sh`)
 - Old Pi and OMP session files stay where they are; interactive ones are imported as threads on demand, factory ones are read as read-only transcripts
 
@@ -30,7 +30,13 @@ normal chats, LearnHarness -> gateway
 | D13 | Only Anthropic (subscription) and API-key providers. No Codex |
 | D15 | No GitHub tool port. Agents use `gh` through bash |
 | D16 | The gateway serves only providers Pi knows. A model on a provider Pi cannot serve fails at send with a clear error. Ollama runs through a Pi custom provider generated from `ollama list`; the app does not autostart `ollama serve` |
-| D17 | Sandboxed Pi (AiB one-shot runs) and the t3 engine's Pi threads get a gateway-only token, accepted only on `/v1/*`, never the full pi-host token |
+| D17 | Sandboxed Pi (AiB one-shot runs) and the engines' Pi threads get a gateway-only token, accepted only on `/v1/*`, never the full pi-host token |
+| D18 | The engine is one setting, `GIGACHAD_ENGINE` (`t3` default, or `pi`), read only by pi-host at start; the backend and frontend follow the harness catalog's capabilities and `unsupported` rejections, never an engine name. A switch restarts pi-host and the backend |
+| D19 | On `pi`, pi-host serves one engine composed of the Pi engine and the t3 connection that keeps every thread id; the translation sits at that lowest boundary, so no store re-keys rows and the way back to t3 is a no-op |
+| D20 | t3 is never written on `pi`, and work done on Pi is not synced back into t3: each engine's state stays as it was; a back-sync would need a second writer for t3's stores |
+| D21 | Thread setup versions are kept per engine: a version applied on one engine would otherwise suppress the first setup on the other |
+| D22 | One Pi engine service per host for development and production, on either setting, as its own unit, never left to pi-host's `connectPi`: a service pi-host starts lives in pi-host's cgroup and would end agents' turns on every pi-host restart or redeploy |
+| D23 | The service is started only through `connectPi` (harness-bridge's documented way), by a pi-host keeper the unit runs; nothing names a path below harness-bridge's `src/pi`, whose internals change without notice. The keeper reconnects every 15 s (restart after a crash, replacement of an older idle service) and the unit stops only the keeper (`KillMode=process`), so restarting the unit to load a new harness-bridge ends no turn |
 
 ## Gateway
 
