@@ -5,8 +5,8 @@
 //   deeper content (texts, decisions, points, feedback, the chain) lives in the document only (contract brainstorm-document)
 // - A card's title opens its document, a specification branch's title in the tree its plan's document on that specification's tab, an idea's plan
 //   reference the plan's document (`onOpenDocument`); nothing opens in place
-// - Every record row edits in place: texts with a reason (InlineText), rename (a plan's specifications follow), delete with an
-//   inline confirm; the accent dot is only the model's `needsYou`
+// - Every record row edits in place: texts with a reason (InlineText), rename (a plan's specifications follow), delete at once,
+//   without a confirm; the accent dot is only the model's `needsYou`
 // - Every open question line, wherever drawn (a document, the Decide inbox), has its Answer field (contract brainstorm-owner-actions):
 //   Enter records the answer as one `add` of a decision from the question and its `ideaIds`; Shift+Enter a newline, Esc clears,
 //   blur keeps the draft. Not InlineText, which saves on blur and would record a decision when focus merely leaves.
@@ -27,7 +27,6 @@ import { Archive, ArchiveRestore, Pencil, Trash2, X } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { ElevatedContainer } from "@/components/ui/ElevatedContainer"
 import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
-import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { InlineText } from "@/components/ui/InlineText"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { Switch } from "@/components/ui/Switch"
@@ -62,7 +61,6 @@ export interface OverviewActions {
 export type RecordEntry = { [R in EditableRecordKind]: { record: R; item: BrainstormItem<R> } }[EditableRecordKind]
 type AnyChanges = Partial<BrainstormFields[EditableRecordKind]>
 type TextField = { field: PropertyKey; label: string; isLines: boolean }
-type EditMode = "idle" | "renaming" | "deleting"
 
 const DOT_TONE: Record<Exclude<OverviewDot, "needsYou">, StatusTone> = { done: "done", notYet: "idle", working: "active", blocked: "error" }
 export const DOT_LABEL: Record<OverviewDot, string> = {
@@ -117,7 +115,7 @@ export function Dot({ dot, className }: { dot: OverviewDot; className?: string }
   )
 }
 
-/** A record's row with its hover buttons (`extraButtons` first, then rename and delete); renaming replaces the row, deleting asks below it. */
+/** A record's row with its hover buttons (`extraButtons` first, then rename and delete); renaming replaces the row, delete acts at once. */
 export function RecordRow({ entry, actions, extraButtons, className, children }: {
   entry: RecordEntry
   actions: OverviewActions
@@ -125,30 +123,23 @@ export function RecordRow({ entry, actions, extraButtons, className, children }:
   className?: string
   children: ReactNode
 }) {
-  const [mode, setMode] = useState<EditMode>("idle")
-  const title = titleOf(entry)
-  if (mode === "renaming") {
+  const [isRenaming, setIsRenaming] = useState(false)
+  if (isRenaming) {
     return (
-      <InlineText startEditing withReason label="Rename" value={title} className="block"
-        onSave={(typed, reason) => rename(entry, actions, typed, reason)} onDone={() => setMode("idle")} />
+      <InlineText startEditing withReason label="Rename" value={titleOf(entry)} className="block"
+        onSave={(typed, reason) => rename(entry, actions, typed, reason)} onDone={() => setIsRenaming(false)} />
     )
   }
-  const purge = () => {
-    setMode("idle")
-    void actions.run(() => actions.brainstorm.purge(entry.record, entry.item.id))
-  }
+  const purge = () => void actions.run(() => actions.brainstorm.purge(entry.record, entry.item.id))
   return (
-    <>
-      <div className={cn(ROW_CLASS, className)}>
-        {children}
-        <div className={HOVER_ACTIONS_CLASS}>
-          {extraButtons}
-          <TreeActionButton icon={Pencil} label="Rename" onClick={() => setMode("renaming")} />
-          <TreeActionButton icon={Trash2} label="Delete" onClick={() => setMode("deleting")} danger />
-        </div>
+    <div className={cn(ROW_CLASS, className)}>
+      {children}
+      <div className={HOVER_ACTIONS_CLASS}>
+        {extraButtons}
+        <TreeActionButton icon={Pencil} label="Rename" onClick={() => setIsRenaming(true)} />
+        <TreeActionButton icon={Trash2} label="Delete" onClick={purge} danger />
       </div>
-      {mode === "deleting" && <InlineConfirm question={`Delete ${title}?`} onYes={purge} onNo={() => setMode("idle")} />}
-    </>
+    </div>
   )
 }
 

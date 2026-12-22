@@ -179,7 +179,7 @@ async function startTaskWithModelOverride(): Promise<Record<string, unknown>> {
 }
 
 async function brainstormCalls(): Promise<Record<string, unknown>[]> {
-  const { result } = renderHook(() => useBrainstorm(BRAINSTORM_REF))
+  const { result } = renderHook(() => useBrainstorm(BRAINSTORM_REF, "session-1"))
   await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
   await act(() => result.current.add("decision", { title: "Yes", text: "Because", from: [IDEA.id] }, "decided"))
   await act(() => result.current.edit("idea", IDEA, { title: "Clearer" }, "reworded"))

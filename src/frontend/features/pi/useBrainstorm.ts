@@ -20,7 +20,7 @@ export interface BrainstormData {
   add<R extends EditableRecordKind>(record: R, data: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
   /** `reason`: as for `add`. */
   edit<R extends BrainstormRecordName>(record: R, item: BrainstormItem<R>, changes: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
-  /** Delete: the item is gone entirely. */
+  /** Delete: the item leaves `brainstorm` at once and returns if the call is refused. */
   purge(record: BrainstormRecordName, id: string): Promise<void>
 }
 
@@ -30,14 +30,19 @@ export interface BrainstormData {
  * - Read on mount, on a factory change notice (brainstorm logs, and wave and task states the graph carries), on a reopened notice socket
  * - One read at a time: a read asked for while one runs waits for it, and every read asked for meanwhile shares that one follow-up
  * - A failed read, or one the parser rejects, keeps the last answer, sets `readError` and is reported with `console.error`
- * - Every add, edit and purge re-reads after it settles, then rejects with the call's error if it failed
+ * - Every add, edit and purge runs as the session `origin`: the core refuses one without it
+ * - Every add and edit re-reads after it settles, then rejects with the call's error if it failed
+ * - A purged item is hidden before the call and stays hidden from every later answer: a read started before the purge still carries it.
+ *   Only a failed purge shows it again; purge settles with the call, its re-read runs behind it
  */
-export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormData {
+export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null): BrainstormData {
   const repo = brainstormRef?.repo ?? null
   const store = brainstormRef?.store ?? null
   const refKey = repo === null || store === null ? null : `${repo}\n${store}`
   const [answered, setAnswered] = useState<{ refKey: string; brainstorm: Brainstorm } | null>(null)
   const [failedRead, setFailedRead] = useState<{ refKey: string; message: string } | null>(null)
+  /** Purged ids per ref: two repos' brainstorms number their items alike. */
+  const [purged, setPurged] = useState<readonly { refKey: string; id: string }[]>([])
   const readRef = useRef<(() => Promise<void>) | null>(null)
 
   useEffect(() => {
@@ -86,19 +91,39 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormDa
     }
   }, [repo, store, refKey])
 
-  const brainstorm = answered !== null && answered.refKey === refKey ? answered.brainstorm : null
+  const answeredBrainstorm = answered !== null && answered.refKey === refKey ? answered.brainstorm : null
+  const brainstorm = useMemo(
+    () => (answeredBrainstorm === null ? null : withoutItems(
+      answeredBrainstorm, new Set(purged.filter((item) => item.refKey === refKey).map(({ id }) => id)),
+    )),
+    [answeredBrainstorm, purged, refKey],
+  )
   const readError = failedRead !== null && failedRead.refKey === refKey ? failedRead.message : null
 
   /** Sends one `brainstorm.call`, re-reads after it settles, then rejects as the call did. */
-  const callRecord = useCallback(async (record: BrainstormRecordName, op: "add" | "edit" | "purge", params: Record<string, unknown>) => {
+  const callRecord = useCallback(async (record: BrainstormRecordName, op: "add" | "edit", params: Record<string, unknown>) => {
     if (repo === null) throw new Error("No brainstorm to change")
-    const failure = await callFactory("brainstorm.call", { repo, record, op, ...params }).then(
+    const failure = await callFactory("brainstorm.call", { repo, record, op, ...params }, origin === null ? {} : { origin }).then(
       () => null,
       (cause: unknown) => ({ cause }),
     )
     await readRef.current?.()
     if (failure) throw failure.cause
-  }, [repo])
+  }, [repo, origin])
+
+  const purge = useCallback(async (record: BrainstormRecordName, id: string) => {
+    if (repo === null || refKey === null) throw new Error("No brainstorm to change")
+    const purgedItem = { refKey, id }
+    setPurged((items) => [...items, purgedItem])
+    try {
+      await callFactory("brainstorm.call", { repo, record, op: "purge", id }, origin === null ? {} : { origin })
+    } catch (failure) {
+      setPurged((items) => items.filter((item) => item !== purgedItem))
+      throw failure
+    } finally {
+      void readRef.current?.()
+    }
+  }, [repo, refKey, origin])
 
   return useMemo<BrainstormData>(() => ({
     brainstorm,
@@ -106,8 +131,18 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormDa
     add: (record, data, reason) => callRecord(record, "add", { data, ...reasonParam(reason) }),
     edit: (record, item, changes, reason) =>
       callRecord(record, "edit", { id: item.id, based_on_seq: item.seq, data: changes, ...reasonParam(reason) }),
-    purge: (record, id) => callRecord(record, "purge", { id }),
-  }), [brainstorm, readError, callRecord])
+    purge,
+  }), [brainstorm, readError, callRecord, purge])
+}
+
+/** `brainstorm` without the log items of `ids`; their graph nodes stay, a card or line needs both. */
+function withoutItems(brainstorm: Brainstorm, ids: ReadonlySet<string>): Brainstorm {
+  if (ids.size === 0) return brainstorm
+  const logs = Object.fromEntries(Object.entries(brainstorm.logs).map(
+    ([record, log]) => [record, { ...log, items: log.items.filter((item) => !ids.has(item.id)) }],
+  ))
+  // SAFETY: the same records with the same item types, fewer items.
+  return { ...brainstorm, logs: logs as unknown as Brainstorm["logs"] }
 }
 
 /** The `reason` param of a call: only when not blank, trimmed. */

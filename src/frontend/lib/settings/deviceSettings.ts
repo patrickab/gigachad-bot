@@ -87,6 +87,8 @@ export const DEVICE_SETTINGS = {
   /** The wiki's open folders, one key per docs folder. */
   wikiTree: (folder: string) => ownedBy(`expanded_wiki:${folder}`),
   factoryPlanGroups: ownedBy("factory-plans-groups"),
+  /** Whose work the factory's Plans tab lists: this session's or every session's. */
+  factoryPlanScope: choice("factory-plans-scope", ["local", "global"] as const, "local"),
   providerUsageOpen: flag("provider_usage_open", false),
 
   // Other

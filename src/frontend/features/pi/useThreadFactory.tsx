@@ -64,6 +64,7 @@ export function useThreadFactory(threadId: string, repo: string): ThreadFactory 
   // An id read already is null here: each origin is read once
   const otherThreadId = origin === threadId ? null : threadId
   const otherImportedId = importedSessionId === origin || importedSessionId === threadId ? null : importedSessionId
+  const otherOwnIds = useMemo(() => [otherThreadId, otherImportedId].filter((id) => id !== null), [otherThreadId, otherImportedId])
   const ownWaves = useSessionWaves(origin)
   const threadWaves = useSessionWaves(otherThreadId)
   const importedWaves = useSessionWaves(otherImportedId)
@@ -108,7 +109,7 @@ export function useThreadFactory(threadId: string, repo: string): ThreadFactory 
   const isPanelShown = isFactoryShown && (hasFactoryWork || openError !== null)
   const revealKey = factoryRequests > 0 ? String(factoryRequests) : null
   const aside = isPanelShown
-    ? <ErrorBoundary resetLabel="Reload factory panel"><FactorySidebar factory={{ brainstorm, waves }} origin={origin} revealKey={revealKey} error={error} /></ErrorBoundary>
+    ? <ErrorBoundary resetLabel="Reload factory panel"><FactorySidebar factory={{ brainstorm, waves }} origin={origin} otherOwnIds={otherOwnIds} revealKey={revealKey} error={error} /></ErrorBoundary>
     : null
   return { aside, header: { activeAgents, cost, onOpenFactory: isFactoryShown ? () => void openFactory() : undefined } }
 }

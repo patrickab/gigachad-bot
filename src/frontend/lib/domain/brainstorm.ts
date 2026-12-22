@@ -46,7 +46,10 @@ export interface BrainstormFields extends Record<BrainstormRecordName, object> {
   feedback: { kind: string; what: string; cost: string; suggestion: string; task: string; wave: string; from: string[] }
 }
 /** An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). */
-export type BrainstormItem<R extends BrainstormRecordName> = FactoryBrainstormItem & Partial<BrainstormFields[R]>
+export type BrainstormItem<R extends BrainstormRecordName> = FactoryBrainstormItem & Partial<BrainstormFields[R]> & {
+  /** The ids of the sessions the record belongs to; absent on a record older than the field. */
+  sessions?: string[]
+}
 export type BrainstormIdea = BrainstormItem<"idea">
 export type BrainstormQuestion = BrainstormItem<"question">
 export type BrainstormDecision = BrainstormItem<"decision">

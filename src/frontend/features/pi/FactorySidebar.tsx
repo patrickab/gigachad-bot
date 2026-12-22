@@ -30,6 +30,9 @@
 // - The list is three collapsible groups with their card counts: Planning (the sections Needs you, Ideas, Parked), Building and
 //   Landed (their cards directly). Building starts open, Planning when it has cards, Landed closed; the owner's toggles are
 //   stored in localStorage `factory-plans-groups`, read once at mount
+// - The Local/Global switch at the tab row's end (device setting `factoryPlanScope`) narrows what the list and the Decide section show
+//   to the session's own records and tasks. Global also lists records without an owner. Documents and references reach every card in both.
+//   An ask stays listed unless another session asked it: asks of waves and tasks name no session and must not go unseen
 "use client"
 
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
@@ -37,13 +40,14 @@ import { ArrowLeft, ChevronRight, Factory } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { PillTabs } from "@/components/ui/PillTabs"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
+import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { PinnedPanel } from "@/features/editor/FilePanel"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { ApiError, listOpenAsks } from "@/lib/client"
 import type { Ask } from "@/lib/domain/decisions"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 import { useUserSetting } from "@/lib/settings/userSettings"
-import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
+import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { cn } from "@/lib/utils"
 import { FastLaneCardView, OverviewCardView, type OverviewActions } from "./BrainstormCards"
 import { BrainstormDocument } from "./BrainstormDocument"
@@ -80,6 +84,8 @@ const PANEL_TABS = [
   { value: "analytics", label: "Analytics" },
   { value: "docs", label: "Docs" },
 ] as const
+
+const PLAN_SCOPES = [["local", "Local"], ["global", "Global"]] as const
 
 type PanelTab = (typeof PANEL_TABS)[number]["value"]
 
@@ -160,10 +166,12 @@ const cardCountOf = (listed: readonly ListedSection[]): number =>
  * - Plans: the brainstorm; Analytics: the session's waves; Docs: the agents' view of the brainstorm repo's map; each says so
  *   when it has nothing to show
  */
-export function FactorySidebar({ factory, origin = null, revealKey = null, error = null }: {
+export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, revealKey = null, error = null }: {
   factory: FactoryPanelContent
-  /** The factory session's id, whose factory decisions "Decided for you" lists. */
+  /** The factory session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. */
   origin?: string | null
+  /** Further ids the session's records and tasks may carry as their owner. */
+  otherOwnIds?: readonly string[]
   revealKey?: string | null
   /** Why the panel is not up to date, shown above the tabs. */
   error?: string | null
@@ -171,6 +179,8 @@ export function FactorySidebar({ factory, origin = null, revealKey = null, error
   const scroller = useRef<HTMLDivElement>(null)
   const tabIdPrefix = useId()
   const [openTab, setOpenTab] = useUserSetting("factory_panel_tab")
+  const [planScope, setPlanScope] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanScope)
+  const ownIds = useMemo(() => (origin === null ? null : new Set([origin, ...otherOwnIds])), [origin, otherOwnIds])
   const [isDocsVisited, setIsDocsVisited] = useState(false)
   const scrollTopByTab = useRef<Partial<Record<PanelTab, number>>>({})
 
@@ -190,13 +200,19 @@ export function FactorySidebar({ factory, origin = null, revealKey = null, error
       <FactoryReleaseRow>
         <PillTabs options={PANEL_TABS} value={openTab} onChange={switchTab} className="font-sans"
           tabs={{ label: "Factory views", idPrefix: tabIdPrefix, panelId: panelIdOf(tabIdPrefix) }} />
+        {openTab === "plans" && brainstorm && ownIds !== null && (
+          <ViewSwitch label="Plans of" value={planScope} onChange={setPlanScope} options={PLAN_SCOPES}
+            className="ml-auto flex shrink-0 gap-px rounded-full bg-surface p-0.5 font-sans"
+            buttonClass="rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted" />
+        )}
       </FactoryReleaseRow>
       {error && <ErrorText className="px-3 py-1">Factory panel not updated: {error}</ErrorText>}
       <SidePanelScroll className="px-2 pb-3" scrollerRef={scroller}>
         <FactoryTabPanel {...panelProps("plans")}>
           {brainstorm
             // Keyed by store so the open document never carries over to another brainstorm.
-            ? <FactoryBrainstorm key={brainstorm.store} brainstormRef={brainstorm} scrollerRef={scroller} />
+            ? <FactoryBrainstorm key={brainstorm.store} brainstormRef={brainstorm} origin={origin} scrollerRef={scroller}
+              shownOwnerIds={planScope === "local" ? ownIds : null} />
             : <EmptyTabNote>This session has no brainstorm.</EmptyTabNote>}
           <DecidedForYouSection origin={origin} />
         </FactoryTabPanel>
@@ -255,6 +271,7 @@ function SectionToggle({ title, count, isOpen, onToggle, children }: {
   )
 }
 
+const NO_IDS: readonly string[] = []
 const NO_ASKS: readonly Ask[] = []
 
 /** The backend's open structured asks, read at mount and every `ASK_POLL_MS`; none after a failed read. */
@@ -294,6 +311,10 @@ function DecidedForYouSection({ origin }: { origin: string | null }) {
   )
 }
 
+/** Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none. */
+const isOwnedBy = (card: OverviewCard, ownerIds: ReadonlySet<string>): boolean =>
+  ((card.kind === "idea" ? card.idea : card.plan).sessions ?? []).some((session) => ownerIds.has(session))
+
 /** The stored open document of the brainstorm store's panel; null when none or unreadable. */
 function readStoredTarget(storageKey: string): DocumentTarget | null {
   const stored = readStorage(storageKey)
@@ -312,12 +333,16 @@ function readStoredTarget(storageKey: string): DocumentTarget | null {
  * The read error, the Decide inbox and the brainstorm's groups of cards, or the open document with the way back in their place.
  * `scrollerRef` is the panel's scrolling element, whose position the way to a document and back saves and restores.
  */
-export function FactoryBrainstorm({ brainstormRef, scrollerRef }: {
+export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwnerIds = null }: {
   brainstormRef: BrainstormRef
+  /** The session the owner's changes are made from. */
+  origin: string | null
   scrollerRef: RefObject<HTMLDivElement | null>
+  /** The list shows only what these sessions own; null: everything. */
+  shownOwnerIds?: ReadonlySet<string> | null
 }) {
   const openAgentWindow = useAgentWindow()
-  const brainstorm = useBrainstorm(brainstormRef)
+  const brainstorm = useBrainstorm(brainstormRef, origin)
   const storageKey = `${DOCUMENT_STORAGE_PREFIX}${brainstormRef.store}`
   const [refusalsByCardId, setRefusalsByCardId] = useState<Readonly<Record<string, string>>>({})
   const [sectionOpenOverrides, setSectionOpenOverrides] = useState<Partial<Record<OverviewSectionKey, boolean>>>({})
@@ -333,16 +358,25 @@ export function FactoryBrainstorm({ brainstormRef, scrollerRef }: {
   const { tasks: fastLaneTasks, readAtMs } = useFastLaneTasks(brainstormRef.repo)
   const allCards = useMemo(() => sections.flatMap((section) => section.cards), [sections])
   const fastLane = useMemo(
-    () => fastLaneSections(fastLaneTasks, readAtMs, shownTaskIds(allCards)), [fastLaneTasks, readAtMs, allCards],
+    () => fastLaneSections(
+      shownOwnerIds === null ? fastLaneTasks : fastLaneTasks.filter(({ origin: owner }) => owner !== null && shownOwnerIds.has(owner)),
+      readAtMs, shownTaskIds(allCards),
+    ), [fastLaneTasks, readAtMs, allCards, shownOwnerIds],
   )
   const { asks, refresh: refreshAsks } = useOpenAsks()
-  const decisions = useMemo(() => decisionItems(allCards, asks), [allCards, asks])
+  const decisions = useMemo(() => (shownOwnerIds === null ? decisionItems(allCards, asks) : decisionItems(
+    allCards.filter((card) => isOwnedBy(card, shownOwnerIds)),
+    asks.filter(({ asker }) => !asker.session || shownOwnerIds.has(asker.session)),
+  )), [allCards, asks, shownOwnerIds])
   const listedSections = useMemo(() => OVERVIEW_SECTIONS.flatMap((key): ListedSection[] => {
-    const section = sections.find((candidate) => candidate.key === key) ?? emptySection(key)
+    const wholeSection = sections.find((candidate) => candidate.key === key) ?? emptySection(key)
+    const section = shownOwnerIds === null
+      ? wholeSection
+      : { ...wholeSection, cards: wholeSection.cards.filter((card) => isOwnedBy(card, shownOwnerIds)) }
     const fastLaneKey = FAST_LANE_SECTIONS[key]
     const fastLaneCards = fastLaneKey === undefined ? [] : fastLane[fastLaneKey]
     return section.cards.length + fastLaneCards.length > 0 ? [{ section, fastLaneCards }] : []
-  }), [sections, fastLane])
+  }), [sections, fastLane, shownOwnerIds])
   const openDocument = openTarget === null ? null : documentOf(sections, openTarget.documentId)
   const isOpenTargetGone = answer !== null && openTarget !== null && openDocument === null
   const [prunedForSections, setPrunedForSections] = useState(sections)
