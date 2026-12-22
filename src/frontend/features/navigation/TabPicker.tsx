@@ -110,9 +110,10 @@ export function TabPicker() {
   const [stayOpen, setStayOpen] = useState(false)
   const { open, close } = useSpaceToOpen(isActive && strip !== null, tab.id, stayOpen, () => setStayOpen(false))
   // Recency as of opening: picking or closing rows while open never reorders the list
-  const openedOrder = useRef<Map<string, number> | null>(null)
-  if (!strip || !open) openedOrder.current = null
-  const order = strip && open ? openedOrder.current ??= new Map(strip.tabs.map((tab) => [tab.id, strip.usedAt(tab.id)])) : null
+  const [order, setOrder] = useState<Map<string, number> | null>(null)
+  if (strip && open) {
+    if (order === null) setOrder(new Map(strip.tabs.map((tab) => [tab.id, strip.usedAt(tab.id)])))
+  } else if (order !== null) setOrder(null)
 
   const projectName = (slug: string | null) => projects.find((project) => project.slug === slug)?.name ?? slug ?? GENERAL
   const threads = new Map(rows.map((row) => [row.key, row]))
