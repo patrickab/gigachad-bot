@@ -24,11 +24,15 @@ afterEach(() => {
 });
 
 /** Sessions whose control lives in memory, as the contract describes it. */
-function fakeSessions(port: number): BrowserStreamSessions & { holder?: string } {
+function fakeSessions(port: number): BrowserStreamSessions & { holder?: string; viewports: [number, number][] } {
   const listeners = new Set<(session: SessionId, control: BrowserControl) => void>();
   const sessions = {
     holder: undefined as string | undefined,
+    viewports: [] as [number, number][],
     streamPort: async () => port,
+    async setViewport(_session: SessionId, width: number, height: number) {
+      sessions.viewports.push([width, height]);
+    },
     control: (): BrowserControl => ({ holder: sessions.holder ? "human" : "agent", isAgentActing: false, lastAgentActionAt: null }),
     controlHolder: () => sessions.holder,
     takeControl(session: SessionId, holderId: string) {
@@ -133,6 +137,21 @@ test("status on open, frames relayed unchanged, acks forwarded, input dropped un
   await until(() => upstream.received.length === 2);
 
   expect(upstream.received).toEqual([{ type: "ack", seq: 1 }, MOUSE]);
+  client.socket.close();
+});
+
+test("a viewport message resizes the page, sizes outside the limits are ignored", async () => {
+  const upstream = fakeUpstream();
+  const sessions = fakeSessions(upstream.port);
+  const client = await connect(serveRoute(sessions));
+  expect(await client.next()).toEqual(agentStatus);
+
+  client.socket.send(JSON.stringify({ type: "gigachad.viewport", width: 960.4, height: 1700 }));
+  client.socket.send(JSON.stringify({ type: "gigachad.viewport", width: 10, height: 1700 }));
+  client.socket.send(JSON.stringify({ type: "gigachad.viewport", width: "960", height: 1700 }));
+  await until(() => sessions.viewports.length === 1);
+  await Bun.sleep(20);
+  expect(sessions.viewports).toEqual([[960, 1700]]);
   client.socket.close();
 });
 

@@ -7,9 +7,10 @@
  *
  * Upstream messages reach the client unchanged; the client's `ack` and `config` go upstream unchanged, its `input_*`
  * only while this socket holds control; `gigachad.control` takes or releases control here and every control change of
- * the session is answered with `gigachad.status`. Closing the socket releases the control it held. Client messages
- * sent before the upstream opened wait for it. A failed start closes the client with 1011, the upstream closing
- * later (idle shutdown, crash) with 1012.
+ * the session is answered with `gigachad.status`. `gigachad.viewport` `{width, height}` resizes the page to the
+ * client's panel (sizes outside `VIEWPORT_LIMITS` are ignored). Closing the socket releases the control it held.
+ * Client messages sent before the upstream opened wait for it. A failed start closes the client with 1011, the
+ * upstream closing later (idle shutdown, crash) with 1012.
  */
 import type { Server, ServerWebSocket } from "bun";
 import type { SessionId } from "harness-bridge";
@@ -23,6 +24,7 @@ export type BrowserControl = { holder: "agent" | "human"; isAgentActing: boolean
 /** The part of contract session-browser's `BrowserSessions` the stream route uses. */
 export type BrowserStreamSessions = {
   streamPort(session: SessionId): Promise<number>;
+  setViewport(session: SessionId, width: number, height: number): Promise<void>;
   takeControl(session: SessionId, holderId: string): void;
   releaseControl(session: SessionId, holderId: string): void;
   control(session: SessionId): BrowserControl;
@@ -60,6 +62,8 @@ const CLOSE_START_FAILED = 1011;
 const CLOSE_UPSTREAM_GONE = 1012;
 /** A WebSocket close reason holds at most 123 bytes. */
 const MAX_CLOSE_REASON_BYTES = 123;
+/** Page viewport sizes a client may ask for, in CSS pixels. */
+const VIEWPORT_LIMITS = { minWidth: 320, maxWidth: 3840, minHeight: 200, maxHeight: 4000 };
 
 /** Cut to at most `maxBytes` UTF-8 bytes without splitting a character. */
 function truncateUtf8(text: string, maxBytes: number): string {
@@ -67,8 +71,13 @@ function truncateUtf8(text: string, maxBytes: number): string {
   if (bytes.length <= maxBytes) return text;
   return new TextDecoder("utf-8").decode(bytes.subarray(0, maxBytes)).replace(/\uFFFD+$/, "");
 }
+
 const FORWARDED_TYPES: ReadonlySet<string> = new Set(["ack", "config"]);
 const INPUT_TYPES: ReadonlySet<string> = new Set(["input_mouse", "input_keyboard", "input_touch"]);
+
+function isWithin(value: unknown, minimum: number, maximum: number): value is number {
+  return typeof value === "number" && value >= minimum && value <= maximum;
+}
 
 export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStream {
   function sendStatus(ws: BrowserSocket): void {
@@ -112,6 +121,14 @@ export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStr
     ws.close(code, truncateUtf8(reason, MAX_CLOSE_REASON_BYTES));
   }
 
+  function resizePage(session: SessionId, width: unknown, height: unknown): void {
+    const { minWidth, maxWidth, minHeight, maxHeight } = VIEWPORT_LIMITS;
+    if (!isWithin(width, minWidth, maxWidth) || !isWithin(height, minHeight, maxHeight)) return;
+    sessions.setViewport(session, Math.round(width), Math.round(height)).catch((error: unknown) => {
+      console.error(`pi-host: browser viewport of session ${session} not set: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  }
+
   function forwardUpstream(stream: BrowserStreamSocketData["browserStream"], message: string, isInput: boolean): void {
     if (stream.upstream?.readyState === WebSocket.OPEN) stream.upstream.send(message);
     else stream.pending.push({ message, isInput });
@@ -150,6 +167,10 @@ export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStr
         if (parsed.type === "gigachad.control") {
           if (parsed.take === true) sessions.takeControl(stream.session, stream.socketId);
           else if (parsed.take === false) sessions.releaseControl(stream.session, stream.socketId);
+          return;
+        }
+        if (parsed.type === "gigachad.viewport") {
+          resizePage(stream.session, parsed.width, parsed.height);
           return;
         }
         const isHeldByThisSocket = sessions.controlHolder(stream.session) === stream.socketId;

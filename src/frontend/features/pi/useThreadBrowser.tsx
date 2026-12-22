@@ -36,6 +36,8 @@ export interface BrowserView {
   canvasRef: (canvas: HTMLCanvasElement | null) => void
   sendInput: (input: BrowserInput) => void
   setControl: (take: boolean) => void
+  /** Ask for the page viewport (CSS pixels) to follow the panel; applied once the stream is open, kept across reconnects. */
+  setViewport: (size: DeviceSize) => void
 }
 
 /** The tool's name however a harness prefixes it: `browser`, `mcp__gigachad__browser`, `gigachad.browser`. */
@@ -63,6 +65,7 @@ function useBrowserStream(threadId: string, isWanted: boolean): BrowserView {
   const [connection, setConnection] = useState<BrowserConnection>(CONNECTING)
   const [status, setStatus] = useState<BrowserStatus | null>(null)
   const [deviceSize, setDeviceSize] = useState<DeviceSize | null>(null)
+  const viewport = useRef<DeviceSize | null>(null)
 
   useEffect(() => {
     if (!isWanted) return
@@ -78,6 +81,7 @@ function useBrowserStream(threadId: string, isWanted: boolean): BrowserView {
       onConnection: setConnection,
     })
     session.current = opened
+    if (viewport.current) opened.setViewport(viewport.current)
     return () => {
       opened.close()
       session.current = null
@@ -89,7 +93,11 @@ function useBrowserStream(threadId: string, isWanted: boolean): BrowserView {
   const canvasRef = useCallback((element: HTMLCanvasElement | null) => { canvas.current = element }, [])
   const sendInput = useCallback((input: BrowserInput) => session.current?.sendInput(input), [])
   const setControl = useCallback((take: boolean) => session.current?.setControl(take), [])
-  return { connection, status, deviceSize, canvasRef, sendInput, setControl }
+  const setViewport = useCallback((size: DeviceSize) => {
+    viewport.current = size
+    session.current?.setViewport(size)
+  }, [])
+  return { connection, status, deviceSize, canvasRef, sendInput, setControl, setViewport }
 }
 
 /** The browser tab once the thread called the browser tool; connected while shown. */
