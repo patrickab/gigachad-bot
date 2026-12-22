@@ -16,8 +16,8 @@
 #     optional, also per tier; a tier not named runs on pi-bare
 models:
   mini: anthropic/claude-haiku-5-5
-  small: anthropic/claude-sonnet-5-5
-  big: anthropic/claude-opus-5-5
+  small: anthropic/claude-sonnet-5-6
+  big: anthropic/claude-opus-5-6
   huge: anthropic/claude-fable-5-2
 roles:
   coder: [small, big]
