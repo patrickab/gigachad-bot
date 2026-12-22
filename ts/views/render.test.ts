@@ -75,7 +75,15 @@ test("the index renders as nested bullets under the root title, a bare name wher
         summary: "The app.",
         files: [{ path: "app/main.ts", status: { state: "unexplored" }, summary: null, entry: "Backend app" }],
       },
-      { path: "app/core", state: "current", summary: null, files: [{ path: "app/core/util.ts", status: { state: "current" }, summary: null }] },
+      {
+        path: "app/core",
+        state: "current",
+        summary: null,
+        files: [
+          { path: "app/core/util.ts", status: { state: "current" }, summary: null },
+          { path: "app/core/cli.ts", status: { state: "current" }, summary: null, entry: "Command line" },
+        ],
+      },
     ],
   };
   expect(renderRepositoryIndex(nestedIndex)).toBe(
@@ -86,6 +94,7 @@ test("the index renders as nested bullets under the root title, a bare name wher
       "    - main.ts — ? (entry: Backend app)",
       "    - core/",
       "      - util.ts",
+      "      - cli.ts (entry: Command line)",
       "",
     ].join("\n"),
   );
