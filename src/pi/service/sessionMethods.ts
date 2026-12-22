@@ -14,21 +14,29 @@ import type { Capability, Cursor, Harness, SessionId } from "harness-bridge";
 
 import { SessionCatalogue } from "../catalogue";
 import { PI_BARE_HARNESS } from "../definition";
+import checkpoints from "./checkpoints";
 import commands from "./commands";
 import contextEdits from "./contextEdits";
 import contextUsage from "./contextUsage";
 import dialogs from "./dialogs";
 import images from "./images";
 import injectedContext from "./injectedContext";
+import fork from "./fork";
 import lifecycle from "./lifecycle";
+import marks from "./marks";
 import { ModelList } from "./models";
 import modelSwitch from "./modelSwitch";
 import { SESSION_METHODS } from "./protocol";
 import runUsage from "./runUsage";
+import search from "./search";
 import type { ServiceApi, ServiceModule } from "./server";
+import sessionDeletion from "./sessionDeletion";
 import setAgent from "./setAgent";
 import { Sessions, type CreateSessionInput, type ListOptions } from "./sessions";
+import structuredOutput from "./structuredOutput";
+import toolHooks from "./toolHooks";
 import turnControl, { TurnControl } from "./turnControl";
+import usageMeters from "./usageMeters";
 
 /** What an operation group gets inside the service: the service and the state the groups share. */
 export type GroupContext = {
@@ -58,6 +66,14 @@ const OPERATION_GROUPS: readonly OperationGroup[] = [
   images,
   lifecycle,
   runUsage,
+  marks,
+  search,
+  checkpoints,
+  fork,
+  sessionDeletion,
+  usageMeters,
+  structuredOutput,
+  toolHooks,
 ];
 
 /** The capabilities of `pi-bare` as the built-in operation groups declare them. */

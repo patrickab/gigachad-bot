@@ -77,6 +77,11 @@ class PiProcessLifecycle {
       this.runningTurns.remove(id);
       this.scheduleIdleClose(id);
     });
+    sessions.onSessionDeleted((id) => {
+      clearTimeout(this.idleTimers.get(id));
+      this.idleTimers.delete(id);
+      this.runningTurns.remove(id);
+    });
     api.onStop(() => {
       for (const timer of this.idleTimers.values()) clearTimeout(timer);
     });

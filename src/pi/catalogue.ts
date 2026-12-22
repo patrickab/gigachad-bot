@@ -4,13 +4,16 @@
 //   other file is skipped (and not read again while unchanged). A header-only file is a session
 // - Incremental: each look stats every file and reads only what changed. Pi only appends, so a file that grew (same
 //   inode, not smaller) is read from the end of its last complete line; a file shrunk, replaced or rewritten in place
-//   (same size, new mtime) is read whole. Only lines ending in a newline are scanned: a line Pi is still writing is
-//   read once it is complete
+//   (same size, new mtime) is read whole, and so is a grown file whose appended entries do not chain onto the leaf
+//   scanned so far (the leaf moved: a rewind, Pi's tree navigation). Only lines ending in a newline are scanned: a
+//   line Pi is still writing is read once it is complete
 // - The index (per file: inode, size, mtime, scanned bytes and the scan's facts) is kept in memory and persisted to
 //   `<stateDir>/catalogue-index.json`, so a new process reads only files changed since. An index of another version or
 //   another sessions directory is discarded and rebuilt
-// - Facts are read in file order, not along the active branch: title = latest `session_info` name, else the first
-//   line of the first user message; model / thinking = latest change entries; updatedAt = the last entry's timestamp
+// - Facts are read along the active branch (the path from the root to the leaf, the file's last entry line, linked
+//   by `parentId`), so entries of an abandoned branch never show. A file whose entries name no parent at all is read
+//   in file order, as Pi chains such an unlinked file when it loads it: title = latest `session_info` name, else the first
+//   line of the first user message; model / thinking = latest change entries; updatedAt = the leaf's timestamp
 // - Last turn: a user message or a turn marker (`harness-bridge.turn`) starts one; the last assistant message after it
 //   ends it (`error` -> failed, `toolUse` -> still without an end, any other stop reason -> ended)
 // - Speed: lines are classified by their first bytes, since Pi writes `type` (and for messages the role) first; only
@@ -61,6 +64,10 @@ type ScanState = {
   thinking: ThinkingLevel | null;
   lastEntryAt: string | null;
   lastTurn: LastTurnState | null;
+  /** The id of the file's last entry, the leaf; `null` before the first entry. */
+  leafId: string | null;
+  /** Whether any entry names a parent; a file whose entries name none is read in file order. */
+  isLinked: boolean;
 };
 
 type FileRecord = {
@@ -78,7 +85,7 @@ type PersistedIndex = { version: number; sessionsDirectory: string; records: Fil
 
 type FileStats = { inode: string; size: number; modifiedNanoseconds: string };
 
-const INDEX_VERSION = 1;
+const INDEX_VERSION = 2;
 const INDEX_FILE_NAME = "catalogue-index.json";
 const SESSION_FILE_EXTENSION = ".jsonl";
 const TITLE_MAX_LENGTH = 100;
@@ -96,6 +103,7 @@ const FACT_ENTRY_TYPES: ReadonlySet<string> = new Set(["session_info", "model_ch
 
 const ENTRY_TYPE_PATTERN = /^\{"type":"([a-z_]+)"/;
 const MESSAGE_ROLE_PATTERN = /^\{"type":"message","id":"[^"]*","parentId":(?:"[^"]*"|null),"timestamp":"[^"]*","message":\{"role":"([A-Za-z]+)"/;
+const ENTRY_LINK_PATTERN = /^\{"type":"[a-z_]+","id":"([^"]*)","parentId":(?:"([^"]*)"|null)/;
 const ENTRY_TIMESTAMP_PATTERN = /^\{"type":"[a-z_]+","id":"[^"]*","parentId":(?:"[^"]*"|null),"timestamp":"([^"]+)"/;
 
 const decoder = new TextDecoder();
@@ -152,17 +160,14 @@ function lastTurnAfter(stopReason: unknown): LastTurnState {
 /** One line of a buffer: bytes `[start, end)`, the newline excluded. */
 type Line = { start: number; end: number };
 
-/**
- * Scan the complete lines of `bytes`, a file's content from a line start on, onto `state`.
- *
- * `state` `null` means `bytes` starts at the file's first line, the header. Answers the state after the scan (`null`
- * when the file is no Pi session, or its header is not complete yet) and the bytes up to the last newline.
- */
-function scanLines(bytes: Uint8Array, previous: ScanState | null): { state: ScanState | null; scannedBytes: number } {
-  const lines = completeLines(bytes);
-  const scannedBytes = lines.length === 0 ? 0 : lines[lines.length - 1].end + 1;
-  if (previous !== null) return { state: new LineScanner(bytes, previous).scan(lines), scannedBytes };
+type ScanResult = { state: ScanState | null; scannedBytes: number };
 
+/**
+ * Scan a whole file's content along its active branch. Answers the state (`null` when the file is no Pi session, or
+ * its header is not complete yet) and the bytes up to the last newline.
+ */
+function scanWholeFile(bytes: Uint8Array): ScanResult {
+  const lines = completeLines(bytes);
   const header = lines.length === 0 ? null : sessionHeaderOf(lineText(bytes, lines[0]));
   if (header === null) return { state: null, scannedBytes: 0 };
   const initial: ScanState = {
@@ -173,8 +178,72 @@ function scanLines(bytes: Uint8Array, previous: ScanState | null): { state: Scan
     thinking: null,
     lastEntryAt: null,
     lastTurn: null,
+    leafId: null,
+    isLinked: false,
   };
-  return { state: new LineScanner(bytes, initial).scan(lines.slice(1)), scannedBytes };
+  const bodyLines = lines.slice(1);
+  const entryLines = entryLinesOf(bytes, bodyLines);
+  const isLinked = entryLines.some(hasParent);
+  const state = new LineScanner(bytes, initial).scan(isLinked ? activeBranchOf(entryLines) : bodyLines);
+  return { state: { ...state, leafId: entryLines.at(-1)?.id ?? null, isLinked }, scannedBytes: scannedBytesOf(lines) };
+}
+
+/**
+ * Scan the complete lines of `bytes`, appended to a file scanned up to `previous` (from a line start on), onto it.
+ * Answers `null` when they do not chain onto the scanned leaf: the active branch changed, the file is read whole.
+ */
+function scanAppendedLines(bytes: Uint8Array, previous: ScanState): ScanResult | null {
+  const lines = completeLines(bytes);
+  const entryLines = entryLinesOf(bytes, lines);
+  const isStillUnlinked = !previous.isLinked && !entryLines.some(hasParent);
+  if (!isStillUnlinked && !isChainedOnto(previous.leafId, entryLines)) return null;
+  const state = new LineScanner(bytes, previous).scan(isStillUnlinked ? lines : entryLines);
+  const leafId = entryLines.at(-1)?.id ?? previous.leafId;
+  return { state: { ...state, leafId, isLinked: !isStillUnlinked }, scannedBytes: scannedBytesOf(lines) };
+}
+
+function scannedBytesOf(lines: Line[]): number {
+  return lines.length === 0 ? 0 : lines[lines.length - 1].end + 1;
+}
+
+/** A line holding a session entry, with the entry's link into the session tree. */
+type EntryLine = Line & { id: string; parentId: string | null };
+
+/** The lines of `lines` that hold an entry; any other line (torn, blank, no entry) is no part of the tree. */
+function entryLinesOf(bytes: Uint8Array, lines: Line[]): EntryLine[] {
+  return lines.flatMap((line) => {
+    const link = ENTRY_LINK_PATTERN.exec(linePrefix(bytes, line));
+    if (link !== null) return [{ ...line, id: link[1], parentId: link[2] ?? null }];
+    const entry = parseObject(lineText(bytes, line));
+    if (typeof entry?.id !== "string") return [];
+    return [{ ...line, id: entry.id, parentId: typeof entry.parentId === "string" ? entry.parentId : null }];
+  });
+}
+
+/** The path from the root to the leaf, the last entry line, as Pi loads a session file. */
+function activeBranchOf(entryLines: EntryLine[]): EntryLine[] {
+  const entryLineById = new Map(entryLines.map((entryLine) => [entryLine.id, entryLine]));
+  const branch: EntryLine[] = [];
+  // Bounded by the entry count: a malformed file whose parent links form a cycle ends the walk.
+  for (let entryLine = entryLines.at(-1); entryLine !== undefined && branch.length < entryLines.length; ) {
+    branch.push(entryLine);
+    entryLine = entryLine.parentId === null ? undefined : entryLineById.get(entryLine.parentId);
+  }
+  return branch.reverse();
+}
+
+function hasParent(entryLine: EntryLine): boolean {
+  return entryLine.parentId !== null;
+}
+
+/** Whether each of `entryLines` is the child of the one before, the first the child of `leafId`. */
+function isChainedOnto(leafId: string | null, entryLines: EntryLine[]): boolean {
+  let leaf = leafId;
+  for (const entryLine of entryLines) {
+    if (entryLine.parentId !== leaf) return false;
+    leaf = entryLine.id;
+  }
+  return true;
 }
 
 function lineText(bytes: Uint8Array, line: Line): string {
@@ -185,7 +254,7 @@ function linePrefix(bytes: Uint8Array, line: Line): string {
   return decoder.decode(bytes.subarray(line.start, Math.min(line.end, line.start + LINE_PREFIX_BYTES)));
 }
 
-/** Applies the entry lines of one buffer to a scan state, in file order. */
+/** Applies lines of one buffer to a scan state, in the order given (active branch order, or file order). */
 class LineScanner {
   /** The last assistant message since the last turn start; parsed once, after the buffer is scanned. */
   private lastAssistantLine: Line | null = null;
@@ -306,7 +375,7 @@ function isUnchanged(record: FileRecord, stats: FileStats): boolean {
 }
 
 /** Whether `stats` show `record`'s session file with lines appended since. */
-function isAppendedTo(record: FileRecord, stats: FileStats): boolean {
+function isAppendedTo(record: FileRecord, stats: FileStats): record is FileRecord & { scan: ScanState } {
   return record.scan !== null && record.inode === stats.inode && stats.size > record.size;
 }
 
@@ -494,17 +563,21 @@ export class SessionCatalogue {
     this.records.set(path, record ?? (await this.readWhole(path, stats)));
   }
 
-  /** `previous` with the lines appended since; `null` when the byte before them is no line end (the file was rewritten). */
-  private async readAppended(previous: FileRecord, stats: FileStats): Promise<FileRecord | null> {
+  /**
+   * `previous` with the lines appended since; `null` when the byte before them is no line end (the file was
+   * rewritten) or they leave the active branch scanned so far.
+   */
+  private async readAppended(previous: FileRecord & { scan: ScanState }, stats: FileStats): Promise<FileRecord | null> {
     const bytes = await this.readBytes(previous.path, previous.scannedBytes - 1, stats.size);
     if (bytes[0] !== NEWLINE) return null;
-    const { state, scannedBytes } = scanLines(bytes.subarray(1), structuredClone(previous.scan));
-    return { ...previous, ...stats, scannedBytes: previous.scannedBytes + scannedBytes, scan: state };
+    const scanned = scanAppendedLines(bytes.subarray(1), structuredClone(previous.scan));
+    if (scanned === null) return null;
+    return { ...previous, ...stats, scannedBytes: previous.scannedBytes + scanned.scannedBytes, scan: scanned.state };
   }
 
   private async readWhole(path: string, stats: FileStats): Promise<FileRecord> {
     const bytes = await this.readBytes(path, 0, stats.size);
-    const { state, scannedBytes } = scanLines(bytes, null);
+    const { state, scannedBytes } = scanWholeFile(bytes);
     return { path, ...stats, scannedBytes, scan: state };
   }
 

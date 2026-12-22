@@ -6,7 +6,8 @@
 // - A session's setup (its agent definition) lives in `<stateDir>/setups/<id>.json` (written by rename), never in the
 //   session file; a session without one (started in a terminal) launches as a terminal Pi would
 // - `createSession` writes a header-only session file plus Pi's own `model_change` (and `thinking_level_change`,
-//   `session_info` where given) at Pi's default location, then tells the catalogue (`fileAdded`)
+//   `session_info` where given) at Pi's default location, then tells the catalogue (`fileAdded`). A `toolGate`
+//   (`beforeTool`) is stored with the setup under the same writer lock, so the session is gated before anyone sees it
 // - Writer lock (contract `pi-engine-internals`, "The service"): every write runs inside `withSessionWriter`; a turn
 //   holds its session's lock from before its marker until it ended. `send` refuses `conflict` / `running` before it
 //   waits for the lock, in the same synchronous step that records the new turn as running (`runTurn`); a turn that
@@ -28,13 +29,19 @@
 //   `liveSessionOf` (the running Pi process, if any), `liveSessionStarted` (starting one, under the writer lock),
 //   `onTurnEnded` (called synchronously as a turn stops running, so a group can start the next one before the session
 //   reads idle), `onLiveSessionStarted` (to `observe` a new Pi process's events), `withWriter`, `writeThroughPi`,
-//   `announce` /
-//   `announceSession`, `conversationOf` (live or stored), `setupOf` / `storeSetup` (the stored setup)
+//   `announce` / `announceSession`, `sessionFileAdded` (a session file a group wrote), `conversationOf` (live or
+//   stored), `setupOf` / `storeSetup` (the stored setup),
+//   `sessionOnDisk` (one session's catalogue entry by id, `not_found` when unknown),
+//   `sessionsOnDisk` (every session's catalogue entry, after one look for changed files)
 // - `addTranscriptItems`: a group's items that are no entries of the session file (status lines, notices), appended
 //   after the conversation's items before `transcript` pages, so one cursor pages over both. They are what the group
 //   holds in the service's memory now: a service restart forgets them. `addNotice` is such an item kept here
+// - `removeSession` (deleting a session, `sessionDeletion.ts`): ends its Pi process, removes its file (told to the
+//   catalogue through `sessionFileRemoved`), its setup and launch directory, forgets its notices and tells the
+//   `onSessionDeleted` listeners, so each group forgets what it keeps in memory for the session. The file goes
+//   first, so a crash midway leaves unused state behind, never a session without its setup
 // Idle close and crash recovery of the Pi processes are `lifecycle.ts`'s, built on these hooks.
-import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 
 import {
@@ -55,14 +62,17 @@ import {
 import type { CatalogueEntry, SessionCatalogue } from "../catalogue";
 import { PI_BARE_HARNESS, validatePiDefinition } from "../definition";
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
+import { sessionLaunchPaths, type ToolGate } from "../launch";
 import { readMarks } from "../marks";
 import { activeBranch, parseSessionFile } from "../sessionFile";
 import { readConversation, TURN_LEFT_WITHOUT_END, transcriptPage, type Conversation } from "../transcriptItems";
 import { LiveSession, type TurnPrompt } from "./liveSession";
 import type { ModelList } from "./models";
 import type { ServiceApi } from "./server";
+import { writeToolGate } from "./toolHooks";
 
-const SESSION_FORMAT_VERSION = 3;
+/** The header `version` of the session files Pi 1.11 writes. */
+export const SESSION_FORMAT_VERSION = 3;
 const ENTRY_ID_LENGTH = 8;
 /** What a summary names as model for a session file without any `model_change` (Pi writes one at every start). */
 const NO_RECORDED_MODEL = "" as ModelId;
@@ -75,6 +85,8 @@ export type CreateSessionInput = {
   thinking?: ThinkingLevel;
   workspace: string;
   title?: string;
+  /** The gate of a session created with `beforeTool`; absent for an ungated one. */
+  toolGate?: ToolGate;
 };
 
 export type ListOptions = { workspace?: string; archived?: boolean; pinned?: boolean; cursor?: Cursor; limit?: number };
@@ -99,6 +111,7 @@ export class Sessions {
   private readonly transcriptItemProviders: ((id: SessionId) => readonly TranscriptItem[])[] = [];
   private readonly turnStartingListeners: ((id: SessionId, turn: RunningTurn, live: LiveSession) => void)[] = [];
   private readonly noticesBySession = new Map<SessionId, NoticeItem[]>();
+  private readonly sessionDeletedListeners: ((id: SessionId) => void)[] = [];
 
   constructor(
     private readonly api: ServiceApi,
@@ -126,9 +139,15 @@ export class Sessions {
     const file = defaultSessionFile(this.catalogue.sessionsDirectory, input.workspace, createdAt, id);
     await this.api.withSessionWriter({ id, file, workspace: input.workspace, createdAt }, async () => {
       await writeSetup(this.api.stateDir, id, input.agent);
+      if (input.toolGate !== undefined) await writeToolGate(this.api.stateDir, id, input.toolGate);
       await mkdir(dirname(file), { recursive: true });
       await writeFile(file, newSessionFileContent(id, createdAt, input), { flag: "wx" });
     });
+    return this.sessionFileAdded(file);
+  }
+
+  /** Tells the catalogue of the session file the service just wrote and announces its session; answers its summary. */
+  async sessionFileAdded(file: string): Promise<SessionSummary> {
     const entry = await this.catalogue.fileAdded(file);
     if (entry === null) throw new Error(`The catalogue does not take the new session file ${file}`);
     return this.announce(entry);
@@ -137,6 +156,11 @@ export class Sessions {
   async getSession(id: SessionId): Promise<SessionSummary> {
     const [entry, marksOf] = await Promise.all([this.catalogue.get(id), readMarks(this.api.stateDir)]);
     return this.summaryOf(entry, marksOf);
+  }
+
+  /** Tells the catalogue that the service removed the session file `file`. */
+  sessionFileRemoved(file: string): Promise<void> {
+    return this.catalogue.fileRemoved(file);
   }
 
   async list(options: ListOptions = {}): Promise<Page<SessionSummary>> {
@@ -364,6 +388,43 @@ export class Sessions {
     return this.catalogue.get(id);
   }
 
+  /** Every session's facts on disk (its file included), after one look for changed files. */
+  sessionsOnDisk(): Promise<CatalogueEntry[]> {
+    return this.catalogue.list();
+  }
+
+  /** Calls `listener` with every session `removeSession` removed, so a group forgets what it keeps for it. */
+  onSessionDeleted(listener: (id: SessionId) => void): void {
+    this.sessionDeletedListeners.push(listener);
+  }
+
+  /**
+   * Removes the session and everything the service keeps for it but its marks and event log: ends its Pi process
+   * (its exit taken), removes its file, setup and launch directory, then tells the `onSessionDeleted` listeners.
+   * Call it holding the session's writer lock with no turn running.
+   */
+  async removeSession(session: CatalogueEntry): Promise<void> {
+    const live = this.liveSessions.get(session.id);
+    this.liveSessions.delete(session.id);
+    if (live?.isAlive === true) {
+      await live.close();
+      await live.inEventOrder(async () => {});
+    }
+    await rm(session.file, { force: true });
+    await this.sessionFileRemoved(session.file);
+    await this.removeSetup(session.id);
+    this.noticesBySession.delete(session.id);
+    for (const listener of this.sessionDeletedListeners) listener(session.id);
+  }
+
+  /** Removes the stored setup and the launch directory built from it; a session without a setup has neither. */
+  private async removeSetup(id: SessionId): Promise<void> {
+    if ((await this.setupOf(id)) === undefined) return;
+    const launchDirectory = dirname(sessionLaunchPaths(this.api.stateDir, id).agentDir);
+    await rm(launchDirectory, { recursive: true, force: true });
+    await rm(setupFile(this.api.stateDir, id), { force: true });
+  }
+
   /** Records the turn `key` of `id` as running, in the step that checked none runs. */
   private recordRunningTurn(id: SessionId, key: string): RunningTurnState {
     const ended = Promise.withResolvers<TurnResult>();
@@ -438,7 +499,12 @@ async function requireWorkspace(workspace: string): Promise<void> {
 /** Pi's default location: `<sessions>/--<cwd, / \ : as ->--/<timestamp, : . as ->_<id>.jsonl`. */
 function defaultSessionFile(sessionsDirectory: string, workspace: string, createdAt: string, id: SessionId): string {
   const workspaceFolder = `--${workspace.replace(/^\//, "").replace(/[/\\:]/g, "-")}--`;
-  return join(sessionsDirectory, workspaceFolder, `${createdAt.replace(/[:.]/g, "-")}_${id}.jsonl`);
+  return join(sessionsDirectory, workspaceFolder, sessionFileName(createdAt, id));
+}
+
+/** Pi's name of a session file: `<timestamp, : . as ->_<id>.jsonl`. */
+export function sessionFileName(createdAt: string, id: SessionId): string {
+  return `${createdAt.replace(/[:.]/g, "-")}_${id}.jsonl`;
 }
 
 /** Pi's header and the change entries Pi itself writes when it starts a session, chained by `parentId`. */

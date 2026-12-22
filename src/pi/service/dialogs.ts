@@ -8,6 +8,7 @@
 //   (Pi sends no response record). Each ends with exactly one `dialog.ended`: `answered` / `cancelled` by
 //   `answerDialog`; `cancelled` when the turn that asked it ended (Pi is told so, in case it still waits) or its Pi
 //   process ended; `timed_out` once Pi's `timeout` (ms) passed, as Pi then resolves the dialog itself
+// - The tool hook extension's approval request of a gated session is no dialog: `toolHooks.ts` takes it
 // - Status lines: one item per key, id `status:<key>`, origin harness; a key's first line is `item.added`, every change
 //   `item.updated` of the same item (`text: null` clears it); `turn` and `at` stay those of the first line. When the
 //   Pi process that set a line ends, its lines are cleared the same way (its extensions are gone; a new process sets
@@ -35,6 +36,7 @@ import type { LiveSession } from "./liveSession";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
+import { isToolApprovalRequest } from "./toolHooks";
 
 /** The service methods of the `Engine` operations of the same name; inputs `{ id }` and `{ requestId, answer }`. */
 export const DIALOG_METHODS = {
@@ -95,6 +97,10 @@ class ExtensionUi {
     });
     sessions.onTurnEnded((id) => this.cancelDialogsOfEndedTurns(id));
     sessions.addTranscriptItems((id) => this.transcriptItemsOf(id));
+    sessions.onSessionDeleted((id) => {
+      this.statusLinesBySession.delete(id);
+      this.noticesBySession.delete(id);
+    });
   }
 
   async pendingDialogs(id: SessionId): Promise<DialogRequest[]> {
@@ -111,7 +117,7 @@ class ExtensionUi {
   }
 
   private takePiEvent(live: LiveSession, event: PiRecord): void {
-    if (event.type !== "extension_ui_request") return;
+    if (event.type !== "extension_ui_request" || isToolApprovalRequest(live, event)) return;
     switch (event.method) {
       case "select":
       case "confirm":

@@ -1,7 +1,9 @@
 // Conformance suite: `removeTurn` on a harness declaring `checkpoints`.
 // One session runs three file-writing turns; its tests run in order, as each removal changes it. Removal is checked
 // in the workspace's files and in the transcript, by the turns its items belong to. Each test returns early when the
-// subject's harness does not declare `checkpoints`: the capability suite covers that side. Uses the `Engine` contract only.
+// subject's harness does not declare `checkpoints`: the capability suite covers that side. The file restore is asserted
+// only with `fileRestore`; without it a removal that would restore files must reject, and the removals run with
+// `restoreFiles: false` and leave the files as they are. Uses the `Engine` contract only.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -33,6 +35,9 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
     const engine = useEngine(subject);
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const hasCheckpoints = () => harnessCapabilities().has("checkpoints");
+    const hasFileRestore = () => harnessCapabilities().has("fileRestore");
+    /** Omitted where the harness restores files (the default), conversation-only where it cannot. */
+    const removalOptions = () => (hasFileRestore() ? undefined : { restoreFiles: false });
     let session: SessionSummary;
     let turns: TurnId[];
 
@@ -71,8 +76,22 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
       expect(existsSync(workspaceFile(ADDED_FILE))).toBe(true);
     });
 
+    test("without fileRestore, a removal restoring files rejects unsupported and removes nothing", async () => {
+      if (!hasCheckpoints() || hasFileRestore()) return;
+      for (const restoringOptions of [undefined, { restoreFiles: true }]) {
+        expect(await rejectionOf(() => engine().removeTurn(session.id, turns[1]!, restoringOptions))).toMatchObject({
+          code: "unsupported",
+          capability: "fileRestore",
+        });
+      }
+
+      expect(new Set(await turnsOfTranscript(engine(), session.id))).toEqual(new Set(turns));
+      expect(await readFile(workspaceFile(CHANGED_FILE), "utf8")).toBe(SECOND_CONTENT);
+      expect(existsSync(workspaceFile(ADDED_FILE))).toBe(true);
+    });
+
     test("removing a turn answers the same list, ends the transcript before it and restores its files", async () => {
-      if (!hasCheckpoints()) return;
+      if (!hasCheckpoints() || !hasFileRestore()) return;
       expect(await engine().removeTurn(session.id, turns[1]!)).toEqual(turns.slice(1));
 
       expect(new Set(await turnsOfTranscript(engine(), session.id))).toEqual(new Set([turns[0]!]));
@@ -81,19 +100,29 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
       expect(await engine().getSession(session.id)).toMatchObject({ status: "idle" });
     });
 
+    test("without fileRestore, removing a turn conversation-only answers the same list and keeps its files", async () => {
+      if (!hasCheckpoints() || hasFileRestore()) return;
+      expect(await engine().removeTurn(session.id, turns[1]!, { restoreFiles: false })).toEqual(turns.slice(1));
+
+      expect(new Set(await turnsOfTranscript(engine(), session.id))).toEqual(new Set([turns[0]!]));
+      expect(await readFile(workspaceFile(CHANGED_FILE), "utf8")).toBe(SECOND_CONTENT);
+      expect(existsSync(workspaceFile(ADDED_FILE))).toBe(true);
+      expect(await engine().getSession(session.id)).toMatchObject({ status: "idle" });
+    });
+
     test("removing the first turn empties the session", async () => {
       if (!hasCheckpoints()) return;
-      expect(await engine().removeTurn(session.id, turns[0]!)).toEqual([turns[0]!]);
+      expect(await engine().removeTurn(session.id, turns[0]!, removalOptions())).toEqual([turns[0]!]);
 
       expect(await turnsOfTranscript(engine(), session.id)).toEqual([]);
-      expect(existsSync(workspaceFile(CHANGED_FILE))).toBe(false);
+      expect(existsSync(workspaceFile(CHANGED_FILE))).toBe(!hasFileRestore());
     });
 
     test("an unknown session, an unknown turn or a removed one rejects not_found", async () => {
       if (!hasCheckpoints()) return;
       const calls = [
-        () => engine().removeTurn(UNKNOWN_SESSION, turns[0]!),
-        () => engine().removeTurn(session.id, UNKNOWN_TURN),
+        () => engine().removeTurn(UNKNOWN_SESSION, turns[0]!, removalOptions()),
+        () => engine().removeTurn(session.id, UNKNOWN_TURN, removalOptions()),
         () => engine().removeTurn(session.id, turns[2]!, { dryRun: true }),
       ];
       for (const call of calls) expect(await rejectionOf(call)).toMatchObject({ code: "not_found" });
@@ -108,7 +137,7 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
           message: [{ type: "text", text: subject.scenarios.busy() }],
         });
         try {
-          expect(await rejectionOf(() => engine().removeTurn(busySession.id, busyTurn))).toMatchObject({
+          expect(await rejectionOf(() => engine().removeTurn(busySession.id, busyTurn, removalOptions()))).toMatchObject({
             code: "conflict",
           });
         } finally {

@@ -4,12 +4,13 @@
 // survives its service being replaced. No process is left after the services stop.
 import { afterAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
 import {
+  EngineError,
   type AgentDefinition,
   type Engine,
   type HarnessId,
@@ -24,7 +25,7 @@ import {
 } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
-import { connectService, stopService } from "../../src/pi/client";
+import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { PiEngine } from "../../src/pi/engine";
 import {
   busyUntilAborted,
@@ -275,6 +276,38 @@ test(
       [before, "before"],
       [after, "after"],
     ]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+/** A client whose event streams cannot be opened, so a run hook's registration fails once the session exists. */
+async function engineRefusingEvents(directories: Directories, failure: Error): Promise<Engine> {
+  const client = await connectService({ ...directories, piCommand: fakePiNativeCommand() });
+  const refusing = Object.assign(Object.create(client) as ServiceClient, {
+    events: () => {
+      throw failure;
+    },
+  });
+  const engine = new PiEngine(refusing);
+  openEngines.push(engine);
+  return engine;
+}
+
+test.each<[string, RunHooks]>([
+  ["onRunEnd", { onRunEnd: () => ({ action: "done" }) }],
+  ["onRunEnd with beforeTool", { onRunEnd: () => ({ action: "done" }), beforeTool: { decide: () => ({ allow: true }) } }],
+])(
+  "a createSession whose registration of %s fails rejects with that failure and leaves no session",
+  async (_name, hooks) => {
+    const directories = await newDirectories();
+    const failure = new EngineError("unavailable", "the event stream was refused");
+    const engine = await engineRefusingEvents(directories, failure);
+
+    await expect(newSession(engine, hooks)).rejects.toBe(failure);
+
+    expect((await engine.list()).items).toEqual([]);
+    const storedGates = await readdir(join(directories.stateDir, "tool-gates")).catch(() => []);
+    expect(storedGates).toEqual([]);
   },
   TURN_TIMEOUT_MS,
 );

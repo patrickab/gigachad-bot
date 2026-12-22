@@ -5,6 +5,8 @@
 //   out, so a crash leaves a gap, never a reused number; a cursor past the reserved range is `cursor_expired`
 // - `sessions/<session id>.jsonl`: every event of that session; `all.jsonl`: `session.updated` / `session.deleted`
 //   of every session. One `{ sequence, event }` record per line, appended in sequence order
+// - `session.deleted` is the last event of its session: it is stored in `all.jsonl` only and removes the session's
+//   file, so nothing in the log is named after a deleted session; the session code appends nothing for it afterwards
 // Traps: a record torn by a crash is skipped on read, and the next append to its file starts on a fresh line. Replay
 // and the switch to live delivery happen in one synchronous step, so no event falls between them or comes twice.
 // Cursors are opaque JSON naming their scope kind (and session), so the other kind is refused `invalid_input`.
@@ -20,6 +22,7 @@ import {
   readFileSync,
   readSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -69,7 +72,8 @@ export class EventLog {
   append(event: LoggedEvent): void {
     const record: EventRecord = { sequence: this.nextSequence(), event };
     const line = `${JSON.stringify(record)}\n`;
-    this.appendLine(this.sessionFile(event.session), line);
+    if (event.type === "session.deleted") this.removeFile(this.sessionFile(event.session));
+    else this.appendLine(this.sessionFile(event.session), line);
     if (isAllScopeEvent(event)) this.appendLine(this.allFile(), line);
     for (const subscriber of this.subscribers) {
       if (isInScope(event, subscriber.scope)) subscriber.deliver(this.withCursor(record, subscriber.scope));
@@ -139,6 +143,11 @@ export class EventLog {
       this.filesWithCheckedEnding.add(file);
     }
     appendFileSync(file, line);
+  }
+
+  private removeFile(file: string): void {
+    rmSync(file, { force: true });
+    this.filesWithCheckedEnding.delete(file);
   }
 
   private sessionFile(session: SessionId): string {

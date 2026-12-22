@@ -115,6 +115,7 @@ runConformance({
   extras: { extensions: [] },
   readsPiExtras: true,
   reportsTurnUsage: true,
+  usageMeters: [],
   commands: FAKE_PI_COMMANDS,
   closeIdleProcess,
 });

@@ -1,15 +1,21 @@
-// The Pi engine's ids: `TurnId`, transcript item ids and `ImageId`, encoded and decoded in this one place.
+// The Pi engine's ids: `TurnId`, `CheckpointId`, transcript item ids and `ImageId`, encoded and decoded only here.
 // - `TurnId` = JSON `[sessionId, turnKey]`. A turn the engine starts has a key from `newTurnKey` (a UUID, so it never
 //   collides with Pi's 8-hex entry ids); a terminal Pi's turn has its user message's entry id as key
+// - `CheckpointId` = JSON `["checkpoint", sessionId, turnKey]`: the checkpoint right after the turn of that key
 // - Item id = `<turnKey>/<position>` for a message, `<turnKey>/<position>/<block>` for a block of an assistant message;
 //   `position` counts the messages of the turn, `block` the message's content blocks. No Pi entry id appears in it
 //   (a streamed message has none), so live and stored items get the same ids. `contextEdits.ts` appends `#fold-<n>`
 // - `ImageId` = JSON `[sessionId, itemId, imageIndex]`: names its session, so no index finds its file
 // - Decoding a string these functions did not make rejects `not_found`
-// Works with `transcriptItems.ts` (gives items their ids) and the engine's turn and image operations.
-import { EngineError, type ImageId, type SessionId, type TurnId } from "harness-bridge";
+// Works with `transcriptItems.ts` (gives items their ids), `service/checkpoints.ts` and the engine's turn and image
+// operations.
+import { EngineError, type CheckpointId, type ImageId, type SessionId, type TurnId } from "harness-bridge";
 
 export type TurnReference = { session: SessionId; key: string };
+/** `key`: the key of the turn the checkpoint lies after. */
+export type CheckpointReference = { session: SessionId; key: string };
+
+const CHECKPOINT_TAG = "checkpoint";
 export type ImageReference = { session: SessionId; itemId: string; imageIndex: number };
 
 /** A key for a turn the engine starts, chosen before the turn runs. */
@@ -31,6 +37,22 @@ export function decodeTurnId(turn: TurnId): TurnReference {
 /** The session a turn belongs to, without reading any file. */
 export function sessionOfTurn(turn: TurnId): SessionId {
   return decodeTurnId(turn).session;
+}
+
+export function encodeCheckpointId(session: SessionId, turnKey: string): CheckpointId {
+  return JSON.stringify([CHECKPOINT_TAG, session, turnKey]) as CheckpointId;
+}
+
+export function decodeCheckpointId(checkpoint: CheckpointId): CheckpointReference {
+  const parts = parsedJson(checkpoint);
+  const isCheckpointReference =
+    Array.isArray(parts) &&
+    parts.length === 3 &&
+    parts[0] === CHECKPOINT_TAG &&
+    typeof parts[1] === "string" &&
+    typeof parts[2] === "string";
+  if (!isCheckpointReference) throw new EngineError("not_found", `Unknown checkpoint ${checkpoint}`);
+  return { session: parts[1] as SessionId, key: parts[2] };
 }
 
 export function messageItemId(turnKey: string, position: number): string {

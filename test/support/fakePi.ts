@@ -81,7 +81,15 @@
 //   Pi's next model call would close it. Fork mode adds none
 // - Extension host: each `--extension` module gets `on` (handlers by event name; `tool_call` and `message_end` run),
 //   `registerCommand` (a `/name args` prompt, also during a run, answers `handled`), `appendEntry`, `sendMessage`
-//   (Pi's delivery by `deliverAs` / `triggerTurn`); handlers get `cwd`, `isIdle`, `ui` and a `sessionManager` subset
+//   (Pi's delivery by `deliverAs` / `triggerTurn`); handlers get `cwd`, `isIdle`, `ui` and a `sessionManager` subset.
+//   A throwing command handler is an `extension_error` (`extensionPath: "command:<name>"`) and its prompt `handled`
+// - `navigateTree(targetId)` on the handlers' context moves the leaf as Pi 1.11 does (options not read): idle only,
+//   an unknown entry throws, a user message or `custom_message` target leaves the leaf at its parent, any other at
+//   itself; nothing is appended, the next entry chains to the new leaf, the next run answers the moved branch. A
+//   loaded file's leaf is its last line
+// - An assistant message's usage answers its conversation: `FAKE_PI_MESSAGE_USAGE` for one message on the active
+//   branch, `FAKE_PI_INPUT_TOKENS_PER_MESSAGE` more `input` and `totalTokens` per further message. `get_session_stats`
+//   reports the last assistant message's `totalTokens` on the active branch (0 before any)
 // - `revealInjectedContext` answers the texts of the branch's `harness-bridge.injected-context` custom messages as
 //   the run starts (the Pi engine's stored injected context); fork mode holds none
 // - `compactContext` is Pi's threshold compaction after the assistant message so far: the message ends, then
@@ -1324,6 +1332,8 @@ export function fakePiNativeCommand(): string[] {
 
 /** Pi's `usage.cost` on every native assistant message, in USD. */
 export const FAKE_PI_MESSAGE_COST = { input: 0.0006, output: 0.0009, cacheRead: 0.00003, cacheWrite: 0.00004, total: 0.00157 };
+/** Input tokens a native assistant message's usage adds per message of the conversation it answers beyond the first. */
+export const FAKE_PI_INPUT_TOKENS_PER_MESSAGE = 50;
 const FAKE_PI_API = "fake-messages";
 const FAKE_PI_START_THINKING_LEVEL = "off";
 const SESSION_FORMAT_VERSION = 3;
@@ -1409,6 +1419,18 @@ class NativeSession {
       path.push(entry);
     }
     return path.reverse();
+  }
+
+  /**
+   * Moves the leaf as Pi's tree navigation does: onto `targetId`, or onto its parent for a user message or a
+   * custom message (Pi puts their text back into the editor). Appends nothing; throws for an unknown entry.
+   */
+  navigateTo(targetId: string): void {
+    const target = this.entryById.get(targetId);
+    if (target === undefined) throw new Error(`Entry ${targetId} not found`);
+    const isUserMessage = target.type === "message" && (target.message as PiRecord).role === "user";
+    const isLeftAtParent = isUserMessage || target.type === "custom_message";
+    this.leafId = isLeftAtParent ? target.parentId : target.id;
   }
 
   /** The active branch's messages as Pi's agent holds them. */
@@ -1566,6 +1588,8 @@ type NativeTurnHost = {
   queues: MessageQueues;
   /** The messages the turn starts with: its prompt or custom message, then the ones held for the next turn. */
   firstMessages: PiRecord[];
+  /** The number of messages on the active branch: the conversation the next assistant message answers. */
+  conversationLength(): number;
   /** Runs the `message_end` handlers, emits the message's end and appends its entry. */
   finishMessage(message: PiRecord): Promise<void>;
   settle(isAborted: boolean): void;
@@ -1642,9 +1666,16 @@ class NativeTurnPlayer extends TurnPlayer {
   }
 
   protected assistantMessageOf(content: PiRecord[], ending: AssistantEnding): PiRecord {
-    const usage = { ...FAKE_PI_MESSAGE_USAGE, cost: FAKE_PI_MESSAGE_COST };
+    const usage = { ...usageAnswering(this.host.conversationLength()), cost: FAKE_PI_MESSAGE_COST };
     return { ...super.assistantMessageOf(content, ending), api: FAKE_PI_API, usage, timestamp: this.openedAt };
   }
+}
+
+/** The usage of an assistant message answering `conversationLength` messages: `FAKE_PI_MESSAGE_USAGE` for one. */
+function usageAnswering(conversationLength: number): typeof FAKE_PI_MESSAGE_USAGE {
+  const extraInputTokens = Math.max(0, conversationLength - 1) * FAKE_PI_INPUT_TOKENS_PER_MESSAGE;
+  const { input, totalTokens } = FAKE_PI_MESSAGE_USAGE;
+  return { ...FAKE_PI_MESSAGE_USAGE, input: input + extraInputTokens, totalTokens: totalTokens + extraInputTokens };
 }
 
 /** The context Pi hands an extension's handlers and commands; the subset the fake offers. */
@@ -1652,6 +1683,8 @@ type ExtensionContext = {
   cwd: string;
   hasUI: boolean;
   isIdle(): boolean;
+  /** Pi gives it to command handlers only; the fake to every handler. Options are not read. */
+  navigateTree(targetId: string, options?: PiRecord): Promise<{ cancelled: boolean }>;
   sessionManager: {
     getCwd(): string;
     getSessionId(): string;
@@ -1770,7 +1803,8 @@ class NativeFakePi {
       case "get_messages":
         return reply.answer({ messages: this.session.messages() });
       case "get_session_stats": {
-        const tokens = FAKE_BASE_CONTEXT_TOKENS + this.turnStartTimes.length * FAKE_CONTEXT_TOKENS_PER_TURN;
+        const lastAnswer = this.session.messages().findLast((message) => message.role === "assistant");
+        const tokens = (lastAnswer?.usage as typeof FAKE_PI_MESSAGE_USAGE | undefined)?.totalTokens ?? 0;
         return reply.answer({ contextUsage: { tokens, contextWindow: FAKE_CONTEXT_WINDOW_TOKENS } });
       }
       case "switch_session":
@@ -1861,19 +1895,36 @@ class NativeFakePi {
     reply.answer({ disposition: "queued" });
   }
 
-  /** Runs the registered command `text` invokes, at once also during a run; `false` when it invokes none. */
+  /**
+   * Runs the registered command `text` invokes, at once also during a run; `false` when it invokes none.
+   * As Pi: a throwing handler is an `extension_error` and the command still counts as run.
+   */
   private async ranExtensionCommand(text: string): Promise<boolean> {
     const invocation = this.extensionCommandOf(text);
     if (invocation === undefined) return false;
-    await invocation.command.handler(invocation.args, this.extensionContext());
+    try {
+      await invocation.command.handler(invocation.args, this.extensionContext());
+    } catch (error) {
+      const extensionPath = `command:${invocation.name}`;
+      emitRecord({ type: "extension_error", extensionPath, event: "command", error: errorText(error) });
+    }
     return true;
   }
 
-  private extensionCommandOf(text: string): { command: ExtensionCommand; args: string } | undefined {
+  private extensionCommandOf(text: string): { name: string; command: ExtensionCommand; args: string } | undefined {
     const match = EXTENSION_COMMAND_PATTERN.exec(text);
-    const command = match === null ? undefined : this.commands.get(match[1]!);
+    const name = match?.[1];
+    if (name === undefined) return undefined;
+    const command = this.commands.get(name);
     if (command === undefined) return undefined;
-    return { command, args: match?.[2]?.trim() ?? "" };
+    return { name, command, args: match?.[2]?.trim() ?? "" };
+  }
+
+  /** As Pi's `navigateTree` without a summary: idle only, the leaf moved, nothing appended or emitted. */
+  private async navigateTree(targetId: string): Promise<{ cancelled: boolean }> {
+    if (this.run !== null) throw new Error("Wait for the current response to finish before navigating the session tree.");
+    this.session.navigateTo(targetId);
+    return { cancelled: false };
   }
 
   /** As Pi: answers once the run settled; queued messages stay queued for the next run. */
@@ -1906,6 +1957,7 @@ class NativeFakePi {
     const host: NativeTurnHost = {
       queues: this.queues,
       firstMessages: [firstMessage, ...this.nextTurnMessages.splice(0)],
+      conversationLength: () => this.session.messages().length,
       finishMessage: (message) => this.finishMessage(message),
       settle: (isAborted) => this.settle(run, isAborted),
       compact: (summary) => this.compact(summary),
@@ -2027,6 +2079,7 @@ class NativeFakePi {
       cwd: process.cwd(),
       hasUI: true,
       isIdle: () => this.run === null,
+      navigateTree: (targetId) => this.navigateTree(targetId),
       sessionManager: {
         getCwd: () => this.session.header.cwd,
         getSessionId: () => this.session.header.id,

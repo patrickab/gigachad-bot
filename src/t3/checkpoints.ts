@@ -10,7 +10,8 @@
 //   but a conversation-only one (`restoreFiles: false`) works there (read from the fork's CheckpointRollbackService, not run)
 // - A forked thread does not inherit its source's agent definition: `fork` PUTs the source's for the new thread id
 //   before dispatching, and rejects `unsupported` when this connection does not hold the source's definition
-// - Declares the capabilities it supports in `CAPABILITIES`; `engine.ts` assembles the engine's set from it
+// - Declares the capabilities it supports in `CAPABILITIES` (`fileRestore` with `checkpoints`: the fork restores files);
+//   `engine.ts` assembles the engine's set from it
 // - The captured projection and the rollback are shared with `removeTurn.ts`, which rolls back by turn
 // Works with `engine.ts` (delegates here), `threadRuns.ts` (following the thread), `mapping.ts` (shapes),
 // `agentDefinition.ts` (the definitions a fork copies).
@@ -31,7 +32,7 @@ import { subscribeThread, watchThreadRuns } from "./threadRuns";
 import type { Wire } from "./wire";
 import { SUMMARY_FIELDS, type T3Run, type T3Thread, type T3ThreadProjection } from "./wireTypes";
 
-export const CAPABILITIES: ReadonlySet<Capability> = new Set(["checkpoints", "fork", "diffs"]);
+export const CAPABILITIES: ReadonlySet<Capability> = new Set(["checkpoints", "fileRestore", "fork", "diffs"]);
 
 // `server` does not release the fork's held queues the way a UI source (`web`) does.
 const COMMAND_ORIGIN = { createdBy: "user", creationSource: "server" } as const;

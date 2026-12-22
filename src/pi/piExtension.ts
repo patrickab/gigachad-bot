@@ -12,6 +12,10 @@
 //   Pi's custom message `harness-bridge.injected-context`, its content the text verbatim, by the delivery the service
 //   chose: `start` starts a run with it (right after a turn marker), `running` steers it into the run going on, or
 //   starts a run of the same turn when Pi is between two of its runs, `idle` appends it without a run
+// - Command `/harness-bridge-rewind <json>`: moves the session tree's leaf with Pi's `navigateTree` (no summary), then
+//   appends the rewind record, a `custom` entry `harness-bridge.rewind` with `data: { request }`, whose `parentId` is
+//   the new leaf (contract `pi-session-tree`). A file's leaf on load is its last line, so the record is what makes the
+//   move survive a reload. Pi must be idle; a target Pi refuses throws before the record, so no record means no move
 // - Pi lists the commands in `get_commands`: the engine's `commands` hides every name in `ENGINE_COMMANDS`, and
 //   `runCommand` refuses them as unknown. A command registered here must be listed there
 // - Import-free on purpose: Pi loads this file by path into its own process, where harness-bridge's package does not
@@ -27,8 +31,16 @@ const STEER_MARK_TYPE = "harness-bridge.steer";
 /** The prompt `/<INJECT_COMMAND> <InjectCommandInput as JSON>` makes Pi take an injected context. */
 export const INJECT_COMMAND = "harness-bridge-inject";
 const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
+/** The prompt `/<REWIND_COMMAND> <RewindCommandInput as JSON>` makes Pi move its leaf and record the move. */
+export const REWIND_COMMAND = "harness-bridge-rewind";
+export const REWIND_RECORD_TYPE = "harness-bridge.rewind";
 /** The commands this extension registers: the engine's own, never offered to a consumer. */
-export const ENGINE_COMMANDS: ReadonlySet<string> = new Set([TURN_MARKER_COMMAND, INJECT_COMMAND]);
+export const ENGINE_COMMANDS: ReadonlySet<string> = new Set([TURN_MARKER_COMMAND, INJECT_COMMAND, REWIND_COMMAND]);
+
+/** `target`: the entry `navigateTree` goes to; `request`: names the rewind record, so the service finds its own. */
+export type RewindCommandInput = { target: string; request: string };
+/** The `data` of a rewind record. */
+export type RewindRecordData = { request: string };
 
 /** How the injected context reaches the agent. */
 export type InjectDelivery = "start" | "running" | "idle";
@@ -36,7 +48,10 @@ export type InjectDelivery = "start" | "running" | "idle";
 export type InjectCommandInput = { delivery: InjectDelivery; details: { text: string } & Record<string, unknown> };
 
 type MessageEndEvent = { message: { role: string; timestamp?: number } };
-type CommandContext = { isIdle(): boolean };
+type CommandContext = {
+  isIdle(): boolean;
+  navigateTree(targetId: string, options?: Record<string, unknown>): Promise<{ cancelled: boolean }>;
+};
 type CustomMessage = { customType: string; content: string; display: boolean; details: unknown };
 type SendMessageOptions = { triggerTurn?: boolean; deliverAs?: "steer" };
 
@@ -66,6 +81,16 @@ export default function registerHarnessBridge(pi: PiExtensionApi): void {
       const { delivery, details } = JSON.parse(args) as InjectCommandInput;
       const message = { customType: INJECTED_CONTEXT_TYPE, content: details.text, display: true, details };
       pi.sendMessage(message, sendOptionsOf(delivery, context.isIdle()));
+    },
+  });
+  pi.registerCommand(REWIND_COMMAND, {
+    description: "harness-bridge: rewinds the conversation to an entry of the session tree",
+    handler: async (args, context) => {
+      const { target, request } = JSON.parse(args) as RewindCommandInput;
+      const { cancelled } = await context.navigateTree(target);
+      if (cancelled) throw new Error(`Pi cancelled the move to entry ${target}`);
+      const record: RewindRecordData = { request };
+      pi.appendEntry(REWIND_RECORD_TYPE, record);
     },
   });
   pi.on("message_end", ({ message }) => {

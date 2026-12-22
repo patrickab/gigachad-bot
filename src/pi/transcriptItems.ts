@@ -18,6 +18,9 @@
 // - A turn's result is a function of its messages: its last assistant message ends it unless a tool call is still
 //   due (`toolUse`, or a tool result or steer came after); `undefined` while it has no end, which the service reads as
 //   running, or as `TURN_LEFT_WITHOUT_END` when no process runs it
+// - Structured output (`structuredOutput.ts`): a user message carrying an output request gives its turn that schema
+//   and a user item without the request; a completed turn with a schema answers the output read from its last
+//   non-blank assistant text, or fails `output_invalid` / `output_missing`
 // - Context tokens: the last assistant usage that is no error or abort and counts tokens, as Pi computes them; 0
 //   before the first, and again after a compaction until the next
 // - Trap: the live path feeds a turn marker and a steer mark (`addEntry`, from `entry_appended`) before the user
@@ -32,6 +35,7 @@ import {
   type InjectionOutcome,
   type InjectionSource,
   type Json,
+  type JsonSchema,
   type Page,
   type SessionId,
   type TranscriptItem,
@@ -53,6 +57,7 @@ import {
   type PiTextBlock,
   type PiUsage,
 } from "./sessionFile";
+import { splitOutputRequest, structuredResultOf } from "./structuredOutput";
 
 export const TURN_MARKER_TYPE = "harness-bridge.turn";
 export const STEER_MARK_TYPE = "harness-bridge.steer";
@@ -78,6 +83,10 @@ type TurnState = {
   /** The last assistant message, while nothing after it says the turn goes on. */
   lastAssistant: PiAssistantMessage | undefined;
   usage: TurnUsage;
+  /** The schema the turn's output must match; `undefined` for a turn sent without one. */
+  outputSchema: JsonSchema | undefined;
+  /** The text of the turn's last assistant message holding non-blank text. */
+  finalAssistantText: string | undefined;
 };
 
 /** Where a message goes: its turn, its position there, and whether it opens or steers that turn. */
@@ -197,6 +206,8 @@ export class Conversation {
       messageCount: 0,
       lastAssistant: undefined,
       usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null },
+      outputSchema: undefined,
+      finalAssistantText: undefined,
     };
     this.#turnsByKey.set(key, turn);
     return turn;
@@ -243,7 +254,9 @@ export class Conversation {
         const imageRefs = this.#imageRefsOf(id, blocks);
         let imageIndex = 0;
         const content = blocks.map((block) =>
-          block.type === "text" ? { type: "text" as const, text: block.text } : { type: "image" as const, image: imageRefs[imageIndex++]! },
+          block.type === "text"
+            ? { type: "text" as const, text: splitOutputRequest(block.text).text }
+            : { type: "image" as const, image: imageRefs[imageIndex++]! },
         );
         return [{ ...header, type: "user", content }];
       }
@@ -288,6 +301,7 @@ export class Conversation {
     switch (message.role) {
       case "user":
         if (placement.kind === "steers") turn.lastAssistant = undefined;
+        turn.outputSchema = outputSchemaOf(message.content) ?? turn.outputSchema;
         this.#keepImages(messageItemId(placement.key, placement.position), message.content);
         return;
       case "toolResult":
@@ -296,6 +310,7 @@ export class Conversation {
         return;
       case "assistant":
         turn.lastAssistant = message;
+        turn.finalAssistantText = nonBlankTextOf(message) ?? turn.finalAssistantText;
         addUsage(turn.usage, message.usage);
         if (isContextCounting(message)) this.#contextTokens = contextTokensOf(message.usage);
         return;
@@ -366,9 +381,25 @@ function resultOf(turn: TurnState): TurnResult | undefined {
       return { status: "interrupted" };
     case "error":
       return { status: "failed", reason: "error", message: end.errorMessage ?? "The model call failed" };
-    default:
-      return { status: "completed", usage: { ...turn.usage } };
+    default: {
+      const usage = { ...turn.usage };
+      if (turn.outputSchema === undefined) return { status: "completed", usage };
+      return structuredResultOf(turn.id, turn.outputSchema, turn.finalAssistantText, usage);
+    }
   }
+}
+
+/** The schema a user message's output request names; `undefined` when it carries none. */
+function outputSchemaOf(content: string | readonly (PiTextBlock | PiImageBlock)[]): JsonSchema | undefined {
+  const blocks = typeof content === "string" ? [textBlock(content)] : content;
+  const texts = blocks.flatMap((block) => (block.type === "text" ? [block.text] : []));
+  return texts.map((text) => splitOutputRequest(text).schema).find((schema) => schema !== undefined);
+}
+
+/** An assistant message's text blocks joined; `undefined` when they hold only whitespace. */
+function nonBlankTextOf(message: PiAssistantMessage): string | undefined {
+  const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+  return text.trim() === "" ? undefined : text;
 }
 
 /** Adds one assistant message's Pi `usage` to `sum`, as a turn's result sums it. */

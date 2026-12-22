@@ -53,6 +53,7 @@ const contextUsageGroup: OperationGroup = {
     service.registerMethod(CONTEXT_USAGE_METHODS.contextBreakdown, (input: { id: SessionId }) =>
       contextBreakdownOf(context, input.id, receivedReports.get(input.id)),
     );
+    sessions.onSessionDeleted((id) => receivedReports.delete(id));
     sessions.onLiveSessionStarted((live) => {
       let announcedTokens = live.conversation.contextTokens();
       live.observe(async (event) => {

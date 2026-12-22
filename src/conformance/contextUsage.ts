@@ -3,7 +3,7 @@
 // and stream alike: from the rewind on the stream announces only values the rewound session has), and an unknown
 // session rejects `not_found`.
 // Each test returns early when the subject's harness does not declare `contextUsage` (and `checkpoints` for the
-// rewind): the capability suite covers that side. Usage may arrive before or after a turn ends, so turns wait for both.
+// rewind, which restores files only with `fileRestore`): the capability suite covers that side. Usage may arrive before or after a turn ends, so turns wait for both.
 import { describe, expect, test } from "bun:test";
 import {
   EngineError,
@@ -26,6 +26,8 @@ export function registerContextUsageSuite(subject: ConformanceSubject): void {
     const engine = useEngine(subject);
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const hasCapability = () => harnessCapabilities().has("contextUsage");
+    /** Omitted where the harness restores files (the default), conversation-only where it cannot. */
+    const rewindOptions = () => (harnessCapabilities().has("fileRestore") ? undefined : { restoreFiles: false });
 
     const newSession = async () =>
       engine().createSession({
@@ -76,7 +78,7 @@ export function registerContextUsageSuite(subject: ConformanceSubject): void {
         expect(afterSecondTurn).not.toEqual(afterFirstTurn);
 
         const [firstCheckpoint] = await engine().checkpoints(session.id);
-        await engine().rewind(session.id, firstCheckpoint!.id);
+        await engine().rewind(session.id, firstCheckpoint!.id, rewindOptions());
 
         expect(await engine().contextUsage(session.id)).toEqual(afterFirstTurn);
       },
@@ -94,7 +96,7 @@ export function registerContextUsageSuite(subject: ConformanceSubject): void {
         const [firstCheckpoint] = await engine().checkpoints(session.id);
 
         const announcing = usagesAnnouncedUntilNextTurnEnds(engine().events({ session: session.id }));
-        await engine().rewind(session.id, firstCheckpoint!.id);
+        await engine().rewind(session.id, firstCheckpoint!.id, rewindOptions());
         const furtherTurn = await engine().send(session.id, { message: [{ type: "text", text: "hello" }] });
         expect(await engine().awaitTurn(furtherTurn)).toMatchObject({ status: "completed" });
         const announced = await announcing;

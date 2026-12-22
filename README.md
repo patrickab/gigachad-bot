@@ -532,12 +532,12 @@ const engine = await connectPi({
   - `importNative` / `resyncNative` reject `unsupported`; `importSessions` / `resyncSessions` are never declared
 - `SessionId` is the header's `id`, `harnessSessionId` the same; `workspace` is the header's `cwd`
 - `createSession` writes a new file where Pi would: a folder per workspace below `<agentDir>/sessions`
-- A file is only appended to, as Pi does; never rewritten or moved
+- A file is only appended to, as Pi does; never rewritten or moved. Only `deleteSession` removes one
 - A session the engine ran continues in the terminal with `pi --session <file>` or Pi's resume picker (see "Limits" for a session open in both)
-- What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`), a steer mark per steer Pi read (`harness-bridge.steer`), and each injected context as a custom message (`harness-bridge.injected-context`)
+- What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`), a steer mark per steer Pi read (`harness-bridge.steer`), each injected context as a custom message (`harness-bridge.injected-context`), and a rewind record per `rewind` / `removeTurn` (`harness-bridge.rewind`)
 - A session's setup (the `AgentDefinition` of `createSession` or `setAgent`) is stored in `<stateDir>/setups/<id>.json`, never in the session file. A session without one (started in a terminal) runs with what a terminal Pi would load for it
 - Listing keeps an index in `<stateDir>/catalogue-index.json` and reads only files changed since its last look
-- `list` answers `archived: false` and `pinned: false` for every session
+- `archive` / `pin` marks live in `<stateDir>/marks.json`, never in a session file: `list` shows them, also for a session open in a terminal Pi
 
 ### Capabilities
 
@@ -555,24 +555,28 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 | `contextUsage` | `contextUsage.ts` | `contextUsage`, `contextBreakdown` |
 | `contextFold`, `contextPrune` | `contextEdits.ts` | `context_folded` / `context_pruned` items, live and stored |
 | `injectContext`, `idleContext` | `injectedContext.ts` | `injectContext` (see "On Pi" under "Session setup and injected context") |
+| `toolHooks` | `toolHooks.ts` (client side in `src/pi/runHooks.ts`) | `createSession` / `attachHooks` with `beforeTool`: the session's Pi processes load `src/pi/toolHookExtension.ts` for its whole life (also after `setAgent` and restarts); a call waits unrun while no connection holds the hook, and any failure leaves the tool unrun |
+| `archive`, `pin` | `marks.ts` (storage in `src/pi/marks.ts`) | `archive`, `pin`, and the marks in `list` |
+| `search` | `search.ts` | `search` over the conversations of every session file |
+| `checkpoints` | `checkpoints.ts` | `checkpoints`, `rewind`, `removeTurn`: the conversation only (see "Limits") |
+| `fork` | `fork.ts` | `fork` |
+| `delete` | `sessionDeletion.ts` | `deleteSession` |
+| `usage` | `usageMeters.ts` | `usage`: no meters (see "Limits") |
+| `structuredOutput` | `structuredOutput.ts` (reading the result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
 
 Gated by no capability and built: `setAgent` (`setAgent.ts`), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).
 
 Not declared: each operation rejects `EngineError` `unsupported` with the capability.
 
-| Capability | Rejected | Status |
-| --- | --- | --- |
-| `checkpoints` | `checkpoints`, `rewind`, `removeTurn` | owned by specification-140 |
-| `fork` | `fork` | owned by specification-140 |
-| `search`, `archive`, `pin`, `delete` | `search`, `archive`, `pin`, `deleteSession` | owned by specification-140 |
-| `usage` | `usage` (the usage meters) | owned by specification-140 |
-| `secrets` | `answerSecret` | owned by specification-140 |
-| `browser` | `browser` | owned by specification-140 |
-| `toolHooks` | `createSession` with `beforeTool` (`attachHooks` with it rejects `invalid_input`) | owned by specification-140 |
-| `structuredOutput` | `send` with `outputSchema` | owned by specification-140 |
-| `contextInjection` | `send` with `context` blocks | not planned so far |
-| `diffs` | `diff` | not planned so far |
-| `importSessions`, `resyncSessions` | `importNative`, `resyncNative` | never: the files are read in place |
+| Capability | Rejected | Why | Instead |
+| --- | --- | --- | --- |
+| `fileRestore` | `rewind` and a `removeTurn` that is no dry run, with `restoreFiles` true or omitted | not planned so far: Pi rewinds the conversation only | `restoreFiles: false`: the call changes the conversation only |
+| `diffs` | `diff` | not built | — |
+| `secrets` | `answerSecret` | nothing implements engine secrets (t3 rejects it too) | the consumer's own secret tool |
+| `browser` | `browser` | t3's agent browser lives inside the fork's server (Playwright); no consumer calls the engine's | the consumer's own browser tool |
+| `contextInjection` | `send` with `context` blocks | not built | `injectContext` (see "On Pi") |
+| `subagents` | — (no operation): transcripts hold no subagent items | Pi has no harness subagents; t3 does not declare it for `pi-bare` either | — |
+| `importSessions`, `resyncSessions` | `importNative`, `resyncNative` | never: the files are read in place | nothing: every session file is listed |
 
 ### Differences to the t3 engine
 
@@ -582,7 +586,8 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 | Harnesses | `pi-bare`, `claude-bare`, `codex-bare` and others | `pi-bare` only |
 | Sessions | the fork's threads; Pi files only through `importNative` | every session file below `<agentDir>/sessions`, terminal ones included |
 | `SessionId` | the fork's thread id | the Pi session id |
-| `pi-bare` capabilities | also `checkpoints`, `fork`, `search`, `archive`, `pin`, `delete`, `usage`, `browser`, `toolHooks`, `structuredOutput`, `contextInjection`, `diffs`, `importSessions`, `resyncSessions` | the table above; adds `idleContext` |
+| `pi-bare` capabilities | also `fileRestore`, `browser`, `contextInjection`, `diffs`, `importSessions`, `resyncSessions` | the table above; adds `idleContext` |
+| `rewind` / `removeTurn` | restore the workspace files too | the conversation only, with `restoreFiles: false`; abandoned turns stay in the session file |
 | Injected context | wrapped in `<injected_context>`; dropped when a stop overtakes it | `text` verbatim as a Pi custom message; kept when a stop overtakes it |
 | A session open in a terminal Pi | never refused `open_elsewhere` | writes refused `conflict` / `open_elsewhere` (see "Limits") |
 
@@ -601,6 +606,40 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - Open dialogs, status lines and notices (also the `error` notice of a crashed turn)
 - Injected context a running turn has not read yet
 - The latest context-usage report of Pi's context-usage extension: `contextBreakdown` is estimated until it reports again
+- A gated session's tool calls waiting for a `beforeTool` decision
+
+**Tool hooks (`beforeTool`)**
+- The gate is stored with the session before the session is announced and holds for its life: also after `setAgent`, an idle close, a crash or a service restart
+- A gated call waits, its tool not run, until some connection decides it, also one that attaches after the first was closed or lost. It ends undecided, its tool not run, when its turn ends or its Pi process exits
+- A throwing `decide` denies the call
+- A call's `writes`: the resolved `path` for `write` and `edit`, nothing for Pi's read-only built-ins, "unknown" for every other tool (bash, MCP, extension tools)
+- `attachHooks` requires `beforeTool` exactly on a gated session, else `invalid_input`
+- A `createSession` whose run hooks cannot be registered deletes the session it just created and rejects with the registration error, so no session is left behind. If that `deleteSession` itself fails, the session stays and the caller sees only the registration error
+- Deleting a session removes its tool gate and its waiting tool calls
+
+**Rewind and removeTurn**
+- They move the leaf of the session's tree with Pi's own tree navigation, inside the session's Pi process (one is started when none runs), then append the rewind record (one `custom` entry `harness-bridge.rewind`, data `{ request }`) so the move survives a reload. The transcript, the session list and the checkpoints ignore the record
+- No line is removed: the abandoned turns stay in the session file on a branch off the active one, which Pi's `/tree` shows in the terminal. Everything the engine reads (`transcript`, `checkpoints`, `list`, `search`, ...) follows the active branch only
+- Checkpoints are read from the active branch, one per ended turn, nothing stored: a terminal Pi's turns have them too
+- A running turn rejects `conflict`; a session open in a terminal Pi rejects `open_elsewhere` as every write
+
+**Fork**
+- The service writes the fork as Pi's own fork writes one: a new session file beside the source's, its header naming the source (`parentSession`), then the source's active branch up to the end of a turn, entries unchanged. Pi opens it as a fork of the source
+- Cut at the end of the checkpoint's turn, else of the last ended turn: forking while a turn runs is allowed and never copies a part of it. A source without an ended turn forks into an empty conversation with the source's setup
+- The fork has a new id, the source's stored setup and the model and thinking level at the cut: a model the source switched to after the cut is not the fork's
+- Not copied: the source's marks and its `beforeTool` gate. A fork of a gated session is not gated: its tool calls run without a decision
+- The source is unchanged; a source held by a terminal Pi rejects `conflict` / `open_elsewhere`. Deleting the source leaves the fork usable
+
+**Marks, deletion, search**
+- Marks are kept in `<stateDir>/marks.json`: another state dir sees none, and a session continued in the terminal keeps them
+- `deleteSession` interrupts a running turn first, then removes the session file, its setup, marks, tool gate and what the service keeps of it; the workspace and its forks stay. A session held by a terminal Pi is refused `open_elsewhere`, but a turn the service ran for it has been interrupted by then
+- `search` keeps no index: each call scans the session files again, newest first, parsing only a file whose raw text holds the query. Measured on 4,135 real files (2.3 GB): about 2.5 s for a query nothing holds. Sessions a terminal Pi wrote are found too
+- `search` answers newest session first, at most one match per session (the first matching text of its conversation). Case-insensitive and literal, over the user and assistant text of the active branch only (a message sent with an output schema by what the user sent, not by the schema instructions). The query is trimmed and must be 2 to 200 characters, at most 50 matches (the t3 adapter's limits), else `invalid_input`
+
+**Usage and structured output**
+- `usage("pi-bare")` answers no meters (`[]`): Pi exposes no subscription usage, and the t3 fork has no limits for its Pi provider either. No credential is read and no provider is called
+- `send` with an `outputSchema` asks the agent to end the turn with the JSON value as its final message; that text is validated against the schema once, with no retry, as the t3 fork's bare Pi run does. Invalid or missing JSON ends the turn `failed` (`output_invalid` / `output_missing`)
+- The schema travels in the turn's user message, so the result is read from the session file alone and stays the same after a service restart
 
 **Context usage**
 - Reported (not estimated) parts of `contextBreakdown` show only after Pi's context-usage extension sent its widget in the conversation's current turn. The widget is kept in the service's memory: after a new turn (by the service or a terminal Pi) or a service restart the parts are estimated until the extension sends one again
@@ -908,6 +947,7 @@ runConformance({
 | `revealInjectedContext` | `injectContext` with `idleContext`: the injected texts the harness holds at a later turn (JSON array, oldest first, each as received, wrapping included) | Every check runs but the reading of what the agent holds |
 
 - The `setAgent` suite also checks with the harness's capabilities: `fork` (a fork loads the new definition), `contextUsage` (`contextBreakdown` names the new context files), `toolHooks` (a session created with `beforeTool` stays gated)
+- The file restore of `rewind` and `removeTurn` is asserted only for a harness declaring `fileRestore`; one declaring `checkpoints` without it is checked to reject a file-restoring call `unsupported` / `fileRestore` with nothing changed, and to pass the same conversation checks with `restoreFiles: false`
 - An injection a turn's interrupt overtakes is asserted only for a harness declaring `idleContext` (today the Pi engine's `pi-bare`): it starts no turn and reaches the next turn once
 - Tests never reach a real model: a Pi subject runs `test/support/fakePi.ts`, a stand-in for the Pi CLI in its RPC mode, scripted by `<fake-pi>` directives. Changes to it are additive (new directives, argv or records handling), since the t3 rig and the Pi engine both run it
   - Its `revealInjectedContext` directive answers the texts of the active branch's `harness-bridge.injected-context` custom messages (the Pi engine's stored injected context); in the mode the t3 rig runs it holds none

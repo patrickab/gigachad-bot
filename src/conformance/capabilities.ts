@@ -40,7 +40,8 @@ type GatedCall = (context: GatedCallContext) => Promise<unknown>;
 
 /**
  * Every operation a capability gates; `subagents`, `statusItems`, `contextFold` and `contextPrune` gate transcript
- * item kinds, no operation. `idleContext` gates one case of `injectContext`, no call of its own. `pendingMessages` is gated by `steer` and `queue` together, so it is in no list.
+ * item kinds, no operation. `idleContext` gates one case of `injectContext`, `fileRestore` the file-restoring case of
+ * `rewind` and `removeTurn` (checked by their suites, so the `checkpoints` rewind here restores no files). `pendingMessages` is gated by `steer` and `queue` together, so it is in no list.
  */
 const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   steer: [({ engine, session }) => engine.send(session, { message: TEXT_MESSAGE, delivery: "steer" })],
@@ -54,9 +55,10 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   resyncSessions: [({ engine, session }) => engine.resyncNative(session)],
   checkpoints: [
     ({ engine, session }) => engine.checkpoints(session),
-    ({ engine, session }) => engine.rewind(session, UNKNOWN_CHECKPOINT),
+    ({ engine, session }) => engine.rewind(session, UNKNOWN_CHECKPOINT, { restoreFiles: false }),
     ({ engine, session }) => engine.removeTurn(session, UNKNOWN_TURN, { dryRun: true }),
   ],
+  fileRestore: [],
   fork: [({ engine, session }) => engine.fork(session)],
   contextInjection: [
     ({ engine, session }) =>

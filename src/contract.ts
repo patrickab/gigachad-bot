@@ -40,6 +40,8 @@ export type Capability =
   /** Sessions made by `importNative` can take the entries written to their original file since (`resyncNative`). */
   | "resyncSessions"
   | "checkpoints"
+  /** `rewind` and `removeTurn` restore the workspace files too (`restoreFiles`); without it they rewind the conversation only. */
+  | "fileRestore"
   | "fork"
   | "contextInjection"
   | "contextUsage"
@@ -585,6 +587,8 @@ export interface Engine {
   /**
    * Afterwards the transcript, `checkpoints` and `contextUsage` are those the session had at the checkpoint's turn.
    * `restoreFiles` (default `true`): `false` rewinds the conversation only and leaves the workspace files as they are.
+   * Capability `checkpoints`; restoring files also needs `fileRestore`: without it `restoreFiles` true or omitted rejects
+   * `unsupported` / `fileRestore` and changes nothing.
    */
   rewind(id: SessionId, checkpoint: CheckpointId, opts?: { restoreFiles?: boolean }): Promise<void>;
   fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary>;
@@ -610,7 +614,8 @@ export interface Engine {
    * Rewinds to the checkpoint before `turn` (for the first turn: the session's start) and answers the turns it drops:
    * `turn` and every later one, oldest first; afterwards the transcript ends before `turn`. `dryRun: true` answers the
    * same list and changes nothing.
-   * `restoreFiles` as in `rewind` (default true). Capability `checkpoints`.
+   * `restoreFiles` as in `rewind` (default true), `fileRestore` included; a dry run answers whatever `restoreFiles` says.
+   * Capability `checkpoints`.
    */
   removeTurn(id: SessionId, turn: TurnId, opts?: { dryRun?: boolean; restoreFiles?: boolean }): Promise<TurnId[]>;
   /** Capability `contextUsage`. Works before any turn too (`usedTokens` 0, `conversation` 0). */

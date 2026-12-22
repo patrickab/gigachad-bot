@@ -1,7 +1,11 @@
 // A session whose Pi process the service runs: the process, the session's parsed conversation kept while it lives,
 // and the turn it is running.
 // - Started from the session's file and stored setup through `launch.ts`, with the engine's extension
-//   (`piExtension.ts`) loaded; its conversation is read from the file's active branch once, then fed live
+//   (`piExtension.ts`) loaded; its conversation is read from the file's active branch once, then fed live. A rewind
+//   record (`REWIND_RECORD_TYPE`) moved Pi's leaf: the conversation is read from the file's active branch anew, so
+//   nothing of an abandoned turn stays in it (contract `pi-session-tree`)
+// - A session gated by `beforeTool` (its stored tool gate, `toolHooks.ts`) starts with the tool hook extension too and
+//   keeps the gate as `toolGate`; the gate is read at every start, so a gated session's every process is gated
 // - A turn: the turn marker command, then the prompt, its images inline as Pi takes them (contract `pi-engine-seams`,
 //   "Identity"). Pi's events are taken
 //   one after another in stdout order: `entry_appended` and every `message_end` feed the conversation and announce
@@ -40,12 +44,13 @@ import type { AgentDefinition, SessionId, TranscriptItem, TurnId, TurnResult } f
 
 import type { CatalogueEntry } from "../catalogue";
 import { encodeTurnId } from "../ids";
-import { buildPiLaunch } from "../launch";
-import { TURN_MARKER_COMMAND } from "../piExtension";
+import { buildPiLaunch, type ToolGate } from "../launch";
+import { REWIND_RECORD_TYPE, TURN_MARKER_COMMAND } from "../piExtension";
 import { PiProcess, type PiRecord } from "../piProcess";
 import { activeBranch, parseSessionFile, type PiEntry, type PiImageBlock, type PiMessage } from "../sessionFile";
 import { Conversation, messageAt, readConversation, TURN_LEFT_WITHOUT_END, TURN_MARKER_TYPE } from "../transcriptItems";
 import type { ServiceApi } from "./server";
+import { readToolGate } from "./toolHooks";
 
 const PI_EXTENSION = fileURLToPath(new URL("../piExtension.ts", import.meta.url));
 
@@ -110,9 +115,13 @@ export class LiveSession {
   private constructor(
     readonly id: SessionId,
     readonly file: string,
+    /** The session's working directory: its header's `cwd`. */
+    readonly workspace: string,
+    /** `undefined` for a session created without `beforeTool`. */
+    readonly toolGate: ToolGate | undefined,
     private readonly api: ServiceApi,
     private readonly piProcess: PiProcess,
-    readonly conversation: Conversation,
+    private keptConversation: Conversation,
     /** The newest entry id the service knows of; `get_entries` reads what came after it. */
     private lastEntryId: string | null,
     /** The file's bytes looked at so far: whole lines only. */
@@ -129,6 +138,7 @@ export class LiveSession {
     const content = await readFile(session.file);
     const { entries } = parseSessionFile(content);
     const branch = activeBranch(entries);
+    const toolGate = await readToolGate(api.stateDir, session.id);
     const launch = await buildPiLaunch({
       sessionId: session.id,
       sessionFile: session.file,
@@ -138,6 +148,7 @@ export class LiveSession {
       stateDir: api.stateDir,
       piCommand: api.piCommand,
       extensions: [PI_EXTENSION],
+      toolGate,
     });
     const piProcess = PiProcess.start(launch);
     const conversation = readConversation(session.id, branch);
@@ -146,6 +157,8 @@ export class LiveSession {
     return new LiveSession(
       session.id,
       session.file,
+      session.workspace,
+      toolGate,
       api,
       piProcess,
       conversation,
@@ -153,6 +166,11 @@ export class LiveSession {
       wholeLineBytes,
       newestEntryId,
     );
+  }
+
+  /** The conversation of the session's active branch as this Pi holds it. */
+  get conversation(): Conversation {
+    return this.keptConversation;
   }
 
   get isAlive(): boolean {
@@ -308,6 +326,10 @@ export class LiveSession {
 
   private async takeEntry(entry: PiEntry): Promise<void> {
     this.lastEntryId = entry.id;
+    if (isRewindRecord(entry)) {
+      this.keptConversation = await this.conversationOfFile();
+      return;
+    }
     this.announceItems(this.conversation.addEntry(entry));
     const turn = this.activeTurn;
     const isActiveTurnMarker =
@@ -317,6 +339,12 @@ export class LiveSession {
     if (!isActiveTurnMarker || turn === null) return;
     this.appendEvent({ type: "turn.started", turn: encodeTurnId(this.id, turn.key) });
     await turn.listener.started();
+  }
+
+  /** The conversation of the file's active branch as it reads now. */
+  private async conversationOfFile(): Promise<Conversation> {
+    const { entries } = parseSessionFile(await readFile(this.file));
+    return readConversation(this.id, activeBranch(entries));
   }
 
   private async takeMessage(message: PiMessage): Promise<void> {
@@ -453,6 +481,10 @@ function entriesOfLines(lines: Buffer): PiEntry[] {
         return [];
       }
     });
+}
+
+function isRewindRecord(entry: PiEntry): boolean {
+  return entry.type === "custom" && entry.customType === REWIND_RECORD_TYPE;
 }
 
 /** A text or thinking block a streaming message opened before its first delta. */

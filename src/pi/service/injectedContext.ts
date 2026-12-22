@@ -85,6 +85,11 @@ class InjectedContexts {
   ) {
     sessions.onLiveSessionStarted((live) => live.observe((event) => this.takePiEvent(live, event)));
     sessions.onTurnEnded((id) => this.runStartedTurnKeys.delete(id));
+    sessions.onSessionDeleted((id) => {
+      this.unreadBySession.delete(id);
+      this.runStartedTurnKeys.delete(id);
+      this.runStartWaiters.delete(id);
+    });
     turnControl.onDroppingUnreadCustomMessages((id) => {
       for (const unread of this.unreadOf(id)) unread.isDroppedByInterrupt = true;
     });

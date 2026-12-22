@@ -77,6 +77,7 @@ class RunUsage {
   ) {
     sessions.onLiveSessionStarted((live) => live.observe((event) => this.takePiEvent(live, event)));
     sessions.onTurnEnded((id) => this.wake(this.usageOf(id)));
+    sessions.onSessionDeleted((id) => this.usageBySession.delete(id));
     service.onStop(() => {
       for (const usage of this.usageBySession.values()) this.wake(usage);
     });

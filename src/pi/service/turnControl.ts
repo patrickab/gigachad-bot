@@ -13,23 +13,27 @@
 //   stop, and `pendingMessages` is what the agent will still read: nothing. A follow-up that is starting is stopped
 //   too: cancelled before it reaches Pi (`Sessions.cancelTurnStart`), or aborted once Pi accepted its prompt
 // - The pending list lives in the service's memory: a service restart forgets held follow-ups
+// - Output schema: appended to the prompt's text as the request `../structuredOutput.ts` writes, so it reaches the
+//   agent and the session file; a pending message shows the text without it
 // - `dropPendingMessages` is the interrupt's drop, open to other groups (crash recovery, `onRunEnd`'s stop)
 // - `onDroppingUnreadCustomMessages`: a group whose custom messages Pi holds unread (injected context) hears of an
 //   interrupt right before its `clear_queue` drops them, so it can deliver them again once the turn ended
 // The operation group of turn control, listed in `sessionMethods.ts`, which creates the one `TurnControl` every group
 // gets; builds on `sessions.ts` (turns, live sessions) and `liveSession.ts` (Pi events, prompts).
-import type { PendingMessage, SessionId, TurnId, TurnResult, UserContent } from "harness-bridge";
+import type { JsonSchema, PendingMessage, SessionId, TurnId, TurnResult, UserContent } from "harness-bridge";
 
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
 import type { PiRecord } from "../piProcess";
+import { outputRequestPrompt, splitOutputRequest } from "../structuredOutput";
 import { piPromptCommand, type LiveSession, type TurnPrompt } from "./liveSession";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
 
 /**
- * The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery? }`:
- * the message's text parts joined, its image parts as they are (the engine refuses what is not supported first).
+ * The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,
+ * outputSchema? }`: the message's text parts joined, its image parts as they are (the engine refuses what is not
+ * supported first); `outputSchema` goes to Pi inside the prompt (`../structuredOutput.ts`).
  */
 export const TURN_CONTROL_METHODS = {
   send: "turns.send",
@@ -45,6 +49,7 @@ export type SendInput = {
   text: string;
   images: Extract<UserContent, { type: "image" }>[];
   delivery?: Delivery;
+  outputSchema?: JsonSchema;
 };
 
 const INTERRUPTED: TurnResult = { status: "interrupted" };
@@ -81,14 +86,15 @@ const turnControlGroup: OperationGroup = {
 
 export default turnControlGroup;
 
-/** Pi takes images inline as base64. */
+/** Pi takes images inline as base64, and an output schema as the request appended to the text. */
 function promptOf(input: SendInput): TurnPrompt {
   const images = input.images.map(({ mimeType, data }) => ({
     type: "image" as const,
     mimeType,
     data: Buffer.from(data).toString("base64"),
   }));
-  return { text: input.text, images };
+  const text = input.outputSchema === undefined ? input.text : outputRequestPrompt(input.text, input.outputSchema);
+  return { text, images };
 }
 
 export class TurnControl {
@@ -102,6 +108,10 @@ export class TurnControl {
     private readonly sessions: Sessions,
   ) {
     sessions.onTurnEnded((id) => this.startNextFollowUp(id));
+    sessions.onSessionDeleted((id) => {
+      this.pendingBySession.delete(id);
+      for (const turn of this.droppedTurns) if (decodeTurnId(turn).session === id) this.droppedTurns.delete(turn);
+    });
     sessions.onLiveSessionStarted((live) => live.observe((event) => this.takePiEvent(live.id, event)));
     api.addBusyCheck(() => [...this.pendingBySession.values()].some((pending) => pending.followUps.length > 0));
   }
@@ -156,7 +166,7 @@ export class TurnControl {
     const held: HeldTurn = {
       key: newTurnKey(),
       prompt,
-      pending: newPending("queue", prompt.text),
+      pending: newPending("queue", prompt),
       result: Promise.withResolvers(),
     };
     pending.followUps.push(held);
@@ -179,7 +189,7 @@ export class TurnControl {
 
   /** Pending until Pi reads it; Pi answers `started` instead of `queued` when it was between two runs of the turn. */
   private async sendSteer(live: LiveSession, prompt: TurnPrompt): Promise<void> {
-    const steer = newPending("steer", prompt.text);
+    const steer = newPending("steer", prompt);
     this.pendingOf(live.id).messages.push(steer);
     this.announcePending(live.id);
     let disposition: string | undefined;
@@ -259,6 +269,8 @@ export class TurnControl {
   }
 }
 
-function newPending(delivery: PendingMessage["delivery"], text: string): PendingMessage {
+/** The pending message of `prompt`: the text the consumer sent, without an output request. */
+function newPending(delivery: PendingMessage["delivery"], prompt: TurnPrompt): PendingMessage {
+  const { text } = splitOutputRequest(prompt.text);
   return { id: crypto.randomUUID(), delivery, text, at: new Date().toISOString() };
 }

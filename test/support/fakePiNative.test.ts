@@ -1,6 +1,7 @@
 // The fake Pi's native mode, driven over its RPC stdin and stdout as the Pi engine drives it: the session file it
 // writes (Pi's header, one entry per message, chained by parentId), the conversation a second process loads from it,
-// its queues, abort and failure, and its extension host. One check that without the mode no session file appears.
+// its queues, abort and failure, its extension host with Pi's tree navigation, and usage that follows the active
+// branch. One check that without the mode no session file appears.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -9,6 +10,7 @@ import { join } from "node:path";
 
 import {
   busyUntilAborted,
+  FAKE_PI_MESSAGE_USAGE,
   FAKE_PI_REPLY_PREFIX,
   failingTurn,
   fakePiNativeCommand,
@@ -350,6 +352,143 @@ test("an extension's commands reach the session idle and while a turn runs: appe
     const steered = (await entriesOf(sessionFile)).slice(-2);
     expect(steered[0]).toMatchObject({ type: "custom_message", customType: "probe", content: "steered note" });
     expect(textOf(steered[1]!.message as Message)).toBe("steered note");
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+const TREE_EXTENSION = `
+export default function tree(pi) {
+  pi.registerCommand("tree-note", { handler: async (args) => pi.sendMessage({ customType: "note", content: args }) });
+  pi.registerCommand("tree-move", {
+    handler: async (targetId, ctx) => {
+      await ctx.navigateTree(targetId);
+      pi.appendEntry("tree-moved", { leaf: ctx.sessionManager.getLeafId() });
+    },
+  });
+}
+`;
+
+/** The native fake with the tree extension loaded, and its session file. */
+async function nativeWithTreeExtension(): Promise<{ fakePi: FakePiProcess; sessionFile: string }> {
+  const extensionDirectory = await mkdtemp(join(root, "extension-"));
+  const extensionPath = join(extensionDirectory, "tree.ts");
+  await writeFile(extensionPath, TREE_EXTENSION);
+  const { fakePi } = await FakePiProcess.native(["--extension", extensionPath]);
+  return { fakePi, sessionFile: String((await fakePi.state()).sessionFile) };
+}
+
+/** Runs `/tree-move <targetId>`, which must be handled; answers the record its handler appended. */
+async function moveLeaf(fakePi: FakePiProcess, targetId: string): Promise<Entry> {
+  const answer = await fakePi.request({ type: "prompt", message: `/tree-move ${targetId}` });
+  expect(answer.data).toEqual({ disposition: "handled" });
+  return (await fakePi.next((record) => record.type === "entry_appended")).entry as Entry;
+}
+
+function assistantEntriesOf(entries: Entry[]): Entry[] {
+  return entries.filter((entry) => entry.type === "message" && (entry.message as Message).role === "assistant");
+}
+
+test("navigateTree leaves the leaf where Pi does by entry type; the next entry chains to it and the conversation, also of a fresh process, follows the moved branch", async () => {
+  const { fakePi, sessionFile } = await nativeWithTreeExtension();
+  const firstTurnTexts = ["first", `${FAKE_PI_REPLY_PREFIX}first`];
+  const answerText = (turn: PiRecord[]) => textOf(turn.findLast((record) => record.type === "message_end")!.message as Message);
+  let entriesBeforeMoves: Entry[] = [];
+  let revealedAfterMoves = "";
+  try {
+    await fakePi.playTurn("first");
+    await fakePi.request({ type: "prompt", message: "/tree-note a note" });
+    await fakePi.playTurn("second");
+    entriesBeforeMoves = await entriesOf(sessionFile);
+    const [, , , firstAnswer, note, secondUser] = entriesBeforeMoves;
+    expect(kindsOf(entriesBeforeMoves).slice(2)).toEqual([
+      "message:user",
+      "message:assistant",
+      "custom_message:note",
+      "message:user",
+      "message:assistant",
+    ]);
+
+    const moves = [
+      { kind: "user message", target: secondUser!, leaf: note! },
+      { kind: "custom_message", target: note!, leaf: firstAnswer! },
+      { kind: "assistant message", target: firstAnswer!, leaf: firstAnswer! },
+    ];
+    const records: Entry[] = [];
+    for (const { kind, target, leaf } of moves) {
+      const record = await moveLeaf(fakePi, target.id);
+      expect({ kind, ...record }).toMatchObject({ kind, parentId: leaf.id, data: { leaf: leaf.id } });
+      records.push(record);
+    }
+    const customRecord = records[0]!;
+    expect(await moveLeaf(fakePi, customRecord.id)).toMatchObject({ parentId: customRecord.id });
+    await moveLeaf(fakePi, firstAnswer!.id);
+
+    revealedAfterMoves = answerText(await fakePi.playTurn(revealConversation()));
+    expect(JSON.parse(revealedAfterMoves)).toEqual(firstTurnTexts);
+  } finally {
+    await fakePi.stop();
+  }
+  expect((await entriesOf(sessionFile)).slice(0, entriesBeforeMoves.length)).toEqual(entriesBeforeMoves);
+
+  const fresh = await FakePiProcess.native(["--session", sessionFile]);
+  try {
+    const revealedAfterLoad = answerText(await fresh.fakePi.playTurn(revealConversation()));
+    expect(JSON.parse(revealedAfterLoad)).toEqual([...firstTurnTexts, revealConversation(), revealedAfterMoves]);
+  } finally {
+    await fresh.fakePi.stop();
+  }
+});
+
+test("navigateTree throws while a run goes on and for an unknown entry: the command yields extension_error, its prompt is handled", async () => {
+  const { fakePi, sessionFile } = await nativeWithTreeExtension();
+  try {
+    await fakePi.playTurn("first");
+    const firstAnswer = assistantEntriesOf(await entriesOf(sessionFile))[0]!;
+    const errorOfMove = async (targetId: string) => {
+      const answer = await fakePi.request({ type: "prompt", message: `/tree-move ${targetId}` });
+      expect(answer.data).toEqual({ disposition: "handled" });
+      return fakePi.next((record) => record.type === "extension_error");
+    };
+
+    await fakePi.request({ type: "prompt", message: busyUntilAborted() });
+    await fakePi.next((record) => record.type === "agent_start");
+    expect(await errorOfMove(firstAnswer.id)).toEqual({
+      type: "extension_error",
+      extensionPath: "command:tree-move",
+      event: "command",
+      error: "Wait for the current response to finish before navigating the session tree.",
+    });
+    await fakePi.request({ type: "abort" });
+
+    expect(await errorOfMove("unknown")).toMatchObject({ error: "Entry unknown not found" });
+    expect(kindsOf(await entriesOf(sessionFile))).not.toContain("custom:tree-moved");
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("an assistant message's usage grows with the conversation it answers; after the leaf moved back the session stats report the first turn's again", async () => {
+  const { fakePi, sessionFile } = await nativeWithTreeExtension();
+  const statsTokens = async () => {
+    const stats = (await fakePi.request({ type: "get_session_stats" })).data as { contextUsage: { tokens: number } };
+    return stats.contextUsage.tokens;
+  };
+  try {
+    await fakePi.playTurn("first");
+    const firstTurnTokens = await statsTokens();
+    await fakePi.playTurn("second");
+    const secondTurnTokens = await statsTokens();
+
+    const [firstAnswer, secondAnswer] = assistantEntriesOf(await entriesOf(sessionFile));
+    const totalTokensOf = (entry: Entry) => ((entry.message as Message).usage as { totalTokens: number }).totalTokens;
+    expect(totalTokensOf(firstAnswer!)).toBe(FAKE_PI_MESSAGE_USAGE.totalTokens);
+    expect([firstTurnTokens, secondTurnTokens]).toEqual([totalTokensOf(firstAnswer!), totalTokensOf(secondAnswer!)]);
+    expect(secondTurnTokens).toBeGreaterThan(firstTurnTokens);
+
+    await moveLeaf(fakePi, firstAnswer!.id);
+
+    expect(await statsTokens()).toBe(firstTurnTokens);
   } finally {
     await fakePi.stop();
   }

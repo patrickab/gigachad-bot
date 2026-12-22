@@ -2,7 +2,8 @@
 // One session runs three file-writing turns; its tests run in order, as the rewind test changes it last. Fork runs on a
 // session of its own, since a fork may share its source's workspace. Rewind and fork are checked in the transcript
 // too, by the turns its items belong to. Each test returns early when the subject's harness does not declare its capability:
-// the capability suite covers that side.
+// the capability suite covers that side. The file restore is asserted only with `fileRestore`; a harness declaring
+// `checkpoints` without it is checked to reject a file-restoring rewind and to rewind with `restoreFiles: false`.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -37,6 +38,8 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
     const engine = useEngine(subject);
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const hasCapability = (capability: Capability) => harnessCapabilities().has(capability);
+    /** Omitted where the harness restores files (the default), conversation-only where it cannot. */
+    const rewindOptions = () => (hasCapability("fileRestore") ? undefined : { restoreFiles: false });
     let session: SessionSummary;
     let turns: TurnId[];
 
@@ -88,8 +91,25 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
       expect(statusByPath(secondTurnOnly)).toEqual({ [CHANGED_FILE]: "modified" });
     });
 
+    test("without fileRestore, a rewind restoring files rejects unsupported and changes nothing", async () => {
+      if (!hasCapability("checkpoints") || hasCapability("fileRestore")) return;
+      const checkpointsBefore = await engine().checkpoints(session.id);
+      const transcriptTurnsBefore = await turnsOfTranscript(engine(), session.id);
+
+      for (const restoringOptions of [undefined, { restoreFiles: true }]) {
+        const error = await rejectionOf(engine().rewind(session.id, checkpointsBefore[0]!.id, restoringOptions));
+        expect(error).toBeInstanceOf(EngineError);
+        expect(error).toMatchObject({ code: "unsupported", capability: "fileRestore" });
+      }
+
+      expect(await engine().checkpoints(session.id)).toEqual(checkpointsBefore);
+      expect(await turnsOfTranscript(engine(), session.id)).toEqual(transcriptTurnsBefore);
+      expect(await readFile(join(session.workspace, CHANGED_FILE), "utf8")).toBe(SECOND_CONTENT);
+      expect(existsSync(join(session.workspace, ADDED_FILE))).toBe(true);
+    });
+
     test("rewind to the first checkpoint restores the workspace and drops the later turns' checkpoints", async () => {
-      if (!hasCapability("checkpoints")) return;
+      if (!hasCapability("checkpoints") || !hasCapability("fileRestore")) return;
       const [first] = await engine().checkpoints(session.id);
       expect(await turnsOfTranscript(engine(), session.id)).toEqual(expect.arrayContaining(turns));
 
@@ -150,7 +170,7 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
     test("an unknown session or checkpoint rejects not_found", async () => {
       const operations: [Capability, () => Promise<unknown>][] = [
         ["checkpoints", () => engine().checkpoints(UNKNOWN_SESSION)],
-        ["checkpoints", () => engine().rewind(session.id, UNKNOWN_CHECKPOINT)],
+        ["checkpoints", () => engine().rewind(session.id, UNKNOWN_CHECKPOINT, rewindOptions())],
         ["fork", () => engine().fork(UNKNOWN_SESSION)],
         ["fork", () => engine().fork(session.id, UNKNOWN_CHECKPOINT)],
         ["diffs", () => engine().diff(UNKNOWN_SESSION)],
@@ -158,15 +178,22 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
       ];
       for (const [capability, operation] of operations) {
         if (!hasCapability(capability)) continue;
-        const error = await operation().then(
-          () => undefined,
-          (rejection: unknown) => rejection,
-        );
+        const error = await rejectionOf(operation());
         expect(error).toBeInstanceOf(EngineError);
         expect(error).toMatchObject({ code: "not_found" });
       }
     });
   });
+}
+
+/** The rejection of `operation`; fails the test when it resolves. */
+async function rejectionOf(operation: Promise<unknown>): Promise<unknown> {
+  return operation.then(
+    (value) => {
+      throw new Error(`Expected a rejection, the operation resolved with ${JSON.stringify(value)}`);
+    },
+    (rejection: unknown) => rejection,
+  );
 }
 
 function byPath(diffs: FileDiff[]): Record<string, FileDiff> {

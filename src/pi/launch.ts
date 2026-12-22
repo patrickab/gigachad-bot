@@ -9,6 +9,8 @@
 //   definition flags
 // - Always `--mode rpc`, `--session <file>`, the caller's extensions last, never `--session-dir` (Pi would write
 //   session files flat into it)
+// - A gated session (`toolGate`, from `beforeTool`) also loads the tool hook extension (`toolHookExtension.ts`) after
+//   the caller's, its `alsoTools` in the environment; an ungated one never loads it
 // - Every call with a setup re-resolves the definition (so changed context files, extensions, settings and tools reach
 //   old sessions) and rebuilds `<stateDir>/launch/<sessionId>/`; it rejects what `definition.ts` rejects. Call it only
 //   while no Pi process of the session runs
@@ -16,11 +18,15 @@
 // Works with `definition.ts` (resolving the setup) and `agentDir.ts` (the session's agent dir).
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { EngineError, type AgentDefinition, type ModelId, type SessionId, type ThinkingLevel } from "harness-bridge";
 
 import { buildSessionAgentDir } from "./agentDir";
 import { resolvePiDefinition, type ResolvedPiDefinition } from "./definition";
+import { ALSO_TOOLS_VARIABLE } from "./toolHookExtension";
+
+const TOOL_HOOK_EXTENSION = fileURLToPath(new URL("./toolHookExtension.ts", import.meta.url));
 
 /** Pi drops its own resources with these, so a session loads only its definition. */
 const BARE_PI_FLAGS = ["--no-skills", "--no-prompt-templates", "--no-context-files", "--no-themes", "--no-approve"];
@@ -48,9 +54,14 @@ export type PiLaunchInput = {
   piCommand: string[];
   /** Extensions the caller loads in addition to the definition's (the engine's own), absolute paths. */
   extensions: string[];
+  /** The session's tool gate; `undefined` for a session created without `beforeTool`. */
+  toolGate?: ToolGate;
   /** Default: this process's environment. */
   environment?: Record<string, string | undefined>;
 };
+
+/** How a session created with `beforeTool` is gated: `alsoTools` as `RunHooks.beforeTool` gave it. */
+export type ToolGate = { alsoTools: string[] };
 
 export type PiLaunch = { command: string; args: string[]; env: Record<string, string>; cwd: string };
 
@@ -70,11 +81,15 @@ export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch> {
   const sessionArguments = ["--mode", "rpc", "--session", input.sessionFile];
   const setupArguments =
     input.setup === undefined ? ["--agent-dir", input.userAgentDir] : await preparedSetupArguments(input, input.setup);
-  const extensionArguments = input.extensions.flatMap((extension) => ["--extension", extension]);
+  const gateExtensions = input.toolGate === undefined ? [] : [TOOL_HOOK_EXTENSION];
+  const extensionArguments = [...input.extensions, ...gateExtensions].flatMap((extension) => ["--extension", extension]);
+  const environment = definedValues(input.environment ?? process.env);
+  const gateEnvironment: Record<string, string> =
+    input.toolGate === undefined ? {} : { [ALSO_TOOLS_VARIABLE]: JSON.stringify(input.toolGate.alsoTools) };
   return {
     command,
     args: [...commandArguments, ...sessionArguments, ...modelArguments(input), ...setupArguments, ...extensionArguments],
-    env: definedValues(input.environment ?? process.env),
+    env: { ...environment, ...gateEnvironment },
     cwd: input.workspace,
   };
 }
