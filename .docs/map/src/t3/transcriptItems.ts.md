@@ -2,13 +2,14 @@
 
 Pure mapping of one fork turn item to the contract's transcript items, for stored items and streamed ones.
 
-Maps by the fork item's `type`. Tool-like items (dynamic_tool, command_execution, file_change) become a tool_call plus, once ended, a tool_result; text kinds become user/assistant/reasoning; a subagent with a child thread becomes a subagent item; a system_notice becomes a notice item; Pi's fold and prune records become context_folded / context_pruned items through contextEdits.ts; a beforeTool approval request (gated Pi session, any claude-bare approval) maps to nothing; every other kind passes through as a `native` item carrying the whole fork item.
+Maps by the fork item's `type`. Tool-like items (dynamic_tool, command_execution, file_change) become a tool_call plus, once ended, a tool_result; text kinds become user/assistant/reasoning, except a user message carrying an injection's wrapping, which becomes a context_injected item; a subagent with a child thread becomes a subagent item; a system_notice becomes a notice item; Pi's fold and prune records become context_folded / context_pruned items through contextEdits.ts; a beforeTool approval request (gated Pi session, any claude-bare approval) maps to nothing; every other kind passes through as a `native` item carrying the whole fork item.
 
 Consumes:
 - Fork turn item JSON as stored and as streamed in turn-item.updated (type, status, title, nativeItemRef, startedAt, updatedAt, kind-specific fields)
 - encodeTurnId and withoutContextReferences from mapping.ts
 - contextEditItems / isContextEditRecord / ContextEditRecord from contextEdits.ts
 - isPiToolApprovalItem from piToolHooks.ts; isClaudeToolApprovalItem and CLAUDE_DECLINE_LINE from claudeToolHooks.ts
+- injectedContextOf from injectedContext.ts (reads an injection back from a message text)
 
 Provides:
 - toTranscriptItems(item, harness, precedingItems, earlierFoldRecords): the session's mapped items and completed fold records before this one (required), read only by fold and prune records
@@ -17,6 +18,7 @@ Provides:
 - TOOL_RESULT_ID_SUFFIX
 
 Invariants:
+- A user_message whose text injectedContextOf reads as an injection becomes one context_injected item with the injection's fields verbatim and the item's id, turn and at; never a user item
 - system_notice (every harness) becomes a `notice` item: origin harness, no action, text = message, level warning/error kept, anything else or absent = info
 - A running pi.custom/context-fold or context-prune-summary record maps to no item; an ended one maps to context items, or to tool_call + tool_result when it is not completed or does not resolve
 - Other unmodelled fork item types (compaction, checkpoint, web_search, ...) are never dropped: they become `native` with kind = the fork type and data = the item; the only dropped kinds are a Pi tool approval request (piToolHooks.ts) and an approval_request of a claude-bare thread (claudeToolHooks.ts)

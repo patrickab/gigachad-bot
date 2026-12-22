@@ -22,14 +22,14 @@ Place files and role files read into `PlaceLayer` values (contract `places-inter
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readRoleChain`](#interface-readRoleChain) | function | ×2 | ×2 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `src/places/layerFile.ts:128-160` |
-| [`parsePlaceFile`](#interface-parsePlaceFile) | function | ×1 | ×2 | Parse a place file's text; relative paths resolve against the folder of `source.path`. Throws `PlaceError` `invalid`… | `src/places/layerFile.ts:106-121` |
-| [`roleFromChain`](#interface-roleFromChain) | function | ×1 | ×1 | Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one. Name, path and… | `src/places/layerFile.ts:166-186` |
-| [`RoleChain`](#interface-RoleChain) | type | ×0 | ×0 |  | `src/places/layerFile.ts:93-103` |
+| [`readRoleChain`](#interface-readRoleChain) | function | ×2 | ×2 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `src/places/layerFile.ts:129-161` |
+| [`parsePlaceFile`](#interface-parsePlaceFile) | function | ×1 | ×2 | Parse a place file's text; relative paths resolve against the folder of `source.path`. Throws `PlaceError` `invalid`… | `src/places/layerFile.ts:107-122` |
+| [`roleFromChain`](#interface-roleFromChain) | function | ×1 | ×1 | Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one. Name, path and… | `src/places/layerFile.ts:167-188` |
+| [`RoleChain`](#interface-RoleChain) | type | ×0 | ×0 |  | `src/places/layerFile.ts:94-104` |
 
 <a id="interface-readRoleChain"></a>
 
-**`readRoleChain`** · `src/places/layerFile.ts:128-160` · function · ×2 files · ×2 uses
+**`readRoleChain`** · `src/places/layerFile.ts:129-161` · function · ×2 files · ×2 uses
 
 ```ts
 export async function readRoleChain(
@@ -44,7 +44,7 @@ an include cycle, a chain that sets no `defaults.harness` or `defaults.model`).
 
 <a id="interface-parsePlaceFile"></a>
 
-**`parsePlaceFile`** · `src/places/layerFile.ts:106-121` · function · ×1 files · ×2 uses
+**`parsePlaceFile`** · `src/places/layerFile.ts:107-122` · function · ×1 files · ×2 uses
 
 ```ts
 export async function parsePlaceFile(
@@ -57,18 +57,18 @@ Parse a place file's text; relative paths resolve against the folder of `source.
 
 <a id="interface-roleFromChain"></a>
 
-**`roleFromChain`** · `src/places/layerFile.ts:166-186` · function · ×1 files · ×1 uses
+**`roleFromChain`** · `src/places/layerFile.ts:167-188` · function · ×1 files · ×1 uses
 
 ```ts
 export function roleFromChain<H = unknown>(chain: RoleChain, layer: PlaceLayer): Role<H>
 ```
 
 Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one.
-Name, path and handoff are the chain's; defaults are the nearest of the chain.
+Name, path and handoff are the chain's; defaults are the nearest of the chain; `worktree` is the layer's.
 
 <a id="interface-RoleChain"></a>
 
-**`RoleChain`** · `src/places/layerFile.ts:93-103` · type · ×0 files · ×0 uses
+**`RoleChain`** · `src/places/layerFile.ts:94-104` · type · ×0 files · ×0 uses
 
 ```ts
 export type RoleChain

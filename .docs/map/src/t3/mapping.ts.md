@@ -2,31 +2,18 @@
 
 Pure translation of fork records into contract shapes: session summaries, turn results and usage, harnesses, turn ids.
 
-No I/O. toSessionSummary is the single place a thread becomes a SessionSummary and is called by getSession, list, fork and the event stream; turnResultOf is the single place a run becomes a TurnResult, for awaitTurn, turn.ended and the run hooks' RunEnd alike.
+turnResultOf is the one place a run becomes a TurnResult. A completed run with an output answers completed with that output; a run with an outputSchema but no output fails `output_invalid` when it had assistant text, else `output_missing`; mergeRunUpdate keeps an output an earlier event set.
 
 Consumes:
-- Types from wireTypes.ts
-- Provider turn and run attempt types from contextUsage.ts
+- wireTypes.ts
+- contextUsage.ts provider turn types
 
 Provides:
-- toSessionSummary, toHarness, encodeTurnId/decodeTurnId, turnResultOf and run-state helpers, context reference helpers
-- thinkingLevelOf: a model selection's thinking option as a contract level or null
-- runTurnUsage: a run's TurnUsage summed over its provider turns' turnTokenUsage (provider turn -> runAttemptId -> attempt.runId)
-- liveRunUsage: an active run's TurnUsage so far from its provider turns' live tokenUsage, for RunUsage.run
-- isAssistantTextNeeded / isUsageNeeded: which facts threadRuns.ts must load onto a run before turnResultOf maps it
+- toSessionSummary, toHarness, encodeTurnId/decodeTurnId, turnResultOf, runTurnUsage, liveRunUsage, isAssistantTextNeeded, isUsageNeeded, mergeRunUpdate
 
 Invariants:
-- toSessionSummary throws EngineError unavailable when thread.worktreePath is null; workspace is worktreePath
-- Session status is derived from runs only
-- A summary's thinking is the selection option with id thinking; a value that is no contract level reads null
-- turnResultOf throws for a completed run without its usage fact loaded (usage undefined)
-- Turn usage is null unless the run has at least one provider turn and every one has usageStatus complete
-- Contract inputTokens = fork inputTokens - cachedInputTokens - cacheCreationTokens; costUsd is always null
-- liveRunUsage sums each provider turn's latest live counts (latest model message only, not cumulative across messages); cacheWriteTokens is 0 and cache writes stay in inputTokens; a provider turn without tokenUsage counts 0
-
-Facts:
-- toHarness uses provider.instanceId as the HarnessId and provider.displayName as label
-- otherUsage (counts beyond the main agent) is not read into TurnUsage
+- turnResultOf throws for a completed run without its usage fact, and for a schema run without its hasAssistantText fact
+- costUsd is always null
 
 ## Directory
 

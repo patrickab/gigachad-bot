@@ -1,6 +1,19 @@
 # `src/conformance/sessionDeletion.ts`
 
-Conformance suite: `deleteSession` on a session with a running turn, a written workspace file and (with `fork`) a fork.…
+Conformance suite for deleteSession on a running session with a written file and an optional fork.
+
+Consumes:
+- scenarios writeFile and busy
+- fork capability for the fork check
+
+Provides:
+- registerSessionDeletionSuite(subject)
+
+Invariants:
+- One deletion runs in beforeAll when delete is declared; the tests check its effects
+- The running turn ends interrupted before session.deleted; the session scope iteration ends after session.deleted
+- The all scope carries session.deleted and replays exactly it when resumed from an earlier cursor
+- Every operation on the deleted id and on an unknown id rejects not_found; the workspace file and a fork stay
 
 ## Directory
 

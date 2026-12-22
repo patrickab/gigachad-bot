@@ -2,14 +2,20 @@
 
 Conformance suite for importNative: idle session on a copy, turns continue on it, given file unchanged.
 
-Runs only when the subject harness declares importSessions; native files come from the subject's nativeSession.write and continuedFile.
-
 Consumes:
 - ConformanceSubject.nativeSession (write, continuedFile)
-- definitions.ts helpers
+- scenarios loadedDefinition and reply
+- definitions.ts writeMarkedDefinition and expectLoadedDefinition
+- a second subject.connect() connection
 
 Provides:
 - registerSessionImportSuite(subject)
+
+Invariants:
+- Tests return early unless the subject's harness declares importSessions
+- The continued file must be a different path from the given file, start with its bytes from before the turn and grow after a turn (append-only native file)
+- Re-importing the same path, also over another connection by a `/./` path form, answers the same session id and workspace list holds exactly that one session
+- A file with no native session header rejects invalid_input; a file whose workspace was removed either imports or rejects invalid_input (the message is not asserted; t3's naming of the workspace is in test/t3/forkBehaviour.test.ts)
 
 ## Directory
 

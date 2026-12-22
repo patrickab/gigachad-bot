@@ -1,6 +1,17 @@
 # `src/conformance/removeTurn.ts`
 
-Conformance suite: `removeTurn` on a harness declaring `checkpoints`. One session runs three file-writing turns; its…
+Conformance suite for removeTurn on a harness declaring checkpoints.
+
+Consumes:
+- scenarios writeFile and busy
+- workspace files on disk
+
+Provides:
+- registerRemoveTurnSuite(subject)
+
+Invariants:
+- Removing the first turn must leave the transcript with no items at all (toEqual []) and delete the file the turn created
+- Restores files to the session's start state, so the subject workspace must have a baseline the engine can restore to
 
 ## Directory
 

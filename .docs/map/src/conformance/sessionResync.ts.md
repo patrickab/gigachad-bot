@@ -1,6 +1,18 @@
 # `src/conformance/sessionResync.ts`
 
-Conformance suite: `resyncNative` appends to an idle session made by `importNative` the exchanges written to its…
+Conformance suite for resyncNative on imported sessions.
+
+Consumes:
+- subject.nativeSession.appendExchange and continuedFile
+- scenarios revealConversation, busy, reply
+
+Provides:
+- registerSessionResyncSuite(subject)
+
+Invariants:
+- All tests return early unless resyncSessions is declared
+- Refusals are conflict running, conflict diverged, invalid_input (original removed, session not imported), not_found, each leaving transcript and continued file bytes unchanged
+- The resynced exchange appears as exactly one user item then one assistant item after the earlier transcript items, and in the next turn's conversation after the file's two earlier messages
 
 ## Directory
 

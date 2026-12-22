@@ -1,6 +1,17 @@
 # `src/conformance/contextInjection.ts`
 
-Conformance suite: a turn's context blocks reach the harness's prompt, at a turn's start and with a steer into a…
+Conformance suite: context blocks reach the prompt at a turn start and with a steer; user items show only sent text.
+
+Consumes:
+- scenarios revealPrompt and revealSteer
+
+Provides:
+- registerContextInjectionSuite(subject)
+
+Invariants:
+- Gated on contextInjection
+- The steer test sends the steer right after send returns; the stored transcript must hold user items [startText, steerText] only, so a steer is a user item of the running turn
+- The prompt must contain the block's label and text; live and stored user items hold only the sent text
 
 ## Directory
 
