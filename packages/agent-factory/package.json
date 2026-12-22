@@ -22,8 +22,8 @@
     "gates": "bun run types && bun run readme-size && bun scripts/changed-tests.ts --all"
   },
   "devDependencies": {
-    "@earendil-works/pi-coding-agent": "1.10.0",
-    "@earendil-works/pi-tui": "1.10.0",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
     "@types/bun": "latest",
     "typescript": "^5.8.0"
   },
@@ -33,7 +33,7 @@
     ]
   },
   "dependencies": {
-    "@earendil-works/pi-schema": "1.10.0",
+    "@earendil-works/pi-schema": "*",
     "harness-bridge": "workspace:*",
     "memory-store": "workspace:*"
   }

@@ -52,6 +52,33 @@ export function nulList(text: string): string[] {
   return text.split("\0").filter((path) => path !== "");
 }
 
+const FACTORY_PACKAGE = "agent-factory";
+const MANIFEST_DEPTH = /^(?:[^/]+\/){0,2}package\.json$/;
+
+/**
+ * The folder of the factory's package in `commit` of `repo`: the nearest package.json up to two folders deep named
+ * `agent-factory` (a monorepo, e.g. `packages/agent-factory`), else `""`: the repository's root is the factory.
+ */
+export async function factoryPackageDir(exec: Exec, repo: string, commit: string): Promise<string> {
+  const files = nulList(await git(exec, repo, ["ls-tree", "-r", "-z", "--name-only", commit]));
+  const manifests = files.filter((path) => MANIFEST_DEPTH.test(path)).sort((a, b) => a.split("/").length - b.split("/").length);
+  for (const manifest of manifests) {
+    const text = await git(exec, repo, ["show", `${commit}:${manifest}`]);
+    const name = (() => {
+      try {
+        return (JSON.parse(text) as { name?: unknown }).name;
+      } catch {
+        return undefined;
+      }
+    })();
+    if (name === FACTORY_PACKAGE) return manifest === "package.json" ? "" : manifest.slice(0, -"/package.json".length);
+  }
+  return "";
+}
+
+/** The pathspec that narrows a log to the factory's package: none when it is the repository's root. */
+export const packagePathspec = (packageDir: string): string[] => (packageDir === "" ? [] : ["--", packageDir]);
+
 /** `git merge-tree --write-tree` of `theirs` onto `ours` from `base`: the tree and the conflicting paths. */
 export async function mergeTrees(exec: Exec, cwd: string, base: string, ours: string, theirs: string): Promise<{ tree: string; conflicts: string[] }> {
   const result = await exec(["git", "merge-tree", "--write-tree", "-z", "--name-only", "--no-messages", `--merge-base=${base}`, ours, theirs], { cwd, maxStdoutChars: 4_000_000 });

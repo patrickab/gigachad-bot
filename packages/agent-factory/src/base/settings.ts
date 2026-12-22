@@ -15,7 +15,7 @@
  * - `factoryExtensions` resolves and checks the configured extensions: a missing one fails the launch, never pi's install
  */
 import { existsSync, readFileSync } from "node:fs";
-import { readdir } from "node:fs/promises";
+import { readdir, readlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { arr, bool, compile, int, obj, oneOf, opt, type Schema, str, type Validator } from "@earendil-works/pi-schema";
@@ -236,6 +236,14 @@ export function factoryHome(): string {
 /** The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. */
 export function releasesDir(): string {
   return join(factoryHome(), "releases");
+}
+
+/** What the link `name` (`current`, `previous`) points at, relative to the releases folder: `<commit>` or `<commit>/<package dir>`. */
+export const linkTarget = (name: string): Promise<string | null> => ifMissing(readlink(join(releasesDir(), name)), null);
+
+/** The commit the link `name` (`current`, `previous`) points at, null without one. */
+export async function linkedCommit(name: string): Promise<string | null> {
+  return (await linkTarget(name))?.split("/")[0] ?? null;
 }
 
 /** Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as pi-host names it. */

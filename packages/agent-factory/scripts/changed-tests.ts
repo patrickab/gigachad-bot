@@ -116,8 +116,8 @@ export function gateMarks(results: readonly FileResult[], flaky: readonly string
 }
 
 if (import.meta.main) {
-  // The package's own folder, not the git root: in a monorepo the root holds other packages' tests
-  const root = join(import.meta.dirname, "..");
+  // The package's folder, where its script runs, not the git root: in a monorepo that holds other packages' tests
+  const root = process.cwd();
   const everyTest = allTests(root).filter((file) => !isScenario(file));
   const selection = process.argv.includes("--all") ? runEverything("--all") : await selectTests(root);
   // Only existing non-scenario tests run, so the selected count never exceeds the total.

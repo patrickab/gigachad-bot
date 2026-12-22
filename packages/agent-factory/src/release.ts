@@ -23,10 +23,10 @@
 import { appendFile, mkdir, mkdtemp, readdir, readFile, readlink, rename, rm, stat, symlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { git, isAncestor, nulList } from "./base/git.ts";
+import { factoryPackageDir, git, isAncestor, nulList, packagePathspec } from "./base/git.ts";
 import { withLock } from "./base/lock.ts";
 import { runCommand } from "./base/run.ts";
-import { releasesDir } from "./base/settings.ts";
+import { linkedCommit, linkTarget, releasesDir } from "./base/settings.ts";
 import { errorText, ifMissing, outputTail } from "./base/util.ts";
 
 const ONE_TIME_SCRIPT = /^scripts\/(migrate|remove|drop|backfill)-[^/]*\.ts$/;
@@ -45,41 +45,6 @@ async function run(argv: string[], cwd: string): Promise<void> {
   const result = await runCommand(argv, { cwd });
   if (result.exitCode !== 0 || result.killed) throw new Error(`${argv.join(" ")}: ${outputTail(result.output)}`);
 }
-
-/** What the link `name` (`current`, `previous`) points at, relative to the releases folder: `<commit>` or `<commit>/<package dir>`. */
-const linkTarget = (name: string): Promise<string | null> => ifMissing(readlink(join(releasesDir(), name)), null);
-
-/** The commit the link `name` (`current`, `previous`) points at, null without one. */
-export async function linkedCommit(name: string): Promise<string | null> {
-  return (await linkTarget(name))?.split("/")[0] ?? null;
-}
-
-const FACTORY_PACKAGE = "agent-factory";
-const MANIFEST_DEPTH = /^(?:[^/]+\/){0,2}package\.json$/;
-
-/**
- * The folder of the factory's package in `commit` of `repo`: the nearest package.json up to two folders deep named
- * `agent-factory` (a monorepo, e.g. `packages/agent-factory`), else `""`: the repository's root is the factory.
- */
-export async function factoryPackageDir(repo: string, commit: string): Promise<string> {
-  const files = nulList(await git(runCommand, repo, ["ls-tree", "-r", "-z", "--name-only", commit]));
-  const manifests = files.filter((path) => MANIFEST_DEPTH.test(path)).sort((a, b) => a.split("/").length - b.split("/").length);
-  for (const manifest of manifests) {
-    const text = await git(runCommand, repo, ["show", `${commit}:${manifest}`]);
-    const name = (() => {
-      try {
-        return (JSON.parse(text) as { name?: unknown }).name;
-      } catch {
-        return undefined;
-      }
-    })();
-    if (name === FACTORY_PACKAGE) return manifest === "package.json" ? "" : manifest.slice(0, -"/package.json".length);
-  }
-  return "";
-}
-
-/** The pathspec that narrows a log to the factory's package: none when it is the repository's root. */
-export const packagePathspec = (packageDir: string): string[] => (packageDir === "" ? [] : ["--", packageDir]);
 
 /**
  * The paths a release of a factory in `packageDir` archives: the whole tree at the root; in a monorepo the bun
@@ -221,7 +186,7 @@ export async function promote(repo: string, commit: string, checks: ReleaseCheck
     const sha = await step(commit, "resolve commit", () => git(runCommand, repo, ["rev-parse", "--verify", `${commit}^{commit}`]));
     const current = await linkedCommit("current");
     if (current === sha) return `release ${sha} is current already`;
-    const packageDir = await step(sha, "package", () => factoryPackageDir(repo, sha));
+    const packageDir = await step(sha, "package", () => factoryPackageDir(runCommand, repo, sha));
     const release = await buildRelease(repo, sha, packageDir);
     const movesForward = current === null || (await step(sha, "ancestry", () => isAncestor(runCommand, repo, current, sha)));
     if (!movesForward) return `release ${sha} built; current stays ${current}, which ${sha} does not descend from`;
@@ -258,7 +223,7 @@ export async function rollback(repo: string): Promise<string> {
     const previous = previousTarget.split("/")[0]!;
     if (!existsSync(join(releasesDir(), previousTarget))) throw new Error(`release: the previous release ${previous} is gone`);
     // A rollback must work when the repository cannot name the range: it then names no script
-    const scripts = await factoryPackageDir(repo, current)
+    const scripts = await factoryPackageDir(runCommand, repo, current)
       .then((packageDir) => addedOneTimeScripts(repo, previous, current, packageDir))
       .catch(() => []);
     await switchLink("current", previousTarget);
@@ -277,7 +242,7 @@ export async function status(repo: string): Promise<string> {
   const current = await linkedCommit("current");
   const previous = await linkedCommit("previous");
   if (current === null) return "no release yet: promote the first one";
-  const packageDir = await factoryPackageDir(repo, "HEAD");
+  const packageDir = await factoryPackageDir(runCommand, repo, "HEAD");
   const waiting = await git(runCommand, repo, ["log", "--oneline", `${current}..HEAD`, ...packagePathspec(packageDir)]);
   const waitingLines = waiting === "" ? [] : waiting.split("\n");
   return [

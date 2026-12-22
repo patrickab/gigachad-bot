@@ -13,15 +13,14 @@
 import { existsSync } from "node:fs";
 import { lstat, mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { git } from "../base/git.ts";
+import { factoryPackageDir, git, packagePathspec } from "../base/git.ts";
 import { readJob, runJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
-import { factoryHome, releasesDir } from "../base/settings.ts";
+import { factoryHome, linkedCommit, releasesDir } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
 import { liveRunners } from "../task/launch.ts";
 import { listTasks } from "../task/tasks.ts";
-import { factoryPackageDir, linkedCommit, packagePathspec } from "../release.ts";
 import { listWaves, liveWaveRunners } from "./wave-store.ts";
 
 const RELEASE_BRANCH = "master";
@@ -102,7 +101,7 @@ const currentRelease = () => linkedCommit("current");
 /** Master's head of `repo` and the factory package's folder in it; refused unless `repo` holds the factory. */
 async function factoryMaster(repo: string): Promise<{ master: string; packageDir: string }> {
   const master = await git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${RELEASE_BRANCH}^{commit}`]).catch(() => null);
-  const packageDir = master === null ? null : await factoryPackageDir(repo, master).catch(() => null);
+  const packageDir = master === null ? null : await factoryPackageDir(runCommand, repo, master).catch(() => null);
   const hasReleaseScript =
     master !== null && packageDir !== null && (await git(runCommand, repo, ["cat-file", "-e", `${master}:${packageDir === "" ? "" : `${packageDir}/`}src/release.ts`]).then(() => true, () => false));
   if (!hasReleaseScript || master === null || packageDir === null) throw new FactoryError("refused", `${repo} is not the factory's repository: its ${RELEASE_BRANCH} has no src/release.ts`);

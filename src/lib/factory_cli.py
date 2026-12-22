@@ -30,6 +30,9 @@ from typing import Any, Literal, cast
 
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed
 
+# Where the factory's CLI and Pi extension come from: a package of this repo with releases of its own.
+FACTORY_PLUGIN_SOURCE = "https://github.com/patrickab/gigachad-bot/tree/master/packages/agent-factory"
+
 FactoryErrorCode = Literal["invalid", "not_found", "busy", "refused", "failed"]
 FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...] = ("invalid", "not_found", "busy", "refused", "failed")
 # `tasks.start` creates a worktree and runs its `after_create` hooks (10 min each in the plugin) before it answers.
