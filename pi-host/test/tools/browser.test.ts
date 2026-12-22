@@ -4,9 +4,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { Json, SessionId } from "harness-bridge";
 import type { Tool, ToolContext, ToolResult } from "harness-bridge/tools";
-import { mkdtemp, rm } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { PhotonImage } from "@silvia-odwyer/photon-node";
 import { createBrowserTools } from "../../src/tools/browser";
 import { type AgentBrowser, type BrowserCommandOutput, createBrowserSessions } from "../../src/tools/browserSessions";
@@ -24,6 +25,8 @@ class FakeAgentBrowser {
   captureSize = { width: 1440, height: 900 };
   page = { viewportHeight: 900, scrollHeight: 900 };
   plainStdout = "ok";
+  /** The `--profile` directory of the last session command. */
+  profileDirectory = "";
   private captureCount = 0;
 
   constructor(private readonly captureDirectory: string) {}
@@ -35,11 +38,19 @@ class FakeAgentBrowser {
 
   run = async (args: string[]): Promise<BrowserCommandOutput> => {
     if (args[0] === "--version") return { stdout: "agent-browser 0.45.1\n", stderr: "", exitCode: 0 };
+    if (args.join(" ") === "--json session list") return this.runningSessions();
     const command = args.slice(SESSION_FLAG_COUNT);
+    this.profileDirectory = args[SESSION_FLAG_COUNT - 1];
     this.commands.push(command);
+    if (command[0] === "close") this.isRunning = false;
     if (command[0] !== "--json") return { stdout: this.plainStdout, stderr: "", exitCode: 0 };
     return { stdout: JSON.stringify({ success: true, data: await this.jsonData(command.slice(1)), error: null }), stderr: "", exitCode: 0 };
   };
+
+  private runningSessions(): BrowserCommandOutput {
+    const names = this.isRunning ? [basename(this.profileDirectory)] : [];
+    return { stdout: JSON.stringify({ success: true, data: { sessions: names } }), stderr: "", exitCode: 0 };
+  }
 
   private async jsonData([name, ...rest]: string[]): Promise<object> {
     if (name === "get") {
@@ -64,15 +75,29 @@ class FakeAgentBrowser {
   }
 }
 
+const IDLE_RELEASE_MS = 10 * 60_000;
+
 let directory: string;
 let agentBrowser: FakeAgentBrowser;
 let sessions: AgentBrowser;
 let browserTool: Tool;
+let nowMs: number;
+
+/** The adapter as a freshly started pi-host has it, with its profiles under `profileRoot`. */
+function startSessions(profileRoot: string): AgentBrowser {
+  return createBrowserSessions({
+    runner: agentBrowser.run,
+    profileRoot: join(directory, profileRoot),
+    idleReleaseMs: IDLE_RELEASE_MS,
+    now: () => nowMs,
+  });
+}
 
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), "browser-tool-"));
   agentBrowser = new FakeAgentBrowser(directory);
-  sessions = createBrowserSessions({ runner: agentBrowser.run, profileRoot: join(directory, "profiles") });
+  nowMs = 0;
+  sessions = startSessions("profiles");
   [browserTool] = createBrowserTools(sessions);
 });
 
@@ -194,4 +219,63 @@ test("truncated output is retrievable in full by its id", async () => {
 
   const full = await callBrowser({ output: id! });
   expect(full.text).toBe(agentBrowser.plainStdout);
+});
+
+describe("idle release", () => {
+  test("a browser nobody used or watched for the idle window is closed, its profile kept", async () => {
+    await callBrowser({ command: "open example.com" });
+    await mkdir(agentBrowser.profileDirectory, { recursive: true });
+    nowMs = IDLE_RELEASE_MS - 1;
+    expect(await sessions.releaseIdle()).toEqual([]);
+
+    nowMs = IDLE_RELEASE_MS;
+    expect(await sessions.releaseIdle()).toEqual([basename(agentBrowser.profileDirectory)]);
+    expect(agentBrowser.isRunning).toBe(false);
+    expect(existsSync(agentBrowser.profileDirectory)).toBe(true);
+    expect(agentBrowser.commands.at(-1)).toEqual(["close"]);
+    expect(await sessions.releaseIdle()).toEqual([]);
+  });
+
+  test("an open Browser panel keeps the browser until it closes and the idle window passed", async () => {
+    await sessions.streamPort(TEST_SESSION);
+    sessions.viewerOpened(TEST_SESSION);
+    nowMs = 2 * IDLE_RELEASE_MS;
+    expect(await sessions.releaseIdle()).toEqual([]);
+
+    sessions.viewerClosed(TEST_SESSION);
+    expect(await sessions.releaseIdle()).toEqual([]);
+    nowMs = 3 * IDLE_RELEASE_MS;
+    expect(await sessions.releaseIdle()).toEqual([basename(agentBrowser.profileDirectory)]);
+  });
+
+  test("the next command after a release starts the browser again", async () => {
+    await callBrowser({ command: "open example.com" });
+    nowMs = IDLE_RELEASE_MS;
+    await sessions.releaseIdle();
+
+    await callBrowser({ command: "open example.com" });
+    expect(agentBrowser.isRunning).toBe(true);
+  });
+
+  test("a browser left running by an earlier pi-host is closed after the idle window", async () => {
+    await callBrowser({ command: "open example.com" });
+    await mkdir(agentBrowser.profileDirectory, { recursive: true });
+    const restarted = startSessions("profiles");
+    await restarted.releaseIdle();
+    expect(agentBrowser.isRunning).toBe(true);
+
+    nowMs = IDLE_RELEASE_MS;
+    await restarted.releaseIdle();
+    expect(agentBrowser.isRunning).toBe(false);
+  });
+
+  test("a browser of another pi-host, its profile elsewhere, is left alone", async () => {
+    await callBrowser({ command: "open example.com" });
+    await mkdir(agentBrowser.profileDirectory, { recursive: true });
+    const otherHost = startSessions("other-profiles");
+    await otherHost.releaseIdle();
+    nowMs = IDLE_RELEASE_MS;
+    await otherHost.releaseIdle();
+    expect(agentBrowser.isRunning).toBe(true);
+  });
 });

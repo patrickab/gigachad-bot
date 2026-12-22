@@ -60,6 +60,8 @@ const SLOW_REQUEST_MS = 5_000;
 /** How often the event-loop watch ticks, and the lag past a tick that it logs. */
 const LOOP_TICK_MS = 500;
 const LOOP_STALL_MS = 1_000;
+/** How often idle session browsers are looked for; a browser lives at most this long past its idle window. */
+const BROWSER_IDLE_CHECK_INTERVAL_MS = 60_000;
 
 /**
  * Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a
@@ -147,6 +149,11 @@ if (import.meta.main) {
     process.exit(1);
   }
   engine.serveTools(tools.server);
+  setInterval(() => {
+    browserSessions.releaseIdle().catch((error) => {
+      console.error(`pi-host: releasing idle browsers failed: ${String(error)}`);
+    });
+  }, BROWSER_IDLE_CHECK_INTERVAL_MS);
   engine.onSessionDeleted((session) => {
     browserSessions.close(session).catch((error) => {
       console.error(`pi-host: closing the browser of deleted thread ${session} failed: ${String(error)}`);

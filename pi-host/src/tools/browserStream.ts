@@ -9,6 +9,7 @@
  * only while this socket holds control; `gigachad.control` takes or releases control here and every control change of
  * the session is answered with `gigachad.status`. `gigachad.viewport` `{width, height}` resizes the page to the
  * client's panel (sizes outside `VIEWPORT_LIMITS` are ignored). Closing the socket releases the control it held.
+ * An open socket counts as a viewer, which keeps the browser from idle release.
  * Client messages sent before the upstream opened wait for it. A failed start closes the client with 1011, the
  * upstream closing later (idle shutdown, crash) with 1012.
  */
@@ -27,6 +28,8 @@ export type BrowserStreamSessions = {
   setViewport(session: SessionId, width: number, height: number): Promise<void>;
   takeControl(session: SessionId, holderId: string): void;
   releaseControl(session: SessionId, holderId: string): void;
+  viewerOpened(session: SessionId): void;
+  viewerClosed(session: SessionId): void;
   control(session: SessionId): BrowserControl;
   controlHolder(session: SessionId): string | undefined;
   onControl(listener: (session: SessionId, control: BrowserControl) => void): () => void;
@@ -147,6 +150,7 @@ export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStr
     websocket: {
       open(ws) {
         const stream = ws.data.browserStream;
+        sessions.viewerOpened(stream.session);
         stream.unsubscribe = sessions.onControl((session) => {
           if (session === stream.session && !stream.isClosed) sendStatus(ws);
         });
@@ -183,6 +187,7 @@ export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStr
         stream.isClosed = true;
         stream.unsubscribe?.();
         sessions.releaseControl(stream.session, stream.socketId);
+        sessions.viewerClosed(stream.session);
         stream.upstream?.close();
       },
     },

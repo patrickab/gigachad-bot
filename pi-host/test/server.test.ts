@@ -16,6 +16,8 @@ const idleSessions: BrowserStreamSessions = {
   setViewport: async () => undefined,
   takeControl: () => undefined,
   releaseControl: () => undefined,
+  viewerOpened: () => undefined,
+  viewerClosed: () => undefined,
   control: () => ({ holder: "agent", isAgentActing: false, lastAgentActionAt: null }),
   controlHolder: () => undefined,
   onControl: () => () => undefined,

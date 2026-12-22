@@ -24,12 +24,15 @@ afterEach(() => {
 });
 
 /** Sessions whose control lives in memory, as the contract describes it. */
-function fakeSessions(port: number): BrowserStreamSessions & { holder?: string; viewports: [number, number][] } {
+function fakeSessions(port: number): BrowserStreamSessions & { holder?: string; viewports: [number, number][]; viewerCount: number } {
   const listeners = new Set<(session: SessionId, control: BrowserControl) => void>();
   const sessions = {
     holder: undefined as string | undefined,
     viewports: [] as [number, number][],
+    viewerCount: 0,
     streamPort: async () => port,
+    viewerOpened: () => void (sessions.viewerCount += 1),
+    viewerClosed: () => void (sessions.viewerCount -= 1),
     async setViewport(_session: SessionId, width: number, height: number) {
       sessions.viewports.push([width, height]);
     },
@@ -189,4 +192,14 @@ test("a browser that fails to start closes the client with 1011 and the reason",
   const closed = await client.closed;
 
   expect({ code: closed.code, reason: closed.reason }).toEqual({ code: 1011, reason: "browser did not start: agent-browser 0.40.0 is too old" });
+});
+
+test("an open socket counts as a viewer of its session until it closes", async () => {
+  const sessions = fakeSessions(fakeUpstream().port);
+  const client = await connect(serveRoute(sessions));
+  expect(sessions.viewerCount).toBe(1);
+
+  client.socket.close();
+  await client.closed;
+  await until(() => sessions.viewerCount === 0);
 });

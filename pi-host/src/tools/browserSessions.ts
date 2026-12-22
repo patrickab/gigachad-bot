@@ -5,11 +5,17 @@
 //   again; its persistent Chrome profile lives under `$GIGACHAD_TOOLS_STATE_DIR/browser/<session name>`
 // - Every CLI call runs in its own systemd scope (as process.ts's tmux server): the daemon and Chrome it may start
 //   outlive a restart of pi-host's service
-// - The browser starts lazily on any command; agent-browser's idle shutdown or a crash only means the next command
-//   starts it again, so the stream port is read anew on every `streamPort` call
+// - The browser starts lazily on any command; a release, agent-browser's idle shutdown or a crash only means the next
+//   command starts it again, so the stream port is read anew on every `streamPort` call
+// - Idle release: `releaseIdle` closes every browser nobody used for `idleReleaseMs` while no Browser panel watched it,
+//   keeping its profile (logins survive). A rendering headless Chrome costs whole cores, and agent-browser's own idle
+//   timer is not enough: one ran on for hours
+// - Browsers an earlier pi-host left running count as used when first seen. A profile under `profileRoot` marks them as
+//   ours: development and production share agent-browser's session list
 // - Control bookkeeping lives in memory: a human (one stream socket) or the agent may run action commands; `run`
 //   refuses an action command while a human holds control
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
@@ -39,6 +45,13 @@ export type BrowserSessions = {
   onControl(listener: (session: SessionId, control: BrowserControl) => void): () => void;
   /** Resizes the session's page viewport (CSS pixels), starting the browser when none runs. */
   setViewport(session: SessionId, width: number, height: number): Promise<void>;
+  /** A Browser panel started or stopped watching the session: a watched browser is never released. */
+  viewerOpened(session: SessionId): void;
+  viewerClosed(session: SessionId): void;
+  /** The thread ended: close its browser, keep its profile; the next command starts it again. Idempotent. */
+  release(session: SessionId): Promise<void>;
+  /** Release every browser idle for `idleReleaseMs` without a viewer; answers the agent-browser names released. */
+  releaseIdle(): Promise<string[]>;
   /** The thread was deleted: close its browser, drop its state and its profile directory; idempotent. */
   close(session: SessionId): Promise<void>;
 };
@@ -61,6 +74,10 @@ export type BrowserSessionsOptions = {
   runner: BrowserCommandRunner;
   /** Parent of every thread's persistent Chrome profile. */
   profileRoot: string;
+  /** How long a browser without a viewer may go unused before `releaseIdle` closes it. */
+  idleReleaseMs?: number;
+  /** Clock in epoch milliseconds, for tests. */
+  now?: () => number;
 };
 
 class HumanHoldsControlError extends Error {
@@ -76,6 +93,7 @@ const MINIMUM_VERSION = [0, 45, 0] as const;
 const SESSION_NAME_PREFIX = "gc-";
 const SESSION_HASH_LENGTH = 16;
 const DEFAULT_VIEWPORT: Viewport = { width: 1440, height: 900 };
+const DEFAULT_IDLE_RELEASE_MS = 10 * 60_000;
 const BROWSER_SETTINGS = { AGENT_BROWSER_STREAM_QUALITY: "85", NO_COLOR: "1" };
 
 type Viewport = { width: number; height: number };
@@ -103,12 +121,20 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
   /** The viewport last asked for per session; a launch applies it, so a start running meanwhile cannot undo it. */
   const requestedViewports = new Map<SessionId, Viewport>();
   const listeners = new Set<(session: SessionId, control: BrowserControl) => void>();
+  /** When each browser this process started was last used; a session is absent once released or closed. */
+  const lastUsedAtMs = new Map<SessionId, number>();
+  /** When each running browser of an earlier pi-host was first seen, by agent-browser name: its thread is unknown. */
+  const leftoverSeenAtMs = new Map<string, number>();
+  const viewerCounts = new Map<SessionId, number>();
+  const idleReleaseMs = options.idleReleaseMs ?? DEFAULT_IDLE_RELEASE_MS;
+  const now = options.now ?? Date.now;
   let versionCheck: Promise<void> | undefined;
 
   const sessionName = (session: SessionId) =>
     `${SESSION_NAME_PREFIX}${createHash("sha256").update(session).digest("hex").slice(0, SESSION_HASH_LENGTH)}`;
   const profileDirectory = (session: SessionId) => join(options.profileRoot, sessionName(session));
-  const sessionArgs = (session: SessionId) => ["--session", sessionName(session), "--profile", profileDirectory(session)];
+  const namedSessionArgs = (name: string) => ["--session", name, "--profile", join(options.profileRoot, name)];
+  const sessionArgs = (session: SessionId) => namedSessionArgs(sessionName(session));
 
   function controlState(session: SessionId): ControlState {
     let state = controlStates.get(session);
@@ -149,6 +175,7 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
 
   /** Starts the browser when none runs; a freshly launched one gets the session's viewport. */
   async function ensureStarted(session: SessionId, signal?: AbortSignal): Promise<void> {
+    lastUsedAtMs.set(session, now());
     await ensureVersion();
     const data = await runJson(session, ["get", "url"], signal);
     const lifecycle = data.lifecycle as { launched?: boolean } | undefined;
@@ -181,6 +208,7 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
       return await options.runner([...sessionArgs(session), ...args], runOptions.signal);
     } finally {
       state.actingCount -= 1;
+      lastUsedAtMs.set(session, now());
       state.lastAgentActionAt = new Date().toISOString();
       notify(session);
     }
@@ -204,9 +232,57 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
     await applyViewport(session);
   }
 
+  function viewerOpened(session: SessionId): void {
+    viewerCounts.set(session, (viewerCounts.get(session) ?? 0) + 1);
+  }
+
+  function viewerClosed(session: SessionId): void {
+    const remaining = (viewerCounts.get(session) ?? 0) - 1;
+    if (remaining > 0) viewerCounts.set(session, remaining);
+    else viewerCounts.delete(session);
+    // The idle window starts when the last viewer leaves, not at the last command before it.
+    if (lastUsedAtMs.has(session)) lastUsedAtMs.set(session, now());
+  }
+
+  function isIdle(session: SessionId, usedAtMs: number): boolean {
+    const isWatched = viewerCounts.has(session);
+    const isAgentActing = (controlStates.get(session)?.actingCount ?? 0) > 0;
+    return !isWatched && !isAgentActing && now() - usedAtMs >= idleReleaseMs;
+  }
+
+  /** No running daemon is fine: closing is idempotent, so its exit code is not checked. */
+  async function closeBrowser(name: string): Promise<void> {
+    await options.runner([...namedSessionArgs(name), "close"]);
+  }
+
+  async function release(session: SessionId): Promise<void> {
+    lastUsedAtMs.delete(session);
+    await closeBrowser(sessionName(session));
+  }
+
+  /** Bring `leftoverSeenAtMs` up to date with the browsers running now. */
+  async function trackLeftovers(): Promise<void> {
+    if (!existsSync(options.profileRoot)) return;
+    const args = ["--json", "session", "list"];
+    const { sessions: runningNames } = parseJsonResponse(await options.runner(args), args) as { sessions: string[] };
+    const usedNames = new Set([...lastUsedAtMs.keys()].map(sessionName));
+    const isLeftover = (name: string) =>
+      name.startsWith(SESSION_NAME_PREFIX) && !usedNames.has(name) && existsSync(join(options.profileRoot, name));
+    const leftovers = new Set(runningNames.filter(isLeftover));
+    for (const name of leftoverSeenAtMs.keys()) if (!leftovers.has(name)) leftoverSeenAtMs.delete(name);
+    for (const name of leftovers) if (!leftoverSeenAtMs.has(name)) leftoverSeenAtMs.set(name, now());
+  }
+
+  async function releaseIdle(): Promise<string[]> {
+    await trackLeftovers();
+    const idleSessions = [...lastUsedAtMs].filter(([session, usedAtMs]) => isIdle(session, usedAtMs)).map(([session]) => session);
+    const idleLeftovers = [...leftoverSeenAtMs].filter(([, seenAtMs]) => now() - seenAtMs >= idleReleaseMs).map(([name]) => name);
+    await Promise.all([...idleSessions.map(release), ...idleLeftovers.map(closeBrowser)]);
+    return [...idleSessions.map(sessionName), ...idleLeftovers];
+  }
+
   async function close(session: SessionId): Promise<void> {
-    // No running daemon is fine: closing is idempotent, so its exit code is not checked
-    await options.runner([...sessionArgs(session), "close"]);
+    await release(session);
     controlStates.delete(session);
     requestedViewports.delete(session);
     await rm(profileDirectory(session), { recursive: true, force: true });
@@ -223,6 +299,10 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
       return () => listeners.delete(listener);
     },
     setViewport,
+    viewerOpened,
+    viewerClosed,
+    release,
+    releaseIdle,
     close,
     run,
   };
