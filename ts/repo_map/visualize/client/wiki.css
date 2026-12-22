@@ -1,0 +1,480 @@
+/* The wiki panel's page (client/wiki.ts and wiki-lib.ts), inside #wiki: head, sections, path lists, interfaces and
+   rendered markdown. Typography follows gigachad-bot's rendered markdown (packages/chat-ui/src/markdown.css) with the
+   tokens of styles.css; state colours come from its .state-<state> classes (--state-color). */
+
+#wiki {
+  font-size: 14px;
+  line-height: 1.625;
+  color: var(--text);
+}
+
+/* Head: kind, path, place and state */
+#wiki .page-kind {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+#wiki .page-title {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--heading);
+  margin: 6px 0 6px;
+  overflow-wrap: anywhere;
+}
+#wiki .page-place {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+#wiki .page-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+#wiki .state-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  /* Tinted, not solid: the state colour carries the dot and the text */
+  background: color-mix(in srgb, var(--state-color) 14%, transparent);
+  color: color-mix(in srgb, var(--state-color) 78%, var(--heading));
+}
+#wiki .state-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--state-color);
+}
+#wiki .stale-reasons {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+#wiki .stale-reasons li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 2px 0;
+}
+#wiki .reason-kind {
+  flex: 0 0 9.5em;
+  color: var(--muted);
+}
+#wiki .page-pending {
+  margin: 20px 0 0;
+  font-size: 13px;
+  color: var(--faint);
+}
+#wiki .page-pending.failed {
+  color: var(--state-stale-color);
+}
+
+/* Sections */
+#wiki .page-section {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--edge);
+}
+#wiki .section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--heading);
+  margin: 0 0 10px;
+}
+#wiki .section-count {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+#wiki .page-lead {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--heading);
+  margin: 0 0 10px;
+  text-wrap: pretty;
+}
+#wiki .page-muted {
+  color: var(--muted);
+  margin: 0;
+}
+#wiki .page-entry {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0 0 12px;
+}
+#wiki .entry-label {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+#wiki .note-list-head {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--heading);
+  margin: 18px 0 4px;
+}
+#wiki .note-list {
+  margin: 0;
+  padding-left: 1.5em;
+  list-style-type: "– ";
+}
+#wiki .note-list li {
+  margin-bottom: 0.25em;
+  text-wrap: pretty;
+}
+#wiki .note-list li::marker {
+  color: var(--faint);
+}
+#wiki .page-author {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* Path lists: state dot, link, one line */
+#wiki .path-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+#wiki .entry {
+  display: grid;
+  grid-template-columns: 8px minmax(0, max-content) minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: baseline;
+  padding: 3px 0;
+}
+#wiki .entry-line {
+  color: var(--muted);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#wiki .state-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  align-self: center;
+}
+#wiki .state-dot.state-stale,
+#wiki .state-dot.state-check,
+#wiki .state-dot.state-unexplored {
+  background: var(--state-color);
+}
+#wiki .state-dot.directory {
+  border-radius: 1.5px;
+}
+
+/* Links: a path naming a node; plain text when it names none */
+#wiki .path-link,
+#wiki .path-text {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#wiki .path-link {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--heading);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--edge-strong) 60%, transparent);
+  text-underline-offset: 2px;
+  transition:
+    color 0.15s var(--ease),
+    text-decoration-color 0.15s var(--ease);
+}
+#wiki .path-link:hover {
+  text-decoration-color: var(--text);
+}
+#wiki .path-text {
+  color: var(--muted);
+}
+#wiki .code-link {
+  font: inherit;
+  text-decoration: none;
+}
+#wiki .code-link code {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--edge-strong) 60%, transparent);
+  text-underline-offset: 2px;
+}
+#wiki .code-link:hover code {
+  text-decoration-color: var(--text);
+}
+
+/* Interfaces: one folded row each, so long lists stay scannable */
+#wiki .interfaces {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+#wiki .interface + .interface {
+  border-top: 1px solid var(--edge);
+}
+#wiki .interface > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 8px 12px;
+}
+#wiki .interface > summary::-webkit-details-marker {
+  display: none;
+}
+#wiki .interface > summary:hover,
+#wiki .interface[open] > summary {
+  background: var(--hover);
+}
+#wiki .interface-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  min-width: 0;
+}
+#wiki .interface-name {
+  flex: 0 0 auto;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+#wiki .interface-kind,
+#wiki .interface-path {
+  font-size: 12px;
+  color: var(--muted);
+}
+#wiki .interface-path {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#wiki .interface-counts {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+#wiki .interface-description {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+#wiki .interface-body {
+  padding: 4px 12px 12px;
+  font-size: 13px;
+}
+#wiki .interface-signature {
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  background: var(--code-bg);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  line-height: 1.55;
+}
+#wiki .interface-signature code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  white-space: pre;
+}
+#wiki .interface-location {
+  color: var(--muted);
+}
+#wiki .interface-lines {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+}
+#wiki .importers {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  columns: 2 220px;
+  column-gap: 20px;
+}
+#wiki .importers li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 1px 0;
+  break-inside: avoid;
+}
+#wiki .importer-uses {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+
+/* Inline code, in rendered markdown and in one-line strings */
+#wiki :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--surface-elevated);
+  border: 1px solid var(--edge);
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--inner-highlight);
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+#wiki .interface-name {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* Rendered markdown */
+#wiki .markdown {
+  line-height: 1.7;
+}
+#wiki .markdown > :first-child {
+  margin-top: 0;
+}
+#wiki .markdown > :last-child {
+  margin-bottom: 0;
+}
+#wiki .markdown p {
+  margin: 0 0 0.75em;
+  text-wrap: pretty;
+}
+#wiki .markdown h1,
+#wiki .markdown h2,
+#wiki .markdown h3,
+#wiki .markdown h4,
+#wiki .markdown h5,
+#wiki .markdown h6 {
+  margin: 1.25em 0 0.5em;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--heading);
+  text-wrap: balance;
+}
+#wiki .markdown h1 {
+  font-size: 1.4em;
+}
+#wiki .markdown h2 {
+  font-size: 1.2em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--edge);
+}
+#wiki .markdown h3 {
+  font-size: 1.05em;
+}
+#wiki .markdown h4 {
+  font-size: 1em;
+}
+#wiki .markdown ul,
+#wiki .markdown ol {
+  margin: 0 0 0.75em;
+  padding-left: 1.5em;
+}
+#wiki .markdown ul {
+  list-style-type: "– ";
+}
+#wiki .markdown ul ul {
+  list-style-type: "· ";
+}
+#wiki .markdown li {
+  margin-bottom: 0.25em;
+  text-wrap: pretty;
+}
+#wiki .markdown li::marker {
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+#wiki .markdown strong {
+  color: var(--heading);
+  font-weight: 600;
+}
+#wiki .markdown blockquote {
+  border-left: 3px solid var(--edge-strong);
+  padding-left: 1rem;
+  margin: 0.75em 0;
+  color: var(--muted);
+  font-style: italic;
+}
+#wiki .markdown pre {
+  background: var(--code-bg);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 0.75em 0;
+  line-height: 1.55;
+}
+#wiki .markdown pre code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text);
+}
+#wiki .markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75em 0;
+  font-size: 13px;
+  display: block;
+  overflow-x: auto;
+}
+#wiki .markdown th,
+#wiki .markdown td {
+  border: 1px solid var(--edge);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+#wiki .markdown th {
+  background: var(--surface);
+  color: var(--heading);
+  font-weight: 600;
+}
+#wiki .markdown hr {
+  border: none;
+  border-top: 1px solid var(--edge);
+  margin: 1.5em 0;
+}
+#wiki .markdown a {
+  color: var(--heading);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--edge-strong) 60%, transparent);
+  text-underline-offset: 2px;
+}
+#wiki .markdown a:hover {
+  text-decoration-color: var(--text);
+}
