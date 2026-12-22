@@ -185,4 +185,5 @@ test("no worker a call started is alive once the call settles, resolved or rejec
   });
   expect(child.signalCode ?? null).toBeNull();
   expect(child.exitCode).toBe(0);
-});
+  // The child takes ~4.5 s alone: bun's default 5 s per test would kill it on a loaded machine before its own limit.
+}, SUBPROCESS_TIMEOUT_MS + 5_000);
