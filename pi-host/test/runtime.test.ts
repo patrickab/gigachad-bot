@@ -45,6 +45,15 @@ async function writeModelsJson(...ids: string[]): Promise<void> {
   await rename(staging, join(agentDir, "models.json"));
 }
 
+/** Write Pi's `models-store.json` as Pi's catalog refresh does, with one extra Anthropic model `id`. */
+async function writeModelsStore(id: string): Promise<void> {
+  const model = { id, name: id, api: "anthropic-messages", provider: "anthropic", baseUrl: "https://api.anthropic.com", reasoning: false, input: ["text"], cost: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 }, contextWindow: 200000, maxTokens: 8192, type: "chat" };
+  const entry = { models: [model], lastModified: Date.now(), etag: "test", checkedAt: Date.now() };
+  const staging = join(agentDir, ".models-store.json.tmp");
+  await writeFile(staging, JSON.stringify({ anthropic: entry }));
+  await rename(staging, join(agentDir, "models-store.json"));
+}
+
 async function call(method: string, path: string, body?: unknown): Promise<Response> {
   const url = new URL(`http://pi-host${path}`);
   const init = body === undefined ? { method } : { method, body: JSON.stringify(body), headers: { "content-type": "application/json" } };
@@ -53,9 +62,13 @@ async function call(method: string, path: string, body?: unknown): Promise<Respo
   return response;
 }
 
-async function ollamaIds(): Promise<string[]> {
+async function listedIds(): Promise<string[]> {
   const body = (await (await call("GET", "/v1/models")).json()) as { data: { id: string }[] };
-  return body.data.map((model) => model.id).filter((id) => id.startsWith("ollama/"));
+  return body.data.map((model) => model.id);
+}
+
+async function ollamaIds(): Promise<string[]> {
+  return (await listedIds()).filter((id) => id.startsWith("ollama/"));
 }
 
 beforeAll(async () => {
@@ -108,5 +121,18 @@ describe("models.json custom provider", () => {
     expect(await ollamaIds()).toEqual([]);
     await writeModelsJson("qwen3:0.6b");
     expect(await ollamaIds()).toEqual(["ollama/qwen3:0.6b"]);
+  });
+});
+
+describe("Pi's catalog store", () => {
+  test("a model Pi's catalog refresh adds after the start shows up without a restart", async () => {
+    process.env.ANTHROPIC_API_KEY = "test-key";
+    try {
+      expect(await listedIds()).not.toContain("anthropic/claude-test-model");
+      await writeModelsStore("claude-test-model");
+      expect(await listedIds()).toContain("anthropic/claude-test-model");
+    } finally {
+      delete process.env.ANTHROPIC_API_KEY;
+    }
   });
 });
