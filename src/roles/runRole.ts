@@ -1,15 +1,16 @@
 // `runRole`: starts a session from a `Role` on any `Engine` and answers it with the role's handoff (contract `role-files`).
 // - Harness and capabilities are checked through `engine.harnesses()` before `createSession`, so a refused run leaves
 //   no session behind
-// - The `AgentDefinition` is built from the role alone (prefix stays cacheable); task, briefing and context travel only
-//   in the first turn's `send`; its context files are the global ones followed by the run harness's own, and only the
-//   run harness's extras reach it (contract `role-files-per-harness`)
-// - Tool servers (contract `tool-server`): one grant per server the role's `serverTools` names, issued before
+// - The `AgentDefinition` comes from `resolveLayers` (src/places/merge.ts) over the one role layer plus the run's
+//   harness/model/thinking as the thread's deviations, so it is built from the role alone (prefix stays cacheable);
+//   task, briefing and context travel only in the first turn's `send`
+// - With `run.places` the role sits between the global and project layers (`resolveRoleInPlaces`), the run's
+//   harness/model/thinking winning over `places.deviations`; without it no global or project file is read
+// - Tool servers (contract `tool-server`): one grant per server of the resolved `serverTools`, issued before
 //   `createSession` (its MCP entry joins the definition after the role's own), bound to the session before the first
 //   `send`, revoked when `createSession` rejects; a server is used only through its `ToolServer` type
 // - `handoff` is marked handled at creation: a rejection the caller awaits late raises no unhandled rejection
 // Works with `role.ts` (types, `RoleRunError`) and the engine contract; never validates the output again.
-import { resolve } from "node:path";
 import {
   EngineError,
   type AgentDefinition,
@@ -23,18 +24,24 @@ import {
   type TurnId,
   type UserContent,
 } from "../contract";
+import type { PlaceLayer } from "../places/layer";
+import { emptyLayer, resolveLayers, roleLayer } from "../places/merge";
+import { resolveRoleInPlaces } from "../places/resolvePlace";
+import type { ResolvedPlace } from "../places/types";
 import type { ToolGrant, ToolServer } from "../tools/types";
 import { RoleRunError, type Role, type RoleRun, type RoleRunInput } from "./role";
 
 export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>> {
-  const harness = run.harness ?? role.defaults.harness;
-  const model = run.model ?? role.defaults.model;
-  const thinking = run.thinking ?? role.defaults.thinking;
+  const place = await resolveRunPlace(role, run);
+  const { harness, model, thinking } = place;
   const hasContext = (run.context?.length ?? 0) > 0;
 
   await requireHarness(engine, harness, role.hasHandoff, hasContext);
-  const grants = issueGrants(role, run.toolServers ?? []);
-  const agent = await buildAgentDefinition(role, harness, run.workspace, grants);
+  const grants = issueGrants(role.name, place.serverTools, run.toolServers ?? []);
+  const agent: AgentDefinition = {
+    ...place.definition,
+    mcpServers: [...place.definition.mcpServers, ...grants.map((grant) => grant.mcpServer)],
+  };
   const session = await createSessionOrRevoke(grants, () =>
     engine.createSession({
       agent,
@@ -58,6 +65,21 @@ export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInpu
   return { session, handoff };
 }
 
+async function resolveRunPlace(role: Role, run: RoleRunInput): Promise<Omit<ResolvedPlace, "layers" | "version">> {
+  const { harness, model, thinking } = run;
+  if (run.places === undefined) {
+    const runDeviations: PlaceLayer = { ...emptyLayer({ place: "thread" }), harness, model, thinking };
+    return resolveLayers([roleLayer(role), runDeviations], run.workspace);
+  }
+  const { deviations, ...options } = run.places;
+  const runOverrides = {
+    ...(harness === undefined ? {} : { harness }),
+    ...(model === undefined ? {} : { model }),
+    ...(thinking === undefined ? {} : { thinking }),
+  };
+  return resolveRoleInPlaces(role, run.workspace, { ...deviations, ...runOverrides }, options);
+}
+
 async function requireHarness(
   engine: Engine,
   harnessId: HarnessId,
@@ -79,16 +101,20 @@ function requireCapability(harness: Harness, capability: Capability): void {
   }
 }
 
-/** One grant per server of `role.serverTools`, in the order of the file; a server missing from `toolServers` rejects. */
-function issueGrants(role: Role<unknown>, toolServers: readonly ToolServer[]): ToolGrant[] {
-  const servedTools = Object.entries(role.serverTools).map(([serverName, tools]) => {
+/** One grant per server of `serverTools`, in its order; a server missing from `toolServers` rejects. */
+function issueGrants(
+  roleName: string,
+  serverTools: { [serverName: string]: string[] },
+  toolServers: readonly ToolServer[],
+): ToolGrant[] {
+  const servedTools = Object.entries(serverTools).map(([serverName, tools]) => {
     const server = toolServers.find((candidate) => candidate.name === serverName);
     if (server === undefined) {
-      throw new EngineError("invalid_input", `Role ${role.name} names tool server ${serverName}, which is not running`);
+      throw new EngineError("invalid_input", `Role ${roleName} names tool server ${serverName}, which is not running`);
     }
     return { server, tools };
   });
-  return servedTools.map(({ server, tools }) => server.issue({ role: role.name, tools }));
+  return servedTools.map(({ server, tools }) => server.issue({ role: roleName, tools }));
 }
 
 /** Revoke every grant when `createSession` rejects, then pass its rejection on unchanged. */
@@ -102,42 +128,6 @@ async function createSessionOrRevoke(
     await Promise.all(grants.map((grant) => grant.revoke()));
     throw error;
   }
-}
-
-async function buildAgentDefinition(
-  role: Role<unknown>,
-  harness: HarnessId,
-  workspace: string,
-  grants: readonly ToolGrant[],
-): Promise<AgentDefinition> {
-  const hasExtras = Object.hasOwn(role.harnessExtras, harness);
-  return {
-    systemPrompt: role.systemPrompt,
-    tools: [...role.tools],
-    mcpServers: [...role.mcpServers, ...grants.map((grant) => grant.mcpServer)],
-    skills: role.skills.map((skill) => ({ ...skill })),
-    contextFiles: await resolveContextFiles(role, harness, workspace),
-    ...(hasExtras ? { extras: role.harnessExtras[harness] } : {}),
-  };
-}
-
-/** The global context files, then the harness's own; a `workspace:` file absent from the run's workspace is left out. */
-async function resolveContextFiles(
-  role: Role<unknown>,
-  harness: HarnessId,
-  workspace: string,
-): Promise<{ path: string }[]> {
-  const harnessContextFiles = role.harnessContextFiles?.[harness] ?? [];
-  const contextFiles: { path: string }[] = [];
-  for (const contextFile of [...role.contextFiles, ...harnessContextFiles]) {
-    if (contextFile.root === "role") {
-      contextFiles.push({ path: contextFile.path });
-      continue;
-    }
-    const absolutePath = resolve(workspace, contextFile.path);
-    if (await Bun.file(absolutePath).exists()) contextFiles.push({ path: absolutePath });
-  }
-  return contextFiles;
 }
 
 function firstTurnMessage(run: RoleRunInput): UserContent[] {

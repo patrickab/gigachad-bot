@@ -1,0 +1,97 @@
+// Public types and `PlaceError` of contract `places`: place layers, thread deviations, the resolved place with its provenance.
+// Holds shapes only (no `resolvePlace`, which lives in `resolvePlace.ts`); exported whole from the package entry.
+import type { AgentDefinition, BuiltinTool, HarnessId, Json, McpServer, ModelId, ThinkingLevel } from "../contract";
+
+export type PlaceName = "global" | "role" | "project" | "thread";
+export type PlaceSource =
+  | { place: "global"; path: string }
+  | { place: "role"; path: string; name: string }
+  /** `path`: absolute path in the checkout; `commit`: the default branch commit read. */
+  | { place: "project"; path: string; commit: string }
+  | { place: "thread" };
+
+/** `contextFiles`: absolute paths (the `item` of a provenance entry), or `workspace:<path>`. */
+export type PlaceHide = {
+  tools?: string[];
+  mcpServers?: string[];
+  serverTools?: { [server: string]: string[] };
+  skills?: string[];
+  contextFiles?: string[];
+  harness?: { [harnessId: string]: { [extrasListKey: string]: string[] } };
+};
+
+/** A thread's own deviations; paths absolute, same merge rules as a file layer. */
+export type ThreadDeviations = {
+  /** Role file path. */
+  role?: string;
+  harness?: HarnessId;
+  model?: ModelId;
+  thinking?: ThinkingLevel;
+  systemPrompt?: string;
+  tools?: BuiltinTool[];
+  mcpServers?: McpServer[];
+  serverTools?: { [server: string]: string[] };
+  skills?: string[];
+  contextFiles?: string[];
+  harnessBlocks?: { [harnessId: string]: { contextFiles?: string[]; extras?: { [key: string]: Json } } };
+  hide?: PlaceHide;
+};
+
+/** Opaque; compare with === only. Deterministic hash of the committed layers. */
+export type ConfigVersion = string & { readonly __configVersion: unique symbol };
+
+export type ProvenanceEntry = {
+  field:
+    | "harness"
+    | "model"
+    | "thinking"
+    | "systemPrompt"
+    | "tools"
+    | "mcpServers"
+    | "serverTools"
+    | "skills"
+    | "contextFiles"
+    | `extras.${string}`;
+  /** The item's identity, for additive fields. */
+  item?: string;
+  /** The layer that set or added it. */
+  from: PlaceSource;
+  /** Present when hidden: the entry is not in the definition. */
+  hiddenBy?: PlaceSource;
+};
+
+export type ResolvedPlace = {
+  harness: HarnessId;
+  model: ModelId;
+  thinking?: ThinkingLevel;
+  /** Without tool server grants: `mcpServers` holds the layers' own only. */
+  definition: AgentDefinition;
+  /** Tool names per tool server, merged; the caller issues grants and appends `grant.mcpServer` after `definition.mcpServers`. */
+  serverTools: { [server: string]: string[] };
+  /** Every value of `definition`, harness, model, thinking and every hidden item, with its place. */
+  provenance: ProvenanceEntry[];
+  /** The layers read, in precedence order. */
+  layers: PlaceSource[];
+  version: ConfigVersion;
+};
+
+export type ResolveOptions = {
+  /** Global place file; default `~/.config/agents/place.md`; `null`: no global layer. */
+  globalFile?: string | null;
+  /** Look for a project file; default true. */
+  project?: boolean;
+};
+
+export type PlaceErrorCode = "not_found" | "invalid" | "unreadable";
+
+/** A place file or role file a place needs that is missing, invalid or unreadable; `issues` lists every problem, each naming its field. */
+export class PlaceError extends Error {
+  constructor(
+    readonly code: PlaceErrorCode,
+    readonly path: string,
+    readonly issues: string[],
+  ) {
+    super(`Place ${path} ${code}: ${issues.join("; ")}`);
+    this.name = "PlaceError";
+  }
+}

@@ -2,7 +2,7 @@
 
 The only seam between gigachad-bot / agent-factory and an agent engine (today the private t3code fork).
 
-- `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`) and the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below
+- `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`), the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below, and the places API (`resolvePlace`, `piAgentDir`, `roleAgentDefinition`, `PlaceError`), which layers global, role, project and thread config into one definition, documented under "Places" below
 - `harness-bridge/t3`: the adapter answering that contract on the t3 fork (`connectT3`)
 - `harness-bridge/tools`: the tool server kit, documented below
 - Consumers never import engine types: everything they need is in this package's contract
@@ -93,6 +93,263 @@ You are the coder.
 - An adapter given invalid `agentDirFiles` (not an object of strings to strings, a bad key, or an overlap with `agentDirEntries`) rejects `EngineError` `invalid_input` naming the path; no session exists afterwards
 
 A role file without these fields loads and runs as before.
+
+A role file can also build on a base role (`include`) and hide what it inherits (`hide`): see "Role templates" under "Places".
+
+## Places: layered agent config
+
+A thread's agent config (harness, model, thinking, system prompt, tools, MCP servers, skills, context files, harness extras) is merged from up to four places. `resolvePlace` reads them and answers one definition, the place every value came from, and a version for the snapshot rule.
+
+### The four places
+
+Lowest to highest precedence: `global` < `role` < `project` < `thread`.
+
+| Place | File | Read as |
+| --- | --- | --- |
+| `global` | `~/.config/agents/place.md` (fixed path; a symlink is fine) | the bytes on disk, symlink followed; missing file: no global layer |
+| `role` | the role file a layer picks with `role:`, plus its `include:` chain, base first | on disk; a role file inside the project's repo picked by the project file (and every file of its chain inside that repo): from the default branch commit |
+| `project` | `.agents/place.md` in the nearest folder from the thread's cwd upward, at most up to the repo root | as committed on the repo's default branch (`git show`), never the working tree; only that one nearest file |
+| `thread` | the `ThreadDeviations` the caller passes | as given |
+
+**Project file**
+- Default branch: the branch `refs/remotes/origin/HEAD` names, else `main`, else `master`
+  - None of them, or the cwd is in no git repo: no project layer
+- The commit read: the local branch of that name (`refs/heads/<name>`); only when there is none, `refs/remotes/origin/<name>`
+- "Nearest folder" is decided on the default branch's tree: an uncommitted or other-branch `.agents/place.md` never counts
+- A worktree resolves like its main checkout
+- So an edit to a project file takes effect once it is committed to the default branch, not before
+
+**Role pick**
+- The highest layer that sets `role:` wins (thread > project > global)
+- No layer picks one: no role layer
+
+### Place file format
+
+A place file (`place.md`) has the role-file format (YAML frontmatter, body = system prompt) with these differences:
+- Every role-file field except `name` and `handoff`, plus `role` and `hide`
+- `defaults` optional and partial (e.g. only `model`)
+- An empty body sets no system prompt
+
+```markdown
+---
+role: roles/coder.role.md            # role file this place picks; relative to this file's folder, ~ allowed
+defaults: { model: some-model, thinking: high }   # partial: harness comes from another layer
+tools: [read, edit, bash, grep]
+mcpServers:
+  - { name: docs, url: "http://127.0.0.1:4000/mcp" }
+serverTools:
+  factory: [await_review]
+skills: [skills/release]             # skill folders, relative to this file's folder
+contextFiles:
+  - workspace:AGENTS.md
+  - role:notes/style.md              # relative to this file's folder
+harness:
+  pi-bare:
+    contextFiles: [role:notes/pi.md]
+    extensions: [~/.pi/agent/extensions/lint.ts]
+    settingsKeys: [theme]
+hide:
+  tools: [write]
+  mcpServers: [search]
+---
+Work in small commits and run the tests before you hand off.
+```
+
+**Paths**
+- Resolve in every layer as in role files: relative to that file's folder, a leading `~` to home, `workspace:` against the thread's cwd (left out when absent there)
+- `harness.<id>` extras stay as written: no path in them is rewritten
+
+### Merge rules
+
+**Nearest wins** (the highest layer that sets it)
+- `defaults.harness`, `defaults.model`, `defaults.thinking`
+- The system prompt (a non-empty body)
+- Every key of `harness.<id>` extras whose value is not a list (e.g. `idleCommand`)
+
+**Additive** (lower layers first, each layer in file order)
+- `tools`, `mcpServers`, `serverTools` (per server), `skills`, `contextFiles`, `harness.<id>.contextFiles`
+- Every key of `harness.<id>` extras whose value is a list in every layer that sets it (Pi `extensions`, `agentDirEntries`, `agentDirCopies`, `settingsKeys`)
+- A repeated item (same identity, see below) keeps its first position and takes the highest layer's value, e.g. an MCP server redefined under the same name
+
+**Harness blocks**
+- A `harness.<id>` block that is not a mapping is one opaque value: when any layer's block for that harness is not a mapping, the highest layer's block wins whole
+- Only the resolved harness's extras reach the definition
+
+### Hide
+
+A layer removes items it inherits from lower layers by identity:
+
+```yaml
+hide:
+  tools: [bash]
+  mcpServers: [search]
+  serverTools: { factory: [await_review] }
+  skills: [release]
+  contextFiles: [role:~/.claude/CLAUDE.md]
+  harness: { pi-bare: { extensions: [~/.pi/agent/extensions/x.ts], agentDirEntries: [prompts] } }
+```
+
+- Hides only what lower layers added; a hidden name nothing inherited is not an error
+- An item a layer hides and a higher layer lists again is in the definition, from that higher layer
+- `hide.contextFiles` removes the file from the global list and from every `harness.<id>.contextFiles` list; entries use the `role:` / `workspace:` syntax of files
+- `hide.harness.<id>.<key>` removes items of that harness's extras list `<key>`
+- A tool server none of whose tools is left is not in `serverTools`
+
+**What identifies an item**
+
+| Kind | Identity |
+| --- | --- |
+| tool | its name |
+| MCP server | its `name` |
+| server tool | server + tool name |
+| skill | its name (the folder's base name) |
+| context file | its absolute path after resolution (`workspace:` against the thread's cwd) |
+| extras list item | its string value with a leading `~` expanded to home (an extension compares by its absolute path); a non-string item: its JSON |
+
+### Role templates
+
+A role file can build on a base role and hide what it inherits:
+
+```markdown
+---
+name: reviewer
+include: coder.role.md               # the base role, relative to this file, ~ allowed
+defaults: { thinking: high }         # partial: harness and model come from the base
+hide:
+  tools: [edit, write]
+---
+You review the change; you do not edit it.
+```
+
+- `include: <path>`: the base role; a chain of any length is read base first, each file one layer of the role place
+  - A missing base: `RoleError` `not_found` with the missing file's path
+  - A cycle: `RoleError` `invalid` with an issue starting `include:` that names the chain
+- `defaults`: a role file with `include` may leave it out or give it partially; the chain as a whole must set `defaults.harness` and `defaults.model`, else `RoleError` `invalid` (also when a place would set them). A role file without `include` sets both, as before
+- `name`: each file's own, matching its file stem as before; `handoff`: the nearest along the chain wins
+- `hide`: removes items of the base (and of lower places, i.e. the global file), by the rules above
+- The body: nearest non-empty wins, so the reviewer's body replaces the coder's
+- `loadRole` returns the merged chain, so existing `loadRole` / `runRole` callers get templates without change
+  - Its lists are the chain's merged lists (`contextFiles` the chain's global ones, `harnessContextFiles` the per-harness ones)
+  - `Role.hide`: what the chain hides of lower places; a `Role` written as a literal needs none
+  - `loadRole` knows no workspace: it compares `workspace:` context files by their relative path
+- A place picks a role with `role: <path>` (relative to the place file's folder, `~` allowed); `ThreadDeviations.role` takes an absolute path
+
+### Context file order
+
+- Per place in precedence order (global, role, project, thread; the role chain is one place, its files base first):
+  1. that place's global `contextFiles`
+  2. then its `harness.<h>.contextFiles` for the resolved harness `h`
+- Nothing is added implicitly: no automatic `<cwd>/AGENTS.md`; a layer that wants it lists `workspace:AGENTS.md`
+
+### `resolvePlace`
+
+```ts
+import { resolvePlace, PlaceError, type ResolvedPlace } from "harness-bridge";
+
+const place = await resolvePlace("/work/repo/pkg", {
+  model: "some-model",                // thread deviations: paths absolute, same merge rules as a file layer
+  hide: { tools: ["bash"] },
+});
+
+// Grants: the caller issues them from place.serverTools (servers: its running tool servers by name)
+// and appends them after the layers' own MCP servers
+const grants = Object.entries(place.serverTools).map(([name, tools]) => servers[name].issue({ role: "coder", tools }));
+const session = await engine.createSession({
+  agent: { ...place.definition, mcpServers: [...place.definition.mcpServers, ...grants.map((g) => g.mcpServer)] },
+  harness: place.harness, model: place.model, thinking: place.thinking, workspace: "/work/repo/pkg",
+});
+for (const grant of grants) await grant.bind(session.id);
+// store place.version with the thread: see "Snapshot rule"
+```
+
+`resolvePlace(cwd, deviations?, options?)` answers a `ResolvedPlace`:
+
+| Field | Meaning |
+| --- | --- |
+| `harness`, `model` | always set |
+| `thinking` | set when a layer sets it |
+| `definition` | the `AgentDefinition` without tool server grants: `mcpServers` holds the layers' own only |
+| `serverTools` | tool names per tool server, merged; the caller issues grants and appends each `grant.mcpServer` after `definition.mcpServers` |
+| `provenance` | every value of `definition`, harness, model, thinking and every hidden item, with its place |
+| `layers` | the layers read (`PlaceSource`), in precedence order |
+| `version` | the `ConfigVersion`; compare with `===` only |
+
+**`PlaceSource`** (where a layer came from)
+- `{ place: "global", path }`
+- `{ place: "role", path, name }`: one per role file of the chain
+- `{ place: "project", path, commit }`: `path` the file's absolute path in the checkout, `commit` the default branch commit read
+- `{ place: "thread" }`
+
+**`ThreadDeviations`** (the thread layer; every field optional)
+- `role` (role file path), `harness`, `model`, `thinking`, `systemPrompt`
+- `tools`, `mcpServers`, `serverTools`, `skills`, `contextFiles`
+- `harnessBlocks: { [harnessId]: { contextFiles?, extras? } }`: a harness block's context files and extras
+- `hide`: a `PlaceHide`, the `hide` mapping above; its `contextFiles` are absolute paths (the `item` of a provenance entry) or `workspace:<path>`
+
+**Options** (`ResolveOptions`)
+- `globalFile`: the global place file; default `~/.config/agents/place.md`; `null`: no global layer
+- `project`: look for a project file; default `true`
+
+**Provenance** (`ProvenanceEntry`: `field`, `item?`, `from`, `hiddenBy?`)
+- Nearest-wins values (`harness`, `model`, `thinking`, `systemPrompt`, `extras.<key>`): one entry per value set, no `item`, `from` the winning layer
+- Additive values: one entry per item in the definition (`from`: the layer whose value is used), and one per hidden item (`from`: the layer that added it, `hiddenBy`: the layer that hid it; not in the definition)
+- `item` per field:
+  - `tools`: the tool name; `mcpServers`: the server name; `skills`: the skill name
+  - `serverTools`: `<server>/<tool>`
+  - `contextFiles`: the absolute path
+  - `extras.<key>`: the item's identity
+- A hidden item's `item` is what a caller passes in `ThreadDeviations.hide` to hide it (a `serverTools` item split at its first `/`)
+- An opaque (non-mapping) extras value has no entry
+
+**Errors**
+
+| Case | Error |
+| --- | --- |
+| No layer sets harness or model | `PlaceError` `invalid`, `path` the cwd |
+| A place file with problems | `PlaceError` `invalid`, `path` the place file, every problem in `issues`, each starting with its field path |
+| A role file a layer picks (`role:`) is missing | `PlaceError` `not_found`, `path` the role file |
+| git fails for another reason than "not a repo" / "no such path" | `PlaceError` `unreadable` |
+| Problems in a role file or its chain | `RoleError`, as for `loadRole` (see "Role templates") |
+
+- `PlaceError` carries `code` (`not_found`, `invalid` or `unreadable`), `path` and `issues`
+- `resolvePlace` never writes anything and never runs the engine
+
+### Config version
+
+- A deterministic hash over:
+  - the global file's bytes as on disk
+  - each role file's bytes as read (committed for repo roles the project file picks)
+  - the project file's bytes from the default branch
+  - the deviations in a canonical form
+- Changes when any of these change: a new commit of the project file on the default branch bumps it
+- Never changes for uncommitted edits, other branches, other worktrees, or the content of referenced files (context files, skills, extensions)
+
+### Snapshot rule (the consumer's obligations)
+
+1. At thread start: call `resolvePlace`, create the session from it, store `version` with the thread
+2. Before each next turn, never during one: resolve again; only when `version !==` the stored one, apply the new definition and model and store the new version
+3. Never re-resolve a running turn: harness-bridge does no live re-resolution
+
+### `runRole` with places
+
+```ts
+const run = await runRole(engine, role, {
+  workspace: "/work/repo", task: "build it", toolServers: [server],
+  places: { globalFile: null, deviations: { hide: { tools: ["bash"] } } },   // ResolveOptions & { deviations? }
+});
+```
+
+- Without `places`: only the role layer; session, definition, harness, model and thinking exactly as before; no global or project file is read
+- With `places`:
+  - The role passed is the role layer; a `role:` pick of another layer is ignored
+  - Global and project layers apply as above
+  - `harness`, `model` and `thinking` of the run input act as thread deviations and win over `places.deviations`
+- Tool server grants are issued from the resolved `serverTools`
+
+### `piAgentDir` and `roleAgentDefinition`
+
+- `piAgentDir(env?)`: the user's Pi agent dir: `PI_CODING_AGENT_DIR` when set and non-empty, else `~/.pi/agent`
+- `roleAgentDefinition(role, harness, workspace)`: the `AgentDefinition` `runRole` builds from a loaded role, without grants, in the context file order above; for callers that hold a `Role` and call `createSession` themselves
 
 ## Tool server kit (`harness-bridge/tools`)
 

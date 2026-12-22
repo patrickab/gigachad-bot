@@ -1,5 +1,6 @@
 // `loadRole` against the fixture role files (one per consumer kind, one with per-harness blocks) and a table of broken
 // role files written to a temp dir; each broken file must reject `RoleError` with the contract's code and the file's path.
+// Role include chains are written to the temp dir too: a loaded role is its chain merged, base first.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -158,6 +159,119 @@ describe("agentDirCopies", () => {
       agentDirEntries: ["factory", "context-prune-extra"],
       agentDirCopies: copies,
     });
+  });
+});
+
+describe("a role with include loads as its merged chain", () => {
+  const contextFileNames = ["base.md", "base-pi.md", "base-claude.md", "own.md", "own-pi.md"];
+  const roleContext = (fileName: string) => ({ root: "role" as const, path: join(directory, fileName) });
+  const baseRole = [
+    "---",
+    "name: base-template",
+    "defaults: { harness: pi, model: base-model, thinking: high }",
+    "tools: [read, bash]",
+    'mcpServers: [{ name: docs, url: "http://localhost:1/mcp" }]',
+    "serverTools: { factory: [await_review] }",
+    "skills: [./skills/base]",
+    'contextFiles: ["role:base.md", "workspace:AGENTS.md"]',
+    "handoff: { type: object, required: [summary] }",
+    "harness:",
+    '  pi: { contextFiles: ["role:base-pi.md"], extensions: [./base.ts], idleCommand: base }',
+    '  claude: { contextFiles: ["role:base-claude.md"] }',
+    "---",
+    "Base prompt",
+  ].join("\n");
+  const includingRole = (name: string, body: string) =>
+    [
+      "---",
+      `name: ${name}`,
+      "include: base-template.role.md",
+      "defaults: { model: own-model }",
+      "tools: [edit]",
+      "hide: { tools: [bash] }",
+      "serverTools: { factory: [report_progress] }",
+      "skills: [./skills/own]",
+      'contextFiles: ["role:own.md"]',
+      "harness:",
+      '  pi: { contextFiles: ["role:own-pi.md"], extensions: [./own.ts], idleCommand: own }',
+      "---",
+      body,
+    ].join("\n");
+
+  beforeAll(async () => {
+    await Promise.all(contextFileNames.map((fileName) => writeFile(join(directory, fileName), fileName)));
+    await writeRole("base-template.role.md", baseRole);
+  });
+
+  test("base items come first, own defaults and body win, a hidden base item is gone, the base's handoff is inherited", async () => {
+    const path = await writeRole("templated.role.md", includingRole("templated", "Own prompt"));
+    const expected: Role = {
+      name: "templated",
+      path,
+      defaults: { harness: "pi", model: "own-model", thinking: "high" } as Role["defaults"],
+      hasHandoff: true,
+      systemPrompt: "Own prompt",
+      tools: ["read", "edit"],
+      mcpServers: [{ name: "docs", url: "http://localhost:1/mcp" }],
+      skills: [
+        { name: "base", path: join(directory, "skills", "base") },
+        { name: "own", path: join(directory, "skills", "own") },
+      ],
+      contextFiles: [roleContext("base.md"), { root: "workspace", path: "AGENTS.md" }, roleContext("own.md")],
+      handoffSchema: { type: "object", required: ["summary"] },
+      harnessExtras: { pi: { extensions: ["./base.ts", "./own.ts"], idleCommand: "own" } },
+      harnessContextFiles: {
+        pi: [roleContext("base-pi.md"), roleContext("own-pi.md")],
+        claude: [roleContext("base-claude.md")],
+      },
+      serverTools: { factory: ["await_review", "report_progress"] },
+      hide: { tools: ["bash"] },
+    };
+    expect(await loadRole(path)).toEqual(expected);
+  });
+
+  test("an empty body takes the base's system prompt", async () => {
+    const path = await writeRole("silent.role.md", includingRole("silent", ""));
+    const role = await loadRole(path);
+    expect(role.systemPrompt).toBe("Base prompt");
+  });
+
+  test("a three-file chain applies base first", async () => {
+    const middle = "---\nname: middle\ninclude: base-template.role.md\ndefaults: { model: middle-model }\ntools: [grep]\n---\n";
+    await writeRole("middle.role.md", middle);
+    const top = '---\nname: top\ninclude: middle.role.md\ntools: [ls, read]\ncontextFiles: ["role:own.md"]\n---\n';
+    const path = await writeRole("top.role.md", top);
+    const role = await loadRole(path);
+    expect(role.tools).toEqual(["read", "bash", "grep", "ls"]);
+    expect(role.defaults.model).toBe("middle-model" as Role["defaults"]["model"]);
+    expect(role.contextFiles).toEqual([
+      roleContext("base.md"),
+      { root: "workspace", path: "AGENTS.md" },
+      roleContext("own.md"),
+    ]);
+  });
+
+  test("a hide naming something no base has stays in the role's hide", async () => {
+    const content = "---\nname: hider\ninclude: base-template.role.md\nhide: { mcpServers: [elsewhere] }\n---\n";
+    const path = await writeRole("hider.role.md", content);
+    const role = await loadRole(path);
+    expect(role.mcpServers).toEqual([{ name: "docs", url: "http://localhost:1/mcp" }]);
+    expect(role.hide).toEqual({ mcpServers: ["elsewhere"] });
+  });
+
+  test("a missing base rejects not_found naming the base", async () => {
+    const path = await writeRole("orphan.role.md", "---\nname: orphan\ninclude: absent-base.role.md\n---\n");
+    const error = await loadError(path);
+    expect([error.code, error.path]).toEqual(["not_found", join(directory, "absent-base.role.md")]);
+  });
+
+  test("an include cycle rejects invalid with an include issue", async () => {
+    await writeRole("ping.role.md", "---\nname: ping\ninclude: pong.role.md\n---\n");
+    const path = await writeRole("pong.role.md", "---\nname: pong\ninclude: ping.role.md\n---\n");
+    const error = await loadError(path);
+    expect(error.code).toBe("invalid");
+    expect(error.issues).toHaveLength(1);
+    expect(error.issues[0]).toStartWith("include:");
   });
 });
 

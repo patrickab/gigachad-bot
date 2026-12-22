@@ -16,6 +16,7 @@ import type {
   SessionSummary,
   ThinkingLevel,
 } from "../contract";
+import type { PlaceHide, ResolveOptions, ThreadDeviations } from "../places/types";
 import type { ToolServer } from "../tools/types";
 
 declare const handoffType: unique symbol;
@@ -47,6 +48,8 @@ export type Role<H = unknown> = {
   readonly harnessContextFiles?: { readonly [harnessId: string]: Role["contextFiles"] };
   /** Tool names per tool server name, in the order of the file; `{}` when left out. */
   readonly serverTools: { readonly [serverName: string]: readonly string[] };
+  /** What the role (its chain) hides of lower places; absent means nothing. */
+  readonly hide?: PlaceHide;
 };
 
 export type RoleRunInput = {
@@ -62,6 +65,8 @@ export type RoleRunInput = {
   toolServers?: readonly ToolServer[];
   /** Run hooks registered with the session at `createSession` (`beforeTool` can only be given there). */
   hooks?: RunHooks;
+  /** Absent: only the role layer applies. Present: global and project layers apply too, `harness`/`model`/`thinking` above win over `deviations`. */
+  places?: ResolveOptions & { deviations?: ThreadDeviations };
 };
 
 export type RoleRun<H> = { session: SessionSummary; handoff: Promise<H> };
