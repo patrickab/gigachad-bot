@@ -463,13 +463,16 @@ async def create_thread(
     return await _thread_summary(session)
 
 
+PlaceName = Literal["global", "role", "project", "thread"]
+
+
 class PlaceSource(ContractModel):
     """harness-bridge's `PlaceSource`: a layer read; `name` for a role, `commit` for a project place.
 
     The `thread` place is the thread's deviations, read from no file: it has no `path`.
     """
 
-    place: Literal["global", "role", "project", "thread"]
+    place: PlaceName
     path: str | None = None
     name: str | None = None
     commit: str | None = None
@@ -499,6 +502,19 @@ class Resolution(ThreadDefaults):
     provenance: list[ProvenanceEntry]
     layers: list[PlaceSource]
     version: str
+
+    def place_of(self, field: str) -> PlaceName | None:
+        """The layer (`global`, `role`, `project`, `thread`) that set the single value *field*; None when none did."""
+        return next((entry.from_.place for entry in self.provenance if entry.field == field and entry.item is None), None)
+
+
+class NewThreadDefaults(ThreadDefaults):
+    """A new thread's harness, model and thinking, and the layer that set the model.
+
+    The launcher lets the user's most recently used model override a global or role default, never a project's.
+    """
+
+    model_place: PlaceName | None
 
 
 async def resolve(cwd: Path, role: str, deviations: Deviations | None = None) -> Resolution:

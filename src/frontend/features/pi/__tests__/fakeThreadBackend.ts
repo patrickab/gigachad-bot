@@ -68,7 +68,7 @@ export interface FakeRequest {
 }
 
 /** What the fake resolver gives a new thread in any cwd. */
-export const THREAD_DEFAULTS: ThreadDefaults = { harness: "pi-bare", model: "anthropic/claude-haiku-4-5", thinking: "low" }
+export const THREAD_DEFAULTS: ThreadDefaults = { harness: "pi-bare", model: "anthropic/claude-haiku-4-5", thinking: "low", modelPlace: "role" }
 
 type NewThreadBody = { cwd: string; model?: ThreadSummary["model"] | null }
 

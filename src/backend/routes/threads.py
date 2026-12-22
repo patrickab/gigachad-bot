@@ -720,10 +720,15 @@ async def post_thread(
 @http_router.get("/defaults")
 async def get_defaults(
     cwd: str, role: Annotated[str, Query(pattern=ROLE_NAME_PATTERN)] = engine.CODING_ROLE
-) -> engine.ThreadDefaults:
-    """The harness, model and thinking a new thread of *role* in *cwd* starts on without deviations."""
+) -> engine.NewThreadDefaults:
+    """The harness, model and thinking a new thread of *role* in *cwd* starts on without deviations, and the layer of the model."""
     resolution = await engine.resolve(Path(cwd), role)
-    return engine.ThreadDefaults(harness=resolution.harness, model=resolution.model, thinking=resolution.thinking)
+    return engine.NewThreadDefaults(
+        harness=resolution.harness,
+        model=resolution.model,
+        thinking=resolution.thinking,
+        model_place=resolution.place_of("model"),
+    )
 
 
 @http_router.get("/search")

@@ -1,16 +1,17 @@
 // Tests of the Pi tab on agent threads: the new-thread launcher over the harness catalog, a chat's launch, a thread's composer and
 // readouts, the thread parts it plugs into `ThreadView`, and a tab still naming a pre-thread Pi session. The backend's thread routes
 // and socket are faked (`fakeThreadBackend`), factory calls per test through `answerRoutes`; `ThreadView` is the real one, spied.
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { composerEditor, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
-import type { Harness } from "@/lib/domain/threads"
+import type { Harness, ThreadDefaults } from "@/lib/domain/threads"
+import { setUserSetting } from "@/lib/settings/userSettings"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { resetResources } from "@/lib/client"
 import { PiTab, useLaunchHarness } from "../PiTab"
 import { ThreadView, type ThreadViewProps } from "../ThreadView"
-import { backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
+import { THREAD_DEFAULTS, backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
 
 vi.mock("../ThreadView", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../ThreadView")>()
@@ -112,6 +113,22 @@ describe("PiTab", () => {
     rerender(<PiTab view={{ repo: "/w/repo", threadId: "t-new" }} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
     socket()
     await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toEqual([{ text: "hello", images: [], mode: "prompt" }]))
+  })
+
+  it.each([
+    { place: "role", posted: [{ cwd: "/w/repo", model: { harness: "pi-bare", model: "openrouter/acme/model-x", thinking: null } }] },
+    { place: "project", posted: [{ cwd: "/w/repo" }] },
+  ])("starts on the last used model only over a default from the $place layer", async ({ place, posted }) => {
+    setUserSetting("last_model", "openrouter/acme/model-x")
+    answerRoutes((path) => (path === "/settings" ? Response.json({ last_model: "openrouter/acme/model-x" }) : null))
+    const before = THREAD_DEFAULTS.modelPlace
+    THREAD_DEFAULTS.modelPlace = place as ThreadDefaults["modelPlace"]
+    onTestFinished(() => { THREAD_DEFAULTS.modelPlace = before })
+    render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={topBarSlots()} />)
+    await waitFor(() => expect(bodiesOf("GET", "/threads/defaults")).toHaveLength(1))
+    sendText("hello")
+
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual(posted))
   })
 
   it("starts on the catalog model and thinking level picked in the empty tab's top bar", async () => {
