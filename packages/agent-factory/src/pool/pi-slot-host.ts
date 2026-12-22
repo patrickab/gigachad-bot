@@ -13,7 +13,7 @@ import { once } from "node:events";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { readFile, rm } from "node:fs/promises";
 import { createConnection, type Socket } from "node:net";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { lockFile, lockHeld, startRunner } from "../base/lock.ts";
 import { factoryExtensions } from "../base/settings.ts";
@@ -105,11 +105,13 @@ export function hostPaths(hostLock: string) {
 const FACTORY_ROOT = join(import.meta.dirname, "..", "..");
 
 /**
- * The commit of the factory code this process runs: a release's folder name, else the checkout's HEAD; null when git
- * cannot tell. A release is a `git archive` tree under `releases/<commit>`, so git knows no HEAD there.
+ * The commit of the factory code this process runs: its release's folder name, else the checkout's HEAD; null when git
+ * cannot tell. A release is a `git archive` tree under `releases/<commit>`, the package at its root or in a folder of it
+ * (a monorepo), so git knows no HEAD there.
  */
 function factoryRelease(): string | null {
-  if (basename(dirname(FACTORY_ROOT)) === "releases") return basename(FACTORY_ROOT);
+  const release = /\/releases\/([0-9a-f]{40})(?:\/|$)/.exec(FACTORY_ROOT);
+  if (release !== null) return release[1];
   const head = Bun.spawnSync(["git", "-C", FACTORY_ROOT, "rev-parse", "HEAD"]).stdout.toString().trim();
   return head === "" ? null : head;
 }
