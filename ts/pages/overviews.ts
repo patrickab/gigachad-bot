@@ -10,6 +10,8 @@
  * - The two records have different names, so a new id (`directory-overview-<n>`) never equals a legacy id (`overview-<n>`)
  * - A read opens the logs of the directories asked for and the legacy log once, never every log of the store
  * - Every read goes through `readStoreLog`: a malformed log fails the read and the append, and is never rewritten
+ *   - An append reads the directory's own log before `appendWith`: `appendWith` reads strictly before its callback,
+ *     so a damaged log would otherwise surface as memory-store's `corrupt` instead of `store_malformed`
  * - An append compares `base` with the latest version under the directory log's own lock (`appendWith`), so of
  *   concurrent appends on the same base exactly one is stored; the store is prepared by `prepareStoreForAppend`
  * - Consumes memory-store (`Log`), ts/store.ts and the shapes of ts/types.ts; knows nothing of git
@@ -158,9 +160,12 @@ const itemOf = (action: Action): OverviewItem =>
 
 /** Appends a version to the directory's own log when `base` is its latest version (legacy included), else answers that latest version and writes nothing. */
 export async function appendOverview(store: ResolvedStore, next: OverviewAppend): Promise<AppendResult> {
+  const log = directoryLog(store, next.directory);
+  // A checked read first: a malformed log fails before anything is written.
+  await readStoreLog(log);
   await prepareStoreForAppend(store);
   let current: StoredOverview | undefined;
-  const appended = await directoryLog(store, next.directory).appendWith(async () => {
+  const appended = await log.appendWith(async () => {
     current = (await latestOverviews(store, [next.directory])).get(next.directory);
     checkAppendable(current, next);
     if (current !== undefined && current.version !== next.base) return null;

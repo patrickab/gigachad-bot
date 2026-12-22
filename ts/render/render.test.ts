@@ -4,7 +4,7 @@
  * - Works with renderMap (ts/render/render.ts), the note and overview writers to build the map, readRepository for expected values
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
 import { readCurrentBaselines, readNotes } from "../notes/read.ts";
@@ -375,6 +375,21 @@ describe("renderMap", () => {
     const result = await renderMap(world.repositoryDir, world.options);
     expect(result.removed).toEqual(["map/app/extra.ts.md"]);
     expect(existsSync(join(outDir, "map/app/extra.ts.md"))).toBe(false);
+  });
+
+  test("a file outside module-map.md and map/ stays with its content, a foreign file under map/ is removed", async () => {
+    const world = await createWorld();
+    const outDir = join(world.repositoryDir, ".docs");
+    mkdirSync(join(outDir, "map/app"), { recursive: true });
+    writeFileSync(join(outDir, "guide.md"), "# Guide\n");
+    writeFileSync(join(outDir, "map/app/foreign.md"), "not a page\n");
+
+    const result = await renderMap(world.repositoryDir, world.options);
+    expect(readFileSync(join(outDir, "guide.md"), "utf8")).toBe("# Guide\n");
+    expect(existsSync(join(outDir, "map/app/foreign.md"))).toBe(false);
+    expect(result.removed).toEqual(["map/app/foreign.md"]);
+    expect(result.written).not.toContain("guide.md");
+    expect(result.written).not.toContain("map/app/foreign.md");
   });
 
   test("a directory's page ends with its interfaces: a table in the view's order, then one entry per interface", async () => {

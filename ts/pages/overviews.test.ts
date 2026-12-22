@@ -1,3 +1,7 @@
+/**
+ * Tests of ts/pages/overviews.ts: appends against a base, concurrent appends, legacy `overviews.jsonl` history,
+ * and damaged logs failing with `store_malformed` without a write. Each test owns a temporary memory-store root.
+ */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -126,6 +130,21 @@ describe("appendOverview", () => {
     await expectNoOverview(appendOverview(options, { directory: "ts", base: other.version, author: coder, text: "y", baseline }));
     expect([...(await latestOverviews(options, ["ts", "other"])).keys()]).toEqual(["other"]);
     expect(storeFiles(options)).toEqual(["overviews/other.jsonl"]);
+  });
+
+  test("a directory log holding a line that is no action rejects with store_malformed and stays byte for byte", async () => {
+    const options = storeOptions();
+    const first = storedOf(await appendOverview(options, { directory: "ts", base: null, author: coder, text: "v1", baseline }));
+    const logFile = join(options.directory, "overviews", "ts.jsonl");
+    const damaged = `${readFileSync(logFile, "utf8")}<<<<<<< HEAD\n`;
+    writeFileSync(logFile, damaged);
+
+    const error = await appendOverview(options, { directory: "ts", base: first.version, author: coder, text: "v2", baseline }).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(RepoMapError);
+    expect((error as RepoMapError).code).toBe("store_malformed");
+    expect((error as RepoMapError).message).toContain(logFile);
+    expect(readFileSync(logFile, "utf8")).toBe(damaged);
   });
 });
 

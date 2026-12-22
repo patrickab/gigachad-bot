@@ -2,8 +2,10 @@
  * Renders the repository index and the map views as compact markdown for agents and people; pure, no I/O, never parsed.
  *
  * - Consumes the shapes of ts/views/types.ts; provides `renderRepositoryIndex` and `renderMapViews`
- * - Nested bullets like the module map (ts/module-map/render.ts): two spaces per level, ` — ` before the summary,
- *   a folder ends in `/`; no box-drawing characters, they cost tokens in every agent context
+ * - The index renders through memory-store's `renderTree` (contract memory-store-tree-sync-log), like the module map:
+ *   this file decides only the order, the root title, the `/` of a folder label and each line's descriptor; every
+ *   tree node gets one leading segment more, so the root line sits one level above the top-level entries
+ * - A file's entry suffix ends its line: after the descriptor, or after the name when marker and summary are empty
  * - Markers: files take `stateMarker` of ts/notes/render.ts; a directory shows `?` unexplored, `!` stale, none current
  * - A full view carries what its writer passes back: a file renders exactly as `renderNote`, a directory shows its
  *   overview's version, author, time and stale reasons
@@ -14,6 +16,7 @@
  * - `interfaceLocation` is the one location text of a row, the rendered pages (ts/render/pages.ts) use it too
  */
 
+import { type TreeNode, renderTree } from "memory-store";
 import { renderNote, stateMarker } from "../notes/render.ts";
 import type { FileInterface } from "../notes/types.ts";
 import type { DirectoryPath, Overview, StaleReason } from "../types.ts";
@@ -28,10 +31,11 @@ import type {
   RepositoryIndex,
 } from "./types.ts";
 
-const INDENT_UNIT = "  ";
 const SEPARATOR = " — ";
 const ROOT_TITLE = "(repository root)";
 const ROOT_DIRECTORY = "";
+/** The index tree's top node: renderTree has no empty path for the root directory. */
+const ROOT_SEGMENT = "root";
 
 const DIRECTORY_MARKERS: Record<DirectoryState, string> = {
   unexplored: "?",
@@ -39,39 +43,60 @@ const DIRECTORY_MARKERS: Record<DirectoryState, string> = {
   current: "",
 };
 
-/** `name — marker summary`, leaving out the parts that are empty. */
-function labelled(name: string, marker: string, summary: string | null): string {
-  const description = [marker, summary ?? ""].filter((part) => part !== "").join(" ");
-  return description === "" ? name : `${name}${SEPARATOR}${description}`;
+/** `marker summary`, leaving out the parts that are empty. */
+function descriptorOf(marker: string, summary: string | null): string {
+  return [marker, summary ?? ""].filter((part) => part !== "").join(" ");
+}
+
+function fileDescriptor(file: IndexFile): string {
+  return descriptorOf(stateMarker(file.status), file.summary);
+}
+
+function directoryDescriptor(directory: IndexDirectory): string {
+  return descriptorOf(DIRECTORY_MARKERS[directory.state], directory.summary);
+}
+
+function entrySuffix(file: IndexFile): string {
+  return file.entry === undefined ? "" : ` (entry: ${file.entry})`;
+}
+
+/** `name — descriptor`, the name alone for an empty descriptor. */
+function labelled(name: string, descriptor: string): string {
+  return descriptor === "" ? name : `${name}${SEPARATOR}${descriptor}`;
+}
+
+function fileLabel(name: string, file: IndexFile): string {
+  return `${labelled(name, fileDescriptor(file))}${entrySuffix(file)}`;
+}
+
+function directoryLabel(name: string, directory: IndexDirectory): string {
+  return labelled(name, directoryDescriptor(directory));
 }
 
 function lastSegment(path: string): string {
   return path.split("/").pop() ?? path;
 }
 
-function depthOf(directory: DirectoryPath): number {
-  return directory === ROOT_DIRECTORY ? 0 : directory.split("/").length;
-}
-
 function directoryName(directory: DirectoryPath): string {
   return directory === ROOT_DIRECTORY ? ROOT_TITLE : `${directory}/`;
 }
 
-function fileLabel(name: string, file: IndexFile): string {
-  const line = labelled(name, stateMarker(file.status), file.summary);
-  return file.entry === undefined ? line : `${line} (entry: ${file.entry})`;
+function treePath(path: string): string {
+  return path === ROOT_DIRECTORY ? ROOT_SEGMENT : `${ROOT_SEGMENT}/${path}`;
 }
 
-function directoryLabel(name: string, directory: IndexDirectory): string {
-  return labelled(name, DIRECTORY_MARKERS[directory.state], directory.summary);
+function fileNode(file: IndexFile): TreeNode {
+  const path = treePath(file.path);
+  const name = lastSegment(file.path);
+  const descriptor = fileDescriptor(file);
+  if (descriptor === "") return { path, label: `${name}${entrySuffix(file)}` };
+  return { path, label: name, descriptor: `${descriptor}${entrySuffix(file)}` };
 }
 
-function indexLines(directory: IndexDirectory): string[] {
-  const depth = depthOf(directory.path);
-  const name = directory.path === ROOT_DIRECTORY ? ROOT_TITLE : `${lastSegment(directory.path)}/`;
-  const fileIndentation = INDENT_UNIT.repeat(depth + 1);
-  const fileLines = (directory.files ?? []).map((file) => `${fileIndentation}- ${fileLabel(lastSegment(file.path), file)}`);
-  return [`${INDENT_UNIT.repeat(depth)}- ${directoryLabel(name, directory)}`, ...fileLines];
+function indexNodes(directory: IndexDirectory): TreeNode[] {
+  const label = directory.path === ROOT_DIRECTORY ? ROOT_TITLE : `${lastSegment(directory.path)}/`;
+  const directoryNode = { path: treePath(directory.path), label, descriptor: directoryDescriptor(directory) };
+  return [directoryNode, ...(directory.files ?? []).map(fileNode)];
 }
 
 /** Order paths segment by segment, so a directory is followed by its descendants before any sibling. */
@@ -89,7 +114,7 @@ function comparePathSegments(left: DirectoryPath, right: DirectoryPath): number 
 /** The index as a tree: the root first, each directory under its parent, its own files right below it. */
 export function renderRepositoryIndex(index: RepositoryIndex): string {
   const parentFirst = [...index.directories].sort((left, right) => comparePathSegments(left.path, right.path));
-  return `${parentFirst.flatMap(indexLines).join("\n")}\n`;
+  return renderTree(parentFirst.flatMap(indexNodes));
 }
 
 const COLUMN_GAP = "  ";

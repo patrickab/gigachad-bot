@@ -5,7 +5,7 @@
     "": {
       "name": "repo-map",
       "dependencies": {
-        "memory-store": "github:patrickab/memory-store#96075ca51a570fd96fd5de7b2967e4ca3a3bc425",
+        "memory-store": "github:patrickab/memory-store#7eb917edcdbdf2536a47b8646f75dca2b1be0395",
         "tree-sitter-wasms": "0.1.13",
         "web-tree-sitter": "0.25.10",
       },
@@ -22,7 +22,7 @@
 
     "bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
 
-    "memory-store": ["memory-store@github:patrickab/memory-store#96075ca", { "bin": { "memory-store": "ts/cli/main.ts" } }, "patrickab-memory-store-96075ca", "sha512-oCpnCmV4AFPCj2rFtYzwor/5sIHcSvS7wov9k26jx7gWEmodBHIYVzpy/691JMpKfJqXgAjRf3cjUGn7uekLrw=="],
+    "memory-store": ["memory-store@github:patrickab/memory-store#7eb917e", { "bin": { "memory-store": "ts/cli/main.ts" } }, "patrickab-memory-store-7eb917e", "sha512-0Ho/psPLpS0DkI4JJYge7rnEx8gfbCwAOwQmbF0o/8qaVkyo9D40q/KgTw+prEBLQDPVMSu8CyXahuPKvKSHXA=="],
 
     "tree-sitter-wasms": ["tree-sitter-wasms@0.1.13", "", { "dependencies": { "tree-sitter-wasms": "^0.1.11" } }, "sha512-wT+cR6DwaIz80/vho3AvSF0N4txuNx/5bcRKoXouOfClpxh/qqrF4URNLQXbbt8MaAxeksZcZd1j8gcGjc+QxQ=="],
 

@@ -2,7 +2,7 @@
  * Build every rendered page of a repository's map from one RepositorySnapshot; pure, no I/O.
  *
  * - Provides `renderedPagesOf`: page path relative to the output directory (POSIX) -> the page's whole text,
- *   the input of `syncRenderedFiles` (ts/render/sync.ts)
+ *   the input of memory-store's `syncPages`, called by `renderMap` (ts/render/render.ts)
  * - Page of a path: the root is `module-map.md`, any other directory `<d>` is `map/<d>.md`, a file `<f>` is `map/<f>.md`
  * - What a directory shows (one line, children, entry points, importsFrom, importedBy) comes from the projections of
  *   ts/views/views.ts only; a file's note is shown through `noteLines` of ts/notes/render.ts

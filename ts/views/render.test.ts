@@ -1,3 +1,4 @@
+/** Tests of ts/views/render.ts: the index text (one exact whole text, the rest by containment) and the map views. */
 import { expect, test } from "bun:test";
 import { renderNote } from "../notes/render.ts";
 import type { FileInterface, NoteRead } from "../notes/types.ts";
@@ -62,6 +63,32 @@ test("the index holds one line per directory and file, marking unexplored with ?
 test("an index without files holds one line per directory", () => {
   const directoriesOnly = { directories: index.directories.map(({ files: _files, ...directory }) => directory) };
   expect(renderRepositoryIndex(directoriesOnly).trimEnd().split("\n")).toHaveLength(3);
+});
+
+test("the index renders as nested bullets under the root title, a bare name where marker and summary are empty", () => {
+  const nestedIndex: RepositoryIndex = {
+    directories: [
+      { path: "", state: "current", summary: "The root.", files: [{ path: "README.md", status: { state: "current" }, summary: "Readme." }] },
+      {
+        path: "app",
+        state: "stale",
+        summary: "The app.",
+        files: [{ path: "app/main.ts", status: { state: "unexplored" }, summary: null, entry: "Backend app" }],
+      },
+      { path: "app/core", state: "current", summary: null, files: [{ path: "app/core/util.ts", status: { state: "current" }, summary: null }] },
+    ],
+  };
+  expect(renderRepositoryIndex(nestedIndex)).toBe(
+    [
+      "- (repository root) — The root.",
+      "  - README.md — Readme.",
+      "  - app/ — ! The app.",
+      "    - main.ts — ? (entry: Backend app)",
+      "    - core/",
+      "      - util.ts",
+      "",
+    ].join("\n"),
+  );
 });
 
 test("a mixed list renders every entry in order and an unknown one as a single line naming its path", () => {

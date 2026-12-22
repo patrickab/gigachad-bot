@@ -1,10 +1,12 @@
 /**
  * Renders the module map text and picks the paths of a narrow map; pure, no I/O.
  *
+ * - Every line comes from memory-store's renderTree, which owns the indent, bullet and separator
  * - A file line is `- <name> — <marker> <summary>`, the marker of ts/notes/render.ts (none for current);
- *   an unexplored file is `- <name> — ?`; a folder line is its name only
+ *   an unexplored file is `- <name> — ?`; a folder line is its name with '/' only
  * - Shows only the summary an entry carries: no summary is derived here
  */
+import { renderTree, type TreeNode } from "memory-store";
 import { stateMarker } from "../notes/render.ts";
 import type { FileEntry } from "../notes/types.ts";
 import { type DirectoryPath, RepoMapError } from "../types.ts";
@@ -12,8 +14,6 @@ import { type DirectoryPath, RepoMapError } from "../types.ts";
 /** What a file line shows of a file's entry. */
 export type ModuleLineEntry = Pick<FileEntry, "status" | "summary">;
 
-const INDENT_UNIT = "  ";
-const SEPARATOR = " — ";
 const ROOT_DIRECTORY = "";
 
 /** The text after a file's name: its state marker and summary, whichever are present. */
@@ -21,21 +21,21 @@ function fileDescription(entry: ModuleLineEntry): string {
   return [stateMarker(entry.status), entry.summary ?? ""].filter((part) => part !== "").join(" ");
 }
 
-function renderLine(modulePath: string, entries: ReadonlyMap<string, ModuleLineEntry>): string {
-  const segments = modulePath.split("/");
-  const isFolder = modulePath.endsWith("/");
-  const folderCountAbove = segments.length - (isFolder ? 2 : 1);
-  const lastSegment = segments[segments.length - (isFolder ? 2 : 1)];
-  const indentation = INDENT_UNIT.repeat(folderCountAbove);
-  if (isFolder) return `${indentation}- ${lastSegment}/\n`;
+/** The tree node of a module path: a folder `a/b/` is the node `a/b` labelled `b/`, a file carries its description. */
+function treeNode(modulePath: string, entries: ReadonlyMap<string, ModuleLineEntry>): TreeNode {
+  if (modulePath.endsWith("/")) {
+    const folderPath = modulePath.slice(0, -1);
+    const folderName = folderPath.split("/").at(-1);
+    return { path: folderPath, label: `${folderName}/` };
+  }
   const entry = entries.get(modulePath);
   if (entry === undefined) throw new Error(`No entry for the module map file "${modulePath}"`);
-  return `${indentation}- ${lastSegment}${SEPARATOR}${fileDescription(entry)}\n`;
+  return { path: modulePath, descriptor: fileDescription(entry) };
 }
 
 /** One line per path, indented by its folders; every file path needs its entry in `entries`. */
 export function renderModuleMap(paths: readonly string[], entries: ReadonlyMap<string, ModuleLineEntry>): string {
-  return paths.map((modulePath) => renderLine(modulePath, entries)).join("");
+  return renderTree(paths.map((modulePath) => treeNode(modulePath, entries)));
 }
 
 /** The directory a module path sits in: "" for the root. */

@@ -2,17 +2,20 @@
  * Render a repository's map as markdown files into an output directory: `renderMap` of the contract repo-map-render.
  *
  * - Composes the snapshot read (`readRepository` of ts/notes/snapshot.ts, `commit` passed on), the pure pages
- *   (ts/render/pages.ts) and the sync of the output directory (ts/render/sync.ts), the only code that writes
+ *   (ts/render/pages.ts) and memory-store's `syncPages`, the only code that writes
+ * - The sync owns `module-map.md` and `map/` only: other files of the output directory are never written or removed;
+ *   `module-map.md` is a page of every render, so it is never removed
  * - `out` is resolved against `repositoryDir`; default `.docs` in it
  * - Calls no model and performs no git action; nothing is caught, so a failure rejects and a rerun converges
  */
 import { resolve } from "node:path";
+import { type SyncResult, syncPages } from "memory-store";
 import { readRepository } from "../notes/snapshot.ts";
 import type { StoreOptions } from "../types.ts";
 import { renderedPagesOf } from "./pages.ts";
-import { syncRenderedFiles, type SyncResult } from "./sync.ts";
 
 const DEFAULT_OUT_DIRECTORY = ".docs";
+const OWNED_OUTPUT_PATHS = ["module-map.md", "map/"];
 
 export interface RenderOptions extends Partial<StoreOptions> {
   /** Output directory, absolute or relative to `repositoryDir`; default `.docs` in `repositoryDir`. */
@@ -36,7 +39,7 @@ export async function renderMap(repositoryDir: string, options: RenderOptions = 
   const { out = DEFAULT_OUT_DIRECTORY, ...readOptions } = options;
   const outDir = resolve(repositoryDir, out);
   const snapshot = await readRepository(repositoryDir, readOptions);
-  const syncResult = await syncRenderedFiles(outDir, renderedPagesOf(snapshot));
+  const syncResult = await syncPages(outDir, renderedPagesOf(snapshot), { owned: OWNED_OUTPUT_PATHS });
   const parseErrorFiles = [...snapshot.diagnostics.parseErrorFiles].sort();
   return { outDir, ...syncResult, parseErrorFileCount: parseErrorFiles.length, parseErrorFiles };
 }
