@@ -32,7 +32,7 @@ describe("useBrainstorm", () => {
   it("re-reads on a factory notice, keeps the last answer when that read fails, and re-reads then rejects a failed edit", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {})
     api.callFactory.mockResolvedValueOnce(BRAINSTORM).mockRejectedValueOnce(new Error("down"))
-    const { result } = renderHook(() => useBrainstorm(REF))
+    const { result } = renderHook(() => useBrainstorm(REF, "session-1"))
     await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
 
     act(() => changes.listeners[0]())
@@ -49,7 +49,7 @@ describe("useBrainstorm", () => {
     await expect(act(() => result.current.edit("idea", IDEA, { title: "B" }, "  clearer "))).rejects.toBe(refusal)
     expect(api.callFactory).toHaveBeenCalledWith("brainstorm.call", {
       repo: REF.repo, record: "idea", op: "edit", id: IDEA.id, based_on_seq: IDEA.seq, data: { title: "B" }, reason: "clearer",
-    })
+    }, { origin: "session-1" })
     expect(brainstormReads()).toHaveLength(3)
   })
 
@@ -58,13 +58,13 @@ describe("useBrainstorm", () => {
     { reason: "  ", sentReason: {} },
   ])("adds with reason $sentReason, re-reads after it settles and rejects with the call's error", async ({ reason, sentReason }) => {
     api.callFactory.mockResolvedValue(BRAINSTORM)
-    const { result } = renderHook(() => useBrainstorm(REF))
+    const { result } = renderHook(() => useBrainstorm(REF, "session-1"))
     await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
     const data = { title: "Yes", text: "", from: ["question-1", IDEA.id] }
 
     await act(() => result.current.add("decision", data, reason))
     expect(api.callFactory).toHaveBeenLastCalledWith("brainstorm.get", { repo: REF.repo })
-    expect(api.callFactory).toHaveBeenCalledWith("brainstorm.call", { repo: REF.repo, record: "decision", op: "add", data, ...sentReason })
+    expect(api.callFactory).toHaveBeenCalledWith("brainstorm.call", { repo: REF.repo, record: "decision", op: "add", data, ...sentReason }, { origin: "session-1" })
 
     const refusal = new Error("refused")
     api.callFactory.mockImplementation(async (action: string) => {
@@ -79,7 +79,7 @@ describe("useBrainstorm", () => {
   it("shows a slow read's answer and folds the notices that arrive meanwhile into one follow-up read", async () => {
     const slowReads: ((brainstorm: Brainstorm) => void)[] = []
     api.callFactory.mockImplementation(() => new Promise((resolve) => { slowReads.push(resolve) }))
-    const { result } = renderHook(() => useBrainstorm(REF))
+    const { result } = renderHook(() => useBrainstorm(REF, "session-1"))
     act(() => {
       for (let index = 0; index < 3; index += 1) changes.listeners[0]()
     })
@@ -101,7 +101,7 @@ describe("useBrainstorm", () => {
   ])("keeps the last brainstorm and shows the parser's line for an answer %s", async (_name, rejected, problem) => {
     vi.spyOn(console, "error").mockImplementation(() => {})
     api.callFactory.mockResolvedValueOnce(BRAINSTORM).mockResolvedValueOnce(rejected)
-    const { result } = renderHook(() => useBrainstorm(REF))
+    const { result } = renderHook(() => useBrainstorm(REF, "session-1"))
     await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
 
     act(() => changes.listeners[0]())
@@ -109,8 +109,22 @@ describe("useBrainstorm", () => {
     expect(result.current.brainstorm).toEqual(BRAINSTORM)
   })
 
+  it("keeps a purged item hidden while reads still carry it, in its own repo only", async () => {
+    api.callFactory.mockResolvedValue(BRAINSTORM)
+    const { result, rerender } = renderHook(({ ref }) => useBrainstorm(ref, "session-1"), { initialProps: { ref: REF } })
+    await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
+    await act(() => result.current.purge("idea", IDEA.id))
+    await waitFor(() => expect(brainstormReads()).toHaveLength(2))
+    await act(async () => changes.listeners[0]())
+    expect(result.current.brainstorm?.logs.idea.items.map(({ id }) => id)).not.toContain(IDEA.id)
+    expect(result.current.brainstorm?.logs.plan).toEqual(BRAINSTORM.logs.plan)
+
+    rerender({ ref: { repo: "/git/other", store: "other/brainstorm" } })
+    await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
+  })
+
   it("answers null for a null ref without reading", () => {
-    const { result } = renderHook(() => useBrainstorm(null))
+    const { result } = renderHook(() => useBrainstorm(null, null))
     expect(result.current.brainstorm).toBeNull()
     expect(api.callFactory).not.toHaveBeenCalled()
   })

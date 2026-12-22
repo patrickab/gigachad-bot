@@ -231,9 +231,9 @@ const ITEM_META: FieldSpecs<FactoryBrainstormItem> = { id: "string", seq: "numbe
 const FROM = { from: STRINGS } as const
 type OptionalFields<F> = { [K in keyof F]: { optional: F[K] } }
 /** A log's item check: its meta required, every field of its record optional. */
-function itemFields<F extends Record<string, AnySpec>>(recordFields: F): typeof ITEM_META & OptionalFields<F> {
+function itemFields<F extends Record<string, AnySpec>>(recordFields: F): typeof ITEM_META & { sessions: { optional: typeof STRINGS } } & OptionalFields<F> {
   const optionalEntries = Object.entries(recordFields).map(([key, spec]) => [key, { optional: spec }])
-  return { ...ITEM_META, ...(Object.fromEntries(optionalEntries) as OptionalFields<F>) }
+  return { ...ITEM_META, sessions: { optional: STRINGS }, ...(Object.fromEntries(optionalEntries) as OptionalFields<F>) }
 }
 /** An older factory's node lacks `span` and `commit`, and its tokens the cache kinds (`BrainstormGraphNode`). */
 const GRAPH_NODE: Spec<BrainstormGraphNode> = {
@@ -583,7 +583,7 @@ const RELEASE_STATUS: Spec<FactoryReleaseStatus> = {
 
 const LISTED_TASK: Spec<FactoryTaskList["tasks"][number]> = {
   fields: {
-    id: "string", title: "string", plan: { nullable: "string" }, wave: { nullable: "string" }, question: { nullable: "string" },
+    id: "string", origin: { nullable: "string" }, title: "string", plan: { nullable: "string" }, wave: { nullable: "string" }, question: { nullable: "string" },
     createdAt: "string", state: { nullable: "string" }, reason: { nullable: "string" }, at: { nullable: "string" }, running: "boolean", interrupted: "boolean",
     usage: { nullable: USAGE }, merged: { nullable: "string" }, role: "string", contextHandles: { fields: { coder: "string" } },
     agents: { nullable: { fields: { coder: AGENT_LAUNCH } } },

@@ -216,6 +216,8 @@ export interface FactoryTask {
 export type FactoryListedTask = Pick<
   FactoryTask, "id" | "title" | "plan" | "wave" | "question" | "createdAt" | "state" | "reason" | "at" | "running" | "interrupted" | "usage" | "merged"
 > & {
+  /** The session that started it; null for none. */
+  origin: string | null
   role: TaskRole
   contextHandles: Pick<FactoryTask["contextHandles"], "coder">
   /** The coder's recorded launch; null before the task's first `factory-task` entry. */

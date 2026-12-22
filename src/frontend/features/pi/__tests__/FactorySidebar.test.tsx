@@ -140,7 +140,7 @@ afterEach(() => {
 })
 
 const renderBrainstorm = async (brainstormRef = REF) => {
-  render(<ScrolledBrainstorm brainstormRef={brainstormRef} />)
+  render(<ScrolledBrainstorm brainstormRef={brainstormRef} origin="session-1" />)
   await screen.findByRole("group", { name: "Map idea" })
 }
 const section = (title: string) => screen.getByRole("region", { name: title })
@@ -269,7 +269,7 @@ describe("FactoryBrainstorm overview", () => {
     expect(screen.getByRole("tab", { name: "feat(pi): flat overview" })).toHaveAttribute("aria-selected", "true")
 
     cleanup()
-    render(<ScrolledBrainstorm brainstormRef={REF} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
     expect(await screen.findByRole("tab", { name: "feat(pi): flat overview", selected: true })).toBeInTheDocument()
 
     cleanup()
@@ -287,7 +287,7 @@ describe("FactoryBrainstorm overview", () => {
 
   it("opens a specification's plan in its architect's window from its tree row", async () => {
     const openAgentWindow = vi.fn()
-    render(<AgentWindowContext.Provider value={openAgentWindow}><ScrolledBrainstorm brainstormRef={REF} /></AgentWindowContext.Provider>)
+    render(<AgentWindowContext.Provider value={openAgentWindow}><ScrolledBrainstorm brainstormRef={REF} origin="session-1" /></AgentWindowContext.Provider>)
     fireEvent.click(within(await screen.findByRole("group", { name: "building-plan" })).getByRole("button", { name: /architect/ }))
 
     expect(openAgentWindow).toHaveBeenCalledWith("architect:repo/building-plan")
@@ -333,7 +333,7 @@ describe("FactoryBrainstorm overview", () => {
     api.callFactory.mockImplementation((action: string) => action === "tasks.list"
       ? Promise.resolve({ tasks: [] })
       : new Promise((_, reject) => { failRead = reject }))
-    render(<ScrolledBrainstorm brainstormRef={REF} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
     expect(screen.getByText("Loading the brainstorm…")).toBeInTheDocument()
 
     await act(async () => failRead(new api.ApiError("undefined is not an object", 500, "failed")))
@@ -362,7 +362,7 @@ describe("FactorySidebar in the file panel", () => {
       <TabContext.Provider value={tab}>
         <FilePanelProvider>
           <WorkingDirectory directory="/git/repo" />
-          <FactorySidebar factory={{ brainstorm: REF, waves: [] }} />
+          <FactorySidebar factory={{ brainstorm: REF, waves: [] }} origin="session-1" />
           <BtwTab threads={[btwThread]} actions={btwActions} />
           <OpenFileButton path="/git/repo/docs/plot.png" />
           <FilePanelSlot />
@@ -381,7 +381,12 @@ describe("FactorySidebar in the file panel", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Factory" }))
     expect(screen.getByRole("tab", { name: "Factory" })).toHaveAttribute("aria-selected", "true")
-    expect(await screen.findByRole("group", { name: "Map idea" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Global" }))
+    const ideaCard = within(await screen.findByRole("group", { name: "Map idea" }))
+    fireEvent.click(ideaCard.getByRole("button", { name: "Park" }))
+    await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith(
+      "brainstorm.call", expect.objectContaining({ record: "idea", op: "edit", data: { parked: "yes" } }), { origin: "session-1" },
+    ))
 
     fireEvent.click(screen.getByRole("button", { name: "Close btw" }))
     expect(btwActions.dismiss).toHaveBeenCalledWith("btw-1")

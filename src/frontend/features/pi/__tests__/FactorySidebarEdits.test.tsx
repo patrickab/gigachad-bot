@@ -91,7 +91,7 @@ const typeAndEnter = (label: string, text: string) => {
 
 describe("FactoryBrainstorm edits", () => {
   it("renames, edits a text with a reason, deletes, approves and renames a plan with its specification", async () => {
-    render(<ScrolledBrainstorm brainstormRef={REF} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
     await screen.findByText("Old")
 
     fireEvent.click(card("Old").getByRole("button", { name: "Rename" }))
@@ -112,16 +112,6 @@ describe("FactoryBrainstorm edits", () => {
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "What must hold" })).toBeNull())
     backToList()
 
-    fireEvent.click(card("Old").getAllByRole("button", { name: "Delete" })[0])
-    fireEvent.click(within(screen.getByRole("group", { name: "Delete Old?" })).getByRole("button", { name: "Yes" }))
-    await waitFor(() => expect(sentCalls()).toContainEqual({ repo: REF.repo, record: "idea", op: "purge", id: "i1" }))
-
-    fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
-    fireEvent.click(documentPage("p1").getAllByRole("button", { name: "Delete" })[1])
-    fireEvent.click(within(screen.getByRole("group", { name: "Delete Spec?" })).getByRole("button", { name: "Yes" }))
-    await waitFor(() => expect(sentCalls()).toContainEqual({ repo: REF.repo, record: "specification", op: "purge", id: "s1" }))
-    backToList()
-
     fireEvent.click(card("p1").getByRole("button", { name: "Approve" }))
     await waitFor(() => expect(sentCalls()).toContainEqual(expect.objectContaining(
       { record: "plan", op: "edit", id: "p1", based_on_seq: 6, data: { approved: "yes" } },
@@ -134,10 +124,34 @@ describe("FactoryBrainstorm edits", () => {
     )))
     expect(sentCalls()).toContainEqual(expect.objectContaining({ record: "plan", op: "edit", id: "p1", data: { plan_name: "q" } }))
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull())
+
+    fireEvent.click(card("Old").getAllByRole("button", { name: "Delete" })[0])
+    await waitFor(() => expect(sentCalls()).toContainEqual({ repo: REF.repo, record: "idea", op: "purge", id: "i1" }))
+
+    fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
+    fireEvent.click(documentPage("p1").getAllByRole("button", { name: "Delete" })[1])
+    await waitFor(() => expect(sentCalls()).toContainEqual({ repo: REF.repo, record: "specification", op: "purge", id: "s1" }))
+    backToList()
+  })
+
+  it("removes a deleted card on click, before the factory answers, and brings it back with the message when refused", async () => {
+    let refuse = (_cause: Error) => {}
+    api.callFactory.mockImplementation((action: string) => action === "brainstorm.get"
+      ? Promise.resolve(BRAINSTORM)
+      : new Promise((_resolve, reject) => { refuse = reject }))
+    render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
+    await screen.findByText("Old")
+
+    fireEvent.click(card("Old").getAllByRole("button", { name: "Delete" })[0])
+    expect(screen.queryByRole("group", { name: "Old" })).toBeNull()
+
+    refuse(new Error("not allowed"))
+    await screen.findByRole("group", { name: "Old" })
+    expect((await card("Old").findByRole("alert")).textContent).toBe("not allowed")
   })
 
   it("shows a refused call's message inside its card until dismissed, across a re-read", async () => {
-    render(<ScrolledBrainstorm brainstormRef={REF} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
     await screen.findByText("Old")
     refuseEdits = true
     fireEvent.click(card("Old").getByRole("button", { name: "Rename" }))
@@ -149,7 +163,6 @@ describe("FactoryBrainstorm edits", () => {
     const readsBefore = readCount()
     fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
     fireEvent.click(documentPage("p1").getAllByRole("button", { name: "Delete" })[1])
-    fireEvent.click(within(screen.getByRole("group", { name: "Delete Spec?" })).getByRole("button", { name: "Yes" }))
     await waitFor(() => expect(readCount()).toBeGreaterThan(readsBefore))
     backToList()
     expect(card("Old").getByRole("alert").textContent).toBe(REFUSAL)
@@ -160,7 +173,7 @@ describe("FactoryBrainstorm edits", () => {
   })
 
   it("renames in the document as the card does, and shows a refused edit there until dismissed", async () => {
-    render(<ScrolledBrainstorm brainstormRef={REF} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
     await screen.findByText("Old")
     fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
     const page = documentPage("p1")
@@ -193,7 +206,7 @@ describe("FactoryBrainstorm edits", () => {
     const idea = { ...BRAINSTORM.logs.idea.items[0], parked }
     const brainstorm = { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, idea: { seq: 5, items: [idea] } } }
     api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? brainstorm : {}))
-    render(<ScrolledBrainstorm brainstormRef={REF} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
     const sectionToggle = await screen.findByRole("button", { name: section })
     if (sectionToggle.getAttribute("aria-expanded") === "false") fireEvent.click(sectionToggle)
 
@@ -207,7 +220,7 @@ describe("FactoryBrainstorm edits", () => {
     const plan = { ...BRAINSTORM.logs.plan.items[0], ...changes }
     const brainstorm = { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, plan: { seq: 6, items: [plan] } } }
     api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? brainstorm : {}))
-    render(<ScrolledBrainstorm brainstormRef={REF} />)
+    render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
     return within(await screen.findByRole("group", { name: "p1" }))
   }
 
@@ -251,7 +264,7 @@ describe("FactoryBrainstorm edits", () => {
         if (refusal !== null && params.op === "add") throw new api.ApiError(refusal, 409, "refused")
         return {}
       })
-      render(<ScrolledBrainstorm brainstormRef={REF} />)
+      render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
       fireEvent.click(await screen.findByRole("button", { name: /Which\?/ }))
       return decide().getByRole("textbox", { name: "Answer" }) as HTMLTextAreaElement
     }

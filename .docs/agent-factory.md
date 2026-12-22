@@ -408,6 +408,9 @@ settings once at `waves.start`.
     the plan's architect window
   - The owner renames, edits texts in place, deletes (cards and question, decision, specification lines) and parks or
     unparks an idea; every edit takes an optional Reason stored on the log line
+  - A Local/Global switch lists the session's own work (default) or every session's in the repo, also records without an
+    owner; the core refuses changes to another session's record, except parking, unparking
+    and deleting an idea, which stays with its session
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas
     (first line the title, the rest the text), Shift+Enter a newline, Esc clears, blur keeps the draft
   - A plan not yet started has an `Approve` button and an `architect` switch; once approved the switch is fixed and
