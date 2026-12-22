@@ -1,17 +1,16 @@
 /**
  * Contract thread-config through the engine bridge: a role thread's start, the turn-start refresh before `send` and
  * `POST /engine/resolve`. Over a fake engine, the backend's record routes faked over HTTP and read through pi-host's
- * backend client, a fork definition store in memory, a fixture role and a temp git repository whose default branch
- * `main` holds the project place file. No global place file.
+ * backend client, a fixture role and a temp git repository whose default branch `main` holds the project place file.
+ * No global place file. Definitions are observed as the engine receives them: `createSession`, `importNative`, `setAgent`.
  */
 import { afterEach, expect, test } from "bun:test";
 import type { Server } from "bun";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Engine, SessionId, SessionSummary } from "harness-bridge";
+import type { AgentDefinition, Engine, SessionId, SessionSummary } from "harness-bridge";
 import type { ToolServer } from "harness-bridge/tools";
-import { forkDefinition, type ForkDefinition, type ForkDefinitionStore } from "../src/engine/forkDefinition.ts";
 import { createEngineBridge } from "../src/engine/index.ts";
 import type { ThreadConfig } from "../src/engine/roleDefinition.ts";
 import { createBackendClient } from "../src/tools/backend.ts";
@@ -26,6 +25,9 @@ defaults:
   model: ${ROLE_MODEL}
   thinking: medium
 tools: [read]
+harness:
+  pi-bare:
+    extensions: [/extensions/pi-only.ts]
 ---
 You work.`;
 
@@ -92,16 +94,8 @@ function world(options: { tokenRoles?: string[] } = {}) {
   const posts: ThreadConfig[] = [];
   const backend = createBackendClient("pi-host-token", fakeBackend(records, posts));
 
-  /** Every definition the fork stored: at a thread's start and by the refresh. */
-  const storedBodies: ForkDefinition[] = [];
-  const stored = new Map<string, ForkDefinition>();
-  const definitions: ForkDefinitionStore = {
-    read: async (threadId) => stored.get(threadId),
-    write: async (threadId, body) => {
-      storedBodies.push(body);
-      stored.set(threadId, body);
-    },
-  };
+  /** Every definition the engine received: at a thread's start and by the refresh. */
+  const agents: AgentDefinition[] = [];
 
   const summary = {
     id: THREAD,
@@ -113,11 +107,15 @@ function world(options: { tokenRoles?: string[] } = {}) {
   } as unknown as SessionSummary & { status: string };
   const engineCalls: { method: string; args: unknown[] }[] = [];
   const engine = {
-    async createSession(input: { model: string; thinking?: string; agent: Parameters<typeof forkDefinition>[1] }) {
+    async createSession(input: { model: string; thinking?: string; agent: AgentDefinition }) {
       engineCalls.push({ method: "createSession", args: [input] });
       Object.assign(summary, { model: input.model, thinking: input.thinking ?? null });
-      await definitions.write(THREAD, await forkDefinition(summary.harness, input.agent));
+      agents.push(input.agent);
       return { ...summary };
+    },
+    async setAgent(id: string, agent: AgentDefinition) {
+      engineCalls.push({ method: "setAgent", args: [id] });
+      agents.push(agent);
     },
     async getSession() {
       engineCalls.push({ method: "getSession", args: [] });
@@ -128,9 +126,9 @@ function world(options: { tokenRoles?: string[] } = {}) {
       Object.assign(summary, change);
       return { ...summary };
     },
-    async importNative(input: { agent: Parameters<typeof forkDefinition>[1] }) {
+    async importNative(input: { agent: AgentDefinition }) {
       engineCalls.push({ method: "importNative", args: [input] });
-      await definitions.write(THREAD, await forkDefinition(summary.harness, input.agent));
+      agents.push(input.agent);
       return { ...summary };
     },
     async send() {
@@ -142,7 +140,7 @@ function world(options: { tokenRoles?: string[] } = {}) {
   const notices: string[] = [];
   const toolServer = { name: "gigachad", notice: (_session: string, notice: { text: string }) => void notices.push(notice.text) } as unknown as ToolServer;
   const bridge = createEngineBridge({ connect: async () => engine, rolesDirectory, globalPlaceFile: null, pinnedModel: undefined });
-  bridge.serveTools(toolServer, { tokenStatePath, records: backend, definitions });
+  bridge.serveTools(toolServer, { tokenStatePath, records: backend });
 
   async function post(path: string, body: unknown): Promise<Response> {
     const url = new URL(`http://pi-host${path}`);
@@ -160,17 +158,18 @@ function world(options: { tokenRoles?: string[] } = {}) {
   }
   const callsOf = (method: string) => engineCalls.filter((call) => call.method === method).map((call) => call.args);
 
-  return { repository, projectPlaceFile, summary, records, posts, storedBodies, notices, create, send, post, callsOf };
+  return { repository, projectPlaceFile, summary, records, posts, agents, notices, create, send, post, callsOf };
 }
 
-test("a thread created then sent to twice has its definition written once, at its start, and no model change", async () => {
+test("a thread created then sent to twice gets its definition once, at its start, and no model change", async () => {
   const thread = world();
 
   await thread.create();
   await thread.send();
   await thread.send();
 
-  expect(thread.storedBodies).toHaveLength(1);
+  expect(thread.agents).toHaveLength(1);
+  expect(thread.callsOf("setAgent")).toEqual([]);
   expect(thread.callsOf("setModel")).toEqual([]);
   expect(thread.notices).toEqual([]);
 });
@@ -187,8 +186,8 @@ test("an uncommitted edit, or one committed on another branch in another worktre
   git(otherWorktree, "commit", "--quiet", "-am", "other place");
   await thread.send();
 
-  expect(thread.storedBodies).toHaveLength(1);
-  expect(thread.storedBodies[0]!.systemPrompt).toContain("Project v1");
+  expect(thread.agents).toHaveLength(1);
+  expect(thread.agents[0]!.systemPrompt).toContain("Project v1");
 });
 
 test("an edit committed to the default branch applies at the next send, then its version is stored", async () => {
@@ -200,7 +199,8 @@ test("an edit committed to the default branch applies at the next send, then its
   await thread.send();
   await thread.send();
 
-  expect(thread.storedBodies.map((body) => body.systemPrompt)).toEqual([expect.stringContaining("Project v1"), expect.stringContaining("Project v2")]);
+  expect(thread.agents.map((agent) => agent.systemPrompt)).toEqual([expect.stringContaining("Project v1"), expect.stringContaining("Project v2")]);
+  expect(thread.callsOf("setAgent")).toEqual([[THREAD]]);
 });
 
 test("a model switched outside the record is kept while the place version is unchanged", async () => {
@@ -222,9 +222,9 @@ test("an import with a role resolves on the import's harness, whatever harness i
   const imported = await thread.post("/engine/call", { method: "importNative", args: [{ path: sessionFile, harness: "pi-bare", role: "claude-worker" }] });
 
   expect(imported.status).toBe(200);
-  expect(thread.storedBodies).toHaveLength(1);
-  // Pi's own tool names: the definition was built for pi-bare, not claude-bare
-  expect(thread.storedBodies[0]!.tools).toEqual(["read", "bash"]);
+  expect(thread.agents).toHaveLength(1);
+  // The role's pi-bare section applies: the definition was resolved for pi-bare, not claude-bare
+  expect(thread.agents[0]!.extras).toEqual({ extensions: ["/extensions/pi-only.ts"] });
 });
 
 test("a running thread is not refreshed", async () => {
@@ -236,7 +236,7 @@ test("a running thread is not refreshed", async () => {
 
   await thread.send();
 
-  expect(thread.storedBodies).toHaveLength(1);
+  expect(thread.agents).toHaveLength(1);
   expect(thread.callsOf("setModel")).toEqual([]);
 });
 
@@ -247,7 +247,7 @@ test("a thread without record but with a bound token is adopted with its token's
 
   const adopted = { role: "worker", deviations: { harness: "pi-bare", model: "anthropic/current", thinking: "low" } };
   expect(thread.posts).toEqual([adopted]);
-  expect(thread.storedBodies).toHaveLength(1);
+  expect(thread.callsOf("setAgent")).toEqual([[THREAD]]);
   expect(thread.callsOf("setModel")).toEqual([]);
 });
 
@@ -256,7 +256,7 @@ test("a thread without record or token is left untouched", async () => {
 
   await thread.send();
 
-  expect({ posts: thread.posts, stored: thread.storedBodies, getSession: thread.callsOf("getSession") }).toEqual({ posts: [], stored: [], getSession: [] });
+  expect({ posts: thread.posts, agents: thread.agents, getSession: thread.callsOf("getSession") }).toEqual({ posts: [], agents: [], getSession: [] });
 });
 
 test("a deviation model wins over the role default, at the start and when the record changes", async () => {

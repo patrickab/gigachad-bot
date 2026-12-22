@@ -26,6 +26,7 @@
 - [`src/frontend/features/chat/toolRenderers.tsx`](../../../features/chat/toolRenderers.tsx.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../../../features/conversation/ConversationColumn.tsx.md)
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../../../features/conversation/TurnQuestion.tsx.md)
+- [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](../../../features/conversation/tools/ToolCallRow.tsx.md)
 - [`src/frontend/features/editor/ConsoleEditor.tsx`](../../../features/editor/ConsoleEditor.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../../../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../../features/pi/ThreadTranscript.tsx.md)
@@ -35,8 +36,8 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`CodeBlock`](CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:1` |
 | [`fenceCode`](selectionToMarkdown.ts.md#interface-fenceCode) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/selectionToMarkdown.ts | `src/frontend/packages/chat-ui/src/index.ts:7` |
-| [`CodeBlock`](CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:1` |
 | [`TurnPreview`](Turn.tsx.md#interface-TurnPreview) | re-export | ×2 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`TurnSurface`](Turn.tsx.md#interface-TurnSurface) | re-export | ×2 | ×6 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`previewHead`](previewHead.ts.md#interface-previewHead) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
@@ -58,17 +59,17 @@
 | [`usePreviewInteraction`](previewHead.ts.md#interface-usePreviewInteraction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
 | [`selectionToMarkdown`](selectionToMarkdown.ts.md#interface-selectionToMarkdown) | re-export | ×0 | ×0 | from src/frontend/packages/chat-ui/src/selectionToMarkdown.ts | `src/frontend/packages/chat-ui/src/index.ts:7` |
 
+<a id="interface-CodeBlock"></a>
+
+**`CodeBlock`** · `src/frontend/packages/chat-ui/src/index.ts:1` · re-export · ×3 files · ×3 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](CodeBlock.tsx.md#interface-CodeBlock)
+
 <a id="interface-fenceCode"></a>
 
 **`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:7` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/selectionToMarkdown.ts`](selectionToMarkdown.ts.md#interface-fenceCode)
-
-<a id="interface-CodeBlock"></a>
-
-**`CodeBlock`** · `src/frontend/packages/chat-ui/src/index.ts:1` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](CodeBlock.tsx.md#interface-CodeBlock)
 
 <a id="interface-TurnPreview"></a>
 

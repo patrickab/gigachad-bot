@@ -3,15 +3,21 @@
 // - Shape-neutral parts (`UserMessage`, `AssistantMessage`, `ReasoningBlock`, `ToolCallRow`) take plain values, so the chat
 //   session view renders its own messages with them; only `TranscriptItemView` knows the thread's `ThreadItem`
 // - Desktop renderer registrations (`features/threads/renderers`) are not consulted: their renderers live in desktop features
+// - An injected context (e.g. an ended background process) is one fold row worded as on the desktop (`injectedContextLabel`),
+//   opening to the process's output or the injected text; an ended process without a paired output part does not open
+// - A tool call's nested calls (contract codemode-calls) list inside its one row, below its output, indented by depth as on the desktop; a codemode call shows
+//   its script as its input
 // - Touch targets are at least 44 px (`min-h-11`); every fold opens on tap, nothing waits on hover
 "use client"
 
 import Link from "next/link"
 import { memo, useState, type ReactNode } from "react"
-import { ChevronRight, Loader2, TerminalSquare } from "lucide-react"
+import { ArrowDownToLine, ChevronRight, Loader2, TerminalSquare } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
-import type { Json, ThreadImage, ThreadItem } from "@/lib/client"
-import { piCustomText, SHELL_UI_PART_TOOL, shellRunOf } from "@/lib/domain/threads"
+import type { Json, NestedToolCall, ThreadImage, ThreadItem } from "@/lib/client"
+import {
+  codemodeScriptOf, injectedContextLabel, nestedCallDepths, nestedCallState, piCustomText, SHELL_UI_PART_TOOL, shellRunOf, type NestedCallState,
+} from "@/lib/domain/threads"
 import { cn, isRecord } from "@/lib/utils"
 import { threadHref } from "../routes"
 
@@ -111,6 +117,8 @@ export interface ToolCallRowProps {
   /** No answer yet and the turn still runs. */
   isRunning?: boolean
   images?: readonly ThreadImage[]
+  /** The calls the tool made while it ran, in start order. */
+  nestedCalls?: readonly NestedToolCall[]
 }
 
 /** What a tool call's arguments are about, in one line: its command or path, else its first text argument. */
@@ -126,18 +134,49 @@ function formattedInput(input: Json): string {
   return typeof input === "string" ? input : JSON.stringify(input, null, 2)
 }
 
-/** One tool call as a single row; a tap opens its input and output. */
-export function ToolCallRow({ name, input, output, isError = false, isRunning = false, images = [] }: ToolCallRowProps) {
+const NESTED_CALL_LABELS: Record<NestedCallState, string> = { succeeded: "succeeded", failed: "failed", unfinished: "not finished" }
+
+const NESTED_CALL_INDENT_PX = 12
+
+/** The calls a tool made, indented by depth: each one's tool, how it ended, its arguments when kept and a failure's error text. */
+function NestedCallList({ calls }: { calls: readonly NestedToolCall[] }) {
+  const depths = nestedCallDepths(calls)
+  return (
+    <section aria-label="Calls" className="flex flex-col gap-1.5 text-xs">
+      <span className="text-ink-subtle">Calls · {calls.length}</span>
+      <ol className="flex flex-col gap-1.5">
+        {calls.map((call) => {
+          const state = nestedCallState(call)
+          return (
+            <li key={call.callId} data-nested-call={call.callId} className="flex min-w-0 flex-col gap-0.5" style={{ paddingLeft: `${depths.get(call.callId)! * NESTED_CALL_INDENT_PX}px` }}>
+              <div className="flex min-w-0 items-baseline gap-2">
+                <span className={cn("shrink-0 font-medium", state === "failed" ? "text-danger" : "text-ink-muted")}>{call.toolName}</span>
+                <span className="shrink-0 text-ink-faint">{NESTED_CALL_LABELS[state]}</span>
+                <span className="line-clamp-3 min-w-0 flex-1 break-all font-mono text-ink-faint">{call.args === null ? "arguments not kept" : JSON.stringify(call.args)}</span>
+              </div>
+              {state === "failed" && call.result!.content && <pre className={cn(PRE_CLASS, "text-danger")}>{call.result!.content}</pre>}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+/** One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. */
+export function ToolCallRow({ name, input, output, isError = false, isRunning = false, images = [], nestedCalls = [] }: ToolCallRowProps) {
   const icon = isRunning ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-label="Running" /> : null
+  const script = codemodeScriptOf(name, input)
   return (
     <FoldRow label={name} detail={argumentPreview(input)} tone={isError ? "error" : "quiet"} icon={icon}>
-      <section aria-label="Input"><pre className={PRE_CLASS}>{formattedInput(input)}</pre></section>
+      <section aria-label={script === null ? "Input" : "Script"}><pre className={PRE_CLASS}>{script ?? formattedInput(input)}</pre></section>
       {output !== undefined && (
         <section aria-label="Output" className="flex flex-col gap-2">
           <pre className={cn(PRE_CLASS, isError && "text-danger")}>{output || "(no output)"}</pre>
           <ImageStrip images={images} />
         </section>
       )}
+      {nestedCalls.length > 0 && <NestedCallList calls={nestedCalls} />}
     </FoldRow>
   )
 }
@@ -169,6 +208,19 @@ function UiPartView({ part }: { part: UiPartItem }) {
   return <pre className={PRE_CLASS}>{text}</pre>
 }
 
+/** An injected context as one row: an ended process opens to its output (not without one), any other injection to its text. */
+function InjectedContextView({ item }: { item: Extract<ThreadItem, { kind: "contextInjected" }> }) {
+  const isProcess = item.source.kind === "process"
+  const label = injectedContextLabel(item)
+  const iconClass = "h-3.5 w-3.5 shrink-0"
+  const icon = isProcess ? <TerminalSquare className={iconClass} aria-hidden="true" /> : <ArrowDownToLine className={iconClass} aria-hidden="true" />
+  const text = isProcess ? item.processExit && (item.processExit.output || "(no output)") : item.text
+  if (!text) {
+    return <div className="flex min-h-11 min-w-0 items-center gap-2 pl-6 text-xs text-ink-muted">{icon}<span className="truncate font-medium">{label}</span></div>
+  }
+  return <FoldRow label={label} icon={icon}><pre className={PRE_CLASS}>{text}</pre></FoldRow>
+}
+
 const NOTICE_TONE = { info: "text-ink-subtle", warning: "text-ink-muted", error: "text-danger" } as const
 
 /** One thread item at phone width; `isThreadRunning` marks a tool call without answer as running. */
@@ -193,6 +245,7 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item, isStr
           isError={item.result?.isError}
           isRunning={!item.result && isThreadRunning}
           images={item.result?.images}
+          nestedCalls={item.nestedCalls}
         />
       )
     case "subagent":
@@ -211,5 +264,7 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item, isStr
       return <HarnessItemView item={item} />
     case "uiPart":
       return <UiPartView part={item} />
+    case "contextInjected":
+      return <InjectedContextView item={item} />
   }
 })

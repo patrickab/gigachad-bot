@@ -1,7 +1,8 @@
 // Engine items and events mapped onto ThreadItems as contract thread-view states.
 import { describe, expect, it } from "vitest"
-import type { EngineEvent, TranscriptItem } from "@/lib/domain/threads"
-import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints } from "../transcript"
+import type { EngineEvent, Json, TranscriptItem, UiPart } from "@/lib/domain/threads"
+import type { ThreadState } from "../threadTypes"
+import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withUiParts } from "../transcript"
 
 const THREAD = "t1"
 const base = { turn: "turn-1", at: "2026-01-01T00:00:00Z" }
@@ -87,6 +88,76 @@ describe("mapping engine items", () => {
     }], "idle")
 
     expect(state.transcript.items[0]).toMatchObject({ kind: "user", text: "Fix this  please", contextLabels: ["main.py"], images: [{ mimeType: "image/jpeg" }] })
+  })
+})
+
+describe("nested calls of a codemode call", () => {
+  const SCRIPT = "codemode-1"
+  const scriptCall: TranscriptItem = { ...base, id: "turn-1/call:script", type: "tool_call", callId: SCRIPT, name: "codemode", input: { code: "await tools.read({ path: 'a' })" } }
+  const scriptResult: TranscriptItem = { ...base, id: "turn-1/result:script", type: "tool_result", callId: SCRIPT, output: "Script completed", isError: false }
+  const nestedCall = (index: number, name: string, input: Json): TranscriptItem =>
+    ({ ...base, id: `turn-1/call:${SCRIPT}/${index}`, type: "tool_call", callId: `${SCRIPT}/${index}`, name, input, parentCallId: SCRIPT })
+  const nestedResult = (index: number, output: string, isError: boolean): TranscriptItem =>
+    ({ ...base, id: `turn-1/result:${SCRIPT}/${index}`, type: "tool_result", callId: `${SCRIPT}/${index}`, output, isError, parentCallId: SCRIPT })
+
+  const succeeded = [nestedCall(1, "read", { path: "a" }), nestedResult(1, "", false)]
+  const failed = [nestedCall(2, "bash", { command: "false" }), nestedResult(2, "exit code 1", true)]
+  const unfinished = [nestedCall(3, "grep", { pattern: "x" })]
+  const argumentsDropped = [nestedCall(4, "write", null), nestedResult(4, "", false)]
+  const inStartOrder: TranscriptItem[] = [scriptCall, ...succeeded, ...failed, ...unfinished, ...argumentsDropped, scriptResult]
+
+  const expectedItem = {
+    kind: "toolCall", itemId: "turn-1/call:script", turnId: "turn-1", callId: SCRIPT, toolName: "codemode", args: { code: "await tools.read({ path: 'a' })" },
+    result: { content: "Script completed", isError: false, images: [] },
+    nestedCalls: [
+      { callId: `${SCRIPT}/1`, parentCallId: SCRIPT, toolName: "read", args: { path: "a" }, result: { content: "", isError: false } },
+      { callId: `${SCRIPT}/2`, parentCallId: SCRIPT, toolName: "bash", args: { command: "false" }, result: { content: "exit code 1", isError: true } },
+      { callId: `${SCRIPT}/3`, parentCallId: SCRIPT, toolName: "grep", args: { pattern: "x" } },
+      { callId: `${SCRIPT}/4`, parentCallId: SCRIPT, toolName: "write", args: null, result: { content: "", isError: false } },
+    ],
+  }
+
+  it("maps the script call and its nested calls onto one toolCall item, nested calls in start order", () => {
+    const state = loadThreadState(THREAD, inStartOrder, "idle")
+
+    expect(state.transcript.items).toEqual([expectedItem])
+  })
+
+  it("gives the same item when the items arrive as events in another order", () => {
+    const reordered: TranscriptItem[] = [
+      succeeded[1], scriptCall, succeeded[0], failed[0], scriptResult, failed[1], unfinished[0],
+      argumentsDropped[1], argumentsDropped[0], succeeded[0], scriptResult,
+    ]
+    const events = reordered.map((item, index) => itemEvent(index % 2 === 0 ? "item.added" : "item.updated", item))
+
+    const state = applyThreadEvents(emptyThreadState(), THREAD, events)
+
+    expect(state.transcript.items).toEqual([expectedItem])
+  })
+
+  it("shows no item for nested calls whose parent call is unknown", () => {
+    const state = loadThreadState(THREAD, [...succeeded, ...failed, scriptResult], "idle")
+
+    expect(state.transcript.items).toEqual([])
+  })
+
+  it("lists a call a nested call made after it, under the agent's own call", () => {
+    const deeper: TranscriptItem = { ...base, id: "turn-1/call:deep", type: "tool_call", callId: `${SCRIPT}/1/1`, name: "ls", input: {}, parentCallId: `${SCRIPT}/1` }
+    const state = loadThreadState(THREAD, [scriptCall, ...succeeded, deeper, ...failed], "idle")
+
+    const [item] = state.transcript.items
+    expect(item.kind === "toolCall" && item.nestedCalls?.map((call) => call.callId)).toEqual([`${SCRIPT}/1`, `${SCRIPT}/1/1`, `${SCRIPT}/2`])
+  })
+
+  it("maps calls without nested calls as before, with no nestedCalls key", () => {
+    const state = loadThreadState(THREAD, [
+      { ...base, id: "c", type: "tool_call", callId: "k", name: "bash", input: { command: "ls" } },
+      { ...base, id: "r", type: "tool_result", callId: "k", output: "a", isError: false },
+    ], "idle")
+
+    expect(state.transcript.items).toEqual([
+      { kind: "toolCall", itemId: "c", turnId: "turn-1", callId: "k", toolName: "bash", args: { command: "ls" }, result: { content: "a", isError: false, images: [] } },
+    ])
   })
 })
 
@@ -212,6 +283,88 @@ describe("applying events", () => {
     ])
     expect(followed.transcript.items.map((item) => item.itemId)).toEqual(["a", "c"])
     expect(followed.transcript.streaming).toBeNull()
+  })
+})
+
+describe("ended background processes", () => {
+  const second = (value: number) => `2026-01-01T00:00:0${value}Z`
+
+  const injected = (id: string, process: string, at: number): TranscriptItem => ({
+    ...base, at: second(at), id, type: "context_injected", text: `Background process ${process} exited 0.`, summary: `${process} exited 0`,
+    outcome: "success", source: { kind: "process", name: process }, react: true,
+  })
+
+  const exitPart = (process: string, output: string, at: number): UiPart =>
+    ({ callId: `terminal-${output}`, tool: "terminal", toolCallId: null, at: second(at), content: { type: "processExit", process, exit: "0", output } })
+
+  /** A transcript built by delivering each step in order: items as `item.added` events, parts as a `ui-parts` read. */
+  type Step = { items: TranscriptItem[] } | { parts: UiPart[] }
+
+  function deliver(steps: Step[]): ThreadState {
+    return steps.reduce((state, step) => "parts" in step
+      ? withUiParts(state, THREAD, step.parts)
+      : applyThreadEvents(state, THREAD, step.items.map((item) => itemEvent("item.added", item))), emptyThreadState())
+  }
+
+  /** Each item as its id, an injected context with its paired output (null: none), a UI-only part as `part`. */
+  function rows(state: ThreadState): (string | null)[][] {
+    return state.transcript.items.map((item) => {
+      if (item.kind === "contextInjected") return [item.itemId, item.processExit?.output ?? null]
+      return [item.kind === "uiPart" ? "part" : item.itemId]
+    })
+  }
+
+  it.each<{ case: string; steps: Step[]; expected: (string | null)[][] }>([
+    {
+      case: "two runs of one process each get the part of their own time",
+      steps: [
+        { items: [injected("i1", "agent-build", 2), injected("i2", "agent-build", 5)] },
+        { parts: [exitPart("agent-build", "first", 1), exitPart("agent-build", "second", 4)] },
+      ],
+      expected: [["i1", "first"], ["i2", "second"]],
+    },
+    {
+      case: "an item without a part keeps its row without output",
+      steps: [{ items: [injected("i1", "agent-build", 2)] }, { parts: [exitPart("agent-other", "other", 1), exitPart("agent-build", "later", 3)] }],
+      expected: [["i1", null]],
+    },
+    {
+      case: "a part without an item shows nothing",
+      steps: [{ items: [{ ...base, id: "a", type: "assistant", text: "ok" }] }, { parts: [exitPart("agent-build", "lonely", 1)] }],
+      expected: [["a"]],
+    },
+    {
+      case: "a part arriving after its item attaches to it",
+      steps: [{ parts: [] }, { items: [injected("i1", "agent-build", 2)] }, { parts: [exitPart("agent-build", "done", 1)] }],
+      expected: [["i1", "done"]],
+    },
+    {
+      case: "an item arriving after its part takes it",
+      steps: [{ parts: [exitPart("agent-build", "done", 1)] }, { items: [injected("i1", "agent-build", 2)] }],
+      expected: [["i1", "done"]],
+    },
+    {
+      case: "other terminal parts without a tool call stay dropped",
+      steps: [
+        { items: [{ ...base, id: "a", type: "assistant", text: "ok" }] },
+        { parts: [{ callId: "old", tool: "terminal", toolCallId: null, at: second(1), content: "agent-build exited 2" }] },
+      ],
+      expected: [["a"]],
+    },
+  ])("pairs exit parts: $case", ({ steps, expected }) => {
+    expect(rows(deliver(steps))).toEqual(expected)
+  })
+
+  it("maps an injection of another source to a row with its summary and text", () => {
+    const state = loadThreadState(THREAD, [{
+      ...base, id: "i", type: "context_injected", text: "Index rebuilt.", summary: "Index rebuilt", outcome: "info",
+      source: { kind: "toolServer", server: "gigachad" }, react: false,
+    }], "idle")
+
+    expect(state.transcript.items).toEqual([{
+      kind: "contextInjected", itemId: "i", turnId: "turn-1", text: "Index rebuilt.", summary: "Index rebuilt", outcome: "info",
+      source: { kind: "toolServer", server: "gigachad" },
+    }])
   })
 })
 

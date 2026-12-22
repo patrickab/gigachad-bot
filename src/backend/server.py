@@ -1,7 +1,8 @@
 # FastAPI app assembly: middleware, routers and lifespan of the backend. Works with config and backend.websocket_origin.
 # Traps: CORS allows CORS_ORIGINS plus the desktop app origin, but credentials and private-network access stay tied to an
 # exact CORS_ORIGINS list (never the `*` default); production refuses `*` at import. The session sweep
-# (lib.factory_sessions) runs only when config's `is_session_sweep_enabled`.
+# (lib.factory_sessions) runs in every configuration: it adopts where the engine lists sessions itself and imports only
+# when config's `is_session_sweep_enabled`; it also keeps the catalog's session handling the thread routes read.
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -103,12 +104,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await get_change_broker().start(database_url())
     usage_report.start(get_postgres_pool())
     engine.start_directory()
-    is_sweeping_sessions = is_session_sweep_enabled()
-    if is_sweeping_sessions:
-        factory_sessions.start(get_postgres_pool(), threads.announce_changed)
+    factory_sessions.start(get_postgres_pool(), threads.announce_changed, is_import_enabled=is_session_sweep_enabled())
     yield
-    if is_sweeping_sessions:
-        await factory_sessions.stop()
+    await factory_sessions.stop()
     await engine.stop_directory()
     await usage_report.stop()
     kill_all_mineru_servers()

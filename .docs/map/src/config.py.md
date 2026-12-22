@@ -38,8 +38,8 @@ Backend settings read from the environment: storage roots, CORS origins, product
 | [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:58` |
 | [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:46-48` |
 | [`is_development`](#interface-is_development) | function | ×1 | ×1 | Whether this process runs as a local development checkout. | `src/config.py:26-28` |
-| [`is_session_sweep_enabled`](#interface-is_session_sweep_enabled) | function | ×1 | ×1 | Whether the backend runs the factory and terminal session sweep (`lib.factory_sessions`). | `src/config.py:31-33` |
-| [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep imports for; None when unset or empty. | `src/config.py:36-38` |
+| [`is_session_sweep_enabled`](#interface-is_session_sweep_enabled) | function | ×1 | ×1 | Whether the session sweep (`lib.factory_sessions`) imports factory and terminal sessions where the engine imports. | `src/config.py:31-33` |
+| [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep imports or adopts for; None when unset or empty. | `src/config.py:36-38` |
 | [`REMOTE_ROOT`](#interface-REMOTE_ROOT) | constant | ×0 | ×0 |  | `src/config.py:10` |
 | [`TEMPLATES`](#interface-TEMPLATES) | constant | ×0 | ×0 |  | `src/config.py:15` |
 | [`WORKBENCH`](#interface-WORKBENCH) | constant | ×0 | ×0 |  | `src/config.py:13` |
@@ -129,7 +129,7 @@ Whether this process runs as a local development checkout.
 def is_session_sweep_enabled() -> bool
 ```
 
-Whether the backend runs the factory and terminal session sweep (`lib.factory_sessions`).
+Whether the session sweep (`lib.factory_sessions`) imports factory and terminal sessions where the engine imports.
 
 <a id="interface-session_owner_login"></a>
 
@@ -139,7 +139,7 @@ Whether the backend runs the factory and terminal session sweep (`lib.factory_se
 def session_owner_login() -> str | None
 ```
 
-The `users.tailscale_login` whose user the session sweep imports for; None when unset or empty.
+The `users.tailscale_login` whose user the session sweep imports or adopts for; None when unset or empty.
 
 <a id="interface-REMOTE_ROOT"></a>
 

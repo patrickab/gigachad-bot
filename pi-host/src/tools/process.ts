@@ -8,9 +8,14 @@
 //   runner over a one-shot owner-only Unix socket, never through argv, files or tmux's environment
 // - State per run under `<stateDirectory>/<session key>/` (default `$GIGACHAD_TOOLS_STATE_DIR/terminal`): `<name>.json` (record), `.log` (masked), `.exit` (code,
 //   `stopped` or `lost`), `.reported` (the exit was reported). Completion is the `.exit` file, never quiet output
-// - A wake is reported once: `.reported` is written before the wake, so a restarted pi-host does not repeat it; a
-//   `stop` marks its run reported, its exit is in the stop's result. Wakes carry no log output. The
-//   user gets a notice (`deps.notifyError`) only for a failed exit, nothing for success or a stop
+// - An exit is reported once: `.reported` is written before the report, so a restarted pi-host does not repeat it; a
+//   `stop` marks its run reported, its exit is in the stop's result. The user gets a notice (`deps.notifyError`) only
+//   for a failed exit, nothing for success or a stop
+// - An exit's report (contract engine-choice, "A background process that ended"): first a UI-only `processExit` part
+//   with the masked last output lines for people, then `deps.injectContext` with `react: true` for the agent, whose
+//   text never holds output; an engine rejecting it `unsupported`, `not_found` or `conflict` (a terminal Pi holds the
+//   session) gets the wake line instead.
+//   `notify` matches stay wakes. Neither carries log output
 // - A process's environment is pi-host's child allowlist (childEnv.ts) plus its own secrets: the tmux server
 //   is started with that allowlist and the runner filters again, so no pi-host token or provider key reaches it
 // - pi-host additionally masks the values it holds in memory (lost on restart) in everything it sends, which also
@@ -27,7 +32,7 @@ import { constants as osConstants } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { promisify } from "node:util";
-import type { Json, SessionId } from "harness-bridge";
+import { EngineError, type InjectedContext, type Json, type SessionId } from "harness-bridge";
 import type { Tool, ToolContext } from "harness-bridge/tools";
 import { stateDir } from "../auth";
 import { childEnv } from "./childEnv";
@@ -72,6 +77,7 @@ const NAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 const VARIABLE_PATTERN = /^[A-Z_][A-Z0-9_]*$/;
 const DEFAULT_LOG_LINES = 40;
 const MAX_RESULT_CHARS = 6_000;
+/** Last output lines a `stop` result and an exit's UI-only part show. */
 const TAIL_LINES = 20;
 const MAX_WAKE_CHARS = 500;
 const STOP_GRACE_MS = 3_000;
@@ -126,8 +132,8 @@ const INPUT_SCHEMA = {
 
 const DESCRIPTION = [
   "Run long-running or interactive commands in tmux (window agent-<name>); the user can watch them.",
-  "start returns at once. When the process exits (or prints a line matching `notify`) you are woken with one line, without output; do not poll.",
-  "Read output with logs + grep and few lines; never dump whole logs. Logs of finished processes stay readable. Silence is not completion: only the exit wake is.",
+  "start returns at once. When the process exits (or prints a line matching `notify`) you are told so without its output; do not poll.",
+  "Read output with logs + grep and few lines; never dump whole logs. Logs of finished processes stay readable. Silence is not completion: only the exit report is.",
   "Secrets: pass {ENV_VAR: name or request handle} in start's `secrets`; their values are masked in all output.",
   "stop servers and watchers once no longer needed.",
 ].join(" ");
@@ -312,14 +318,48 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     const key = runKey(record.session, record.name);
     await writeFile(paths.reported, "");
     notifyWatches.delete(key);
-    const mask = maskFor(record.session, record.name);
-    const how = describeExit(exit);
-    if (exit !== "0" && exit !== "stopped") {
-      await deps.notifyError(record.session, mask(`${record.name} ${how}`)).catch(logFailure(`notice for agent-${record.name}`));
+    // Only a `stop` writes `stopped`; its exit is in the stop's result, so nobody is told again
+    if (exit !== "stopped") {
+      const mask = maskFor(record.session, record.name);
+      if (exit !== "0") {
+        const notice = mask(`${record.name} ${describeExit(exit)}`);
+        await deps.notifyError(record.session, notice).catch(logFailure(`notice for agent-${record.name}`));
+      }
+      await publishExitOutput(record, paths, exit, mask);
+      await injectExit(record, exit, mask);
     }
-    const line = mask(`agent-${record.name} ${how}. Read its output with terminal logs (grep, lines).`);
-    await deps.wake(record.session, toWakeLine(line)).catch(logFailure(`wake for agent-${record.name}`));
     secretsByRun.delete(key);
+  }
+
+  /** The `processExit` part: the masked last lines of output, for people only. */
+  async function publishExitOutput(record: RunRecord, paths: RunPaths, exit: string, mask: (text: string) => string): Promise<void> {
+    const lastLines = plainLines((await readOptional(paths.log)) ?? "").slice(-TAIL_LINES).join("\n");
+    const content = { type: "processExit", process: processName(record), exit, output: capToLastChars(mask(lastLines)) };
+    const part = { session: record.session, role: record.role, tool: TOOL_NAME, at: new Date().toISOString(), content };
+    await deps.publishUiPart(part).catch(logFailure(`exit output of agent-${record.name}`));
+  }
+
+  /** Asks the agent to react to the exit; an engine that cannot take injected context gets the wake line. */
+  async function injectExit(record: RunRecord, exit: string, mask: (text: string) => string): Promise<void> {
+    const name = processName(record);
+    const how = describeExit(exit);
+    const context: InjectedContext = {
+      text: mask(`Background process ${name} ${how}. Read its output with the terminal tool: op logs, name "${record.name}" (grep, lines).`),
+      summary: mask(`${name} ${how}`),
+      outcome: exit === "0" ? "success" : "error",
+      source: { kind: "process", name },
+      react: true,
+    };
+    try {
+      await deps.injectContext(record.session, context);
+    } catch (error) {
+      if (!isSessionClosedToInjection(error)) {
+        logFailure(`exit report of ${name}`)(error);
+        return;
+      }
+      const line = mask(`${name} ${how}. Read its output with terminal logs (grep, lines).`);
+      await deps.wake(record.session, toWakeLine(line)).catch(logFailure(`wake for ${name}`));
+    }
   }
 
   async function checkNotify(record: RunRecord, paths: RunPaths): Promise<void> {
@@ -459,6 +499,19 @@ function compilePattern(source: string, key: string): RegExp {
   } catch (error) {
     throw new Error(`\`${key}\` is no valid regular expression: ${errorMessage(error)}`);
   }
+}
+
+/** The name the tool's `list` shows: its tmux window's. */
+function processName(record: RunRecord): string {
+  return `${WINDOW_PREFIX}${record.name}`;
+}
+
+/**
+ * The engine cannot inject into this session: its harness lacks it, it is no engine session, or (`conflict`) a Pi
+ * outside the engine holds it, a terminal Pi whose wake extension still hears the wake line.
+ */
+function isSessionClosedToInjection(error: unknown): boolean {
+  return error instanceof EngineError && (error.code === "unsupported" || error.code === "not_found" || error.code === "conflict");
 }
 
 function describeExit(exit: string): string {

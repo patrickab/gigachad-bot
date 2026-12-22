@@ -7,7 +7,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AgentDefinition, Engine, HarnessId, SessionSummary } from "harness-bridge";
-import { forkDefinition } from "../src/engine/forkDefinition.ts";
 import { createEngineBridge } from "../src/engine/index.ts";
 
 const HARNESS = "pi-bare" as HarnessId;
@@ -62,7 +61,7 @@ test("the resolve route answers worktree true for a place that sets it and false
   expect(answers).toEqual([true, false]);
 });
 
-test("a thread created with a contextFiles deviation has that file's text in its definition", async () => {
+test("a thread created with a contextFiles deviation has that file in its definition", async () => {
   const thread = world();
   const contextFile = join(thread.folder, "workspace-note.md");
   writeFileSync(contextFile, "This session works in its own worktree.");
@@ -71,8 +70,7 @@ test("a thread created with a contextFiles deviation has that file's text in its
   const response = await thread.post("/engine/call", { method: "createSession", args: [{ role: "worker", workspace: thread.workspace, deviations }] });
 
   expect(response.status).toBe(200);
-  const definition = await forkDefinition(HARNESS, thread.createdAgents[0]!);
-  expect(definition.systemPrompt).toContain("This session works in its own worktree.");
+  expect(thread.createdAgents[0]!.contextFiles).toContainEqual({ path: contextFile });
 });
 
 test("a contextFiles deviation that is not a list of absolute paths is refused as invalid input", async () => {

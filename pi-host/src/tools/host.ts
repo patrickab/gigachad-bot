@@ -13,7 +13,9 @@
  * Invariants:
  * - Bound tokens persist in `$GIGACHAD_TOOLS_STATE_DIR/tool-server.json` (default pi-host's state dir), so threads keep their tools across restarts
  * - A UI-only part goes to the backend for a gigachad thread; the backend's 404 marks a session that is none (a
- *   terminal Pi's, whose kit event stream already holds tool-result parts), and the part is dropped
+ *   terminal Pi's, whose kit event stream already holds tool-result parts), and the part is dropped. A part a tool
+ *   publishes by itself (`deps.publishUiPart`) gets a fresh call id and no `toolCallId`
+ * - `deps.injectContext` is the connection's `Engine.injectContext`, its rejections passed on unchanged
  * - Every status line and notice a tool sets or raises goes to the backend's thread items route verbatim (origin
  *   included), a 404 dropped the same way (contract thread-features-seams, "pi-host -> backend")
  * - Role secret restriction: a sidecar `roles/<role>.secrets` lists the names it may use, one per line; no sidecar,
@@ -26,7 +28,7 @@ import { EngineError, type Cursor, type Engine, type SessionId, type SessionSumm
 import { createToolServer, type ThreadItemPart, type Tool, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
 import { ROLES_DIRECTORY } from "../engine/roleDefinition.ts";
 import { BackendError, createBackendClient, SecretValues, type BackendClient, type ThreadUiPart } from "./backend.ts";
-import type { KnownSession, SecretStore, ToolDeps, ToolFactory } from "./deps.ts";
+import type { KnownSession, PublishedUiPart, SecretStore, ToolDeps, ToolFactory } from "./deps.ts";
 import { TOOL_FACTORIES } from "./index.ts";
 import { toolsStateDir } from "./process.ts";
 
@@ -86,6 +88,10 @@ export async function startToolHost({
       if (!server) throw new Error("the tool server is not started yet");
       return server.wake(session, line);
     },
+    injectContext: async (session, context) => {
+      await engine.injectContext(session, context);
+    },
+    publishUiPart: (part: PublishedUiPart) => publishUiPart(backend, { ...part, callId: `${part.tool}-${crypto.randomUUID()}` }),
     status: (session, key, text) => {
       if (!server) throw new Error("the tool server is not started yet");
       server.status(session, key, text);

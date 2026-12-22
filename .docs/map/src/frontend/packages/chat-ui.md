@@ -22,6 +22,7 @@
 - [`src/frontend/features/chat/`](../features/chat.md)
 - [`src/frontend/features/chat/preview/`](../features/chat/preview.md)
 - [`src/frontend/features/conversation/`](../features/conversation.md)
+- [`src/frontend/features/conversation/tools/`](../features/conversation/tools.md)
 - [`src/frontend/features/editor/`](../features/editor.md)
 - [`src/frontend/features/learn/`](../features/learn.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
@@ -32,10 +33,10 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LearnFrameMessageOf`](chat-ui/src/learn-protocol.ts.md#interface-LearnFrameMessageOf) | type | ×4 | ×9 |  | `src/frontend/packages/chat-ui/src/learn-protocol.ts:120` |
+| [`CodeBlock`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock) | function | ×3 | ×3 | Syntax-highlighted code under a header with its language and a copy button, lines numbered. Shared by markdown-rendered… | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:20-54` |
+| [`CodeBlock`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:1` |
 | [`fenceCode`](chat-ui/src/selectionToMarkdown.ts.md#interface-fenceCode) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/selectionToMarkdown.ts | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`fenceCode`](chat-ui/src/selectionToMarkdown.ts.md#interface-fenceCode) | function | ×3 | ×3 | Fence `code` with a backtick run longer than any run inside it. | `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts:8-12` |
-| [`CodeBlock`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock) | function | ×2 | ×2 | Syntax-highlighted code under a header with its language and a copy button, lines numbered. Shared by markdown-rendered… | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:20-54` |
-| [`CodeBlock`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:1` |
 | [`LearnEventType`](chat-ui/src/learn-protocol.ts.md#interface-LearnEventType) | type | ×2 | ×4 | Frame messages delivered as events (everything but state and the `ready` handshake). | `src/frontend/packages/chat-ui/src/learn-protocol.ts:145` |
 | [`LearnModelRef`](chat-ui/src/learn-protocol.ts.md#interface-LearnModelRef) | type | ×2 | ×4 | A model as LearnHarness stores it (`ChatSettings.model` is `{provider, id}`). Gigachad's selector string is `modelId`,… | `src/frontend/packages/chat-ui/src/learn-protocol.ts:24` |
 | [`LearnPanel`](chat-ui/src/learn-protocol.ts.md#interface-LearnPanel) | type | ×2 | ×2 |  | `src/frontend/packages/chat-ui/src/learn-protocol.ts:56` |
@@ -102,6 +103,20 @@
 export type LearnFrameMessageOf<Type extends LearnFrameMessageType>
 ```
 
+**`CodeBlock`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:20-54` · function · ×3 files · ×3 uses
+
+```tsx
+export function CodeBlock({ codeString, language, plain = false, theme }: ThemedCodeBlockProps)
+```
+
+Syntax-highlighted code under a header with its language and a copy button, lines numbered. Shared by
+ markdown-rendered fenced code and any other surface that needs to show a script (e.g. a tool call's source).
+ `plain` skips highlighting and line numbers, for diagrams drawn with text characters. Styled by `code.css`.
+
+**`CodeBlock`** · `src/frontend/packages/chat-ui/src/index.ts:1` · re-export · ×3 files · ×3 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock)
+
 **`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:7` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/selectionToMarkdown.ts`](chat-ui/src/selectionToMarkdown.ts.md#interface-fenceCode)
@@ -113,20 +128,6 @@ export function fenceCode(language: string, code: string): string
 ```
 
 Fence `code` with a backtick run longer than any run inside it.
-
-**`CodeBlock`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:20-54` · function · ×2 files · ×2 uses
-
-```tsx
-export function CodeBlock({ codeString, language, plain = false, theme }: ThemedCodeBlockProps)
-```
-
-Syntax-highlighted code under a header with its language and a copy button, lines numbered. Shared by
- markdown-rendered fenced code and any other surface that needs to show a script (e.g. a tool call's source).
- `plain` skips highlighting and line numbers, for diagrams drawn with text characters. Styled by `code.css`.
-
-**`CodeBlock`** · `src/frontend/packages/chat-ui/src/index.ts:1` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock)
 
 **`LearnEventType`** · `src/frontend/packages/chat-ui/src/learn-protocol.ts:145` · type · ×2 files · ×4 uses
 

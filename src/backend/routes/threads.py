@@ -39,6 +39,10 @@
   `thread_imports.import_session_file`; their roots are the `interactive_session_roots` dependency
 - A continuable import's listed `updatedAt` follows its original file (`thread_imports.with_imported`); the server
   hands `announce_changed` to the session sweep, which announces imports whose original file got new entries
+- Where the engine lists sessions itself (contract engine-choice, `engine.lists_sessions_itself`, never an engine
+  name): lists and search leave out import originals their import shows (`thread_imports.hidden_original_ids`), and a
+  continuable import's items are the engine's whole transcript with no `/history` items; adopted sessions
+  (`lib.factory_sessions`) are listed like any owned thread
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
   - A subscription relays `engine.events` as `event` frames; a refused cursor (`cursor_expired`, `invalid_input` on a
     resume) becomes a `resync` frame, so the browser reloads instead of retrying the same cursor
@@ -696,9 +700,18 @@ async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, Importe
     return [summaries_by_id[thread_id] for thread_id in thread_ids if thread_id in summaries_by_id]
 
 
+async def _listed_thread_ids(owners: ThreadOwners, imports: ThreadImports) -> list[str]:
+    """The ids lists show, newest registered first; without import originals their import shows, where those are listed."""
+    listed = await asyncio.to_thread(owners.listed)
+    if not engine.lists_sessions_itself():
+        return listed
+    hidden_originals = await asyncio.to_thread(thread_imports.hidden_original_ids, imports)
+    return [thread_id for thread_id in listed if thread_id not in hidden_originals]
+
+
 async def list_user_threads(owners: ThreadOwners, imports: ThreadImports) -> list[engine.ThreadSummary]:
     """The user's threads but side questions, newest registered first."""
-    listed = await asyncio.to_thread(owners.listed)
+    listed = await _listed_thread_ids(owners, imports)
     imports_by_thread = await asyncio.to_thread(imports.by_threads, listed)
     return await _summaries(listed, imports_by_thread)
 
@@ -800,8 +813,8 @@ async def get_defaults(
 
 
 @http_router.get("/search")
-async def get_search(owners: Owners, q: str) -> list[engine.ThreadSearchResult]:
-    listed = await asyncio.to_thread(owners.listed)
+async def get_search(owners: Owners, imports: Imports, q: str) -> list[engine.ThreadSearchResult]:
+    listed = await _listed_thread_ids(owners, imports)
     return await engine.search_threads(listed, q)
 
 

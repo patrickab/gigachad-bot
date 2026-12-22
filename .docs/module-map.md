@@ -70,13 +70,15 @@
 │       ├── 0029_usage_records.sql                Token and cost usage read from every harness's session files (Pi, OMP, Claude Code, Codex): the usage dashboard's data.…
 │       ├── 0030_imported_threads_synced.sql      How far a continuable import's engine copy follows its original file. Written only by `lib/thread_imports.py`.…
 │       ├── 0031_thread_configs.sql               Each agent thread's configuration record (contract thread-config): its role name and its deviations from the places'…
-│       └── 0032_thread_workspaces.sql            The factory workspace each agent thread works in (contract thread-workspaces). Written only by…
+│       ├── 0032_thread_workspaces.sql            The factory workspace each agent thread works in (contract thread-workspaces). Written only by…
+│       └── 0033_adopted_threads.sql              Sessions the Pi engine listed that no user owned, made threads of the owner login. Written only by…
 ├── deploy/                                       ?
 │   ├── backup-learnharness.sh                    Backs up learn mode's LearnHarness data, or restores one backup into an empty home.
 │   ├── gigachad-bot-learnharness-backup.service  ?
 │   ├── gigachad-bot-learnharness-backup.timer    ?
 │   ├── gigachad-bot-learnharness-gate.service    ?
 │   ├── gigachad-bot-learnharness.service         ?
+│   ├── gigachad-bot-pi-engine.service            ?
 │   ├── gigachad-bot-pi-host.service              ?
 │   ├── gigachad-bot-preview-gate.service         ?
 │   ├── gigachad-bot-t3-engine.service            ?
@@ -87,7 +89,6 @@
 │   ├── run-production-learnharness.sh            Production learn mode, picked by the argument:
 │   ├── run-production-pi-host.sh                 Production pi-host (run-pi-host.sh): the completion gateway, usage service and engine bridge of the production backend,…
 │   └── tailscale-serve.sh                        Configures Tailnet-only HTTPS ingress; it never makes the backend public.
-├── e2e-check.txt                                 ?
 ├── factory.yaml                                  What the agent factory needs to know about this repo: hooks, gates, protected paths and the preview. Per-repo settings…
 ├── factory/                                      ?
 │   ├── gates.sh                                  The test pipeline: one entry for local runs, the factory's gates (factory.yaml) and checks before a redeploy.
@@ -365,10 +366,12 @@
 │   ├── package.json                              ?
 │   ├── src/                                      Source of pi-host, the Bun service for the completion gateway, engine bridge, tool server, memory and browsers.
 │   │   ├── auth.ts                               Loads pi-host's two bearer tokens and checks Origin and token on every request.
-│   │   ├── engine/                               Serves the t3 agent engine to the backend and turns a thread's resolved place into its definition and tool grants.
+│   │   ├── engine/                               Serves the chosen agent engine (t3, or Pi composed with t3) to the backend and turns a thread's place into its setup.
+│   │   │   ├── engineChoice.ts                   The agent engine pi-host serves, chosen once at start from `GIGACHAD_ENGINE` (contract engine-choice, "The setting").
 │   │   │   ├── factoryGrants.ts                  Issues, binds and revokes threads' grants on agent-factory's tool server via the factory CLI, recording bound grants.
-│   │   │   ├── forkDefinition.ts                 Translates an agent definition into the t3 fork's stored body and reads/writes its per-thread definition store.
 │   │   │   ├── index.ts                          Serves harness-bridge's Engine (the t3 engine) to the backend: call, resolve and image routes and an event socket.
+│   │   │   ├── piService.ts                      Keeper of the Pi engine service: run by run-pi-engine.sh as the main process of gigachad-bot-pi-engine.service (or of…
+│   │   │   ├── piThreads.ts                      The Engine pi-host serves on the Pi engine (contract engine-choice, "Ids on pi"): harness-bridge's Pi engine composed…
 │   │   │   ├── roleDefinition.ts                 Resolves a role thread's place through harness-bridge and completes its agent definition and tool grants.
 │   │   │   └── threadSetup.ts                    Turn-start refresh: re-resolves a role thread's place before each turn and applies it when its config version changed.
 │   │   ├── gateway/                              ?
@@ -416,10 +419,11 @@
 ├── run-backend.sh                                Starts the backend (development or --prod) with PostgreSQL, C4 and Jupyter services; any one ending stops the rest.
 ├── run-frontend.sh                               Starts the frontend dev server on 127.0.0.1:2999 after installing its Python and frontend dependencies.
 ├── run-learnharness.sh                           Serves LearnHarness, the learn mode's teaching surface.
+├── run-pi-engine.sh                              Starts the Pi engine: harness-bridge's long-lived Pi service, holding the Pi processes of the threads pi-host's engine…
 ├── run-pi-host.sh                                Starts pi-host (pi-host/): the completion gateway, usage service and engine bridge the backend talks to.
 ├── run-preview-gate.sh                           Serves the factory preview gate on 127.0.0.1:30185, the one address a browser reaches every factory preview through…
 ├── run-t3-engine.sh                              Starts the t3 engine: the gigachad t3 fork's headless server, which runs the agent threads pi-host's engine bridge…
-├── run.sh                                        Starts the development stack: pi-host, the t3 engine, the preview gate, backend, frontend and LearnHarness.
+├── run.sh                                        Starts the development stack: the Pi engine, pi-host, the t3 engine, the preview gate, backend, frontend and…
 ├── scripts/                                      ?
 │   ├── check.sh                                  Moved to factory/gates.sh. Kept for factory tasks started before the move: their `factory.yaml` still names this path.
 │   ├── dev-db-from-prod.sh                       Replace the dev database with a copy of production's, so the dev stack can try anything on real data. Reads production…
@@ -696,10 +700,11 @@
 │   │   │   │   ├── TurnQuestion.tsx              A conversation turn's question card and answer region with the shared copy, edit, delete and branch actions.
 │   │   │   │   ├── WideModeToggle.tsx            ?
 │   │   │   │   ├── tools/                        ?
+│   │   │   │   │   ├── CodemodeTool.tsx          The `codemode` tool's row (contract codemode-calls): the default tool row with the script as highlighted JavaScript in…
 │   │   │   │   │   ├── DiffView.tsx              Ported from kahme247/ompweb components/MessageView-diff-view.tsx (MIT, Copyright (c) 2026 agegr).
 │   │   │   │   │   ├── HtmlFrame.tsx             Shows an untrusted HTML document from an agent's tool inline in a tool row.
 │   │   │   │   │   ├── ProcessDetails.tsx        Ported from kahme247/ompweb components/ChatWindow-transcript-group-row.tsx (MIT, Copyright (c) 2026 agegr).
-│   │   │   │   │   ├── ToolCallRow.tsx           Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr).
+│   │   │   │   │   ├── ToolCallRow.tsx           Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr). The default tool row of the Pi…
 │   │   │   │   │   ├── format.ts                 Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyright (c) 2026 agegr).
 │   │   │   │   │   ├── htmlOutput.tsx            Registers the `text/html` tool output renderer: output that is a full HTML document, or that holds ```html fences,…
 │   │   │   │   │   ├── patch.ts                  Ported from kahme247/ompweb lib/patch.ts (MIT, Copyright (c) 2026 agegr).
@@ -984,6 +989,7 @@
 │   │   │   │   ├── FactorySidebar.tsx            The factory panel of a factory session (a Pi session or an agent thread, ./useThreadFactory), the first pinned tab of…
 │   │   │   │   ├── FactoryTool.tsx               A `factory` tool call in a Pi transcript: its verb and params, then its result as a card, a rendered answer or text.
 │   │   │   │   ├── FoldedContext.tsx             Folded context: ranges of the conversation a harness folded out of what the model sees, from the neutral…
+│   │   │   │   ├── InjectedContext.tsx           The row of a `contextInjected` thread item (contract engine-choice, "A background process that ended"): one thin line…
 │   │   │   │   ├── InsightBlockers.tsx           What blocks the factory, for the Analytics tab: failed calls, waiting share per role and the error log (contract…
 │   │   │   │   ├── InsightCharts.tsx             Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, stacked bars…
 │   │   │   │   ├── InsightContext.tsx            The Analytics tab's context views (contract insights-metrics-ui): whether a role's context can be cache-optimised.
@@ -1532,7 +1538,6 @@
 - [`compose.yaml`](map/compose.yaml.md)
 - [`db/`](map/db.md)
 - [`deploy/`](map/deploy.md)
-- [`e2e-check.txt`](map/e2e-check.txt.md)
 - [`factory/`](map/factory.md)
 - [`factory.yaml`](map/factory.yaml.md)
 - [`learnharness-overlay/`](map/learnharness-overlay.md)
@@ -1546,6 +1551,7 @@
 - [`run-backend.sh`](map/run-backend.sh.md)
 - [`run-frontend.sh`](map/run-frontend.sh.md)
 - [`run-learnharness.sh`](map/run-learnharness.sh.md)
+- [`run-pi-engine.sh`](map/run-pi-engine.sh.md)
 - [`run-pi-host.sh`](map/run-pi-host.sh.md)
 - [`run-preview-gate.sh`](map/run-preview-gate.sh.md)
 - [`run-t3-engine.sh`](map/run-t3-engine.sh.md)

@@ -2,9 +2,10 @@
 // (`processTools`, `webTools`, `intercomTools`, `secretTools`) gets from the server host, so modules and host are
 // built apart. Types only; the host (`pi-host/src/engine/`) implements `ToolDeps`, tests fake it through
 // `pi-host/test/support/toolServer.ts`.
-// - A tool that keeps working after its call returned wakes through `deps.wake`, not `ToolContext.wake`
+// - A tool that keeps working after its call returned wakes through `deps.wake`, not `ToolContext.wake`, or hands its
+//   agent context through `deps.injectContext` (contract engine-choice, "A background process that ended")
 // - A type change here is a contract change: every tool module and the host build against it
-import type { SessionId } from "harness-bridge";
+import type { InjectedContext, Json, SessionId } from "harness-bridge";
 import type { Tool } from "harness-bridge/tools";
 
 /** What a tool module gets; one instance per pi-host process. */
@@ -15,12 +16,19 @@ export type ToolDeps = {
   listSessions(): Promise<KnownSession[]>;
   /** `ToolServer.wake`: one line (1-500 chars, no line break) to the session's model. */
   wake(session: SessionId, line: string): Promise<void>;
+  /** `Engine.injectContext`: context for the session's agent, never a user message; rejects as the engine does (`EngineError`). */
+  injectContext(session: SessionId, context: InjectedContext): Promise<void>;
+  /** Show people a tool's output in the session's thread, never model context; dropped for a session that is no gigachad thread. */
+  publishUiPart(part: PublishedUiPart): Promise<void>;
   /** `ToolServer.status`: sets (`text` a string) or clears (`null`) a status line of the session's thread; throws before the server started. */
   status(session: SessionId, key: string, text: string | null): void;
   /** Show the user an error notice in the session's open thread; it fades, never joins the transcript or model context. */
   notifyError(session: SessionId, text: string): Promise<void>;
   secrets: SecretStore;
 };
+
+/** A UI-only part a tool publishes by itself, outside a call's result (so without a call id). */
+export type PublishedUiPart = { session: SessionId; role: string; tool: string; at: string; content: Json };
 
 export type KnownSession = { session: SessionId; title: string | null; workspace: string; status: "idle" | "running" | "failed" };
 

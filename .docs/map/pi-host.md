@@ -2,7 +2,7 @@
 
 pi-host: the Bun service holding the completion gateway, engine bridge, MCP tool server, user memory and browsers.
 
-The backend reaches models, the agent engine, threads' tools and each thread's own browser (agent-browser) only through it; run-pi-host.sh (development) and deploy/run-production-pi-host.sh start it. It runs no Pi sessions: those are threads in the t3 engine, which load the Pi extensions pi-host ships so they resolve pi-host's packages.
+The backend reaches models, the agent engine, threads' tools and each thread's own browser (agent-browser) only through it; run-pi-host.sh (development) and deploy/run-production-pi-host.sh start it. It runs no agent sessions: those are threads in the engine GIGACHAD_ENGINE chooses (t3, or the Pi engine service), which load the Pi extensions pi-host ships so they resolve pi-host's packages.
 
 ## Parent
 

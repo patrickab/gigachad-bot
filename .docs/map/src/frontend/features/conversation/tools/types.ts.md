@@ -6,6 +6,10 @@ A tool call and its run as a tool row reads them: Pi's protocol shapes (`feature
 
 - [`src/frontend/features/conversation/tools/`](../tools.md)
 
+## Imports
+
+- [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
+
 ## Imported by
 
 - [`src/frontend/features/chat/toolRun.tsx`](../../chat/toolRun.tsx.md)
@@ -18,24 +22,26 @@ A tool call and its run as a tool row reads them: Pi's protocol shapes (`feature
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolCall`](#interface-ToolCall) | interface | ×6 | ×10 |  | `src/frontend/features/conversation/tools/types.ts:10` |
-| [`ToolRun`](#interface-ToolRun) | interface | ×6 | ×8 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:13-19` |
-| [`TextContent`](#interface-TextContent) | interface | ×3 | ×6 |  | `src/frontend/features/conversation/tools/types.ts:3` |
-| [`ImageContent`](#interface-ImageContent) | interface | ×2 | ×4 |  | `src/frontend/features/conversation/tools/types.ts:4` |
-| [`MediaImage`](#interface-MediaImage) | interface | ×1 | ×0 | A tool-result image stored under the sha256 of its bytes. | `src/frontend/features/conversation/tools/types.ts:6` |
-| [`ToolImage`](#interface-ToolImage) | type | ×1 | ×1 | An image block of a tool result: a stored one, or inline base64 when pi-host could not store it. | `src/frontend/features/conversation/tools/types.ts:8` |
+| [`ToolCall`](#interface-ToolCall) | interface | ×6 | ×11 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
+| [`ToolRun`](#interface-ToolRun) | interface | ×6 | ×8 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-21` |
+| [`TextContent`](#interface-TextContent) | interface | ×3 | ×6 |  | `src/frontend/features/conversation/tools/types.ts:4` |
+| [`ImageContent`](#interface-ImageContent) | interface | ×2 | ×4 |  | `src/frontend/features/conversation/tools/types.ts:5` |
+| [`MediaImage`](#interface-MediaImage) | interface | ×1 | ×0 | A tool-result image stored under the sha256 of its bytes. | `src/frontend/features/conversation/tools/types.ts:7` |
+| [`ToolImage`](#interface-ToolImage) | type | ×1 | ×1 | An image block of a tool result: a stored one, or inline base64 when pi-host could not store it. | `src/frontend/features/conversation/tools/types.ts:9` |
 
 <a id="interface-ToolCall"></a>
 
-**`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:10` · interface · ×6 files · ×10 uses
+**`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:12` · interface · ×6 files · ×11 uses
 
 ```ts
 export interface ToolCall
 ```
 
+`nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them.
+
 <a id="interface-ToolRun"></a>
 
-**`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:13-19` · interface · ×6 files · ×8 uses
+**`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:15-21` · interface · ×6 files · ×8 uses
 
 ```ts
 export interface ToolRun
@@ -45,7 +51,7 @@ Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` even
 
 <a id="interface-TextContent"></a>
 
-**`TextContent`** · `src/frontend/features/conversation/tools/types.ts:3` · interface · ×3 files · ×6 uses
+**`TextContent`** · `src/frontend/features/conversation/tools/types.ts:4` · interface · ×3 files · ×6 uses
 
 ```ts
 export interface TextContent
@@ -53,7 +59,7 @@ export interface TextContent
 
 <a id="interface-ImageContent"></a>
 
-**`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:4` · interface · ×2 files · ×4 uses
+**`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:5` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface ImageContent
@@ -61,7 +67,7 @@ export interface ImageContent
 
 <a id="interface-MediaImage"></a>
 
-**`MediaImage`** · `src/frontend/features/conversation/tools/types.ts:6` · interface · ×1 files · ×0 uses
+**`MediaImage`** · `src/frontend/features/conversation/tools/types.ts:7` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface MediaImage
@@ -71,7 +77,7 @@ A tool-result image stored under the sha256 of its bytes.
 
 <a id="interface-ToolImage"></a>
 
-**`ToolImage`** · `src/frontend/features/conversation/tools/types.ts:8` · type · ×1 files · ×1 uses
+**`ToolImage`** · `src/frontend/features/conversation/tools/types.ts:9` · type · ×1 files · ×1 uses
 
 ```ts
 export type ToolImage

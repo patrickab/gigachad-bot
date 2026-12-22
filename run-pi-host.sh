@@ -44,16 +44,9 @@ if port_open "$bind"; then
     exit 0
 fi
 
-# pi-host is a bun workspace of the repository root (package.json there, with packages/*): one lockfile and one
-# node_modules at the root. Install when it is missing or older than a manifest or the lockfile.
+# pi-host is a bun workspace of the repository root (package.json there, with packages/*).
 workspace_dir="$(cd -- "$pi_host_dir/.." && pwd)"
-if [[ ! -d "$workspace_dir/node_modules" || "$pi_host_dir/package.json" -nt "$workspace_dir/node_modules" \
-    || "$workspace_dir/package.json" -nt "$workspace_dir/node_modules" \
-    || "$workspace_dir/bun.lock" -nt "$workspace_dir/node_modules" ]]; then
-    printf 'Installing workspace deps\n'
-    (cd -- "$workspace_dir" && bun install --frozen-lockfile)
-    touch "$workspace_dir/node_modules"
-fi
+install_workspace_deps
 
 # The Pi SDK follows the installed Pi: the gateway shares Pi's auth.json and models files with the t3 engine's Pi
 # threads, so it reads them with the SDK of the Pi that writes them. Not saved: the manifest names no version. A failed fetch (offline) leaves the SDK that is installed.

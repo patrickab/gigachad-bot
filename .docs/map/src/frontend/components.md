@@ -77,9 +77,9 @@
 | [`StatusTone`](components/ui/StatusDot.tsx.md#interface-StatusTone) | type | ×8 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
 | [`FileTreeItem`](components/ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×7 | ×35 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
 | [`PillTabs`](components/ui/PillTabs.tsx.md#interface-PillTabs) | function | ×7 | ×7 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
+| [`Collapse`](components/ui/Collapse.tsx.md#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`MenuPopover`](components/ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×6 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape. | `src/frontend/components/ui/MenuPopover.tsx:84-125` |
 | [`ViewSwitch`](components/ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×6 | ×7 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
-| [`Collapse`](components/ui/Collapse.tsx.md#interface-Collapse) | function | ×5 | ×10 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`Dialog`](components/ui/Dialog.tsx.md#interface-Dialog) | function | ×5 | ×10 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`ErrorBoundary`](components/ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×5 | ×12 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
 | [`FileTree`](components/ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×5 | ×7 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
@@ -289,6 +289,15 @@ A row of rounded pill buttons choosing one of `options`.
 - Without it the pills are plain buttons
 - An option with `close` gets a close button right after its pill
 
+**`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×6 files · ×12 uses
+
+```tsx
+export function Collapse({ open, children, ...props }: CollapseProps)
+```
+
+Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed.
+Content already open on mount appears at once. Plain show and hide under reduced motion. Other props go to the content's div.
+
 **`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:84-125` · function · ×6 files · ×14 uses
 
 ```tsx
@@ -322,15 +331,6 @@ export function ViewSwitch<T extends string | boolean>({ label = "Show as", valu
 ```
 
 A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
-
-**`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×5 files · ×10 uses
-
-```tsx
-export function Collapse({ open, children, ...props }: CollapseProps)
-```
-
-Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed.
-Content already open on mount appears at once. Plain show and hide under reduced motion. Other props go to the content's div.
 
 **`Dialog`** · `src/frontend/components/ui/Dialog.tsx:25-60` · function · ×5 files · ×10 uses
 

@@ -6,21 +6,24 @@
  *   the backend's `src/lib/factory_cli.py` (env `AGENT_FACTORY_CLI`, else `factory` on PATH); it answers one JSON line
  *   `{result}` or `{error: {code, message}}`
  * - Provides: `createFactoryGrants`, used by the place builder (`roleDefinition.ts`) to issue a place's factory grant, by
- *   the turn-start refresh (`threadSetup.ts`) to learn a thread's granted tools, and by the engine bridge
+ *   the turn-start refresh (`threadSetup.ts`) to give a thread its bound grant again, and by the engine bridge
  *   (`index.ts`) to revoke a deleted thread's; `callFactoryCli`, the default CLI runner; `writeAtomically`, also used
  *   for the refresh's config version file
  *
  * Invariants:
  * - A CLI that cannot start, times out, answers no JSON or refuses `failed` (or any code but `invalid`) is an
  *   `EngineError("unavailable")`; `invalid` is `invalid_input`
- * - Each grant bound here is recorded with its session, its tools and a hash of its MCP entry (never the token): the
- *   CLI cannot tell a grant's tools, so a grant bound before this record existed has unknown tools
+ * - Each grant bound here is recorded with its session, its tools and its MCP entry, token included: the CLI cannot
+ *   tell a grant's tools, and the refresh replaces a thread's whole definition (`Engine.setAgent`) without reading it
+ *   back from the engine, so this record is the only place the entry lives. A grant recorded before entries were
+ *   kept has none: its thread gets one fresh grant at its next config change, the old one stays valid
+ * - The token never reaches a log or an error message
  * - Only sessions with a recorded grant are revoked on deletion: other threads never run the CLI. The record persists
  *   in `statePath` (written whole, temp file and rename); without one it lives in memory and a restart forgets it.
  *   The record belongs beside the tool server's `tool-server.json` (`server.ts`), since each pi-host (development,
  *   production) has its own tool state dir and grants
  */
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { EngineError, type McpServer, type SessionId } from "harness-bridge";
 import type { ToolGrant } from "harness-bridge/tools";
@@ -42,14 +45,17 @@ export type FactoryCli = (action: string, params: Record<string, unknown>) => Pr
 export type FactoryGrants = {
   /** Issue a grant for `role` on `tools`; bind it to the new session or revoke it, as with a `ToolGrant`. */
   issue(request: { role: string; tools: readonly string[] }): Promise<ToolGrant>;
-  /** The tools of the recorded grant whose MCP entry is `mcpServer`; undefined when none is recorded. */
-  boundTools(mcpServer: McpServer): Promise<readonly string[] | undefined>;
+  /** The MCP entry and tools of the grant last bound to `session`; undefined when none with its entry is recorded. */
+  latestBound(session: SessionId): Promise<{ mcpServer: McpServer; tools: readonly string[] } | undefined>;
   /** Revoke the grants of a deleted `session` if one is recorded; a failure is logged, the deletion stands. */
   revokeSession(session: SessionId): Promise<void>;
 };
 
-/** A factory grant bound to a session; `entry` identifies its MCP entry without holding its token. */
-type BoundGrant = { grant: string; session: SessionId; entry: string; tools: string[] };
+/**
+ * A factory grant bound to a session. `mcpServer` holds its token, so the refresh can hand the thread the same grant
+ * again; absent in grants recorded before entries were kept.
+ */
+type BoundGrant = { grant: string; session: SessionId; tools: string[]; mcpServer?: McpServer };
 
 type BoundGrantRecord = {
   grants(): Promise<BoundGrant[]>;
@@ -68,7 +74,7 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
         mcpServer,
         async bind(session) {
           await runCli("grants.bind", { grant, session });
-          await record.change((grants) => [...grants, { grant, session, entry: entryKey(mcpServer), tools }]);
+          await record.change((grants) => [...grants, { grant, session, tools, mcpServer }]);
         },
         async revoke() {
           await runCli("grants.revoke", { grant });
@@ -76,9 +82,9 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
         },
       };
     },
-    async boundTools(mcpServer) {
-      const entry = entryKey(mcpServer);
-      return (await record.grants()).find((bound) => bound.entry === entry)?.tools;
+    async latestBound(session) {
+      const bound = (await record.grants()).findLast((grant) => grant.session === session && grant.mcpServer !== undefined);
+      return bound && { mcpServer: bound.mcpServer!, tools: bound.tools };
     },
     async revokeSession(session) {
       const isGranted = (await record.grants()).some((bound) => bound.session === session);
@@ -128,7 +134,12 @@ async function readBoundGrants(statePath: string): Promise<BoundGrant[]> {
 function isBoundGrant(value: unknown): value is BoundGrant {
   if (!isRecord(value)) return false;
   const isToolList = Array.isArray(value.tools) && value.tools.every((tool) => typeof tool === "string");
-  return typeof value.grant === "string" && typeof value.session === "string" && typeof value.entry === "string" && isToolList;
+  const isEntryValid = value.mcpServer === undefined || isMcpEntry(value.mcpServer);
+  return typeof value.grant === "string" && typeof value.session === "string" && isToolList && isEntryValid;
+}
+
+function isMcpEntry(value: unknown): boolean {
+  return isRecord(value) && typeof value.name === "string" && typeof value.url === "string";
 }
 
 /** Write `content` to `path` whole (temp file, then rename) and readable by its owner only. */
@@ -138,18 +149,13 @@ export async function writeAtomically(path: string, content: string): Promise<vo
   await rename(temporaryPath, path);
 }
 
-/** A hash naming an MCP entry: equal for the issued entry and the fork's stored copy of it, whatever their key order. */
-function entryKey(mcpServer: McpServer): string {
-  const target = "url" in mcpServer ? [mcpServer.url, Object.entries(mcpServer.headers ?? {}).sort()] : [mcpServer.command, mcpServer.args];
-  return createHash("sha256").update(JSON.stringify(target)).digest("hex");
-}
-
 /** `grants.issue`'s result, checked: the grant id and the HTTP MCP entry the thread gets. */
 function issuedGrant(result: unknown): { grant: string; mcpServer: McpServer } {
   const mcpServer = isRecord(result) ? result.mcpServer : undefined;
-  const isMcpEntry = isRecord(mcpServer) && typeof mcpServer.name === "string" && typeof mcpServer.url === "string";
-  if (!isRecord(result) || typeof result.grant !== "string" || !isMcpEntry) {
-    throw new EngineError("unavailable", `factory grants.issue answered no {grant, mcpServer}: ${JSON.stringify(result)}`);
+  if (!isRecord(result) || typeof result.grant !== "string" || !isMcpEntry(mcpServer)) {
+    // The answer may hold the token: name its fields, never its values
+    const fields = isRecord(result) ? Object.keys(result).join(", ") : typeof result;
+    throw new EngineError("unavailable", `factory grants.issue answered no {grant, mcpServer}, only: ${fields}`);
   }
   return { grant: result.grant, mcpServer: mcpServer as McpServer };
 }

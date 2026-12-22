@@ -123,8 +123,8 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 | `NEXT_PUBLIC_API_BASE` | Public, build-time. The example is for local development; configure Vercel's private HTTPS value separately |
 | `OLLAMA_BASE_URL` | Only for Ollama |
 | `MINERU_SERVER_URL` | Optional remote OCR |
-| `GIGACHAD_SESSION_SWEEP` | Not in `$ENV`: `run-backend.sh` sets it, `1` (on) in development, `0` in production. On, the backend imports factory and terminal Pi sessions as threads every 30 s |
-| `GIGACHAD_SESSION_OWNER_LOGIN` | The Tailscale login whose user owns the swept sessions; development defaults to `GIGACHAD_DEV_USER`. Unset or without a user row yet, the sweep imports nothing and warns once |
+| `GIGACHAD_SESSION_SWEEP` | Not in `$ENV`: `run-backend.sh` forces it, `1` in development, `0` in production. Governs imports only: on, and only where the engine declares `importSessions` (t3), the backend imports factory and terminal Pi sessions as threads every 30 s. Adoption does not read it |
+| `GIGACHAD_SESSION_OWNER_LOGIN` | The Tailscale login whose user owns the threads the sweep makes: imported sessions and, on an engine that lists sessions itself (Pi), adopted ones (unowned terminal sessions, in development and production; never engine-created threads, which may be the other instance's: every backend appends the ids of the threads it creates to `~/.local/state/gigachad-bot/created-threads`, shared by both instances, and adoption skips them; threads created before that file existed are adopted). Development defaults it to `GIGACHAD_DEV_USER`; production never defaults it, so on the Pi engine it must be in the environment file for terminal sessions to appear. Unset or without a user row yet, nothing is imported or adopted and the backend warns once |
 
 - URLs and model names are configuration, not credentials. Brave requests run server-side: its API key must never reach the browser.
 
@@ -153,7 +153,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 2. Only once configuration is ready, start and check:
 
    ```bash
-   systemctl --user start gigachad-bot-t3-engine.service gigachad-bot-pi-host.service gigachad-bot.service
+   systemctl --user start gigachad-bot-t3-engine.service gigachad-bot-pi-engine.service gigachad-bot-pi-host.service gigachad-bot.service
    systemctl --user status gigachad-bot.service gigachad-bot-pi-host.service
    curl --fail --show-error http://127.0.0.1:8002/healthz
    ```
@@ -176,7 +176,8 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 - Runner: `deploy/run-production-pi-host.sh` → `run-pi-host.sh`, `PI_HOST_PORT=8301` from the unit.
 - Unit `PATH` includes mise shims (`pi`) and linuxbrew (`bun`).
 - Loads `~/.secrets` (gateway API-key providers) and `$ENV`; installs `pi-host/`'s locked dependencies when missing or older than its manifest or lockfile.
-- Serves the completion gateway, the engine bridge to the t3 engine, the MCP tool server and auth; it runs no Pi session (threads run in the t3 engine) and no factory action (the backend runs the factory CLI).
+- Serves the completion gateway, the engine bridge to the agent engine (`GIGACHAD_ENGINE`, below), the MCP tool server and auth; it runs no Pi session (threads run in the engines' own units) and no factory action (the backend runs the factory CLI).
+- Ordered after `gigachad-bot-pi-engine.service` (`Wants`, `After`), so the Pi engine's service answers before pi-host connects.
 - pi-host depends on harness-bridge via `git+ssh://git@github.com/patrickab/harness-bridge#815d5243`: the user running `run-pi-host.sh`'s `bun install` or the factory's `after_merge` install (the production service user included) needs a GitHub ssh key.
 - Runs whatever `pi` is installed (no pin, mise updates Pi): `run-pi-host.sh` installs the Pi SDK of `pi --version` at start, and `GET /health` answers `{ok, piVersion}`.
 - Development and production pi-hosts share the token file `~/.local/state/gigachad-bot/pi-host.token` (`PI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, models), like `$ENV` and `~/.secrets`. `src/lib/host_access.py` and the LearnHarness sandbox hide that path.
@@ -198,7 +199,7 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
 - Mode `600`: a file readable or writable by group or others is refused whole, like one with a malformed line.
 - Lines `NAME=<value>`, `NAME` matching `^[A-Z_][A-Z0-9_]*$`; blank lines and `#` comments skipped. A value starting `bw://` or `op://` is resolved by the backend's CLI at use ("Provision thread secret requests"), anything else is literal.
 - Role restriction: a sidecar `roles/<role>.secrets` lists the names that role may use, one per line; no sidecar means every allow-listed name. Terminal Pi (role `supervisor`) is never restricted.
-- Masking: `terminal` replaces every injected value in its logs, results, wake lines and notices. It guards against accidental leakage only, not an agent that encodes a value on purpose or reads the allow-list file with its own shell.
+- Masking: `terminal` replaces every injected value in its logs, results, wake lines, exit reports and notices. It guards against accidental leakage only, not an agent that encodes a value on purpose or reads the allow-list file with its own shell.
 
 `gigachad-bot-t3-engine.service` (the t3 engine: the gigachad t3 fork's headless server, running the threads pi-host's engine bridge drives):
 
@@ -209,13 +210,39 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
 - One engine for development and production: `run.sh` starts the unit when installed (never stops it), else runs the script itself; an engine already on the port is reused.
 - Never restarted by a deploy or landing (a restart ends its running threads): full and landed master runs start it only when `/.well-known/t3/environment` does not answer (`ran` / `skipped t3 engine`). Restart it by hand when idle.
 
+`gigachad-bot-pi-engine.service` (the Pi engine: harness-bridge's Pi service, holding the Pi processes of the threads pi-host's engine bridge drives on `GIGACHAD_ENGINE=pi`):
+
+- How it starts: only as harness-bridge documents it (its README, "Pi engine"): `connectPi()` starts the service detached when none serves the state dir, with the caller's environment, and replaces an older idle one. The service lives in the cgroup of whoever called it, so the unit calls it first: `run-pi-engine.sh` installs the workspace when stale, exports the gateway variables (its Pi processes reach production pi-host's gateway like the t3 engine's) and runs pi-host's keeper `pi-host/src/engine/piService.ts`.
+- The keeper calls `connectPi()` on its defaults (agent dir `PI_CODING_AGENT_DIR`, may come from `$ENV`, else `~/.pi/agent`; state dir `<agent dir>/harness-bridge`), the same pi-host uses, then again every 15 s. It never exits on a failed connect (it logs and retries).
+- `Type=notify`: the unit is active once the keeper has reached a service; pi-host's unit starts after it (`Wants`, `After`), so pi-host connects to the unit's service instead of starting one.
+- `KillMode=process`: stopping or restarting the unit ends only the keeper; the service, its Pi processes and their turns keep running, and the next keeper connects to them. Ending the service itself ends every running turn (with an error): `systemctl --user kill gigachad-bot-pi-engine.service`, only by hand, when idle.
+- Runs on either value of `GIGACHAD_ENGINE`. One service for development and production (they share `~/.pi/agent`): `run.sh` starts the unit when installed (never stops it), else runs the script itself; `GIGACHAD_PI_ENGINE=0` opts out.
+- Who owns the service (the cgroup it lives in):
+  - pi-host restart or redeploy: the unit's service keeps running and stays the unit's.
+  - Service crash: the keeper starts a new one within 15 s. pi-host starts one itself when it needs the service first; that one lives in pi-host's cgroup and is ended by pi-host's next restart, until the next deploy (below) or a crash hands it back.
+  - harness-bridge update: the deferred pi-host job restarts the keeper right before pi-host (`ran pi engine: keeper restarted`). The new keeper replaces the older service once it is idle, from the unit, before pi-host can. A service running a turn refuses and stays: the keeper retries every 15 s, but pi-host, restarted meanwhile, may replace it first once idle (when the new harness-bridge serves a method the old one lacks); that one is pi-host's again.
+- Never restarts the service on a deploy or landing: full and landed master runs start the unit only when it is not active (`ran` / `skipped pi engine`); the pi-host job restarts only the keeper.
+- Logs: the keeper to the journal; the service to `service.log` in the state dir.
+
+Agent engine (`GIGACHAD_ENGINE`):
+
+- `t3` (unset or empty, the default) or `pi`; any other value stops pi-host at start. Only pi-host reads it, once at start; the backend and frontend follow the engine's harness capabilities.
+- Production: set it in `$ENV` (production pi-host reads it). Development: export it in the shell that starts `run.sh` (development pi-host does not read `$ENV`).
+- Switch, either direction: change the value, then restart pi-host and the backend (`systemctl --user restart gigachad-bot-pi-host.service gigachad-bot.service`; development: restart `run.sh`). Both engines keep running.
+- What a switch carries:
+  - Thread ids stay: links, owners, thread settings and tool grants keep working.
+  - On `pi`: a t3 thread whose Pi session the Pi engine lists continues on Pi under its id, with t3's title and marks to start with. Every other t3 thread (another harness, or no Pi session) is read-only; its writes are refused with a message to switch back. Sessions no user owns become threads of the owner login (`session_owner_login()`); no session import, resync or hidden factory import runs.
+  - Not carried: t3 is never written on `pi`. Work done on Pi (new threads, messages added to threads t3 knows, changed archive or pin marks) shows again only on Pi; back on `t3` every t3 thread is as it was left, and an adopted session is an ordinary terminal session again.
+  - Titles: new threads on Pi are titled by the first line of their first message; t3's generated titles of existing threads are kept.
+  - Thread setup versions are kept per engine: each engine gets a thread's setup on its first use there.
+
 `redeploy.sh` and pi-host:
 
 - Full deploy (`redeploy.sh`, no arguments, also started by `POST /api/deploy/redeploy`): every area; each run writes a report (below). Usage error exits 2, a failed step 1.
 - pi-host restart for a pi-host change is deferred: the backend restarts first and never waits for pi-host.
   - Requested when `pi-host/` changed, the installed `pi --version` differs from `/health`'s, or pi-host is down.
   - Request = `systemd-run --user --unit=gigachad-bot-pi-host-restart bash redeploy.sh restart-pi-host <report file>`; one job at a time (an active unit reports `deferred pi-host: already pending`).
-  - The job restarts pi-host at once (it holds no agent runs: threads run in the t3 engine, factory runners are the backend's) and waits up to 5 min for it to answer.
+  - The job first restarts the Pi engine unit's keeper (no turn ends, see above), then pi-host at once (it holds no agent runs: threads run in the engines' own units, factory runners are the backend's) and waits up to 5 min for it to answer.
   - One pending job satisfies later requests. Without `pi` on `PATH` it fails at once.
 - A factory update restarts nothing: the backend runs the factory CLI once per call, so every call uses the release current at its start.
 - `redeploy.sh landed <gigachad|factory> <repo dir> <branch> <commit>`: deploys a landed plan (called by the factory's hook).
@@ -228,7 +255,7 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
   - The `agent-venv` overlay holds no console scripts: the main venv's are added to it, shebang pointed at the overlay's python.
   - After the switch production checks `.venv/bin/uvicorn --version`; when one fails it installs its own (`uv sync --frozen`) and reports it, and fails the run before any restart when that fails too.
 - Every mode takes `~/.local/state/gigachad-bot/deploy.lock` (waits), except `restart-pi-host`.
-- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, learn mode, learn gate, pi-host, t3 engine). The deferred job appends its lines.
+- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, learn mode, learn gate, pi-host, t3 engine, pi engine). The deferred job appends its lines.
 - The factory is not deployed here. The running factory is `~/.pi/agent/factory/releases/current`, and only its own promotion moves it: `bun run promote` in the agent-factory clone (`rollback`, `release-status` beside it; agent-factory `src/release.ts`). A factory landing changes its repository and nothing that runs.
   - `~/.local/bin/factory` and `factory-mcp` point into `current`, and the backend runs the factory CLI per call (above), so a promotion reaches the next call without a restart.
   - One-time scripts are the promotion's: gigachad's own deploy runs none.
@@ -244,6 +271,7 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
 | pi-host (completion gateway, usage, engine bridge) | `127.0.0.1:8300` (`run.sh`) | `127.0.0.1:8301`, same token file and `~/.pi/agent` |
 | pi-host's tool server (MCP) | `127.0.0.1:8320` | `127.0.0.1:8321` |
 | t3 engine | `127.0.0.1:8310`, one instance for both (the unit when installed) | Same |
+| Pi engine | Socket in `~/.pi/agent/harness-bridge`, one service for both (the unit when installed) | Same |
 | LearnHarness / gate | `127.0.0.1:30181` / - | Same defaults, one instance per machine, gate `127.0.0.1:30182` (Serve `:8444`) |
 | Factory preview gate | `127.0.0.1:30185` | Same default, one instance per machine, behind Serve `:8445` |
 
@@ -253,6 +281,7 @@ On failure, read the logs; do not expose another listener:
 journalctl --user -u gigachad-bot.service -n 100 --no-pager
 journalctl --user -u gigachad-bot-pi-host.service -n 100 --no-pager
 journalctl --user -u gigachad-bot-t3-engine.service -n 100 --no-pager
+journalctl --user -u gigachad-bot-pi-engine.service -n 100 --no-pager
 ```
 
 ### Provision the code sandbox
@@ -470,7 +499,7 @@ From a permitted Tailnet device:
 
 Keep the private hostname and loopback port stable.
 
-1. `systemctl --user stop gigachad-bot.service`. If the rollback crosses a `pi-host/` change, also stop `gigachad-bot-pi-host.service` (it holds no agent runs: threads run in the t3 engine).
+1. `systemctl --user stop gigachad-bot.service`. If the rollback crosses a `pi-host/` change, also stop `gigachad-bot-pi-host.service` (it holds no agent runs: threads run in the engines' own units).
 2. Restore a known-good code revision in `$PROD` and its matching locked dependencies.
    - Restore configuration only if changed.
    - Restore database or mirror backups only when reverting data is necessary. **Do not overwrite newer user data merely to roll back code.**

@@ -7,9 +7,7 @@
 # - Service token in ${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/t3-engine.token (0600, one line): issued once,
 #   re-issued only when the file is missing or empty; pi-host is its only reader
 # - Its Pi children reach pi-host's completion gateway like pi-host's own children: PI_GATEWAY_URL and PI_GATEWAY_TOKEN
-#   (the gateway-only token, read from pi-host's token file, created there the way pi-host creates it when missing) in
-#   the engine's environment, which they inherit; the token never enters argv or the log. As the unit, the URL is
-#   production's always-on pi-host (8301), otherwise ${PI_HOST_PORT:-8300}. A replaced token needs an engine restart
+#   in the engine's environment, which they inherit (export_pi_gateway_environment in deploy/lib.sh)
 # - Idempotent: an engine already listening on the port is reused, not restarted (it holds running threads)
 # - Runs as gigachad-bot-t3-engine.service in production, from run.sh in development when that unit is not installed
 set -euo pipefail
@@ -26,12 +24,6 @@ bind="127.0.0.1:${GIGACHAD_T3_PORT:-8310}"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/gigachad-bot"
 base_dir="$state_dir/t3"
 token_file="$state_dir/t3-engine.token"
-gateway_token_file="${PI_GATEWAY_TOKEN_FILE:-$state_dir/pi-gateway.token}"
-if [[ -n ${GIGACHAD_ENV_FILE+x} ]]; then
-    gateway_port="${PI_HOST_PORT:-8301}"
-else
-    gateway_port="${PI_HOST_PORT:-8300}"
-fi
 # The engine's default session TTL is 30 days; the token is issued once, so it must outlive any realistic uptime.
 token_ttl=3650d
 
@@ -73,23 +65,7 @@ if [[ ! -s "$token_file" ]]; then
     mv -f "$issued_token_file" "$token_file"
 fi
 
-if [[ ! -s "$gateway_token_file" ]]; then
-    mkdir -p "$state_dir"
-    # Exclusive and 0600 from the first byte, like pi-host's loadToken: whichever starts first creates it, the other reads it.
-    (umask 077 && set -o noclobber && printf '%s\n' "$(python3 -c 'import secrets; print(secrets.token_hex(32))')" >"$gateway_token_file") 2>/dev/null || true
-fi
-# pi-host may have created the file without writing it yet: give it a moment, like its loadToken
-for _ in 1 2 3 4 5 6 7 8 9 10; do
-    [[ -s "$gateway_token_file" ]] && break
-    sleep 0.1
-done
-gateway_token="$(<"$gateway_token_file")"
-if [[ -z $gateway_token ]]; then
-    printf 'The gateway token file %s is empty: delete it to create a new token\n' "$gateway_token_file" >&2
-    exit 1
-fi
-export PI_GATEWAY_URL="http://127.0.0.1:$gateway_port/v1"
-export PI_GATEWAY_TOKEN="$gateway_token"
+export_pi_gateway_environment
 
 printf 'Starting the t3 engine on %s\n' "$bind"
 export T3CODE_TELEMETRY_ENABLED=false

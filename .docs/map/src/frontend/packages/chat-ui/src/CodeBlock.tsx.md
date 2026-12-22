@@ -22,13 +22,13 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CodeBlock`](#interface-CodeBlock) | function | ×5 | ×4 | Syntax-highlighted code under a header with its language and a copy button, lines numbered. Shared by markdown-rendered… | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:20-54` |
+| [`CodeBlock`](#interface-CodeBlock) | function | ×6 | ×5 | Syntax-highlighted code under a header with its language and a copy button, lines numbered. Shared by markdown-rendered… | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:20-54` |
 | [`ColorScheme`](#interface-ColorScheme) | type | ×2 | ×4 | Color scheme of the code and diagram renderers. The host passes its own, the package reads no theme state. | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:10` |
 | [`ThemedCodeBlockProps`](#interface-ThemedCodeBlockProps) | interface | ×0 | ×0 | Props of the package's fenced-code renderers: the fence plus the host's color scheme. | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:13-15` |
 
 <a id="interface-CodeBlock"></a>
 
-**`CodeBlock`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:20-54` · function · ×5 files · ×4 uses
+**`CodeBlock`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:20-54` · function · ×6 files · ×5 uses
 
 ```tsx
 export function CodeBlock({ codeString, language, plain = false, theme }: ThemedCodeBlockProps)

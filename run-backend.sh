@@ -114,8 +114,12 @@ export GIGACHAD_DATABASE_URL="postgresql://${POSTGRES_USER}@${pg_host}:${pg_port
 # Production sits behind Tailscale Serve, which injects the requesting login.
 # Development binds loopback only, so headerless requests are trusted as the
 # local user. Set explicitly so an inherited value can never relax production.
-# The session sweep (src/lib/factory_sessions.py) imports Pi sessions for the owner login, development only: the same
-# way, an inherited value never turns it on in production.
+# The session sweep (src/lib/factory_sessions.py) runs in both profiles; what it does depends on the engine's catalog:
+# - GIGACHAD_SESSION_SWEEP governs imports only (factory and terminal sessions, resyncs), and only where a harness
+#   declares `importSessions`. Forced per profile, so an inherited value never turns imports on in production.
+# - GIGACHAD_SESSION_OWNER_LOGIN is whose threads imported and adopted sessions become. Adoption (the engine lists
+#   sessions itself, i.e. the Pi engine) needs no sweep setting. Development defaults it to the dev user; production
+#   passes through what its environment file sets and never defaults it: without it nothing is adopted there.
 if [[ "$profile" == production ]]; then
     export GIGACHAD_ENV=production
     export GIGACHAD_SESSION_SWEEP=0

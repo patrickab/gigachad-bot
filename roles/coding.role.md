@@ -18,6 +18,8 @@ serverTools:
   gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets, browser, memory_tree, memory_read, memory_remember, memory_edit]
 harness:
   pi-bare:
+    # Pi's codemode tool: scripts batch tool calls so only what they return reaches the context. Only the Pi engine honours it.
+    codemode: true
     # gigachad's own Pi extensions; they load after the global file's user extensions (places merge lowest first).
     extensions:
       - ../pi-host/extensions/gateway-provider.ts

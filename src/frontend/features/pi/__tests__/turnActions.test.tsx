@@ -98,7 +98,7 @@ describe("thread turn actions", () => {
   })
 
   it("edits the first turn in place after naming the later turns, restoring files, then sends the text and images", async () => {
-    await renderThread(["checkpoints"])
+    await renderThread(["checkpoints", "fileRestore"])
 
     await pressAction("u1", "first", "Edit message")
     editTo("first, edited")

@@ -16,12 +16,14 @@ Pruned context: tool calls a harness took out of what the model sees, from the n
 ## Imported by
 
 - [`src/frontend/features/pi/FoldedContext.tsx`](FoldedContext.tsx.md)
+- [`src/frontend/features/pi/InjectedContext.tsx`](InjectedContext.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`holdInPlace`](#interface-holdInPlace) | function | ×2 | ×2 | Keeps `element` at its place on screen while content above it opens or closes, by moving its scroll container frame by… | `src/frontend/features/pi/PrunedContext.tsx:211-229` |
 | [`PrunedBox`](#interface-PrunedBox) | function | ×1 | ×2 | Pruned calls brought back while their summary is open: one dashed box per run. | `src/frontend/features/pi/PrunedContext.tsx:280-287` |
 | [`PrunedProvider`](#interface-PrunedProvider) | function | ×1 | ×2 |  | `src/frontend/features/pi/PrunedContext.tsx:174-176` |
 | [`PrunedState`](#interface-PrunedState) | interface | ×1 | ×3 | A pruned call as an answer shows it: hidden while its summary is closed, boxed while open. | `src/frontend/features/pi/PrunedContext.tsx:129-131` |
@@ -29,7 +31,6 @@ Pruned context: tool calls a harness took out of what the model sees, from the n
 | [`PrunedSummaryRow`](#interface-PrunedSummaryRow) | function | ×1 | ×1 | The row where a prune ran: one line while closed; open, its text and a jump to its calls, which reappear in place. | `src/frontend/features/pi/PrunedContext.tsx:232-277` |
 | [`contextTokensLabel`](#interface-contextTokensLabel) | function | ×1 | ×1 | `~12k → 800 tok`: the context before and after, both estimated. After is `keptChars` at 4 characters per token; before… | `src/frontend/features/pi/PrunedContext.tsx:69-74` |
 | [`createPrunedStore`](#interface-createPrunedStore) | function | ×1 | ×1 |  | `src/frontend/features/pi/PrunedContext.tsx:144-170` |
-| [`holdInPlace`](#interface-holdInPlace) | function | ×1 | ×1 | Keeps `element` at its place on screen while content above it opens or closes, by moving its scroll container frame by… | `src/frontend/features/pi/PrunedContext.tsx:211-229` |
 | [`prunedIndex`](#interface-prunedIndex) | function | ×1 | ×1 | Every pruned call and every summary of the transcript's `turns`, with the answers (turns) its calls sit in. | `src/frontend/features/pi/PrunedContext.tsx:82-126` |
 | [`toolCallChars`](#interface-toolCallChars) | function | ×1 | ×1 | Characters a tool call sent the model: its arguments and its result. | `src/frontend/features/pi/PrunedContext.tsx:77-79` |
 | [`usePrunedStates`](#interface-usePrunedStates) | function | ×1 | ×1 | The pruned state of `callIds`, by call id; calls that were never pruned are absent. The snapshot is a string of only… | `src/frontend/features/pi/PrunedContext.tsx:182-203` |
@@ -38,6 +39,17 @@ Pruned context: tool calls a harness took out of what the model sees, from the n
 | [`PrunedItem`](#interface-PrunedItem) | type | ×0 | ×0 |  | `src/frontend/features/pi/PrunedContext.tsx:19` |
 | [`PrunedSummaryInfo`](#interface-PrunedSummaryInfo) | interface | ×0 | ×0 |  | `src/frontend/features/pi/PrunedContext.tsx:34-48` |
 | [`cleanSummary`](#interface-cleanSummary) | function | ×0 | ×0 | The summary's own text: pi-context-prune wraps it in a tag, heads it with its range and older ones end in a refs footer. | `src/frontend/features/pi/PrunedContext.tsx:61-63` |
+
+<a id="interface-holdInPlace"></a>
+
+**`holdInPlace`** · `src/frontend/features/pi/PrunedContext.tsx:211-229` · function · ×2 files · ×2 uses
+
+```tsx
+export function holdInPlace(element: HTMLElement)
+```
+
+Keeps `element` at its place on screen while content above it opens or closes, by moving its scroll container frame by
+frame until the layout settles; a wheel, touch or key of the reader ends it.
 
 <a id="interface-PrunedBox"></a>
 
@@ -103,17 +115,6 @@ the freed tokens as reported, else `freedChars` at that rate. "" when nothing is
 ```tsx
 export function createPrunedStore(): PrunedStore
 ```
-
-<a id="interface-holdInPlace"></a>
-
-**`holdInPlace`** · `src/frontend/features/pi/PrunedContext.tsx:211-229` · function · ×1 files · ×1 uses
-
-```tsx
-export function holdInPlace(element: HTMLElement)
-```
-
-Keeps `element` at its place on screen while content above it opens or closes, by moving its scroll container frame by
-frame until the layout settles; a wheel, touch or key of the reader ends it.
 
 <a id="interface-prunedIndex"></a>
 

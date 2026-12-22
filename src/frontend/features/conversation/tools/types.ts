@@ -1,4 +1,5 @@
 /** A tool call and its run as a tool row reads them: Pi's protocol shapes (`features/pi/types.ts` re-exports them), which the chat adapts its calls to. */
+import type { NestedToolCall } from "@/lib/domain/threads"
 
 export interface TextContent { type: "text"; text: string }
 export interface ImageContent { type: "image"; data: string; mimeType: string }
@@ -7,7 +8,8 @@ export interface MediaImage { type: "image"; mimeType: string; hash: string }
 /** An image block of a tool result: a stored one, or inline base64 when pi-host could not store it. */
 export type ToolImage = ImageContent | MediaImage
 
-export interface ToolCall { type: "toolCall"; id: string; name: string; arguments: Record<string, unknown> }
+/** `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. */
+export interface ToolCall { type: "toolCall"; id: string; name: string; arguments: Record<string, unknown>; nestedCalls?: readonly NestedToolCall[] }
 
 /** Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. */
 export interface ToolRun {

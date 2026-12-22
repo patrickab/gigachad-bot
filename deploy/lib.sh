@@ -127,6 +127,55 @@ pack_chat_ui() {
     (cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../src/frontend" && node packages/chat-ui/pack.mjs --out "$1")
 }
 
+# Installs the bun workspace of the repository root (pi-host and packages/*: one lockfile, one node_modules) when
+# node_modules is missing or older than a manifest or the lockfile. pi-host's and the Pi engine's launchers both call
+# it: a lock on the root package.json keeps two installs from running at once.
+install_workspace_deps() {
+    local root lock
+    root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+    exec {lock}<"$root/package.json"
+    flock "$lock"
+    if [[ ! -d "$root/node_modules" || "$root/pi-host/package.json" -nt "$root/node_modules" \
+        || "$root/package.json" -nt "$root/node_modules" || "$root/bun.lock" -nt "$root/node_modules" ]]; then
+        printf 'Installing workspace deps\n'
+        (cd -- "$root" && bun install --frozen-lockfile)
+        touch "$root/node_modules"
+    fi
+    exec {lock}<&-
+}
+
+# Exports PI_GATEWAY_URL and PI_GATEWAY_TOKEN for an agent engine (t3 or Pi), whose Pi children inherit them to reach
+# pi-host's completion gateway like pi-host's own children: the gateway-only token from pi-host's token file, created
+# there the way pi-host creates it when missing. As a unit (GIGACHAD_ENV_FILE set) the URL is production's always-on
+# pi-host (8301), otherwise ${PI_HOST_PORT:-8300}. The token never enters argv or a log; a replaced one needs an engine
+# restart.
+export_pi_gateway_environment() {
+    local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/gigachad-bot"
+    local token_file="${PI_GATEWAY_TOKEN_FILE:-$state_dir/pi-gateway.token}" port token
+    if [[ -n ${GIGACHAD_ENV_FILE+x} ]]; then
+        port="${PI_HOST_PORT:-8301}"
+    else
+        port="${PI_HOST_PORT:-8300}"
+    fi
+    if [[ ! -s "$token_file" ]]; then
+        mkdir -p "$state_dir"
+        # Exclusive and 0600 from the first byte, like pi-host's loadToken: whichever starts first creates it, the other reads it.
+        (umask 077 && set -o noclobber && printf '%s\n' "$(python3 -c 'import secrets; print(secrets.token_hex(32))')" >"$token_file") 2>/dev/null || true
+    fi
+    # pi-host may have created the file without writing it yet: give it a moment, like its loadToken
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        [[ -s "$token_file" ]] && break
+        sleep 0.1
+    done
+    token="$(<"$token_file")"
+    if [[ -z $token ]]; then
+        printf 'The gateway token file %s is empty: delete it to create a new token\n' "$token_file" >&2
+        return 1
+    fi
+    export PI_GATEWAY_URL="http://127.0.0.1:$port/v1"
+    export PI_GATEWAY_TOKEN="$token"
+}
+
 # Loads ~/.secrets into the caller's shell when it exists.
 load_secrets() {
     if [[ -f "$HOME/.secrets" ]]; then

@@ -7,7 +7,7 @@
 // - `ThreadItem` is thread-view's engine-neutral item (re-exported by `lib/client/state/threadTypes.ts`); it lives here because
 //   the legacy session route answers it directly (contract legacy-session-transcript)
 // - Also pure rules every thread view shares: the catalog's model choice (thinking clamp) and the readers of loose JSON
-//   inside items (`shell` part content, Pi custom message text)
+//   inside items (`shell` and `processExit` part content, Pi custom message text, a codemode call's script and nested calls)
 import type { components } from "@/lib/client/generated/openapi"
 import { isRecord } from "@/lib/utils"
 
@@ -51,6 +51,13 @@ export type Capability =
   | "contextFold"
   /** The harness prunes tool outputs from its context, each a `context_pruned` item. */
   | "contextPrune"
+  /** Rewind and remove-turn can restore the workspace files; without it they are called with `restoreFiles: false`. */
+  | "fileRestore"
+  | "injectContext"
+  /** Injected context reaches an idle thread without starting a turn. */
+  | "idleContext"
+  | "resyncSessions"
+  | "toolHooks"
 
 export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max"
 
@@ -118,12 +125,36 @@ export interface Notice {
   action?: NoticeAction
 }
 
+/** Who injected a context: a background process gigachad runs, a tool of a tool server, or gigachad itself. */
+export type InjectionSource =
+  | { kind: "process"; name: string }
+  | { kind: "toolServer"; server: string }
+  | { kind: "consumer"; name: string }
+
+/** How the user should read an injection's summary. */
+export type InjectionOutcome = "info" | "success" | "warning" | "error"
+
+/** A text for the agent that did not come from the user (`text`), with a one-line `summary` for the user. */
+export interface InjectedContext {
+  text: string
+  summary: string
+  outcome: InjectionOutcome
+  source: InjectionSource
+  /** Whether the agent has to react: on an idle session `true` starts a turn. */
+  react: boolean
+}
+
 export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | { type: "user"; content: ({ type: "text"; text: string } | { type: "image"; image: ImageRef })[] }
   | { type: "assistant"; text: string }
   | { type: "reasoning"; text: string }
-  | { type: "tool_call"; callId: string; name: string; input: Json }
-  | { type: "tool_result"; callId: string; output: string; isError: boolean; images?: ImageRef[] }
+  /**
+   * `parentCallId`: set on a nested call (a call another call's tool made, e.g. a codemode script's); its items lie
+   * between its parent's call and result. A nested call's `input` is null when only its size was kept, its result's
+   * `output` empty for a success, else the error text; a nested call without a result did not finish.
+   */
+  | { type: "tool_call"; callId: string; name: string; input: Json; parentCallId?: string }
+  | { type: "tool_result"; callId: string; output: string; isError: boolean; images?: ImageRef[]; parentCallId?: string }
   | { type: "subagent"; session: ThreadId; title: string }
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
   | ({ type: "status" } & StatusLine)
@@ -132,6 +163,8 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | ({ type: "context_folded"; from: string; to: string } & WireContextFold)
   /** `callIds`: the tool calls whose outputs left the context. */
   | { type: "context_pruned"; callIds: string[]; summary: string; freedTokens: number | null; freedTokensEstimated?: boolean }
+  /** One per accepted `injectContext` call; never a `user` item. */
+  | ({ type: "context_injected" } & InjectedContext)
 )
 
 /** A message sent as `steer` or `queue` (a follow-up) that the harness has not read yet. */
@@ -222,6 +255,17 @@ export interface ToolResult {
   images: ThreadImage[]
 }
 
+/** A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. */
+export interface NestedToolCall {
+  callId: string
+  /** The call whose tool made it: the agent's own call or, deeper down, another nested call. */
+  parentCallId: string
+  toolName: string
+  args: Json
+  /** Absent: the call did not finish. `content` is empty for a success, the error text for a failure. */
+  result?: Pick<ToolResult, "content" | "isError">
+}
+
 interface ItemBase {
   itemId: string
   /** The checkpoint of the item's turn: rewinding to it keeps the item. Absent while the turn has none. */
@@ -253,8 +297,11 @@ export type ThreadItem = ItemBase & (
   | { kind: "user"; text: string; images: ThreadImage[]; contextLabels: string[] }
   | { kind: "assistant"; text: string }
   | { kind: "reasoning"; text: string }
-  /** `result` is absent until the tool's result arrives. */
-  | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult }
+  /**
+   * `result` is absent until the tool's result arrives. `nestedCalls`: every call the tool made, of all depths, each
+   * followed by the calls it made, siblings in start order; absent when it made none.
+   */
+  | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult; nestedCalls?: NestedToolCall[] }
   /** `status` is null until a summary of the child thread is known. */
   | { kind: "subagent"; childThreadId?: string; label: string; status: ThreadStatus | null }
   | { kind: "notice"; level: NoticeLevel; text: string }
@@ -262,6 +309,8 @@ export type ThreadItem = ItemBase & (
   | ({ kind: "contextFolded" } & ThreadContextFold)
   /** The harness pruned the outputs of the tool calls `callIds` from its context. */
   | { kind: "contextPruned"; callIds: string[]; summary: string; freedTokens: number | null; freedTokensEstimated?: boolean }
+  /** Context given to the agent by someone other than the user; `processExit`: the ended process's output part paired with it. */
+  | ({ kind: "contextInjected"; processExit?: ProcessExit } & Omit<InjectedContext, "react">)
   /** A harness-specific item passed through, e.g. Pi's `custom/<customType>` extension messages. */
   | { kind: "harness"; harness: string; type: string; payload: Json }
   /** Output a tool published for people only (`UiPart`), shown after its tool call, else at its time. */
@@ -399,6 +448,66 @@ export function shellRunOf(content: unknown): ShellRun | null {
     context: content.context === true,
     contextPending: content.contextPending === true,
   }
+}
+
+/** The tool name of the UI-only parts of the `terminal` tool, among them each ended background process's `processExit` part. */
+export const TERMINAL_UI_PART_TOOL = "terminal"
+
+/** A background process's end as its `processExit` part records it (contract engine-choice, "A background process that ended"). */
+export interface ProcessExit {
+  /** The process's name as the terminal tool lists it. */
+  process: string
+  /** `"0"`, the non-zero exit code, or `"lost"`. */
+  exit: string
+  /** The last lines of its output, masked; for people only. */
+  output: string
+}
+
+/** The end a `processExit` part's content holds; null for any other content. */
+export function processExitOf(content: unknown): ProcessExit | null {
+  if (!isRecord(content) || content.type !== "processExit") return null
+  if (typeof content.process !== "string" || typeof content.exit !== "string") return null
+  return { process: content.process, exit: content.exit, output: typeof content.output === "string" ? content.output : "" }
+}
+
+type InjectedContextItem = Extract<ThreadItem, { kind: "contextInjected" }>
+
+/** How an ended process's row words its end: from its paired part's exit, else from the item's outcome. */
+function processEnding(item: InjectedContextItem): string {
+  const exit = item.processExit?.exit
+  if (exit === undefined) return item.outcome === "success" ? "finished" : "failed"
+  if (exit === "0") return "finished"
+  if (exit === "lost") return "lost, no exit code"
+  return `failed, exit code ${exit}`
+}
+
+/** The one line an injected context shows: an ended process's name and how it ended, any other injection's summary. */
+export function injectedContextLabel(item: InjectedContextItem): string {
+  return item.source.kind === "process" ? `${item.source.name} · ${processEnding(item)}` : item.summary
+}
+
+/** The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose calls are the call's nested calls. */
+export const CODEMODE_TOOL = "codemode"
+
+/** The script of a codemode call; null for any other call or arguments without a script. */
+export function codemodeScriptOf(toolName: string, args: unknown): string | null {
+  if (toolName !== CODEMODE_TOOL || !isRecord(args) || typeof args.code !== "string") return null
+  return args.code
+}
+
+export type NestedCallState = "succeeded" | "failed" | "unfinished"
+
+/** How a nested call ended: no result means it never finished (contract codemode-calls). */
+export function nestedCallState(call: NestedToolCall): NestedCallState {
+  if (!call.result) return "unfinished"
+  return call.result.isError ? "failed" : "succeeded"
+}
+
+/** Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. */
+export function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, number> {
+  const depths = new Map<string, number>()
+  for (const call of calls) depths.set(call.callId, (depths.get(call.parentCallId) ?? -1) + 1)
+  return depths
 }
 
 /** The text of a Pi custom message's `content`: a string, or the text blocks of a block list. */

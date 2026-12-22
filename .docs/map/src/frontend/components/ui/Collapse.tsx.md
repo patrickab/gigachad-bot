@@ -12,6 +12,7 @@
 - [`src/frontend/features/conversation/tools/ProcessDetails.tsx`](../../features/conversation/tools/ProcessDetails.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](../../features/conversation/tools/ToolCallRow.tsx.md)
 - [`src/frontend/features/pi/FoldedContext.tsx`](../../features/pi/FoldedContext.tsx.md)
+- [`src/frontend/features/pi/InjectedContext.tsx`](../../features/pi/InjectedContext.tsx.md)
 - [`src/frontend/features/pi/PrunedContext.tsx`](../../features/pi/PrunedContext.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../features/pi/ThreadTranscript.tsx.md)
 
@@ -19,12 +20,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Collapse`](#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
+| [`Collapse`](#interface-Collapse) | function | ×7 | ×14 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`COLLAPSE_TRANSITION`](#interface-COLLAPSE_TRANSITION) | constant | ×1 | ×1 | The app's one expand/collapse motion: 0.2s ease-out. | `src/frontend/components/ui/Collapse.tsx:7` |
 
 <a id="interface-Collapse"></a>
 
-**`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×6 files · ×12 uses
+**`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×7 files · ×14 uses
 
 ```tsx
 export function Collapse({ open, children, ...props }: CollapseProps)

@@ -1,6 +1,6 @@
 # `src/frontend/features/conversation/tools/ToolCallRow.tsx`
 
-Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr).
+Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr). The default tool row of the Pi…
 
 ## Directory
 
@@ -14,24 +14,29 @@ Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 
 - [`src/frontend/features/conversation/tools/renderers.ts`](renderers.ts.md)
 - [`src/frontend/features/conversation/tools/tools.css`](tools.css.md)
 - [`src/frontend/features/conversation/tools/types.ts`](types.ts.md)
+- [`src/frontend/hooks/useThemeName.ts`](../../../hooks/useThemeName.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
+- [`src/frontend/packages/chat-ui/src/code.css`](../../../packages/chat-ui/src/code.css.md)
+- [`src/frontend/packages/chat-ui/src/index.ts`](../../../packages/chat-ui/src/index.ts.md)
 
 ## Imported by
 
 - [`src/frontend/features/chat/toolRenderers.tsx`](../../chat/toolRenderers.tsx.md)
+- [`src/frontend/features/conversation/tools/CodemodeTool.tsx`](CodemodeTool.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../pi/ThreadTranscript.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolCallRow`](#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input and output. | `src/frontend/features/conversation/tools/ToolCallRow.tsx:83-209` |
+| [`ToolCallRow`](#interface-ToolCallRow) | constant | ×3 | ×3 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:140-271` |
 
 <a id="interface-ToolCallRow"></a>
 
-**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:83-209` · constant · ×2 files · ×2 uses
+**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:140-271` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const ToolCallRow
 ```
 
-One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input and output.
+One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and nested calls.

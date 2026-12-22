@@ -37,9 +37,9 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:57-103` |
-| [`AssistantMessage`](thread/transcriptParts.tsx.md#interface-AssistantMessage) | function | ×1 | ×1 | The agent's reply as markdown; `streaming` while it is still being written. | `src/frontend/features/mobile/thread/transcriptParts.tsx:57-63` |
-| [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 | One tool call as a single row; a tap opens its input and output. | `src/frontend/features/mobile/thread/transcriptParts.tsx:130-143` |
-| [`UserMessage`](thread/transcriptParts.tsx.md#interface-UserMessage) | function | ×1 | ×1 | The user's message: a right-aligned bubble with its markdown, attached images and context labels. | `src/frontend/features/mobile/thread/transcriptParts.tsx:38-54` |
+| [`AssistantMessage`](thread/transcriptParts.tsx.md#interface-AssistantMessage) | function | ×1 | ×1 | The agent's reply as markdown; `streaming` while it is still being written. | `src/frontend/features/mobile/thread/transcriptParts.tsx:63-69` |
+| [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 | One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. | `src/frontend/features/mobile/thread/transcriptParts.tsx:167-182` |
+| [`UserMessage`](thread/transcriptParts.tsx.md#interface-UserMessage) | function | ×1 | ×1 | The user's message: a right-aligned bubble with its markdown, attached images and context labels. | `src/frontend/features/mobile/thread/transcriptParts.tsx:44-60` |
 
 **`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:57-103` · function · ×2 files · ×2 uses
 
@@ -47,7 +47,7 @@
 export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConversationProps)
 ```
 
-**`AssistantMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:57-63` · function · ×1 files · ×1 uses
+**`AssistantMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:63-69` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AssistantMessage({ text, streaming = false }: { text: string; streaming?: boolean })
@@ -55,15 +55,15 @@ export function AssistantMessage({ text, streaming = false }: { text: string; st
 
 The agent's reply as markdown; `streaming` while it is still being written.
 
-**`ToolCallRow`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:130-143` · function · ×1 files · ×1 uses
+**`ToolCallRow`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:167-182` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ToolCallRow({ name, input, output, isError = false, isRunning = false, images = [] }: ToolCallRowProps)
+export function ToolCallRow({ name, input, output, isError = false, isRunning = false, images = [], nestedCalls = [] }: ToolCallRowProps)
 ```
 
-One tool call as a single row; a tap opens its input and output.
+One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made.
 
-**`UserMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:38-54` · function · ×1 files · ×1 uses
+**`UserMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:44-60` · function · ×1 files · ×1 uses
 
 ```tsx
 export function UserMessage({ text, images = [], contextLabels = [] }: { text: string; images?: readonly ThreadImage[]; contextLabels?: readonly string[] })

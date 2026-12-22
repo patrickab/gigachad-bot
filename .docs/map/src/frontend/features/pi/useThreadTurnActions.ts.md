@@ -22,11 +22,11 @@ The Pi tab's turn actions on a thread (contracts thread-tab-parts, pi-tab-thread
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadTurnActions`](#interface-useThreadTurnActions) | function | ×1 | ×1 | Fork, edit and delete for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place. | `src/frontend/features/pi/useThreadTurnActions.ts:70-74` |
+| [`useThreadTurnActions`](#interface-useThreadTurnActions) | function | ×1 | ×1 | Fork, edit and delete for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place. | `src/frontend/features/pi/useThreadTurnActions.ts:72-76` |
 
 <a id="interface-useThreadTurnActions"></a>
 
-**`useThreadTurnActions`** · `src/frontend/features/pi/useThreadTurnActions.ts:70-74` · function · ×1 files · ×1 uses
+**`useThreadTurnActions`** · `src/frontend/features/pi/useThreadTurnActions.ts:72-76` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThreadTurnActions(threadId: string, openThread: (threadId: string) => void): ThreadTurnActions
