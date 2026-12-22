@@ -61,6 +61,8 @@ export interface ThreadBrowserSession {
   sendInput(input: BrowserInput): void
   /** Take (`true`) or release (`false`) control; the next status tells whether it held. */
   setControl(take: boolean): void
+  /** Ask the host to resize the page viewport (CSS pixels); kept and sent again on every reconnect. */
+  setViewport(size: { width: number; height: number }): void
   /** Close the socket and stop reconnecting. */
   close(): void
 }
@@ -109,6 +111,11 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
   let isClosed = false
   let failedAttempts = 0
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined
+  let viewport: { width: number; height: number } | null = null
+
+  function sendViewport(): void {
+    if (viewport) send({ type: "gigachad.viewport", ...viewport })
+  }
 
   function send(message: object): void {
     if (socket && isOpen) socket.send(JSON.stringify(message))
@@ -158,6 +165,7 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
       if (socket !== current) return
       isOpen = true
       listener.onConnection({ state: "open", closeReason: null })
+      sendViewport()
     }
     current.onmessage = (event) => {
       if (socket === current) receive(current, event.data)
@@ -179,6 +187,10 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
     },
     setControl(take) {
       send({ type: "gigachad.control", take })
+    },
+    setViewport(size) {
+      viewport = size
+      sendViewport()
     },
     close() {
       if (isClosed) return

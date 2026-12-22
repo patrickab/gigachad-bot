@@ -178,6 +178,13 @@ test("the stream port is read anew after agent-browser restarted", async () => {
   expect(await sessions.streamPort(TEST_SESSION)).toBe(4002);
 });
 
+test("a viewport asked for while the browser starts survives the start", async () => {
+  await Promise.all([sessions.streamPort(TEST_SESSION), sessions.setViewport(TEST_SESSION, 960, 1704)]);
+  const viewportCommands = agentBrowser.commands.filter((command) => command.includes("viewport"));
+  expect(viewportCommands.at(-1)).toEqual(["--json", "set", "viewport", "960", "1704"]);
+  expect(viewportCommands).not.toContainEqual(["--json", "set", "viewport", "1440", "900"]);
+});
+
 test("truncated output is retrievable in full by its id", async () => {
   agentBrowser.plainStdout = "x".repeat(20_000);
   const truncated = await callBrowser({ command: "eval document.body.innerHTML" });

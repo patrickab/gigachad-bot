@@ -13,6 +13,7 @@ const TOKENS = { full: "full-token", gateway: "gateway-token" };
 /** Sessions whose browser never starts: the route answers its status before the upstream exists. */
 const idleSessions: BrowserStreamSessions = {
   streamPort: () => new Promise(() => undefined),
+  setViewport: async () => undefined,
   takeControl: () => undefined,
   releaseControl: () => undefined,
   control: () => ({ holder: "agent", isAgentActing: false, lastAgentActionAt: null }),

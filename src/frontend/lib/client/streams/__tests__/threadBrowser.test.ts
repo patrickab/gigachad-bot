@@ -112,6 +112,18 @@ describe("openThreadBrowser", () => {
     expect(socket.messages).toEqual([{ type: "gigachad.control", take: true }, { type: "gigachad.control", take: false }])
   })
 
+  it("sends the viewport as gigachad.viewport and again after a reconnect", () => {
+    const { session, socket } = open()
+
+    session.setViewport({ width: 960, height: 1700 })
+    expect(socket.messages).toEqual([{ type: "gigachad.viewport", width: 960, height: 1700 }])
+
+    socket.drop(1012, "")
+    vi.advanceTimersByTime(1000)
+    FakeSocket.instances[1].open()
+    expect(FakeSocket.instances[1].messages).toEqual([{ type: "gigachad.viewport", width: 960, height: 1700 }])
+  })
+
   it("reconnects after a close with backoff, reporting the reason, and forgets the control it held", () => {
     const { session, socket } = open()
     socket.receive(status(true))

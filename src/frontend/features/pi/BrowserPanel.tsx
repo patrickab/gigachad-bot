@@ -1,7 +1,8 @@
 // The thread's browser as a pinned tab of the tab's file panel (`PinnedPanel`, a portal), contract session-browser.
 // - Pure view over `useThreadBrowser.tsx`'s `BrowserView`: the canvas it draws frames into, control status, take/release
 // - Reports whether it is shown from its own size (a hidden pinned tab is `display: none`, so 0x0): the stream runs only then
-// - The canvas fits the panel with the page's aspect kept; input is mapped to page coordinates
+// - The page's viewport follows the panel's aspect (debounced), so the canvas fills it; a frame of another size is fitted
+// - Input is mapped to page coordinates
 //   (`x * deviceWidth / canvas CSS width`) and sent only while this view holds control
 "use client"
 
@@ -14,6 +15,10 @@ import type { BrowserView, DeviceSize } from "./useThreadBrowser"
 
 /** The file panel's pinned tab after the factory (0) and /btw (1). */
 const BROWSER_TAB_ORDER = 2
+const MIN_PAGE_WIDTH = 960
+/** Viewport sizes are multiples of this, so a panel resized by a few pixels keeps the page's size. */
+const VIEWPORT_STEP = 8
+const VIEWPORT_DEBOUNCE_MS = 250
 const MOUSE_BUTTONS: Record<number, MouseButton> = { 0: "left", 1: "middle", 2: "right" }
 const BUTTON_CLASS = "rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink disabled:opacity-40"
 
@@ -40,6 +45,14 @@ function useElementSize<T extends HTMLElement>(): [RefObject<T | null>, DeviceSi
 function fitted(content: DeviceSize, box: DeviceSize): DeviceSize {
   const scale = Math.min(box.width / content.width, box.height / content.height)
   return { width: content.width * scale, height: content.height * scale }
+}
+
+/** The page's viewport that fills `stage`: its aspect, at least `MIN_PAGE_WIDTH` wide so pages keep their desktop layout. */
+function pageViewport(stage: DeviceSize): DeviceSize {
+  const width = Math.max(MIN_PAGE_WIDTH, stage.width)
+  const height = (width * stage.height) / stage.width
+  const toStep = (length: number) => Math.round(length / VIEWPORT_STEP) * VIEWPORT_STEP
+  return { width: toStep(width), height: toStep(height) }
 }
 
 function controlLabel(status: BrowserStatus): string {
@@ -139,6 +152,12 @@ export function BrowserPanel({ browser, onShownChange }: BrowserProps) {
   const [stageRef, stageSize] = useElementSize<HTMLDivElement>()
   const isShown = stageSize.width > 0 && stageSize.height > 0
   useEffect(() => onShownChange(isShown), [isShown, onShownChange])
+  const { setViewport } = browser
+  useEffect(() => {
+    if (!isShown) return
+    const timer = setTimeout(() => setViewport(pageViewport(stageSize)), VIEWPORT_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [isShown, stageSize, setViewport])
   return (
     <section aria-label="Browser" className="flex min-h-0 flex-1 flex-col">
       <StatusBar browser={browser} />

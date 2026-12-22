@@ -37,6 +37,8 @@ export type BrowserSessions = {
   controlHolder(session: SessionId): string | undefined;
   /** Called on every change of a session's `BrowserControl`; returns the unsubscribe. */
   onControl(listener: (session: SessionId, control: BrowserControl) => void): () => void;
+  /** Resizes the session's page viewport (CSS pixels), starting the browser when none runs. */
+  setViewport(session: SessionId, width: number, height: number): Promise<void>;
   /** The thread was deleted: close its browser, drop its state and its profile directory; idempotent. */
   close(session: SessionId): Promise<void>;
 };
@@ -73,9 +75,10 @@ class HumanHoldsControlError extends Error {
 const MINIMUM_VERSION = [0, 45, 0] as const;
 const SESSION_NAME_PREFIX = "gc-";
 const SESSION_HASH_LENGTH = 16;
-const VIEWPORT = { width: 1440, height: 900 };
+const DEFAULT_VIEWPORT: Viewport = { width: 1440, height: 900 };
 const BROWSER_SETTINGS = { AGENT_BROWSER_STREAM_QUALITY: "85", NO_COLOR: "1" };
 
+type Viewport = { width: number; height: number };
 type ControlState = { humanHolderId: string | undefined; actingCount: number; lastAgentActionAt: string | null };
 
 /** Production instance, lazy: starts nothing until first used. */
@@ -97,6 +100,8 @@ export function scopedAgentBrowserRunner(binary: string): BrowserCommandRunner {
 
 export function createBrowserSessions(options: BrowserSessionsOptions): AgentBrowser {
   const controlStates = new Map<SessionId, ControlState>();
+  /** The viewport last asked for per session; a launch applies it, so a start running meanwhile cannot undo it. */
+  const requestedViewports = new Map<SessionId, Viewport>();
   const listeners = new Set<(session: SessionId, control: BrowserControl) => void>();
   let versionCheck: Promise<void> | undefined;
 
@@ -142,12 +147,17 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
     return parseJsonResponse(output, args);
   }
 
-  /** Starts the browser when none runs; a freshly launched one gets gigachad's viewport. */
+  /** Starts the browser when none runs; a freshly launched one gets the session's viewport. */
   async function ensureStarted(session: SessionId, signal?: AbortSignal): Promise<void> {
     await ensureVersion();
     const data = await runJson(session, ["get", "url"], signal);
     const lifecycle = data.lifecycle as { launched?: boolean } | undefined;
-    if (lifecycle?.launched) await runJson(session, ["set", "viewport", String(VIEWPORT.width), String(VIEWPORT.height)], signal);
+    if (lifecycle?.launched) await applyViewport(session, signal);
+  }
+
+  async function applyViewport(session: SessionId, signal?: AbortSignal): Promise<void> {
+    const { width, height } = requestedViewports.get(session) ?? DEFAULT_VIEWPORT;
+    await runJson(session, ["set", "viewport", String(width), String(height)], signal);
   }
 
   async function streamPort(session: SessionId): Promise<number> {
@@ -188,10 +198,17 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
     notify(session);
   }
 
+  async function setViewport(session: SessionId, width: number, height: number): Promise<void> {
+    requestedViewports.set(session, { width, height });
+    await ensureStarted(session);
+    await applyViewport(session);
+  }
+
   async function close(session: SessionId): Promise<void> {
     // No running daemon is fine: closing is idempotent, so its exit code is not checked
     await options.runner([...sessionArgs(session), "close"]);
     controlStates.delete(session);
+    requestedViewports.delete(session);
     await rm(profileDirectory(session), { recursive: true, force: true });
   }
 
@@ -205,6 +222,7 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    setViewport,
     close,
     run,
   };
