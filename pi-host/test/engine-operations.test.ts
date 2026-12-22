@@ -180,7 +180,8 @@ function startGrantBridge(options: { failingAction?: string; failingMethod?: str
   const engineCalls: Call[] = [];
   const gigachadIssues: string[] = [];
   const factoryGrants = createFactoryGrants(recordingFactory(factoryCalls, options.failingAction));
-  const bridge = createEngineBridge({ connect: async () => sessionEngine(engineCalls, options.failingMethod), rolesDirectory, factoryGrants });
+  const connect = async () => sessionEngine(engineCalls, options.failingMethod);
+  const bridge = createEngineBridge({ connect, rolesDirectory, globalPlaceFile: null, factoryGrants });
   bridge.serveTools(recordingToolServer(gigachadIssues));
   const address = serve(bridge);
   const call = async (method: string, args: unknown[]) => {

@@ -1,8 +1,9 @@
 /**
- * Thread setup refresh (`threadSetup.ts`) through the engine bridge's `send`: a fake engine, a fake fork route that
- * stores what it is sent where the fork keeps it, a fake tool server and factory CLI, role files and token state in a
- * temp folder. The stored definition a thread starts with is harness-bridge's own translation, so the reproduction in
- * `forkDefinition.ts` is checked against it.
+ * Turn-start refresh (`threadSetup.ts`) through the engine bridge's `send`, for a thread with a backend record and no
+ * stored config version yet (so each first send rebuilds): a fake engine, a fake fork route that stores what it is sent
+ * where the fork keeps it, a fake tool server, factory CLI and record store, role files and token state in a temp
+ * folder, no global place file. The stored definition a thread starts with is harness-bridge's own translation, so the
+ * reproduction in `forkDefinition.ts` is checked against it. Versions, adoption and models: `test/threadConfig.test.ts`.
  */
 import { afterEach, expect, test } from "bun:test";
 import type { Server } from "bun";
@@ -17,7 +18,7 @@ import { translateDefinition } from "../../node_modules/harness-bridge/src/t3/ag
 import { createFactoryGrants, type FactoryCli } from "./factoryGrants.ts";
 import { forkDefinitionStore, type ForkDefinition } from "./forkDefinition.ts";
 import { createEngineBridge } from "./index.ts";
-import { roleSetup } from "./roleDefinition.ts";
+import { placeSetup, resolveThreadPlace, type ThreadConfig } from "./roleDefinition.ts";
 
 const THREAD = "thread-1";
 const HARNESS = "pi-bare" as HarnessId;
@@ -58,7 +59,7 @@ function gigachadEntry(token: string): McpServer {
 }
 
 /** A temp world: roles, workspace, stored definitions, token state, a fork route and fakes, wired into a bridge. */
-function world(options: { role?: string; tokens?: { session: string; tools: string[] }[] } = {}) {
+function world(options: { role?: string; tokens?: { session: string; tools: string[] }[]; hasRecord?: boolean } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "thread-setup-"));
   folders.push(folder);
   const [rolesDirectory, workspace, definitionsDirectory] = ["roles", "workspace", "definitions"].map((name) => join(folder, name));
@@ -114,15 +115,23 @@ function world(options: { role?: string; tokens?: { session: string; tools: stri
 
   const engineCalls: string[] = [];
   const engine = {
-    getSession: async (id: string) => (engineCalls.push("getSession"), { id, harness: HARNESS, workspace }),
+    getSession: async (id: string) => (
+      engineCalls.push("getSession"), { id, harness: HARNESS, model: "m", thinking: null, status: "idle", workspace }
+    ),
     send: async () => (engineCalls.push("send"), "turn-1"),
   } as unknown as Engine;
-  const bridge = createEngineBridge({ connect: async () => engine, rolesDirectory, factoryGrants });
-  bridge.serveTools(toolServer, { tokenStatePath, definitions });
+  const record: ThreadConfig = { role: "worker", deviations: {} };
+  const records = {
+    threadConfig: async (threadId: string) => (threadId === THREAD && options.hasRecord !== false ? record : undefined),
+    createThreadConfig: async () => true,
+  };
+  const places = { rolesDirectory: rolesDirectory!, globalPlaceFile: null };
+  const bridge = createEngineBridge({ connect: async () => engine, ...places, factoryGrants });
+  bridge.serveTools(toolServer, { tokenStatePath, records, definitions });
 
   /** The definition `createSession` would have stored for the role as it is now, with `grantEntries`. */
   async function createdDefinition(grantEntries: McpServer[]): Promise<ForkDefinition> {
-    const setup = await roleSetup("worker", { harness: HARNESS, workspace: workspace! }, rolesDirectory!, toolServer);
+    const setup = await placeSetup(await resolveThreadPlace(workspace!, "worker", {}, places), toolServer);
     return translateDefinition(HARNESS, { ...setup.agent, mcpServers: [...setup.agent.mcpServers, ...grantEntries] });
   }
   /** Store `definition` as the fork does: re-encoded, here with its MCP entries reordered. */
@@ -191,8 +200,8 @@ test("a factory grant of unknown tools is replaced once, then kept", async () =>
   expect(thread.stored().mcpServers[0]).toEqual(gigachadEntry(OLD_TOKEN));
 });
 
-test("a thread without a role token is left untouched", async () => {
-  const thread = world({ tokens: [{ session: "other-thread", tools: ["terminal"] }] });
+test("a thread without record or role token is left untouched", async () => {
+  const thread = world({ tokens: [{ session: "other-thread", tools: ["terminal"] }], hasRecord: false });
 
   expect(await thread.send()).toBe(200);
 

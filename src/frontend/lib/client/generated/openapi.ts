@@ -2167,6 +2167,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Defaults
+         * @description The harness, model and thinking a new thread of *role* in *cwd* starts on without deviations.
+         */
+        get: operations["get_defaults_api_threads_defaults_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/search": {
         parameters: {
             query?: never;
@@ -2452,8 +2472,31 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put Model */
+        /**
+         * Put Model
+         * @description Switch the model, then pin it in the record; a switch the engine refuses (another harness) changes no record.
+         */
         put: operations["put_model_api_threads__thread_id__model_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Configuration
+         * @description The thread's role and deviations, and what they resolve to now with where each value comes from.
+         */
+        get: operations["get_configuration_api_threads__thread_id__configuration_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2774,7 +2817,7 @@ export interface paths {
         put?: never;
         /**
          * Post Fork
-         * @description A new thread from the checkpoint, registered to the user before it is answered.
+         * @description A new thread from the checkpoint with a copy of the parent's record, registered to the user before it is answered.
          */
         post: operations["post_fork_api_threads__thread_id__fork_post"];
         delete?: never;
@@ -2799,6 +2842,10 @@ export interface paths {
         /**
          * Post Side Question
          * @description A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched.
+         *
+         *     - Without a checkpoint it is a new thread of the parent's role and deviations; a parent without record (made
+         *       before records existed) gives role `coding` on its current model
+         *     - The side question gets a copy of the parent's record, or of the one it was created with
          */
         post: operations["post_side_question_api_threads__thread_id__side_questions_post"];
         delete?: never;
@@ -2881,6 +2928,30 @@ export interface paths {
          * @description Set or clear a tool server's status line, or relay its notice; subscribed sockets hear of either.
          */
         post: operations["post_thread_item_api_internal_tools_threads__thread_id__items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Thread Config
+         * @description The thread's role and deviations; 404 when it has no record.
+         */
+        get: operations["get_thread_config_api_internal_tools_threads__thread_id__config_get"];
+        put?: never;
+        /**
+         * Post Thread Config
+         * @description Create the record of a thread that has none (adoption); 409 when it has one, which stays unchanged.
+         */
+        post: operations["post_thread_config_api_internal_tools_threads__thread_id__config_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3896,6 +3967,19 @@ export interface components {
             /** Root */
             root: string;
         };
+        /**
+         * Deviations
+         * @description A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`.
+         */
+        Deviations: {
+            /** Harness */
+            harness?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Thinking */
+            thinking?: string | null;
+            hide?: components["schemas"]["HiddenItems"] | null;
+        };
         /** DialogAnswerBody */
         DialogAnswerBody: {
             answer: components["schemas"]["JsonValue"];
@@ -4175,6 +4259,14 @@ export interface components {
             harness: string;
             /** Meters */
             meters: components["schemas"]["UsageMeter"][];
+        };
+        /**
+         * HiddenItems
+         * @description What a thread hides of its resolved definition.
+         */
+        HiddenItems: {
+            /** Tools */
+            tools?: string[] | null;
         };
         /** ImportBody */
         ImportBody: {
@@ -4578,11 +4670,14 @@ export interface components {
              */
             content: string;
         };
-        /** NewThreadBody */
+        /**
+         * NewThreadBody
+         * @description `model` None starts on what the places resolve for the role; `role` None is the coding role.
+         */
         NewThreadBody: {
             /** Cwd */
             cwd: string;
-            model: components["schemas"]["ModelRef"];
+            model?: components["schemas"]["ModelRef"] | null;
             /** Role */
             role?: string | null;
             /** Title */
@@ -4780,6 +4875,25 @@ export interface components {
             pinned: boolean;
         };
         /**
+         * PlaceSource
+         * @description harness-bridge's `PlaceSource`: a layer read; `name` for a role, `commit` for a project place.
+         *
+         *     The `thread` place is the thread's deviations, read from no file: it has no `path`.
+         */
+        PlaceSource: {
+            /**
+             * Place
+             * @enum {string}
+             */
+            place: "global" | "role" | "project" | "thread";
+            /** Path */
+            path?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Commit */
+            commit?: string | null;
+        };
+        /**
          * PreparedFile
          * @description The file on disk and its kind.
          */
@@ -4908,6 +5022,18 @@ export interface components {
             prompts: {
                 [key: string]: string;
             };
+        };
+        /**
+         * ProvenanceEntry
+         * @description harness-bridge's `ProvenanceEntry`: the layer that set a value (`from`), and the one that hid it.
+         */
+        ProvenanceEntry: {
+            /** Field */
+            field: string;
+            /** Item */
+            item?: string | null;
+            from: components["schemas"]["PlaceSource"];
+            hiddenBy?: components["schemas"]["PlaceSource"] | null;
         };
         /** ProviderCatalog */
         ProviderCatalog: {
@@ -5477,6 +5603,52 @@ export interface components {
             path: string;
             /** Root */
             root: string;
+        };
+        /**
+         * ThreadConfig
+         * @description A thread's role (file `roles/<role>.role.md`) and its deviations.
+         */
+        ThreadConfig: {
+            /** Role */
+            role: string;
+            deviations: components["schemas"]["Deviations"];
+        };
+        /**
+         * ThreadConfiguration
+         * @description A thread's record and what pi-host resolves it to now.
+         */
+        ThreadConfiguration: {
+            /** Harness */
+            harness: string;
+            /** Model */
+            model: string;
+            /** Thinking */
+            thinking: string | null;
+            /** Servertools */
+            serverTools: {
+                [key: string]: string[];
+            };
+            /** Provenance */
+            provenance: components["schemas"]["ProvenanceEntry"][];
+            /** Layers */
+            layers: components["schemas"]["PlaceSource"][];
+            /** Version */
+            version: string;
+            /** Role */
+            role: string;
+            deviations: components["schemas"]["Deviations"];
+        };
+        /**
+         * ThreadDefaults
+         * @description What a thread runs on.
+         */
+        ThreadDefaults: {
+            /** Harness */
+            harness: string;
+            /** Model */
+            model: string;
+            /** Thinking */
+            thinking: string | null;
         };
         /**
          * ThreadItemBody
@@ -10378,6 +10550,42 @@ export interface operations {
             };
         };
     };
+    get_defaults_api_threads_defaults_get: {
+        parameters: {
+            query: {
+                cwd: string;
+                role?: string;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadDefaults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_search_api_threads_search_get: {
         parameters: {
             query: {
@@ -10940,6 +11148,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_configuration_api_threads__thread_id__configuration_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadConfiguration"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -11771,6 +12014,76 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_thread_config_api_internal_tools_threads__thread_id__config_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadConfig"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_thread_config_api_internal_tools_threads__thread_id__config_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadConfig"];
+                };
             };
             /** @description Validation Error */
             422: {

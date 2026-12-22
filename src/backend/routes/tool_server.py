@@ -7,6 +7,8 @@
 - UI-only parts of a thread (`lib.thread_ui_parts`): stored as pi-host sends them, already masked
 - Thread items of tool servers (`lib.thread_tool_status`): a `status` item sets or clears its line, a `notice` is
   relayed live to the thread's sockets under a fresh id and never stored
+- A thread's config record (`lib.thread_configs`, contract thread-config): pi-host reads it before every turn and
+  creates it only to adopt a thread that has none; a create never overwrites (409)
 - `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
   error message
 """
@@ -21,10 +23,11 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
-from backend.routes.threads import Secrets, ToolStatus, UiParts
+from backend.routes.threads import Configs, Secrets, ToolStatus, UiParts
 from lib import pi_host, secret_allow_list
 from lib.pi_host import ContractModel
 from lib.secret_allow_list import AllowListRefused, SecretNameUnknown
+from lib.thread_configs import ThreadConfig
 from lib.thread_owners import ThreadNotOwned
 from lib.thread_secrets import OutcomeState, SecretHandleUnusable, SecretReferenceRefused, SecretRequestNotFound
 from lib.thread_tool_status import NoticeLevel, ToolNotice
@@ -158,6 +161,25 @@ async def post_thread_item(thread_id: str, body: ThreadItemBody, tool_status: To
         action = item.action.model_dump(by_alias=True, exclude_none=True) if item.action is not None else None
         notice = ToolNotice(thread_id, uuid.uuid4().hex, item.level, item.text, action, body.at)
         await asyncio.to_thread(tool_status.announce_notice, notice)
+
+
+@router.get("/threads/{thread_id}/config", response_model_exclude_unset=True)
+async def get_thread_config(thread_id: str, configs: Configs) -> ThreadConfig:
+    """The thread's role and deviations; 404 when it has no record."""
+    config = await asyncio.to_thread(configs.get, thread_id)
+    if config is None:
+        raise HTTPException(status_code=404, detail="Thread has no configuration record")
+    return config
+
+
+@router.post("/threads/{thread_id}/config", status_code=201, response_model_exclude_unset=True)
+async def post_thread_config(thread_id: str, body: ThreadConfig, configs: Configs) -> ThreadConfig:
+    """Create the record of a thread that has none (adoption); 409 when it has one, which stays unchanged."""
+    with http_errors((ThreadNotOwned, 404, "Thread not found")):
+        is_created = await asyncio.to_thread(configs.create, thread_id, body)
+    if not is_created:
+        raise HTTPException(status_code=409, detail="Thread already has a configuration record")
+    return body
 
 
 @router.get("/secrets/names")

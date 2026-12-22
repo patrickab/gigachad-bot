@@ -11,7 +11,9 @@
 - Never checks thread ownership: callers do (contract thread-ownership)
 - `resync_thread` (contract engine-resync) brings an imported thread's engine copy up to its original file; callers
   decide when and keep the import record
-- `create_thread` without a model sends no harness, model or thinking: pi-host starts the thread on the role's defaults
+- `create_thread` sends the thread's role and deviations (contract thread-config), never a top-level harness, model or
+  thinking: pi-host resolves them from the places, `{}` starting the thread on the defaults
+- `resolve` asks pi-host's `POST /engine/resolve` what a role and deviations resolve to in a workspace; it writes nothing
 - Context given by `inject_context` waits in this process until the thread's next `send`; a restart loses it
 - `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
 - `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
@@ -34,12 +36,13 @@ from urllib.parse import quote, urlencode
 import uuid
 
 import httpx
-from pydantic import JsonValue, NonNegativeInt, TypeAdapter, ValidationError
+from pydantic import Field, JsonValue, NonNegativeInt, TypeAdapter, ValidationError
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, ConnectionClosedError, InvalidStatus, WebSocketException
 
 from lib import pi_host
 from lib.pi_host import ContractModel
+from lib.thread_configs import Deviations
 from lib.upstream import TIMEOUT_SECONDS, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
 log = logging.getLogger(__name__)
@@ -387,7 +390,11 @@ def _adapter[Result](result: type[Result]) -> TypeAdapter[Result]:
 
 async def _call_as[Result](result: type[Result], method: str, *args: JsonValue, timeout: float = TIMEOUT_SECONDS) -> Result:
     """`_call` with its result validated as *result*, `EngineBadResponse` naming the first bad field otherwise."""
-    value = await _call(method, *args, timeout=timeout)
+    return _validated(result, await _call(method, *args, timeout=timeout), method)
+
+
+def _validated[Result](result: type[Result], value: JsonValue, method: str) -> Result:
+    """*value* as *result*, `EngineBadResponse` naming *method* and the first bad field otherwise."""
     try:
         return _adapter(result).validate_python(value)
     except ValidationError as exc:
@@ -442,20 +449,69 @@ CODING_ROLE = "coding"
 
 
 async def create_thread(
-    cwd: Path, model: ModelRef | None, role: str | None = None, title: str | None = None
+    cwd: Path, deviations: Deviations, role: str = CODING_ROLE, title: str | None = None
 ) -> ThreadSummary:
-    """A new thread in *cwd*; *role* names a role file, None is the interactive coding role.
+    """A new thread in *cwd* of role file *role*, on what the places resolve with *deviations*.
 
     pi-host's `role: null` is the empty definition (no tools, no extensions, no gateway), never what a user's thread
-    wants, so it is never sent. *model* None starts on the role's defaults (pi-host reads them from the role file).
+    wants, so it is never sent.
     """
-    request: dict[str, JsonValue] = {"role": role or CODING_ROLE, "workspace": str(cwd)}
-    if model is not None:
-        request |= {"harness": model.harness, "model": model.model}
-    given: dict[str, JsonValue] = {"thinking": model.thinking if model else None, "title": title}
-    request |= {name: value for name, value in given.items() if value is not None}
+    request: dict[str, JsonValue] = {"role": role, "workspace": str(cwd), "deviations": deviations.as_json()}
+    if title is not None:
+        request["title"] = title
     session = await _call_as(_Session, "createSession", request, timeout=HARNESS_TIMEOUT_SECONDS)
     return await _thread_summary(session)
+
+
+class PlaceSource(ContractModel):
+    """harness-bridge's `PlaceSource`: a layer read; `name` for a role, `commit` for a project place.
+
+    The `thread` place is the thread's deviations, read from no file: it has no `path`.
+    """
+
+    place: Literal["global", "role", "project", "thread"]
+    path: str | None = None
+    name: str | None = None
+    commit: str | None = None
+
+
+class ProvenanceEntry(ContractModel):
+    """harness-bridge's `ProvenanceEntry`: the layer that set a value (`from`), and the one that hid it."""
+
+    field: str
+    item: str | None = None
+    from_: PlaceSource = Field(alias="from")
+    hidden_by: PlaceSource | None = None
+
+
+class ThreadDefaults(ContractModel):
+    """What a thread runs on."""
+
+    harness: HarnessId
+    model: str
+    thinking: str | None
+
+
+class Resolution(ThreadDefaults):
+    """pi-host's resolve answer: what a thread runs on and where each value comes from; `version` is opaque."""
+
+    server_tools: dict[str, list[str]]
+    provenance: list[ProvenanceEntry]
+    layers: list[PlaceSource]
+    version: str
+
+
+async def resolve(cwd: str, role: str, deviations: Deviations | None = None) -> Resolution:
+    """What a thread of *role* in *cwd* resolves to with *deviations*; a bad place or role file is `EngineRejected` 400."""
+    body: dict[str, JsonValue] = {"workspace": cwd, "role": role}
+    if deviations is not None:
+        body["deviations"] = deviations.as_json()
+    response = await _request("POST", "/engine/resolve", json=body, timeout=HARNESS_TIMEOUT_SECONDS)
+    try:
+        answer = response.json()
+    except ValueError as exc:
+        raise EngineBadResponse(f"{LABEL} resolve answered no JSON") from exc
+    return _validated(Resolution, answer, "resolve")
 
 
 IMPORT_ROLE = CODING_ROLE

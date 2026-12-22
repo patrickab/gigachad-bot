@@ -2,10 +2,11 @@
 // Install it with `vi.stubGlobal` through `installFakeThreadBackend`; every test resets it with `resetFakeThreadBackend`.
 // - `POST /remove-turn` drops the items of the turn and every later one (by first appearance in `items`), unless a dry run
 // - Capability routes answer 409 where the thread's fields say the harness lacks them (`pending: null`, no `contextBreakdown`)
+// - `GET /threads/defaults` answers `THREAD_DEFAULTS`; a thread posted without a model starts on it, as the backend's resolver would
 import { act } from "@testing-library/react"
 import { vi } from "vitest"
 import type {
-  ContextBreakdown, EngineEvent, Harness, PendingMessage, ThreadServerFrame, ThreadSummary, ThreadUsage, ToolStatusLine, TranscriptItem, TurnId,
+  ContextBreakdown, EngineEvent, Harness, PendingMessage, ThreadDefaults, ThreadServerFrame, ThreadSummary, ThreadUsage, ToolStatusLine, TranscriptItem, TurnId,
 } from "@/lib/domain/threads"
 
 /** An engine event without the fields the fake socket fills in. */
@@ -66,14 +67,19 @@ export interface FakeRequest {
   body: unknown
 }
 
+/** What the fake resolver gives a new thread in any cwd. */
+export const THREAD_DEFAULTS: ThreadDefaults = { harness: "pi-bare", model: "anthropic/claude-haiku-4-5", thinking: "medium" }
+
+type NewThreadBody = { cwd: string; model?: ThreadSummary["model"] | null }
+
 export const backend = {
   harnesses: [] as Harness[],
   /** Set: `GET /threads/harnesses` fails with 503 and this detail. */
   harnessesError: null as string | null,
   threads: new Map<string, FakeThread>(),
   requests: [] as FakeRequest[],
-  /** Answers `POST /threads`; by default registers and answers thread `t-new` on the posted cwd and model. */
-  create: null as ((body: { cwd: string; model: ThreadSummary["model"] }) => Promise<Response>) | null,
+  /** Answers `POST /threads`; by default registers and answers thread `t-new` on the posted cwd and model (else `THREAD_DEFAULTS`). */
+  create: null as ((body: NewThreadBody) => Promise<Response>) | null,
 }
 
 export function threadSummary(threadId: string, overrides: Partial<ThreadSummary> = {}): ThreadSummary {
@@ -99,7 +105,8 @@ const THREAD_SOCKET_PATH = "/threads/ws"
 
 const NO_CONTENT = () => new Response(null, { status: 204 })
 
-function createDefault({ cwd, model }: { cwd: string; model: ThreadSummary["model"] }): Promise<Response> {
+function createDefault({ cwd, model: picked }: NewThreadBody): Promise<Response> {
+  const model = picked ?? THREAD_DEFAULTS
   const summary = threadSummary("t-new", { cwd, model, harness: model.harness })
   backend.threads.set(summary.threadId, { summary, items: [] })
   return Promise.resolve(json(summary))
@@ -146,6 +153,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   backend.requests.push({ method, path, body })
   if (path === "/threads/harnesses") return backend.harnessesError ? json({ detail: backend.harnessesError }, 503) : json(backend.harnesses)
   if (path === "/threads/usage") return json([])
+  if (path === "/threads/defaults") return json(THREAD_DEFAULTS)
   if (path === "/threads" && method === "POST") return (backend.create ?? createDefault)(body)
   if (path === "/threads") return json([...backend.threads.values()].map((thread) => thread.summary))
   if (path === "/threads/importable") return json([])

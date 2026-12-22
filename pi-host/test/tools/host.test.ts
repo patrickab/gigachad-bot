@@ -83,7 +83,7 @@ async function setUp(backendUrl = "http://127.0.0.1:9"): Promise<Setup> {
   const rolesDirectory = temporaryFolder();
   writeFileSync(join(rolesDirectory, "worker.role.md"), WORKER_ROLE);
   const definitions: AgentDefinition[] = [];
-  const bridge = createEngineBridge({ connect: async () => fakeEngine(definitions), rolesDirectory });
+  const bridge = createEngineBridge({ connect: async () => fakeEngine(definitions), rolesDirectory, globalPlaceFile: null });
   let deps: ToolDeps | undefined;
   const host = await startToolHost({
     engine: bridge.connection,
@@ -119,7 +119,7 @@ async function engineCall(address: string, method: string, args: Json[]): Promis
 }
 
 async function createWorkerThread({ address, definitions }: Setup): Promise<McpEndpoint> {
-  const response = await engineCall(address, "createSession", [{ role: "worker", harness: "pi-bare", model: "m", workspace: "/tmp" }]);
+  const response = await engineCall(address, "createSession", [{ role: "worker", workspace: "/tmp" }]);
   expect(response.status).toBe(200);
   const gigachad = definitions[0]!.mcpServers.find((server) => server.name === "gigachad");
   if (!gigachad || !("url" in gigachad)) throw new Error("the definition holds no HTTP gigachad MCP entry");

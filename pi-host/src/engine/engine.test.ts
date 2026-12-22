@@ -1,7 +1,7 @@
 /**
  * The engine bridge's routes (contract engine-host-api) over a fake `Engine` in place of `connectT3`, served by a
- * bare `Bun.serve` wired like `server.ts`: calls, error statuses, roles (contract role-files, role files in a temp
- * folder), the events socket and images.
+ * bare `Bun.serve` wired like `server.ts`: calls, error statuses, role threads (contract thread-config: places resolved
+ * from role and global place files in temp folders, no project), the events socket and images.
  */
 import { afterEach, expect, test } from "bun:test";
 import type { Server } from "bun";
@@ -135,10 +135,16 @@ function serve(bridge: EngineBridge): string {
   return `127.0.0.1:${server.port}`;
 }
 
-function startBridge(overrides?: Partial<Record<string, (...args: unknown[]) => unknown>>, rolesDirectory?: string) {
+/** A bridge over a fake engine, reading roles from `rolesDirectory` and the global place file `globalPlaceFile` (none by default). */
+function startBridge(
+  overrides?: Partial<Record<string, (...args: unknown[]) => unknown>>,
+  rolesDirectory?: string,
+  globalPlaceFile: string | null = null,
+) {
   const calls: Call[] = [];
   const stream = new FakeEventStream();
-  const address = serve(createEngineBridge({ connect: async () => fakeEngine(calls, stream, overrides), rolesDirectory }));
+  const connect = async () => fakeEngine(calls, stream, overrides);
+  const address = serve(createEngineBridge({ connect, rolesDirectory, globalPlaceFile }));
   const call = (method: string, args: unknown[]) =>
     fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args }) });
   return { calls, stream, address, call };
@@ -207,15 +213,18 @@ test("each EngineError code answers the contract's status and error body", async
   }
 });
 
-test("a role becomes its definition: extras of the session's harness only, absolute extensions, workspace AGENTS.md", async () => {
+test("a role becomes its place's definition: extras of the resolved harness only, extensions absolute against their file", async () => {
   const roles = rolesFolder({ "coding.role.md": CODING_ROLE });
+  const globalFolder = temporaryFolder();
+  const globalPlaceFile = join(globalFolder, "place.md");
+  writeFileSync(globalPlaceFile, "---\nharness:\n  pi-bare:\n    extensions: [./user.ts]\n---\n");
   const workspaceWithGuide = temporaryFolder();
   writeFileSync(join(workspaceWithGuide, "AGENTS.md"), "rules");
   const workspaceWithoutGuide = temporaryFolder();
-  const { calls, call } = startBridge(undefined, roles);
+  const { calls, call } = startBridge(undefined, roles, globalPlaceFile);
 
-  const onPi = await call("createSession", [{ role: "coding", harness: "pi-bare", model: "m", workspace: workspaceWithGuide }]);
-  const onCodex = await call("createSession", [{ role: "coding", harness: "codex-bare", model: "m", workspace: workspaceWithoutGuide }]);
+  const onPi = await call("createSession", [{ role: "coding", workspace: workspaceWithGuide }]);
+  const onCodex = await call("createSession", [{ role: "coding", deviations: { harness: "codex-bare" }, workspace: workspaceWithoutGuide }]);
 
   expect(onPi.status).toBe(200);
   expect(onCodex.status).toBe(200);
@@ -231,9 +240,15 @@ test("a role becomes its definition: extras of the session's harness only, absol
     workspace: workspaceWithGuide,
     agent: {
       ...shared,
-      contextFiles: [{ path: join(roles, "guide.md") }, { path: join(workspaceWithGuide, "AGENTS.md") }],
+      // No implicit workspace AGENTS.md: only a place listing `workspace:AGENTS.md` adds it
+      contextFiles: [{ path: join(roles, "guide.md") }],
       extras: {
-        extensions: [join(roles, "../extensions/gateway.ts"), join(homedir(), ".pi/agent/extensions/worktree.ts"), "/absolute/fold.ts"],
+        extensions: [
+          join(globalFolder, "user.ts"),
+          join(roles, "../extensions/gateway.ts"),
+          join(homedir(), ".pi/agent/extensions/worktree.ts"),
+          "/absolute/fold.ts",
+        ],
       },
     },
   });
@@ -245,7 +260,7 @@ test("a role becomes its definition: extras of the session's harness only, absol
   });
 });
 
-test("a role without a harness starts on the role's defaults; a given harness keeps the caller's model", async () => {
+test("a role thread starts on its place's harness, model and thinking; deviations win; a top-level model is refused", async () => {
   const thinkingRole = CODING_ROLE.replace("name: coding", "name: thinking").replace("  model: m\n", "  model: m\n  thinking: high\n");
   const roles = rolesFolder({ "coding.role.md": CODING_ROLE, "thinking.role.md": thinkingRole });
   const workspace = temporaryFolder();
@@ -253,11 +268,12 @@ test("a role without a harness starts on the role's defaults; a given harness ke
 
   const responses = [
     await call("createSession", [{ role: "coding", workspace }]),
-    await call("createSession", [{ role: "thinking", harness: null, model: null, thinking: null, workspace }]),
-    await call("createSession", [{ role: "thinking", harness: "codex-bare", model: "gpt", workspace }]),
+    await call("createSession", [{ role: "thinking", workspace }]),
+    await call("createSession", [{ role: "thinking", deviations: { harness: "codex-bare", model: "gpt" }, workspace }]),
+    await call("createSession", [{ role: "coding", model: "gpt", workspace }]),
   ];
 
-  expect(responses.map((response) => response.status)).toEqual([200, 200, 200]);
+  expect(responses.map((response) => response.status)).toEqual([200, 200, 200, 400]);
   const chosen = calls.map(({ args }) => {
     const { harness, model, thinking, agent } = args[0] as Record<string, unknown>;
     return { harness, model, thinking, hasExtras: "extras" in (agent as object) };
@@ -265,7 +281,7 @@ test("a role without a harness starts on the role's defaults; a given harness ke
   expect(chosen).toEqual([
     { harness: "pi-bare", model: "m", thinking: undefined, hasExtras: true },
     { harness: "pi-bare", model: "m", thinking: "high", hasExtras: true },
-    { harness: "codex-bare", model: "gpt", thinking: undefined, hasExtras: false },
+    { harness: "codex-bare", model: "gpt", thinking: "high", hasExtras: false },
   ]);
 });
 
@@ -288,7 +304,7 @@ test("an unknown, misnamed or invalid role fails invalid_input before the engine
   const { calls, call } = startBridge(undefined, roles);
 
   for (const role of ["missing", "Bad/../name", 7, "broken"]) {
-    const response = await call("createSession", [{ role, harness: "pi-bare", model: "m", workspace: "/w" }]);
+    const response = await call("createSession", [{ role, workspace: "/w" }]);
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: { code: "invalid_input" } });
   }
@@ -300,7 +316,7 @@ test("a definition field the harness cannot apply answers its field and harness"
   const roles = rolesFolder({ "coding.role.md": CODING_ROLE });
   const { call } = startBridge({ createSession: async () => Promise.reject(refusal) }, roles);
 
-  const response = await call("createSession", [{ role: "coding", harness: "claude-bare", model: "m", workspace: "/w" }]);
+  const response = await call("createSession", [{ role: "coding", deviations: { harness: "claude-bare" }, workspace: "/w" }]);
 
   expect(response.status).toBe(409);
   expect(await response.json()).toEqual({ error: { code: "unsupported", message: "no extras", field: "extras", harness: "claude-bare" } });

@@ -100,14 +100,15 @@ describe("PiTab", () => {
     document.body.replaceChildren()
   })
 
-  it("starts a new thread on Pi's first model at thinking medium, then sends the first message to it", async () => {
+  it("shows the backend's default, starts a thread without a model, then sends the first message to it", async () => {
     const onViewChange = vi.fn()
-    const { rerender } = render(<PiTab view={NEW_VIEW} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
-    await waitFor(() => expect(bodiesOf("GET", "/threads/harnesses")).toHaveLength(1))
+    const { rerender } = render(<PiTab view={NEW_VIEW} onViewChange={onViewChange} modelProps={MODEL_PROPS} slots={topBarSlots()} />)
+    expect(await screen.findByRole("button", { name: "Reasoning: medium" })).toBeInTheDocument()
+    expect(bodiesOf("GET", "/threads/defaults")).toHaveLength(1)
     sendText("hello")
 
     await waitFor(() => expect(onViewChange).toHaveBeenCalledWith({ repo: "/w/repo", threadId: "t-new" }))
-    expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "pi-bare", model: "anthropic/claude-haiku-4-5", thinking: "medium" } }])
+    expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo" }])
     rerender(<PiTab view={{ repo: "/w/repo", threadId: "t-new" }} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
     socket()
     await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toEqual([{ text: "hello", images: [], mode: "prompt" }]))
@@ -200,15 +201,12 @@ describe("PiTab", () => {
     expect(result.current.modelRef).toEqual({ harness: "codex-bare", model: "gpt-5", thinking: "medium" })
   })
 
-  it("ends a chat's launch with the reason when the harness catalog cannot be read", async () => {
+  it("starts a chat's launch without a model on the backend's default when the harness catalog cannot be read", async () => {
     resetResources()
     backend.harnessesError = "Agent engine is down"
-    const onLaunched = vi.fn()
-    render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} launch={{ text: "hi there", attachments: [] }} onLaunched={onLaunched} />)
+    render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} launch={{ text: "hi there", attachments: [] }} />)
 
-    expect(await screen.findByText("Agent engine is down")).toHaveClass("text-danger")
-    expect(onLaunched).toHaveBeenCalledOnce()
-    expect(bodiesOf("POST", "/threads")).toEqual([])
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo" }]))
     resetResources()
   })
 

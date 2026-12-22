@@ -6,7 +6,8 @@
  *   routes (`backend.ts`), `GIGACHAD_TOOLS_PORT` (default 8320), `GIGACHAD_TOOLS_TOKEN` (terminal Pi's fixed token,
  *   role `supervisor`, every tool), role secret sidecars `roles/<role>.secrets`
  * - Provides: `startToolHost`, whose `server` the bridge issues thread grants on, whose `statePath` names the bound
- *   tokens (the bridge's thread setup refresh reads a thread's role there) and whose `handle` serves
+ *   tokens (the bridge's turn-start refresh adopts a thread without backend record by its token's role, and learns
+ *   its gigachad grant's tools there) and whose `handle` serves
  *   `PUT /tools/secret-values/{requestId}`; the `ToolDeps` (`deps.ts`) every tool module gets
  *
  * Invariants:

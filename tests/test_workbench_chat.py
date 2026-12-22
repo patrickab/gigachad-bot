@@ -12,10 +12,12 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes import workbench as workbench_route
 from backend.routes.deps import get_asset_store, get_document_store, get_file_roots, get_thread_imports, get_thread_owners
+from backend.routes.threads import get_thread_configs
 import config
 from lib import engine, extract_queue, latex_templates, pi_session_files
 from lib.git import run_git
 from lib.storage_namespace import WORKBENCH_CHATS
+from lib.thread_configs import Deviations, ThreadConfig
 from lib.thread_imports import DuplicateImport, ImportedThread
 from lib.thread_owners import ThreadNotOwned
 from lib.workbench.links import SessionLinks
@@ -74,12 +76,12 @@ class FakeOwners:
 class FakeEngine:
     """The `lib.engine` thread calls of the routes: new threads get ids `t1`, `t2`, ...; `down` makes every call fail.
 
-    `created` records each `create_thread` as (cwd, model, role).
+    `created` records each `create_thread` as (cwd, deviations, role).
     """
 
     def __init__(self) -> None:
         self.threads: dict[str, engine.ThreadSummary] = {}
-        self.created: list[tuple[str, engine.ModelRef | None, str | None]] = []
+        self.created: list[tuple[str, Deviations, str | None]] = []
         # Session file -> the thread imported from it; files in `refused` the engine will not import.
         self.imported: dict[Path, str] = {}
         self.refused: set[Path] = set()
@@ -89,10 +91,10 @@ class FakeEngine:
         if self.down:
             raise engine.EngineUnavailable("engine down")
 
-    async def create_thread(self, cwd, model, role=None, title=None) -> engine.ThreadSummary:
+    async def create_thread(self, cwd, deviations, role=None, title=None) -> engine.ThreadSummary:
         self._check_up()
         await asyncio.sleep(0)
-        self.created.append((str(cwd), model, role))
+        self.created.append((str(cwd), deviations, role))
         thread_id = f"t{len(self.created)}"
         self.threads[thread_id] = _summary(thread_id, str(cwd), role)
         return self.threads[thread_id]
@@ -165,11 +167,25 @@ def fake(monkeypatch):
     return fake
 
 
+class FakeConfigs:
+    """`ThreadConfigs` in memory: `records` holds each thread's record."""
+
+    def __init__(self) -> None:
+        self.records: dict[str, ThreadConfig] = {}
+
+    def create(self, thread_id: str, config: ThreadConfig) -> bool:
+        if thread_id in self.records:
+            return False
+        self.records[thread_id] = config
+        return True
+
+
 class FakeImports:
-    """`ThreadImports` in memory, by session file."""
+    """`ThreadImports` in memory, by session file; `configs` takes the records of imported threads."""
 
     def __init__(self) -> None:
         self.records: dict[Path, ImportedThread] = {}
+        self.configs = FakeConfigs()
 
     def by_path(self, path: Path) -> ImportedThread | None:
         return self.records.get(path)
@@ -215,6 +231,7 @@ def _overrides(root, vault, docs, assets, owners, imports, *, has_host_access=Tr
         get_asset_store: assets,
         get_thread_owners: owners,
         get_thread_imports: imports,
+        get_thread_configs: imports.configs,
     }
 
 
@@ -252,7 +269,7 @@ def test_a_markdown_chat_starts_a_role_thread_in_its_kind_directory_registered_b
     assert opened["thread"]["threadId"] == "t1" and opened["thread"]["role"] == "workbench-markdown"
     assert opened["link"] == {"session_id": "t1", "session_ids": ["t1"], "moved": []}
     assert (opened["kind"], opened["cwd"], opened["pdf_text"], opened["templates"]) == ("markdown", str(root / "markdown"), None, None)
-    assert fake.created == [(str(root / "markdown"), None, "workbench-markdown")]
+    assert fake.created == [(str(root / "markdown"), Deviations(), "workbench-markdown")]
     assert owners.owned_ids == ["t1"] and linked_at_register == [False]
     assert _stored(docs, WORKBENCH_CHATS) == {str(file): {"active": "t1", "sessions": ["t1"]}}
 
@@ -330,7 +347,7 @@ def test_the_model_chooses_a_new_threads_model_but_a_resumed_one_keeps_its_own(c
     client.post("/api/workbench/chat", json={"path": str(file), "model": model})
     client.post("/api/workbench/chat", json={"path": str(file), "new": True, "model": model})
 
-    chosen = engine.ModelRef(harness="claudeCode", model="claude-haiku-4-5", thinking="low")
+    chosen = Deviations(harness="claudeCode", model="claude-haiku-4-5", thinking="low")
     assert [created[1] for created in fake.created] == [chosen, chosen]
 
 
@@ -360,7 +377,7 @@ def test_a_latex_file_chats_in_its_project_folder_even_at_a_repository_top_and_a
         opened = client.post("/api/workbench/chat", json={"path": str(path), "new": True}).json()
         assert (opened["kind"], opened["cwd"]) == ("latex", str(repository))
         assert opened["templates"] == str(latex_templates.TEMPLATE_SETS)
-    assert fake.created == [(str(repository), None, "workbench-latex")] * 2
+    assert fake.created == [(str(repository), Deviations(), "workbench-latex")] * 2
     assert not (repository / ".omp").exists()
 
 

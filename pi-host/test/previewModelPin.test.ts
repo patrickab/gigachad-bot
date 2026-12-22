@@ -3,7 +3,10 @@
  * engine bridge forwards runs on it; unpinned they pass unchanged; an unknown value fails at start. Over pi-ai's faux
  * provider and a fake `Engine`: no Pi runtime, no t3 engine, no network.
  */
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createModels, fauxAssistantMessage, fauxProvider, type FauxProviderHandle } from "@earendil-works/pi-ai";
 import type { Engine } from "harness-bridge";
 import { createEngineBridge } from "../src/engine/index.ts";
@@ -16,6 +19,11 @@ const REQUESTED = "anthropic/expensive";
 let faux: FauxProviderHandle;
 let models: ReturnType<typeof createModels>;
 let modelsCalled: string[];
+const temporaryFolders: string[] = [];
+
+afterEach(() => {
+  for (const folder of temporaryFolders.splice(0)) rmSync(folder, { recursive: true, force: true });
+});
 
 beforeEach(() => {
   faux = fauxProvider({ provider: "anthropic", models: [{ id: "cheap" }, { id: "expensive" }] });
@@ -54,14 +62,17 @@ describe("gateway completions", () => {
 
 type Call = { method: string; args: unknown[] };
 
-/** A bridge over an engine recording `createSession` and `setModel`. */
+/** A bridge over an engine recording `createSession` and `setModel`; role `worker` defaults to `REQUESTED`. */
 function bridgeRecording(calls: Call[], pinnedModel: string | undefined) {
   const record = (method: string) => async (...args: unknown[]) => {
     calls.push({ method, args });
     return { id: "session-1", model: "whatever" };
   };
   const engine = { createSession: record("createSession"), setModel: record("setModel"), close: async () => undefined };
-  return createEngineBridge({ connect: async () => engine as unknown as Engine, pinnedModel });
+  const rolesDirectory = mkdtempSync(join(tmpdir(), "preview-pin-roles-"));
+  temporaryFolders.push(rolesDirectory);
+  writeFileSync(join(rolesDirectory, "worker.role.md"), `---\nname: worker\ndefaults:\n  harness: pi-bare\n  model: ${REQUESTED}\n---\n`);
+  return createEngineBridge({ connect: async () => engine as unknown as Engine, pinnedModel, rolesDirectory, globalPlaceFile: null });
 }
 
 async function engineCall(bridge: ReturnType<typeof createEngineBridge>, method: string, args: unknown[]): Promise<void> {
@@ -85,6 +96,15 @@ describe("engine bridge", () => {
       { method: "createSession", args: [{ harness: "pi-bare", model: expected, thinking: "high", workspace: "/workspace", agent: expect.anything() }] },
       { method: "setModel", args: ["session-1", { model: expected, thinking: "low" }] },
     ]);
+  });
+
+  test.each([
+    { label: "pinned", pinnedModel: PINNED, expected: PINNED },
+    { label: "unpinned", pinnedModel: undefined, expected: REQUESTED },
+  ])("$label: a role thread starts on $expected", async ({ pinnedModel, expected }) => {
+    const calls: Call[] = [];
+    await engineCall(bridgeRecording(calls, pinnedModel), "createSession", [{ role: "worker", workspace: temporaryFolders[0] }]);
+    expect(calls.map(({ args }) => (args[0] as { model: string }).model)).toEqual([expected]);
   });
 
   test("a thinking-only change stays without a model", async () => {

@@ -4,33 +4,43 @@
  * - Consumes: harness-bridge (`connectT3`, contract engine-contract), `GIGACHAD_T3_URL` and the service token file
  *   `GIGACHAD_T3_TOKEN_FILE` (contract engine-host-api)
  * - Provides: `POST /engine/call`, `GET /engine/images/{imageId}`, `WS /engine/events` (contract engine-host-api);
- *   `server.ts` mounts them behind the full token and the Origin check
+ *   `POST /engine/resolve` (contract thread-config); `server.ts` mounts them behind the full token and the Origin check
  *
  * The only gigachad code that imports harness-bridge. Calls pass through unreshaped apart from the contract's JSON
  * forms: base64 image data in, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
  * use and again after it failed `unavailable`. Every method passes through: a harness lacking a capability is refused
- * `unsupported` by the engine itself. `createSession`'s `role` becomes the agent definition, and without a harness the role's defaults choose harness,
- * model and thinking (`roleDefinition.ts`, contract role-files); `role: null` the empty one and needs a harness. An
- * error body carries `capability`, `field` and `harness` when the `EngineError` has them.
+ * `unsupported` by the engine itself. An error body carries `capability`, `field` and `harness` when the `EngineError`
+ * has them.
+ *
+ * Role threads (contract thread-config): `createSession` with a `role` name and optional `deviations` starts on the
+ * resolved place (`roleDefinition.ts`: global place file, `roles/<role>.role.md`, the workspace repository's project
+ * place file, the deviations): its harness, model, thinking and definition; a top-level harness, model or thinking is
+ * refused `invalid_input`. `importNative` with a role resolves the same way in the session file's workspace, with the
+ * import's harness as a deviation, and keeps the import's model. Both store the place's config version for the new thread; `deleteSession` forgets it.
+ * `role: null` keeps the explicit form: the caller's harness, model and thinking, the empty definition.
+ * `POST /engine/resolve` `{workspace, role, deviations?}` answers a place read-only: what a new thread starts on and
+ * why (provenance, layers, version); a place or role file problem is `invalid_input`.
  *
  * Tool server (contract gigachad-tool-server, "Threads get their tools"): once `serveTools` named pi-host's tool server,
- * `createSession` with a role listing `serverTools` issues the thread's grant, binds it to the new session or revokes
+ * `createSession` with a place listing `serverTools` issues the thread's grant, binds it to the new session or revokes
  * it when `createSession` fails; `deleteSession` revokes the thread's token. `connection` is this bridge's lazy connection
  * as an `Engine` for the tool server and its tools: no second connection.
  *
- * Factory grants (contract thread-supervisor, section 3): a role listing `serverTools.factory` gets agent-factory's grant
+ * Factory grants (contract thread-supervisor, section 3): a place listing `serverTools.factory` gets agent-factory's grant
  * through the `factory` CLI (`factoryGrants.ts`) the same way, for `createSession` and `importNative` alike: issued
  * before the engine call (a failed issue creates no session), bound to the new session, revoked by grant when the call
  * fails. A successful `deleteSession` revokes by session only a thread this process bound a factory grant to.
  *
  * Preview model pin (contract preview-model-pin): while `GIGACHAD_PREVIEW_MODEL` is set (`../gateway/previewModel.ts`),
- * every `createSession`, every imported thread and every `setModel` naming a model reach the engine with the pinned
- * model, whatever the role or caller asks; harness and thinking stay as they would be.
+ * every `createSession`, every imported thread, every `setModel` naming a model and every model the turn-start
+ * refresh applies reach the engine with the pinned model, whatever the place or caller asks; harness and thinking
+ * stay as they would be.
  *
- * Thread setup refresh: once `serveTools` also named the tool server's token state file, every `send`, `runCommand`
- * and `commands` (each may start the thread's agent process; `commands` lists them from a short-lived one) first
- * awaits `threadSetup.ts`'s refresh of a role thread's stored definition, also when the tool server calls them through
- * `connection`. The refresh never fails the call.
+ * Turn-start refresh: once `serveTools` also named the tool server's token state file and the backend's thread
+ * records, every `send`, `runCommand` and `commands` (each may start the thread's agent process; `commands` lists them
+ * from a short-lived one) first awaits `threadSetup.ts`'s refresh, also when the tool server calls them through
+ * `connection`: the thread's place is resolved again and applied only when its config version changed. The refresh
+ * never fails the call.
  *
  * Events socket (contract engine-events-resume): the cursor never travels in the URL, a `from` query is refused 400.
  * With `resume=1` the engine iteration starts only after the client's first frame `{type: "resume", from}`; an
@@ -50,8 +60,8 @@ import { isRecord } from "../json.ts";
 import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
 import { createFactoryGrants, type FactoryGrants } from "./factoryGrants.ts";
 import { forkDefinitionStore, type ForkDefinitionStore } from "./forkDefinition.ts";
-import { ROLES_DIRECTORY, roleSession, type RoleSession } from "./roleDefinition.ts";
-import { createThreadSetup, type ThreadSetup } from "./threadSetup.ts";
+import { grantedAgent, parseDeviations, placeSetup, resolveThreadPlace, ROLES_DIRECTORY, type PlaceOptions } from "./roleDefinition.ts";
+import { configVersionStore, createThreadSetup, type ConfigVersions, type ThreadRecords, type ThreadSetup } from "./threadSetup.ts";
 
 const ENGINE_URL = process.env.GIGACHAD_T3_URL ?? "http://127.0.0.1:8310";
 const ENGINE_TOKEN_PATH = process.env.GIGACHAD_T3_TOKEN_FILE ?? `${stateDir}/t3-engine.token`;
@@ -78,6 +88,11 @@ const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
 
 /** The definition `role: null` stands for. */
 const EMPTY_DEFINITION: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+
+/** `createSession`'s fields a role thread takes from its place, never from the caller. */
+const MODEL_FIELDS = ["harness", "model", "thinking"] as const;
+
+const RESOLVE_PATH = "/engine/resolve";
 
 const STATUS_BY_CODE: Record<ErrorCode, number> = {
   invalid_input: 400,
@@ -118,10 +133,11 @@ export type EngineBridge = {
    */
   connection: Engine;
   /**
-   * Issue, bind and revoke threads' tool grants on `server` from now on; with `setup`, refresh role threads' setup
-   * before a call that may start their agent process (`definitions` defaults to the engine's own store).
+   * Issue, bind and revoke threads' tool grants on `server` from now on; with `setup`, refresh role threads' place
+   * from their backend `records` before a call that may start their agent process (`definitions` defaults to the
+   * engine's own store).
    */
-  serveTools(server: ToolServer, setup?: { tokenStatePath: string; definitions?: ForkDefinitionStore }): void;
+  serveTools(server: ToolServer, setup?: { tokenStatePath: string; records: ThreadRecords; definitions?: ForkDefinitionStore }): void;
   /** Learn each session `deleteSession` deleted, from now on; a later listener replaces the earlier one. */
   onSessionDeleted(listener: (session: SessionId) => void): void;
   close(): Promise<void>;
@@ -142,22 +158,28 @@ async function readEngineToken(): Promise<string> {
 
 /**
  * A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read
- * from `rolesDirectory`; `pinnedModel` replaces the model of every thread start and model change; `factoryGrants` holds
- * agent-factory's grants.
+ * from `rolesDirectory`; `globalPlaceFile` is the global place file (undefined: harness-bridge's default, null: none);
+ * `pinnedModel` replaces the model of every thread start and model change; `factoryGrants` holds agent-factory's
+ * grants; `configVersions` each thread's last applied config version (default: in memory).
  */
 export interface EngineBridgeOptions {
   connect?: () => Promise<Engine>;
   rolesDirectory?: string;
+  globalPlaceFile?: string | null;
   pinnedModel?: string;
   factoryGrants?: FactoryGrants;
+  configVersions?: ConfigVersions;
 }
 
 export function createEngineBridge({
   connect = connectEngine,
   rolesDirectory = ROLES_DIRECTORY,
+  globalPlaceFile,
   pinnedModel = PREVIEW_MODEL,
   factoryGrants = createFactoryGrants(),
+  configVersions = configVersionStore(),
 }: EngineBridgeOptions = {}): EngineBridge {
+  const placeOptions: PlaceOptions = { rolesDirectory, globalPlaceFile };
   let connection: Promise<Engine> | undefined;
   let toolServer: ToolServer | undefined;
   let threadSetup: ThreadSetup | undefined;
@@ -223,15 +245,47 @@ export function createEngineBridge({
     if (method === "deleteSession") {
       await toolServer?.revoke(args[0] as SessionId);
       await factoryGrants.revokeSession(args[0] as SessionId);
+      await configVersions.delete(args[0] as SessionId).catch((error: unknown) => {
+        console.error(`pi-host: forgetting the config version of deleted thread ${String(args[0])} failed: ${String(error)}`);
+      });
       sessionDeleted?.(args[0] as SessionId);
     }
     return result;
   }
 
-  /** `createSession` with the role's definition; its tool grants are bound to the new session, revoked on failure. */
+  /**
+   * `createSession` on its role's resolved place: harness, model, thinking and definition; its tool grants are bound
+   * to the new session, revoked on failure, and the place's version is stored for it. `role: null` keeps the explicit form.
+   */
   async function createSession(args: unknown[]): Promise<unknown> {
-    const { input, grants } = await definedSession(args[0], rolesDirectory, toolServer, factoryGrants);
-    return grantedSession(grants, async () => invoke(await engine(), "createSession", [withPinnedModel(input), ...args.slice(1)]));
+    const input = args[0];
+    if (!isRecord(input)) throw new EngineError("invalid_input", "createSession expects an object");
+    const { role, deviations, ...request } = input;
+    const start = (sessionInput: Record<string, unknown>) => async () =>
+      invoke(await engine(), "createSession", [withPinnedModel(sessionInput), ...args.slice(1)]);
+    if (role === null) return start(emptyDefinitionInput(request))();
+
+    const chosenField = MODEL_FIELDS.find((field) => request[field] !== undefined);
+    if (chosenField !== undefined) {
+      throw new EngineError("invalid_input", `createSession with a role takes ${chosenField} from its deviations, not top level`);
+    }
+    if (typeof request.workspace !== "string") throw new EngineError("invalid_input", "createSession expects a workspace string");
+    const place = await resolveThreadPlace(request.workspace, role, parseDeviations(deviations), placeOptions);
+    const { agent, grants } = await grantedAgent(await placeSetup(place, toolServer), role as string, toolServer, factoryGrants);
+    const { harness, model, thinking } = place;
+    const sessionInput = { ...request, harness, model, ...(thinking === undefined ? {} : { thinking }), agent };
+    const session = await grantedSession(grants, start(sessionInput));
+    await storedVersion(session.id, place.version);
+    return session;
+  }
+
+  /** Store a new thread's config version; a failure only costs one rebuild at the thread's next turn. */
+  async function storedVersion(session: SessionId, version: string): Promise<void> {
+    try {
+      await configVersions.set(session, version);
+    } catch (error) {
+      console.error(`pi-host: storing the config version of thread ${session} failed: ${String(error)}`);
+    }
   }
 
   /** The session `start` creates, with `grants` bound to it; when `start` or a bind fails they are revoked. */
@@ -252,20 +306,38 @@ export function createEngineBridge({
     return session;
   }
 
-  /** `importNative` with an optional `role` turned into the agent definition, as `createSession` does. */
+  /**
+   * `importNative` with an optional `role`: the definition of its place resolved in the session file's workspace, as
+   * `createSession` does, with the import's harness as a deviation (the backend records it so, and the first refresh
+   * resolves alike). The model stays the import's own.
+   */
   async function importNative(args: unknown[]): Promise<unknown> {
     const input = args[0];
     if (!isRecord(input)) throw new EngineError("invalid_input", "importNative expects an object");
-    const { role, ...request } = input;
+    const { role, deviations, ...request } = input;
     if (typeof request.path !== "string") throw new EngineError("invalid_input", "importNative expects a path string");
     if (role === undefined || role === null) {
       return withSessionModel((await callEngine("importNative", [request])) as SessionSummary, request.path);
     }
+    if (typeof request.harness !== "string") throw new EngineError("invalid_input", "importNative with a role expects a harness string");
     const workspace = await sessionWorkspace(request.path);
-    const target = { harness: request.harness, workspace };
-    const { input: defined, grants } = await roleSession(role, target, rolesDirectory, toolServer, factoryGrants);
-    const session = await grantedSession(grants, async () => invoke(await engine(), "importNative", [{ ...request, agent: defined.agent }]));
+    const importDeviations = { ...parseDeviations(deviations), harness: request.harness };
+    const place = await resolveThreadPlace(workspace, role, importDeviations, placeOptions);
+    const { agent, grants } = await grantedAgent(await placeSetup(place, toolServer), role as string, toolServer, factoryGrants);
+    const session = await grantedSession(grants, async () => invoke(await engine(), "importNative", [{ ...request, agent }]));
+    await storedVersion(session.id, place.version);
     return withSessionModel(session, request.path);
+  }
+
+  /** `POST /engine/resolve`: the place of a thread with `role` and `deviations` in `workspace`, read-only. */
+  async function resolveRoute(request: Request): Promise<Response> {
+    const body = await readJson(request);
+    if (!isRecord(body) || typeof body.workspace !== "string") {
+      throw new EngineError("invalid_input", "expected {workspace: string, role: string, deviations?: object}");
+    }
+    const place = await resolveThreadPlace(body.workspace, body.role, parseDeviations(body.deviations), placeOptions);
+    const { harness, model, thinking, serverTools, provenance, layers, version } = place;
+    return Response.json({ harness, model, thinking: thinking ?? null, serverTools, provenance, layers, version });
   }
 
   /**
@@ -353,6 +425,10 @@ export function createEngineBridge({
         if (request.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
         return answering(() => call(request));
       }
+      if (url.pathname === RESOLVE_PATH) {
+        if (request.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+        return answering(() => resolveRoute(request));
+      }
       const image = IMAGE_PATH.exec(url.pathname);
       if (!image) return undefined;
       if (request.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
@@ -389,7 +465,16 @@ export function createEngineBridge({
       if (!setup) return;
       const definitions =
         setup.definitions ?? forkDefinitionStore({ url: ENGINE_URL, readToken: readEngineToken, directory: ENGINE_DEFINITIONS_DIRECTORY });
-      threadSetup = createThreadSetup({ toolServer: server, tokenStatePath: setup.tokenStatePath, definitions, rolesDirectory, factoryGrants });
+      threadSetup = createThreadSetup({
+        toolServer: server,
+        tokenStatePath: setup.tokenStatePath,
+        records: setup.records,
+        versions: configVersions,
+        definitions,
+        places: placeOptions,
+        factoryGrants,
+        pinnedModel,
+      });
     },
 
     onSessionDeleted(listener) {
@@ -464,20 +549,12 @@ function decodeArguments(method: string, args: unknown[]): unknown[] {
   return args;
 }
 
-/** `createSession`'s input with `role` turned into the agent definition, and the definition's tool grant. */
-async function definedSession(
-  input: unknown,
-  rolesDirectory: string,
-  toolServer: ToolServer | undefined,
-  factoryGrants: FactoryGrants,
-): Promise<RoleSession> {
-  if (!isRecord(input)) throw new EngineError("invalid_input", "createSession expects an object");
-  const { role, ...request } = input;
-  if (role !== null) return roleSession(role, request, rolesDirectory, toolServer, factoryGrants);
+/** `createSession`'s input for `role: null`: the caller's harness, model and thinking with the empty definition. */
+function emptyDefinitionInput(request: Record<string, unknown>): Record<string, unknown> {
   if (typeof request.harness !== "string") {
     throw new EngineError("invalid_input", "createSession with role null needs a harness: no role defaults to take it from");
   }
-  return { input: { ...request, agent: EMPTY_DEFINITION }, grants: [] };
+  return { ...request, agent: EMPTY_DEFINITION };
 }
 
 /** The model id the fork's pi-bare harness uses for "whatever Pi would pick". */

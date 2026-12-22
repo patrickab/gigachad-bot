@@ -4,12 +4,16 @@
 - `GET /api/threads` mounts the git repository of every listed thread (the primary checkout, a worktree's main clone)
   as a file root with a linked project, once per repository, so the file tree shows where threads work
 - `list_user_threads` is also `/api/pi/repos`' source for ordering repositories by recency
-- Routes that create threads (create, fork, side question) register them to the user (`lib.thread_owners`) before the
-  summary is answered
+- Routes that create threads (create, fork, side question) register them to the user (`lib.thread_owners`) and write
+  their config record (`lib.thread_configs`, contract thread-config) before the summary is answered: a new thread gets
+  its role (`coding` by default) and an explicitly chosen model as deviations, a fork or side question a copy of its
+  parent's record. `PUT /{id}/model` pins the record's model and thinking once the engine took the switch
+- `GET /{id}/configuration` (the 'why' answer) and `GET /defaults` (a new thread's harness, model and thinking) ask
+  pi-host's resolve route (`engine.resolve`); nothing here resolves or hard-codes a default model
 - Side questions (/btw, contract thread-tab-parts): `POST /{id}/side-questions` forks the thread at its latest
-  checkpoint (a new thread in its folder and model when it has none) and records the fork as hidden; thread lists and
-  search read `ThreadOwners.listed()`, so hidden forks never show there, and no `threads_changed` announces them.
-  `GET /{id}/side-questions` lists them for their panel; each stays readable by id
+  checkpoint (a new thread in its folder, of its role and deviations, when it has none) and records the fork as
+  hidden; thread lists and search read `ThreadOwners.listed()`, so hidden forks never show there, and no
+  `threads_changed` announces them. `GET /{id}/side-questions` lists them for their panel; each stays readable by id
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
 - Engine JSON (items, events, context usage) passes through unchanged; summaries are `lib.engine`'s camelCase models
@@ -85,6 +89,7 @@ from lib.file_roots import FileRoots
 from lib.pi_host import ContractModel
 from lib.postgres_pool import get_postgres_pool
 from lib.project_store import ProjectStore
+from lib.thread_configs import ROLE_NAME_PATTERN, Deviations, RoleName, ThreadConfig, ThreadConfigs
 from lib.thread_imports import ImportedThread, ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound, ThreadSecrets
@@ -149,10 +154,19 @@ http_router = APIRouter(dependencies=[host_access_only("agent threads")], route_
 
 
 class NewThreadBody(ContractModel):
+    """`model` None starts on what the places resolve for the role; `role` None is the coding role."""
+
     cwd: str
-    model: engine.ModelRef
-    role: str | None = None
+    model: engine.ModelRef | None = None
+    role: RoleName | None = None
     title: str | None = None
+
+
+class ThreadConfiguration(engine.Resolution):
+    """A thread's record and what pi-host resolves it to now."""
+
+    role: str
+    deviations: Deviations
 
 
 class OutgoingImage(ContractModel):
@@ -606,6 +620,13 @@ def get_thread_tool_status() -> ThreadToolStatus:
 ToolStatus = Annotated[ThreadToolStatus, Depends(get_thread_tool_status)]
 
 
+def get_thread_configs() -> ThreadConfigs:
+    return ThreadConfigs(deps.get_postgres_pool())
+
+
+Configs = Annotated[ThreadConfigs, Depends(get_thread_configs)]
+
+
 def _matches_filter(summary: engine.ThreadSummary, archived: bool | None, cwd: str | None) -> bool:
     is_archive_match = archived is None or summary.archived == archived
     is_cwd_match = cwd is None or summary.cwd == cwd
@@ -684,11 +705,25 @@ async def get_threads(
 
 
 @http_router.post("")
-async def post_thread(body: NewThreadBody, owners: Owners, announce: AnnounceChanged) -> engine.ThreadSummary:
-    summary = await engine.create_thread(Path(body.cwd), body.model, role=body.role, title=body.title)
+async def post_thread(
+    body: NewThreadBody, owners: Owners, configs: Configs, announce: AnnounceChanged
+) -> engine.ThreadSummary:
+    config = ThreadConfig(role=body.role or engine.CODING_ROLE, deviations=Deviations.of_model(body.model))
+    summary = await engine.create_thread(Path(body.cwd), config.deviations, role=config.role, title=body.title)
     await asyncio.to_thread(owners.register, summary.thread_id)
+    await asyncio.to_thread(configs.create, summary.thread_id, config)
     announce(summary.thread_id)
     return summary
+
+
+# Declared before the `/{thread_id}` routes, which would otherwise take `defaults` for a thread id.
+@http_router.get("/defaults")
+async def get_defaults(
+    cwd: str, role: Annotated[str, Query(pattern=ROLE_NAME_PATTERN)] = engine.CODING_ROLE
+) -> engine.ThreadDefaults:
+    """The harness, model and thinking a new thread of *role* in *cwd* starts on without deviations."""
+    resolution = await engine.resolve(cwd, role)
+    return engine.ThreadDefaults(harness=resolution.harness, model=resolution.model, thinking=resolution.thinking)
 
 
 @http_router.get("/search")
@@ -868,9 +903,22 @@ async def post_interrupt(thread_id: EngineThread) -> None:
 
 
 @http_router.put("/{thread_id}/model", status_code=204)
-async def put_model(thread_id: EngineThread, body: ModelBody, announce: AnnounceChanged) -> None:
+async def put_model(thread_id: EngineThread, body: ModelBody, configs: Configs, announce: AnnounceChanged) -> None:
+    """Switch the model, then pin it in the record; a switch the engine refuses (another harness) changes no record."""
     await engine.set_model(thread_id, body.model)
+    await asyncio.to_thread(configs.set_model, thread_id, body.model)
     announce(thread_id)
+
+
+@http_router.get("/{thread_id}/configuration", response_model_exclude_unset=True)
+async def get_configuration(thread_id: OwnedThread, configs: Configs) -> ThreadConfiguration:
+    """The thread's role and deviations, and what they resolve to now with where each value comes from."""
+    config = await asyncio.to_thread(configs.get, thread_id)
+    if config is None:
+        raise HTTPException(status_code=404, detail="Thread has no configuration record")
+    summary = await engine.get_thread(thread_id)
+    resolution = await engine.resolve(summary.cwd, config.role, config.deviations)
+    return ThreadConfiguration(role=config.role, deviations=config.deviations, **resolution.model_dump(exclude_unset=True))
 
 
 @http_router.put("/{thread_id}/pin", status_code=204)
@@ -994,10 +1042,15 @@ async def get_thread_usage(thread_id: OwnedThread) -> engine.TokenUsage:
 
 
 @http_router.post("/{thread_id}/fork")
-async def post_fork(thread_id: OwnedThread, body: ForkBody, owners: Owners, announce: AnnounceChanged) -> engine.ThreadSummary:
-    """A new thread from the checkpoint, registered to the user before it is answered."""
+async def post_fork(
+    thread_id: OwnedThread, body: ForkBody, owners: Owners, configs: Configs, announce: AnnounceChanged
+) -> engine.ThreadSummary:
+    """A new thread from the checkpoint with a copy of the parent's record, registered to the user before it is answered."""
+    parent_config = await asyncio.to_thread(configs.get, thread_id)
     summary = await engine.fork(thread_id, body.checkpoint_id)
     await asyncio.to_thread(owners.register, summary.thread_id)
+    if parent_config is not None:
+        await asyncio.to_thread(configs.create, summary.thread_id, parent_config)
     announce(summary.thread_id)
     return summary
 
@@ -1012,15 +1065,24 @@ async def _latest_checkpoint(thread_id: str) -> engine.Checkpoint | None:
 
 
 @http_router.post("/{thread_id}/side-questions")
-async def post_side_question(thread_id: EngineThread, owners: Owners) -> engine.ThreadSummary:
-    """A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched."""
+async def post_side_question(thread_id: EngineThread, owners: Owners, configs: Configs) -> engine.ThreadSummary:
+    """A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched.
+
+    - Without a checkpoint it is a new thread of the parent's role and deviations; a parent without record (made
+      before records existed) gives role `coding` on its current model
+    - The side question gets a copy of the parent's record, or of the one it was created with
+    """
+    config = await asyncio.to_thread(configs.get, thread_id)
     checkpoint = await _latest_checkpoint(thread_id)
     if checkpoint is None:
         parent = await engine.get_thread(thread_id)
-        summary = await engine.create_thread(Path(parent.cwd), parent.model)
+        config = config or ThreadConfig(role=engine.CODING_ROLE, deviations=Deviations.of_model(parent.model))
+        summary = await engine.create_thread(Path(parent.cwd), config.deviations, role=config.role)
     else:
         summary = await engine.fork(thread_id, checkpoint.id)
     await asyncio.to_thread(owners.register_side_question, summary.thread_id, thread_id)
+    if config is not None:
+        await asyncio.to_thread(configs.create, summary.thread_id, config)
     return summary
 
 
