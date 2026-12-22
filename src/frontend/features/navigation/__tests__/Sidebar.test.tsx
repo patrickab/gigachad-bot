@@ -1181,16 +1181,16 @@ describe("Tab picker", () => {
     fireEvent.keyDown(target, { key: " ", code: "Space" })
     fireEvent.keyUp(target, { key: " ", code: "Space" })
   }
-  /** The frontmost tab's picker rows as `project / category / file` crumbs, opening the picker with Space first. */
+  /** The frontmost tab's picker rows, most recently used first, as `project / category / file` crumbs, opening the picker with Space first. */
   const tabRows = (view: RenderResult) => {
     if (!view.queryByRole("listbox", { name: "Tabs" })) tapSpace()
     // The open list sits in a portal, one at a time
-    return within(view.getByRole("listbox", { name: "Tabs" })).getAllByRole("group").flatMap((group) =>
-      within(group).getAllByRole("option").map((option) => {
-        const [file, category] = [...option.firstElementChild!.children].map((span) => span.textContent!)
-        const current = category.endsWith(" · current")
-        return { crumb: `${group.firstElementChild!.textContent} / ${category.replace(" · current", "")} / ${file}`, current, option }
-      }))
+    return within(view.getByRole("listbox", { name: "Tabs" })).getAllByRole("option").map((option) => {
+      const spans = [...option.firstElementChild!.children].map((span) => span.textContent!)
+      const [project, file, category] = [spans[0], spans[1], spans[spans.length - 1]]
+      const current = category.endsWith(" · current")
+      return { crumb: `${project} / ${category.replace(" · current", "")} / ${file}`, current, option }
+    })
   }
   const activeRow = (view: RenderResult) => tabRows(view).find((row) => row.current)?.crumb
   const rowNames = (view: RenderResult) => tabRows(view).map((row) => row.crumb)
@@ -1332,7 +1332,7 @@ describe("Tab picker", () => {
     expect(manager.current!.getTabs()[0]).toEqual(background)
   })
 
-  it("groups by project, general last, sorted by category and natural filename order without reordering on selection", () => {
+  it("lists the current tab first, the previously used tab, then never-visited tabs by project and file, a picked tab leads the next time", () => {
     const manager = createRef<TabManagerHandle>()
     const view = render(<TabManager ref={manager}><TabPicker /></TabManager>)
     const tabs = [
@@ -1345,19 +1345,19 @@ describe("Tab picker", () => {
     ]
     act(() => { for (const tab of tabs) manager.current!.openTab(tab) })
     const expected = [
-      "Empty project / chats / Z last",
       "Proj / architecture / System overview",
-      "Proj / canvases / Board2.canvas",
-      "Proj / canvases / board10.canvas",
+      "general / chats / New chat",
+      "Empty project / chats / Z last",
       "Proj / chats / Alpha",
       "Proj / files / alpha.md",
-      "general / chats / New chat",
+      "Proj / canvases / Board2.canvas",
+      "Proj / canvases / board10.canvas",
     ]
     expect(rowNames(view)).toEqual(expected)
     fireEvent.click(tabRow(view, expected[3]))
-    expect(rowNames(view)).toEqual(expected)
+    expect(rowNames(view)[0]).toBe(expected[3])
     fireEvent.click(view.getByRole("button", { name: "Close Proj / files / alpha.md" }))
-    expect(rowNames(view)).toEqual(expected.filter((label) => label !== "Proj / files / alpha.md"))
+    expect(rowNames(view)).not.toContain("Proj / files / alpha.md")
   })
 
   it("preserves drafts and exposes only the current workspace during interrupted transitions", () => {

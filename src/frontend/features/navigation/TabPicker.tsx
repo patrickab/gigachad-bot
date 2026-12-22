@@ -1,4 +1,4 @@
-// The tab picker (Space): every open tab grouped by project and category, with switch, close and new-tab actions and a
+// The tab picker (Space): every open tab most recently used first, each row showing its project before the session name, with switch, close and new-tab actions and a
 // preview of the highlighted tab.
 // - A Pi tab's row carries its thread's unread mark (`usePiThreadUnread`)
 // - Works with TabManager through `TabStripContext` (tabs.ts)
@@ -73,20 +73,14 @@ function useSpaceToOpen(isActive: boolean, tabId: string, stayOpen: boolean, cle
   return { open, close: () => setOpen(false) }
 }
 
-/** One headed group per project, general last, each sorted by category and natural file name. */
-function groupsOf(entries: TabEntry[]) {
-  const sorted = [...entries].sort((left, right) => Number(left.project === GENERAL) - Number(right.project === GENERAL)
+/** One list without headings, most recently used tab first; never-visited tabs follow in project and file order. */
+function groupsOf(entries: TabEntry[], usedAt: (id: string) => number) {
+  const sorted = [...entries].sort((left, right) => usedAt(right.tab.id) - usedAt(left.tab.id)
+    || Number(left.project === GENERAL) - Number(right.project === GENERAL)
     || PATH_COLLATOR.compare(left.project, right.project)
-    || PATH_COLLATOR.compare(left.category, right.category)
     || PATH_COLLATOR.compare(left.file, right.file)
     || left.tab.id.localeCompare(right.tab.id))
-  const groups = new Map<string, { key: string; label: string; items: TabEntry[] }>()
-  for (const entry of sorted) {
-    const group = groups.get(entry.project) ?? { key: entry.project, label: entry.project, items: [] }
-    group.items.push(entry)
-    groups.set(entry.project, group)
-  }
-  return [...groups.values()]
+  return [{ key: "tabs", items: sorted }]
 }
 
 /** Fills the preview window, the tab `tabId` is scaled into it exactly as it looks frontmost (`TabManager`). */
@@ -100,7 +94,7 @@ function TabPeekSlot({ tabId, peek }: { tabId: string; peek: TabStripValue["peek
   return <div ref={slotRef} className="h-full w-full" />
 }
 
-/** Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open. */
+/** Picker over every open tab, opened by Space: most recently used first, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open. */
 export function TabPicker() {
   const strip = useContext(TabStripContext)
   const { tab, isActive } = useTab()
@@ -108,14 +102,17 @@ export function TabPicker() {
   const shownName = useDisplayName()
   const [stayOpen, setStayOpen] = useState(false)
   const { open, close } = useSpaceToOpen(isActive && strip !== null, tab.id, stayOpen, () => setStayOpen(false))
-  if (!strip || !open) return null
+  // Recency as of opening: picking or closing rows while open never reorders the list
+  const openedOrder = useRef<Map<string, number> | null>(null)
+  if (!strip || !open) { openedOrder.current = null; return null }
+  const order = openedOrder.current ??= new Map(strip.tabs.map((tab) => [tab.id, strip.usedAt(tab.id)]))
 
   const projectName = (slug: string | null) => projects.find((project) => project.slug === slug)?.name ?? slug ?? GENERAL
   const entries = strip.tabs.map((tab) => ({ tab, project: projectName(tab.projectSlug), ...tabLocation(tab, shownName) }))
 
   return <FloatingPicker<TabEntry>
     label="Tabs"
-    groups={groupsOf(entries)}
+    groups={groupsOf(entries, (id) => order.get(id) ?? Infinity)}
     itemKey={(entry) => entry.tab.id}
     searchPlaceholder="Search tabs…"
     searchText={(entry) => `${entry.project} ${entry.category} ${entry.file} ${strip.labelOf(entry.tab)}`}
@@ -125,6 +122,7 @@ export function TabPicker() {
     </button>}
     renderItem={(entry) => <>
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
+        <span className="shrink-0 text-[10px] text-ink-faint">{entry.project}</span>
         <span className="truncate leading-5">{entry.file}</span>
         <UnreadMark threadId={piThreadOf(entry.tab)} />
         <span className="shrink-0 text-[10px] text-ink-faint">{entry.category}{entry.tab.id === strip.activeTabId && " · current"}</span>
