@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- The app's own page: the server address prompt (main.ts), bundled into dist/ by the install task of mise.toml. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>repo-map explorer</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font: 15px/1.5 system-ui, sans-serif;
+        background: #14161b;
+        color: #d8dce4;
+      }
+      main {
+        width: min(36rem, 90vw);
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.5rem;
+        font: inherit;
+        background: #1e2128;
+        color: inherit;
+        border: 1px solid #3a3f4b;
+        border-radius: 4px;
+      }
+      button {
+        margin-top: 0.75rem;
+        padding: 0.4rem 1.2rem;
+        font: inherit;
+      }
+      .hint {
+        color: #8b92a0;
+      }
+      #message {
+        white-space: pre-wrap;
+        color: #f0a35e;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>repo-map explorer</h1>
+      <form id="address-form" hidden>
+        <label for="address">Server address</label>
+        <input id="address" autocomplete="off" spellcheck="false" placeholder="https://host.tailnet.ts.net/" />
+        <p class="hint">
+          The address of a running <code>repo-map</code> server. Change it later with Server › Change server address
+          (Ctrl+Shift+L).
+        </p>
+        <button type="submit">Open</button>
+      </form>
+      <p id="message"></p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
