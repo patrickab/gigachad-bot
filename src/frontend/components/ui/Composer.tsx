@@ -88,6 +88,7 @@ export function Composer({
  *
  * - Mic starts recording, the button turns into stop
  * - While recording, a panel above the composer card streams the transcript, settled words normal and tentative ones faint; nothing enters `value` yet
+ * - `disabled` blocks starting only: a running recording can always be stopped
  * - Stop transcribes the last segment and appends the whole transcript to `value`
  * - The panel is positioned against the card, whose class is `relative`
  */
@@ -112,7 +113,7 @@ export function ComposerMicButton({ value, onValueChange, disabled }: { value: s
       )}
       <button aria-label={isListening ? "Stop dictation" : isTranscribing ? "Transcribing" : "Start dictation"}
         onClick={() => void toggleListening()}
-        disabled={disabled || isTranscribing}
+        disabled={(disabled && !isListening) || isTranscribing}
         className={cn(COMPOSER_ICON_BUTTON, isListening && "bg-danger-soft text-danger hover:bg-danger-soft hover:text-danger")}
       >
         {isTranscribing ? <Loader2 className="h-4 w-4 animate-spin" />

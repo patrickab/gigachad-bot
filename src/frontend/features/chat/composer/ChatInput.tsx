@@ -6,6 +6,8 @@
 import { forwardRef, memo, useCallback, useImperativeHandle, useRef, useState, type ElementType, type ReactNode } from "react"
 import { motion } from "framer-motion"
 import { Pencil } from "lucide-react"
+import { StatusDot } from "@/components/ui/StatusDot"
+import { useConnectionState } from "@/hooks/useConnectionState"
 import type { Attachment } from "@/lib/domain/types"
 import { AttachmentPreview } from "@/features/chat/preview/AttachmentPreview"
 import { AttachmentChip, InactiveAttachments, type ContextAttachment } from "./AttachmentChip"
@@ -112,6 +114,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   const chips = useComposerChips(draftKey)
   const [drawing, setDrawing] = useState<DrawingMode | null>(null)
   const editorRef = useRef<ComposerEditorHandle>(null)
+  // `connecting` is a page still loading, not an outage; `reconnecting` and `offline` mean the backend is down.
+  const connection = useConnectionState()
+  const isBackendDown = connection === "reconnecting" || connection === "offline"
 
   const completions = useCompletions(complete, editorRef)
   const focusDraft = useCallback(() => editorRef.current?.focus(), [])
@@ -167,12 +172,13 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
     if (!submitBlocked) handleSubmit()
   }
 
-  // Videos go to `onVideo`, only the first pasted image is attached, a large text becomes a chip
+  // Videos go to `onVideo`, only the first pasted image is attached, a large text becomes a chip.
+  // While the backend is down files are ignored: the user still has them, and the status line names the outage.
   const handlePaste = (e: React.ClipboardEvent) => {
     const videos = onVideo ? [...e.clipboardData.files].filter((file) => file.type.startsWith("video/")) : []
     if (videos.length > 0) {
       e.preventDefault()
-      takeFiles(videos)
+      if (!isBackendDown) takeFiles(videos)
       return
     }
     const refused = accept ? [...e.clipboardData.files].filter((file) => !accept(file)) : []
@@ -186,7 +192,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
         e.preventDefault()
         const blob = item.getAsFile()
         if (!blob) continue
-        upload(blob, blob.name || `pasted-image.${item.type.split("/")[1] || "png"}`)
+        if (!isBackendDown) upload(blob, blob.name || `pasted-image.${item.type.split("/")[1] || "png"}`)
         return
       }
     }
@@ -205,7 +211,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
     if (!onVideo || e.dataTransfer.files.length === 0) return
     // Prevented, the editor does not read the files into the draft
     e.preventDefault()
-    takeFiles([...e.dataTransfer.files])
+    if (!isBackendDown) takeFiles([...e.dataTransfer.files])
   }
 
   const contextChip = ({ messageIndex, attachment }: ContextAttachment) => context && (
@@ -220,7 +226,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   const activeContext = context?.attachments.filter(({ attachment }) => attachment.active) ?? []
   const inactiveContext = context?.attachments.filter(({ attachment }) => !attachment.active) ?? []
   const canSend = !picker && (text.trim().length > 0 || attachments.length > 0 || chips.chips.length > 0)
-  const submitBlocked = Boolean(extracting) || (Boolean(isStreaming) && !sendWhileStreaming) || drafts.extractionChoice !== null
+  const submitBlocked = Boolean(extracting) || (Boolean(isStreaming) && !sendWhileStreaming) || drafts.extractionChoice !== null || isBackendDown
   /** Settle the pending PDF's extraction choice and return to the draft. */
   const answerExtraction = (extract: boolean) => {
     if (drafts.extractionChoice) drafts.chooseExtraction(drafts.extractionChoice.name, extract)
@@ -281,6 +287,12 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
               onApply={completions.apply}
             />
           )}
+          {isBackendDown && (
+            <p role="status" className="mb-1 flex items-center gap-1.5 text-xs text-ink-subtle">
+              <StatusDot tone={connection === "offline" ? "error" : "active"} />
+              Backend unreachable: sending and uploading are paused
+            </p>
+          )}
           <ComposerEditor
             ref={editorRef}
             value={text}
@@ -296,14 +308,14 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
           {hintText && <p className="mt-1 text-xs text-ink-muted">{hintText}</p>}
           <div className="mt-2 flex items-center justify-between">
             <div className="-ml-1.5 flex min-w-0 items-center gap-0.5">
-              <AttachMenu items={menuItems} disabled={disabled} />
+              <AttachMenu items={menuItems} disabled={disabled || isBackendDown} />
               {leading}
             </div>
             <div className="flex items-center gap-0.5">
               {toolsMenu && <ToolsMenu disabled={disabled} />}
               {trailing}
-              <ComposerMicButton value={text} onValueChange={setText} disabled={disabled} />
-              <ComposerSendButton isStreaming={showStop} busy={extracting} ready={canSend && !disabled} hasFollowUp={sendWhileStreaming} onStop={onCancel} onSend={handleSubmit} />
+              <ComposerMicButton value={text} onValueChange={setText} disabled={disabled || isBackendDown} />
+              <ComposerSendButton isStreaming={showStop} busy={extracting} ready={canSend && !disabled && !isBackendDown} hasFollowUp={sendWhileStreaming} onStop={onCancel} onSend={handleSubmit} />
             </div>
           </div>
         </div>
