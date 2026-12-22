@@ -11,6 +11,7 @@
 "use client"
 
 import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
+import { useMarkTabActivity } from "@/contexts/TabContext"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { useOpenFile } from "@/features/editor/FilePanel"
@@ -248,7 +249,7 @@ function defaultModelRef(harnesses: Harness[]): ModelRef | null {
 }
 
 /** The model a chat's launch starts on: the harness and model picked in the chat, else the chat's model where the default harness offers it, else that harness's default; its thinking. */
-function launchModelRef(harnesses: Harness[], launch: PiLaunch): ModelRef | null {
+function launchModelRef(harnesses: Harness[], launch: Pick<PiLaunch, "model" | "thinking" | "modelRef">): ModelRef | null {
   if (launch.modelRef) return launch.modelRef
   const fallback = defaultModelRef(harnesses)
   const harness = harnesses.find((candidate) => candidate.id === fallback?.harness)
@@ -283,7 +284,10 @@ function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // The selector shows the launch's model while the thread starts, instead of the default
-  const shownModel = picked ?? (launch ? launchModelRef(harnesses, launch) : defaultModelRef(harnesses))
+  // Without a launch a new thread starts on the user's most recently used model, where the default harness offers it
+  const [lastModel] = useUserSetting("last_model")
+  const markActivity = useMarkTabActivity()
+  const shownModel = picked ?? launchModelRef(harnesses, launch ?? { model: lastModel })
   const { controls, harnessChoice } = threadModelControls(harnesses, shownModel, setPicked)
   const dock = useComposerDock(launch === null)
   const { mountColumn } = dock
@@ -295,6 +299,7 @@ function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }
       setError(catalogError ?? NO_HARNESS)
       return false
     }
+    markActivity()
     setError(null)
     setStarting(true)
     try {

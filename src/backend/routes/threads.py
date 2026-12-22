@@ -836,7 +836,9 @@ async def get_history(thread_id: OwnedThread, imports: Imports) -> LegacyItemsAn
 async def get_image(image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME_PATTERN)]) -> Response:
     """An image a transcript item refers to, served as *mime*, its `ImageRef`'s type."""
     content = await engine.image(image_id, mime)
-    return Response(content=content, media_type=mime, headers={"X-Content-Type-Options": "nosniff"})
+    # An image id never gets other bytes: the browser may keep it, each fetch runs through the engine
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=31536000, immutable"}
+    return Response(content=content, media_type=mime, headers=headers)
 
 
 @http_router.post("/{thread_id}/send", status_code=204)

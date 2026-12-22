@@ -10,9 +10,8 @@ import type { DraftPicker } from "@/features/chat/composer/CompletionMenu"
 import { stageChip, useComposerChips } from "@/features/chat/composer/composerChips"
 import { piDraftKey } from "@/features/chat/composer/useComposerDraft"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useLoaded } from "@/hooks/useLoaded"
-import { fetchBytes, fetchPiFiles, pastePiVideo, type PiFileScope } from "@/lib/client"
+import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
 import { commandNames, composerAction, piCompletions, type ComposerAction } from "./composerInput"
 import type { ExtensionDialog, ImageContent, PiCommand } from "./types"
@@ -30,6 +29,9 @@ export type QueueMode = "steer" | "followUp"
 
 /** The composer sends images (Pi image blocks) and videos (a mention), nothing else. */
 const acceptsFile = (file: File) => file.type.startsWith("image/") || file.type.startsWith("video/")
+
+/** URL scheme of a stored video attachment, followed by the path it is mentioned as (`@<path>`). It shows from the kept local file. */
+const PASTED_VIDEO_SCHEME = "pi-paste:"
 
 const CONFIRM_OPTIONS = ["Yes", "No"]
 
@@ -56,7 +58,7 @@ function dialogPicker(dialog: ExtensionDialog | undefined, answer: PiComposerPro
 
 /** `attachment` (an image) as a Pi image block. */
 export async function imageOf(attachment: Attachment): Promise<ImageContent> {
-  const blob = await fetchBytes(attachment.url)
+  const blob = localFile(attachment.url) ?? await fetchBytes(attachment.url)
   const reader = new FileReader()
   const { promise, resolve, reject } = Promise.withResolvers<string>()
   reader.onload = () => resolve(String(reader.result))
@@ -136,7 +138,7 @@ interface PiComposerProps {
  * - `insertion` goes into the composer once, as soon as it is enabled (`PiInsertion`), `onInserted` follows
  * - `select`/`confirm` dialogs pick in the composer's menu, `input`/`editor` dialogs take the next send as their answer
  * - Queued steering and follow-ups, extension status lines and notices sit above it
- * - A pasted, dropped or attached video is stored in the session folder's `.pi/pastes/` and mentioned as `@<path>`,
+ * - A pasted, dropped or attached video is stored in the session folder's `.pi/pastes/`, attached, and mentioned as `@<path>` after the text at send,
  *   the user's Pi extension `~/.pi/agent/extensions/video-paste.ts` (from `~/.os`) turns the mention into frames
  */
 // Extension statuses shown inline next to the repo: the agent-proc extension's "<n> running" and "<n> finished",
@@ -160,10 +162,18 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
   useInsertion(insertion, !disabled, draftKey, onInserted, inputRef)
   const [refusal, setRefusal] = useState<string | null>(null)
   const refuse = (refused: File[]) => setRefusal(`Pi takes images and videos only, not ${refused.map((file) => file.name || "this file").join(", ")}`)
-  const { run: pasteVideo, pending: pasting, error: pasteError } = useAsyncAction(async (video: File) => {
+  /** How often each video name was attached: the composer tells its attachments apart by name. */
+  const videoNameCounts = useRef(new Map<string, number>())
+  const storeVideo = async (video: File): Promise<Attachment> => {
+    setRefusal(null)
     const mention = await pastePiVideo(video, fileScope)
-    inputRef.current?.updateText((current) => `${current}${/(^|\s)$/.test(current) ? "" : " "}@${mention} `)
-  }, "Could not paste this video")
+    const url = `${PASTED_VIDEO_SCHEME}${mention}`
+    keepLocalFile(url, video)
+    const name = video.name || "video"
+    const count = (videoNameCounts.current.get(name) ?? 0) + 1
+    videoNameCounts.current.set(name, count)
+    return { name: count === 1 ? name : `${name} (${count})`, mime: video.type, url, active: true }
+  }
 
   useEffect(() => {
     if (editorText) inputRef.current?.updateText(() => editorText.text)
@@ -173,7 +183,9 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
     if (textDialog?.method === "editor" && textDialog.prefill) inputRef.current?.updateText(() => textDialog.prefill ?? "")
   }, [textDialog])
 
-  const handleSend = async (text: string, attachments: Attachment[]): Promise<boolean | void> => {
+  const handleSend = async (typed: string, attachments: Attachment[]): Promise<boolean | void> => {
+    const mentions = attachments.filter(({ url }) => url.startsWith(PASTED_VIDEO_SCHEME)).map(({ url }) => `@${url.slice(PASTED_VIDEO_SCHEME.length)}`)
+    const text = [typed, ...mentions].filter(Boolean).join(" ")
     const mode: QueueMode = followUpRef.current ? "followUp" : "steer"
     if (textDialog) return onAnswerDialog(textDialog.id, { value: text })
     const staged = chips.chips
@@ -211,7 +223,7 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
       {roster}
       {/* Floats over the transcript with the composer, so it masks the turns beneath */}
       <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-2xl flex-col gap-1 rounded-xl bg-paper px-3 py-1.5 text-xs empty:hidden">
-        <ErrorText>{refusal ?? pasteError}</ErrorText>
+        <ErrorText>{refusal}</ErrorText>
         {notices.map((notice) => (
           <p key={notice.id} role="status" className={notice.tone === "error" ? "text-danger" : notice.tone === "warning" ? "text-warning" : "text-ink-muted"}>
             {notice.text}
@@ -241,7 +253,6 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
         draftKey={draftKey}
         onSend={handleSend}
         disabled={disabled}
-        extracting={pasting}
         isStreaming={running}
         sendWhileStreaming
         onCancel={() => void handleAbort()}
@@ -250,7 +261,7 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
         complete={textDialog ? undefined : complete}
         commandNames={highlightedCommands}
         picker={picker}
-        onVideo={(video) => { setRefusal(null); void pasteVideo(video) }}
+        storeVideo={storeVideo}
         accept={acceptsFile}
         onRefused={refuse}
         leading={inlineStatuses.length > 0

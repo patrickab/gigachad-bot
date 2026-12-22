@@ -2,6 +2,7 @@
 
 import { memo, useState } from "react"
 import { Image as ImageIcon, File } from "lucide-react"
+import { mediaSource } from "@/lib/client"
 import { cn } from "@/lib/utils"
 import { isImageAttachment } from "@/features/chat/attachments"
 import type { Attachment } from "@/lib/domain/types"
@@ -21,7 +22,7 @@ function ImageThumbnail({ attachment }: { attachment: Attachment }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- attachment URLs are blob/data/backend URLs, not optimizable by next/image
     <img
-      src={attachment.thumbUrl ?? attachment.url}
+      src={attachment.thumbUrl ?? mediaSource(attachment.url)}
       alt={attachment.name}
       loading="lazy"
       draggable={false}

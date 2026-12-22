@@ -6,7 +6,7 @@
 // - Works with TabManager (navigation), tabWorkingDirectory and every surface that shows an item
 "use client"
 
-import { createContext, use, useContext } from "react"
+import { createContext, use, useCallback, useContext } from "react"
 import type { TabConfig } from "@/contexts/SettingsContext"
 import type { LearnView, PiView } from "@/lib/domain/types"
 import type { ThreadSummary } from "@/lib/domain/threads"
@@ -152,6 +152,21 @@ export function useTabActive(): boolean {
 /** Id of the enclosing tab, for the app's chrome the tab in front, null outside both. */
 export function useTabId(): string | null {
   return useTabValue()?.tab.id ?? null
+}
+
+/** Records that the user worked in tab `id` now: what orders the tab picker. Null outside a `TabManager`. */
+export const TabActivityContext = createContext<((id: string) => void) | null>(null)
+
+/**
+ * Marks the enclosing tab as worked in, for the tab picker's order.
+ *
+ * - Chats and agents: a message sent or a model turn ended
+ * - Canvas: a keystroke; documents, notebooks and workbenches: an edit or an agent turn
+ */
+export function useMarkTabActivity(): () => void {
+  const mark = useContext(TabActivityContext)
+  const id = useTabId()
+  return useCallback(() => { if (mark && id) mark(id) }, [mark, id])
 }
 
 /** Id of the tab the tab picker previews, null while it previews none. */

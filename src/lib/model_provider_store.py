@@ -33,11 +33,9 @@ DEFAULT_MODEL_DEFAULTS = dict.fromkeys(MODEL_DEFAULT_KEYS, TEST_MODEL)
 # ("OMP · Anthropic"). The store rewrites such rows once into the single Pi row; their selectors stay as stored.
 LEGACY_SOURCE = "omp"
 LEGACY_LABEL = "OMP"
-# Before Pi the sandbox model default was stored as `omp_model`. Loading rewrites it once as `sandbox_model`.
-LEGACY_SANDBOX_MODEL_KEY = "omp_model"
-SANDBOX_MODEL_KEY = "sandbox_model"
-# The old memory system's extraction model. Loading drops it once, keeping the other defaults.
-LEGACY_MEMORY_MODEL_KEY = "memory_model"
+# Defaults no longer kept: the chat and sandbox models (now the user's most recently used model), their pre-Pi
+# name `omp_model` and the old memory system's extraction model. Loading drops them once, keeping the other defaults.
+LEGACY_DEFAULT_KEYS = ("default_model", "sandbox_model", "omp_model", "memory_model")
 # Before Pi a provider's selector prefix was stored as `litellm_id`. Loading rewrites it once as `provider_id`.
 LEGACY_PROVIDER_ID_KEY = "litellm_id"
 PROVIDER_ID_KEY = "provider_id"
@@ -88,17 +86,10 @@ def _checked_defaults(defaults: object) -> dict[str, str]:
 
 
 def _migrated_defaults(defaults: object) -> dict[str, Any] | None:
-    """*defaults* with the legacy sandbox key renamed in place and the memory key dropped, None when there is nothing to migrate."""
-    if not isinstance(defaults, dict):
+    """*defaults* without the legacy keys, None when there is nothing to migrate."""
+    if not isinstance(defaults, dict) or not any(key in defaults for key in LEGACY_DEFAULT_KEYS):
         return None
-    rename = LEGACY_SANDBOX_MODEL_KEY in defaults and SANDBOX_MODEL_KEY not in defaults
-    if not rename and LEGACY_MEMORY_MODEL_KEY not in defaults:
-        return None
-    return {
-        SANDBOX_MODEL_KEY if rename and key == LEGACY_SANDBOX_MODEL_KEY else key: value
-        for key, value in defaults.items()
-        if key != LEGACY_MEMORY_MODEL_KEY
-    }
+    return {key: value for key, value in defaults.items() if key not in LEGACY_DEFAULT_KEYS}
 
 
 def _renamed_provider_ids(data: object) -> dict[str, Any] | None:
@@ -194,7 +185,7 @@ class ModelProviderStore:
         return cleaned
 
     def load_defaults(self) -> dict[str, str]:
-        """Return the stored defaults, migrating a legacy key once and resetting any file that does not match the current keys."""
+        """Return the stored defaults, dropping legacy keys once and resetting any file that does not match the current keys."""
         defaults = self._load_or_seed(MODEL_DEFAULTS_FILE, {}, dict(DEFAULT_MODEL_DEFAULTS))
         migrated = _migrated_defaults(defaults)
         try:

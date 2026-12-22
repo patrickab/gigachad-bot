@@ -257,6 +257,7 @@ def test_an_owned_threads_image_is_served_as_its_mime_without_sniffing(fake, ali
     assert (response.status_code, response.content) == (200, b"png-bytes")
     assert response.headers["content-type"] == "image/png"
     assert response.headers["x-content-type-options"] == "nosniff"
+    assert "immutable" in response.headers["cache-control"]
 
 
 @pytest.mark.parametrize("query", ["", "?mime=text/html"])

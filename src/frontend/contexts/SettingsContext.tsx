@@ -26,7 +26,7 @@ export interface TabConfig {
   searchDomain: string
 }
 
-// Selected model starts blank and is seeded from the backend's default chat model
+// Selected model starts blank and is seeded from the user's most recently used model (`last_model`)
 // by `SettingsProvider`. Never hardcode a model name here.
 export const DEFAULT_TAB_CONFIG: TabConfig = {
   selectedModel: "",
@@ -90,7 +90,8 @@ export function useAnimatedBackground(): boolean | null {
 /** Owns the defaults new tabs inherit, derived from the shared backend config. */
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const config = useResource("Settings", backendConfigResource)
-  const defaultModel = config?.default_model ?? ""
+  const [lastModel] = useUserSetting("last_model")
+  const defaultModel = lastModel ?? ""
   const tabDefaults = useMemo(() => ({ ...DEFAULT_TAB_CONFIG, selectedModel: defaultModel }), [defaultModel])
   const ocrModel = config?.vision_model ?? ""
   const neovimAvailable = platform.hasFeature("neovim") && (config?.neovim_available ?? false)

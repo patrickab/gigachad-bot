@@ -2,7 +2,7 @@
 // `/` and `@` completions pick by keyboard (arrows, Enter, Tab) and by mouse with the caret after the inserted text.
 // Large pastes (composerChips.test), drafts across remounts and Enter on a completion (ChatInput.test) are proven there.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { Attachment } from "@/lib/domain/types"
 import { uploadFile } from "@/lib/client"
 import { composerEditor, draftCaret, draftText, pressKey, typeInto } from "@/components/ui/__tests__/composerDriver"
@@ -59,6 +59,57 @@ describe("composer pasted image", () => {
     pressKey(draft, "Enter", { ctrlKey: true })
     const [, sentAttachments] = onSend.mock.calls[0] as [string, Attachment[]]
     expect(sentAttachments.map((attachment) => attachment.name)).toEqual(["shot.png"])
+  })
+
+  /** Paste an image whose upload stays open until the returned promise parts settle it. */
+  function pasteWithOpenUpload(onSend = vi.fn()) {
+    const upload = Promise.withResolvers<Attachment>()
+    vi.mocked(uploadFile).mockReturnValueOnce(upload.promise)
+    render(<ChatInput chatId="c1" onSend={onSend} />)
+    const draft = composerEditor()
+    const image = new File(["png"], "shot.png", { type: "image/png" })
+    fireEvent.paste(draft, { clipboardData: { files: [image], items: [{ kind: "file", type: "image/png", getAsFile: () => image }], getData: () => "" } })
+    return { upload, draft, onSend }
+  }
+  const uploaded: Attachment = { name: "img-01.png", mime: "image/png", url: "/uploads/img-01.png", active: true }
+
+  it("shows the chip while it uploads and holds the send until it arrived", async () => {
+    const { upload, draft, onSend } = pasteWithOpenUpload()
+
+    expect(screen.getByRole("button", { name: "Preview shot.png" })).toBeInTheDocument()
+    typeInto(draft, "look")
+    pressKey(draft, "Enter", { ctrlKey: true })
+    expect(onSend).not.toHaveBeenCalled()
+
+    await act(async () => upload.resolve(uploaded))
+    pressKey(draft, "Enter", { ctrlKey: true })
+    expect(onSend).toHaveBeenCalledWith("look", [uploaded])
+  })
+
+  it("peeks at the attachment when the chip's icon is hovered while it uploads", async () => {
+    pasteWithOpenUpload()
+
+    fireEvent.mouseOver(screen.getByRole("button", { name: "Preview shot.png" }).firstElementChild!)
+
+    await waitFor(() => expect(document.querySelector('body > [aria-hidden="true"]')).toBeInTheDocument())
+  })
+
+  it("drops an upload removed before it finished", async () => {
+    const { upload } = pasteWithOpenUpload()
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove shot.png" }))
+    await act(async () => upload.resolve(uploaded))
+
+    expect(screen.queryByRole("button", { name: /^Preview/ })).toBeNull()
+  })
+
+  it("names a failed upload", async () => {
+    const { upload } = pasteWithOpenUpload()
+
+    await act(async () => upload.reject(new Error("offline")))
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not upload shot.png")
+    expect(screen.queryByRole("button", { name: /^Preview/ })).toBeNull()
   })
 })
 

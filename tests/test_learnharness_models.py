@@ -51,12 +51,11 @@ SERVED_IDS = [
     "anthropic/claude-3-haiku",
     "ollama/gemma3:4b",
 ]
-# Stored gigachad selectors, as the defaults hold them.
+# Stored gigachad selectors, as the defaults and the user's most recently used model hold them.
 DEFAULTS = {
-    "default_model": "litellm_proxy/anthropic/claude-sonnet-5-5",
+    "last_model": "litellm_proxy/anthropic/claude-sonnet-5-5",
     "small_model": "gemini/gemini-3.5-flash",
     "vision_model": "openrouter/not-in-the-catalog",
-    "sandbox_model": "gemini/gemini-3.5-flash",
 }
 BASE_URL = "http://127.0.0.1:8300/v1"
 

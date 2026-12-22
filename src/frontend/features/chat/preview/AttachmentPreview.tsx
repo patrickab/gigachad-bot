@@ -4,6 +4,7 @@ import { useState } from "react"
 import dynamic from "next/dynamic"
 import { X } from "lucide-react"
 import type { Attachment } from "@/lib/domain/types"
+import { mediaSource } from "@/lib/client"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { useNeovimSetting, type NeovimSetting } from "@/contexts/SettingsContext"
 import { FilePanel } from "@/features/editor/FilePanel"
@@ -25,7 +26,7 @@ type PreviewView = "raw" | "rendered" | "neovim"
  * - Neovim is offered whenever the backend runs it, the device's Neovim preference only makes it the default
  */
 function viewsOf(attachment: Attachment, neovim: NeovimSetting): PreviewView[] {
-  if (attachment.mime.startsWith("image/")) return ["raw"]
+  if (/^(image|video)\//.test(attachment.mime)) return ["raw"]
   if (attachment.mime === PDF_MIME) return attachment.parsedMd ? ["raw", "rendered"] : ["raw"]
   if (attachment.content == null) return []
   if (!neovim.available) return ["rendered"]
@@ -72,7 +73,7 @@ function ImageWindow({ attachment, onClose }: { attachment: Attachment; onClose:
         <X className="h-3.5 w-3.5" />
       </button>
       {/* eslint-disable-next-line @next/next/no-img-element -- attachment URLs are blob/data/backend URLs, not optimizable by next/image */}
-      <img src={attachment.url} alt={attachment.name} className="block max-h-[90vh] max-w-[90vw] object-contain" />
+      <img src={mediaSource(attachment.url)} alt={attachment.name} className="block max-h-[90vh] max-w-[90vw] object-contain" />
     </FloatingWindow>
   )
 }

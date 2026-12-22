@@ -3374,11 +3374,6 @@ export interface components {
          */
         BackendConfig: {
             /**
-             * Default Model
-             * @default
-             */
-            default_model: string;
-            /**
              * Small Model
              * @default
              */
@@ -3388,11 +3383,6 @@ export interface components {
              * @default
              */
             vision_model: string;
-            /**
-             * Sandbox Model
-             * @default
-             */
-            sandbox_model: string;
             /** Host Access */
             host_access: boolean;
             /** Neovim Available */
@@ -4438,14 +4428,10 @@ export interface components {
         };
         /** ModelDefaults */
         ModelDefaults: {
-            /** Default Model */
-            default_model: string;
             /** Small Model */
             small_model: string;
             /** Vision Model */
             vision_model: string;
-            /** Sandbox Model */
-            sandbox_model: string;
         };
         /**
          * ModelProvider
@@ -5774,6 +5760,8 @@ export interface components {
             /** Neovim */
             neovim?: boolean | null;
             launch_model?: components["schemas"]["LaunchModel"] | null;
+            /** Last Model */
+            last_model?: string | null;
             /** Harness Models */
             harness_models?: {
                 [key: string]: string[];
