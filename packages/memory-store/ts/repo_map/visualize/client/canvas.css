@@ -1,0 +1,230 @@
+/* The canvas's content (client/canvas.ts), inside #canvas: the drawing surface, the fit, imports and focus controls, and the legend that doubles as the state filter.
+   The --canvas-selection-* colours are read by canvas.ts from #canvas, so they are plain oklch() literals. */
+
+#canvas {
+  --canvas-selection-imports: oklch(74% 0.13 230);
+  --canvas-selection-importers: oklch(72% 0.17 330);
+}
+[data-theme="light"] #canvas {
+  --canvas-selection-imports: oklch(52% 0.15 245);
+  --canvas-selection-importers: oklch(52% 0.2 335);
+}
+
+.canvas-surface {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.canvas-surface.is-pointing {
+  cursor: pointer;
+}
+.canvas-surface.is-dragging {
+  cursor: grabbing;
+}
+
+.canvas-controls {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+}
+.canvas-control {
+  height: 30px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: color-mix(in oklab, var(--panel) 88%, transparent);
+  box-shadow: var(--shadow), var(--inner-highlight);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+}
+.canvas-control:hover {
+  color: var(--heading);
+}
+.canvas-control[aria-pressed="false"] {
+  color: var(--faint);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/* Focus mode: a toggle and the hop count with its steps, one pill */
+.canvas-focus {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--text);
+  background: color-mix(in oklab, var(--panel) 88%, transparent);
+  box-shadow: var(--shadow), var(--inner-highlight);
+  backdrop-filter: blur(10px);
+}
+.canvas-focus button {
+  height: 24px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+.canvas-focus button:hover:not(:disabled) {
+  color: var(--heading);
+  background: var(--hover);
+}
+.canvas-focus button:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+.canvas-focus-toggle {
+  padding: 0 9px;
+}
+.canvas-focus .canvas-focus-toggle[aria-pressed="true"],
+.canvas-focus .canvas-focus-toggle[aria-pressed="true"]:hover:not(:disabled) {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.canvas-focus-step {
+  width: 24px;
+  padding: 0;
+}
+.canvas-focus-hops {
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Legend and hint, anchored inside #canvas so they only ever cover the canvas */
+.canvas-overlay {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: calc(100% - 28px);
+  max-height: calc(100% - 28px);
+  min-height: 0;
+  pointer-events: none;
+}
+.canvas-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--panel) 88%, transparent);
+  box-shadow: var(--shadow), var(--inner-highlight);
+  backdrop-filter: blur(10px);
+  max-width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  pointer-events: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge-strong) transparent;
+}
+.canvas-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.canvas-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text);
+}
+button.canvas-legend-item {
+  cursor: pointer;
+}
+button.canvas-legend-item:hover {
+  color: var(--heading);
+}
+button.canvas-legend-item[aria-pressed="false"] {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+.canvas-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--state-color);
+}
+.canvas-legend-item[aria-pressed="false"] .canvas-swatch {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--state-color);
+}
+.canvas-shape {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.canvas-shape.file {
+  background: var(--muted);
+}
+.canvas-shape.directory {
+  border: 1.5px solid var(--muted);
+  background: color-mix(in oklab, var(--muted) 25%, transparent);
+}
+.canvas-edge-line {
+  position: relative;
+  width: 20px;
+  height: 0;
+  border-top: 1px solid var(--ink-subtle);
+}
+.canvas-edge-line::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  border-left: 6px solid var(--ink-subtle);
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+}
+.canvas-edge-line.selection-imports {
+  border-top: 2px solid var(--canvas-selection-imports);
+}
+.canvas-edge-line.selection-importers {
+  border-top: 2px solid var(--canvas-selection-importers);
+}
+.canvas-edge-line.selection-imports::after {
+  top: -4.5px;
+  border-left-color: var(--canvas-selection-imports);
+}
+/* An open arrowhead, as the canvas draws the imports into the selection */
+.canvas-edge-line.selection-importers::after {
+  top: -4.5px;
+  right: 0;
+  width: 5px;
+  height: 5px;
+  border: 1.5px solid var(--canvas-selection-importers);
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+  transform: rotate(45deg);
+}
+/* The hint lies over the drawing too, so it gets the legend's translucent backdrop to stay readable */
+.canvas-hint {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--panel) 72%, transparent);
+  backdrop-filter: blur(10px);
+  font-size: 11px;
+  color: var(--muted);
+}

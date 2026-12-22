@@ -2,14 +2,14 @@
 # (merge, rounds, models) live in gigachad's database. `{repo_path}` is the main checkout, filled in by the reader.
 #
 # A task's worktree comes from `agent-worktree`: an overlay venv on the main checkout's `.venv` and a copy-on-write
-# `node_modules` for `src/frontend` and `pi-host`. So `after_create` has nothing to install, and tests and previews of a
+# `node_modules` for `src/frontend` and the root bun workspace. So `after_create` has nothing to install, and tests and previews of a
 # worktree run on the main checkout's packages.
 hooks:
   # A worktree the factory adds itself (a wave's review worktree) does not come from `agent-worktree` and has no
   # `node_modules`: copy the main checkout's, each under a name outside the tree until it is whole, so a gate never sees
   # half a copy and the worktree never holds an untracked folder.
   after_create:
-    - [bash, -c, 'main=$(git worktree list --porcelain | sed -n "1s/^worktree //p"); for d in src/frontend pi-host; do [ -d "$d/node_modules" ] && continue; stage="$PWD.$(basename "$d").node_modules"; rm -rf "$stage"; cp -a --reflink=auto "$main/$d/node_modules" "$stage" && mv "$stage" "$d/node_modules"; done']
+    - [bash, -c, 'main=$(git worktree list --porcelain | sed -n "1s/^worktree //p"); for d in src/frontend .; do [ -d "$d/node_modules" ] && continue; stage="$PWD.$(basename "$d").node_modules"; rm -rf "$stage"; cp -a --reflink=auto "$main/$d/node_modules" "$stage" && mv "$stage" "$d/node_modules"; done']
   # Once a plan has landed: push it and deploy only what it changed (gigachad-bot's redeploy.sh, see its .docs/deployment.md).
   after_land:
     - [bash, -c, 'exec "$HOME/git/gigachad-bot/redeploy.sh" landed gigachad "$FACTORY_REPO" "$FACTORY_BRANCH" "$FACTORY_COMMIT"']
@@ -20,7 +20,7 @@ hooks:
   after_merge:
     - [uv, sync, --locked]
     - [npm, install, --prefix, src/frontend, --no-save, --ignore-scripts, --prefer-offline, --no-audit, --no-fund]
-    - [bun, install, --cwd, pi-host, --frozen-lockfile]
+    - [bun, install, --frozen-lockfile]
 # After every coder turn only the quick checks (lint, types) of what the change reaches. The tests run once, in the
 # merge queue: on the branch rebased onto the target, one task of the repo at a time, before the fast-forward.
 # --reuse skips a step that passed on the same tree: a merge whose rebase moved nothing repeats no lint or types.
@@ -45,9 +45,9 @@ preview:
   # (src/lib/workspace_preview.py) runs in the workspace's worktree itself and uses `live` below in place of what it names.
   setup:
     - [cp, -a, --reflink=auto, "{repo_path}/src/frontend/node_modules", src/frontend/node_modules]
-    - [cp, -a, --reflink=auto, "{repo_path}/pi-host/node_modules", pi-host/node_modules]
+    - [cp, -a, --reflink=auto, "{repo_path}/node_modules", node_modules]
     # The main checkout's packages may predate the task's lockfile (a dependency this change adds).
-    - [bash, -c, 'cmp -s "$1/pi-host/bun.lock" pi-host/bun.lock || bun install --cwd pi-host --frozen-lockfile', _, "{repo_path}"]
+    - [bash, -c, 'cmp -s "$1/bun.lock" bun.lock || bun install --frozen-lockfile', _, "{repo_path}"]
     # Nor submodules: the frontend imports deepfocus-ambient's source, taken at the main checkout's submodule commit.
     - [bash, -c, 'set -o pipefail; mkdir -p "$2" && git -C "$1/$2" archive HEAD | tar -x -C "$2"', _, "{repo_path}", src/frontend/packages/deepfocus-ambient]
     # The tool server writes its state there without creating it.

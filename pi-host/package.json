@@ -14,7 +14,7 @@
     "@silvia-odwyer/photon-node": "0.3.4",
     "harness-bridge": "git+ssh://git@github.com/patrickab/harness-bridge.git#851b014648e12ec148a3f53d0a2e3790654549a7",
     "linkedom": "^0.16.0",
-    "memory-store": "git+ssh://git@github.com/patrickab/memory-store.git#02b245a7a0f529eb7ce71bc10643a0921446e839",
+    "memory-store": "workspace:*",
     "pi-usage-meters": "0.6.4",
     "turndown": "^7.2.0"
   },

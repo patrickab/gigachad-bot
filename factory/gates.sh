@@ -37,7 +37,7 @@
 #   they skip and the run says so. POSTGRES_TEST_DATABASE_URL, when set, is used as is
 # - A worktree uses its main checkout's .venv (factory worktrees have none). Missing node_modules (a worktree whose
 #   copy is still running) are waited for, an empty submodule is copied from the main checkout. A worktree whose
-#   lockfile (pi-host/bun.lock, src/frontend/package-lock.json) differs from the one its node_modules came from installs
+#   lockfile (bun.lock at the root, src/frontend/package-lock.json) differs from the one its node_modules came from installs
 #   its own (frozen, the lockfile untouched; HOME holds bun's cache and the ssh key of git packages); a failed install is 75
 # - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
 #   the frontend with eslint
@@ -49,13 +49,17 @@
 # - openapi regenerates the frontend's API types (src/frontend/lib/client/generated/openapi.ts) from the backend's
 #   schema, without database or network, and fails when the committed file differs. A backend change reaches it through
 #   the every-step rule; of src/frontend/ only the generated file and the packages (the generator's version) do
+# - The root package.json is a bun workspace of pi-host and packages/*: one bun.lock and one node_modules at the root.
+#   packages/<name>/ are libraries with their own package.json, README, types and tests. The `packages` step runs
+#   `bun run types` and `bun test` in each package (with --changed: each one a change reaches); a package change also
+#   reaches pi-host's steps, which import them
 # - pi-extensions/ has no packages and no tests of its own: types cover it with pi-host's node_modules
 #   (pi-extensions/tsconfig.json). The factory plugin is not here: it is a Pi user extension, tested in its own repo
 set -euo pipefail
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # What a run without step names runs; desktop, slow, only when named or a --changed change reaches it.
-all_steps=(lint types python frontend pi-host openapi)
+all_steps=(lint types python frontend pi-host packages openapi)
 known_steps=("${all_steps[@]}" desktop)
 INFRA=75
 
@@ -86,6 +90,8 @@ while [[ ${1:-} == --* ]]; do
 done
 # Arguments that are files are test files: each runs in the step that owns its folder, alone.
 steps=() python_files=() frontend_files=() pi_host_files=()
+# What the packages step checks: every package unless --changed narrows it.
+package_dirs=(packages/*/)
 for arg in "$@"; do
     if [[ -f $arg ]]; then
         case "$arg" in
@@ -136,6 +142,7 @@ select_steps() {
                 wanted+=" lint types frontend openapi" ;;
             src/frontend/*) wanted+=" lint types frontend" ;;
             pi-host/*|pi-extensions/*) wanted+=" types pi-host" ;;
+            packages/*) wanted+=" packages types pi-host" ;;
             *) wanted+=" ${all_steps[*]}" ;;
         esac
     done
@@ -160,12 +167,16 @@ if [[ $changed_mode -eq 1 ]]; then
         # vitest follows imports, not packages or config: a change to those runs every frontend test.
         grep -qE '^src/frontend/([^/]+\.(json|ts|mjs|js)|packages/)' <<<"$paths" || frontend_all=0
         # A path outside the three projects (a step's "every step" rule) keeps every project and every file.
-        if ! grep -qvE '^(src/frontend/|src/desktop/|pi-host/|pi-extensions/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$)' <<<"$paths"; then
+        package_dirs=()
+        while IFS= read -r dir; do
+            [[ -d $dir ]] && package_dirs+=("$dir/")
+        done < <(grep -oE '^packages/[^/]+' <<<"$paths" | sort -u)
+        if ! grep -qvE '^(src/frontend/|src/desktop/|pi-host/|pi-extensions/|packages/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$)' <<<"$paths"; then
             type_projects=()
             grep -q '^src/frontend/' <<<"$paths" && type_projects+=(frontend)
-            grep -q '^pi-host/' <<<"$paths" && type_projects+=(pi-host)
+            grep -qE '^(pi-host|packages)/' <<<"$paths" && type_projects+=(pi-host)
             # The extensions compile against pi-host's packages and types.
-            grep -qE '^(pi-host|pi-extensions)/' <<<"$paths" && type_projects+=(pi-extensions)
+            grep -qE '^(pi-host|pi-extensions|packages)/' <<<"$paths" && type_projects+=(pi-extensions)
             if [[ $frontend_all -eq 0 ]]; then
                 eslint_files=()
                 while IFS= read -r path; do
@@ -197,10 +208,10 @@ need_node_modules() {
     sync_node_modules "$dir"
 }
 
-declare -A lockfiles=([pi-host]=bun.lock [src/frontend]=package-lock.json)
+declare -A lockfiles=([.]=bun.lock [src/frontend]=package-lock.json)
 # Installs that follow the lockfile and never write it.
 declare -A install_commands=(
-    [pi-host]="bun install --frozen-lockfile"
+    [.]="bun install --frozen-lockfile"
     [src/frontend]="npm ci --ignore-scripts --no-audit --no-fund"
 )
 # In node_modules: the hash of the lockfile a sync installed them from.
@@ -316,7 +327,8 @@ step_lint() {
     base="$(git merge-base HEAD origin/master 2>/dev/null || git rev-parse HEAD)"
     while IFS= read -r file; do
         [[ -f $file ]] && files+=("$file")
-    done < <({ git diff --name-only "$base" -- '*.py'; git ls-files --others --exclude-standard -- '*.py'; } | sort -u)
+    # packages/ are TypeScript packages; their Python files are parser fixtures, some invalid on purpose.
+    done < <({ git diff --name-only "$base" -- '*.py' ':!packages/**'; git ls-files --others --exclude-standard -- '*.py' ':!packages/**'; } | sort -u)
     local status=0
     if [[ ${#files[@]} -gt 0 ]]; then
         "$python" -m ruff check "${files[@]}" || status=1
@@ -333,10 +345,10 @@ step_types() {
         case "$project" in
             frontend) need_node_modules src/frontend || return
                 (cd src/frontend && node_modules/.bin/tsc --noEmit -p .) || status=1 ;;
-            pi-host) need_node_modules pi-host || return
-                (cd pi-host && node_modules/.bin/tsc --noEmit) || status=1 ;;
-            pi-extensions) need_node_modules pi-host || return
-                (cd pi-host && node_modules/.bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
+            pi-host) need_node_modules . || return
+                (cd pi-host && ../node_modules/.bin/tsc --noEmit) || status=1 ;;
+            pi-extensions) need_node_modules . || return
+                (cd pi-host && ../node_modules/.bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
         esac
     done
     printf 'checked: %s\n' "${type_projects[*]:-nothing}"
@@ -391,8 +403,22 @@ step_frontend() {
 
 step_pi_host() {
     local status=0
-    need_node_modules pi-host || return
+    need_node_modules . || return
     (cd pi-host && slot_run bun test "${pi_host_files[@]}") || status=1
+    return "$status"
+}
+
+# Each package's types and tests, in the package's folder (packages come from the root install).
+step_packages() {
+    local status=0 dir
+    need_node_modules . || return
+    for dir in "${package_dirs[@]}"; do
+        [[ -f $dir/package.json ]] || continue
+        printf -- '-- %s\n' "${dir%/}"
+        [[ $dry_run -eq 1 ]] || (cd "$dir" && bun run types) || status=1
+        # A failed test runs once more, as vitest's do in the frontend step.
+        (cd "$dir" && slot_run bun test --retry=1) || status=1
+    done
     return "$status"
 }
 
@@ -461,7 +487,7 @@ summary() {
         frontend) pattern='^ FAIL |AssertionError|^(Type|Reference|Syntax)?Error:|^Expected|^Received|Tests +[0-9]' ;;
         types) pattern='error TS[0-9]+' ;;
         lint) pattern='^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
-        pi-host) pattern='^\(fail\)|^error:|^Expected|^Received|^ *[0-9]+ fail$' ;;
+        pi-host|packages) pattern='^-- packages/|^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
         openapi) pattern='^Traceback|Error|not up-to-date|openapi\.ts is not' ;;
         desktop) pattern='^error|^ +--> |Failed to compile|Type error|Error:' ;;
     esac
