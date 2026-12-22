@@ -1,6 +1,14 @@
 # `src/lib/file_roots_repository.py`
 
-Where a user's file root registry lives. File root file contents never pass through here.
+Stores a user's file root list as vault_roots rows.
+
+Whole-registry replace per user; paths as the caller registered them.
+
+Consumes:
+- vault_roots table
+
+Provides:
+- FileRootRepository protocol, PostgresFileRootRepository
 
 ## Directory
 

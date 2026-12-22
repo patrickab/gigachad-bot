@@ -1,6 +1,18 @@
 # `src/lib/secret_allow_list.py`
 
-The owner's allow list of secrets pi-host's tools may use by name, without asking (contract gigachad-tool-server).
+Reads the owner's secret allow list file (secrets.env) that pi-host's tools may use by name.
+
+File is ${GIGACHAD_SECRETS_FILE:-~/.config/gigachad/secrets.env}, re-read on every use. Global per host owner; per-role narrowing happens in pi-host's roles/<role>.secrets sidecar, not here.
+
+Consumes:
+- secrets.env file, mode must not allow group/other
+- lib.thread_secrets.fetch_reference for bw:// and op:// values
+
+Provides:
+- allowed_names, resolve, allow_list_path
+
+Invariants:
+- A malformed line, repeated name or group/other-accessible mode refuses the whole file
 
 ## Directory
 

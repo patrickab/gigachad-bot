@@ -26,7 +26,7 @@ The Brainstorm tab's flat model (contract brainstorm-overview): every idea and p
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OverviewCard`](#interface-OverviewCard) | type | ×4 | ×10 |  | `src/frontend/features/pi/brainstormOverview.ts:116` |
+| [`OverviewCard`](#interface-OverviewCard) | type | ×4 | ×11 |  | `src/frontend/features/pi/brainstormOverview.ts:116` |
 | [`QuestionLine`](#interface-QuestionLine) | interface | ×4 | ×8 | answers: the decisions whose `from` names the question directly; empty = open question. ideaIds: ids of the idea… | `src/frontend/features/pi/brainstormOverview.ts:37` |
 | [`PlanCard`](#interface-PlanCard) | interface | ×3 | ×6 |  | `src/frontend/features/pi/brainstormOverview.ts:91-115` |
 | [`AgentEntry`](#interface-AgentEntry) | interface | ×2 | ×4 | An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the… | `src/frontend/features/pi/brainstormOverview.ts:41-43` |
@@ -45,7 +45,7 @@ The Brainstorm tab's flat model (contract brainstorm-overview): every idea and p
 
 <a id="interface-OverviewCard"></a>
 
-**`OverviewCard`** · `src/frontend/features/pi/brainstormOverview.ts:116` · type · ×4 files · ×10 uses
+**`OverviewCard`** · `src/frontend/features/pi/brainstormOverview.ts:116` · type · ×4 files · ×11 uses
 
 ```ts
 export type OverviewCard

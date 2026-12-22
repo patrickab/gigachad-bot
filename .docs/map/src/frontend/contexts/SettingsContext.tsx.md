@@ -51,10 +51,10 @@ App-wide settings from the backend config: tab defaults, the Neovim editor setti
 | [`useNeovimSetting`](#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:75-77` |
 | [`TabConfig`](#interface-TabConfig) | interface | ×5 | ×8 |  | `src/frontend/contexts/SettingsContext.tsx:13-27` |
 | [`useSettings`](#interface-useSettings) | function | ×3 | ×3 |  | `src/frontend/contexts/SettingsContext.tsx:70-72` |
-| [`DEFAULT_TAB_CONFIG`](#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | Selected model starts blank and is seeded from the backend's default chat model by `SettingsProvider`. Never hardcode a… | `src/frontend/contexts/SettingsContext.tsx:31-45` |
+| [`DEFAULT_TAB_CONFIG`](#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | Selected model starts blank and is seeded from the user's most recently used model (`last_model`) by… | `src/frontend/contexts/SettingsContext.tsx:31-45` |
 | [`useAnimatedBackground`](#interface-useAnimatedBackground) | function | ×2 | ×2 | The user's animated background setting, null until a value is known (first visit of a browser, before the load answers). | `src/frontend/contexts/SettingsContext.tsx:85-88` |
 | [`NeovimSetting`](#interface-NeovimSetting) | interface | ×1 | ×1 |  | `src/frontend/contexts/SettingsContext.tsx:47-53` |
-| [`SettingsProvider`](#interface-SettingsProvider) | function | ×1 | ×2 | Owns the defaults new tabs inherit, derived from the shared backend config. | `src/frontend/contexts/SettingsContext.tsx:91-113` |
+| [`SettingsProvider`](#interface-SettingsProvider) | function | ×1 | ×2 | Owns the defaults new tabs inherit, derived from the shared backend config. | `src/frontend/contexts/SettingsContext.tsx:91-114` |
 
 <a id="interface-useHostAccess"></a>
 
@@ -100,7 +100,7 @@ export function useSettings(): SettingsValue
 export const DEFAULT_TAB_CONFIG: TabConfig
 ```
 
-Selected model starts blank and is seeded from the backend's default chat model
+Selected model starts blank and is seeded from the user's most recently used model (`last_model`)
 by `SettingsProvider`. Never hardcode a model name here.
 
 <a id="interface-useAnimatedBackground"></a>
@@ -123,7 +123,7 @@ export interface NeovimSetting
 
 <a id="interface-SettingsProvider"></a>
 
-**`SettingsProvider`** · `src/frontend/contexts/SettingsContext.tsx:91-113` · function · ×1 files · ×2 uses
+**`SettingsProvider`** · `src/frontend/contexts/SettingsContext.tsx:91-114` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SettingsProvider({ children }: { children: ReactNode })

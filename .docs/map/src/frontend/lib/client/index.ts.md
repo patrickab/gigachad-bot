@@ -56,8 +56,10 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 - [`src/frontend/features/chat/composer/DrawingAttach.tsx`](../../features/chat/composer/DrawingAttach.tsx.md)
 - [`src/frontend/features/chat/composer/DrawingCanvas.tsx`](../../features/chat/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/chat/composer/useDraftAttachments.ts`](../../features/chat/composer/useDraftAttachments.ts.md)
+- [`src/frontend/features/chat/messages/MessageAttachments.tsx`](../../features/chat/messages/MessageAttachments.tsx.md)
 - [`src/frontend/features/chat/messages/SandboxOutputElement.tsx`](../../features/chat/messages/SandboxOutputElement.tsx.md)
 - [`src/frontend/features/chat/preview/AttachmentHoverCard.tsx`](../../features/chat/preview/AttachmentHoverCard.tsx.md)
+- [`src/frontend/features/chat/preview/AttachmentPreview.tsx`](../../features/chat/preview/AttachmentPreview.tsx.md)
 - [`src/frontend/features/chat/preview/AttachmentView.tsx`](../../features/chat/preview/AttachmentView.tsx.md)
 - [`src/frontend/features/chat/useChatConfig.ts`](../../features/chat/useChatConfig.ts.md)
 - [`src/frontend/features/chat/useChatPersistence.ts`](../../features/chat/useChatPersistence.ts.md)
@@ -221,8 +223,8 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×18 | ×33 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
-| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×12 | ×30 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:21` |
+| [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×18 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
+| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×12 | ×31 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:21` |
 | [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×11 | ×12 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fileViewerRawUrl`](urls.ts.md#interface-fileViewerRawUrl) | re-export | ×10 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`ThreadItem`](../domain/threads.ts.md#interface-ThreadItem) | re-export | ×9 | ×46 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
@@ -234,7 +236,7 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | re-export | ×6 | ×6 | from src/frontend/lib/client/http/bytes.ts | `src/frontend/lib/client/index.ts:7` |
 | [`ChatListing`](api/chat.ts.md#interface-ChatListing) | re-export | ×5 | ×16 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`Json`](../domain/threads.ts.md#interface-Json) | re-export | ×5 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
-| [`ModelRef`](../domain/threads.ts.md#interface-ModelRef) | re-export | ×5 | ×15 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
+| [`ModelRef`](../domain/threads.ts.md#interface-ModelRef) | re-export | ×5 | ×14 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | re-export | ×5 | ×5 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:23` |
 | [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | re-export | ×5 | ×5 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ConnectionState`](streams/connection.ts.md#interface-ConnectionState) | re-export | ×4 | ×6 | from src/frontend/lib/client/streams/connection.ts | `src/frontend/lib/client/index.ts:15` |
@@ -244,13 +246,14 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 | [`attachReference`](api/references.ts.md#interface-attachReference) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/references.ts | `src/frontend/lib/client/index.ts:12` |
 | [`canvasEndpoint`](api/canvases.ts.md#interface-canvasEndpoint) | re-export | ×4 | ×4 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`configureClient`](setup.ts.md#interface-configureClient) | re-export | ×4 | ×4 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
+| [`mediaSource`](api/uploads.ts.md#interface-mediaSource) | re-export | ×4 | ×7 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | re-export | ×4 | ×4 | from src/frontend/lib/client/streams/factoryChanges.ts | `src/frontend/lib/client/index.ts:16` |
 | [`sendToThread`](api/threads.ts.md#interface-sendToThread) | re-export | ×4 | ×4 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | re-export | ×4 | ×4 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
 | [`threadOfRow`](state/sessionRows.ts.md#interface-threadOfRow) | re-export | ×4 | ×4 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:24` |
 | [`writeDocument`](api/documents.ts.md#interface-writeDocument) | re-export | ×4 | ×4 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`CheckpointId`](../domain/threads.ts.md#interface-CheckpointId) | re-export | ×3 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
-| [`Harness`](../domain/threads.ts.md#interface-Harness) | re-export | ×3 | ×7 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
+| [`Harness`](../domain/threads.ts.md#interface-Harness) | re-export | ×3 | ×6 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`ThreadImage`](../domain/threads.ts.md#interface-ThreadImage) | re-export | ×3 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`modelsResource`](state/resources.ts.md#interface-modelsResource) | re-export | ×3 | ×4 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:23` |
@@ -399,6 +402,7 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 | [`fetchSideQuestions`](api/threads.ts.md#interface-fetchSideQuestions) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadCommands`](api/threads.ts.md#interface-fetchThreadCommands) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadContextBreakdown`](api/threads.ts.md#interface-fetchThreadContextBreakdown) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`fetchThreadDefaults`](api/threads.ts.md#interface-fetchThreadDefaults) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadSecrets`](api/threads.ts.md#interface-fetchThreadSecrets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchUsageReport`](api/threads.ts.md#interface-fetchUsageReport) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
@@ -419,6 +423,7 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 | [`historiesResource`](state/resources.ts.md#interface-historiesResource) | re-export | ×1 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:23` |
 | [`injectThreadContext`](api/threads.ts.md#interface-injectThreadContext) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`isBackendReachable`](api/system.ts.md#interface-isBackendReachable) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
+| [`keepLocalFile`](api/uploads.ts.md#interface-keepLocalFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`latexPreviewUrl`](urls.ts.md#interface-latexPreviewUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`listDecided`](api/decisions.ts.md#interface-listDecided) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
 | [`listOpenAsks`](api/decisions.ts.md#interface-listOpenAsks) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
@@ -426,6 +431,7 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 | [`loadLatexTemplates`](api/latex.ts.md#interface-loadLatexTemplates) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadProject`](api/projects.ts.md#interface-loadProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadThreadState`](state/transcript.ts.md#interface-loadThreadState) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/transcript.ts | `src/frontend/lib/client/index.ts:28` |
+| [`localFile`](api/uploads.ts.md#interface-localFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`markWorkbenchChatInformed`](api/workbench.ts.md#interface-markWorkbenchChatInformed) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`mergeBranch`](api/chat.ts.md#interface-mergeBranch) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`moveDocument`](api/documents.ts.md#interface-moveDocument) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
@@ -433,6 +439,7 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 | [`moveHistoryItem`](api/chat.ts.md#interface-moveHistoryItem) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`moveProjectCard`](api/projects.ts.md#interface-moveProjectCard) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`neovimSessionUrl`](urls.ts.md#interface-neovimSessionUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
+| [`objectUrlOf`](api/uploads.ts.md#interface-objectUrlOf) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`observeSessionThreads`](state/sessionRows.ts.md#interface-observeSessionThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:24` |
 | [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadSocket.ts | `src/frontend/lib/client/index.ts:19` |
 | [`onFileChange`](state/fileEvents.ts.md#interface-onFileChange) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:20` |
@@ -463,6 +470,7 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 | [`reasoningLevelsResource`](state/resources.ts.md#interface-reasoningLevelsResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:23` |
 | [`refreshDocumentLists`](state/resources.ts.md#interface-refreshDocumentLists) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:23` |
 | [`refreshProviderUsage`](state/resources.ts.md#interface-refreshProviderUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:23` |
+| [`releaseObjectUrl`](api/uploads.ts.md#interface-releaseObjectUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`removeFileRoot`](api/fileroots.ts.md#interface-removeFileRoot) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`removeThreadTurn`](api/threads.ts.md#interface-removeThreadTurn) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`removeWorktree`](api/git.ts.md#interface-removeWorktree) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
@@ -519,13 +527,13 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 
 <a id="interface-callFactory"></a>
 
-**`callFactory`** · `src/frontend/lib/client/index.ts:11` · re-export · ×18 files · ×33 uses
+**`callFactory`** · `src/frontend/lib/client/index.ts:11` · re-export · ×18 files · ×34 uses
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](api/factory.ts.md#interface-callFactory)
 
 <a id="interface-LiveThreadState"></a>
 
-**`LiveThreadState`** · `src/frontend/lib/client/index.ts:21` · re-export · ×12 files · ×30 uses
+**`LiveThreadState`** · `src/frontend/lib/client/index.ts:21` · re-export · ×12 files · ×31 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](state/liveThread.ts.md#interface-LiveThreadState)
 
@@ -597,7 +605,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interf
 
 <a id="interface-ModelRef"></a>
 
-**`ModelRef`** · `src/frontend/lib/client/index.ts:26` · re-export · ×5 files · ×15 uses
+**`ModelRef`** · `src/frontend/lib/client/index.ts:26` · re-export · ×5 files · ×14 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ModelRef)
 
@@ -655,6 +663,12 @@ Defined in [`src/frontend/lib/client/api/canvases.ts`](api/canvases.ts.md#interf
 
 Defined in [`src/frontend/lib/client/setup.ts`](setup.ts.md#interface-configureClient)
 
+<a id="interface-mediaSource"></a>
+
+**`mediaSource`** · `src/frontend/lib/client/index.ts:11` · re-export · ×4 files · ×7 uses
+
+Defined in [`src/frontend/lib/client/api/uploads.ts`](api/uploads.ts.md#interface-mediaSource)
+
 <a id="interface-observeFactoryChanges"></a>
 
 **`observeFactoryChanges`** · `src/frontend/lib/client/index.ts:16` · re-export · ×4 files · ×4 uses
@@ -693,7 +707,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interf
 
 <a id="interface-Harness"></a>
 
-**`Harness`** · `src/frontend/lib/client/index.ts:26` · re-export · ×3 files · ×7 uses
+**`Harness`** · `src/frontend/lib/client/index.ts:26` · re-export · ×3 files · ×6 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-Harness)
 
@@ -1585,6 +1599,12 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interfac
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchThreadContextBreakdown)
 
+<a id="interface-fetchThreadDefaults"></a>
+
+**`fetchThreadDefaults`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchThreadDefaults)
+
 <a id="interface-fetchThreadItems"></a>
 
 **`fetchThreadItems`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
@@ -1705,6 +1725,12 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interfac
 
 Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-isBackendReachable)
 
+<a id="interface-keepLocalFile"></a>
+
+**`keepLocalFile`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/uploads.ts`](api/uploads.ts.md#interface-keepLocalFile)
+
 <a id="interface-latexPreviewUrl"></a>
 
 **`latexPreviewUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×1 files · ×1 uses
@@ -1747,6 +1773,12 @@ Defined in [`src/frontend/lib/client/api/projects.ts`](api/projects.ts.md#interf
 
 Defined in [`src/frontend/lib/client/state/transcript.ts`](state/transcript.ts.md#interface-loadThreadState)
 
+<a id="interface-localFile"></a>
+
+**`localFile`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/uploads.ts`](api/uploads.ts.md#interface-localFile)
+
 <a id="interface-markWorkbenchChatInformed"></a>
 
 **`markWorkbenchChatInformed`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
@@ -1788,6 +1820,12 @@ Defined in [`src/frontend/lib/client/api/projects.ts`](api/projects.ts.md#interf
 **`neovimSessionUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/urls.ts`](urls.ts.md#interface-neovimSessionUrl)
+
+<a id="interface-objectUrlOf"></a>
+
+**`objectUrlOf`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/uploads.ts`](api/uploads.ts.md#interface-objectUrlOf)
 
 <a id="interface-observeSessionThreads"></a>
 
@@ -1968,6 +2006,12 @@ Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#
 **`refreshProviderUsage`** · `src/frontend/lib/client/index.ts:23` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#interface-refreshProviderUsage)
+
+<a id="interface-releaseObjectUrl"></a>
+
+**`releaseObjectUrl`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/uploads.ts`](api/uploads.ts.md#interface-releaseObjectUrl)
 
 <a id="interface-removeFileRoot"></a>
 

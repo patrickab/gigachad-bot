@@ -8,28 +8,39 @@ pi-host's side of the backend's secrets, UI-only parts and tool-server thread it
 
 ## Imports
 
+- [`pi-host/src/engine/roleDefinition.ts`](../engine/roleDefinition.ts.md)
+- [`pi-host/src/engine/threadSetup.ts`](../engine/threadSetup.ts.md)
 - [`pi-host/src/json.ts`](../json.ts.md)
 
 ## Imported by
 
+- [`pi-host/src/server.ts`](../server.ts.md)
 - [`pi-host/src/tools/host.ts`](host.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BackendClient`](#interface-BackendClient) | type | ×1 | ×3 |  | `pi-host/src/tools/backend.ts:40-49` |
-| [`BackendError`](#interface-BackendError) | class | ×1 | ×4 | A backend answer other than success; `status` tells the cases of the contract apart. | `pi-host/src/tools/backend.ts:23-30` |
-| [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets answered by value, pushed by the backend, held in memory by request id. | `pi-host/src/tools/backend.ts:93-113` |
-| [`ThreadUiPart`](#interface-ThreadUiPart) | type | ×1 | ×1 | A UI-only part of a thread as the backend stores it (the kit's `UiOnlyPart`). | `pi-host/src/tools/backend.ts:35` |
-| [`createBackendClient`](#interface-createBackendClient) | function | ×1 | ×1 |  | `pi-host/src/tools/backend.ts:51-83` |
-| [`BACKEND_URL`](#interface-BACKEND_URL) | constant | ×0 | ×0 |  | `pi-host/src/tools/backend.ts:17` |
-| [`SecretRequestOutcome`](#interface-SecretRequestOutcome) | type | ×0 | ×0 |  | `pi-host/src/tools/backend.ts:32` |
-| [`ThreadItem`](#interface-ThreadItem) | type | ×0 | ×0 | A status line or notice a tool set or raised in a thread (the kit's `ThreadItemPart` without its session). | `pi-host/src/tools/backend.ts:38` |
+| [`createBackendClient`](#interface-createBackendClient) | function | ×2 | ×2 |  | `pi-host/src/tools/backend.ts:56-105` |
+| [`BackendClient`](#interface-BackendClient) | type | ×1 | ×3 |  | `pi-host/src/tools/backend.ts:45-54` |
+| [`BackendError`](#interface-BackendError) | class | ×1 | ×4 | A backend answer other than success; `status` tells the cases of the contract apart. | `pi-host/src/tools/backend.ts:28-35` |
+| [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets answered by value, pushed by the backend, held in memory by request id. | `pi-host/src/tools/backend.ts:115-135` |
+| [`ThreadUiPart`](#interface-ThreadUiPart) | type | ×1 | ×1 | A UI-only part of a thread as the backend stores it (the kit's `UiOnlyPart`). | `pi-host/src/tools/backend.ts:40` |
+| [`BACKEND_URL`](#interface-BACKEND_URL) | constant | ×0 | ×0 |  | `pi-host/src/tools/backend.ts:20` |
+| [`SecretRequestOutcome`](#interface-SecretRequestOutcome) | type | ×0 | ×0 |  | `pi-host/src/tools/backend.ts:37` |
+| [`ThreadItem`](#interface-ThreadItem) | type | ×0 | ×0 | A status line or notice a tool set or raised in a thread (the kit's `ThreadItemPart` without its session). | `pi-host/src/tools/backend.ts:43` |
+
+<a id="interface-createBackendClient"></a>
+
+**`createBackendClient`** · `pi-host/src/tools/backend.ts:56-105` · function · ×2 files · ×2 uses
+
+```ts
+export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient
+```
 
 <a id="interface-BackendClient"></a>
 
-**`BackendClient`** · `pi-host/src/tools/backend.ts:40-49` · type · ×1 files · ×3 uses
+**`BackendClient`** · `pi-host/src/tools/backend.ts:45-54` · type · ×1 files · ×3 uses
 
 ```ts
 export type BackendClient
@@ -37,7 +48,7 @@ export type BackendClient
 
 <a id="interface-BackendError"></a>
 
-**`BackendError`** · `pi-host/src/tools/backend.ts:23-30` · class · ×1 files · ×4 uses
+**`BackendError`** · `pi-host/src/tools/backend.ts:28-35` · class · ×1 files · ×4 uses
 
 ```ts
 export class BackendError extends Error
@@ -47,7 +58,7 @@ A backend answer other than success; `status` tells the cases of the contract ap
 
 <a id="interface-SecretValues"></a>
 
-**`SecretValues`** · `pi-host/src/tools/backend.ts:93-113` · class · ×1 files · ×2 uses
+**`SecretValues`** · `pi-host/src/tools/backend.ts:115-135` · class · ×1 files · ×2 uses
 
 ```ts
 export class SecretValues
@@ -57,7 +68,7 @@ Secrets answered by value, pushed by the backend, held in memory by request id.
 
 <a id="interface-ThreadUiPart"></a>
 
-**`ThreadUiPart`** · `pi-host/src/tools/backend.ts:35` · type · ×1 files · ×1 uses
+**`ThreadUiPart`** · `pi-host/src/tools/backend.ts:40` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadUiPart
@@ -65,17 +76,9 @@ export type ThreadUiPart
 
 A UI-only part of a thread as the backend stores it (the kit's `UiOnlyPart`).
 
-<a id="interface-createBackendClient"></a>
-
-**`createBackendClient`** · `pi-host/src/tools/backend.ts:51-83` · function · ×1 files · ×1 uses
-
-```ts
-export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient
-```
-
 <a id="interface-BACKEND_URL"></a>
 
-**`BACKEND_URL`** · `pi-host/src/tools/backend.ts:17` · constant · ×0 files · ×0 uses
+**`BACKEND_URL`** · `pi-host/src/tools/backend.ts:20` · constant · ×0 files · ×0 uses
 
 ```ts
 export const BACKEND_URL
@@ -83,7 +86,7 @@ export const BACKEND_URL
 
 <a id="interface-SecretRequestOutcome"></a>
 
-**`SecretRequestOutcome`** · `pi-host/src/tools/backend.ts:32` · type · ×0 files · ×0 uses
+**`SecretRequestOutcome`** · `pi-host/src/tools/backend.ts:37` · type · ×0 files · ×0 uses
 
 ```ts
 export type SecretRequestOutcome
@@ -91,7 +94,7 @@ export type SecretRequestOutcome
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `pi-host/src/tools/backend.ts:38` · type · ×0 files · ×0 uses
+**`ThreadItem`** · `pi-host/src/tools/backend.ts:43` · type · ×0 files · ×0 uses
 
 ```ts
 export type ThreadItem

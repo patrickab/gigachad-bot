@@ -1,6 +1,18 @@
 # `pi-host/src/gateway/previewModel.ts`
 
-The preview model pin (contract preview-model-pin): `GIGACHAD_PREVIEW_MODEL` names the one model every model call of…
+Environment pin (GIGACHAD_PREVIEW_MODEL) that forces every model call of one pi-host onto a single model.
+
+Overrides the model of every createSession, imported thread, setModel and gateway completion in that pi-host, whatever role, caller or user setting asks. It is a process-wide layer above every other model choice.
+
+Consumes:
+- GIGACHAD_PREVIEW_MODEL environment variable
+- pi-ai Models via the gateway runtime
+
+Provides:
+- readPreviewModel, PREVIEW_MODEL
+
+Invariants:
+- Set but unknown to Pi: pi-host fails at start
 
 ## Directory
 

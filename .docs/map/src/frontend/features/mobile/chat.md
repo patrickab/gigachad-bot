@@ -23,6 +23,7 @@
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
+- [`src/frontend/lib/settings/`](../../lib/settings.md)
 
 ## Imported by
 
@@ -32,10 +33,10 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatConversation`](chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:81-111` |
+| [`ChatConversation`](chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:82-114` |
 | [`useChatSession`](chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:56-113` |
 
-**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:81-111` · function · ×1 files · ×1 uses
+**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:82-114` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatConversation({ session }: { session: ChatSession })

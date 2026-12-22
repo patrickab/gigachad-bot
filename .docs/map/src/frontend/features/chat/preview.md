@@ -38,11 +38,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachmentPreview`](preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:87-95` |
-| [`useAttachmentHoverCard`](preview/AttachmentHoverCard.tsx.md#interface-useAttachmentHoverCard) | function | ×3 | ×3 | Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short… | `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:97-143` |
+| [`AttachmentPreview`](preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:88-96` |
+| [`useAttachmentHoverCard`](preview/AttachmentHoverCard.tsx.md#interface-useAttachmentHoverCard) | function | ×3 | ×3 | Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short… | `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:100-146` |
 | [`AttachmentIcon`](preview/AttachmentView.tsx.md#interface-AttachmentIcon) | function | ×2 | ×2 | Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless… | `src/frontend/features/chat/preview/AttachmentView.tsx:30-36` |
 
-**`AttachmentPreview`** · `src/frontend/features/chat/preview/AttachmentPreview.tsx:87-95` · function · ×3 files · ×3 uses
+**`AttachmentPreview`** · `src/frontend/features/chat/preview/AttachmentPreview.tsx:88-96` · function · ×3 files · ×3 uses
 
 ```tsx
 export function AttachmentPreview({ attachment, onClose, onContentChange }: {
@@ -58,7 +58,7 @@ Show `attachment`, nothing while it is null: an image in a floating window, anyt
 - Text attachments switch between Neovim (setting on, the default then) and rendered markdown
 - `onContentChange` stores edits of text attachments: Neovim `:w`, markdown task-list checkboxes
 
-**`useAttachmentHoverCard`** · `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:97-143` · function · ×3 files · ×3 uses
+**`useAttachmentHoverCard`** · `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:100-146` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useAttachmentHoverCard(attachment: Attachment, text?: string)

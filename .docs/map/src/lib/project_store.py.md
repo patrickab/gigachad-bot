@@ -1,6 +1,18 @@
 # `src/lib/project_store.py`
 
-Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab management.
+The project catalog: slug-named projects with kanban cards, chat tabs, files and an optional linked folder.
+
+Projects are JSON documents in the user's documents table (PROJECTS_META catalog plus project.json per slug); a project has a slug and a name but no id, and no thread, role or setting points at it. ensure_folder_project links a mounted folder to a project by linked_root or by slug equal to the folder name.
+
+Consumes:
+- ChatStore/DataStore documents (user-scoped)
+
+Provides:
+- ProjectStore: list/get/create/update/delete project, ensure_folder_project, learn sessions mapping
+
+Invariants:
+- Slug is derived from the name; renaming moves the project to the new slug through a rename callback
+- linked_root is the only link between a project and a folder (cwd)
 
 ## Directory
 

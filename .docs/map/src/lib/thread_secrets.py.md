@@ -1,6 +1,15 @@
 # `src/lib/thread_secrets.py`
 
-Secrets an agent thread asks the user for: the request store and the resolution of the user's answer.
+Per-thread secret requests: store, answer by reference (bw/op CLI) or value, and resolution at use.
+
+The only per-thread secret state in the backend (thread_secret_requests rows, deleted with the thread). Independent of the global allow list in secrets.env.
+
+Consumes:
+- thread_secret_requests table
+- bw and op CLIs
+
+Provides:
+- request, resolve, changes (NOTIFY thread_secrets)
 
 ## Directory
 

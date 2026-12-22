@@ -23,15 +23,15 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BackendConfig`](#interface-BackendConfig) | class | ×0 | ×0 | The stored model defaults and what this login may use. | `src/backend/routes/config.py:21-36` |
-| [`get_config`](#interface-get_config) | function | ×0 | ×0 |  | `src/backend/routes/config.py:41-50` |
-| [`get_settings`](#interface-get_settings) | function | ×0 | ×0 |  | `src/backend/routes/config.py:54-55` |
+| [`BackendConfig`](#interface-BackendConfig) | class | ×0 | ×0 | The stored model defaults and what this login may use. | `src/backend/routes/config.py:21-34` |
+| [`get_config`](#interface-get_config) | function | ×0 | ×0 |  | `src/backend/routes/config.py:39-48` |
+| [`get_settings`](#interface-get_settings) | function | ×0 | ×0 |  | `src/backend/routes/config.py:52-53` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/config.py:18` |
-| [`update_settings`](#interface-update_settings) | function | ×0 | ×0 |  | `src/backend/routes/config.py:59-60` |
+| [`update_settings`](#interface-update_settings) | function | ×0 | ×0 |  | `src/backend/routes/config.py:57-58` |
 
 <a id="interface-BackendConfig"></a>
 
-**`BackendConfig`** · `src/backend/routes/config.py:21-36` · class · ×0 files · ×0 uses
+**`BackendConfig`** · `src/backend/routes/config.py:21-34` · class · ×0 files · ×0 uses
 
 ```python
 class BackendConfig(BaseModel)
@@ -44,7 +44,7 @@ so the schema still lists the model defaults as required.
 
 <a id="interface-get_config"></a>
 
-**`get_config`** · `src/backend/routes/config.py:41-50` · function · ×0 files · ×0 uses
+**`get_config`** · `src/backend/routes/config.py:39-48` · function · ×0 files · ×0 uses
 
 ```python
 def get_config(
@@ -55,7 +55,7 @@ def get_config(
 
 <a id="interface-get_settings"></a>
 
-**`get_settings`** · `src/backend/routes/config.py:54-55` · function · ×0 files · ×0 uses
+**`get_settings`** · `src/backend/routes/config.py:52-53` · function · ×0 files · ×0 uses
 
 ```python
 def get_settings(store: UserSettingsStore = Depends(get_user_settings)) -> UserSettings
@@ -71,7 +71,7 @@ router
 
 <a id="interface-update_settings"></a>
 
-**`update_settings`** · `src/backend/routes/config.py:59-60` · function · ×0 files · ×0 uses
+**`update_settings`** · `src/backend/routes/config.py:57-58` · function · ×0 files · ×0 uses
 
 ```python
 def update_settings(changes: UserSettings, store: UserSettingsStore = Depends(get_user_settings)) -> UserSettings

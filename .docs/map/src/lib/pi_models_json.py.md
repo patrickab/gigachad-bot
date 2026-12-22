@@ -1,6 +1,17 @@
 # `src/lib/pi_models_json.py`
 
-Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent…
+Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir.
+
+Keeps the ollama provider in Pi's models.json; pi-host's gateway reloads the file on change.
+
+Consumes:
+- $PI_CODING_AGENT_DIR or ~/.pi/agent
+
+Provides:
+- update, write_json, agent_dir
+
+Facts:
+- Pi agent dir resolution is duplicated: here, pi-host roleDefinition.ts, tools/web.ts, gateway/runtime.ts
 
 ## Directory
 

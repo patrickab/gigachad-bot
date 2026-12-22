@@ -1,6 +1,14 @@
 # `pi-host/src/tools/index.ts`
 
-The registry of gigachad's tool modules (contract gigachad-tool-server): every `ToolFactory` listed here serves its…
+Registry of the tool factories served by gigachad's MCP tool server; a role may list only tools from these.
+
+Process, web, intercom, secret, browser and memory tool modules. Which of them a thread gets is decided by the role's serverTools.gigachad list, enforced as a per-thread grant.
+
+Consumes:
+- tool modules of pi-host/src/tools
+
+Provides:
+- TOOL_FACTORIES
 
 ## Directory
 

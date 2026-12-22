@@ -1,6 +1,14 @@
 # `src/lib/factory_cli.py`
 
-The factory core's actions, run by the agent-factory package's `factory` CLI once per call (contract…
+Runs agent-factory's factory CLI actions for the backend; keeps no factory state.
+
+Factory settings, models and roles are owned by the factory core (settings.get|set), not by the gigachad database or this module.
+
+Consumes:
+- factory CLI (AGENT_FACTORY_CLI or PATH)
+
+Provides:
+- factory_call, factory_actions
 
 ## Directory
 

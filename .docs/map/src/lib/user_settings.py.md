@@ -1,6 +1,18 @@
 # `src/lib/user_settings.py`
 
-Per-user settings: what follows a user to every device, kept in the `users.settings` jsonb column.
+Per-user settings kept in the users.settings jsonb column; only values the user changed are stored.
+
+Frontend owns the defaults. Includes launch_model (harness/model/thinking for new non-Pi threads) and last_model; no setting here reaches the engine or a role directly: the browser reads them and sends the model with the create call.
+
+Consumes:
+- PostgreSQL users.settings (db/schema/0027_user_settings.sql)
+
+Provides:
+- UserSettings schema, UserSettingsStore load/save
+
+Invariants:
+- A stored value that no longer fits the schema is dropped on read
+- Per-device settings never reach the server
 
 ## Directory
 
@@ -10,19 +22,20 @@ Per-user settings: what follows a user to every device, kept in the `users.setti
 
 - [`src/backend/routes/config.py`](../backend/routes/config.py.md)
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
+- [`src/lib/learnharness_config.py`](learnharness_config.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×2 | ×4 | One user's settings. | `src/lib/user_settings.py:69-89` |
-| [`UserSettings`](#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-53` |
+| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×3 | ×6 | One user's settings. | `src/lib/user_settings.py:72-92` |
+| [`UserSettings`](#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-56` |
 | [`EnabledTools`](#interface-EnabledTools) | class | ×0 | ×0 | The chat tools enabled for new chats, and every tool known when they were saved, so a newly added default tool starts… | `src/lib/user_settings.py:31-35` |
 | [`LaunchModel`](#interface-LaunchModel) | class | ×0 | ×0 | The harness and model a new thread starts on, when it is not Pi. | `src/lib/user_settings.py:23-28` |
 
 <a id="interface-UserSettingsStore"></a>
 
-**`UserSettingsStore`** · `src/lib/user_settings.py:69-89` · class · ×2 files · ×4 uses
+**`UserSettingsStore`** · `src/lib/user_settings.py:72-92` · class · ×3 files · ×6 uses
 
 ```python
 class UserSettingsStore
@@ -32,7 +45,7 @@ One user's settings.
 
 <a id="interface-UserSettings"></a>
 
-**`UserSettings`** · `src/lib/user_settings.py:38-53` · class · ×1 files · ×5 uses
+**`UserSettings`** · `src/lib/user_settings.py:38-56` · class · ×1 files · ×5 uses
 
 ```python
 class UserSettings(BaseModel)

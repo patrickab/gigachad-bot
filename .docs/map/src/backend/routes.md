@@ -39,16 +39,16 @@ Most routes declare pydantic response models (schemas.py and per-file models), s
 | [`neovim.py`](routes/neovim.py.md)                   | Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
 | [`ocr.py`](routes/ocr.py.md)                         | ? |
 | [`pi.py`](routes/pi.py.md)                           | `/api/pi/*`: what the thread-based Pi tab needs besides threads, for logins with host access… |
-| [`projects.py`](routes/projects.py.md)               | Project routes: the catalog, a project's kanban cards and its chat tabs. |
+| [`projects.py`](routes/projects.py.md)               | Project routes: catalog by slug, kanban cards, chat tabs, rename, archive, delete. |
 | [`schemas.py`](routes/schemas.py.md)                 | Request and response models shared across routes. |
 | [`share_links.py`](routes/share_links.py.md)         | Share links over HTTP (`lib.share_links`). |
 | [`sync.py`](routes/sync.py.md)                       | Server-sent delivery of the Postgres change log. |
 | [`terminal.py`](routes/terminal.py.md)               | Shell terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
 | [`theme.py`](routes/theme.py.md)                     | ? |
 | [`threads.py`](routes/threads.py.md)                 | The browser's /api/threads HTTP routes and sockets over the engine client, incl. imported threads and session import. |
-| [`tool_server.py`](routes/tool_server.py.md)         | `/api/internal/tools`: what pi-host's MCP tool server asks the backend for (contract gigachad-tool-server). |
+| [`tool_server.py`](routes/tool_server.py.md)         | Internal routes pi-host calls: secret requests, allow-listed secrets, UI parts, status items, thread config records. |
 | [`upstream.py`](routes/upstream.py.md)               | ? |
-| [`workbench.py`](routes/workbench.py.md)             | Workbench files on disk (`lib.workbench`) and the chat sessions of each, for logins with host access. |
+| [`workbench.py`](routes/workbench.py.md)             | Workbench files on disk and the chat threads of each file, opened as role workbench-&lt;kind> in the file's folder. |
 
 ## Imports from
 

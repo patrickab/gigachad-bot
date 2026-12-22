@@ -8,6 +8,7 @@
 
 ## Imported by
 
+- [`src/frontend/app/_components/WorkspaceSurface.tsx`](../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
 - [`src/frontend/components/content/PlotElement.tsx`](../components/content/PlotElement.tsx.md)
 - [`src/frontend/components/content/pdf/usePdfZoom.ts`](../components/content/pdf/usePdfZoom.ts.md)
@@ -193,8 +194,8 @@
 | [`errorMessage`](#interface-errorMessage) | function | ×52 | ×77 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×61 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:26-28` |
+| [`isEditableTarget`](#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:19-23` |
 | [`compactElapsed`](#interface-compactElapsed) | function | ×6 | ×7 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:36-42` |
-| [`isEditableTarget`](#interface-isEditableTarget) | function | ×6 | ×6 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:19-23` |
 | [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×5 | ×5 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:9-11` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:57-64` |
 | [`isAltOnly`](#interface-isAltOnly) | function | ×3 | ×4 | True when Alt is the only modifier held, the modifier of the shell's shortcuts (Alt+T, Alt+A). | `src/frontend/lib/utils.ts:31-33` |
@@ -238,6 +239,16 @@ export function isModKey(event: { ctrlKey: boolean; metaKey: boolean }): boolean
 
 True when Ctrl or Cmd is held, the platform-neutral shortcut modifier.
 
+<a id="interface-isEditableTarget"></a>
+
+**`isEditableTarget`** · `src/frontend/lib/utils.ts:19-23` · function · ×7 files · ×7 uses
+
+```ts
+export function isEditableTarget(target: EventTarget | null, { includeSelect = false }: { includeSelect?: boolean } = {}): boolean
+```
+
+True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`.
+
 <a id="interface-compactElapsed"></a>
 
 **`compactElapsed`** · `src/frontend/lib/utils.ts:36-42` · function · ×6 files · ×7 uses
@@ -247,16 +258,6 @@ export function compactElapsed(thenMs: number, nowMs: number): string
 ```
 
 Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d".
-
-<a id="interface-isEditableTarget"></a>
-
-**`isEditableTarget`** · `src/frontend/lib/utils.ts:19-23` · function · ×6 files · ×6 uses
-
-```ts
-export function isEditableTarget(target: EventTarget | null, { includeSelect = false }: { includeSelect?: boolean } = {}): boolean
-```
-
-True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`.
 
 <a id="interface-isTerminalKeyEvent"></a>
 

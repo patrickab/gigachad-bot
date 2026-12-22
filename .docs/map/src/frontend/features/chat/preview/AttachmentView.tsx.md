@@ -31,7 +31,7 @@ Attachment previews: icon, rendered (Markdown, editable task lists) and raw (ima
 | [`ContentChange`](#interface-ContentChange) | type | ×2 | ×3 | Store an edited attachment text. A rejection means the source could not be saved and the edit did not happen. | `src/frontend/features/chat/preview/AttachmentView.tsx:15` |
 | [`PDF_MIME`](#interface-PDF_MIME) | constant | ×2 | ×4 |  | `src/frontend/features/chat/preview/AttachmentView.tsx:12` |
 | [`renderableMarkdown`](#interface-renderableMarkdown) | function | ×2 | ×2 | Markdown to render: a PDF's extraction, a markdown file as itself, other text as a code block highlighted by extension. | `src/frontend/features/chat/preview/AttachmentView.tsx:23-27` |
-| [`RawAttachment`](#interface-RawAttachment) | function | ×1 | ×1 | Image or PDF as itself, nothing for other kinds. | `src/frontend/features/chat/preview/AttachmentView.tsx:54-64` |
+| [`RawAttachment`](#interface-RawAttachment) | function | ×1 | ×1 | Image, video or PDF as itself, nothing for other kinds. | `src/frontend/features/chat/preview/AttachmentView.tsx:54-71` |
 | [`RenderedAttachment`](#interface-RenderedAttachment) | function | ×1 | ×1 | Rendered markdown typeset with LaTeX, from `renderableMarkdown`. Task-list checkboxes call `onContentChange`. | `src/frontend/features/chat/preview/AttachmentView.tsx:39-51` |
 | [`isMarkdownAttachment`](#interface-isMarkdownAttachment) | function | ×1 | ×1 | Whether the attachment's own text is markdown, so rendering it may edit it (task-list checkboxes). | `src/frontend/features/chat/preview/AttachmentView.tsx:18-20` |
 
@@ -75,13 +75,13 @@ Markdown to render: a PDF's extraction, a markdown file as itself, other text as
 
 <a id="interface-RawAttachment"></a>
 
-**`RawAttachment`** · `src/frontend/features/chat/preview/AttachmentView.tsx:54-64` · function · ×1 files · ×1 uses
+**`RawAttachment`** · `src/frontend/features/chat/preview/AttachmentView.tsx:54-71` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RawAttachment({ attachment }: { attachment: Attachment })
 ```
 
-Image or PDF as itself, nothing for other kinds.
+Image, video or PDF as itself, nothing for other kinds.
 
 <a id="interface-RenderedAttachment"></a>
 

@@ -13,11 +13,11 @@
 | [`completions.ts`](gateway/completions.ts.md)             | `POST /v1/chat/completions`: OpenAI chat completions over pi-ai, stream and non-stream. |
 | [`extension.ts`](gateway/extension.ts.md)                 | Absolute path of the `gateway-provider` Pi extension that points a Pi child at this pi-host's `/v1`. |
 | [`index.ts`](gateway/index.ts.md)                         | OpenAI-compatible completion gateway (/v1/models, /v1/chat/completions) and /usage over Pi's model runtime. |
-| [`models.ts`](gateway/models.ts.md)                       | Model listing and lookup, limited to D13's providers. |
+| [`models.ts`](gateway/models.ts.md)                       | Model listing and lookup for the completion gateway, limited to the allowed providers and the user's Vibe plan. |
 | [`omp.ts`](gateway/omp.ts.md)                             | OMP gateway: Anthropic chat completions through `omp auth-gateway`, the path that worked before the Pi migration. |
 | [`openai.ts`](gateway/openai.ts.md)                       | OpenAI chat-completions wire types the gateway accepts and the HTTP error it maps to a status. |
 | [`pi-usage-meters.d.ts`](gateway/pi-usage-meters.d.ts.md) | Types for the two `pi-usage-meters` core helpers pi-host uses (the package ships plain JS). |
-| [`previewModel.ts`](gateway/previewModel.ts.md)           | The preview model pin (contract preview-model-pin): `GIGACHAD_PREVIEW_MODEL` names the one model every model call of… |
+| [`previewModel.ts`](gateway/previewModel.ts.md)           | Environment pin (GIGACHAD_PREVIEW_MODEL) that forces every model call of one pi-host onto a single model. |
 | [`request.ts`](gateway/request.ts.md)                     | OpenAI request -> pi-ai context and stream options. |
 | [`response.ts`](gateway/response.ts.md)                   | pi-ai results -> OpenAI chat-completion bodies and SSE chunks. |
 | [`runtime.ts`](gateway/runtime.ts.md)                     | Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and token refresh. |

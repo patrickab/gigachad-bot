@@ -27,7 +27,7 @@
 | [`AgentType`](factory-answers/answers.ts.md#interface-AgentType) | type | ×9 | ×19 |  | `src/frontend/lib/factory-answers/answers.ts:353` |
 | [`Tier`](factory-answers/answers.ts.md#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:83` |
 | [`AgentRow`](factory-answers/answers.ts.md#interface-AgentRow) | interface | ×3 | ×6 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:630-646` |
-| [`BrainstormRecordName`](factory-answers/answers.ts.md#interface-BrainstormRecordName) | type | ×3 | ×15 |  | `src/frontend/lib/factory-answers/answers.ts:325` |
+| [`BrainstormRecordName`](factory-answers/answers.ts.md#interface-BrainstormRecordName) | type | ×3 | ×16 |  | `src/frontend/lib/factory-answers/answers.ts:325` |
 | [`MapAgentView`](factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×3 | ×5 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:768-776` |
 | [`AgentLaunch`](factory-answers/answers.ts.md#interface-AgentLaunch) | interface | ×2 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `src/frontend/lib/factory-answers/answers.ts:37-43` |
 | [`ArchitectView`](factory-answers/answers.ts.md#interface-ArchitectView) | interface | ×2 | ×2 | The plan's architect: its turns' sessions, cost in dollars. `usage` null: a turn that ran wrote no session file; `time`… | `src/frontend/lib/factory-answers/answers.ts:287-297` |
@@ -121,7 +121,7 @@ export interface AgentRow extends AgentRun
 
 One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it.
 
-**`BrainstormRecordName`** · `src/frontend/lib/factory-answers/answers.ts:325` · type · ×3 files · ×15 uses
+**`BrainstormRecordName`** · `src/frontend/lib/factory-answers/answers.ts:325` · type · ×3 files · ×16 uses
 
 ```ts
 export type BrainstormRecordName

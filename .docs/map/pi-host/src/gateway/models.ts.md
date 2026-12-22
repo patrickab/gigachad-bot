@@ -1,6 +1,15 @@
 # `pi-host/src/gateway/models.ts`
 
-Model listing and lookup, limited to D13's providers.
+Model listing and lookup for the completion gateway, limited to the allowed providers and the user's Vibe plan.
+
+Which models threads can use: Anthropic plus API-key providers (including models.json custom ones), never Codex; Mistral limited by ~/.pi/agent/vibe-plan-models.json when present.
+
+Consumes:
+- pi-ai Models
+- ~/.pi/agent/vibe-plan-models.json
+
+Provides:
+- listedProvider, resolveModel, modelsBody, vibePlanModels
 
 ## Directory
 

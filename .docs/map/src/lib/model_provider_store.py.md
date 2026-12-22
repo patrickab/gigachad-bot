@@ -1,6 +1,18 @@
 # `src/lib/model_provider_store.py`
 
-User-managed model providers, each a selector prefix and its model names.
+User-managed model provider catalog and model defaults (small/vision) stored as YAML documents.
+
+Serves the legacy chat/sandbox model selector (model-providers.yaml, model-defaults.yaml, model-tab-order.yaml in the data store). Thread model choice does not read it: a thread's model comes from the request, the role's defaults or the preview pin.
+
+Consumes:
+- DataStore documents
+- pi_models catalog
+
+Provides:
+- ModelProviderStore
+
+Facts:
+- MODEL_DEFAULT_KEYS are small_model and vision_model only; the chat and sandbox default models moved to the last_model user setting
 
 ## Directory
 
@@ -25,26 +37,24 @@ User-managed model providers, each a selector prefix and its model names.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelProviderStore`](#interface-ModelProviderStore) | class | ×5 | ×8 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:156-235` |
-| [`providers_for_ui`](#interface-providers_for_ui) | function | ×2 | ×2 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_provider_store.py:46-50` |
+| [`ModelProviderStore`](#interface-ModelProviderStore) | class | ×5 | ×8 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:147-226` |
+| [`providers_for_ui`](#interface-providers_for_ui) | function | ×2 | ×2 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_provider_store.py:44-48` |
 | [`DEFAULT_MODEL_DEFAULTS`](#interface-DEFAULT_MODEL_DEFAULTS) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:30` |
 | [`DEFAULT_PROVIDERS`](#interface-DEFAULT_PROVIDERS) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:23-27` |
+| [`LEGACY_DEFAULT_KEYS`](#interface-LEGACY_DEFAULT_KEYS) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:38` |
 | [`LEGACY_LABEL`](#interface-LEGACY_LABEL) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:35` |
-| [`LEGACY_MEMORY_MODEL_KEY`](#interface-LEGACY_MEMORY_MODEL_KEY) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:40` |
-| [`LEGACY_PROVIDER_ID_KEY`](#interface-LEGACY_PROVIDER_ID_KEY) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:42` |
-| [`LEGACY_SANDBOX_MODEL_KEY`](#interface-LEGACY_SANDBOX_MODEL_KEY) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:37` |
+| [`LEGACY_PROVIDER_ID_KEY`](#interface-LEGACY_PROVIDER_ID_KEY) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:40` |
 | [`LEGACY_SOURCE`](#interface-LEGACY_SOURCE) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:34` |
 | [`MODEL_DEFAULTS_FILE`](#interface-MODEL_DEFAULTS_FILE) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:17` |
 | [`MODEL_PROVIDERS_FILE`](#interface-MODEL_PROVIDERS_FILE) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:16` |
 | [`MODEL_TAB_ORDER_FILE`](#interface-MODEL_TAB_ORDER_FILE) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:18` |
 | [`OPENAI_PROVIDER`](#interface-OPENAI_PROVIDER) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:28` |
-| [`PROVIDER_ID_KEY`](#interface-PROVIDER_ID_KEY) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:43` |
-| [`Provider`](#interface-Provider) | class | ×0 | ×0 | One catalog entry: a selector prefix, its model names, and an optional origin marker. | `src/lib/model_provider_store.py:117-143` |
-| [`SANDBOX_MODEL_KEY`](#interface-SANDBOX_MODEL_KEY) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:38` |
+| [`PROVIDER_ID_KEY`](#interface-PROVIDER_ID_KEY) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:41` |
+| [`Provider`](#interface-Provider) | class | ×0 | ×0 | One catalog entry: a selector prefix, its model names, and an optional origin marker. | `src/lib/model_provider_store.py:108-134` |
 
 <a id="interface-ModelProviderStore"></a>
 
-**`ModelProviderStore`** · `src/lib/model_provider_store.py:156-235` · class · ×5 files · ×8 uses
+**`ModelProviderStore`** · `src/lib/model_provider_store.py:147-226` · class · ×5 files · ×8 uses
 
 ```python
 class ModelProviderStore
@@ -54,7 +64,7 @@ Persists the editable provider catalog, defaults and tab order in the ``model`` 
 
 <a id="interface-providers_for_ui"></a>
 
-**`providers_for_ui`** · `src/lib/model_provider_store.py:46-50` · function · ×2 files · ×2 uses
+**`providers_for_ui`** · `src/lib/model_provider_store.py:44-48` · function · ×2 files · ×2 uses
 
 ```python
 def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]
@@ -78,6 +88,14 @@ DEFAULT_MODEL_DEFAULTS
 DEFAULT_PROVIDERS
 ```
 
+<a id="interface-LEGACY_DEFAULT_KEYS"></a>
+
+**`LEGACY_DEFAULT_KEYS`** · `src/lib/model_provider_store.py:38` · constant · ×0 files · ×0 uses
+
+```python
+LEGACY_DEFAULT_KEYS
+```
+
 <a id="interface-LEGACY_LABEL"></a>
 
 **`LEGACY_LABEL`** · `src/lib/model_provider_store.py:35` · constant · ×0 files · ×0 uses
@@ -86,28 +104,12 @@ DEFAULT_PROVIDERS
 LEGACY_LABEL
 ```
 
-<a id="interface-LEGACY_MEMORY_MODEL_KEY"></a>
-
-**`LEGACY_MEMORY_MODEL_KEY`** · `src/lib/model_provider_store.py:40` · constant · ×0 files · ×0 uses
-
-```python
-LEGACY_MEMORY_MODEL_KEY
-```
-
 <a id="interface-LEGACY_PROVIDER_ID_KEY"></a>
 
-**`LEGACY_PROVIDER_ID_KEY`** · `src/lib/model_provider_store.py:42` · constant · ×0 files · ×0 uses
+**`LEGACY_PROVIDER_ID_KEY`** · `src/lib/model_provider_store.py:40` · constant · ×0 files · ×0 uses
 
 ```python
 LEGACY_PROVIDER_ID_KEY
-```
-
-<a id="interface-LEGACY_SANDBOX_MODEL_KEY"></a>
-
-**`LEGACY_SANDBOX_MODEL_KEY`** · `src/lib/model_provider_store.py:37` · constant · ×0 files · ×0 uses
-
-```python
-LEGACY_SANDBOX_MODEL_KEY
 ```
 
 <a id="interface-LEGACY_SOURCE"></a>
@@ -152,7 +154,7 @@ OPENAI_PROVIDER
 
 <a id="interface-PROVIDER_ID_KEY"></a>
 
-**`PROVIDER_ID_KEY`** · `src/lib/model_provider_store.py:43` · constant · ×0 files · ×0 uses
+**`PROVIDER_ID_KEY`** · `src/lib/model_provider_store.py:41` · constant · ×0 files · ×0 uses
 
 ```python
 PROVIDER_ID_KEY
@@ -160,18 +162,10 @@ PROVIDER_ID_KEY
 
 <a id="interface-Provider"></a>
 
-**`Provider`** · `src/lib/model_provider_store.py:117-143` · class · ×0 files · ×0 uses
+**`Provider`** · `src/lib/model_provider_store.py:108-134` · class · ×0 files · ×0 uses
 
 ```python
 class Provider
 ```
 
 One catalog entry: a selector prefix, its model names, and an optional origin marker.
-
-<a id="interface-SANDBOX_MODEL_KEY"></a>
-
-**`SANDBOX_MODEL_KEY`** · `src/lib/model_provider_store.py:38` · constant · ×0 files · ×0 uses
-
-```python
-SANDBOX_MODEL_KEY
-```

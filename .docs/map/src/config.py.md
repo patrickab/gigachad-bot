@@ -32,10 +32,10 @@ Backend settings read from the environment: storage roots, CORS origins, product
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×5 |  | `src/config.py:18` |
 | [`DESKTOP_APP_ORIGIN`](#interface-DESKTOP_APP_ORIGIN) | constant | ×2 | ×2 |  | `src/config.py:43` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:11` |
-| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:59` |
-| [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:63` |
-| [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:55` |
-| [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:57` |
+| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:60` |
+| [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:64` |
+| [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:56` |
+| [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:58` |
 | [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:46-48` |
 | [`is_development`](#interface-is_development) | function | ×1 | ×1 | Whether this process runs as a local development checkout. | `src/config.py:26-28` |
 | [`is_session_sweep_enabled`](#interface-is_session_sweep_enabled) | function | ×1 | ×1 | Whether the backend runs the factory and terminal session sweep (`lib.factory_sessions`). | `src/config.py:31-33` |
@@ -71,7 +71,7 @@ DOCUMENTS
 
 <a id="interface-OLLAMA_BASE_URL"></a>
 
-**`OLLAMA_BASE_URL`** · `src/config.py:59` · constant · ×2 files · ×4 uses
+**`OLLAMA_BASE_URL`** · `src/config.py:60` · constant · ×2 files · ×4 uses
 
 ```python
 OLLAMA_BASE_URL
@@ -79,7 +79,7 @@ OLLAMA_BASE_URL
 
 <a id="interface-MINERU_SERVER_URL"></a>
 
-**`MINERU_SERVER_URL`** · `src/config.py:63` · constant · ×1 files · ×2 uses
+**`MINERU_SERVER_URL`** · `src/config.py:64` · constant · ×1 files · ×2 uses
 
 ```python
 MINERU_SERVER_URL
@@ -87,7 +87,7 @@ MINERU_SERVER_URL
 
 <a id="interface-MODEL_DEFAULT_KEYS"></a>
 
-**`MODEL_DEFAULT_KEYS`** · `src/config.py:55` · constant · ×1 files · ×1 uses
+**`MODEL_DEFAULT_KEYS`** · `src/config.py:56` · constant · ×1 files · ×1 uses
 
 ```python
 MODEL_DEFAULT_KEYS
@@ -95,7 +95,7 @@ MODEL_DEFAULT_KEYS
 
 <a id="interface-TEST_MODEL"></a>
 
-**`TEST_MODEL`** · `src/config.py:57` · constant · ×1 files · ×1 uses
+**`TEST_MODEL`** · `src/config.py:58` · constant · ×1 files · ×1 uses
 
 ```python
 TEST_MODEL

@@ -1,6 +1,15 @@
 # `src/backend/routes/projects.py`
 
-Project routes: the catalog, a project's kanban cards and its chat tabs.
+Project routes: catalog by slug, kanban cards, chat tabs, rename, archive, delete.
+
+Projects are addressed by slug; the only folder association is the optional linked_root field. No route reads or sets a project's role, model or agent settings.
+
+Consumes:
+- lib.project_store.ProjectStore
+- lib.chat_cleanup
+
+Provides:
+- /api/projects*
 
 ## Directory
 

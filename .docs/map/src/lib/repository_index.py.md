@@ -1,6 +1,15 @@
 # `src/lib/repository_index.py`
 
-Where Pi sessions may start: the folders `pi_host.scan_repositories` finds, stored in the `repositories` table.
+Host-wide list of folders where Pi sessions may start, stored in the repositories table.
+
+A disk-scan cache (sweep at backend start, add on demand); the Pi tab's repo picker supplies the thread's cwd from here. Not user-scoped and holds no settings.
+
+Consumes:
+- pi_host.scan_repositories
+- repositories table (db/schema/0018)
+
+Provides:
+- list_repositories, resolve(name), add(folder), sweep
 
 ## Directory
 

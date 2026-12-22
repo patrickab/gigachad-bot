@@ -1,6 +1,18 @@
 # `src/lib/file_roots.py`
 
-Access seam for file roots: directories of Attachment-compatible files.
+Per-user registry of mounted file roots (folders) and validated access to files under them.
+
+Roots live in vault_roots rows; mount_repositories_of mounts the git repository of each listed thread cwd, which the thread list route then pairs with a project via ensure_folder_project.
+
+Consumes:
+- FileRootRepository (vault_roots table)
+- git helpers for worktrees
+
+Provides:
+- FileRoots: add/remove root, mount_repositories_of, root_of, resolve, tree
+
+Invariants:
+- Every read/write path must lie under a root (or host-readable home for host-access logins)
 
 ## Directory
 

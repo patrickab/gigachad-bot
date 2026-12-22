@@ -15,6 +15,7 @@
 - [`src/frontend/features/chat/preview/NeovimAttachment.tsx`](NeovimAttachment.tsx.md)
 - [`src/frontend/features/chat/useAttachmentLabel.ts`](../useAttachmentLabel.ts.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../editor/FilePanel.tsx.md)
+- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
 
 ## Imported by
@@ -27,11 +28,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachmentPreview`](#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:87-95` |
+| [`AttachmentPreview`](#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:88-96` |
 
 <a id="interface-AttachmentPreview"></a>
 
-**`AttachmentPreview`** · `src/frontend/features/chat/preview/AttachmentPreview.tsx:87-95` · function · ×3 files · ×3 uses
+**`AttachmentPreview`** · `src/frontend/features/chat/preview/AttachmentPreview.tsx:88-96` · function · ×3 files · ×3 uses
 
 ```tsx
 export function AttachmentPreview({ attachment, onClose, onContentChange }: {

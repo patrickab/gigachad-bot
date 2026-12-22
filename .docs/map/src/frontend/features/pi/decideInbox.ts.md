@@ -26,7 +26,7 @@ The Factory sidebar's Decide inbox model: every item that needs the owner, each 
 | [`DecisionItem`](#interface-DecisionItem) | type | ×1 | ×3 |  | `src/frontend/features/pi/decideInbox.ts:30-34` |
 | [`DecisionKind`](#interface-DecisionKind) | type | ×1 | ×2 |  | `src/frontend/features/pi/decideInbox.ts:13` |
 | [`answerOptions`](#interface-answerOptions) | function | ×1 | ×1 | The letters of an ask's listed options `(a) … (b) …`, in order from `a`; [] unless at least two follow each other. | `src/frontend/features/pi/decideInbox.ts:87-95` |
-| [`decisionItems`](#interface-decisionItems) | function | ×1 | ×1 | What needs the owner: most blocking kind first, oldest first within a kind. | `src/frontend/features/pi/decideInbox.ts:80-84` |
+| [`decisionItems`](#interface-decisionItems) | function | ×1 | ×2 | What needs the owner: most blocking kind first, oldest first within a kind. | `src/frontend/features/pi/decideInbox.ts:80-84` |
 | [`questionDecisionId`](#interface-questionDecisionId) | constant | ×1 | ×1 |  | `src/frontend/features/pi/decideInbox.ts:36` |
 | [`recommendedIndex`](#interface-recommendedIndex) | constant | ×1 | ×1 | The index of the ask's recommended option; the contract guarantees exactly one. | `src/frontend/features/pi/decideInbox.ts:70` |
 
@@ -68,7 +68,7 @@ The letters of an ask's listed options `(a) … (b) …`, in order from `a`; [] 
 
 <a id="interface-decisionItems"></a>
 
-**`decisionItems`** · `src/frontend/features/pi/decideInbox.ts:80-84` · function · ×1 files · ×1 uses
+**`decisionItems`** · `src/frontend/features/pi/decideInbox.ts:80-84` · function · ×1 files · ×2 uses
 
 ```ts
 export function decisionItems(cards: readonly OverviewCard[], asks: readonly Ask[] = []): DecisionItem[]

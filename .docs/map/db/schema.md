@@ -42,3 +42,4 @@
 | [`0028_thread_factory_sessions.sql`](schema/0028_thread_factory_sessions.sql.md)         | Factory agent sessions (coder, scout, reviewer, …) imported as engine threads: kept for later analysis, hidden from… |
 | [`0029_usage_records.sql`](schema/0029_usage_records.sql.md)                             | Token and cost usage read from every harness's session files (Pi, OMP, Claude Code, Codex): the usage dashboard's data.… |
 | [`0030_imported_threads_synced.sql`](schema/0030_imported_threads_synced.sql.md)         | How far a continuable import's engine copy follows its original file. Written only by `lib/thread_imports.py`.… |
+| [`0031_thread_configs.sql`](schema/0031_thread_configs.sql.md)                           | Each agent thread's configuration record (contract thread-config): its role name and its deviations from the places'… |

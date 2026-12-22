@@ -1,45 +1,44 @@
 # `pi-host/src/engine/index.ts`
 
-Serves harness-bridge's Engine (the t3 engine) to the backend: one HTTP call route, an image route and an event socket.
+Serves harness-bridge's Engine (the t3 engine) to the backend: call, resolve and image routes and an event socket.
 
-The only gigachad code importing harness-bridge. server.ts mounts it behind the full token and the Origin check. Calls and events pass through as JSON; createSession/importNative are reshaped (role -> agent definition + tool grants of gigachad and agent-factory), model fields are replaced while a preview model pin is set, and calls that may start a thread's agent process first refresh the thread's stored setup.
+The only gigachad code importing harness-bridge; server.ts mounts it behind the full token and the Origin check. Calls and events pass through as JSON; createSession/importNative with a role start on the thread's resolved place (role file, global and project place files, deviations) plus tool grants, model fields are replaced while a preview model pin is set, and calls that may start a thread's agent process first run the turn-start refresh.
 
 Consumes:
 - harness-bridge Engine (connectT3), GIGACHAD_T3_URL, token file GIGACHAD_T3_TOKEN_FILE
-- roleDefinition.ts (role files)
-- ToolServer via serveTools (gigachad grant issue/bind/revoke) and the tool server's token state path for the setup refresh
-- threadSetup.ts and forkDefinition.ts (setup refresh; fork definitions under <stateDir>/t3/userdata/gigachad/agent-definitions)
-- factoryGrants.ts (contract thread-supervisor), injectable as the `factoryGrants` option of createEngineBridge
+- roleDefinition.ts: resolveThreadPlace, parseDeviations, placeSetup, grantedAgent (contract thread-config)
+- ToolServer via serveTools (gigachad grant issue/bind/revoke), the tool server's token state path and the backend's thread records for the refresh
+- threadSetup.ts (turn-start refresh, config version store) and forkDefinition.ts (fork definitions under <stateDir>/t3/userdata/gigachad/agent-definitions)
+- factoryGrants.ts (contract thread-supervisor), injectable as the `factoryGrants` option
 - PREVIEW_MODEL from ../gateway/previewModel.ts (contract preview-model-pin)
 
 Provides:
-- createEngineBridge({connect, rolesDirectory, pinnedModel, factoryGrants}?): one options object, each field defaulting to the production value
+- createEngineBridge({connect, rolesDirectory, globalPlaceFile, pinnedModel, factoryGrants, configVersions}?): each field defaults to the production value; globalPlaceFile undefined = harness-bridge's ~/.config/agents/place.md, null = none
 - POST /engine/call {method, args[]} -> {result}; method must be in CALLABLE_METHOD_NAMES
-- resyncNative(id) passes straight to Engine.resyncNative (contract engine-resync)
+- POST /engine/resolve {workspace, role, deviations?} -> {harness, model, thinking|null, serverTools, provenance, layers, version}; read-only
 - GET /engine/images/{imageId}?mime=
-- WS /engine/events?session=<id>|all=1[&resume=1] (contract engine-events-resume): every EngineEvent forwarded unfiltered, JSON with Sets as arrays
+- WS /engine/events?session=<id>|all=1[&resume=1] (contract engine-events-resume)
 - websocket {open, message, close}: server.ts routes engine sockets' client frames to message
 - connection: lazy Engine proxy for the tool server
-- serveTools(server, setup?): grants; with {tokenStatePath, definitions?} also the setup refresh
+- serveTools(server, setup?): grants; with {tokenStatePath, records, definitions?} also the turn-start refresh
 - onSessionDeleted(listener): one listener told each session deleteSession deleted
 
 Invariants:
 - CALLABLE_METHOD_NAMES is a whitelist typed as keyof Engine; the types gate fails when the pinned harness-bridge lacks a listed one
-- Event relay has no per-type whitelist
-- Events socket: a `from` query parameter is refused at upgrade with 400 invalid_input; no cursor is read from the URL or logged
-- Events socket with resume=1: Engine.events starts only after the first client frame {type: resume, from: non-empty string}; an invalid first frame gets an invalid_input error frame, then close
-- Events socket without resume=1: Engine.events starts on open from now (cursor undefined); client frames are ignored, as is every frame after the first
-- Error body {error:{code,message,capability?,field?,harness?}}; status by code (unsupported 409, conflict 409, not_found 404, unavailable 503)
-- Only `send` has argument decoding (base64 image -> bytes)
+- createSession with a role refuses top-level harness, model or thinking (invalid_input): they come from the resolved place; role null keeps the explicit form and needs a harness
+- importNative with a role needs a harness string and resolves with it as a deviation (as the backend records it), so the place's default harness never fails an import; the import keeps its own model (withSessionModel)
+- createSession and role importNative store the place's config version for the new thread (a store failure is only logged); deleteSession forgets it
 - createSession and role importNative: all grants issued before the engine call, bound after it, all revoked when the engine call or a bind fails
-- send, runCommand and commands (PROCESS_STARTING_METHODS), through /engine/call and through connection alike, await threadSetup.refresh first; the refresh never rejects, so the call always proceeds
-- deleteSession, once it succeeded: gigachad token revoked, factory grants revoked by session when recorded, then the deletion listener runs
-- With a pinned model: every createSession, every setModel naming a model and every imported thread reach the engine on the pinned model
-- ENGINE_DEFINITIONS_DIRECTORY must follow run-t3-engine.sh's base dir (${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/t3): one engine serves development and production
+- send, runCommand and commands, through /engine/call and through connection alike, await threadSetup.refresh first; the refresh never rejects
+- A PlaceError or RoleError answers 400 invalid_input naming the file and its issues
+- deleteSession, once it succeeded: gigachad token revoked, factory grants revoked by session when recorded, config version forgotten, then the deletion listener runs
+- With a pinned model: every createSession, every setModel naming a model, every imported thread and every model the refresh applies are on the pinned model
+- Events socket: a `from` query parameter is refused at upgrade; with resume=1 events start only after the first {type: resume, from} frame
+- Error body {error:{code,message,capability?,field?,harness?}}; status by code (unsupported 409, conflict 409, not_found 404, unavailable 503)
+- ENGINE_DEFINITIONS_DIRECTORY must follow run-t3-engine.sh's base dir: one engine serves development and production
 
 Facts:
 - Engine reconnects lazily after an `unavailable` failure
-- Forks and turns on threads started elsewhere are not pinned
 - The cursor moved from the URL to a resume frame because long threads' cursors made the request line exceed limits (HTTP 431)
 
 ## Directory
@@ -64,17 +63,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `pi-host/src/engine/index.ts:94` |
-| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `pi-host/src/engine/index.ts:109-128` |
-| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `pi-host/src/engine/index.ts:103-105` |
-| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `pi-host/src/engine/index.ts:155-407` |
-| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `pi-host/src/engine/index.ts:148-153` |
-| [`connectEngine`](#interface-connectEngine) | function | ×0 | ×0 | Connect to the t3 engine of the contract, reading the token file on each connect so a re-issued token is used. | `pi-host/src/engine/index.ts:131-133` |
-| [`lastSessionModel`](#interface-lastSessionModel) | function | ×0 | ×0 | The last `provider/model` and thinking level a Pi session file switched to. | `pi-host/src/engine/index.ts:487-505` |
+| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `pi-host/src/engine/index.ts:110` |
+| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `pi-host/src/engine/index.ts:125-145` |
+| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `pi-host/src/engine/index.ts:119-121` |
+| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `pi-host/src/engine/index.ts:175-495` |
+| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `pi-host/src/engine/index.ts:166-173` |
+| [`connectEngine`](#interface-connectEngine) | function | ×0 | ×0 | Connect to the t3 engine of the contract, reading the token file on each connect so a re-issued token is used. | `pi-host/src/engine/index.ts:148-150` |
+| [`lastSessionModel`](#interface-lastSessionModel) | function | ×0 | ×0 | The last `provider/model` and thinking level a Pi session file switched to. | `pi-host/src/engine/index.ts:567-585` |
 
 <a id="interface-EVENTS_PATH"></a>
 
-**`EVENTS_PATH`** · `pi-host/src/engine/index.ts:94` · constant · ×1 files · ×1 uses
+**`EVENTS_PATH`** · `pi-host/src/engine/index.ts:110` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EVENTS_PATH
@@ -82,7 +81,7 @@ export const EVENTS_PATH
 
 <a id="interface-EngineBridge"></a>
 
-**`EngineBridge`** · `pi-host/src/engine/index.ts:109-128` · type · ×1 files · ×1 uses
+**`EngineBridge`** · `pi-host/src/engine/index.ts:125-145` · type · ×1 files · ×1 uses
 
 ```ts
 export type EngineBridge
@@ -90,7 +89,7 @@ export type EngineBridge
 
 <a id="interface-EngineSocketData"></a>
 
-**`EngineSocketData`** · `pi-host/src/engine/index.ts:103-105` · type · ×1 files · ×4 uses
+**`EngineSocketData`** · `pi-host/src/engine/index.ts:119-121` · type · ×1 files · ×4 uses
 
 ```ts
 export type EngineSocketData
@@ -101,32 +100,35 @@ engine iteration.
 
 <a id="interface-createEngineBridge"></a>
 
-**`createEngineBridge`** · `pi-host/src/engine/index.ts:155-407` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `pi-host/src/engine/index.ts:175-495` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
   connect = connectEngine,
   rolesDirectory = ROLES_DIRECTORY,
+  globalPlaceFile,
   pinnedModel = PREVIEW_MODEL,
   factoryGrants = createFactoryGrants(),
+  configVersions = configVersionStore(),
 }: EngineBridgeOptions = {}): EngineBridge
 ```
 
 <a id="interface-EngineBridgeOptions"></a>
 
-**`EngineBridgeOptions`** · `pi-host/src/engine/index.ts:148-153` · interface · ×0 files · ×0 uses
+**`EngineBridgeOptions`** · `pi-host/src/engine/index.ts:166-173` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface EngineBridgeOptions
 ```
 
 A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read
-from `rolesDirectory`; `pinnedModel` replaces the model of every thread start and model change; `factoryGrants` holds
-agent-factory's grants.
+from `rolesDirectory`; `globalPlaceFile` is the global place file (undefined: harness-bridge's default, null: none);
+`pinnedModel` replaces the model of every thread start and model change; `factoryGrants` holds agent-factory's
+grants; `configVersions` each thread's last applied config version (default: in memory).
 
 <a id="interface-connectEngine"></a>
 
-**`connectEngine`** · `pi-host/src/engine/index.ts:131-133` · function · ×0 files · ×0 uses
+**`connectEngine`** · `pi-host/src/engine/index.ts:148-150` · function · ×0 files · ×0 uses
 
 ```ts
 export async function connectEngine(): Promise<Engine>
@@ -136,7 +138,7 @@ Connect to the t3 engine of the contract, reading the token file on each connect
 
 <a id="interface-lastSessionModel"></a>
 
-**`lastSessionModel`** · `pi-host/src/engine/index.ts:487-505` · function · ×0 files · ×0 uses
+**`lastSessionModel`** · `pi-host/src/engine/index.ts:567-585` · function · ×0 files · ×0 uses
 
 ```ts
 export async function lastSessionModel(path: string): Promise<{ model?: string; thinking?: string }>

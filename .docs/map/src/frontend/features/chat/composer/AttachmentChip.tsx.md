@@ -23,22 +23,23 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachmentChip`](#interface-AttachmentChip) | function | ×1 | ×2 | One attachment pill above the composer. | `src/frontend/features/chat/composer/AttachmentChip.tsx:30-83` |
+| [`AttachmentChip`](#interface-AttachmentChip) | function | ×1 | ×3 | One attachment pill above the composer. | `src/frontend/features/chat/composer/AttachmentChip.tsx:30-85` |
 | [`CHIP_CLASS`](#interface-CHIP_CLASS) | constant | ×1 | ×1 | The pill every composer chip is drawn as, `group/chip` reveals its remove button on hover. | `src/frontend/features/chat/composer/AttachmentChip.tsx:18` |
 | [`CHIP_REMOVE_CLASS`](#interface-CHIP_REMOVE_CLASS) | constant | ×1 | ×1 | A chip's remove button, shown on hover or keyboard focus. | `src/frontend/features/chat/composer/AttachmentChip.tsx:21` |
 | [`ContextAttachment`](#interface-ContextAttachment) | interface | ×1 | ×2 | Attachment of an earlier message, still part of the chat's context unless switched inactive. | `src/frontend/features/chat/composer/AttachmentChip.tsx:12-15` |
-| [`InactiveAttachments`](#interface-InactiveAttachments) | function | ×1 | ×2 | "+N" pill that gathers the attachments out of context; hovering or focusing it opens a popover of their chips. | `src/frontend/features/chat/composer/AttachmentChip.tsx:94-127` |
+| [`InactiveAttachments`](#interface-InactiveAttachments) | function | ×1 | ×2 | "+N" pill that gathers the attachments out of context; hovering or focusing it opens a popover of their chips. | `src/frontend/features/chat/composer/AttachmentChip.tsx:96-129` |
 | [`CHIP_BUTTON_CLASS`](#interface-CHIP_BUTTON_CLASS) | constant | ×0 | ×0 |  | `src/frontend/features/chat/composer/AttachmentChip.tsx:19` |
 
 <a id="interface-AttachmentChip"></a>
 
-**`AttachmentChip`** · `src/frontend/features/chat/composer/AttachmentChip.tsx:30-83` · function · ×1 files · ×2 uses
+**`AttachmentChip`** · `src/frontend/features/chat/composer/AttachmentChip.tsx:30-85` · function · ×1 files · ×3 uses
 
 ```tsx
 export function AttachmentChip({ attachment, uploading, onOpen, onRemove, onToggleActive }: {
   attachment: Attachment
   uploading?: boolean
-  onOpen: () => void
+  /** Absent while uploading: there is only the peek then. */
+  onOpen?: () => void
   onRemove: () => void
   onToggleActive?: () => void
 })
@@ -46,8 +47,8 @@ export function AttachmentChip({ attachment, uploading, onOpen, onRemove, onTogg
 
 One attachment pill above the composer.
 
-- Name opens the full preview, hovering it peeks first
-- Icon switches the attachment in and out of context, when `onToggleActive` is given; inactive chips are faded
+- Name opens the full preview, hovering it peeks first; without `onToggleActive` the icon belongs to it
+- Else the icon switches the attachment in and out of context; inactive chips are faded
 - `uploading` shows a spinner in place of the icon, a reference whose file is gone (`missing`) a red crossed-out file
 
 <a id="interface-CHIP_CLASS"></a>
@@ -82,7 +83,7 @@ Attachment of an earlier message, still part of the chat's context unless switch
 
 <a id="interface-InactiveAttachments"></a>
 
-**`InactiveAttachments`** · `src/frontend/features/chat/composer/AttachmentChip.tsx:94-127` · function · ×1 files · ×2 uses
+**`InactiveAttachments`** · `src/frontend/features/chat/composer/AttachmentChip.tsx:96-129` · function · ×1 files · ×2 uses
 
 ```tsx
 export function InactiveAttachments({ count, children }: { count: number; children: ReactNode })
