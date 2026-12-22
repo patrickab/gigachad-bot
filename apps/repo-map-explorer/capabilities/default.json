@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the app's own page calls; local only. The stored server's origin gets the zoom commands at runtime (src/main.rs).",
+  "windows": ["main"],
+  "permissions": [
+    "allow-stored-server-address",
+    "allow-save-server-address",
+    "allow-check-server-reachable",
+    "allow-stored-page-zoom",
+    "allow-set-page-zoom"
+  ]
+}

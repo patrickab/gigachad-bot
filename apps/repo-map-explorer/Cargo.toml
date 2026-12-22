@@ -1,0 +1,16 @@
+# Linux desktop shell of the repo-map explorer: one Tauri window over the explorer page of a chosen server.
+[package]
+name = "repo-map-explorer"
+version = "0.1.0"
+description = "repo-map explorer desktop app"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+strip = true

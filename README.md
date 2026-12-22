@@ -117,6 +117,18 @@ await applyMemoryOps("my-project", [{ op: "add", path: "map/auth", text: "Auth: 
 console.log(await readMemories("my-project", ["map/auth"], { ...options, ids: false }));
 ```
 
+## Repo map
+
+A repository's map (notes per file, overviews per directory, the import graph from tree-sitter), its CLI `repo-map`, the explorer server and the explorer desktop app. It has its own entry beside the library's: `import { ... } from "memory-store/repo-map"` (`ts/repo_map/index.ts`); nothing of it is exported from `memory-store`. It uses the library only through relative imports of `ts/index.ts`.
+
+| Path | What |
+|---|---|
+| `ts/repo_map/` | Library, CLI (`bin` `repo-map`: `ts/repo_map/cli.ts`), explorer server; its guide is `ts/repo_map/README.md`, its decisions `ts/repo_map/DECISIONS.md` |
+| `ts/repo_map/deploy/` | systemd user unit of the explorer server |
+| `apps/repo-map-explorer/` | Tauri app of the explorer |
+
+- Moved here from the repo `repo-map` with its history (merge commit): that repo is no longer maintained
+
 ## User memory
 
 A user's memory as a tree of topics, each topic an append-only log of facts, so every change keeps who made it (`by`) and why. It has its own entry beside the library's: `import { ... } from "memory-store/user-memory"` (`ts/user_memory/index.ts`); nothing of it is exported from `memory-store`.
