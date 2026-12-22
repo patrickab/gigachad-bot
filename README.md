@@ -38,7 +38,7 @@ Gates: `bun run types` and `bun test`.
 - Could an adapter for a different harness implement this, or decline it through a capability, without imitating the first one?
 - Does the description still make sense with every harness name removed?
 
-**Not there yet:** the main entry still exports `PiExtras` with its path validators, and `piAgentDir`. Do not add to them; they belong behind a Pi entry.
+**Accepted exception:** `PiExtras` with its path validators, and `piAgentDir` which it relies on, stay in the main entry. They describe what a role hands to Pi as `extras`; no operation of the contract may depend on them.
 
 ## Role files: context files and Pi extras per harness
 
