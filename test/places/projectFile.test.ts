@@ -185,3 +185,10 @@ describe("readCommittedFile", () => {
     expect(await readCommittedFile(repository, firstCommit, join(repository, "roles", "missing.md"))).toBeNull();
   });
 });
+
+test("the package root exports the default-branch rule so consumers never copy it", async () => {
+  const root = await import("../../src/index");
+  expect(typeof root.defaultBranchCommit).toBe("function");
+  expect(typeof root.findProjectPlaceFile).toBe("function");
+  expect(typeof root.readCommittedFile).toBe("function");
+});

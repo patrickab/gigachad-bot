@@ -77,7 +77,8 @@ async function locateCheckout(cwd: string): Promise<Checkout | null> {
   return { repoRoot: repoRoot!, cwdPrefix };
 }
 
-async function defaultBranchCommit(repoRoot: string): Promise<string | null> {
+/** The commit of the repo's default branch: origin/HEAD's branch, else main, else master; the local branch first, else origin/<name>. The one rule every consumer uses. */
+export async function defaultBranchCommit(repoRoot: string): Promise<string | null> {
   const branchNames = [...new Set([...(await originHeadBranch(repoRoot)), ...FALLBACK_DEFAULT_BRANCHES])];
   for (const branchName of branchNames) {
     const commit =
