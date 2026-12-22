@@ -64,7 +64,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileScreen`](features/mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×8 | ×22 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:42-61` |
+| [`MobileScreen`](features/mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×8 | ×22 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:36-55` |
 | [`ChatReveal`](features/chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:27-32` |
 | [`ChatRevealHit`](features/chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×3 | ×3 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:17-21` |
 | [`SESSIONS_HREF`](features/mobile/routes.ts.md#interface-SESSIONS_HREF) | constant | ×3 | ×5 |  | `src/frontend/features/mobile/routes.ts:8` |
@@ -78,7 +78,7 @@
 | [`AmbientBackdrop`](features/ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:40-47` |
 | [`ArchitectureFileView`](features/mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | function | ×1 | ×1 | An architecture window's saved view, read-only, at full size. | `src/frontend/features/mobile/files/ArchitectureFileView.tsx:30-37` |
 | [`ArchitectureFileView`](features/mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/ArchitectureFileView.tsx | `src/frontend/features/mobile/files/index.ts:2` |
-| [`AttachMenuItem`](features/chat/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:70-74` |
+| [`AttachMenuItem`](features/chat/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:72-76` |
 | [`BranchProvider`](features/navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 | Owns chat history list and branch metadata. | `src/frontend/features/navigation/BranchContext.tsx:42-106` |
 | [`CanvasCaptureContext`](features/editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
 | [`CanvasList`](features/mobile/canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 | Every global and project canvas, grouped by project. | `src/frontend/features/mobile/canvas/CanvasList.tsx:30-41` |
@@ -87,7 +87,7 @@
 | [`ChatContainerProps`](features/chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:55-88` |
 | [`ChatContextUsage`](features/chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:23-42` |
 | [`ChatConversation`](features/mobile/chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:81-111` |
-| [`ChatInputHandle`](features/chat/composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:76-83` |
+| [`ChatInputHandle`](features/chat/composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:78-85` |
 | [`ChatPicker`](features/chat/ChatPicker.tsx.md#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:72-75` |
 | [`DocumentPicker`](features/editor/DocumentPicker.tsx.md#interface-DocumentPicker) | function | ×1 | ×1 | Searchable document list scoped to the project or all documents. Left arrow toggles scope. | `src/frontend/features/editor/DocumentPicker.tsx:21-70` |
 | [`DocumentScreen`](features/mobile/workbench/DocumentScreen.tsx.md#interface-DocumentScreen) | function | ×1 | ×1 | One workbench document by its listed path (stored key or disk path). | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:37-79` |
@@ -138,11 +138,11 @@
 | [`SessionList`](features/mobile/sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats, newest first, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:95-120` |
 | [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:71-279` |
 | [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
-| [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:51-185` |
+| [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:52-187` |
 | [`SidebarProvider`](features/navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. | `src/frontend/features/navigation/SidebarContext.tsx:18-30` |
-| [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:123-339` |
+| [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:123-346` |
 | [`TabManagerHandle`](features/navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:27-38` |
-| [`TabPicker`](features/navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the… | `src/frontend/features/navigation/TabPicker.tsx:104-164` |
+| [`TabPicker`](features/navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: most recently used first, the highlighted background tab shown live in the… | `src/frontend/features/navigation/TabPicker.tsx:102-192` |
 | [`ThemeToggle`](features/settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×5 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
 | [`ThreadConversation`](features/mobile/thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:57-103` |
 | [`TopBar`](features/navigation/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/features/navigation/TopBar.tsx:161-186` |
@@ -181,7 +181,7 @@
 | [`useThreadSelector`](features/threads/useThread.ts.md#interface-useThreadSelector) | function | ×1 | ×1 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:63-68` |
 | [`useTopBarSlot`](features/navigation/TopBarSlots.tsx.md#interface-useTopBarSlot) | function | ×1 | ×4 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:38-40` |
 
-**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:42-61` · function · ×8 files · ×22 uses
+**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:36-55` · function · ×8 files · ×22 uses
 
 ```tsx
 export function MobileScreen({ title, back, actions, children }: MobileScreenProps)
@@ -289,7 +289,7 @@ An architecture window's saved view, read-only, at full size.
 
 Defined in [`src/frontend/features/mobile/files/ArchitectureFileView.tsx`](features/mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView)
 
-**`AttachMenuItem`** · `src/frontend/features/chat/composer/ChatInput.tsx:70-74` · interface · ×1 files · ×1 uses
+**`AttachMenuItem`** · `src/frontend/features/chat/composer/ChatInput.tsx:72-76` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface AttachMenuItem
@@ -379,7 +379,7 @@ A chat's readout, `12.3k | 1%`: the last turn's tokens against the selected mode
 export function ChatConversation({ session }: { session: ChatSession })
 ```
 
-**`ChatInputHandle`** · `src/frontend/features/chat/composer/ChatInput.tsx:76-83` · interface · ×1 files · ×1 uses
+**`ChatInputHandle`** · `src/frontend/features/chat/composer/ChatInput.tsx:78-85` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ChatInputHandle
@@ -832,7 +832,7 @@ Floating login shells on the backend host, one per tab, for logins with host acc
 - `exit` ends the shell and closes the window, closing its tab hangs it up
 - `openAgentTerminal(view)` replaces it with a view of the repo's agent processes (running: tmux, finished: log picker), `t` then shows that view again
 
-**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:51-185` · function · ×1 files · ×1 uses
+**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:52-187` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Sidebar(props: SidebarProps)
@@ -846,7 +846,7 @@ export function SidebarProvider({ children }: { children: ReactNode })
 
 Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.
 
-**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:123-339` · function · ×1 files · ×2 uses
+**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:123-346` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps)
@@ -858,13 +858,13 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
 export interface TabManagerHandle
 ```
 
-**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:104-164` · function · ×1 files · ×1 uses
+**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:102-192` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TabPicker()
 ```
 
-Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open.
+Picker over every open tab, opened by Space: most recently used first, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open.
 
 **`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:10-32` · function · ×1 files · ×5 uses
 

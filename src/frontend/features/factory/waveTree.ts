@@ -38,8 +38,6 @@ export interface WaveGroup {
   counts: { total: number; merged: number }
   /** Summed over every wave in this group and below that has usage, null when none has. */
   usage: FactoryUsage | null
-  /** The memory_store of the group's plan: the first one a wave in it names, null when none does. */
-  plan: string | null
 }
 
 /** The last segment of a wave's tag: its name on its tasks' cards. */
@@ -71,8 +69,7 @@ function finish(group: WaveGroup): WaveGroup {
     counts = { total: counts.total + child.counts.total, merged: counts.merged + child.counts.merged }
     usage = addUsage(usage, child.usage)
   }
-  const plan = waves.find((wave) => wave.plan != null)?.plan ?? children.find((child) => child.plan != null)?.plan ?? null
-  return { ...group, children, waves, counts, usage, plan }
+  return { ...group, children, waves, counts, usage }
 }
 
 /**
@@ -80,14 +77,14 @@ function finish(group: WaveGroup): WaveGroup {
  * root). Groups and waves sort by name, numbers by value (`w2` before `w10`).
  */
 export function treeOfWaves(waves: readonly FactoryWave[]): WaveGroup {
-  const root: WaveGroup = { name: "", path: "", children: [], waves: [], counts: { total: 0, merged: 0 }, usage: null, plan: null }
+  const root: WaveGroup = { name: "", path: "", children: [], waves: [], counts: { total: 0, merged: 0 }, usage: null }
   for (const wave of waves) {
     let group = root
     const prefix = wave.tag.split("/").slice(0, -1)
     prefix.forEach((name, index) => {
       let child = group.children.find((candidate) => candidate.name === name)
       if (!child) {
-        child = { name, path: prefix.slice(0, index + 1).join("/"), children: [], waves: [], counts: { total: 0, merged: 0 }, usage: null, plan: null }
+        child = { name, path: prefix.slice(0, index + 1).join("/"), children: [], waves: [], counts: { total: 0, merged: 0 }, usage: null }
         group.children.push(child)
       }
       group = child
@@ -95,15 +92,4 @@ export function treeOfWaves(waves: readonly FactoryWave[]): WaveGroup {
     group.waves.push(wave)
   }
   return finish(root)
-}
-
-/** The memory_store document describing the track, milestone or wave at tag `path`. */
-export function descriptionPath(path: string): string {
-  return `plan/${path}.md`
-}
-
-/** A description's title: its first non-empty line without markdown heading marks, null when it has none. */
-export function descriptionTitle(text: string): string | null {
-  const line = text.split("\n").map((row) => row.replace(/^\s*#+\s*/, "").trim()).find(Boolean)
-  return line ?? null
 }

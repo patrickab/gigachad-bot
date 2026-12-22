@@ -44,6 +44,7 @@
 - [`src/frontend/features/learn/LearnSurface.tsx`](../features/learn/LearnSurface.tsx.md)
 - [`src/frontend/features/memory/EditableText.tsx`](../features/memory/EditableText.tsx.md)
 - [`src/frontend/features/memory/MemoryWindow.tsx`](../features/memory/MemoryWindow.tsx.md)
+- [`src/frontend/features/memory/Overview.tsx`](../features/memory/Overview.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](../features/settings/PromptEditor.tsx.md)
 - [`src/frontend/features/settings/useModelSettings.tsx`](../features/settings/useModelSettings.tsx.md)
 
@@ -51,11 +52,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×33 | ×35 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
+| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×34 | ×36 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
 
 <a id="interface-useEscapeLayer"></a>
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:28-44` · function · ×33 files · ×35 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:28-44` · function · ×34 files · ×36 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)

@@ -38,8 +38,6 @@ Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file link
 - [`src/frontend/features/factory/TaskSession.tsx`](../../features/factory/TaskSession.tsx.md)
 - [`src/frontend/features/factory/TaskTimeline.tsx`](../../features/factory/TaskTimeline.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](../../features/factory/TaskView.tsx.md)
-- [`src/frontend/features/factory/WaveTree.tsx`](../../features/factory/WaveTree.tsx.md)
-- [`src/frontend/features/memory/MemoryPage.tsx`](../../features/memory/MemoryPage.tsx.md)
 - [`src/frontend/features/mobile/canvas/CanvasViewer.tsx`](../../features/mobile/canvas/CanvasViewer.tsx.md)
 - [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../../features/mobile/files/MarkdownFileView.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../../features/mobile/thread/transcriptParts.tsx.md)
@@ -66,12 +64,12 @@ Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file link
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×35 | ×51 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:122` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×33 | ×49 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:122` |
 | [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:69-73` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:122` · constant · ×35 files · ×51 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:122` · constant · ×33 files · ×49 uses
 
 ```tsx
 export const LaTeXMarkdown

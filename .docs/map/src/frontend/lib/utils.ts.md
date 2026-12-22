@@ -14,6 +14,7 @@
 - [`src/frontend/components/ui/BoardColumn.tsx`](../components/ui/BoardColumn.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/Composer.tsx`](../components/ui/Composer.tsx.md)
+- [`src/frontend/components/ui/ConnectionStatus.tsx`](../components/ui/ConnectionStatus.tsx.md)
 - [`src/frontend/components/ui/ContainerCard.tsx`](../components/ui/ContainerCard.tsx.md)
 - [`src/frontend/components/ui/Disclosure.tsx`](../components/ui/Disclosure.tsx.md)
 - [`src/frontend/components/ui/ElevatedContainer.tsx`](../components/ui/ElevatedContainer.tsx.md)
@@ -188,12 +189,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×101 | ×274 |  | `src/frontend/lib/utils.ts:4-6` |
-| [`errorMessage`](#interface-errorMessage) | function | ×52 | ×76 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
+| [`cn`](#interface-cn) | function | ×102 | ×275 |  | `src/frontend/lib/utils.ts:4-6` |
+| [`errorMessage`](#interface-errorMessage) | function | ×52 | ×77 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×61 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:26-28` |
+| [`compactElapsed`](#interface-compactElapsed) | function | ×6 | ×7 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:36-42` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×6 | ×6 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:19-23` |
-| [`compactElapsed`](#interface-compactElapsed) | function | ×5 | ×6 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:36-42` |
 | [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×5 | ×5 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:9-11` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:57-64` |
 | [`isAltOnly`](#interface-isAltOnly) | function | ×3 | ×4 | True when Alt is the only modifier held, the modifier of the shell's shortcuts (Alt+T, Alt+A). | `src/frontend/lib/utils.ts:31-33` |
@@ -201,7 +202,7 @@
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×101 files · ×274 uses
+**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×102 files · ×275 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -209,7 +210,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:14-16` · function · ×52 files · ×76 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:14-16` · function · ×52 files · ×77 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -237,6 +238,16 @@ export function isModKey(event: { ctrlKey: boolean; metaKey: boolean }): boolean
 
 True when Ctrl or Cmd is held, the platform-neutral shortcut modifier.
 
+<a id="interface-compactElapsed"></a>
+
+**`compactElapsed`** · `src/frontend/lib/utils.ts:36-42` · function · ×6 files · ×7 uses
+
+```ts
+export function compactElapsed(thenMs: number, nowMs: number): string
+```
+
+Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d".
+
 <a id="interface-isEditableTarget"></a>
 
 **`isEditableTarget`** · `src/frontend/lib/utils.ts:19-23` · function · ×6 files · ×6 uses
@@ -246,16 +257,6 @@ export function isEditableTarget(target: EventTarget | null, { includeSelect = f
 ```
 
 True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`.
-
-<a id="interface-compactElapsed"></a>
-
-**`compactElapsed`** · `src/frontend/lib/utils.ts:36-42` · function · ×5 files · ×6 uses
-
-```ts
-export function compactElapsed(thenMs: number, nowMs: number): string
-```
-
-Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d".
 
 <a id="interface-isTerminalKeyEvent"></a>
 

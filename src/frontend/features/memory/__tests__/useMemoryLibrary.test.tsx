@@ -1,13 +1,13 @@
-/** The memory window lists memory_stores, opens a memory and writes fact edits as memory-store ops. */
+/** The Memory window lists topics with their descriptors, opens a topic's facts and writes hand edits as the plugin's edits. */
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
-import { useMemoryLibrary } from "@/features/memory/useMemoryLibrary"
-import type { Fact, MemoryListing, MemoryOp } from "@/lib/domain/memory"
+import { useMemoryLibrary, WINDOW_EDIT_REASON } from "@/features/memory/useMemoryLibrary"
+import type { TopicEdit, TopicFact, TopicNode } from "@/lib/domain/memory"
 
 const api = vi.hoisted(() => ({
-  listMemories: vi.fn(),
-  readMemory: vi.fn(),
-  applyMemoryOps: vi.fn(),
+  topicTree: vi.fn(),
+  readTopic: vi.fn(),
+  editTopics: vi.fn(),
 }))
 vi.mock("@/lib/client/api", () => api)
 const undo = vi.hoisted(() => ({
@@ -16,108 +16,111 @@ const undo = vi.hoisted(() => ({
 }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undo }))
 
-const fact = (id: string, text: string, updated: string): Fact => ({ id, text, created: updated, updated })
-const listing = (overrides: Partial<MemoryListing> = {}): MemoryListing => ({ memory_stores: [], directories: [], memories: [], documents: [], ...overrides })
+const WHY = WINDOW_EDIT_REASON
+const fact = (id: string, text: string, at: string): TopicFact => ({ id, text, at, by: "user", why: "told" })
+const node = (path: string, descriptor: string, factCount: number, children: TopicNode[] = []): TopicNode => ({ path, descriptor, factCount, children })
+const TREE = [node("coding", "How the user codes", 0, [node("coding/python", "Python habits", 2)])]
 
 beforeEach(() => {
   vi.clearAllMocks()
-  api.listMemories.mockImplementation(async (memoryStore = "") => memoryStore === ""
-    ? listing({ memory_stores: ["user"] })
-    : listing({ memories: [{ path: "profile", description: "Who the user is", facts: 2, updated: "2026-01-02T00:00:00Z" }] }))
-  api.readMemory.mockResolvedValue({
-    kind: "memory",
-    description: "Who the user is",
-    facts: [fact("a1", "uses Arch", "2026-01-01T00:00:00Z"), fact("b2", "prefers Neovim", "2026-01-02T00:00:00Z")],
+  api.topicTree.mockResolvedValue(TREE)
+  api.readTopic.mockResolvedValue({
+    path: "coding/python",
+    descriptor: "Python habits",
+    facts: [fact("a1", "uses uv", "2026-01-01T00:00:00Z"), fact("b2", "prefers ruff", "2026-01-02T00:00:00Z")],
   })
-  api.applyMemoryOps.mockImplementation(async (_store: string, ops: MemoryOp[]) =>
-    ops.map((op) => ({ ok: true, op: op.op, path: op.path, id: op.op === "add" || op.op === "update" ? "n3w" : undefined })))
+  api.editTopics.mockImplementation(async (edits: TopicEdit[]) => edits.map((edit) => edit.op === "add" ? { ok: true, id: "n3w" } : { ok: true }))
 })
 
-async function openProfile() {
+async function openPython() {
   const hook = renderHook(() => useMemoryLibrary())
-  await waitFor(() => expect(hook.result.current.sections).not.toBeNull())
-  act(() => hook.result.current.openPage("user", "profile"))
+  await waitFor(() => expect(hook.result.current.tree).not.toBeNull())
+  act(() => hook.result.current.openTopic("coding/python"))
   await waitFor(() => expect(hook.result.current.page).not.toBeNull())
   return hook
 }
 
-const shownFacts = (page: ReturnType<typeof useMemoryLibrary>["page"]) => page?.kind === "memory" ? page.facts.map((f) => f.text) : null
+const shownFacts = (page: ReturnType<typeof useMemoryLibrary>["page"]) => page?.facts.map((f) => f.text) ?? null
 
-it("lists each top-level memory_store with its memories", async () => {
+it("lists the topic tree with each topic's descriptor", async () => {
   const { result } = renderHook(() => useMemoryLibrary())
-  await waitFor(() => expect(result.current.sections).not.toBeNull())
+  await waitFor(() => expect(result.current.tree).not.toBeNull())
 
-  expect(api.listMemories).toHaveBeenCalledWith()
-  expect(api.listMemories).toHaveBeenCalledWith("user")
-  expect(result.current.sections?.map((s) => [s.memoryStore, s.listing.memories.map((m) => m.description)])).toEqual([["user", ["Who the user is"]]])
+  expect(api.topicTree).toHaveBeenCalledWith()
+  expect(result.current.tree).toEqual(TREE)
 })
 
-it("opens a memory with its facts newest first", async () => {
-  const { result } = await openProfile()
+it("opens a topic with its facts, newest change first", async () => {
+  const { result } = await openPython()
 
-  expect(api.readMemory).toHaveBeenCalledWith("user", "profile")
-  expect(shownFacts(result.current.page)).toEqual(["prefers Neovim", "uses Arch"])
+  expect(api.readTopic).toHaveBeenCalledWith("coding/python")
+  expect(result.current.page?.descriptor).toBe("Python habits")
+  expect(shownFacts(result.current.page)).toEqual(["prefers ruff", "uses uv"])
 })
 
-it("writes an edited fact as an update op", async () => {
-  const { result } = await openProfile()
+it("writes a new topic as a create edit, shows it at once and reads the tree again", async () => {
+  const { result } = renderHook(() => useMemoryLibrary())
+  await waitFor(() => expect(result.current.tree).not.toBeNull())
 
-  act(() => result.current.update("a1", "uses Arch btw"))
+  act(() => result.current.createTopic("coding/rust", "Rust habits"))
 
-  expect(shownFacts(result.current.page)).toContain("uses Arch btw")
-  await waitFor(() => expect(api.applyMemoryOps).toHaveBeenCalledWith("user", [{ op: "update", path: "profile", id: "a1", text: "uses Arch btw" }]))
+  expect(result.current.tree?.[0]?.children.map((child) => [child.path, child.descriptor])).toEqual([
+    ["coding/python", "Python habits"], ["coding/rust", "Rust habits"],
+  ])
+  await waitFor(() => expect(api.editTopics).toHaveBeenCalledWith([{ op: "create", topic: "coding/rust", descriptor: "Rust habits" }]))
+  await waitFor(() => expect(api.topicTree).toHaveBeenCalledTimes(2))
 })
 
-it("writes a deleted fact as a retire op through the undo window", async () => {
-  const { result } = await openProfile()
+it("writes add, update and remove as edits in order, the update expecting the text last seen", async () => {
+  const { result } = await openPython()
 
-  act(() => result.current.retire("b2"))
+  act(() => result.current.add("likes pytest"))
+  expect(shownFacts(result.current.page)?.[0]).toBe("likes pytest")
+  act(() => result.current.update("a1", "uses uv always"))
+  expect(shownFacts(result.current.page)).toContain("uses uv always")
+  act(() => result.current.remove("b2"))
+  expect(shownFacts(result.current.page)).not.toContain("prefers ruff")
 
-  expect(shownFacts(result.current.page)).toEqual(["uses Arch"])
-  expect(undo.schedule).toHaveBeenCalledWith("memory-fact:user:profile:b2", "fact", expect.any(Function), expect.any(Function))
-  await waitFor(() => expect(api.applyMemoryOps).toHaveBeenCalledWith("user", [{ op: "retire", path: "profile", id: "b2" }]))
+  await waitFor(() => expect(api.editTopics).toHaveBeenCalledTimes(3))
+  expect(api.editTopics.mock.calls.map(([edits]) => edits)).toEqual([
+    [{ op: "add", topic: "coding/python", text: "likes pytest", why: WHY }],
+    [{ op: "update", topic: "coding/python", id: "a1", text: "uses uv always", why: WHY, expect: "uses uv" }],
+    [{ op: "remove", topic: "coding/python", id: "b2", why: WHY }],
+  ])
+  expect(undo.schedule).toHaveBeenCalledWith("memory-fact:coding/python:b2", "fact", expect.any(Function), expect.any(Function))
+  await waitFor(() => expect(api.readTopic).toHaveBeenCalledTimes(2))
 })
 
-it("writes a new fact as an add op and shows it first", async () => {
-  const { result } = await openProfile()
+it("an edit of a fact added meanwhile uses the id its add stored", async () => {
+  const { result } = await openPython()
 
-  act(() => result.current.add("works at night"))
+  act(() => result.current.add("likes pytest"))
+  const localId = result.current.page!.facts[0]!.id
+  act(() => result.current.update(localId, "likes pytest a lot"))
 
-  expect(shownFacts(result.current.page)?.[0]).toBe("works at night")
-  await waitFor(() => expect(api.applyMemoryOps).toHaveBeenCalledWith("user", [{ op: "add", path: "profile", text: "works at night" }]))
-  await waitFor(() => expect(api.readMemory).toHaveBeenCalledTimes(2))
+  await waitFor(() => expect(api.editTopics).toHaveBeenCalledTimes(2))
+  expect(api.editTopics).toHaveBeenLastCalledWith([
+    { op: "update", topic: "coding/python", id: "n3w", text: "likes pytest a lot", why: WHY, expect: "likes pytest" },
+  ])
 })
 
-it("reports a failed op", async () => {
-  const { result } = await openProfile()
-  api.applyMemoryOps.mockResolvedValueOnce([{ ok: false, op: "describe", path: "profile", error: "invalid_op", message: "description is empty" }])
+it("shows a failed edit's message as the window's error", async () => {
+  const { result } = await openPython()
+  api.editTopics.mockResolvedValueOnce([{ ok: false, code: "conflict", message: "the fact changed meanwhile" }])
 
-  act(() => result.current.describe("x"))
+  act(() => result.current.update("a1", "uses uv always"))
 
-  await waitFor(() => expect(result.current.error).toBe("Could not save memory: description is empty"))
+  await waitFor(() => expect(result.current.error).toBe("Could not save memory: the fact changed meanwhile"))
 })
 
-it("a second edit before the read uses the id the first edit stored", async () => {
-  const { result } = await openProfile()
-  let stored = 0
-  api.applyMemoryOps.mockImplementation(async (_store: string, ops: MemoryOp[]) =>
-    ops.map((op) => ({ ok: true, op: op.op, path: op.path, id: `v${++stored}` })))
-
-  act(() => result.current.update("a1", "uses Arch btw"))
-  act(() => result.current.update("a1", "uses Arch, really"))
-
-  await waitFor(() => expect(api.applyMemoryOps).toHaveBeenCalledTimes(2))
-  expect(api.applyMemoryOps).toHaveBeenLastCalledWith("user", [{ op: "update", path: "profile", id: "v1", text: "uses Arch, really" }])
-})
-
-it("a read during the undo window keeps the retired fact hidden", async () => {
-  const { result } = await openProfile()
+it("a read during the undo window keeps the removed fact hidden", async () => {
+  const { result } = await openPython()
   undo.schedule.mockImplementationOnce(() => {})
-  undo.pending.mockImplementation((key: string) => key === "memory-fact:user:profile:b2")
+  undo.pending.mockImplementation((key: string) => key === "memory-fact:coding/python:b2")
 
-  act(() => result.current.retire("b2"))
-  act(() => result.current.add("works at night"))
+  act(() => result.current.remove("b2"))
+  act(() => result.current.add("likes pytest"))
 
-  await waitFor(() => expect(api.readMemory).toHaveBeenCalledTimes(2))
-  await waitFor(() => expect(shownFacts(result.current.page)).toEqual(["uses Arch"]))
+  await waitFor(() => expect(api.readTopic).toHaveBeenCalledTimes(2))
+  await waitFor(() => expect(shownFacts(result.current.page)).toEqual(["uses uv"]))
 })

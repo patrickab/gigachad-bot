@@ -2,7 +2,7 @@
 
 Agent role files: each thread's default harness, model, tools, extensions and context, read by pi-host's engine bridge.
 
-The workbench roles copy the coding role and add their kind's prompt, since the role format has no include; pi-host/test/roles.test.ts keeps the copies equal. The supervisor role also copies coding, adds the factory MCP tools (serverTools.factory) and drops agent-factory's Pi extension, so its factory tools come only over MCP.
+The workbench roles copy the coding role and add their kind's prompt, since the role format has no include; pi-host/test/roles.test.ts keeps the copies equal. Only coding remembers: it alone lists the user memory tools (memory_tree, memory_read, memory_remember, memory_edit) and pi-host's user memory prompt extension; every role that copies coding leaves both out. The supervisor role also copies coding, adds the factory MCP tools (serverTools.factory) and drops agent-factory's Pi extension, so its factory tools come only over MCP.
 
 ## Parent
 

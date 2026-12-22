@@ -536,7 +536,7 @@ commit_pin() {
 # - agent-factory: promotes the release (open Pi sessions keep theirs until /reload)
 # - pi-context-prune: `pi update` of the package (applies on /reload)
 # - gigachad-t3code: restarts the engine, which runs straight from that checkout (ends running turns)
-# - harness-bridge, memory-store: pins the commit in gigachad (pi-host/bun.lock, uv.lock), pushes, deploys master
+# - harness-bridge, memory-store: pins the commit in gigachad (pi-host/package.json, pi-host/bun.lock), pushes, deploys master
 deploy_upstream() {
     local kind=$1 repo=$2 branch=$3 commit=$4
     start_report landed "$kind $branch $(short "$repo" "$commit")"
@@ -561,17 +561,12 @@ deploy_upstream() {
             wait_until 300 1 t3_engine_up || fail "$kind" "$t3_engine_unit did not come up within 5 min"
             report ran "$kind" "engine restarted at $(short "$repo" "$commit")"
             ;;
-        harness-bridge)
+        harness-bridge | memory-store)
             local full
             full="$(git -C "$repo" rev-parse "$commit")"
-            sed -i -E "s|(harness-bridge\.git#)[0-9a-f]{40}|\1$full|" "$main_dir/pi-host/package.json"
+            sed -i -E "s|($kind\.git#)[0-9a-f]{40}|\1$full|" "$main_dir/pi-host/package.json"
             (cd "$main_dir/pi-host" && bun install) || fail "$kind" "bun install in pi-host failed"
-            commit_pin "pi-host: harness-bridge ${full:0:9}" pi-host/package.json pi-host/bun.lock
-            deploy_master
-            ;;
-        memory-store)
-            (cd "$main_dir" && uv lock --upgrade-package memory-store && uv sync --frozen) || fail "$kind" "uv lock of memory-store failed"
-            commit_pin "memory-store $(short "$repo" "$commit")" uv.lock
+            commit_pin "pi-host: $kind ${full:0:9}" pi-host/package.json pi-host/bun.lock
             deploy_master
             ;;
     esac

@@ -13,7 +13,6 @@ Rewrite stored references in one transaction: rename a project, or relocate one 
 - [`src/lib/clock.py`](clock.py.md)
 - [`src/lib/data_store.py`](data_store.py.md)
 - [`src/lib/json_io.py`](json_io.py.md)
-- [`src/lib/memory_context.py`](memory_context.py.md)
 - [`src/lib/storage_namespace.py`](storage_namespace.py.md)
 - [`src/lib/workbench/__init__.py`](workbench/__init__.py.md)
 - [`src/lib/workbench/links.py`](workbench/links.py.md)
@@ -26,23 +25,23 @@ Rewrite stored references in one transaction: rename a project, or relocate one 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PostgresKeyRelocator`](#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/project_rename.py:288-342` |
-| [`PostgresProjectRenamer`](#interface-PostgresProjectRenamer) | class | ×1 | ×2 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/project_rename.py:194-285` |
-| [`CONTENT_NAMESPACES`](#interface-CONTENT_NAMESPACES) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:47` |
-| [`HISTORY_FIELDS`](#interface-HISTORY_FIELDS) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:45` |
-| [`JSON_SUFFIXES`](#interface-JSON_SUFFIXES) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:48` |
-| [`KeyReference`](#interface-KeyReference) | class | ×0 | ×0 | Map the key or disk path `old` to `new` in JSON strings, JSON object keys and app-relative links. | `src/lib/project_rename.py:107-125` |
-| [`ProjectReferences`](#interface-ProjectReferences) | class | ×0 | ×0 | Map keys, JSON fields and app-relative links of project `old` to project `new`. | `src/lib/project_rename.py:59-104` |
-| [`REWRITABLE_PARAMS`](#interface-REWRITABLE_PARAMS) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:52` |
-| [`REWRITABLE_SQL`](#interface-REWRITABLE_SQL) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:51` |
-| [`SLUG_FIELDS`](#interface-SLUG_FIELDS) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:44` |
-| [`TEXT_SUFFIXES`](#interface-TEXT_SUFFIXES) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:49` |
-| [`renamed_documents`](#interface-renamed_documents) | function | ×0 | ×0 | Yield `(source_key, target_key, content)` for each document row the rename changes. | `src/lib/project_rename.py:166-191` |
-| [`rewritable`](#interface-rewritable) | function | ×0 | ×0 |  | `src/lib/project_rename.py:55-56` |
+| [`PostgresKeyRelocator`](#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/project_rename.py:263-317` |
+| [`PostgresProjectRenamer`](#interface-PostgresProjectRenamer) | class | ×1 | ×2 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/project_rename.py:191-260` |
+| [`CONTENT_NAMESPACES`](#interface-CONTENT_NAMESPACES) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:44` |
+| [`HISTORY_FIELDS`](#interface-HISTORY_FIELDS) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:42` |
+| [`JSON_SUFFIXES`](#interface-JSON_SUFFIXES) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:45` |
+| [`KeyReference`](#interface-KeyReference) | class | ×0 | ×0 | Map the key or disk path `old` to `new` in JSON strings, JSON object keys and app-relative links. | `src/lib/project_rename.py:104-122` |
+| [`ProjectReferences`](#interface-ProjectReferences) | class | ×0 | ×0 | Map keys, JSON fields and app-relative links of project `old` to project `new`. | `src/lib/project_rename.py:56-101` |
+| [`REWRITABLE_PARAMS`](#interface-REWRITABLE_PARAMS) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:49` |
+| [`REWRITABLE_SQL`](#interface-REWRITABLE_SQL) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:48` |
+| [`SLUG_FIELDS`](#interface-SLUG_FIELDS) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:41` |
+| [`TEXT_SUFFIXES`](#interface-TEXT_SUFFIXES) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:46` |
+| [`renamed_documents`](#interface-renamed_documents) | function | ×0 | ×0 | Yield `(source_key, target_key, content)` for each document row the rename changes. | `src/lib/project_rename.py:163-188` |
+| [`rewritable`](#interface-rewritable) | function | ×0 | ×0 |  | `src/lib/project_rename.py:52-53` |
 
 <a id="interface-PostgresKeyRelocator"></a>
 
-**`PostgresKeyRelocator`** · `src/lib/project_rename.py:288-342` · class · ×1 files · ×1 uses
+**`PostgresKeyRelocator`** · `src/lib/project_rename.py:263-317` · class · ×1 files · ×1 uses
 
 ```python
 class PostgresKeyRelocator
@@ -52,7 +51,7 @@ Relocates stored documents of one user, rewriting every reference to them in a s
 
 <a id="interface-PostgresProjectRenamer"></a>
 
-**`PostgresProjectRenamer`** · `src/lib/project_rename.py:194-285` · class · ×1 files · ×2 uses
+**`PostgresProjectRenamer`** · `src/lib/project_rename.py:191-260` · class · ×1 files · ×2 uses
 
 ```python
 class PostgresProjectRenamer
@@ -61,11 +60,10 @@ class PostgresProjectRenamer
 Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations.
 
 Workbench folders under `config.WORKBENCH` move first and move back when the transaction fails.
-The project's memory_store in *memory_root* (the login's memory root) follows after the transaction commits.
 
 <a id="interface-CONTENT_NAMESPACES"></a>
 
-**`CONTENT_NAMESPACES`** · `src/lib/project_rename.py:47` · constant · ×0 files · ×0 uses
+**`CONTENT_NAMESPACES`** · `src/lib/project_rename.py:44` · constant · ×0 files · ×0 uses
 
 ```python
 CONTENT_NAMESPACES
@@ -73,7 +71,7 @@ CONTENT_NAMESPACES
 
 <a id="interface-HISTORY_FIELDS"></a>
 
-**`HISTORY_FIELDS`** · `src/lib/project_rename.py:45` · constant · ×0 files · ×0 uses
+**`HISTORY_FIELDS`** · `src/lib/project_rename.py:42` · constant · ×0 files · ×0 uses
 
 ```python
 HISTORY_FIELDS
@@ -81,7 +79,7 @@ HISTORY_FIELDS
 
 <a id="interface-JSON_SUFFIXES"></a>
 
-**`JSON_SUFFIXES`** · `src/lib/project_rename.py:48` · constant · ×0 files · ×0 uses
+**`JSON_SUFFIXES`** · `src/lib/project_rename.py:45` · constant · ×0 files · ×0 uses
 
 ```python
 JSON_SUFFIXES
@@ -89,7 +87,7 @@ JSON_SUFFIXES
 
 <a id="interface-KeyReference"></a>
 
-**`KeyReference`** · `src/lib/project_rename.py:107-125` · class · ×0 files · ×0 uses
+**`KeyReference`** · `src/lib/project_rename.py:104-122` · class · ×0 files · ×0 uses
 
 ```python
 class KeyReference
@@ -99,7 +97,7 @@ Map the key or disk path `old` to `new` in JSON strings, JSON object keys and ap
 
 <a id="interface-ProjectReferences"></a>
 
-**`ProjectReferences`** · `src/lib/project_rename.py:59-104` · class · ×0 files · ×0 uses
+**`ProjectReferences`** · `src/lib/project_rename.py:56-101` · class · ×0 files · ×0 uses
 
 ```python
 class ProjectReferences
@@ -113,7 +111,7 @@ Map keys, JSON fields and app-relative links of project `old` to project `new`.
 
 <a id="interface-REWRITABLE_PARAMS"></a>
 
-**`REWRITABLE_PARAMS`** · `src/lib/project_rename.py:52` · constant · ×0 files · ×0 uses
+**`REWRITABLE_PARAMS`** · `src/lib/project_rename.py:49` · constant · ×0 files · ×0 uses
 
 ```python
 REWRITABLE_PARAMS
@@ -121,7 +119,7 @@ REWRITABLE_PARAMS
 
 <a id="interface-REWRITABLE_SQL"></a>
 
-**`REWRITABLE_SQL`** · `src/lib/project_rename.py:51` · constant · ×0 files · ×0 uses
+**`REWRITABLE_SQL`** · `src/lib/project_rename.py:48` · constant · ×0 files · ×0 uses
 
 ```python
 REWRITABLE_SQL
@@ -129,7 +127,7 @@ REWRITABLE_SQL
 
 <a id="interface-SLUG_FIELDS"></a>
 
-**`SLUG_FIELDS`** · `src/lib/project_rename.py:44` · constant · ×0 files · ×0 uses
+**`SLUG_FIELDS`** · `src/lib/project_rename.py:41` · constant · ×0 files · ×0 uses
 
 ```python
 SLUG_FIELDS
@@ -137,7 +135,7 @@ SLUG_FIELDS
 
 <a id="interface-TEXT_SUFFIXES"></a>
 
-**`TEXT_SUFFIXES`** · `src/lib/project_rename.py:49` · constant · ×0 files · ×0 uses
+**`TEXT_SUFFIXES`** · `src/lib/project_rename.py:46` · constant · ×0 files · ×0 uses
 
 ```python
 TEXT_SUFFIXES
@@ -145,7 +143,7 @@ TEXT_SUFFIXES
 
 <a id="interface-renamed_documents"></a>
 
-**`renamed_documents`** · `src/lib/project_rename.py:166-191` · function · ×0 files · ×0 uses
+**`renamed_documents`** · `src/lib/project_rename.py:163-188` · function · ×0 files · ×0 uses
 
 ```python
 def renamed_documents(
@@ -161,7 +159,7 @@ Yield `(source_key, target_key, content)` for each document row the rename chang
 
 <a id="interface-rewritable"></a>
 
-**`rewritable`** · `src/lib/project_rename.py:55-56` · function · ×0 files · ×0 uses
+**`rewritable`** · `src/lib/project_rename.py:52-53` · function · ×0 files · ×0 uses
 
 ```python
 def rewritable(key: str) -> bool

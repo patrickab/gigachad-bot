@@ -24,7 +24,7 @@ The shared core of every stream client (contract client-data-layer, "Streams" an
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConnectionState`](#interface-ConnectionState) | type | ×6 | ×9 |  | `src/frontend/lib/client/streams/connection.ts:11` |
+| [`ConnectionState`](#interface-ConnectionState) | type | ×7 | ×10 |  | `src/frontend/lib/client/streams/connection.ts:11` |
 | [`StreamLink`](#interface-StreamLink) | interface | ×5 | ×5 | How a transport reports one connection to the core. | `src/frontend/lib/client/streams/connection.ts:20-31` |
 | [`StreamTransport`](#interface-StreamTransport) | interface | ×5 | ×5 |  | `src/frontend/lib/client/streams/connection.ts:33-35` |
 | [`createReconnectingStream`](#interface-createReconnectingStream) | function | ×5 | ×5 | Build one stream client on the shared core; nothing connects before the first `subscribe`. | `src/frontend/lib/client/streams/connection.ts:98-277` |
@@ -38,7 +38,7 @@ The shared core of every stream client (contract client-data-layer, "Streams" an
 
 <a id="interface-ConnectionState"></a>
 
-**`ConnectionState`** · `src/frontend/lib/client/streams/connection.ts:11` · type · ×6 files · ×9 uses
+**`ConnectionState`** · `src/frontend/lib/client/streams/connection.ts:11` · type · ×7 files · ×10 uses
 
 ```ts
 export type ConnectionState

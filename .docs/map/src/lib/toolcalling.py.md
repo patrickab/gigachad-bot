@@ -22,11 +22,11 @@ Offer, parse, dispatch, and answer with at most one tool call per turn.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolOutcome`](#interface-ToolOutcome) | class | ×2 | ×32 | Keep model-visible content separate from browser-only metadata. | `src/lib/toolcalling.py:49-69` |
+| [`ToolOutcome`](#interface-ToolOutcome) | class | ×2 | ×22 | Keep model-visible content separate from browser-only metadata. | `src/lib/toolcalling.py:49-69` |
 | [`Source`](#interface-Source) | class | ×1 | ×4 | One cited web source; `content` is the evidence text the model sees, never the browser. | `src/lib/toolcalling.py:30-36` |
-| [`Stage`](#interface-Stage) | unknown | ×1 | ×11 |  | `src/lib/toolcalling.py` |
+| [`Stage`](#interface-Stage) | unknown | ×1 | ×8 |  | `src/lib/toolcalling.py` |
 | [`ToolCatalog`](#interface-ToolCatalog) | class | ×1 | ×2 | Offer and execute a closed set of tool definitions. | `src/lib/toolcalling.py:158-224` |
-| [`ToolDefinition`](#interface-ToolDefinition) | class | ×1 | ×11 |  | `src/lib/toolcalling.py:118-131` |
+| [`ToolDefinition`](#interface-ToolDefinition) | class | ×1 | ×8 |  | `src/lib/toolcalling.py:118-131` |
 | [`sandbox_unavailable`](#interface-sandbox_unavailable) | function | ×1 | ×2 | Report that a sandbox-backed tool has no sandbox service configured. | `src/lib/toolcalling.py:72-74` |
 | [`stream_tool_turn`](#interface-stream_tool_turn) | function | ×1 | ×1 | Offer tools once, dispatch at most one call, then force an answer. | `src/lib/toolcalling.py:364-434` |
 | [`StageTimeline`](#interface-StageTimeline) | class | ×0 | ×0 | Record a tool's stages, closing the running one whenever the next begins or the tool ends. | `src/lib/toolcalling.py:84-110` |
@@ -35,7 +35,7 @@ Offer, parse, dispatch, and answer with at most one tool call per turn.
 
 <a id="interface-ToolOutcome"></a>
 
-**`ToolOutcome`** · `src/lib/toolcalling.py:49-69` · class · ×2 files · ×32 uses
+**`ToolOutcome`** · `src/lib/toolcalling.py:49-69` · class · ×2 files · ×22 uses
 
 ```python
 class ToolOutcome
@@ -55,7 +55,7 @@ One cited web source; `content` is the evidence text the model sees, never the b
 
 <a id="interface-Stage"></a>
 
-**`Stage`** · `src/lib/toolcalling.py` · unknown · ×1 files · ×11 uses
+**`Stage`** · `src/lib/toolcalling.py` · unknown · ×1 files · ×8 uses
 
 <a id="interface-ToolCatalog"></a>
 
@@ -69,7 +69,7 @@ Offer and execute a closed set of tool definitions.
 
 <a id="interface-ToolDefinition"></a>
 
-**`ToolDefinition`** · `src/lib/toolcalling.py:118-131` · class · ×1 files · ×11 uses
+**`ToolDefinition`** · `src/lib/toolcalling.py:118-131` · class · ×1 files · ×8 uses
 
 ```python
 class ToolDefinition[ContextT]

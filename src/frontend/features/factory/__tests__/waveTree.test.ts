@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { descriptionPath, descriptionTitle, treeOfWaves, waveColumn, type WaveGroup } from "@/features/factory/waveTree"
+import { treeOfWaves, waveColumn, type WaveGroup } from "@/features/factory/waveTree"
 import type { FactoryWaveStage } from "@/lib/domain/factory"
 import { factoryWave } from "./factoryTask"
 
@@ -45,15 +45,6 @@ describe("treeOfWaves", () => {
     expect(treeOfWaves(waves).children[0].waves.map((wave) => wave.id)).toEqual(["two", "ten"])
     expect(treeOfWaves([...waves].reverse()).children[0].waves.map((wave) => wave.id)).toEqual(["two", "ten"])
   })
-
-  it("names the plan of the first wave in a group that has one", () => {
-    const root = treeOfWaves([factoryWave("a", { tag: "p/w1" }), factoryWave("b", { tag: "p/w2", plan: "store" })])
-    expect(root.children[0].plan).toBe("store")
-  })
-
-  it("finds a description under plan/ in the memory_store", () => {
-    expect(descriptionPath("plugin/m1")).toBe("plan/plugin/m1.md")
-  })
 })
 
 describe("waveColumn", () => {
@@ -71,13 +62,5 @@ describe("waveColumn", () => {
     expect(column("building", false, true)).toBe("waiting")
     expect(column("merged")).toBe("finished")
     expect(column("cancelled")).toBe("finished")
-  })
-})
-
-describe("descriptionTitle", () => {
-  it("is the first non-empty line without heading marks", () => {
-    expect(descriptionTitle("\n## Plugin track\n\nBody")).toBe("Plugin track")
-    expect(descriptionTitle("Plain first line\nmore")).toBe("Plain first line")
-    expect(descriptionTitle(" \n#\n")).toBeNull()
   })
 })

@@ -50,7 +50,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileScreen`](mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×8 | ×22 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:42-61` |
+| [`MobileScreen`](mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×8 | ×22 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:36-55` |
 | [`SESSIONS_HREF`](mobile/routes.ts.md#interface-SESSIONS_HREF) | constant | ×3 | ×5 |  | `src/frontend/features/mobile/routes.ts:8` |
 | [`CANVASES_HREF`](mobile/routes.ts.md#interface-CANVASES_HREF) | constant | ×2 | ×3 |  | `src/frontend/features/mobile/routes.ts:9` |
 | [`ArchitectureFileView`](mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | function | ×1 | ×1 | An architecture window's saved view, read-only, at full size. | `src/frontend/features/mobile/files/ArchitectureFileView.tsx:30-37` |
@@ -73,7 +73,7 @@
 | [`useCanvasDocument`](mobile/canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | Canvas `canvasKey` as stored now, null until loaded; mount it once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:27-65` |
 | [`useChatSession`](mobile/chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:56-113` |
 
-**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:42-61` · function · ×8 files · ×22 uses
+**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:36-55` · function · ×8 files · ×22 uses
 
 ```tsx
 export function MobileScreen({ title, back, actions, children }: MobileScreenProps)

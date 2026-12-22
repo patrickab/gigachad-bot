@@ -12,6 +12,7 @@ The seam of gigachad's MCP tool server (contract gigachad-tool-server, "Seam typ
 - [`pi-host/src/tools/host.ts`](host.ts.md)
 - [`pi-host/src/tools/index.ts`](index.ts.md)
 - [`pi-host/src/tools/intercom.ts`](intercom.ts.md)
+- [`pi-host/src/tools/memory.ts`](memory.ts.md)
 - [`pi-host/src/tools/process.ts`](process.ts.md)
 - [`pi-host/src/tools/secrets.ts`](secrets.ts.md)
 - [`pi-host/src/tools/web.ts`](web.ts.md)
@@ -20,14 +21,14 @@ The seam of gigachad's MCP tool server (contract gigachad-tool-server, "Seam typ
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolFactory`](#interface-ToolFactory) | type | ×7 | ×7 | Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `secretTools`. | `pi-host/src/tools/deps.ts:37` |
+| [`ToolFactory`](#interface-ToolFactory) | type | ×8 | ×8 | Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `secretTools`. | `pi-host/src/tools/deps.ts:37` |
 | [`ToolDeps`](#interface-ToolDeps) | type | ×4 | ×10 | What a tool module gets; one instance per pi-host process. | `pi-host/src/tools/deps.ts:11-23` |
 | [`KnownSession`](#interface-KnownSession) | type | ×2 | ×2 |  | `pi-host/src/tools/deps.ts:25` |
 | [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `pi-host/src/tools/deps.ts:27-34` |
 
 <a id="interface-ToolFactory"></a>
 
-**`ToolFactory`** · `pi-host/src/tools/deps.ts:37` · type · ×7 files · ×7 uses
+**`ToolFactory`** · `pi-host/src/tools/deps.ts:37` · type · ×8 files · ×8 uses
 
 ```ts
 export type ToolFactory

@@ -1,6 +1,6 @@
 # `src/frontend/features/memory/Overview.tsx`
 
-?
+The Memory window's topic tree: one row per topic (name, descriptor, fact count), subtopics indented under their…
 
 ## Directory
 
@@ -9,8 +9,8 @@
 ## Imports
 
 - [`src/frontend/features/memory/memoryUtils.ts`](memoryUtils.ts.md)
-- [`src/frontend/features/memory/useMemoryLibrary.ts`](useMemoryLibrary.ts.md)
-- [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
+- [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
+- [`src/frontend/lib/domain/memory.ts`](../../lib/domain/memory.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -21,19 +21,18 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Overview`](#interface-Overview) | function | ×1 | ×1 | The listed level: at the root a section per memory_store, else the one memory_store or directory. Rows open nested… | `src/frontend/features/memory/Overview.tsx:12-33` |
+| [`Overview`](#interface-Overview) | function | ×1 | ×1 | The whole topic tree; a row opens its topic, "New topic" creates one. | `src/frontend/features/memory/Overview.tsx:16-40` |
 
 <a id="interface-Overview"></a>
 
-**`Overview`** · `src/frontend/features/memory/Overview.tsx:12-33` · function · ×1 files · ×1 uses
+**`Overview`** · `src/frontend/features/memory/Overview.tsx:16-40` · function · ×1 files · ×1 uses
 
 ```tsx
-export function Overview({ sections, showHeadings, onOpenLocation, onOpenPage }: {
-  sections: MemorySection[]
-  showHeadings: boolean
-  onOpenLocation: (location: MemoryLocation) => void
-  onOpenPage: (memoryStore: string, path: string) => void
+export function Overview({ tree, onOpenTopic, onCreateTopic }: {
+  tree: TopicNode[]
+  onOpenTopic: (path: string) => void
+  onCreateTopic: (path: string, descriptor: string) => void
 })
 ```
 
-The listed level: at the root a section per memory_store, else the one memory_store or directory. Rows open nested levels, memories and documents.
+The whole topic tree; a row opens its topic, "New topic" creates one.

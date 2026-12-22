@@ -21,18 +21,19 @@ Backend config, user settings, provider usage, OCR stream, dictation and redeplo
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserSettingsData`](#interface-UserSettingsData) | type | ×1 | ×16 |  | `src/frontend/lib/client/api/system.ts:17` |
-| [`createOCRStream`](#interface-createOCRStream) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:29-34` |
+| [`UserSettingsData`](#interface-UserSettingsData) | type | ×1 | ×16 |  | `src/frontend/lib/client/api/system.ts:34` |
+| [`createOCRStream`](#interface-createOCRStream) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:46-51` |
 | [`fetchBackendConfig`](#interface-fetchBackendConfig) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:13-15` |
 | [`fetchProviderUsage`](#interface-fetchProviderUsage) | function | ×1 | ×1 | Subscription usage per Pi login; `refresh` skips the server's 5 minute cache. | `src/frontend/lib/client/api/system.ts:9-11` |
-| [`fetchUserSettings`](#interface-fetchUserSettings) | function | ×1 | ×1 | The signed-in user's settings; unset ones are absent. | `src/frontend/lib/client/api/system.ts:20-22` |
-| [`startRedeploy`](#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/client/api/system.ts:47-49` |
-| [`transcribeDictation`](#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:40-44` |
-| [`updateUserSettings`](#interface-updateUserSettings) | function | ×1 | ×2 | Change the named settings; `null` resets one to its default. Returns the stored settings. | `src/frontend/lib/client/api/system.ts:25-27` |
+| [`fetchUserSettings`](#interface-fetchUserSettings) | function | ×1 | ×1 | The signed-in user's settings; unset ones are absent. | `src/frontend/lib/client/api/system.ts:37-39` |
+| [`isBackendReachable`](#interface-isBackendReachable) | function | ×1 | ×1 | Whether the backend answers requests right now; never rejects. | `src/frontend/lib/client/api/system.ts:25-32` |
+| [`startRedeploy`](#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/client/api/system.ts:64-66` |
+| [`transcribeDictation`](#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:57-61` |
+| [`updateUserSettings`](#interface-updateUserSettings) | function | ×1 | ×2 | Change the named settings; `null` resets one to its default. Returns the stored settings. | `src/frontend/lib/client/api/system.ts:42-44` |
 
 <a id="interface-UserSettingsData"></a>
 
-**`UserSettingsData`** · `src/frontend/lib/client/api/system.ts:17` · type · ×1 files · ×16 uses
+**`UserSettingsData`** · `src/frontend/lib/client/api/system.ts:34` · type · ×1 files · ×16 uses
 
 ```ts
 export type UserSettingsData
@@ -40,7 +41,7 @@ export type UserSettingsData
 
 <a id="interface-createOCRStream"></a>
 
-**`createOCRStream`** · `src/frontend/lib/client/api/system.ts:29-34` · function · ×1 files · ×1 uses
+**`createOCRStream`** · `src/frontend/lib/client/api/system.ts:46-51` · function · ×1 files · ×1 uses
 
 ```ts
 export function createOCRStream(
@@ -69,7 +70,7 @@ Subscription usage per Pi login; `refresh` skips the server's 5 minute cache.
 
 <a id="interface-fetchUserSettings"></a>
 
-**`fetchUserSettings`** · `src/frontend/lib/client/api/system.ts:20-22` · function · ×1 files · ×1 uses
+**`fetchUserSettings`** · `src/frontend/lib/client/api/system.ts:37-39` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchUserSettings(signal?: AbortSignal): Promise<UserSettingsData>
@@ -77,9 +78,22 @@ export async function fetchUserSettings(signal?: AbortSignal): Promise<UserSetti
 
 The signed-in user's settings; unset ones are absent.
 
+<a id="interface-isBackendReachable"></a>
+
+**`isBackendReachable`** · `src/frontend/lib/client/api/system.ts:25-32` · function · ×1 files · ×1 uses
+
+```ts
+export async function isBackendReachable(): Promise<boolean>
+```
+
+Whether the backend answers requests right now; never rejects.
+
+Asks an `/api` route, not `/healthz`: the dev stack over the tailnet routes only `/api` to the backend. A 4xx is still
+an answer, a 5xx is a proxy without a backend or a backend without its database.
+
 <a id="interface-startRedeploy"></a>
 
-**`startRedeploy`** · `src/frontend/lib/client/api/system.ts:47-49` · function · ×1 files · ×1 uses
+**`startRedeploy`** · `src/frontend/lib/client/api/system.ts:64-66` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startRedeploy(): Promise<void>
@@ -89,7 +103,7 @@ Start the production redeploy, the backend restarts shortly after. Host-access l
 
 <a id="interface-transcribeDictation"></a>
 
-**`transcribeDictation`** · `src/frontend/lib/client/api/system.ts:40-44` · function · ×1 files · ×2 uses
+**`transcribeDictation`** · `src/frontend/lib/client/api/system.ts:57-61` · function · ×1 files · ×2 uses
 
 ```ts
 export async function transcribeDictation(wav: Blob): Promise<string>
@@ -99,7 +113,7 @@ Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty fo
 
 <a id="interface-updateUserSettings"></a>
 
-**`updateUserSettings`** · `src/frontend/lib/client/api/system.ts:25-27` · function · ×1 files · ×2 uses
+**`updateUserSettings`** · `src/frontend/lib/client/api/system.ts:42-44` · function · ×1 files · ×2 uses
 
 ```ts
 export async function updateUserSettings(changes: UserSettingsData): Promise<UserSettingsData>

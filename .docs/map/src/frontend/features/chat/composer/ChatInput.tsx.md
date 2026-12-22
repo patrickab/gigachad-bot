@@ -11,6 +11,7 @@ The chat composer (chat tab, Pi tab, workbench chats): draft editor, attachments
 - [`src/frontend/components/ui/Composer.tsx`](../../../components/ui/Composer.tsx.md)
 - [`src/frontend/components/ui/ComposerEditor.tsx`](../../../components/ui/ComposerEditor.tsx.md)
 - [`src/frontend/components/ui/InlineConfirm.tsx`](../../../components/ui/InlineConfirm.tsx.md)
+- [`src/frontend/components/ui/StatusDot.tsx`](../../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/features/chat/composer/AttachmentChip.tsx`](AttachmentChip.tsx.md)
 - [`src/frontend/features/chat/composer/CompletionMenu.tsx`](CompletionMenu.tsx.md)
 - [`src/frontend/features/chat/composer/ComposerControls.tsx`](ComposerControls.tsx.md)
@@ -20,6 +21,7 @@ The chat composer (chat tab, Pi tab, workbench chats): draft editor, attachments
 - [`src/frontend/features/chat/composer/useComposerDraft.ts`](useComposerDraft.ts.md)
 - [`src/frontend/features/chat/composer/useDraftAttachments.ts`](useDraftAttachments.ts.md)
 - [`src/frontend/features/chat/preview/AttachmentPreview.tsx`](../preview/AttachmentPreview.tsx.md)
+- [`src/frontend/hooks/useConnectionState.ts`](../../../hooks/useConnectionState.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
 
 ## Imported by
@@ -36,14 +38,14 @@ The chat composer (chat tab, Pi tab, workbench chats): draft editor, attachments
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatInputHandle`](#interface-ChatInputHandle) | interface | ×6 | ×7 |  | `src/frontend/features/chat/composer/ChatInput.tsx:76-83` |
-| [`AttachMenuItem`](#interface-AttachMenuItem) | interface | ×3 | ×3 |  | `src/frontend/features/chat/composer/ChatInput.tsx:70-74` |
-| [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/chat/composer/ChatInput.tsx:85-321` |
-| [`ChatContext`](#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/chat/composer/ChatInput.tsx:63-68` |
+| [`ChatInputHandle`](#interface-ChatInputHandle) | interface | ×6 | ×7 |  | `src/frontend/features/chat/composer/ChatInput.tsx:78-85` |
+| [`AttachMenuItem`](#interface-AttachMenuItem) | interface | ×3 | ×3 |  | `src/frontend/features/chat/composer/ChatInput.tsx:72-76` |
+| [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/chat/composer/ChatInput.tsx:87-331` |
+| [`ChatContext`](#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/chat/composer/ChatInput.tsx:65-70` |
 
 <a id="interface-ChatInputHandle"></a>
 
-**`ChatInputHandle`** · `src/frontend/features/chat/composer/ChatInput.tsx:76-83` · interface · ×6 files · ×7 uses
+**`ChatInputHandle`** · `src/frontend/features/chat/composer/ChatInput.tsx:78-85` · interface · ×6 files · ×7 uses
 
 ```tsx
 export interface ChatInputHandle
@@ -51,7 +53,7 @@ export interface ChatInputHandle
 
 <a id="interface-AttachMenuItem"></a>
 
-**`AttachMenuItem`** · `src/frontend/features/chat/composer/ChatInput.tsx:70-74` · interface · ×3 files · ×3 uses
+**`AttachMenuItem`** · `src/frontend/features/chat/composer/ChatInput.tsx:72-76` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface AttachMenuItem
@@ -59,7 +61,7 @@ export interface AttachMenuItem
 
 <a id="interface-ChatInput"></a>
 
-**`ChatInput`** · `src/frontend/features/chat/composer/ChatInput.tsx:85-321` · constant · ×2 files · ×2 uses
+**`ChatInput`** · `src/frontend/features/chat/composer/ChatInput.tsx:87-331` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ChatInput
@@ -67,7 +69,7 @@ export const ChatInput
 
 <a id="interface-ChatContext"></a>
 
-**`ChatContext`** · `src/frontend/features/chat/composer/ChatInput.tsx:63-68` · interface · ×1 files · ×3 uses
+**`ChatContext`** · `src/frontend/features/chat/composer/ChatInput.tsx:65-70` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface ChatContext

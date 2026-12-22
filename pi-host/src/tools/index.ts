@@ -3,8 +3,9 @@
 import { browserTools } from "./browser.ts";
 import type { ToolFactory } from "./deps.ts";
 import { intercomTools } from "./intercom.ts";
+import { memoryTools } from "./memory.ts";
 import { processTools } from "./process.ts";
 import { secretTools } from "./secrets.ts";
 import { webTools } from "./web.ts";
 
-export const TOOL_FACTORIES: readonly ToolFactory[] = [processTools, webTools, intercomTools, secretTools, browserTools];
+export const TOOL_FACTORIES: readonly ToolFactory[] = [processTools, webTools, intercomTools, secretTools, browserTools, memoryTools];

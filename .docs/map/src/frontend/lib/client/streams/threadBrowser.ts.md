@@ -23,8 +23,8 @@ A thread's browser stream (`WS /api/threads/{thread_id}/browser`, contract sessi
 | [`BrowserFrame`](#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:25-30` |
 | [`BrowserInput`](#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates, the shapes agent-browser's stream takes. | `src/frontend/lib/client/streams/threadBrowser.ts:35-40` |
 | [`MouseButton`](#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:32` |
-| [`ThreadBrowserSession`](#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:59-66` |
-| [`openThreadBrowser`](#interface-openThreadBrowser) | function | ×1 | ×1 | Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. | `src/frontend/lib/client/streams/threadBrowser.ts:105-193` |
+| [`ThreadBrowserSession`](#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:59-68` |
+| [`openThreadBrowser`](#interface-openThreadBrowser) | function | ×1 | ×1 | Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. | `src/frontend/lib/client/streams/threadBrowser.ts:107-205` |
 | [`BrowserConnectionState`](#interface-BrowserConnectionState) | type | ×0 | ×0 | `refused`: the backend will not serve this thread's browser to this login; no retry. | `src/frontend/lib/client/streams/threadBrowser.ts:43` |
 | [`BrowserHolder`](#interface-BrowserHolder) | type | ×0 | ×0 |  | `src/frontend/lib/client/streams/threadBrowser.ts:11` |
 | [`ThreadBrowserListener`](#interface-ThreadBrowserListener) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/threadBrowser.ts:51-57` |
@@ -77,7 +77,7 @@ export type MouseButton
 
 <a id="interface-ThreadBrowserSession"></a>
 
-**`ThreadBrowserSession`** · `src/frontend/lib/client/streams/threadBrowser.ts:59-66` · interface · ×1 files · ×1 uses
+**`ThreadBrowserSession`** · `src/frontend/lib/client/streams/threadBrowser.ts:59-68` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadBrowserSession
@@ -85,7 +85,7 @@ export interface ThreadBrowserSession
 
 <a id="interface-openThreadBrowser"></a>
 
-**`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:105-193` · function · ×1 files · ×1 uses
+**`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:107-205` · function · ×1 files · ×1 uses
 
 ```ts
 export function openThreadBrowser(threadId: string, listener: ThreadBrowserListener): ThreadBrowserSession

@@ -61,7 +61,6 @@
 | [`learnharness.py`](lib/learnharness.py.md)                     | Server-to-server client for LearnHarness, the learn mode's teaching surface. |
 | [`learnharness_config.py`](lib/learnharness_config.py.md)       | Generator of LearnHarness's model configuration: its custom provider is pi-host's completion gateway. |
 | [`llm_json.py`](lib/llm_json.py.md)                             | Extract JSON from chatty LLM responses. |
-| [`memory_context.py`](lib/memory_context.py.md)                 | Which memory-store root a login uses, and the memory block a chat's system prompt gets while the Memory toggle is on. |
 | [`mime.py`](lib/mime.py.md)                                     | MIME types and image suffixes of stored and referenced document paths. |
 | [`mineru.py`](lib/mineru.py.md)                                 | The MinerU PDF extraction engine. |
 | [`model_provider_store.py`](lib/model_provider_store.py.md)     | User-managed model providers, each a selector prefix and its model names. |
@@ -71,7 +70,7 @@
 | [`neovim_setup.lua`](lib/neovim_setup.lua.md)                   | ? |
 | [`ollama_models.py`](lib/ollama_models.py.md)                   | Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`. |
 | [`os_theme.py`](lib/os_theme.py.md)                             | The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS… |
-| [`pi_host.py`](lib/pi_host.py.md)                               | The backend's only client of pi-host: URL, tokens, HTTP plumbing, secret hand-off, browser stream, repository scan. |
+| [`pi_host.py`](lib/pi_host.py.md)                               | The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory, browser stream, repository scan. |
 | [`pi_models.py`](lib/pi_models.py.md)                           | Pi as a model source: chats reach Pi's logins through pi-host's completion gateway. |
 | [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent… |
 | [`pi_pastes.py`](lib/pi_pastes.py.md)                           | Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension… |
@@ -127,7 +126,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileRoots`](lib/file_roots.py.md#interface-FileRoots) | class | ×13 | ×71 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:34-260` |
-| [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×9 | ×35 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:57-395` |
+| [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:57-395` |
 | [`AssetStore`](lib/asset_store.py.md#interface-AssetStore) | class | ×8 | ×29 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:47-189` |
 | [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×6 | ×14 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
 | [`DiskFiles`](lib/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×8 | Creates and overwrites files under the file roots and records the change. | `src/lib/disk_files.py:18-46` |
@@ -148,7 +147,6 @@
 | [`References`](lib/references.py.md#interface-References) | class | ×3 | ×6 | One user's references, and the release of derived data nothing uses any more. | `src/lib/references.py:247-452` |
 | [`Relocate`](lib/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/document_service.py:25` |
 | [`UserScope`](lib/changes.py.md#interface-UserScope) | class | ×3 | ×16 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:25-58` |
-| [`memory_root`](lib/memory_context.py.md#interface-memory_root) | function | ×3 | ×3 | The host login shares the machine's memory-store root with Pi; every other login gets its own folder in the checkout. | `src/lib/memory_context.py:26-32` |
 | [`pdf_stem`](lib/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×3 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:75-77` |
 | [`sync_pdf`](lib/attachments.py.md#interface-sync_pdf) | function | ×3 | ×4 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/attachments.py:72-78` |
 | [`validate_key`](lib/data_store.py.md#interface-validate_key) | function | ×3 | ×4 | Normalize a logical key and reject paths outside the storage root. | `src/lib/data_store.py:127-144` |
@@ -157,7 +155,7 @@
 | [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:35-41` |
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:70-80` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:70-509` |
-| [`ContractModel`](lib/pi_host.py.md#interface-ContractModel) | class | ×2 | ×42 | pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/pi_host.py:80-83` |
+| [`ContractModel`](lib/pi_host.py.md#interface-ContractModel) | class | ×2 | ×42 | pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/pi_host.py:83-86` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:33-34` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:29-30` |
 | [`KernelRef`](lib/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/jupyter.py:148-150` |
@@ -224,8 +222,8 @@
 | [`ParentDiverged`](lib/chat_store.py.md#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/chat_store.py:22-23` |
 | [`PostgresDataStore`](lib/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×1 | ×2 | A document store permanently scoped to one authenticated user. | `src/lib/postgres_data_store.py:27-304` |
 | [`PostgresFileRootRepository`](lib/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×1 | ×1 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/file_roots_repository.py:21-57` |
-| [`PostgresKeyRelocator`](lib/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/project_rename.py:288-342` |
-| [`PostgresProjectRenamer`](lib/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×2 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/project_rename.py:194-285` |
+| [`PostgresKeyRelocator`](lib/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/project_rename.py:263-317` |
+| [`PostgresProjectRenamer`](lib/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×2 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/project_rename.py:191-260` |
 | [`Preview`](lib/factory_preview.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/factory_preview.py:105-110` |
 | [`PreviewError`](lib/factory_preview.py.md#interface-PreviewError) | class | ×1 | ×1 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/factory_preview.py:87-88` |
 | [`PreviewNotConfigured`](lib/factory_preview.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/factory_preview.py:91-92` |
@@ -251,8 +249,8 @@
 | [`ThreadSecrets`](lib/thread_secrets.py.md#interface-ThreadSecrets) | class | ×1 | ×3 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:84-217` |
 | [`ThreadToolStatus`](lib/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×1 | ×3 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/thread_tool_status.py:60-109` |
 | [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:45-102` |
-| [`ToolContext`](lib/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:34-52` |
-| [`ToolOptions`](lib/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:19-30` |
+| [`ToolContext`](lib/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:32-48` |
+| [`ToolOptions`](lib/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:17-28` |
 | [`UsageUnavailable`](lib/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | pi-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/provider_usage.py:34-35` |
 | [`UserSettings`](lib/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-53` |
 | [`View`](lib/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/share_links.py:35` |
@@ -276,12 +274,10 @@
 | [`library_markdown`](lib/storage_namespace.py.md#interface-library_markdown) | function | ×1 | ×1 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage_namespace.py:80-82` |
 | [`library_pdf`](lib/storage_namespace.py.md#interface-library_pdf) | function | ×1 | ×1 | A PDF in the user's shared library. | `src/lib/storage_namespace.py:70-72` |
 | [`list_directories`](lib/host_access.py.md#interface-list_directories) | function | ×1 | ×1 | Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones included. | `src/lib/host_access.py:68-79` |
-| [`memory_prompt`](lib/memory_context.py.md#interface-memory_prompt) | function | ×1 | ×1 | Create `user` and the project's memory_store when missing, then render the system-prompt memory block. | `src/lib/memory_context.py:60-84` |
 | [`mime_for`](lib/mime.py.md#interface-mime_for) | function | ×1 | ×3 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/mime.py:9-18` |
 | [`new_folder`](lib/workbench/__init__.py.md#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with… | `src/lib/workbench/__init__.py:52-61` |
 | [`normalize_canvas_key`](lib/canvas_store.py.md#interface-normalize_canvas_key) | function | ×1 | ×1 | Return a logical canvas key, rejecting paths outside document storage. | `src/lib/canvas_store.py:83-91` |
 | [`project_document`](lib/storage_namespace.py.md#interface-project_document) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:50-51` |
-| [`project_memory_store`](lib/memory_context.py.md#interface-project_memory_store) | function | ×1 | ×1 | A project's memory_store: its linked folder's name when it has one, else its slug, never `user`. | `src/lib/memory_context.py:40-46` |
 | [`provider_usage`](lib/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/provider_usage.py:123-161` |
 | [`providers_for_ui`](lib/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_provider_store.py:46-50` |
 | [`read_text`](lib/data_store.py.md#interface-read_text) | function | ×1 | ×1 |  | `src/lib/data_store.py:101-103` |
@@ -298,7 +294,7 @@
 | [`split_source_path`](lib/architecture_workspace.py.md#interface-split_source_path) | function | ×1 | ×1 | ``("shop", "backend/api.c4")`` for the logical path ``graph/shop/backend/api.c4``, else None. | `src/lib/architecture_workspace.py:51-55` |
 | [`start_preview`](lib/factory_preview.py.md#interface-start_preview) | function | ×1 | ×1 | Start the preview of *task* in a fresh export of its code and answer `starting` at once, `get_preview` tells when it… | `src/lib/factory_preview.py:194-210` |
 | [`stop_preview`](lib/factory_preview.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/factory_preview.py:327-336` |
-| [`stream_chat_with_tools`](lib/tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream one optional tool call and the answer, each call bound to *context* with its id. | `src/lib/tools.py:418-442` |
+| [`stream_chat_with_tools`](lib/tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream one optional tool call and the answer, each call bound to *context* with its id. | `src/lib/tools.py:292-316` |
 | [`suffix_of`](lib/workbench/__init__.py.md#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/workbench/__init__.py:36-38` |
 | [`task_diff`](lib/factory_task_code.py.md#interface-task_diff) | function | ×1 | ×1 | The task's code against where it branched off its target, lockfiles last. | `src/lib/factory_task_code.py:145-153` |
 | [`upgrade`](lib/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply each unapplied step in a single transaction. | `src/lib/db_schema.py:85-104` |
@@ -312,7 +308,7 @@ class FileRoots
 
 All access to the user's file-root roots goes through this class.
 
-**`ProjectStore`** · `src/lib/project_store.py:57-395` · class · ×9 files · ×35 uses
+**`ProjectStore`** · `src/lib/project_store.py:57-395` · class · ×9 files · ×33 uses
 
 ```python
 class ProjectStore
@@ -478,14 +474,6 @@ class UserScope
 
 One authenticated user (and the device acting for them) over the shared connection pool.
 
-**`memory_root`** · `src/lib/memory_context.py:26-32` · function · ×3 files · ×3 uses
-
-```python
-def memory_root(user_id: UUID | str, host_access: bool) -> Path
-```
-
-The host login shares the machine's memory-store root with Pi; every other login gets its own folder in the checkout.
-
 **`pdf_stem`** · `src/lib/storage_namespace.py:75-77` · function · ×3 files · ×3 uses
 
 ```python
@@ -546,7 +534,7 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
-**`ContractModel`** · `src/lib/pi_host.py:80-83` · class · ×2 files · ×42 uses
+**`ContractModel`** · `src/lib/pi_host.py:83-86` · class · ×2 files · ×42 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -1064,7 +1052,7 @@ Stored paths are whatever spelling the caller registered; ``FileRoots``
 re-resolves them on load, so a row migrated from another host is resolved
 against *this* host's filesystem.
 
-**`PostgresKeyRelocator`** · `src/lib/project_rename.py:288-342` · class · ×1 files · ×1 uses
+**`PostgresKeyRelocator`** · `src/lib/project_rename.py:263-317` · class · ×1 files · ×1 uses
 
 ```python
 class PostgresKeyRelocator
@@ -1072,7 +1060,7 @@ class PostgresKeyRelocator
 
 Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction.
 
-**`PostgresProjectRenamer`** · `src/lib/project_rename.py:194-285` · class · ×1 files · ×2 uses
+**`PostgresProjectRenamer`** · `src/lib/project_rename.py:191-260` · class · ×1 files · ×2 uses
 
 ```python
 class PostgresProjectRenamer
@@ -1081,7 +1069,6 @@ class PostgresProjectRenamer
 Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations.
 
 Workbench folders under `config.WORKBENCH` move first and move back when the transaction fails.
-The project's memory_store in *memory_root* (the login's memory root) follows after the transaction commits.
 
 **`Preview`** · `src/lib/factory_preview.py:105-110` · class · ×1 files · ×4 uses
 
@@ -1286,7 +1273,7 @@ class ThreadUiParts
 
 The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`).
 
-**`ToolContext`** · `src/lib/tool_context.py:34-52` · class · ×1 files · ×1 uses
+**`ToolContext`** · `src/lib/tool_context.py:32-48` · class · ×1 files · ×1 uses
 
 ```python
 class ToolContext
@@ -1294,7 +1281,7 @@ class ToolContext
 
 Provide one tool call with request-owned dependencies.
 
-**`ToolOptions`** · `src/lib/tool_context.py:19-30` · class · ×1 files · ×2 uses
+**`ToolOptions`** · `src/lib/tool_context.py:17-28` · class · ×1 files · ×2 uses
 
 ```python
 class ToolOptions(BaseModel)
@@ -1494,17 +1481,6 @@ Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones inclu
 - Used to pick a new root, so it browses the whole host, not only registered roots
 - Raises NotADirectoryError for a missing or non-directory path, PermissionError when unreadable
 
-**`memory_prompt`** · `src/lib/memory_context.py:60-84` · function · ×1 files · ×1 uses
-
-```python
-def memory_prompt(root: Path, project_memory_store: str | None) -> str
-```
-
-Create `user` and the project's memory_store when missing, then render the system-prompt memory block.
-
-A project name the store cannot address (e.g. a folder with spaces) leaves the project out.
-Pinned memories are read in full and every memory is in its index: nothing is cut.
-
 **`mime_for`** · `src/lib/mime.py:9-18` · function · ×1 files · ×3 uses
 
 ```python
@@ -1534,14 +1510,6 @@ Return a logical canvas key, rejecting paths outside document storage.
 ```python
 def project_document(slug: str, name: str) -> str
 ```
-
-**`project_memory_store`** · `src/lib/memory_context.py:40-46` · function · ×1 files · ×1 uses
-
-```python
-def project_memory_store(project: dict | None, slug: str | None) -> str | None
-```
-
-A project's memory_store: its linked folder's name when it has one, else its slug, never `user`.
 
 **`provider_usage`** · `src/lib/provider_usage.py:123-161` · function · ×1 files · ×1 uses
 
@@ -1689,7 +1657,7 @@ End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its da
 
 Nothing to stop is fine. `PreviewError` when the database cannot be dropped: the state stays for another try.
 
-**`stream_chat_with_tools`** · `src/lib/tools.py:418-442` · function · ×1 files · ×1 uses
+**`stream_chat_with_tools`** · `src/lib/tools.py:292-316` · function · ×1 files · ×1 uses
 
 ```python
 async def stream_chat_with_tools(

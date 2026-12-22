@@ -10,8 +10,8 @@ Next's recommended React, hooks, a11y and TypeScript rules, plus folder boundari
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/eslint.config.mjs:30-165` |
+| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/eslint.config.mjs:30-166` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/eslint.config.mjs:30-165` · unknown · ×0 files · ×0 uses
+**`default`** · `src/frontend/eslint.config.mjs:30-166` · unknown · ×0 files · ×0 uses

@@ -8,7 +8,7 @@ The frame of every phone page under `/m` (contract mobile-ui): header with back 
 
 ## Imports
 
-- [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
+- [`src/frontend/components/ui/ConnectionStatus.tsx`](../../components/ui/ConnectionStatus.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](routes.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/clientSetup.ts`](../../lib/clientSetup.ts.md)
@@ -30,11 +30,11 @@ The frame of every phone page under `/m` (contract mobile-ui): header with back 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileScreen`](#interface-MobileScreen) | function | ×9 | ×24 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:42-61` |
+| [`MobileScreen`](#interface-MobileScreen) | function | ×9 | ×24 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:36-55` |
 
 <a id="interface-MobileScreen"></a>
 
-**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:42-61` · function · ×9 files · ×24 uses
+**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:36-55` · function · ×9 files · ×24 uses
 
 ```tsx
 export function MobileScreen({ title, back, actions, children }: MobileScreenProps)

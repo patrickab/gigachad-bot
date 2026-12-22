@@ -144,10 +144,10 @@ export function Sidebar(props: SidebarProps) {
   return <>
     <SidePanel ref={panel} side="left" open={!collapsed} width={width} onWidthChange={setWidth} label="Sidebar" className="z-10">
       <div className="flex h-10 shrink-0 items-center justify-between pl-4 pr-2">
-        <button onClick={openMemoryViewer} aria-label="Open memory"
+        {code.hostAccess ? <button onClick={openMemoryViewer} aria-label="Open memory"
           className="rounded-md p-1 text-ink-subtle hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted transition-colors">
           <Brain className="h-4 w-4" />
-        </button>
+        </button> : <span />}
         <PanelToggleButton side="left" open onClick={toggleCollapsed} openLabel="Open sidebar" closeLabel="Close sidebar" />
       </div>
       <nav aria-label="Workspace" className="flex min-h-0 flex-1 flex-col">

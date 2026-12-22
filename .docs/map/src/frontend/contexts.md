@@ -64,16 +64,16 @@
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×10 | ×10 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:80-82` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:75-77` |
 | [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×8 | ×8 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:34-37` |
-| [`Tab`](contexts/TabContext.tsx.md#interface-Tab) | interface | ×5 | ×48 |  | `src/frontend/contexts/TabContext.tsx:65-75` |
+| [`Tab`](contexts/TabContext.tsx.md#interface-Tab) | interface | ×5 | ×49 |  | `src/frontend/contexts/TabContext.tsx:65-75` |
 | [`shownItem`](contexts/TabContext.tsx.md#interface-shownItem) | function | ×5 | ×7 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:78-80` |
 | [`useTabWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-useTabWorkingDirectory) | function | ×5 | ×5 | Make `directory` the enclosing tab's working directory while the calling surface is mounted (the Pi session's cwd, a… | `src/frontend/contexts/tabWorkingDirectory.ts:34-44` |
 | [`TabConfig`](contexts/SettingsContext.tsx.md#interface-TabConfig) | interface | ×4 | ×6 |  | `src/frontend/contexts/SettingsContext.tsx:13-27` |
+| [`itemOf`](contexts/TabContext.tsx.md#interface-itemOf) | function | ×4 | ×6 | The tab's shown item when it is of `kind`, else null. | `src/frontend/contexts/TabContext.tsx:94-97` |
 | [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×4 | ×4 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:56-58` |
 | [`useProject`](contexts/ProjectContext.tsx.md#interface-useProject) | function | ×4 | ×4 |  | `src/frontend/contexts/ProjectContext.tsx:27-29` |
 | [`useTabId`](contexts/TabContext.tsx.md#interface-useTabId) | function | ×4 | ×5 | Id of the enclosing tab, for the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:153-155` |
 | [`fileItem`](contexts/TabContext.tsx.md#interface-fileItem) | function | ×3 | ×3 | The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in… | `src/frontend/contexts/TabContext.tsx:61-63` |
-| [`itemOf`](contexts/TabContext.tsx.md#interface-itemOf) | function | ×3 | ×5 | The tab's shown item when it is of `kind`, else null. | `src/frontend/contexts/TabContext.tsx:94-97` |
-| [`piThreadOf`](contexts/TabContext.tsx.md#interface-piThreadOf) | function | ×3 | ×6 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:100-102` |
+| [`piThreadOf`](contexts/TabContext.tsx.md#interface-piThreadOf) | function | ×3 | ×7 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:100-102` |
 | [`scratchItem`](contexts/TabContext.tsx.md#interface-scratchItem) | function | ×3 | ×3 | A new unsaved canvas of `projectSlug`. | `src/frontend/contexts/TabContext.tsx:89-91` |
 | [`showingItem`](contexts/TabContext.tsx.md#interface-showingItem) | function | ×3 | ×5 | Tab fields that show `item` on its surface, in its project. | `src/frontend/contexts/TabContext.tsx:105-107` |
 | [`useRenameDocument`](contexts/ProjectContext.tsx.md#interface-useRenameDocument) | function | ×3 | ×3 | Rename `path` of project `slug` (a note when empty), read the projects again so every view shows the new name, and… | `src/frontend/contexts/ProjectContext.tsx:40-51` |
@@ -154,7 +154,7 @@ export function useDisplayName(): (slug: string | null | undefined, path: string
 
 `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider.
 
-**`Tab`** · `src/frontend/contexts/TabContext.tsx:65-75` · interface · ×5 files · ×48 uses
+**`Tab`** · `src/frontend/contexts/TabContext.tsx:65-75` · interface · ×5 files · ×49 uses
 
 ```tsx
 export interface Tab
@@ -183,6 +183,14 @@ Make `directory` the enclosing tab's working directory while the calling surface
 ```tsx
 export interface TabConfig
 ```
+
+**`itemOf`** · `src/frontend/contexts/TabContext.tsx:94-97` · function · ×4 files · ×6 uses
+
+```tsx
+export function itemOf<K extends WorkspaceItem["kind"]>(tab: Tab, kind: K): (WorkspaceItem & { kind: K }) | null
+```
+
+The tab's shown item when it is of `kind`, else null.
 
 **`threadItem`** · `src/frontend/contexts/TabContext.tsx:56-58` · function · ×4 files · ×4 uses
 
@@ -214,15 +222,7 @@ export function fileItem(path: string, projectSlug: string | null, workbench: bo
 
 The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in the document editor.
 
-**`itemOf`** · `src/frontend/contexts/TabContext.tsx:94-97` · function · ×3 files · ×5 uses
-
-```tsx
-export function itemOf<K extends WorkspaceItem["kind"]>(tab: Tab, kind: K): (WorkspaceItem & { kind: K }) | null
-```
-
-The tab's shown item when it is of `kind`, else null.
-
-**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:100-102` · function · ×3 files · ×6 uses
+**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:100-102` · function · ×3 files · ×7 uses
 
 ```tsx
 export function piThreadOf(tab: Tab): string | null

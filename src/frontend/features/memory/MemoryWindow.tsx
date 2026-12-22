@@ -1,31 +1,30 @@
+// The Memory window (sidebar's memory button): the host's user memory as topic tree and open topic, edited by hand.
+// State and writes live in useMemoryLibrary; Esc goes back from a topic to the tree, at the tree it closes.
 "use client"
 
 import { X } from "lucide-react"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { IconButton } from "@/components/ui/IconButton"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
-import { childLabel, locationLabel } from "@/features/memory/memoryUtils"
 import { PageHeader, Spinner } from "@/features/memory/MemoryChrome"
-import { DocumentPage, MemoryPage } from "@/features/memory/MemoryPage"
+import { MemoryPage } from "@/features/memory/MemoryPage"
 import { Overview } from "@/features/memory/Overview"
 import { useMemoryLibrary } from "@/features/memory/useMemoryLibrary"
 
-/** Browser over the memory root: memory_stores, directories, memories and documents. Esc goes back one level, at the root it closes. */
+/** The topic tree, or the open topic with its facts. */
 export function MemoryWindow({ onClose }: { onClose: () => void }) {
-  const { location, trail, sections, target, page, error, setError, openLocation, openPage, back, add, update, retire, describe } = useMemoryLibrary()
-  const parent = target ? location : trail.at(-2)
-  useEscapeLayer(back, Boolean(parent))
+  const { tree, topic, page, error, setError, openTopic, back, createTopic, add, update, remove, describe } = useMemoryLibrary()
+  useEscapeLayer(back, topic !== null)
 
   let content
-  if (target) {
-    content = !page ? (!error ? <Spinner label="Loading memory" /> : null)
-      : page.kind === "memory" ? (
-        <MemoryPage key={`${target.memoryStore}:${target.path}`} description={page.description} facts={page.facts}
-          onDescribe={describe} onAdd={add} onUpdate={update} onRetire={retire} />
-      ) : <DocumentPage text={page.text} />
+  if (topic) {
+    content = page
+      ? <MemoryPage key={topic} descriptor={page.descriptor} facts={page.facts}
+          onDescribe={describe} onAdd={add} onUpdate={update} onRemove={remove} />
+      : !error ? <Spinner label="Loading memory" /> : null
   } else {
-    content = sections
-      ? <Overview sections={sections} showHeadings={!location.memoryStore} onOpenLocation={openLocation} onOpenPage={openPage} />
+    content = tree
+      ? <Overview tree={tree} onOpenTopic={openTopic} onCreateTopic={createTopic} />
       : !error ? <Spinner label="Loading memory" /> : null
   }
 
@@ -33,8 +32,8 @@ export function MemoryWindow({ onClose }: { onClose: () => void }) {
     <FloatingWindow onClose={onClose} label="Memory" overlayClassName="z-[95]"
       panelClassName="h-auto max-h-[min(86vh,840px)] max-w-4xl bg-surface">
       <div className="flex shrink-0 items-center justify-between gap-4 px-6 pb-2 pt-5">
-        {parent
-          ? <PageHeader parent={locationLabel(parent)} current={childLabel(parent, target ?? location)} onBack={back} />
+        {topic
+          ? <PageHeader parent="Memory" current={topic} onBack={back} />
           : <h2 className="text-base font-semibold text-ink">Memory</h2>}
         <IconButton icon={X} label="Close memory" onClick={onClose} />
       </div>

@@ -8,6 +8,7 @@ The app sidebar: projects, notes, documents, file roots and their actions.
 
 ## Imports
 
+- [`src/frontend/components/ui/ConnectionStatus.tsx`](../../components/ui/ConnectionStatus.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/PanelToggleButton.tsx`](../../components/ui/PanelToggleButton.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
@@ -42,11 +43,11 @@ The app sidebar: projects, notes, documents, file roots and their actions.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:51-185` |
+| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:52-187` |
 
 <a id="interface-Sidebar"></a>
 
-**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:51-185` · function · ×1 files · ×1 uses
+**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:52-187` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Sidebar(props: SidebarProps)

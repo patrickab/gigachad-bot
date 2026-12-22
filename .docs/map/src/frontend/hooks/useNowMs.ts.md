@@ -11,6 +11,7 @@
 - [`src/frontend/features/chat/ChatPicker.tsx`](../features/chat/ChatPicker.tsx.md)
 - [`src/frontend/features/chat/toolRun.tsx`](../features/chat/toolRun.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionList.tsx`](../features/mobile/sessions/SessionList.tsx.md)
+- [`src/frontend/features/navigation/TabPicker.tsx`](../features/navigation/TabPicker.tsx.md)
 - [`src/frontend/features/pi/DecideInbox.tsx`](../features/pi/DecideInbox.tsx.md)
 - [`src/frontend/features/pi/DecidedForYou.tsx`](../features/pi/DecidedForYou.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
@@ -21,11 +22,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useNowMs`](#interface-useNowMs) | function | ×8 | ×8 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
+| [`useNowMs`](#interface-useNowMs) | function | ×9 | ×9 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 
 <a id="interface-useNowMs"></a>
 
-**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×8 files · ×8 uses
+**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×9 files · ×9 uses
 
 ```ts
 export function useNowMs(intervalMs = 60_000, active = true): number

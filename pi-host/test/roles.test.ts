@@ -1,13 +1,14 @@
 /**
  * gigachad's role files (`roles/*.role.md`, contract role-files): each loads, `coding` reaches pi-host's gateway and
  * gives each harness its own instruction file through `roleSession`, and every `workbench-<kind>` role mirrors
- * `coding` plus its kind's prompt (the role format has no include).
+ * `coding` plus its kind's prompt (the role format has no include), minus the user memory tools and the user memory
+ * prompt extension only `coding` lists.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { access, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { loadRole } from "harness-bridge";
+import { loadRole, type Role } from "harness-bridge";
 import type { ToolServer } from "harness-bridge/tools";
 import { roleSession } from "../src/engine/roleDefinition.ts";
 import { GATEWAY_EXTENSION } from "../src/gateway/extension.ts";
@@ -18,6 +19,28 @@ const WORKBENCH_PROMPTS_DIR = resolve(import.meta.dir, "../../templates/workbenc
 const WORKBENCH_KINDS = ["latex", "markdown", "notebook", "pdf", "canvas"];
 // Tool words of omp, the harness the prompts were first written for; Pi has no such tools.
 const OMP_TOOL_WORDS = ["glob", "`cp`", "shell (", ".omp/", "sed", "perl"];
+// Only coding remembers: the roles that mirror coding's tools and extensions leave these out.
+const USER_MEMORY_TOOLS = ["memory_tree", "memory_read", "memory_remember", "memory_edit"];
+const USER_MEMORY_EXTENSION = resolve(import.meta.dir, "../extensions/user-memory.ts");
+
+/** The Pi harness's extensions, resolved against the role file's folder as the engine bridge resolves them. */
+function piExtensionPaths(role: Role): string[] {
+  const piExtras = role.harnessExtras[PI_HARNESS] as { extensions: string[] };
+  return piExtras.extensions.map((path) => resolve(dirname(role.path), path));
+}
+
+/** `harnessExtras` without the user memory prompt extension on the Pi harness. */
+function withoutMemoryExtension(role: Role): Role["harnessExtras"] {
+  const piExtras = role.harnessExtras[PI_HARNESS] as { extensions: string[] };
+  const extensions = piExtras.extensions.filter((path) => resolve(dirname(role.path), path) !== USER_MEMORY_EXTENSION);
+  return { ...role.harnessExtras, [PI_HARNESS]: { ...piExtras, extensions } };
+}
+
+/** `serverTools` without the user memory tools. */
+function withoutMemoryTools(serverTools: Readonly<Record<string, readonly string[]>>): Record<string, string[]> {
+  const entries = Object.entries(serverTools).map(([server, tools]) => [server, tools.filter((tool) => !USER_MEMORY_TOOLS.includes(tool))]);
+  return Object.fromEntries(entries);
+}
 
 const roleFiles = (await readdir(ROLES_DIR)).filter((name) => name.endsWith(".role.md"));
 
@@ -49,17 +72,25 @@ describe("role files", () => {
 
   test("coding loads pi-host's gateway-provider extension on its Pi harness", async () => {
     const role = await loadRole(join(ROLES_DIR, "coding.role.md"));
-    const piExtras = role.harnessExtras[PI_HARNESS] as { extensions: string[] };
-    // Relative extension paths resolve against the role file's folder, as the engine bridge resolves them.
-    const extensionPaths = piExtras.extensions.map((path) => resolve(dirname(role.path), path));
     expect(role.defaults.harness as string).toBe(PI_HARNESS);
-    expect(extensionPaths).toContain(GATEWAY_EXTENSION);
+    expect(piExtensionPaths(role)).toContain(GATEWAY_EXTENSION);
   });
 
   test("coding drives its browser through gigachad's browser tool, not t3's server browser", async () => {
     const role = await loadRole(join(ROLES_DIR, "coding.role.md"));
     expect(role.serverTools.gigachad).toContain("browser");
     expect(role.mcpServers).toEqual([]);
+  });
+
+  test.each(roleFiles)("%s lists the user memory tools only when it is coding", async (fileName) => {
+    const role = await loadRole(join(ROLES_DIR, fileName));
+    const memoryTools = (role.serverTools.gigachad ?? []).filter((tool) => USER_MEMORY_TOOLS.includes(tool));
+    expect(memoryTools).toEqual(role.name === "coding" ? USER_MEMORY_TOOLS : []);
+  });
+
+  test.each(roleFiles)("%s loads the user memory prompt extension only when it is coding", async (fileName) => {
+    const role = await loadRole(join(ROLES_DIR, fileName));
+    expect(piExtensionPaths(role).includes(USER_MEMORY_EXTENSION)).toBe(role.name === "coding");
   });
 
   test("supervisor adds the factory MCP tools to coding's and omits agent-factory's Pi extension", async () => {
@@ -70,7 +101,7 @@ describe("role files", () => {
 
     expect(supervisor.name).toBe("supervisor");
     expect(supervisor.serverTools.factory).toEqual(["factory", "brainstorm"]);
-    expect(supervisor.serverTools.gigachad).toEqual(coding.serverTools.gigachad);
+    expect(supervisor.serverTools.gigachad).toEqual(withoutMemoryTools(coding.serverTools).gigachad);
     expect(supervisor.tools).toEqual(["read", "bash", "edit", "write"]);
     expect(supervisor.defaults).toEqual(coding.defaults);
     expect(extensionsOf(coding)).toContain(factoryExtension);
@@ -86,10 +117,10 @@ describe("role files", () => {
     expect(workbench.name).toBe(`workbench-${kind}`);
     expect(workbench.defaults).toEqual(coding.defaults);
     expect(workbench.tools).toEqual(coding.tools);
-    expect(workbench.serverTools).toEqual(coding.serverTools);
+    expect(workbench.serverTools).toEqual(withoutMemoryTools(coding.serverTools));
     expect(workbench.mcpServers).toEqual(coding.mcpServers);
     expect(workbench.skills).toEqual(coding.skills);
-    expect(workbench.harnessExtras).toEqual(coding.harnessExtras);
+    expect(workbench.harnessExtras).toEqual(withoutMemoryExtension(coding));
     expect(workbench.harnessContextFiles).toEqual(coding.harnessContextFiles);
     expect(workbench.contextFiles).toEqual([...coding.contextFiles, { root: "role", path: kindPrompt }]);
   });

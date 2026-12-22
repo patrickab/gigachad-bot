@@ -16,7 +16,7 @@ Most routes declare pydantic response models (schemas.py and per-file models), s
 | [`architecture.py`](routes/architecture.py.md)       | HTTP boundary for per-project LikeC4 architecture workspaces. |
 | [`assets.py`](routes/assets.py.md)                   | Authenticated byte serving for stored assets, always scoped to the requesting user's store. |
 | [`canvases.py`](routes/canvases.py.md)               | HTTP and SSE adapters for transactional collaborative canvas mutations. |
-| [`chat.py`](routes/chat.py.md)                       | ? |
+| [`chat.py`](routes/chat.py.md)                       | The non-Pi chat's completion route: one SSE turn, plain or through the built-in tool loop. |
 | [`config.py`](routes/config.py.md)                   | `/api/config`: the login's model defaults and host-only capabilities. `/api/settings`: the user's settings. |
 | [`decisions.py`](routes/decisions.py.md)             | `/api/decisions/*`: decision asks and "Decided for you" entries for logins with host access (contract… |
 | [`deploy.py`](routes/deploy.py.md)                   | ? |
@@ -35,7 +35,6 @@ Most routes declare pydantic response models (schemas.py and per-file models), s
 | [`jupyter.py`](routes/jupyter.py.md)                 | Jupyter notebooks for logins with host access (`backend.identity.HOST_CAPABILITY`), kernels run as the host user. |
 | [`latex.py`](routes/latex.py.md)                     | LaTeX builds and tex projects (a folder holding a root `.tex` file), for logins with host access. |
 | [`learn.py`](routes/learn.py.md)                     | ? |
-| [`memory.py`](routes/memory.py.md)                   | The memory window's REST surface: list, read and change the login's memory-store root through `memory_store.store`. |
 | [`models.py`](routes/models.py.md)                   | Model catalog, model settings, provider usage and prompt routes. |
 | [`neovim.py`](routes/neovim.py.md)                   | Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
 | [`ocr.py`](routes/ocr.py.md)                         | ? |

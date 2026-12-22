@@ -34,14 +34,14 @@ Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab manage
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectStore`](#interface-ProjectStore) | class | ×12 | ×51 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:57-395` |
+| [`ProjectStore`](#interface-ProjectStore) | class | ×12 | ×49 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:57-395` |
 | [`ProjectExists`](#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:27-28` |
 | [`LEARN_SESSIONS`](#interface-LEARN_SESSIONS) | constant | ×0 | ×0 |  | `src/lib/project_store.py:22` |
 | [`Rename`](#interface-Rename) | constant | ×0 | ×0 |  | `src/lib/project_store.py:19` |
 
 <a id="interface-ProjectStore"></a>
 
-**`ProjectStore`** · `src/lib/project_store.py:57-395` · class · ×12 files · ×51 uses
+**`ProjectStore`** · `src/lib/project_store.py:57-395` · class · ×12 files · ×49 uses
 
 ```python
 class ProjectStore

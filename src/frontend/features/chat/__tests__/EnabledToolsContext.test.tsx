@@ -62,17 +62,24 @@ describe("useEnabledTools", () => {
 
   it("enables a new default tool in a list saved before it existed, once", () => {
     login.hostAccess = true
-    const known = TOOLS.map((tool) => tool.name).filter((name) => name !== "memory" && name !== "start_learn_session")
+    const known = TOOLS.map((tool) => tool.name).filter((name) => name !== "start_learn_session")
     localStorage.setItem("user-settings", JSON.stringify({ enabled_tools: { enabled: ["web_search"], known } }))
 
     const before = renderTools()
-    expect(before.result.current.enabledTools).toEqual(["web_search", "memory", "start_learn_session"])
+    expect(before.result.current.enabledTools).toEqual(["web_search", "start_learn_session"])
     act(() => before.result.current.toggleTool("start_learn_session"))
-    expect(before.result.current.enabledTools).toEqual(["web_search", "memory"])
+    expect(before.result.current.enabledTools).toEqual(["web_search"])
     before.unmount()
 
     const after = renderTools()
-    expect(after.result.current.enabledTools).toEqual(["web_search", "memory"])
+    expect(after.result.current.enabledTools).toEqual(["web_search"])
+  })
+
+  it("loads a saved list naming the retired memory tool without it", () => {
+    const known = [...TOOLS.map((tool) => tool.name), "memory"]
+    localStorage.setItem("user-settings", JSON.stringify({ enabled_tools: { enabled: ["web_search", "memory"], known } }))
+
+    expect(renderTools().result.current.enabledTools).toEqual(["web_search"])
   })
 
   it("keeps an opted-out default tool off across reloads", () => {

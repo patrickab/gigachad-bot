@@ -19,7 +19,7 @@ ATTACHMENT = "attachment"
 DRAWING = "drawing"
 GRAPH = "graph"
 PROMPT = "prompt"
-# Documents of the old memory system, kept until `scripts/migrate_memory.py --delete-old` removes them.
+# Documents of the old memory system that may still exist; chat listings leave them out.
 MEMORY = "memory"
 MODEL = "model"
 PDFS = "PDFs"

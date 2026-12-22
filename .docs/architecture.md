@@ -109,7 +109,7 @@ Every long-lived child ends with the backend, also when it dies without shutdown
 | Data | Authority |
 | --- | --- |
 | Chats, prompts, project documents, model configuration, sandbox records | User-scoped PostgreSQL namespaces via domain stores / `PostgresDataStore` |
-| Memory | memory-store files (package `memory-store`), not PostgreSQL. Root per login (`memory_context.memory_root`): host access `store.default_root()` (`~/.pi/memory_store`, shared with Pi), others `GIGACHAD_MEMORY_DIR` or `<repo>/.memory_store/<user id>` |
+| Memory | The host's user memory: memory-store files under the library's default root (`~/.pi/memory_store`, or `MEMORY_STORE_ROOT`), read and written only by pi-host, not PostgreSQL. Non-host logins have no memory |
 | Share links | `share_links` rows: secret SHA-256 only, one link per resource, FK to `documents`/`assets` with `ON UPDATE/DELETE CASCADE` (follows renames, dies with the resource) |
 | Uploads, PDF library, extracted Markdown/images | PostgreSQL assets, with a convenience filesystem mirror. Only read back: `GET /api/assets/Mineru/images/<stem>/<name>` for a host login restores a missing image from `Documents/Mineru/images/<stem>/<name>` or flat `Documents/Mineru/images/<name>` (`attachment_materialize.restore_library_image`) |
 | Mounted file contents | The disk files; projects/attachments reference them, no editable copies |
@@ -129,10 +129,9 @@ Every long-lived child ends with the backend, also when it dies without shutdown
 
 ### Project rename and archive
 
-- `ProjectStore.update_project` slugifies; a new slug runs `PostgresProjectRenamer` in one transaction (existing destination: `StorageConflictError`). It moves keys under `chat/`, `project/`, `graph/`, `memory/project/`, `attachment/project/`, rewrites slug/history fields and app-relative links in JSON/`.md`/`.txt`/`.c4`/`.canvas`/`.snap` documents and canvas mutations, recording change rows. Prose and absolute paths stay.
+- `ProjectStore.update_project` slugifies; a new slug runs `PostgresProjectRenamer` in one transaction (existing destination: `StorageConflictError`). It moves keys under `chat/`, `project/`, `graph/`, `attachment/project/`, rewrites slug/history fields and app-relative links in JSON/`.md`/`.txt`/`.c4`/`.canvas`/`.snap` documents and canvas mutations, recording change rows. Prose and absolute paths stay.
 - A disk folder linked by the old folder name stays linked via `linked_root` in `project.json`.
 - Workbench folders: `workbench.move_project_directories` moves `WORKBENCH/<kind>/<old>` to `<new>` before the transaction (non-empty destination: conflict), the transaction rewrites absolute path prefixes (file lists, `chats.json` keys, canvases, mutation log, notes); a failed transaction moves folders back. A crash between move and commit is not recovered.
-- Memory: `project_rename.py` moves an unlinked project's memory_store after commit (skipped when none or the name is taken).
 - `archived` is a catalog flag (`PATCH /api/projects/{slug}`). Code directory archive is per device (`localStorage` `archived_code_directories`). Pi thread archive goes through the engine (`POST /api/threads/{id}/archive`).
 
 ### Project files, rename and move
@@ -176,7 +175,7 @@ committed user write -> durable changes row -> PostgreSQL NOTIFY
 | Research | GPT-Researcher with DuckDuckGo (`ddgs`), chat models `vllm_openai:<gateway id>`, embeddings Ollama `nomic-embed-text`. Effort in `LLM_KWARGS` (not passed on deep research's plan/learnings calls). Runs serialize on `RESEARCH_ENV_LOCK` because gateway URL, token, Ollama URL and tiktoken cache (`~/.cache/gigachad-bot/tiktoken`) are process environment, restored afterward. |
 | Sandboxed tools | Agents-in-a-box runs workspace code and plots. A workspace-agent run is a `PiTask` with stored `sandbox_model` (`<provider>/<id>`, `--provider gateway`); the container reaches the gateway with the gateway-only token on `PI_GATEWAY_PORT` (dev 8300, prod 8301). |
 | Optional services | Report unavailability; never silently substitute a local service. |
-| Memory tool | Toggle `memory` (default on) adds `list_memories`, `read_memories`, `apply_memory_ops` (`lib/tools.py`, threaded, on `ToolContext.memory_root`). `memory_context.memory_prompt` creates `user` and the project's memory_store if missing and appends `# Memory` (`user` profile/preferences, indexes, rules). Project store name: `linked_root` folder name, else slug, `project-user` for `user`. Any failure drops the block, never the chat (`routes/chat.py` `_memory_block`). |
+| Memory | The chat has no memory: no memory tools, no memory block. A request still naming the retired `memory` toggle is served without it (the tool catalog drops unknown names). Saved chats' old memory tool calls still render with the Memory label (`features/chat/tools.ts`). |
 
 - The chat's turns render in the conversation column shared with Pi: [conversations](#conversations-chat-and-pi).
 
@@ -493,9 +492,9 @@ templates/latex/
 
 | Concern | Contract |
 | --- | --- |
-| Memory store | The `memory_store` package owns format, paths and ops; gigachad never writes memory files itself. `lib/memory_context.py` picks the root and renders the prompt block. |
-| Memory routes | `routes/memory.py` (plain `def`, login's root): `GET /api/memory/list?memory_store=&path=`, `GET /api/memory/read` (`{kind: "memory", description, facts}` or `{kind: "document", text}`; symlinks out refused), `POST /api/memory/apply {memory_store, ops}`. `MemoryStoreError`: 404 for `not_found`/`memory_store_missing`, else 400, detail `{code, message}`. UI: `features/memory/MemoryViewer.tsx`. |
-| Memory migration | `scripts/migrate_memory.py --host-login <login>` (`--dry-run`, `--delete-old`) moves old Postgres `memory/*` documents into each root; until run, they are not shown. |
+| Memory store | memory-store's `user_memory` plugin owns format, paths, ops and the prompt block; gigachad uses it only from pi-host (`memory-store/user-memory`) and never writes memory files itself. No Python code touches memory. |
+| Memory window | Host only. Browser -> backend relay `routes/pi.py` (`GET /api/pi/memory/tree?path=`, `GET /api/pi/memory/topic?path=`, `POST /api/pi/memory/edit {edits}`, through `lib/pi_host.py`) -> pi-host `memory/routes.ts` on memory-store's `user_memory` plugin (`memory-store/user-memory`, actor `user`). Contract user-memory-wiring: shapes are the plugin's, a `UserMemoryError` passes through as `{code, message}` with its status (not_found 404, invalid 400, exists/conflict/busy 409, corrupt 500). UI: `features/memory/MemoryWindow.tsx`. |
+| Memory migration | `pi-host/scripts/convert-user-memory.ts` converts the old `<root>/user/*.json` memories into topics once. Old Postgres `memory/*` documents are not migrated; chat listings leave them out (`storage_namespace.MEMORY`). |
 | Share links | `lib/share_links.py`, `routes/share_links.py`. Owner `GET\|POST\|DELETE /api/shares` (`{kind: "document"\|"asset", key}`); `POST` returns the secret once, rotating any previous. Guest `GET /api/shared/{secret}` (`{name, view}`, key private), `/content` (`nosniff`, `no-store`, CSP `sandbox` except PDFs), canvases also `/canvas`, `/canvas/mutations`, `/canvas/stream` on the owner's engine and scope without device. Canvases are `edit`, all else `view` (`ShareTarget.view`/`.access`). Revoking publishes no change; an idle guest stream ends at the next canvas change, before delivering it. New kind: a `Kind`, a `_KINDS` entry, its own referencing column. Frontend: `features/sharing/ShareButton.tsx`, `app/share/page.tsx` (`/share#<secret>`, the secret never in the page request). |
 
 - Deferred deletions use `UndoDeleteContext`: scheduling the next commits the previous, refusal restores it; `pagehide` or hiding commits the pending one, and `DELETE` uses `keepalive`.

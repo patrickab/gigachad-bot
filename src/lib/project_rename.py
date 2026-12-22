@@ -1,7 +1,6 @@
 """Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk path.
 
-A project rename also moves the project's workbench folders (`lib.workbench`) and rewrites absolute paths into them,
-and afterwards the project's memory_store in the login's memory root.
+A project rename also moves the project's workbench folders (`lib.workbench`) and rewrites absolute paths into them.
 """
 from __future__ import annotations
 
@@ -10,7 +9,6 @@ from pathlib import Path, PurePosixPath
 import re
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator
 
-from memory_store import store as memory_store
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
@@ -20,7 +18,6 @@ from lib.changes import UserScope
 from lib.clock import utc_now_iso
 from lib.data_store import StorageConflictError
 from lib.json_io import dump_json
-from lib.memory_context import unreserved_memory_store
 from lib.storage_namespace import (
     ATTACHMENT,
     CHAT,
@@ -195,12 +192,10 @@ class PostgresProjectRenamer:
     """Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations.
 
     Workbench folders under `config.WORKBENCH` move first and move back when the transaction fails.
-    The project's memory_store in *memory_root* (the login's memory root) follows after the transaction commits.
     """
 
-    def __init__(self, scope: UserScope, memory_root: Path | None = None) -> None:
+    def __init__(self, scope: UserScope) -> None:
         self._scope = scope
-        self._memory_root = memory_root
 
     def rename(self, slug: str, new_slug: str, name: str) -> None:
         """Move a project's workbench folders, documents and assets to `new_slug` and rewrite references to them, in one transaction.
@@ -214,30 +209,14 @@ class PostgresProjectRenamer:
         except FileExistsError as exc:
             raise StorageConflictError(str(exc)) from exc
         try:
-            linked = self._rename_rows(refs, name)
+            self._rename_rows(refs, name)
         except BaseException:
             workbench.restore_directories(moves)
             raise
-        if not linked:
-            self._move_memory_store(unreserved_memory_store(slug), unreserved_memory_store(new_slug))
 
-    def _move_memory_store(self, old: str, new: str) -> None:
-        """Move the memory_store *old* to *new*; skipped when there is none or *new* is taken.
-
-        Only for a project without a linked folder: its memory_store is named after its slug (`memory_context.project_memory_store`).
-        """
-        root = self._memory_root
-        if root is None or old == new or not (root / old).is_dir() or (root / new).exists():
-            return
-        try:
-            memory_store.move_memory_store(old, new, root=root)
-        except memory_store.MemoryStoreError:
-            return
-
-    def _rename_rows(self, refs: ProjectReferences, name: str) -> bool:
-        """Rewrite the rows in one transaction; True when the renamed project has a linked folder."""
+    def _rename_rows(self, refs: ProjectReferences, name: str) -> None:
+        """Rewrite the rows in one transaction."""
         user_id = self._scope.user_id
-        linked = False
         try:
             with self._scope.connection() as connection, connection.transaction():
                 rows = connection.execute(
@@ -250,10 +229,7 @@ class PostgresProjectRenamer:
                     "SELECT path FROM vault_roots WHERE user_id = %s ORDER BY created_at, path", (user_id,),
                 ).fetchall()]
                 documents = [(key, None if content is None else bytes(content), is_dir) for key, content, is_dir in rows]
-                new_project_key = project_json(refs.new)
                 for source, target, content in renamed_documents(documents, refs, name, roots):
-                    if target == new_project_key:
-                        linked = bool(json.loads(content).get("linked_root"))
                     # A row whose content cannot change moves by key only: its content is neither sent nor re-hashed.
                     written = "" if content is None else ", content = %s"
                     version = connection.execute(
@@ -282,7 +258,6 @@ class PostgresProjectRenamer:
                 _rewrite_canvas_mutations(connection, user_id, refs.value, refs.old)
         except UniqueViolation as exc:
             raise StorageConflictError("Project rename destination already exists; reload before saving") from exc
-        return linked
 
 
 class PostgresKeyRelocator:

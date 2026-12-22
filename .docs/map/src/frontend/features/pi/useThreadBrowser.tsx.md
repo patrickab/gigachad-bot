@@ -21,14 +21,14 @@ A thread's browser in the Pi tab (contract session-browser, "Frontend panel"): t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrowserView`](#interface-BrowserView) | interface | ×1 | ×3 | What the browser panel shows and does. | `src/frontend/features/pi/useThreadBrowser.tsx:29-39` |
-| [`DeviceSize`](#interface-DeviceSize) | interface | ×1 | ×6 |  | `src/frontend/features/pi/useThreadBrowser.tsx:23-26` |
-| [`useThreadBrowser`](#interface-useThreadBrowser) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadBrowser.tsx:104-107` |
+| [`BrowserView`](#interface-BrowserView) | interface | ×1 | ×3 | What the browser panel shows and does. | `src/frontend/features/pi/useThreadBrowser.tsx:29-41` |
+| [`DeviceSize`](#interface-DeviceSize) | interface | ×1 | ×8 |  | `src/frontend/features/pi/useThreadBrowser.tsx:23-26` |
+| [`useThreadBrowser`](#interface-useThreadBrowser) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadBrowser.tsx:112-115` |
 | [`ThreadBrowser`](#interface-ThreadBrowser) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadBrowser.tsx:18-21` |
 
 <a id="interface-BrowserView"></a>
 
-**`BrowserView`** · `src/frontend/features/pi/useThreadBrowser.tsx:29-39` · interface · ×1 files · ×3 uses
+**`BrowserView`** · `src/frontend/features/pi/useThreadBrowser.tsx:29-41` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface BrowserView
@@ -38,7 +38,7 @@ What the browser panel shows and does.
 
 <a id="interface-DeviceSize"></a>
 
-**`DeviceSize`** · `src/frontend/features/pi/useThreadBrowser.tsx:23-26` · interface · ×1 files · ×6 uses
+**`DeviceSize`** · `src/frontend/features/pi/useThreadBrowser.tsx:23-26` · interface · ×1 files · ×8 uses
 
 ```tsx
 export interface DeviceSize
@@ -46,7 +46,7 @@ export interface DeviceSize
 
 <a id="interface-useThreadBrowser"></a>
 
-**`useThreadBrowser`** · `src/frontend/features/pi/useThreadBrowser.tsx:104-107` · function · ×1 files · ×1 uses
+**`useThreadBrowser`** · `src/frontend/features/pi/useThreadBrowser.tsx:112-115` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadBrowser(threadId: string): ThreadBrowser

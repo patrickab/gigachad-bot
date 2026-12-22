@@ -45,6 +45,8 @@ preview:
   setup:
     - [cp, -a, --reflink=auto, "{repo_path}/src/frontend/node_modules", src/frontend/node_modules]
     - [cp, -a, --reflink=auto, "{repo_path}/pi-host/node_modules", pi-host/node_modules]
+    # The main checkout's packages may predate the task's lockfile (a dependency this change adds).
+    - [bash, -c, 'cmp -s "$1/pi-host/bun.lock" pi-host/bun.lock || bun install --cwd pi-host --frozen-lockfile', _, "{repo_path}"]
     # Nor submodules: the frontend imports deepfocus-ambient's source, taken at the main checkout's submodule commit.
     - [bash, -c, 'set -o pipefail; mkdir -p "$2" && git -C "$1/$2" archive HEAD | tar -x -C "$2"', _, "{repo_path}", src/frontend/packages/deepfocus-ambient]
     # The tool server writes its state there without creating it.
@@ -82,6 +84,8 @@ preview:
     PI_HOST_OMP_GATEWAY: "0"
     GIGACHAD_TOOLS_PORT: "{port.tools}"
     GIGACHAD_TOOLS_STATE_DIR: "{data_dir}/tools"
+    # Keeps a reviewer's checks off the host's real ~/.pi/memory_store.
+    MEMORY_STORE_ROOT: "{data_dir}/memory_store"
     GIGACHAD_BACKEND_URL: "http://127.0.0.1:{port.backend}"
     # Every model call of the preview's pi-host (contract preview-model-pin).
     GIGACHAD_PREVIEW_MODEL: mistral/mistral-5-0-nano

@@ -120,11 +120,9 @@ def test_learn_sessions_are_offered_to_host_logins_only(monkeypatch: pytest.Monk
     assert offers == [offered]
 
 
-@pytest.mark.parametrize("has_host_access", [True, False])
-def test_the_memory_toggle_offers_the_memory_tools_and_injects_the_memory_block(
-    monkeypatch: pytest.MonkeyPatch, has_host_access: bool
-) -> None:
-    """Every login gets the three memory tools for the "memory" toggle, and the system prompt its memory block."""
+@pytest.mark.parametrize("tools", [["memory"], ["web_search", "memory"]])
+def test_a_request_naming_the_retired_memory_toggle_is_answered_without_it(monkeypatch: pytest.MonkeyPatch, tools) -> None:
+    """Old clients and saved settings still send `memory`: the turn is served, nothing of memory reaches the model."""
     offers: list[list[str]] = []
     system_prompts: list[str] = []
 
@@ -135,53 +133,12 @@ def test_the_memory_toggle_offers_the_memory_tools_and_injects_the_memory_block(
 
     monkeypatch.setattr(completions, "stream", fake_stream)
 
-    response = _chat_client(monkeypatch, has_host_access=has_host_access).post(
-        "/api/chat",
-        json={"model": TEST_MODEL, "chat_id": "c1", "user_msg": "hi", "system_prompt": "Base", "tools": ["memory"]},
-    )
-
-    assert response.status_code == 200, response.text
-    assert offers == [["list_memories", "read_memories", "apply_memory_ops"]]
-    assert system_prompts[0].startswith("Base\n\n# Memory")
-    assert "`user`" in system_prompts[0]
-
-
-def test_without_the_memory_toggle_the_system_prompt_stays_as_sent(monkeypatch: pytest.MonkeyPatch) -> None:
-    system_prompts: list[str] = []
-
-    def fake_stream(_model: str, messages: list[dict[str, Any]], **_: Any) -> Any:
-        system_prompts.append(next(m["content"] for m in messages if m["role"] == "system"))
-        return iter([text_chunk("Hi")])
-
-    monkeypatch.setattr(completions, "stream", fake_stream)
-
     response = _chat_client(monkeypatch).post(
         "/api/chat",
-        json={"model": TEST_MODEL, "chat_id": "c1", "user_msg": "hi", "system_prompt": "Base", "tools": ["web_search"]},
+        json={"model": TEST_MODEL, "chat_id": "c1", "user_msg": "hi", "system_prompt": "Base", "tools": tools},
     )
 
     assert response.status_code == 200, response.text
-    assert system_prompts and "# Memory" not in system_prompts[0]
-
-
-@pytest.mark.parametrize("failure", [OSError("not a directory"), RuntimeError("corrupt")])
-def test_a_failing_memory_block_never_fails_the_chat(monkeypatch: pytest.MonkeyPatch, failure: Exception) -> None:
-    system_prompts: list[str] = []
-
-    def broken_memory(*_: Any) -> str:
-        raise failure
-
-    def fake_stream(_model: str, messages: list[dict[str, Any]], **_: Any) -> Any:
-        system_prompts.append(next(m["content"] for m in messages if m["role"] == "system"))
-        return iter([text_chunk("Hi")])
-
-    monkeypatch.setattr(chat_route, "memory_prompt", broken_memory)
-    monkeypatch.setattr(completions, "stream", fake_stream)
-
-    response = _chat_client(monkeypatch).post(
-        "/api/chat",
-        json={"model": TEST_MODEL, "chat_id": "c1", "user_msg": "hi", "system_prompt": "Base", "tools": ["memory"]},
-    )
-
-    assert response.status_code == 200, response.text
-    assert system_prompts[0].startswith("Base") and "# Memory" not in system_prompts[0]
+    assert offers == [[name for name in tools if name != "memory"]]
+    assert system_prompts[0].startswith("Base") and "memory" not in system_prompts[0].lower()
+    assert _sse_events(response.text)[-2:] == [("token", "Hi"), ("done", "")]
