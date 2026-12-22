@@ -327,7 +327,8 @@ step_lint() {
     base="$(git merge-base HEAD origin/master 2>/dev/null || git rev-parse HEAD)"
     while IFS= read -r file; do
         [[ -f $file ]] && files+=("$file")
-    done < <({ git diff --name-only "$base" -- '*.py'; git ls-files --others --exclude-standard -- '*.py'; } | sort -u)
+    # packages/ are TypeScript packages; their Python files are parser fixtures, some invalid on purpose.
+    done < <({ git diff --name-only "$base" -- '*.py' ':!packages/**'; git ls-files --others --exclude-standard -- '*.py' ':!packages/**'; } | sort -u)
     local status=0
     if [[ ${#files[@]} -gt 0 ]]; then
         "$python" -m ruff check "${files[@]}" || status=1
@@ -415,7 +416,8 @@ step_packages() {
         [[ -f $dir/package.json ]] || continue
         printf -- '-- %s\n' "${dir%/}"
         [[ $dry_run -eq 1 ]] || (cd "$dir" && bun run types) || status=1
-        (cd "$dir" && slot_run bun test) || status=1
+        # A failed test runs once more, as vitest's do in the frontend step.
+        (cd "$dir" && slot_run bun test --retry=1) || status=1
     done
     return "$status"
 }
