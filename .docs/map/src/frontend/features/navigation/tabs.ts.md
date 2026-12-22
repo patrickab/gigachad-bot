@@ -24,8 +24,8 @@ Pure tab logic of the tab manager: new tabs, follow-ups to project moves and fil
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabStripContext`](#interface-TabStripContext) | constant | ×2 | ×3 |  | `src/frontend/features/navigation/tabs.ts:221` |
-| [`TabStripValue`](#interface-TabStripValue) | interface | ×2 | ×2 | Tab state and actions shared by the top bar's tab picker. | `src/frontend/features/navigation/tabs.ts:206-220` |
+| [`TabStripContext`](#interface-TabStripContext) | constant | ×2 | ×3 |  | `src/frontend/features/navigation/tabs.ts:223` |
+| [`TabStripValue`](#interface-TabStripValue) | interface | ×2 | ×2 | Tab state and actions shared by the top bar's tab picker. | `src/frontend/features/navigation/tabs.ts:206-222` |
 | [`nextTab`](#interface-nextTab) | function | ×2 | ×6 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:21-23` |
 | [`tabLabel`](#interface-tabLabel) | function | ×2 | ×2 | Activity description of `tab` for screen readers; a chat and the scratch canvas show their latest mode label. | `src/frontend/features/navigation/tabs.ts:186-197` |
 | [`TabPeek`](#interface-TabPeek) | interface | ×1 | ×1 | The tab the tab picker previews and the box in its card the tab is scaled into. | `src/frontend/features/navigation/tabs.ts:200-203` |
@@ -45,7 +45,7 @@ Pure tab logic of the tab manager: new tabs, follow-ups to project moves and fil
 
 <a id="interface-TabStripContext"></a>
 
-**`TabStripContext`** · `src/frontend/features/navigation/tabs.ts:221` · constant · ×2 files · ×3 uses
+**`TabStripContext`** · `src/frontend/features/navigation/tabs.ts:223` · constant · ×2 files · ×3 uses
 
 ```ts
 export const TabStripContext
@@ -53,7 +53,7 @@ export const TabStripContext
 
 <a id="interface-TabStripValue"></a>
 
-**`TabStripValue`** · `src/frontend/features/navigation/tabs.ts:206-220` · interface · ×2 files · ×2 uses
+**`TabStripValue`** · `src/frontend/features/navigation/tabs.ts:206-222` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface TabStripValue

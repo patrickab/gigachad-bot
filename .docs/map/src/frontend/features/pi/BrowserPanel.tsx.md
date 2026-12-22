@@ -21,12 +21,12 @@ The thread's browser as a pinned tab of the tab's file panel (`PinnedPanel`, a p
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrowserTab`](#interface-BrowserTab) | function | ×1 | ×1 | The browser as a tab of the file panel. | `src/frontend/features/pi/BrowserPanel.tsx:153-159` |
-| [`BrowserPanel`](#interface-BrowserPanel) | function | ×0 | ×0 | The thread's browser: status and control on top, the live page below, fitted to the panel. | `src/frontend/features/pi/BrowserPanel.tsx:138-150` |
+| [`BrowserTab`](#interface-BrowserTab) | function | ×1 | ×1 | The browser as a tab of the file panel. | `src/frontend/features/pi/BrowserPanel.tsx:172-178` |
+| [`BrowserPanel`](#interface-BrowserPanel) | function | ×0 | ×0 | The thread's browser: status and control on top, the live page below, fitted to the panel. | `src/frontend/features/pi/BrowserPanel.tsx:151-169` |
 
 <a id="interface-BrowserTab"></a>
 
-**`BrowserTab`** · `src/frontend/features/pi/BrowserPanel.tsx:153-159` · function · ×1 files · ×1 uses
+**`BrowserTab`** · `src/frontend/features/pi/BrowserPanel.tsx:172-178` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BrowserTab(props: BrowserProps)
@@ -36,7 +36,7 @@ The browser as a tab of the file panel.
 
 <a id="interface-BrowserPanel"></a>
 
-**`BrowserPanel`** · `src/frontend/features/pi/BrowserPanel.tsx:138-150` · function · ×0 files · ×0 uses
+**`BrowserPanel`** · `src/frontend/features/pi/BrowserPanel.tsx:151-169` · function · ×0 files · ×0 uses
 
 ```tsx
 export function BrowserPanel({ browser, onShownChange }: BrowserProps)

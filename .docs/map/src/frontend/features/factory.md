@@ -26,7 +26,7 @@
 | [`TaskTimeline.tsx`](factory/TaskTimeline.tsx.md)                   | A task's pipeline, compact: totals, then each round's trigger, messages, gates, review and merge. |
 | [`TaskView.tsx`](factory/TaskView.tsx.md)                           | One factory task's screen: header with its state, panes (session, brief, handoff, changes, preview) and the agent panel. |
 | [`WaveOutcome.tsx`](factory/WaveOutcome.tsx.md)                     | What happened to a wave as a whole on the board: its reviews, failed gate runs and merged range. Consumes the factory's… |
-| [`WaveTree.tsx`](factory/WaveTree.tsx.md)                           | The tree of factory waves and their tasks, with plan descriptions read from the memory store. |
+| [`WaveTree.tsx`](factory/WaveTree.tsx.md)                           | The tree of factory waves and their tasks: a container per track, milestone and wave. |
 | [`items.ts`](factory/items.ts.md)                                   | ? |
 | [`requestImages.tsx`](factory/requestImages.tsx.md)                 | Images attached to a factory request: picking and storing them, their paths appended to the text. |
 | [`states.ts`](factory/states.ts.md)                                 | What the factory screens show of a task's state. Consumes the core's task (`state`, `interrupted`, `running`), provides… |

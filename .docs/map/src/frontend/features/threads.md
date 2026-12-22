@@ -37,6 +37,7 @@
 - [`src/frontend/features/mobile/sessions/`](mobile/sessions.md)
 - [`src/frontend/features/mobile/thread/`](mobile/thread.md)
 - [`src/frontend/features/mobile/workbench/`](mobile/workbench.md)
+- [`src/frontend/features/navigation/`](navigation.md)
 - [`src/frontend/features/pi/`](pi.md)
 
 ## Interfaces
@@ -44,9 +45,9 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×12 | ×29 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:63-68` |
+| [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×5 | ×5 | The merged rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:19-23` |
 | [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×5 | ×5 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:71-74` |
 | [`useResource`](threads/useResource.ts.md#interface-useResource) | function | ×4 | ×7 | `resource`'s value while mounted, loaded on mount; `error` is the first load's failure. | `src/frontend/features/threads/useResource.ts:10-22` |
-| [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×4 | ×4 | The merged rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:19-23` |
 | [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×3 | ×3 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:79-82` |
 | [`HarnessItem`](threads/renderers.ts.md#interface-HarnessItem) | type | ×2 | ×3 |  | `src/frontend/features/threads/renderers.ts:10` |
 | [`registerItemRenderer`](threads/renderers.ts.md#interface-registerItemRenderer) | function | ×2 | ×2 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
@@ -80,6 +81,14 @@ Hold `threadId` live while mounted and read what `select` picks of its state; re
 
 `select` must answer the same value for an unchanged state: a field of it, or a primitive derived from it, never a new object.
 
+**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:19-23` · function · ×5 files · ×5 uses
+
+```ts
+export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null }
+```
+
+The merged rows of `filter`, newest first, kept live.
+
 **`useThreadActions`** · `src/frontend/features/threads/useThread.ts:71-74` · function · ×5 files · ×5 uses
 
 ```ts
@@ -95,14 +104,6 @@ export function useResource<T>(resource: Resource<T>): { value: T | undefined; e
 ```
 
 `resource`'s value while mounted, loaded on mount; `error` is the first load's failure.
-
-**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:19-23` · function · ×4 files · ×4 uses
-
-```ts
-export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null }
-```
-
-The merged rows of `filter`, newest first, kept live.
 
 **`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:79-82` · function · ×3 files · ×3 uses
 

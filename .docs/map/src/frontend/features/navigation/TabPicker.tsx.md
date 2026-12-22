@@ -1,6 +1,6 @@
 # `src/frontend/features/navigation/TabPicker.tsx`
 
-The tab picker (Space): every open tab grouped by project and category, with switch, close and new-tab actions and a…
+The tab picker (Space): every open tab most recently used first, drawn like the agent session picker…
 
 ## Directory
 
@@ -13,7 +13,9 @@ The tab picker (Space): every open tab grouped by project and category, with swi
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/navigation/tabs.ts`](tabs.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../pi/usePiSidebar.tsx.md)
+- [`src/frontend/features/threads/threadSessions.ts`](../threads/threadSessions.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
+- [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -26,14 +28,14 @@ The tab picker (Space): every open tab grouped by project and category, with swi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabPicker`](#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the… | `src/frontend/features/navigation/TabPicker.tsx:104-164` |
+| [`TabPicker`](#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: most recently used first, the highlighted background tab shown live in the… | `src/frontend/features/navigation/TabPicker.tsx:102-192` |
 
 <a id="interface-TabPicker"></a>
 
-**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:104-164` · function · ×1 files · ×1 uses
+**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:102-192` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TabPicker()
 ```
 
-Picker over every open tab, opened by Space: grouped by project, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open.
+Picker over every open tab, opened by Space: most recently used first, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open.

@@ -124,12 +124,15 @@
 │   ├── files.ts                                  `/files`: pick a file the current branch changed through `edit` or `write`, then open it.
 │   ├── tool-server-wake.ts                       Wakes terminal Pi for gigachad's MCP tool server: the server's wake lines start a turn, its UI-only parts show in the…
 │   └── tsconfig.json                             ?
-├── pi-host/                                      pi-host: the Bun service holding the completion gateway, the engine bridge, the MCP tool server and thread browsers.
+├── pi-host/                                      pi-host: the Bun service holding the completion gateway, engine bridge, MCP tool server, user memory and browsers.
 │   ├── bun.lock                                  ?
-│   ├── extensions/                               Pi extensions pi-host ships for the t3 engine's Pi threads: the gateway provider every role loads.
-│   │   └── gateway-provider.ts                   Pi extension every role (`roles/*.role.md`) loads into the t3 engine's Pi threads: the provider `gateway`, pi-host's…
+│   ├── extensions/                               Pi extensions pi-host ships for the t3 engine's Pi threads: the gateway provider and the user memory prompt block.
+│   │   ├── gateway-provider.ts                   Pi extension every role (`roles/*.role.md`) loads into the t3 engine's Pi threads: the provider `gateway`, pi-host's…
+│   │   └── user-memory.ts                        Pi extension the remembering roles (`roles/*.role.md` that list the user memory tools) load into their Pi threads:…
 │   ├── package.json                              ?
-│   ├── src/                                      Source of pi-host, the Bun service for the completion gateway, the engine bridge, the tool server and browser streams.
+│   ├── scripts/                                  One-off maintenance scripts for pi-host that the owner runs by hand with bun.
+│   │   └── convert-user-memory.ts                One-time conversion of the old user memories `<root>/user/<stem>.json` into user_memory topics. Run once after landing…
+│   ├── src/                                      Source of pi-host, the Bun service for the completion gateway, engine bridge, tool server, memory and browsers.
 │   │   ├── auth.ts                               Loads pi-host's two bearer tokens and checks Origin and token on every request.
 │   │   ├── engine/                               ?
 │   │   │   ├── factoryGrants.ts                  Threads' grants on agent-factory's tool server (contract thread-supervisor, sections 1 and 3), held through the…
@@ -149,7 +152,9 @@
 │   │   │   ├── runtime.ts                        Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and token refresh.
 │   │   │   └── usage.ts                          `GET /usage`: the subscription quota of every configured provider, cached process-wide for 60 s.
 │   │   ├── json.ts                               True for a plain JSON object (not null, not an array).
-│   │   ├── server.ts                             pi-host's Bun HTTP+WS server entry: auth, then the gateway, engine bridge, tool server and browser stream routes.
+│   │   ├── memory/                               ?
+│   │   │   └── routes.ts                         The Memory window's routes (contract user-memory-wiring, "pi-host Memory routes"): a thin translation of HTTP to…
+│   │   ├── server.ts                             pi-host's Bun HTTP+WS server entry: auth, then the gateway, engine, memory, tool server and browser stream routes.
 │   │   └── tools/                                ?
 │   │       ├── backend.ts                        pi-host's side of the backend's secrets, UI-only parts and tool-server thread items (contract gigachad-tool-server,…
 │   │       ├── browser.ts                        The `browser` tool of gigachad's MCP tool server (contract session-browser): the model drives its thread's own Chrome…
@@ -160,6 +165,7 @@
 │   │       ├── host.ts                           pi-host's tool server: one harness-bridge kit server named `gigachad` for pi-host's lifetime, serving the tools of…
 │   │       ├── index.ts                          The registry of gigachad's tool modules (contract gigachad-tool-server): every `ToolFactory` listed here serves its…
 │   │       ├── intercom.ts                       The `intercom` tool of gigachad's MCP tool server (contract gigachad-tool-server): sessions of any harness message each…
+│   │       ├── memory.ts                         The `memory_tree`, `memory_read`, `memory_remember` and `memory_edit` tools of gigachad's MCP tool server (contracts…
 │   │       ├── process.ts                        The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server): long-running and interactive…
 │   │       ├── secrets.ts                        The `request_secret` and `list_secrets` tools of gigachad's MCP tool server (contract gigachad-tool-server), over…
 │   │       └── web.ts                            The `web_search` and `web_fetch` tools of gigachad's MCP tool server (contract gigachad-tool-server), ported from the…
@@ -184,7 +190,6 @@
 ├── scripts/                                      ?
 │   ├── check.sh                                  Moved to factory/gates.sh. Kept for factory tasks started before the move: their `factory.yaml` still names this path.
 │   ├── dev-db-from-prod.sh                       Replace the dev database with a copy of production's, so the dev stack can try anything on real data. Reads production…
-│   ├── migrate_memory.py                         One-time move of every login's old memories (the Postgres `memory/*` documents) into its memory-store root.
 │   ├── setup-postgres.sh                         Bootstrap only the development database, never the application servers.
 │   └── sync-factory-answers.sh                   Copies the installed factory release's answer types into src/frontend/lib/factory-answers/, which the frontend imports…
 ├── src/                                          ?
@@ -202,7 +207,7 @@
 │   │   │   ├── architecture.py                   HTTP boundary for per-project LikeC4 architecture workspaces.
 │   │   │   ├── assets.py                         Authenticated byte serving for stored assets, always scoped to the requesting user's store.
 │   │   │   ├── canvases.py                       HTTP and SSE adapters for transactional collaborative canvas mutations.
-│   │   │   ├── chat.py                           ?
+│   │   │   ├── chat.py                           The non-Pi chat's completion route: one SSE turn, plain or through the built-in tool loop.
 │   │   │   ├── config.py                         `/api/config`: the login's model defaults and host-only capabilities. `/api/settings`: the user's settings.
 │   │   │   ├── decisions.py                      `/api/decisions/*`: decision asks and "Decided for you" entries for logins with host access (contract…
 │   │   │   ├── deploy.py                         ?
@@ -221,7 +226,6 @@
 │   │   │   ├── jupyter.py                        Jupyter notebooks for logins with host access (`backend.identity.HOST_CAPABILITY`), kernels run as the host user.
 │   │   │   ├── latex.py                          LaTeX builds and tex projects (a folder holding a root `.tex` file), for logins with host access.
 │   │   │   ├── learn.py                          ?
-│   │   │   ├── memory.py                         The memory window's REST surface: list, read and change the login's memory-store root through `memory_store.store`.
 │   │   │   ├── models.py                         Model catalog, model settings, provider usage and prompt routes.
 │   │   │   ├── neovim.py                         Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
 │   │   │   ├── ocr.py                            ?
@@ -357,6 +361,7 @@
 │   │   │       ├── CommandPicker.tsx             ?
 │   │   │       ├── Composer.tsx                  The composer card and its parts: the draft editor (`ComposerEditor`) over an action row with dictation and send/stop.…
 │   │   │       ├── ComposerEditor.tsx            The draft editor of every composer: one CodeMirror 6 editor in markdown mode, controlled by its owner's draft string.
+│   │   │       ├── ConnectionStatus.tsx          The data layer's aggregate connection state as an ambient indicator, hidden while it is `open`.
 │   │   │       ├── ContainerCard.tsx             ?
 │   │   │       ├── ContentArea.tsx               ?
 │   │   │       ├── Dialog.tsx                    ?
@@ -444,7 +449,7 @@
 │   │   │   │   ├── tokenPacer.ts                 Jitter buffer for streamed text: chunks go in as they arrive, `emit` gets them at a steady pace.
 │   │   │   │   ├── toolRenderers.tsx             Renders a tool call's card in a chat message, choosing the renderer by the family `toolPayload` returns.
 │   │   │   │   ├── toolRun.tsx                   Adapts a chat tool call record to Pi's tool row (call, run and stage timeline), built once per record.
-│   │   │   │   ├── tools.ts                      ?
+│   │   │   │   ├── tools.ts                      The composer's tool table (labels, icons, defaults) and the label lookup for saved tool calls. Saved chats may hold…
 │   │   │   │   ├── useAttachmentLabel.ts         ?
 │   │   │   │   ├── useChatConfig.ts              The model and prompt config every tab shares, read and saved through the shared backend resources.
 │   │   │   │   ├── useChatPersistence.ts         Saving a tab's chat: explicit save-as, quick save and chained autosaves once it has a history file.
@@ -592,7 +597,7 @@
 │   │   │   │   ├── TaskTimeline.tsx              A task's pipeline, compact: totals, then each round's trigger, messages, gates, review and merge.
 │   │   │   │   ├── TaskView.tsx                  One factory task's screen: header with its state, panes (session, brief, handoff, changes, preview) and the agent panel.
 │   │   │   │   ├── WaveOutcome.tsx               What happened to a wave as a whole on the board: its reviews, failed gate runs and merged range. Consumes the factory's…
-│   │   │   │   ├── WaveTree.tsx                  The tree of factory waves and their tasks, with plan descriptions read from the memory store.
+│   │   │   │   ├── WaveTree.tsx                  The tree of factory waves and their tasks: a container per track, milestone and wave.
 │   │   │   │   ├── items.ts                      ?
 │   │   │   │   ├── requestImages.tsx             Images attached to a factory request: picking and storing them, their paths appended to the text.
 │   │   │   │   ├── states.ts                     What the factory screens show of a task's state. Consumes the core's task (`state`, `interrupted`, `running`), provides…
@@ -643,13 +648,13 @@
 │   │   │   ├── memory/                           ?
 │   │   │   │   ├── EditableText.tsx              ?
 │   │   │   │   ├── MemoryChrome.tsx              ?
-│   │   │   │   ├── MemoryPage.tsx                ?
+│   │   │   │   ├── MemoryPage.tsx                An open topic of the Memory window: its descriptor and facts, newest change first, all editable in place.
 │   │   │   │   ├── MemoryViewer.tsx              ?
 │   │   │   │   ├── MemoryViewerContext.tsx       ?
-│   │   │   │   ├── MemoryWindow.tsx              ?
-│   │   │   │   ├── Overview.tsx                  ?
-│   │   │   │   ├── memoryUtils.ts                ?
-│   │   │   │   └── useMemoryLibrary.ts           Browsing the memory store and editing the open memory, with ordered writes and undoable retires.
+│   │   │   │   ├── MemoryWindow.tsx              The Memory window (sidebar's memory button): the host's user memory as topic tree and open topic, edited by hand. State…
+│   │   │   │   ├── Overview.tsx                  The Memory window's topic tree: one row per topic (name, descriptor, fact count), subtopics indented under their…
+│   │   │   │   ├── memoryUtils.ts                Pure helpers of the Memory window over the user memory's topic tree and facts (shapes: lib/domain/memory.ts).
+│   │   │   │   └── useMemoryLibrary.ts           The Memory window's state over the host's user memory (memory-store's user_memory plugin, through the backend relay):…
 │   │   │   ├── mobile/                           ?
 │   │   │   │   ├── MobileComposer.tsx            The phone composer (contract mobile-ui): a growing text field with Send, Stop while a run streams, and, where the…
 │   │   │   │   ├── MobileScreen.tsx              The frame of every phone page under `/m` (contract mobile-ui): header with back link, title, actions and the data…
@@ -693,7 +698,7 @@
 │   │   │   │   ├── Sidebar.tsx                   The app sidebar: projects, notes, documents, file roots and their actions.
 │   │   │   │   ├── SidebarContext.tsx            ?
 │   │   │   │   ├── TabManager.tsx                The tab manager: open tabs (restored from sessionStorage), the active tab and the tab switcher's previews.
-│   │   │   │   ├── TabPicker.tsx                 The tab picker (Space): every open tab grouped by project and category, with switch, close and new-tab actions and a…
+│   │   │   │   ├── TabPicker.tsx                 The tab picker (Space): every open tab most recently used first, drawn like the agent session picker…
 │   │   │   │   ├── TopBar.tsx                    The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`).
 │   │   │   │   ├── TopBarSlots.tsx               ?
 │   │   │   │   ├── UsageDashboard.tsx            ?
@@ -855,6 +860,7 @@
 │   │   ├── hooks/                                ?
 │   │   │   ├── useAsyncAction.ts                 ?
 │   │   │   ├── useBusyCount.ts                   ?
+│   │   │   ├── useConnectionState.ts             The data layer's connection health for React: what the ambient indicators show and composers block on.
 │   │   │   ├── useDebouncedSave.ts               ?
 │   │   │   ├── useDebouncedSearch.ts             ?
 │   │   │   ├── useDebouncedValue.ts              ?
@@ -906,7 +912,7 @@
 │   │   │   │   │   ├── jupyter.ts                Jupyter notebook kernel routes.
 │   │   │   │   │   ├── latex.ts                  LaTeX build, SyncTeX and template routes, typed by the backend's schema through `apiClient`.
 │   │   │   │   │   ├── learn.ts                  Learn session routes (`backend/routes/learn.py`).
-│   │   │   │   │   ├── memory.ts                 Memory-store routes: list a level, read a memory or document, apply a batch of ops; typed by the backend's schema…
+│   │   │   │   │   ├── memory.ts                 The host's user memory through the backend relay `/api/pi/memory/*` (contract user-memory-wiring); typed by the…
 │   │   │   │   │   ├── models.ts                 Model catalog, model settings and prompt routes.
 │   │   │   │   │   ├── pi.ts                     Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi-host settings (`backend/routes/pi.py`).
 │   │   │   │   │   ├── projects.ts               Project, kanban card and project tab routes under /api/projects, typed by the backend's schema through `apiClient`.
@@ -962,7 +968,7 @@
 │   │   │   │   ├── historyFile.ts                Split `slug/filename` (project chat) into parts. A bare filename has no slug.
 │   │   │   │   ├── jupyter.ts                    Wire shapes of the Jupyter kernel routes (`/api/jupyter`): the frontend's names for the generated schema types…
 │   │   │   │   ├── latex.ts                      Wire shapes of the LaTeX routes (`/api/latex`) and the workbench image paste: the frontend's names for the generated…
-│   │   │   │   ├── memory.ts                     Shapes of the memory-store REST API (`/api/memory`): memory_stores hold directories, memories (fact lists) and…
+│   │   │   │   ├── memory.ts                     Shapes of the host's user memory (memory-store's user_memory plugin, contract user-memory-plugin), served through the…
 │   │   │   │   ├── memoryTool.ts                 The text of a memory tool call's row (`list_memories`, `read_memories`, `apply_memory_ops`), shared by the chat's tool…
 │   │   │   │   ├── pairs.ts                      ?
 │   │   │   │   ├── projects.ts                   Project wire types (aliases of the backend's schema, a few fields narrowed for the UI) and project lookups.
@@ -1105,7 +1111,6 @@
 │       ├── learnharness.py                       Server-to-server client for LearnHarness, the learn mode's teaching surface.
 │       ├── learnharness_config.py                Generator of LearnHarness's model configuration: its custom provider is pi-host's completion gateway.
 │       ├── llm_json.py                           Extract JSON from chatty LLM responses.
-│       ├── memory_context.py                     Which memory-store root a login uses, and the memory block a chat's system prompt gets while the Memory toggle is on.
 │       ├── mime.py                               MIME types and image suffixes of stored and referenced document paths.
 │       ├── mineru.py                             The MinerU PDF extraction engine.
 │       ├── model_provider_store.py               User-managed model providers, each a selector prefix and its model names.
@@ -1115,7 +1120,7 @@
 │       ├── neovim_setup.lua                      ?
 │       ├── ollama_models.py                      Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`.
 │       ├── os_theme.py                           The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS…
-│       ├── pi_host.py                            The backend's only client of pi-host: URL, tokens, HTTP plumbing, secret hand-off, browser stream, repository scan.
+│       ├── pi_host.py                            The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory, browser stream, repository scan.
 │       ├── pi_models.py                          Pi as a model source: chats reach Pi's logins through pi-host's completion gateway.
 │       ├── pi_models_json.py                     Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent…
 │       ├── pi_pastes.py                          Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension…

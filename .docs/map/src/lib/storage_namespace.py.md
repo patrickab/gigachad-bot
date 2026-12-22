@@ -40,7 +40,7 @@ Canonical database namespaces for application-owned artifacts.
 | [`GRAPH`](#interface-GRAPH) | constant | ×4 | ×5 |  | `src/lib/storage_namespace.py:20` |
 | [`PDFS`](#interface-PDFS) | constant | ×4 | ×10 |  | `src/lib/storage_namespace.py:25` |
 | [`pdf_stem`](#interface-pdf_stem) | function | ×4 | ×6 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:75-77` |
-| [`project_json`](#interface-project_json) | function | ×4 | ×12 | Per-project state (kanban, tabs, files, linked root) in the chat namespace. | `src/lib/storage_namespace.py:58-60` |
+| [`project_json`](#interface-project_json) | function | ×4 | ×11 | Per-project state (kanban, tabs, files, linked root) in the chat namespace. | `src/lib/storage_namespace.py:58-60` |
 | [`CHAT`](#interface-CHAT) | constant | ×3 | ×15 |  | `src/lib/storage_namespace.py:15` |
 | [`MINERU`](#interface-MINERU) | constant | ×3 | ×5 |  | `src/lib/storage_namespace.py:26` |
 | [`SANDBOX`](#interface-SANDBOX) | constant | ×3 | ×6 |  | `src/lib/storage_namespace.py:27` |
@@ -124,7 +124,7 @@ def pdf_stem(name: str) -> str
 
 <a id="interface-project_json"></a>
 
-**`project_json`** · `src/lib/storage_namespace.py:58-60` · function · ×4 files · ×12 uses
+**`project_json`** · `src/lib/storage_namespace.py:58-60` · function · ×4 files · ×11 uses
 
 ```python
 def project_json(slug: str) -> str

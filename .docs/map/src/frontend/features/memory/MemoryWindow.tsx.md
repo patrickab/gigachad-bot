@@ -1,6 +1,6 @@
 # `src/frontend/features/memory/MemoryWindow.tsx`
 
-?
+The Memory window (sidebar's memory button): the host's user memory as topic tree and open topic, edited by hand. State…
 
 ## Directory
 
@@ -13,7 +13,6 @@
 - [`src/frontend/features/memory/MemoryChrome.tsx`](MemoryChrome.tsx.md)
 - [`src/frontend/features/memory/MemoryPage.tsx`](MemoryPage.tsx.md)
 - [`src/frontend/features/memory/Overview.tsx`](Overview.tsx.md)
-- [`src/frontend/features/memory/memoryUtils.ts`](memoryUtils.ts.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](useMemoryLibrary.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 
@@ -25,14 +24,14 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemoryWindow`](#interface-MemoryWindow) | function | ×0 | ×0 | Browser over the memory root: memory_stores, directories, memories and documents. Esc goes back one level, at the root… | `src/frontend/features/memory/MemoryWindow.tsx:14-52` |
+| [`MemoryWindow`](#interface-MemoryWindow) | function | ×0 | ×0 | The topic tree, or the open topic with its facts. | `src/frontend/features/memory/MemoryWindow.tsx:15-51` |
 
 <a id="interface-MemoryWindow"></a>
 
-**`MemoryWindow`** · `src/frontend/features/memory/MemoryWindow.tsx:14-52` · function · ×0 files · ×0 uses
+**`MemoryWindow`** · `src/frontend/features/memory/MemoryWindow.tsx:15-51` · function · ×0 files · ×0 uses
 
 ```tsx
 export function MemoryWindow({ onClose }: { onClose: () => void })
 ```
 
-Browser over the memory root: memory_stores, directories, memories and documents. Esc goes back one level, at the root it closes.
+The topic tree, or the open topic with its facts.

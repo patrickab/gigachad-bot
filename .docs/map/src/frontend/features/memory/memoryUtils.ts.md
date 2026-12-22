@@ -1,6 +1,6 @@
 # `src/frontend/features/memory/memoryUtils.ts`
 
-?
+Pure helpers of the Memory window over the user memory's topic tree and facts (shapes: lib/domain/memory.ts).
 
 ## Directory
 
@@ -9,11 +9,9 @@
 ## Imports
 
 - [`src/frontend/lib/domain/memory.ts`](../../lib/domain/memory.ts.md)
-- [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/memory/MemoryWindow.tsx`](MemoryWindow.tsx.md)
 - [`src/frontend/features/memory/Overview.tsx`](Overview.tsx.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](useMemoryLibrary.ts.md)
 
@@ -21,67 +19,69 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemoryLocation`](#interface-MemoryLocation) | interface | ×2 | ×13 | A level of the memory window: the root when `memoryStore` is empty, else a memory_store or one of its directories. | `src/frontend/features/memory/memoryUtils.ts:5-8` |
-| [`ROOT_LOCATION`](#interface-ROOT_LOCATION) | constant | ×1 | ×1 |  | `src/frontend/features/memory/memoryUtils.ts:10` |
-| [`childLabel`](#interface-childLabel) | function | ×1 | ×1 | Breadcrumb label of `child` opened from `parent`, without the part `parent` already names. | `src/frontend/features/memory/memoryUtils.ts:19-23` |
-| [`formatUpdated`](#interface-formatUpdated) | function | ×1 | ×2 | Relative "Updated ..." label of a timestamp, "Empty" without one. | `src/frontend/features/memory/memoryUtils.ts:33-45` |
-| [`locationLabel`](#interface-locationLabel) | function | ×1 | ×1 | Breadcrumb label of a location: `gigachad-bot/memory-store-v1 / map`, `Memory` for the root. | `src/frontend/features/memory/memoryUtils.ts:13-16` |
-| [`newestFirst`](#interface-newestFirst) | function | ×1 | ×2 | Active facts newest `updated` first; ties keep their order. | `src/frontend/features/memory/memoryUtils.ts:26-28` |
+| [`factCountLabel`](#interface-factCountLabel) | function | ×1 | ×1 | "1 fact", "3 facts". | `src/frontend/features/memory/memoryUtils.ts:42-44` |
+| [`newestFirst`](#interface-newestFirst) | function | ×1 | ×2 | Facts newest change first; ties keep their order. | `src/frontend/features/memory/memoryUtils.ts:37-39` |
+| [`topicName`](#interface-topicName) | function | ×1 | ×1 | A topic's last path segment: its name under its parent. | `src/frontend/features/memory/memoryUtils.ts:16-18` |
+| [`topicRows`](#interface-topicRows) | function | ×1 | ×1 | The tree as rows, each topic followed by its subtopics. | `src/frontend/features/memory/memoryUtils.ts:11-13` |
+| [`withTopic`](#interface-withTopic) | function | ×1 | ×1 | The tree with a new empty topic at `path`, under its parent when the tree holds it, else at the top level. | `src/frontend/features/memory/memoryUtils.ts:21-34` |
+| [`TopicRow`](#interface-TopicRow) | interface | ×0 | ×0 | A topic of the tree as one row of the overview: `depth` 0 for a top-level topic. | `src/frontend/features/memory/memoryUtils.ts:5-8` |
 
-<a id="interface-MemoryLocation"></a>
+<a id="interface-factCountLabel"></a>
 
-**`MemoryLocation`** · `src/frontend/features/memory/memoryUtils.ts:5-8` · interface · ×2 files · ×13 uses
-
-```ts
-export interface MemoryLocation
-```
-
-A level of the memory window: the root when `memoryStore` is empty, else a memory_store or one of its directories.
-
-<a id="interface-ROOT_LOCATION"></a>
-
-**`ROOT_LOCATION`** · `src/frontend/features/memory/memoryUtils.ts:10` · constant · ×1 files · ×1 uses
+**`factCountLabel`** · `src/frontend/features/memory/memoryUtils.ts:42-44` · function · ×1 files · ×1 uses
 
 ```ts
-export const ROOT_LOCATION: MemoryLocation
+export function factCountLabel(count: number): string
 ```
 
-<a id="interface-childLabel"></a>
-
-**`childLabel`** · `src/frontend/features/memory/memoryUtils.ts:19-23` · function · ×1 files · ×1 uses
-
-```ts
-export function childLabel(parent: MemoryLocation, child: MemoryLocation): string
-```
-
-Breadcrumb label of `child` opened from `parent`, without the part `parent` already names.
-
-<a id="interface-formatUpdated"></a>
-
-**`formatUpdated`** · `src/frontend/features/memory/memoryUtils.ts:33-45` · function · ×1 files · ×2 uses
-
-```ts
-export function formatUpdated(iso: string | null): string
-```
-
-Relative "Updated ..." label of a timestamp, "Empty" without one.
-
-<a id="interface-locationLabel"></a>
-
-**`locationLabel`** · `src/frontend/features/memory/memoryUtils.ts:13-16` · function · ×1 files · ×1 uses
-
-```ts
-export function locationLabel(location: MemoryLocation): string
-```
-
-Breadcrumb label of a location: `gigachad-bot/memory-store-v1 / map`, `Memory` for the root.
+"1 fact", "3 facts".
 
 <a id="interface-newestFirst"></a>
 
-**`newestFirst`** · `src/frontend/features/memory/memoryUtils.ts:26-28` · function · ×1 files · ×2 uses
+**`newestFirst`** · `src/frontend/features/memory/memoryUtils.ts:37-39` · function · ×1 files · ×2 uses
 
 ```ts
-export function newestFirst(facts: Fact[]): Fact[]
+export function newestFirst(facts: readonly TopicFact[]): TopicFact[]
 ```
 
-Active facts newest `updated` first; ties keep their order.
+Facts newest change first; ties keep their order.
+
+<a id="interface-topicName"></a>
+
+**`topicName`** · `src/frontend/features/memory/memoryUtils.ts:16-18` · function · ×1 files · ×1 uses
+
+```ts
+export function topicName(path: string): string
+```
+
+A topic's last path segment: its name under its parent.
+
+<a id="interface-topicRows"></a>
+
+**`topicRows`** · `src/frontend/features/memory/memoryUtils.ts:11-13` · function · ×1 files · ×1 uses
+
+```ts
+export function topicRows(nodes: readonly TopicNode[], depth = 0): TopicRow[]
+```
+
+The tree as rows, each topic followed by its subtopics.
+
+<a id="interface-withTopic"></a>
+
+**`withTopic`** · `src/frontend/features/memory/memoryUtils.ts:21-34` · function · ×1 files · ×1 uses
+
+```ts
+export function withTopic(nodes: readonly TopicNode[], path: string, descriptor: string): TopicNode[]
+```
+
+The tree with a new empty topic at `path`, under its parent when the tree holds it, else at the top level.
+
+<a id="interface-TopicRow"></a>
+
+**`TopicRow`** · `src/frontend/features/memory/memoryUtils.ts:5-8` · interface · ×0 files · ×0 uses
+
+```ts
+export interface TopicRow
+```
+
+A topic of the tree as one row of the overview: `depth` 0 for a top-level topic.

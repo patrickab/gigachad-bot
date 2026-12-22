@@ -30,8 +30,8 @@ The Pi sessions shown in the workspace sidebar: each repository's Sessions folde
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePiRepositories`](#interface-usePiRepositories) | function | ×4 | ×4 | The checkouts under `~/git` (`/api/pi/repos`), empty until read. | `src/frontend/features/pi/usePiSidebar.tsx:32-34` |
-| [`piSessionRepository`](#interface-piSessionRepository) | function | ×2 | ×3 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/pi/usePiSidebar.tsx:42-50` |
+| [`usePiRepositories`](#interface-usePiRepositories) | function | ×5 | ×5 | The checkouts under `~/git` (`/api/pi/repos`), empty until read. | `src/frontend/features/pi/usePiSidebar.tsx:32-34` |
+| [`piSessionRepository`](#interface-piSessionRepository) | function | ×3 | ×4 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/pi/usePiSidebar.tsx:42-50` |
 | [`PiStatusDot`](#interface-PiStatusDot) | function | ×1 | ×1 | The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does. | `src/frontend/features/pi/usePiSidebar.tsx:92-94` |
 | [`piSessionWorktree`](#interface-piSessionWorktree) | function | ×1 | ×1 | Branch folder of a session that ran in a worktree, else null. | `src/frontend/features/pi/usePiSidebar.tsx:53-56` |
 | [`piSessionsInside`](#interface-piSessionsInside) | function | ×1 | ×1 | Rows belonging to `directory`: those whose checkout (worktrees under their main checkout) lies inside it. | `src/frontend/features/pi/usePiSidebar.tsx:64-66` |
@@ -44,7 +44,7 @@ The Pi sessions shown in the workspace sidebar: each repository's Sessions folde
 
 <a id="interface-usePiRepositories"></a>
 
-**`usePiRepositories`** · `src/frontend/features/pi/usePiSidebar.tsx:32-34` · function · ×4 files · ×4 uses
+**`usePiRepositories`** · `src/frontend/features/pi/usePiSidebar.tsx:32-34` · function · ×5 files · ×5 uses
 
 ```tsx
 export function usePiRepositories(): PiRepository[]
@@ -54,7 +54,7 @@ The checkouts under `~/git` (`/api/pi/repos`), empty until read.
 
 <a id="interface-piSessionRepository"></a>
 
-**`piSessionRepository`** · `src/frontend/features/pi/usePiSidebar.tsx:42-50` · function · ×2 files · ×3 uses
+**`piSessionRepository`** · `src/frontend/features/pi/usePiSidebar.tsx:42-50` · function · ×3 files · ×4 uses
 
 ```tsx
 export function piSessionRepository(session: { cwd: string }, repositories: readonly PiRepository[]): PiRepository | undefined

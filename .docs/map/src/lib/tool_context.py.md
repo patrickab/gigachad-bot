@@ -21,12 +21,12 @@ Request-owned settings and dependencies handed to one built-in tool call.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolContext`](#interface-ToolContext) | class | ×3 | ×20 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:34-52` |
-| [`ToolOptions`](#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:19-30` |
+| [`ToolContext`](#interface-ToolContext) | class | ×3 | ×16 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:32-48` |
+| [`ToolOptions`](#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:17-28` |
 
 <a id="interface-ToolContext"></a>
 
-**`ToolContext`** · `src/lib/tool_context.py:34-52` · class · ×3 files · ×20 uses
+**`ToolContext`** · `src/lib/tool_context.py:32-48` · class · ×3 files · ×16 uses
 
 ```python
 class ToolContext
@@ -36,7 +36,7 @@ Provide one tool call with request-owned dependencies.
 
 <a id="interface-ToolOptions"></a>
 
-**`ToolOptions`** · `src/lib/tool_context.py:19-30` · class · ×1 files · ×2 uses
+**`ToolOptions`** · `src/lib/tool_context.py:17-28` · class · ×1 files · ×2 uses
 
 ```python
 class ToolOptions(BaseModel)

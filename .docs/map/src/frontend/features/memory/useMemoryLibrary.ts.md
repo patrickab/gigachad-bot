@@ -1,6 +1,6 @@
 # `src/frontend/features/memory/useMemoryLibrary.ts`
 
-Browsing the memory store and editing the open memory, with ordered writes and undoable retires.
+The Memory window's state over the host's user memory (memory-store's user_memory plugin, through the backend relay):…
 
 ## Directory
 
@@ -17,43 +17,44 @@ Browsing the memory store and editing the open memory, with ordered writes and u
 ## Imported by
 
 - [`src/frontend/features/memory/MemoryWindow.tsx`](MemoryWindow.tsx.md)
-- [`src/frontend/features/memory/Overview.tsx`](Overview.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemorySection`](#interface-MemorySection) | interface | ×1 | ×2 | One listed level: the root shows a section per top-level memory_store, any other location one section. | `src/frontend/features/memory/useMemoryLibrary.ts:12-14` |
-| [`useMemoryLibrary`](#interface-useMemoryLibrary) | function | ×1 | ×1 | Browse the memory root and edit the open memory. | `src/frontend/features/memory/useMemoryLibrary.ts:39-167` |
-| [`MemoryPage`](#interface-MemoryPage) | type | ×0 | ×0 |  | `src/frontend/features/memory/useMemoryLibrary.ts:16-18` |
-
-<a id="interface-MemorySection"></a>
-
-**`MemorySection`** · `src/frontend/features/memory/useMemoryLibrary.ts:12-14` · interface · ×1 files · ×2 uses
-
-```ts
-export interface MemorySection extends MemoryLocation
-```
-
-One listed level: the root shows a section per top-level memory_store, any other location one section.
+| [`useMemoryLibrary`](#interface-useMemoryLibrary) | function | ×1 | ×1 | The topic tree and the open topic, with hand edits. | `src/frontend/features/memory/useMemoryLibrary.ts:29-157` |
+| [`MemoryPage`](#interface-MemoryPage) | type | ×0 | ×0 |  | `src/frontend/features/memory/useMemoryLibrary.ts:17` |
+| [`WINDOW_EDIT_REASON`](#interface-WINDOW_EDIT_REASON) | constant | ×0 | ×0 | The `why` every hand edit records: the plugin keeps it with the change. | `src/frontend/features/memory/useMemoryLibrary.ts:13` |
 
 <a id="interface-useMemoryLibrary"></a>
 
-**`useMemoryLibrary`** · `src/frontend/features/memory/useMemoryLibrary.ts:39-167` · function · ×1 files · ×1 uses
+**`useMemoryLibrary`** · `src/frontend/features/memory/useMemoryLibrary.ts:29-157` · function · ×1 files · ×1 uses
 
 ```ts
 export function useMemoryLibrary()
 ```
 
-Browse the memory root and edit the open memory.
+The topic tree and the open topic, with hand edits.
 
-- Edits show at once and are written in order, one batch at a time; the memory is read again once no write is pending
-- A retire waits out the undo window, undo brings the fact back; a read meanwhile keeps the fact hidden
+- Edits show at once and are written in order, one batch at a time; once no write is pending the open topic, or the
+  tree when none is open, is read again
+- A removal waits out the undo window, undo brings the fact back; a read meanwhile keeps the fact hidden
+- A failed edit (e.g. a `conflict` with a change made elsewhere) shows its message as the window's error
 
 <a id="interface-MemoryPage"></a>
 
-**`MemoryPage`** · `src/frontend/features/memory/useMemoryLibrary.ts:16-18` · type · ×0 files · ×0 uses
+**`MemoryPage`** · `src/frontend/features/memory/useMemoryLibrary.ts:17` · type · ×0 files · ×0 uses
 
 ```ts
 export type MemoryPage
 ```
+
+<a id="interface-WINDOW_EDIT_REASON"></a>
+
+**`WINDOW_EDIT_REASON`** · `src/frontend/features/memory/useMemoryLibrary.ts:13` · constant · ×0 files · ×0 uses
+
+```ts
+export const WINDOW_EDIT_REASON
+```
+
+The `why` every hand edit records: the plugin keeps it with the change.

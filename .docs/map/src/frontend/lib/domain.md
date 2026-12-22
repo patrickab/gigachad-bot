@@ -24,7 +24,7 @@
 | [`historyFile.ts`](domain/historyFile.ts.md)             | Split `slug/filename` (project chat) into parts. A bare filename has no slug. |
 | [`jupyter.ts`](domain/jupyter.ts.md)                     | Wire shapes of the Jupyter kernel routes (`/api/jupyter`): the frontend's names for the generated schema types… |
 | [`latex.ts`](domain/latex.ts.md)                         | Wire shapes of the LaTeX routes (`/api/latex`) and the workbench image paste: the frontend's names for the generated… |
-| [`memory.ts`](domain/memory.ts.md)                       | Shapes of the memory-store REST API (`/api/memory`): memory_stores hold directories, memories (fact lists) and… |
+| [`memory.ts`](domain/memory.ts.md)                       | Shapes of the host's user memory (memory-store's user_memory plugin, contract user-memory-plugin), served through the… |
 | [`memoryTool.ts`](domain/memoryTool.ts.md)               | The text of a memory tool call's row (`list_memories`, `read_memories`, `apply_memory_ops`), shared by the chat's tool… |
 | [`pairs.ts`](domain/pairs.ts.md)                         | ? |
 | [`projects.ts`](domain/projects.ts.md)                   | Project wire types (aliases of the backend's schema, a few fields narrowed for the UI) and project lookups. |
@@ -144,6 +144,7 @@
 | [`ThreadStatus`](domain/threads.ts.md#interface-ThreadStatus) | type | ×4 | ×9 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:208` |
 | [`ThreadUsage`](domain/threads.ts.md#interface-ThreadUsage) | type | ×4 | ×6 | The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none. | `src/frontend/lib/domain/threads.ts:164` |
 | [`ToolStatusLine`](domain/threads.ts.md#interface-ToolStatusLine) | type | ×4 | ×7 | A tool server's status line set now on a thread (`GET /threads/{id}/tool-status`); a cleared line is absent. | `src/frontend/lib/domain/threads.ts:144` |
+| [`TopicNode`](domain/memory.ts.md#interface-TopicNode) | type | ×4 | ×10 | A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description. | `src/frontend/lib/domain/memory.ts:11` |
 | [`TurnId`](domain/threads.ts.md#interface-TurnId) | type | ×4 | ×11 |  | `src/frontend/lib/domain/threads.ts:22` |
 | [`UiPart`](domain/threads.ts.md#interface-UiPart) | type | ×4 | ×9 | Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread"). `toolCallId`… | `src/frontend/lib/domain/threads.ts:272` |
 | [`canvasEntityId`](domain/canvasDocument.ts.md#interface-canvasEntityId) | function | ×4 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:153-155` |
@@ -163,7 +164,6 @@
 | [`ContextUsage`](domain/threads.ts.md#interface-ContextUsage) | interface | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:155-158` |
 | [`EngineEvent`](domain/threads.ts.md#interface-EngineEvent) | type | ×3 | ×5 |  | `src/frontend/lib/domain/threads.ts:191-202` |
 | [`FALLBACK_ASPECT`](domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×3 | ×4 |  | `src/frontend/lib/domain/canvasDocument.ts:9` |
-| [`Fact`](domain/memory.ts.md#interface-Fact) | type | ×3 | ×5 | An active fact of a memory; `updated` narrowed to non-null, as the memory views sort by it (the schema allows null). | `src/frontend/lib/domain/memory.ts:20` |
 | [`KernelSpecs`](domain/jupyter.ts.md#interface-KernelSpecs) | type | ×3 | ×7 | `default`: the spec a notebook opens with when it names none. | `src/frontend/lib/domain/jupyter.ts:11` |
 | [`NoticeAction`](domain/threads.ts.md#interface-NoticeAction) | type | ×3 | ×2 |  | `src/frontend/lib/domain/threads.ts:106-110` |
 | [`PiCatalog`](domain/types.ts.md#interface-PiCatalog) | type | ×3 | ×4 |  | `src/frontend/lib/domain/types.ts:195` |
@@ -173,6 +173,7 @@
 | [`RouteCard`](domain/edgeRouting.ts.md#interface-RouteCard) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/edgeRouting.ts:21-26` |
 | [`ThreadCommand`](domain/threads.ts.md#interface-ThreadCommand) | type | ×3 | ×2 | Narrowed: the schema allows a null `description`, the command menu expects text. | `src/frontend/lib/domain/threads.ts:294` |
 | [`ThreadSearchResult`](domain/threads.ts.md#interface-ThreadSearchResult) | type | ×3 | ×3 | Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. | `src/frontend/lib/domain/threads.ts:290` |
+| [`TopicFact`](domain/memory.ts.md#interface-TopicFact) | type | ×3 | ×5 | A fact of a topic; `at`, `by` and `why` belong to its last change. | `src/frontend/lib/domain/memory.ts:14` |
 | [`modelRefFor`](domain/threads.ts.md#interface-modelRefFor) | function | ×3 | ×6 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:337-340` |
 | [`selectableHarnesses`](domain/threads.ts.md#interface-selectableHarnesses) | function | ×3 | ×4 | Harnesses a thread may start on or switch to: bare, available, with models. | `src/frontend/lib/domain/threads.ts:357-359` |
 | [`A4_WIDTH`](domain/canvasDocument.ts.md#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:7` |
@@ -190,6 +191,7 @@
 | [`DecidedEntry`](domain/decisions.ts.md#interface-DecidedEntry) | type | ×2 | ×9 | A decision taken without the owner; `id` is `recorded:&lt;uuid>` or `factory:&lt;key>`. | `src/frontend/lib/domain/decisions.ts:30` |
 | [`DialogRequest`](domain/threads.ts.md#interface-DialogRequest) | type | ×2 | ×2 | `kind` input covers Pi's editor dialog too (`multiline`). | `src/frontend/lib/domain/threads.ts:179-189` |
 | [`DirectoryListing`](domain/files.ts.md#interface-DirectoryListing) | type | ×2 | ×2 | Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. | `src/frontend/lib/domain/files.ts:39` |
+| [`EditResult`](domain/memory.ts.md#interface-EditResult) | type | ×2 | ×2 | Outcome of one edit, in batch order; `id` is the new fact's id of an add. | `src/frontend/lib/domain/memory.ts:28` |
 | [`EditableRecordKind`](domain/brainstorm.ts.md#interface-EditableRecordKind) | type | ×2 | ×4 | The records a card edits; plan notes are only shown. | `src/frontend/lib/domain/brainstorm.ts:21` |
 | [`FactoryActions`](domain/factory.ts.md#interface-FactoryActions) | interface | ×2 | ×6 | `GET /api/factory/actions`: the core's `ACTIONS`. | `src/frontend/lib/domain/factory.ts:68-70` |
 | [`FactoryListedTask`](domain/factory.ts.md#interface-FactoryListedTask) | type | ×2 | ×10 | The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). | `src/frontend/lib/domain/factory.ts:216-223` |
@@ -210,10 +212,6 @@
 | [`LatexTemplates`](domain/latex.ts.md#interface-LatexTemplates) | type | ×2 | ×4 | The template set of a LaTeX root: `theme` is null when the root is not a presentation, then `primitives` is empty. | `src/frontend/lib/domain/latex.ts:45` |
 | [`MEMORY_TOOL_NAMES`](domain/memoryTool.ts.md#interface-MEMORY_TOOL_NAMES) | constant | ×2 | ×2 | The memory tools' names; the backend expands the chat's `memory` toggle into these. | `src/frontend/lib/domain/memoryTool.ts:7` |
 | [`MaybeKnown`](domain/factory.ts.md#interface-MaybeKnown) | type | ×2 | ×4 | A cost, time or token count as the factory answers it: null or absent while unknown. | `src/frontend/lib/domain/factory.ts:458` |
-| [`MemoryListing`](domain/memory.ts.md#interface-MemoryListing) | type | ×2 | ×2 | One level of a root or memory_store: `memory_stores` are root-relative, everything else memory_store-relative. | `src/frontend/lib/domain/memory.ts:17` |
-| [`MemoryOp`](domain/memory.ts.md#interface-MemoryOp) | type | ×2 | ×2 | One write of a batch. `update` replaces a fact under a new id, `retire` hides it, `describe` sets a memory's… | `src/frontend/lib/domain/memory.ts:26-31` |
-| [`MemoryOpResult`](domain/memory.ts.md#interface-MemoryOpResult) | type | ×2 | ×2 | Outcome of one op, in batch order; `id` is the new fact's id for add and update. | `src/frontend/lib/domain/memory.ts:34` |
-| [`MemoryRead`](domain/memory.ts.md#interface-MemoryRead) | type | ×2 | ×3 | A memory's description and facts (`kind: "memory"`), or a document's text (`kind: "document"`). | `src/frontend/lib/domain/memory.ts:23` |
 | [`Model`](domain/threads.ts.md#interface-Model) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:57` |
 | [`NestedCanvasAttachment`](domain/canvasDocument.ts.md#interface-NestedCanvasAttachment) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:43-47` |
 | [`NoticeLevel`](domain/threads.ts.md#interface-NoticeLevel) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:112` |
@@ -227,6 +225,8 @@
 | [`ThreadContextFold`](domain/threads.ts.md#interface-ThreadContextFold) | type | ×2 | ×1 | A range of the conversation the harness folded into `summary`; `children` are the earlier folds it covers, oldest first. | `src/frontend/lib/domain/threads.ts:231-242` |
 | [`ToolName`](domain/types.ts.md#interface-ToolName) | type | ×2 | ×9 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:37` |
 | [`ToolNotice`](domain/threads.ts.md#interface-ToolNotice) | interface | ×2 | ×2 | A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. | `src/frontend/lib/domain/threads.ts:147-153` |
+| [`Topic`](domain/memory.ts.md#interface-Topic) | type | ×2 | ×2 | A topic with its facts. | `src/frontend/lib/domain/memory.ts:17` |
+| [`TopicEdit`](domain/memory.ts.md#interface-TopicEdit) | type | ×2 | ×2 | One edit of a batch; `expect` on update is the text last seen, a different stored text fails with `conflict`. | `src/frontend/lib/domain/memory.ts:20-25` |
 | [`TranscriptItem`](domain/threads.ts.md#interface-TranscriptItem) | type | ×2 | ×6 |  | `src/frontend/lib/domain/threads.ts:121-135` |
 | [`UsageGranularity`](domain/usageReport.ts.md#interface-UsageGranularity) | type | ×2 | ×3 |  | `src/frontend/lib/domain/usageReport.ts:5` |
 | [`UsageReport`](domain/usageReport.ts.md#interface-UsageReport) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/usageReport.ts:9-52` |
@@ -789,6 +789,14 @@ export type ToolStatusLine
 
 A tool server's status line set now on a thread (`GET /threads/{id}/tool-status`); a cleared line is absent.
 
+**`TopicNode`** · `src/frontend/lib/domain/memory.ts:11` · type · ×4 files · ×10 uses
+
+```ts
+export type TopicNode
+```
+
+A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description.
+
 **`TurnId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×4 files · ×11 uses
 
 ```ts
@@ -923,14 +931,6 @@ export type EngineEvent
 export const FALLBACK_ASPECT
 ```
 
-**`Fact`** · `src/frontend/lib/domain/memory.ts:20` · type · ×3 files · ×5 uses
-
-```ts
-export type Fact
-```
-
-An active fact of a memory; `updated` narrowed to non-null, as the memory views sort by it (the schema allows null).
-
 **`KernelSpecs`** · `src/frontend/lib/domain/jupyter.ts:11` · type · ×3 files · ×7 uses
 
 ```ts
@@ -990,6 +990,14 @@ export type ThreadSearchResult
 ```
 
 Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one.
+
+**`TopicFact`** · `src/frontend/lib/domain/memory.ts:14` · type · ×3 files · ×5 uses
+
+```ts
+export type TopicFact
+```
+
+A fact of a topic; `at`, `by` and `why` belong to its last change.
 
 **`modelRefFor`** · `src/frontend/lib/domain/threads.ts:337-340` · function · ×3 files · ×6 uses
 
@@ -1119,6 +1127,14 @@ export type DirectoryListing
 ```
 
 Subdirectories of `path` on the backend host; `parent` is null at the filesystem root.
+
+**`EditResult`** · `src/frontend/lib/domain/memory.ts:28` · type · ×2 files · ×2 uses
+
+```ts
+export type EditResult
+```
+
+Outcome of one edit, in batch order; `id` is the new fact's id of an add.
 
 **`EditableRecordKind`** · `src/frontend/lib/domain/brainstorm.ts:21` · type · ×2 files · ×4 uses
 
@@ -1273,38 +1289,6 @@ export type MaybeKnown
 
 A cost, time or token count as the factory answers it: null or absent while unknown.
 
-**`MemoryListing`** · `src/frontend/lib/domain/memory.ts:17` · type · ×2 files · ×2 uses
-
-```ts
-export type MemoryListing
-```
-
-One level of a root or memory_store: `memory_stores` are root-relative, everything else memory_store-relative.
-
-**`MemoryOp`** · `src/frontend/lib/domain/memory.ts:26-31` · type · ×2 files · ×2 uses
-
-```ts
-export type MemoryOp
-```
-
-One write of a batch. `update` replaces a fact under a new id, `retire` hides it, `describe` sets a memory's description.
-
-**`MemoryOpResult`** · `src/frontend/lib/domain/memory.ts:34` · type · ×2 files · ×2 uses
-
-```ts
-export type MemoryOpResult
-```
-
-Outcome of one op, in batch order; `id` is the new fact's id for add and update.
-
-**`MemoryRead`** · `src/frontend/lib/domain/memory.ts:23` · type · ×2 files · ×3 uses
-
-```ts
-export type MemoryRead
-```
-
-A memory's description and facts (`kind: "memory"`), or a document's text (`kind: "document"`).
-
 **`Model`** · `src/frontend/lib/domain/threads.ts:57` · type · ×2 files · ×1 uses
 
 ```ts
@@ -1400,6 +1384,22 @@ export interface ToolNotice
 ```
 
 A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice.
+
+**`Topic`** · `src/frontend/lib/domain/memory.ts:17` · type · ×2 files · ×2 uses
+
+```ts
+export type Topic
+```
+
+A topic with its facts.
+
+**`TopicEdit`** · `src/frontend/lib/domain/memory.ts:20-25` · type · ×2 files · ×2 uses
+
+```ts
+export type TopicEdit
+```
+
+One edit of a batch; `expect` on update is the text last seen, a different stored text fails with `conflict`.
 
 **`TranscriptItem`** · `src/frontend/lib/domain/threads.ts:121-135` · type · ×2 files · ×6 uses
 

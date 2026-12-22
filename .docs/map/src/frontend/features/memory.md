@@ -12,17 +12,16 @@
 | -------------------------------------------------------------- | --- |
 | [`EditableText.tsx`](memory/EditableText.tsx.md)               | ? |
 | [`MemoryChrome.tsx`](memory/MemoryChrome.tsx.md)               | ? |
-| [`MemoryPage.tsx`](memory/MemoryPage.tsx.md)                   | ? |
+| [`MemoryPage.tsx`](memory/MemoryPage.tsx.md)                   | An open topic of the Memory window: its descriptor and facts, newest change first, all editable in place. |
 | [`MemoryViewer.tsx`](memory/MemoryViewer.tsx.md)               | ? |
 | [`MemoryViewerContext.tsx`](memory/MemoryViewerContext.tsx.md) | ? |
-| [`MemoryWindow.tsx`](memory/MemoryWindow.tsx.md)               | ? |
-| [`Overview.tsx`](memory/Overview.tsx.md)                       | ? |
-| [`memoryUtils.ts`](memory/memoryUtils.ts.md)                   | ? |
-| [`useMemoryLibrary.ts`](memory/useMemoryLibrary.ts.md)         | Browsing the memory store and editing the open memory, with ordered writes and undoable retires. |
+| [`MemoryWindow.tsx`](memory/MemoryWindow.tsx.md)               | The Memory window (sidebar's memory button): the host's user memory as topic tree and open topic, edited by hand. State… |
+| [`Overview.tsx`](memory/Overview.tsx.md)                       | The Memory window's topic tree: one row per topic (name, descriptor, fact count), subtopics indented under their… |
+| [`memoryUtils.ts`](memory/memoryUtils.ts.md)                   | Pure helpers of the Memory window over the user memory's topic tree and facts (shapes: lib/domain/memory.ts). |
+| [`useMemoryLibrary.ts`](memory/useMemoryLibrary.ts.md)         | The Memory window's state over the host's user memory (memory-store's user_memory plugin, through the backend relay):… |
 
 ## Imports from
 
-- [`src/frontend/components/content/`](../components/content.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/hooks/`](../hooks.md)

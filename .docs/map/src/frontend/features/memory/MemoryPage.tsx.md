@@ -1,6 +1,6 @@
 # `src/frontend/features/memory/MemoryPage.tsx`
 
-?
+An open topic of the Memory window: its descriptor and facts, newest change first, all editable in place.
 
 ## Directory
 
@@ -8,7 +8,6 @@
 
 ## Imports
 
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/features/memory/EditableText.tsx`](EditableText.tsx.md)
 - [`src/frontend/lib/domain/memory.ts`](../../lib/domain/memory.ts.md)
 
@@ -20,32 +19,21 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentPage`](#interface-DocumentPage) | function | ×1 | ×1 | A document, read-only, rendered as markdown. | `src/frontend/features/memory/MemoryPage.tsx:53-59` |
-| [`MemoryPage`](#interface-MemoryPage) | function | ×1 | ×1 | A memory: its description and active facts, newest first, all editable in place. | `src/frontend/features/memory/MemoryPage.tsx:10-50` |
-
-<a id="interface-DocumentPage"></a>
-
-**`DocumentPage`** · `src/frontend/features/memory/MemoryPage.tsx:53-59` · function · ×1 files · ×1 uses
-
-```tsx
-export function DocumentPage({ text }: { text: string })
-```
-
-A document, read-only, rendered as markdown.
+| [`MemoryPage`](#interface-MemoryPage) | function | ×1 | ×1 | A topic: its one-line descriptor and facts, all editable in place. | `src/frontend/features/memory/MemoryPage.tsx:10-50` |
 
 <a id="interface-MemoryPage"></a>
 
 **`MemoryPage`** · `src/frontend/features/memory/MemoryPage.tsx:10-50` · function · ×1 files · ×1 uses
 
 ```tsx
-export function MemoryPage({ description, facts, onDescribe, onAdd, onUpdate, onRetire }: {
-  description: string
-  facts: Fact[]
-  onDescribe: (description: string) => void
+export function MemoryPage({ descriptor, facts, onDescribe, onAdd, onUpdate, onRemove }: {
+  descriptor: string
+  facts: TopicFact[]
+  onDescribe: (descriptor: string) => void
   onAdd: (text: string) => void
   onUpdate: (id: string, text: string) => void
-  onRetire: (id: string) => void
+  onRemove: (id: string) => void
 })
 ```
 
-A memory: its description and active facts, newest first, all editable in place.
+A topic: its one-line descriptor and facts, all editable in place.

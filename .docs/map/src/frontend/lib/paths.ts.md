@@ -33,8 +33,6 @@ Return the last segment of a slash-separated path.
 - [`src/frontend/features/latex/LatexBuildStatus.tsx`](../features/latex/LatexBuildStatus.tsx.md)
 - [`src/frontend/features/latex/LatexRootPicker.tsx`](../features/latex/LatexRootPicker.tsx.md)
 - [`src/frontend/features/latex/present/presentParams.ts`](../features/latex/present/presentParams.ts.md)
-- [`src/frontend/features/memory/Overview.tsx`](../features/memory/Overview.tsx.md)
-- [`src/frontend/features/memory/memoryUtils.ts`](../features/memory/memoryUtils.ts.md)
 - [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../features/mobile/files/MarkdownFileView.tsx.md)
 - [`src/frontend/features/mobile/sessions/sessionEntries.ts`](../features/mobile/sessions/sessionEntries.ts.md)
 - [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](../features/mobile/workbench/DocumentScreen.tsx.md)
@@ -74,14 +72,14 @@ Return the last segment of a slash-separated path.
 | [`baseName`](#interface-baseName) | function | ×31 | ×46 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`isInside`](#interface-isInside) | function | ×10 | ×18 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
 | [`dirName`](#interface-dirName) | function | ×9 | ×12 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
-| [`relativeIn`](#interface-relativeIn) | function | ×8 | ×15 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
 | [`kindOf`](#interface-kindOf) | function | ×7 | ×9 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:47-53` |
 | [`extOf`](#interface-extOf) | function | ×6 | ×7 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:40-44` |
+| [`relativeIn`](#interface-relativeIn) | function | ×6 | ×9 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
 | [`appPath`](#interface-appPath) | function | ×5 | ×7 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
+| [`shortPath`](#interface-shortPath) | function | ×4 | ×6 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
 | [`trimSlash`](#interface-trimSlash) | function | ×4 | ×12 | `path` without trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:67-69` |
-| [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×3 | ×5 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
+| [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×3 | ×4 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
 | [`isNotebookPath`](#interface-isNotebookPath) | function | ×3 | ×3 | Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path). | `src/frontend/lib/paths.ts:56-58` |
-| [`shortPath`](#interface-shortPath) | function | ×3 | ×4 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
 | [`abbreviatePath`](#interface-abbreviatePath) | function | ×2 | ×3 | `path` cut to `&lt;root>&lt;first dir>/.../&lt;last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. | `src/frontend/lib/paths.ts:19-23` |
 | [`isDiskPath`](#interface-isDiskPath) | constant | ×2 | ×4 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:61` |
 | [`FileKind`](#interface-FileKind) | type | ×1 | ×1 |  | `src/frontend/lib/paths.ts:37` |
@@ -117,16 +115,6 @@ export function dirName(path: string): string
 
 Return everything before the last slash, or "" when there is none.
 
-<a id="interface-relativeIn"></a>
-
-**`relativeIn`** · `src/frontend/lib/paths.ts:78-81` · function · ×8 files · ×15 uses
-
-```ts
-export function relativeIn(base: string, path: string): string
-```
-
-`path` relative to the directory `base` when below it, else unchanged.
-
 <a id="interface-kindOf"></a>
 
 **`kindOf`** · `src/frontend/lib/paths.ts:47-53` · function · ×7 files · ×9 uses
@@ -147,6 +135,16 @@ export function extOf(path: string): string
 
 Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none).
 
+<a id="interface-relativeIn"></a>
+
+**`relativeIn`** · `src/frontend/lib/paths.ts:78-81` · function · ×6 files · ×9 uses
+
+```ts
+export function relativeIn(base: string, path: string): string
+```
+
+`path` relative to the directory `base` when below it, else unchanged.
+
 <a id="interface-appPath"></a>
 
 **`appPath`** · `src/frontend/lib/paths.ts:31-33` · function · ×5 files · ×7 uses
@@ -160,6 +158,16 @@ export function appPath(path: string): string
 - A factory preview sits under `NEXT_PUBLIC_BASE_PATH` behind the preview gate, next.config.mjs reads the same variable
 - Next prefixes its own links and bundles, not `public/` files or URLs opened by hand
 
+<a id="interface-shortPath"></a>
+
+**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×4 files · ×6 uses
+
+```ts
+export function shortPath(path: string): string
+```
+
+`path` with a home directory shown as `~`.
+
 <a id="interface-trimSlash"></a>
 
 **`trimSlash`** · `src/frontend/lib/paths.ts:67-69` · function · ×4 files · ×12 uses
@@ -172,7 +180,7 @@ export function trimSlash(path: string): string
 
 <a id="interface-PATH_COLLATOR"></a>
 
-**`PATH_COLLATOR`** · `src/frontend/lib/paths.ts:64` · constant · ×3 files · ×5 uses
+**`PATH_COLLATOR`** · `src/frontend/lib/paths.ts:64` · constant · ×3 files · ×4 uses
 
 ```ts
 export const PATH_COLLATOR
@@ -189,16 +197,6 @@ export function isNotebookPath(path: string): boolean
 ```
 
 Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path).
-
-<a id="interface-shortPath"></a>
-
-**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×3 files · ×4 uses
-
-```ts
-export function shortPath(path: string): string
-```
-
-`path` with a home directory shown as `~`.
 
 <a id="interface-abbreviatePath"></a>
 

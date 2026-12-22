@@ -31,23 +31,27 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileList`](#interface-FileList) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:61-62` |
-| [`FileMatch`](#interface-FileMatch) | class | ×0 | ×0 | A completion candidate: *path* relative to the folder; *score* is always 0, the UI ranks. | `src/backend/routes/pi.py:54-58` |
-| [`GENERATED_FILE`](#interface-GENERATED_FILE) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:42` |
-| [`InstalledPackage`](#interface-InstalledPackage) | class | ×0 | ×0 | A `packages` entry of Pi's user `settings.json`: its source as written, the npm name for an `npm:` source. | `src/backend/routes/pi.py:79-83` |
-| [`MAX_COMPLETION_FILES`](#interface-MAX_COMPLETION_FILES) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:40` |
-| [`PastedVideo`](#interface-PastedVideo) | class | ×0 | ×0 | A stored paste: `path` absolute, `mention` relative to the session folder (what the composer puts after `@`). | `src/backend/routes/pi.py:65-69` |
-| [`RepositoryOut`](#interface-RepositoryOut) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:49-51` |
-| [`get_files`](#interface-get_files) | function | ×0 | ×0 | Files of *repo*, or of the absolute folder *cwd* of a workbench chat, for `@` completion: unranked (the UI ranks it),… | `src/backend/routes/pi.py:152-164` |
-| [`get_packages`](#interface-get_packages) | function | ×0 | ×0 |  | `src/backend/routes/pi.py:104-105` |
-| [`get_repositories`](#interface-get_repositories) | function | ×0 | ×0 | Start folders, the most recently used (newest thread activity) first, never-used ones after. | `src/backend/routes/pi.py:109-130` |
-| [`http_router`](#interface-http_router) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:46` |
-| [`post_paste`](#interface-post_paste) | function | ×0 | ×0 | Store a video pasted into the composer of a session in *repo* or the absolute folder *cwd* as… | `src/backend/routes/pi.py:168-192` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:45` |
+| [`FileList`](#interface-FileList) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:66-67` |
+| [`FileMatch`](#interface-FileMatch) | class | ×0 | ×0 | A completion candidate: *path* relative to the folder; *score* is always 0, the UI ranks. | `src/backend/routes/pi.py:59-63` |
+| [`GENERATED_FILE`](#interface-GENERATED_FILE) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:47` |
+| [`InstalledPackage`](#interface-InstalledPackage) | class | ×0 | ×0 | A `packages` entry of Pi's user `settings.json`: its source as written, the npm name for an `npm:` source. | `src/backend/routes/pi.py:84-88` |
+| [`MAX_COMPLETION_FILES`](#interface-MAX_COMPLETION_FILES) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:45` |
+| [`MemoryEditRequest`](#interface-MemoryEditRequest) | class | ×0 | ×0 | The plugin's `TopicEdit` list, passed on unchecked: the plugin answers a bad edit in its result. | `src/backend/routes/pi.py:200-203` |
+| [`PastedVideo`](#interface-PastedVideo) | class | ×0 | ×0 | A stored paste: `path` absolute, `mention` relative to the session folder (what the composer puts after `@`). | `src/backend/routes/pi.py:70-74` |
+| [`RepositoryOut`](#interface-RepositoryOut) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:54-56` |
+| [`get_files`](#interface-get_files) | function | ×0 | ×0 | Files of *repo*, or of the absolute folder *cwd* of a workbench chat, for `@` completion: unranked (the UI ranks it),… | `src/backend/routes/pi.py:157-169` |
+| [`get_memory_topic`](#interface-get_memory_topic) | function | ×0 | ×0 | The user memory's topic *path* with its facts. | `src/backend/routes/pi.py:221-223` |
+| [`get_memory_tree`](#interface-get_memory_tree) | function | ×0 | ×0 | The user memory's topics below *path*, the whole tree without it. | `src/backend/routes/pi.py:215-217` |
+| [`get_packages`](#interface-get_packages) | function | ×0 | ×0 |  | `src/backend/routes/pi.py:109-110` |
+| [`get_repositories`](#interface-get_repositories) | function | ×0 | ×0 | Start folders, the most recently used (newest thread activity) first, never-used ones after. | `src/backend/routes/pi.py:114-135` |
+| [`http_router`](#interface-http_router) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:51` |
+| [`post_memory_edit`](#interface-post_memory_edit) | function | ×0 | ×0 | Apply *edits* to the user memory as the user, one result per edit. | `src/backend/routes/pi.py:227-229` |
+| [`post_paste`](#interface-post_paste) | function | ×0 | ×0 | Store a video pasted into the composer of a session in *repo* or the absolute folder *cwd* as… | `src/backend/routes/pi.py:173-197` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:50` |
 
 <a id="interface-FileList"></a>
 
-**`FileList`** · `src/backend/routes/pi.py:61-62` · class · ×0 files · ×0 uses
+**`FileList`** · `src/backend/routes/pi.py:66-67` · class · ×0 files · ×0 uses
 
 ```python
 class FileList(BaseModel)
@@ -55,7 +59,7 @@ class FileList(BaseModel)
 
 <a id="interface-FileMatch"></a>
 
-**`FileMatch`** · `src/backend/routes/pi.py:54-58` · class · ×0 files · ×0 uses
+**`FileMatch`** · `src/backend/routes/pi.py:59-63` · class · ×0 files · ×0 uses
 
 ```python
 class FileMatch(BaseModel)
@@ -65,7 +69,7 @@ A completion candidate: *path* relative to the folder; *score* is always 0, the 
 
 <a id="interface-GENERATED_FILE"></a>
 
-**`GENERATED_FILE`** · `src/backend/routes/pi.py:42` · constant · ×0 files · ×0 uses
+**`GENERATED_FILE`** · `src/backend/routes/pi.py:47` · constant · ×0 files · ×0 uses
 
 ```python
 GENERATED_FILE
@@ -73,7 +77,7 @@ GENERATED_FILE
 
 <a id="interface-InstalledPackage"></a>
 
-**`InstalledPackage`** · `src/backend/routes/pi.py:79-83` · class · ×0 files · ×0 uses
+**`InstalledPackage`** · `src/backend/routes/pi.py:84-88` · class · ×0 files · ×0 uses
 
 ```python
 class InstalledPackage(BaseModel)
@@ -83,15 +87,25 @@ A `packages` entry of Pi's user `settings.json`: its source as written, the npm 
 
 <a id="interface-MAX_COMPLETION_FILES"></a>
 
-**`MAX_COMPLETION_FILES`** · `src/backend/routes/pi.py:40` · constant · ×0 files · ×0 uses
+**`MAX_COMPLETION_FILES`** · `src/backend/routes/pi.py:45` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_COMPLETION_FILES
 ```
 
+<a id="interface-MemoryEditRequest"></a>
+
+**`MemoryEditRequest`** · `src/backend/routes/pi.py:200-203` · class · ×0 files · ×0 uses
+
+```python
+class MemoryEditRequest(BaseModel)
+```
+
+The plugin's `TopicEdit` list, passed on unchecked: the plugin answers a bad edit in its result.
+
 <a id="interface-PastedVideo"></a>
 
-**`PastedVideo`** · `src/backend/routes/pi.py:65-69` · class · ×0 files · ×0 uses
+**`PastedVideo`** · `src/backend/routes/pi.py:70-74` · class · ×0 files · ×0 uses
 
 ```python
 class PastedVideo(BaseModel)
@@ -101,7 +115,7 @@ A stored paste: `path` absolute, `mention` relative to the session folder (what 
 
 <a id="interface-RepositoryOut"></a>
 
-**`RepositoryOut`** · `src/backend/routes/pi.py:49-51` · class · ×0 files · ×0 uses
+**`RepositoryOut`** · `src/backend/routes/pi.py:54-56` · class · ×0 files · ×0 uses
 
 ```python
 class RepositoryOut(BaseModel)
@@ -109,7 +123,7 @@ class RepositoryOut(BaseModel)
 
 <a id="interface-get_files"></a>
 
-**`get_files`** · `src/backend/routes/pi.py:152-164` · function · ×0 files · ×0 uses
+**`get_files`** · `src/backend/routes/pi.py:157-169` · function · ×0 files · ×0 uses
 
 ```python
 async def get_files(
@@ -123,9 +137,29 @@ async def get_files(
 Files of *repo*, or of the absolute folder *cwd* of a workbench chat, for `@` completion: unranked (the UI
 ranks it), cut to *limit* when given.
 
+<a id="interface-get_memory_topic"></a>
+
+**`get_memory_topic`** · `src/backend/routes/pi.py:221-223` · function · ×0 files · ×0 uses
+
+```python
+async def get_memory_topic(path: str | None = None) -> pi_host.Topic | JSONResponse
+```
+
+The user memory's topic *path* with its facts.
+
+<a id="interface-get_memory_tree"></a>
+
+**`get_memory_tree`** · `src/backend/routes/pi.py:215-217` · function · ×0 files · ×0 uses
+
+```python
+async def get_memory_tree(path: str | None = None) -> list[pi_host.TopicNode] | JSONResponse
+```
+
+The user memory's topics below *path*, the whole tree without it.
+
 <a id="interface-get_packages"></a>
 
-**`get_packages`** · `src/backend/routes/pi.py:104-105` · function · ×0 files · ×0 uses
+**`get_packages`** · `src/backend/routes/pi.py:109-110` · function · ×0 files · ×0 uses
 
 ```python
 async def get_packages() -> list[InstalledPackage]
@@ -133,7 +167,7 @@ async def get_packages() -> list[InstalledPackage]
 
 <a id="interface-get_repositories"></a>
 
-**`get_repositories`** · `src/backend/routes/pi.py:109-130` · function · ×0 files · ×0 uses
+**`get_repositories`** · `src/backend/routes/pi.py:114-135` · function · ×0 files · ×0 uses
 
 ```python
 async def get_repositories(
@@ -148,15 +182,25 @@ Worktrees in `~/git/worktrees` are left out: the sidebar lists them under their 
 
 <a id="interface-http_router"></a>
 
-**`http_router`** · `src/backend/routes/pi.py:46` · constant · ×0 files · ×0 uses
+**`http_router`** · `src/backend/routes/pi.py:51` · constant · ×0 files · ×0 uses
 
 ```python
 http_router
 ```
 
+<a id="interface-post_memory_edit"></a>
+
+**`post_memory_edit`** · `src/backend/routes/pi.py:227-229` · function · ×0 files · ×0 uses
+
+```python
+async def post_memory_edit(request: MemoryEditRequest) -> pi_host.EditResults | JSONResponse
+```
+
+Apply *edits* to the user memory as the user, one result per edit.
+
 <a id="interface-post_paste"></a>
 
-**`post_paste`** · `src/backend/routes/pi.py:168-192` · function · ×0 files · ×0 uses
+**`post_paste`** · `src/backend/routes/pi.py:173-197` · function · ×0 files · ×0 uses
 
 ```python
 async def post_paste(
@@ -172,7 +216,7 @@ Store a video pasted into the composer of a session in *repo* or the absolute fo
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/pi.py:45` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/pi.py:50` · constant · ×0 files · ×0 uses
 
 ```python
 router

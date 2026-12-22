@@ -12,6 +12,7 @@
 | ----------------------------------------------------------- | --- |
 | [`useAsyncAction.ts`](hooks/useAsyncAction.ts.md)           | ? |
 | [`useBusyCount.ts`](hooks/useBusyCount.ts.md)               | ? |
+| [`useConnectionState.ts`](hooks/useConnectionState.ts.md)   | The data layer's connection health for React: what the ambient indicators show and composers block on. |
 | [`useDebouncedSave.ts`](hooks/useDebouncedSave.ts.md)       | ? |
 | [`useDebouncedSearch.ts`](hooks/useDebouncedSearch.ts.md)   | ? |
 | [`useDebouncedValue.ts`](hooks/useDebouncedValue.ts.md)     | ? |
@@ -95,14 +96,14 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×35 | ×52 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
-| [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×33 | ×35 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
+| [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×34 | ×36 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×18 | ×19 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×15 | ×16 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×14 | ×16 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:43-45` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×11 | ×14 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
-| [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×9 | ×13 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
+| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×9 | ×9 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×9 | ×11 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
-| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×8 | ×8 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
+| [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×8 | ×11 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×6 | ×7 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×6 | ×6 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:32-60` |
@@ -132,11 +133,13 @@
 | [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×1 | ×1 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:19` |
 | [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:36-42` |
 | [`useBusyCount`](hooks/useBusyCount.ts.md#interface-useBusyCount) | function | ×1 | ×1 | Count of in-flight `track`ed tasks: `busy` while at least one runs, whether it resolves or throws. | `src/frontend/hooks/useBusyCount.ts:6-17` |
+| [`useConnectionState`](hooks/useConnectionState.ts.md#interface-useConnectionState) | function | ×1 | ×1 | The aggregate state of the data layer's streams; `open` on the server and before hydration. | `src/frontend/hooks/useConnectionState.ts:11-13` |
 | [`useDebouncedCall`](hooks/useDebouncedSave.ts.md#interface-useDebouncedCall) | function | ×1 | ×1 | Run the latest scheduled action once `delayMs` passed without another `schedule`, for sources that change outside React… | `src/frontend/hooks/useDebouncedSave.ts:12-37` |
 | [`useDebouncedSave`](hooks/useDebouncedSave.ts.md#interface-useDebouncedSave) | function | ×1 | ×1 | Autosave `value` once it has been quiet for `delayMs`, and once more on unmount. | `src/frontend/hooks/useDebouncedSave.ts:45-62` |
 | [`useFrameAttachment`](hooks/useFrameAttachment.ts.md#interface-useFrameAttachment) | function | ×1 | ×1 | Which tab a shared frame (learn) is laid over: the tab the tab picker previews while it shows one, else the frontmost. | `src/frontend/hooks/useFrameAttachment.ts:11-19` |
 | [`useFrameOverSlot`](hooks/useFrameOverSlot.ts.md#interface-useFrameOverSlot) | function | ×1 | ×1 | Lay the fixed `frame` over `slot` and keep it there. The frame never moves in the DOM, moving an iframe reloads it. | `src/frontend/hooks/useFrameOverSlot.ts:69-81` |
 | [`useFrameThemeName`](hooks/useFrameThemeName.ts.md#interface-useFrameThemeName) | function | ×1 | ×1 | Theme to send an embedded frame: flips only once the color switch's reveal runs (`afterColorReveal`). | `src/frontend/hooks/useFrameThemeName.ts:9-14` |
+| [`useIsBackendDown`](hooks/useConnectionState.ts.md#interface-useIsBackendDown) | function | ×1 | ×1 | Whether the backend itself is down, not just one stream. | `src/frontend/hooks/useConnectionState.ts:21-46` |
 | [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:133-242` |
 
 **`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×35 files · ×52 uses
@@ -147,7 +150,7 @@ export function useEventListener<K extends keyof WindowEventMap>(target: "window
 
 Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A ref target subscribes to the element mounted when the effect runs.
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:28-44` · function · ×33 files · ×35 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:28-44` · function · ×34 files · ×36 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)
@@ -197,7 +200,23 @@ export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
 
 Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect.
 
-**`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:12-25` · function · ×9 files · ×13 uses
+**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×9 files · ×9 uses
+
+```ts
+export function useNowMs(intervalMs = 60_000, active = true): number
+```
+
+Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch).
+
+**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×9 files · ×11 uses
+
+```ts
+export function useRequiredContext<T>(context: Context<T | null>, message: string): T
+```
+
+Value of `context`, throwing `message` when used outside its provider.
+
+**`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:12-25` · function · ×8 files · ×12 uses
 
 ```ts
 export function useLoadWhile<T>(active: boolean, load: () => Promise<T>, onValue: (value: T) => void, onError?: (cause: unknown) => void): void
@@ -208,22 +227,6 @@ Run `load` each time `active` turns true (or `load` changes while active) and ha
 - A result arriving after `active` turned false, `load` changed or the component unmounted is dropped
 - Pass a stable `load` (a module function or a `useCallback` over its inputs); `onValue` and `onError` may be inline
 - Without `onError` a failure is ignored
-
-**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×9 files · ×11 uses
-
-```ts
-export function useRequiredContext<T>(context: Context<T | null>, message: string): T
-```
-
-Value of `context`, throwing `message` when used outside its provider.
-
-**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×8 files · ×8 uses
-
-```ts
-export function useNowMs(intervalMs = 60_000, active = true): number
-```
-
-Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch).
 
 **`useThemeName`** · `src/frontend/hooks/useThemeName.ts:14-16` · function · ×8 files · ×11 uses
 
@@ -509,6 +512,14 @@ export function useBusyCount(): { busy: boolean; track: <T>(work: () => Promise<
 
 Count of in-flight `track`ed tasks: `busy` while at least one runs, whether it resolves or throws.
 
+**`useConnectionState`** · `src/frontend/hooks/useConnectionState.ts:11-13` · function · ×1 files · ×1 uses
+
+```ts
+export function useConnectionState(): ConnectionState
+```
+
+The aggregate state of the data layer's streams; `open` on the server and before hydration.
+
 **`useDebouncedCall`** · `src/frontend/hooks/useDebouncedSave.ts:12-37` · function · ×1 files · ×1 uses
 
 ```ts
@@ -564,6 +575,17 @@ export function useFrameThemeName(): ThemeName
 ```
 
 Theme to send an embedded frame: flips only once the color switch's reveal runs (`afterColorReveal`).
+
+**`useIsBackendDown`** · `src/frontend/hooks/useConnectionState.ts:21-46` · function · ×1 files · ×1 uses
+
+```ts
+export function useIsBackendDown(): boolean
+```
+
+Whether the backend itself is down, not just one stream.
+
+The aggregate state is the worst of all streams, so a single failing one only triggers the check: the backend counts
+as down when it also leaves a request unanswered. Nothing is polled while every stream is up.
 
 **`useSpeechInput`** · `src/frontend/hooks/useSpeechInput.ts:133-242` · function · ×1 files · ×1 uses
 

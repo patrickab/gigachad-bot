@@ -1,6 +1,6 @@
 # `src/frontend/lib/domain/memory.ts`
 
-Shapes of the memory-store REST API (`/api/memory`): memory_stores hold directories, memories (fact lists) and…
+Shapes of the host's user memory (memory-store's user_memory plugin, contract user-memory-plugin), served through the…
 
 ## Directory
 
@@ -13,6 +13,7 @@ Shapes of the memory-store REST API (`/api/memory`): memory_stores hold director
 ## Imported by
 
 - [`src/frontend/features/memory/MemoryPage.tsx`](../../features/memory/MemoryPage.tsx.md)
+- [`src/frontend/features/memory/Overview.tsx`](../../features/memory/Overview.tsx.md)
 - [`src/frontend/features/memory/memoryUtils.ts`](../../features/memory/memoryUtils.ts.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](../../features/memory/useMemoryLibrary.ts.md)
 - [`src/frontend/lib/client/api/memory.ts`](../client/api/memory.ts.md)
@@ -21,80 +22,58 @@ Shapes of the memory-store REST API (`/api/memory`): memory_stores hold director
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Fact`](#interface-Fact) | type | ×3 | ×5 | An active fact of a memory; `updated` narrowed to non-null, as the memory views sort by it (the schema allows null). | `src/frontend/lib/domain/memory.ts:20` |
-| [`MemoryListing`](#interface-MemoryListing) | type | ×2 | ×2 | One level of a root or memory_store: `memory_stores` are root-relative, everything else memory_store-relative. | `src/frontend/lib/domain/memory.ts:17` |
-| [`MemoryOp`](#interface-MemoryOp) | type | ×2 | ×2 | One write of a batch. `update` replaces a fact under a new id, `retire` hides it, `describe` sets a memory's… | `src/frontend/lib/domain/memory.ts:26-31` |
-| [`MemoryOpResult`](#interface-MemoryOpResult) | type | ×2 | ×2 | Outcome of one op, in batch order; `id` is the new fact's id for add and update. | `src/frontend/lib/domain/memory.ts:34` |
-| [`MemoryRead`](#interface-MemoryRead) | type | ×2 | ×3 | A memory's description and facts (`kind: "memory"`), or a document's text (`kind: "document"`). | `src/frontend/lib/domain/memory.ts:23` |
-| [`DocumentEntry`](#interface-DocumentEntry) | type | ×0 | ×0 | A document in a listing: `path` is memory_store-relative and ends in `.md`. | `src/frontend/lib/domain/memory.ts:14` |
-| [`MemoryEntry`](#interface-MemoryEntry) | type | ×0 | ×0 | A memory in a listing: `path` is memory_store-relative without extension, `error` marks a file the store could not read. | `src/frontend/lib/domain/memory.ts:11` |
+| [`TopicNode`](#interface-TopicNode) | type | ×4 | ×10 | A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description. | `src/frontend/lib/domain/memory.ts:11` |
+| [`TopicFact`](#interface-TopicFact) | type | ×3 | ×5 | A fact of a topic; `at`, `by` and `why` belong to its last change. | `src/frontend/lib/domain/memory.ts:14` |
+| [`EditResult`](#interface-EditResult) | type | ×2 | ×2 | Outcome of one edit, in batch order; `id` is the new fact's id of an add. | `src/frontend/lib/domain/memory.ts:28` |
+| [`Topic`](#interface-Topic) | type | ×2 | ×2 | A topic with its facts. | `src/frontend/lib/domain/memory.ts:17` |
+| [`TopicEdit`](#interface-TopicEdit) | type | ×2 | ×2 | One edit of a batch; `expect` on update is the text last seen, a different stored text fails with `conflict`. | `src/frontend/lib/domain/memory.ts:20-25` |
 
-<a id="interface-Fact"></a>
+<a id="interface-TopicNode"></a>
 
-**`Fact`** · `src/frontend/lib/domain/memory.ts:20` · type · ×3 files · ×5 uses
+**`TopicNode`** · `src/frontend/lib/domain/memory.ts:11` · type · ×4 files · ×10 uses
 
 ```ts
-export type Fact
+export type TopicNode
 ```
 
-An active fact of a memory; `updated` narrowed to non-null, as the memory views sort by it (the schema allows null).
+A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description.
 
-<a id="interface-MemoryListing"></a>
+<a id="interface-TopicFact"></a>
 
-**`MemoryListing`** · `src/frontend/lib/domain/memory.ts:17` · type · ×2 files · ×2 uses
+**`TopicFact`** · `src/frontend/lib/domain/memory.ts:14` · type · ×3 files · ×5 uses
 
 ```ts
-export type MemoryListing
+export type TopicFact
 ```
 
-One level of a root or memory_store: `memory_stores` are root-relative, everything else memory_store-relative.
+A fact of a topic; `at`, `by` and `why` belong to its last change.
 
-<a id="interface-MemoryOp"></a>
+<a id="interface-EditResult"></a>
 
-**`MemoryOp`** · `src/frontend/lib/domain/memory.ts:26-31` · type · ×2 files · ×2 uses
+**`EditResult`** · `src/frontend/lib/domain/memory.ts:28` · type · ×2 files · ×2 uses
 
 ```ts
-export type MemoryOp
+export type EditResult
 ```
 
-One write of a batch. `update` replaces a fact under a new id, `retire` hides it, `describe` sets a memory's description.
+Outcome of one edit, in batch order; `id` is the new fact's id of an add.
 
-<a id="interface-MemoryOpResult"></a>
+<a id="interface-Topic"></a>
 
-**`MemoryOpResult`** · `src/frontend/lib/domain/memory.ts:34` · type · ×2 files · ×2 uses
+**`Topic`** · `src/frontend/lib/domain/memory.ts:17` · type · ×2 files · ×2 uses
 
 ```ts
-export type MemoryOpResult
+export type Topic
 ```
 
-Outcome of one op, in batch order; `id` is the new fact's id for add and update.
+A topic with its facts.
 
-<a id="interface-MemoryRead"></a>
+<a id="interface-TopicEdit"></a>
 
-**`MemoryRead`** · `src/frontend/lib/domain/memory.ts:23` · type · ×2 files · ×3 uses
+**`TopicEdit`** · `src/frontend/lib/domain/memory.ts:20-25` · type · ×2 files · ×2 uses
 
 ```ts
-export type MemoryRead
+export type TopicEdit
 ```
 
-A memory's description and facts (`kind: "memory"`), or a document's text (`kind: "document"`).
-
-<a id="interface-DocumentEntry"></a>
-
-**`DocumentEntry`** · `src/frontend/lib/domain/memory.ts:14` · type · ×0 files · ×0 uses
-
-```ts
-export type DocumentEntry
-```
-
-A document in a listing: `path` is memory_store-relative and ends in `.md`.
-
-<a id="interface-MemoryEntry"></a>
-
-**`MemoryEntry`** · `src/frontend/lib/domain/memory.ts:11` · type · ×0 files · ×0 uses
-
-```ts
-export type MemoryEntry
-```
-
-A memory in a listing: `path` is memory_store-relative without extension, `error` marks a file the store could not read.
+One edit of a batch; `expect` on update is the text last seen, a different stored text fails with `conflict`.

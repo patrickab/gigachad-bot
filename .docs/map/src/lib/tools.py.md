@@ -28,16 +28,15 @@ Bind Gigachad's built-in tools to the generic one-call runtime.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stream_chat_with_tools`](#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream one optional tool call and the answer, each call bound to *context* with its id. | `src/lib/tools.py:418-442` |
-| [`BUILTIN_TOOLS`](#interface-BUILTIN_TOOLS) | constant | ×0 | ×0 |  | `src/lib/tools.py:287-409` |
-| [`HOST_TOOLS`](#interface-HOST_TOOLS) | constant | ×0 | ×0 |  | `src/lib/tools.py:35` |
-| [`TOOL_GUIDANCE`](#interface-TOOL_GUIDANCE) | constant | ×0 | ×0 |  | `src/lib/tools.py:28-32` |
-| [`TOOL_TOGGLES`](#interface-TOOL_TOGGLES) | constant | ×0 | ×0 |  | `src/lib/tools.py:37` |
-| [`offered_tools`](#interface-offered_tools) | function | ×0 | ×0 | The tools of *enabled* this login may be offered, `TOOL_TOGGLES` expanded: `HOST_TOOLS` only with the host capability. | `src/lib/tools.py:412-415` |
+| [`stream_chat_with_tools`](#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream one optional tool call and the answer, each call bound to *context* with its id. | `src/lib/tools.py:292-316` |
+| [`BUILTIN_TOOLS`](#interface-BUILTIN_TOOLS) | constant | ×0 | ×0 |  | `src/lib/tools.py:212-284` |
+| [`HOST_TOOLS`](#interface-HOST_TOOLS) | constant | ×0 | ×0 |  | `src/lib/tools.py:32` |
+| [`TOOL_GUIDANCE`](#interface-TOOL_GUIDANCE) | constant | ×0 | ×0 |  | `src/lib/tools.py:25-29` |
+| [`offered_tools`](#interface-offered_tools) | function | ×0 | ×0 | The tools of *enabled* this login may be offered: `HOST_TOOLS` only with the host capability. | `src/lib/tools.py:287-289` |
 
 <a id="interface-stream_chat_with_tools"></a>
 
-**`stream_chat_with_tools`** · `src/lib/tools.py:418-442` · function · ×1 files · ×1 uses
+**`stream_chat_with_tools`** · `src/lib/tools.py:292-316` · function · ×1 files · ×1 uses
 
 ```python
 async def stream_chat_with_tools(
@@ -56,7 +55,7 @@ Stream one optional tool call and the answer, each call bound to *context* with 
 
 <a id="interface-BUILTIN_TOOLS"></a>
 
-**`BUILTIN_TOOLS`** · `src/lib/tools.py:287-409` · constant · ×0 files · ×0 uses
+**`BUILTIN_TOOLS`** · `src/lib/tools.py:212-284` · constant · ×0 files · ×0 uses
 
 ```python
 BUILTIN_TOOLS: ToolCatalog[ToolContext]
@@ -64,7 +63,7 @@ BUILTIN_TOOLS: ToolCatalog[ToolContext]
 
 <a id="interface-HOST_TOOLS"></a>
 
-**`HOST_TOOLS`** · `src/lib/tools.py:35` · constant · ×0 files · ×0 uses
+**`HOST_TOOLS`** · `src/lib/tools.py:32` · constant · ×0 files · ×0 uses
 
 ```python
 HOST_TOOLS
@@ -72,26 +71,18 @@ HOST_TOOLS
 
 <a id="interface-TOOL_GUIDANCE"></a>
 
-**`TOOL_GUIDANCE`** · `src/lib/tools.py:28-32` · constant · ×0 files · ×0 uses
+**`TOOL_GUIDANCE`** · `src/lib/tools.py:25-29` · constant · ×0 files · ×0 uses
 
 ```python
 TOOL_GUIDANCE
 ```
 
-<a id="interface-TOOL_TOGGLES"></a>
-
-**`TOOL_TOGGLES`** · `src/lib/tools.py:37` · constant · ×0 files · ×0 uses
-
-```python
-TOOL_TOGGLES: dict[str, tuple[str, ...]]
-```
-
 <a id="interface-offered_tools"></a>
 
-**`offered_tools`** · `src/lib/tools.py:412-415` · function · ×0 files · ×0 uses
+**`offered_tools`** · `src/lib/tools.py:287-289` · function · ×0 files · ×0 uses
 
 ```python
 def offered_tools(enabled: list[str], *, host_access: bool) -> list[str]
 ```
 
-The tools of *enabled* this login may be offered, `TOOL_TOGGLES` expanded: `HOST_TOOLS` only with the host capability.
+The tools of *enabled* this login may be offered: `HOST_TOOLS` only with the host capability.
