@@ -1,43 +1,27 @@
 // Checks `findProjectPlaceFile` and `readCommittedFile` on temp git repositories: the committed default branch decides.
 // Every git command gives its identity and ignores global/system config, so the owner's git setup never leaks in.
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { defaultBranch, findProjectPlaceFile, readCommittedFile } from "../../src/places/projectFile";
+import {
+  git,
+  removeTemporaryDirectories,
+  temporaryDirectory as createTemporaryDirectory,
+  writeText,
+} from "../support/gitRepository";
 
 const PLACE_FILE = ".agents/place.md";
-const GIT_ENVIRONMENT = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
-const IDENTITY = ["-c", "user.name=Test", "-c", "user.email=test@example.com"];
 
-const temporaryDirectories: string[] = [];
+afterAll(removeTemporaryDirectories);
 
-afterAll(async () => {
-  await Promise.all(temporaryDirectories.map((directory) => rm(directory, { recursive: true, force: true })));
-});
-
-function git(directory: string, ...args: string[]): string {
-  const result = Bun.spawnSync(["git", "-C", directory, ...IDENTITY, ...args], { env: GIT_ENVIRONMENT });
-  if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr.toString()}`);
-  return result.stdout.toString().trim();
-}
-
-async function temporaryDirectory(): Promise<string> {
-  const directory = await realpath(await mkdtemp(join(tmpdir(), "project-file-")));
-  temporaryDirectories.push(directory);
-  return directory;
-}
+const temporaryDirectory = () => createTemporaryDirectory("project-file");
 
 async function newRepository(branch = "main", directory?: string): Promise<string> {
   const repository = directory ?? (await temporaryDirectory());
   await mkdir(repository, { recursive: true });
   git(repository, "init", "--quiet", "-b", branch);
   return repository;
-}
-
-async function writeText(path: string, text: string): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, text);
 }
 
 /** Write and commit a file on the checked-out branch; answers the new commit. */
@@ -183,6 +167,14 @@ describe("readCommittedFile", () => {
     expect(await readCommittedFile(repository, firstCommit, join(repository, "roles", "coder.md"))).toBe("committed");
     expect(await readCommittedFile(repository, firstCommit, join(repository, "roles", "later.md"))).toBeNull();
     expect(await readCommittedFile(repository, firstCommit, join(repository, "roles", "missing.md"))).toBeNull();
+  });
+
+  test("accepts a file whose name starts with two dots and refuses a path above the repository", async () => {
+    const repository = await newRepository();
+    const commit = await commitFile(repository, "..notes.md", "dotted");
+
+    expect(await readCommittedFile(repository, commit, join(repository, "..notes.md"))).toBe("dotted");
+    expect(readCommittedFile(repository, commit, join(repository, "..", "outside.md"))).rejects.toThrow("not a file under");
   });
 });
 

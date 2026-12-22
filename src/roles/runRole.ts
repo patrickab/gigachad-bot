@@ -4,6 +4,8 @@
 // - The `AgentDefinition` comes from `resolveLayers` (src/places/merge.ts) over the one role layer plus the run's
 //   harness/model/thinking as the thread's deviations, so it is built from the role alone (prefix stays cacheable);
 //   task, briefing and context travel only in the first turn's `send`
+// - `resolveLayers` dedups by identity, so an item a role lists twice (a context file, tool or extras list item) is
+//   sent once, where the pre-places definition sent it twice
 // - With `run.places` the role sits between the global and project layers (`resolveRoleInPlaces`), the run's
 //   harness/model/thinking winning over `places.deviations`; without it no global or project file is read
 // - Tool servers (contract `tool-server`): one grant per server of the resolved `serverTools`, issued before

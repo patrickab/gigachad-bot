@@ -5,6 +5,7 @@
 //   is read as committed for every file of its chain inside that repository, any other role file from disk
 // - The config version hashes each layer's bytes as read (deviations in a canonical, key-sorted form) and nothing
 //   else: no paths, so a linked worktree shares its main checkout's version, and no referenced file's content
+// - `deviations: {}` is a thread layer (empty) and `undefined` is none: the two differ in `layers` and `version`
 // - `resolveRoleInPlaces` serves `runRole`: a loaded `Role` stands in for the role layer, no `role:` pick applies
 // Works with `layerFile.ts` (parsing, role chains), `projectFile.ts` (git), `merge.ts` (the one merge); never writes.
 import { readFile } from "node:fs/promises";

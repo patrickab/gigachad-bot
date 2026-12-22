@@ -2,41 +2,25 @@
 // they merge, what the config version follows and which errors surface. `globalFile` is always given, so the owner's
 // real global place file is never read; every git command of the tests gives its identity and ignores global config.
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { PlaceError, resolvePlace, type ModelId, type PlaceSource, type ThreadDeviations } from "../../src/index";
+import {
+  git,
+  removeTemporaryDirectories,
+  temporaryDirectory as createTemporaryDirectory,
+  writeText,
+} from "../support/gitRepository";
 
 const PLACE_FILE = ".agents/place.md";
-const GIT_ENVIRONMENT = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
-const IDENTITY = ["-c", "user.name=Test", "-c", "user.email=test@example.com"];
 
-const temporaryDirectories: string[] = [];
+afterAll(removeTemporaryDirectories);
 
-afterAll(async () => {
-  await Promise.all(temporaryDirectories.map((directory) => rm(directory, { recursive: true, force: true })));
-});
-
-async function temporaryDirectory(): Promise<string> {
-  const directory = await realpath(await mkdtemp(join(tmpdir(), "resolve-place-")));
-  temporaryDirectories.push(directory);
-  return directory;
-}
-
-async function writeText(path: string, text: string): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, text);
-}
+const temporaryDirectory = () => createTemporaryDirectory("resolve-place");
 
 /** A place or role file: `frontmatter` lines as written, then the body. */
 function fileText(frontmatter: string[], body = ""): string {
   return ["---", ...frontmatter, "---", body].join("\n");
-}
-
-function git(directory: string, ...args: string[]): string {
-  const result = Bun.spawnSync(["git", "-C", directory, ...IDENTITY, ...args], { env: GIT_ENVIRONMENT });
-  if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr.toString()}`);
-  return result.stdout.toString().trim();
 }
 
 async function newRepository(): Promise<string> {

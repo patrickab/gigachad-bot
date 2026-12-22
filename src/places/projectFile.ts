@@ -4,7 +4,7 @@
 // - "Nearest folder" is decided on that commit's tree, so uncommitted or other-branch files never count
 // - A linked worktree shares its main checkout's refs and so resolves alike; paths answered are the worktree's own
 // - Git runs with `LC_ALL=C` because "not a repo" is told apart from other failures by its message
-import { isAbsolute, join, relative } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import { PlaceError } from "./types";
 
 export type CommittedFile = {
@@ -55,7 +55,8 @@ export async function findProjectPlaceFile(cwd: string): Promise<CommittedFile |
 /** The text of `absolutePath` (a file under `repoRoot`) as committed at `commit`; `null` when it is absent there. */
 export async function readCommittedFile(repoRoot: string, commit: string, absolutePath: string): Promise<string | null> {
   const pathInRepo = relative(repoRoot, absolutePath);
-  const isUnderRepoRoot = pathInRepo !== "" && !pathInRepo.startsWith("..") && !isAbsolute(pathInRepo);
+  const isAboveRepoRoot = pathInRepo === ".." || pathInRepo.startsWith(`..${sep}`);
+  const isUnderRepoRoot = pathInRepo !== "" && !isAboveRepoRoot && !isAbsolute(pathInRepo);
   if (!isUnderRepoRoot) throw new Error(`readCommittedFile: ${absolutePath} is not a file under ${repoRoot}`);
 
   const blobs = await committedBlobs(repoRoot, commit, [pathInRepo]);

@@ -323,6 +323,7 @@ for (const grant of grants) await grant.bind(session.id);
   - the deviations in a canonical form
 - Changes when any of these change: a new commit of the project file on the default branch bumps it
 - Never changes for uncommitted edits, other branches, other worktrees, or the content of referenced files (context files, skills, extensions)
+- `deviations` given as `{}` count as a (empty) thread layer, `undefined` as none: the two give different `layers` and `version`, so pass one consistently per thread
 
 ### Snapshot rule (the consumer's obligations)
 
@@ -339,7 +340,8 @@ const run = await runRole(engine, role, {
 });
 ```
 
-- Without `places`: only the role layer; session, definition, harness, model and thinking exactly as before; no global or project file is read
+- Without `places`: only the role layer; session, definition, harness, model and thinking as before; no global or project file is read
+  - One difference: an item a role lists twice (a context file in both its global and harness lists, a repeated tool or extras list item) is sent once, as items are deduplicated by identity
 - With `places`:
   - The role passed is the role layer; a `role:` pick of another layer is ignored
   - Global and project layers apply as above

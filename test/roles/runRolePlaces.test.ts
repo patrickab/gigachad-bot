@@ -2,18 +2,20 @@
 // engine: the role passed is the role layer between a temp global file and a project file committed in a temp git
 // repository. Tool servers are object literals of the `ToolServer` type that record what they issue.
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { runRole, type HarnessId, type ModelId, type Role } from "../../src/index";
 import type { ToolGrant, ToolServer } from "../../src/tools/types";
 import { FakeEngine, fakeHarness } from "../support/fakeEngine";
+import {
+  git,
+  removeTemporaryDirectories,
+  temporaryDirectory as createTemporaryDirectory,
+  writeText,
+} from "../support/gitRepository";
 
 const PI = "pi" as HarnessId;
 const CODEX = "codex" as HarnessId;
 const PLACE_FILE = ".agents/place.md";
-const GIT_ENVIRONMENT = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
-const IDENTITY = ["-c", "user.name=Test", "-c", "user.email=test@example.com"];
 
 const role: Role<string> = {
   name: "coder",
@@ -30,27 +32,9 @@ const role: Role<string> = {
   serverTools: { memory: ["recall"] },
 };
 
-const temporaryDirectories: string[] = [];
+afterAll(removeTemporaryDirectories);
 
-afterAll(async () => {
-  await Promise.all(temporaryDirectories.map((directory) => rm(directory, { recursive: true, force: true })));
-});
-
-async function temporaryDirectory(): Promise<string> {
-  const directory = await realpath(await mkdtemp(join(tmpdir(), "run-role-places-")));
-  temporaryDirectories.push(directory);
-  return directory;
-}
-
-async function writeText(path: string, text: string): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, text);
-}
-
-function git(directory: string, ...args: string[]): void {
-  const result = Bun.spawnSync(["git", "-C", directory, ...IDENTITY, ...args], { env: GIT_ENVIRONMENT });
-  if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr.toString()}`);
-}
+const temporaryDirectory = () => createTemporaryDirectory("run-role-places");
 
 /** A temp repository whose default branch commits `placeText` as its root place file. */
 async function repositoryCommitting(placeText: string): Promise<string> {
