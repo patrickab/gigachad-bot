@@ -1,19 +1,22 @@
-// The tab picker (Space): every open tab most recently used first, each row showing its project before the session name, with switch, close and new-tab actions and a
-// preview of the highlighted tab.
+// The tab picker (Space): every open tab most recently used first, drawn like the agent session picker (`PiSessionPicker`): title, elapsed time and directory, a project
+// filter (Tab / Shift+Tab), switch, close and new-tab actions and a preview of the highlighted tab.
+// - A Pi tab is titled and placed by its thread (`useSessionRows`): the title, the checkout it ran in as its project, its directory
 // - A Pi tab's row carries its thread's unread mark (`usePiThreadUnread`)
 // - Works with TabManager through `TabStripContext` (tabs.ts)
 "use client"
 
 import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { Plus, X } from "lucide-react"
-import { FloatingPicker, isRemoveRowKey, neighbourKey } from "@/components/ui/CommandPicker"
-import { piThreadOf, useTab, type Tab } from "@/contexts/TabContext"
+import { FloatingPicker, isRemoveRowKey, neighbourKey, useProjectFilter } from "@/components/ui/CommandPicker"
+import { itemOf, piThreadOf, useTab, type Tab } from "@/contexts/TabContext"
 import { useDisplayName, useProject } from "@/contexts/ProjectContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { PATH_COLLATOR } from "@/lib/paths"
-import { isAltOnly, isEditableTarget } from "@/lib/utils"
-import { usePiThreadUnread } from "@/features/pi/usePiSidebar"
+import { useNowMs } from "@/hooks/useNowMs"
+import { PATH_COLLATOR, shortPath } from "@/lib/paths"
+import { compactElapsed, isAltOnly, isEditableTarget } from "@/lib/utils"
+import { piSessionRepository, usePiRepositories, usePiThreadUnread } from "@/features/pi/usePiSidebar"
+import { useSessionRows } from "@/features/threads/threadSessions"
 import { TabStripContext, tabLocation, type TabStripValue } from "./tabs"
 
 const GENERAL = "general"
@@ -21,7 +24,8 @@ const GENERAL = "general"
 /** Controls a pressed Space acts on itself: buttons, links, checkboxes and the like. */
 const SPACE_CONTROLS = "button, a[href], summary, select, [role='button'], [role='checkbox'], [role='switch'], [role='option'], [role='menuitem'], [role='tab'], [data-terminal]"
 
-interface TabEntry { tab: Tab; project: string; category: string; file: string }
+/** A row: the tab, its project, its title, the line under it and when it was last active (ms, null when unknown). */
+interface TabEntry { tab: Tab; project: string; category: string; title: string; detail: string; at: number | null }
 
 function Spinner() {
   return <span className="h-2.5 w-2.5 shrink-0 animate-spin rounded-full border border-ink-faint border-t-ink-muted" />
@@ -74,13 +78,13 @@ function useSpaceToOpen(isActive: boolean, tabId: string, stayOpen: boolean, cle
 }
 
 /** One list without headings, most recently used tab first; never-visited tabs follow in project and file order. */
-function groupsOf(entries: TabEntry[], usedAt: (id: string) => number) {
-  const sorted = [...entries].sort((left, right) => usedAt(right.tab.id) - usedAt(left.tab.id)
+function sortedByUse(entries: TabEntry[], usedAt: (id: string) => number): TabEntry[] {
+  return [...entries].sort((left, right) => usedAt(right.tab.id) - usedAt(left.tab.id)
+    || (right.at ?? 0) - (left.at ?? 0)
     || Number(left.project === GENERAL) - Number(right.project === GENERAL)
     || PATH_COLLATOR.compare(left.project, right.project)
-    || PATH_COLLATOR.compare(left.file, right.file)
+    || PATH_COLLATOR.compare(left.title, right.title)
     || left.tab.id.localeCompare(right.tab.id))
-  return [{ key: "tabs", items: sorted }]
 }
 
 /** Fills the preview window, the tab `tabId` is scaled into it exactly as it looks frontmost (`TabManager`). */
@@ -100,35 +104,59 @@ export function TabPicker() {
   const { tab, isActive } = useTab()
   const { projects } = useProject()
   const shownName = useDisplayName()
+  const { rows } = useSessionRows()
+  const repositories = usePiRepositories()
+  const now = useNowMs()
   const [stayOpen, setStayOpen] = useState(false)
   const { open, close } = useSpaceToOpen(isActive && strip !== null, tab.id, stayOpen, () => setStayOpen(false))
   // Recency as of opening: picking or closing rows while open never reorders the list
   const openedOrder = useRef<Map<string, number> | null>(null)
-  if (!strip || !open) { openedOrder.current = null; return null }
-  const order = openedOrder.current ??= new Map(strip.tabs.map((tab) => [tab.id, strip.usedAt(tab.id)]))
+  if (!strip || !open) openedOrder.current = null
+  const order = strip && open ? openedOrder.current ??= new Map(strip.tabs.map((tab) => [tab.id, strip.usedAt(tab.id)])) : null
 
   const projectName = (slug: string | null) => projects.find((project) => project.slug === slug)?.name ?? slug ?? GENERAL
-  const entries = strip.tabs.map((tab) => ({ tab, project: projectName(tab.projectSlug), ...tabLocation(tab, shownName) }))
+  const threads = new Map(rows.map((row) => [row.key, row]))
+  const describe = (tab: Tab): TabEntry => {
+    const { category, file } = tabLocation(tab, shownName)
+    const item = itemOf(tab, "pi")
+    const row = threads.get(piThreadOf(tab) ?? "")
+    const cwd = row?.cwd ?? item?.pi?.repo
+    // An agent tab belongs to the checkout its thread ran in, other tabs to their project
+    if (cwd) return { tab, category, project: piSessionRepository({ cwd }, repositories)?.name ?? shortPath(cwd), title: row?.title ?? file, detail: shortPath(cwd), at: row ? Date.parse(row.updatedAt) : null }
+    const project = projectName(tab.projectSlug)
+    return { tab, category, project, title: file, detail: `${project} · ${category}`, at: strip?.usedAt(tab.id) || null }
+  }
+  const entries = sortedByUse((strip?.tabs ?? []).map(describe), (id) => order?.get(id) ?? Infinity)
+  // Projects by last use: the list is newest first, so first appearance orders them
+  const filter = useProjectFilter([...new Set(entries.map((entry) => entry.project))])
+  if (!strip || !open) return null
+  const shown = entries.filter((entry) => filter.active === null || entry.project === filter.active)
 
   return <FloatingPicker<TabEntry>
     label="Tabs"
-    groups={groupsOf(entries, (id) => order.get(id) ?? Infinity)}
+    groups={[{ key: "tabs", items: shown }]}
     itemKey={(entry) => entry.tab.id}
     searchPlaceholder="Search tabs…"
-    searchText={(entry) => `${entry.project} ${entry.category} ${entry.file} ${strip.labelOf(entry.tab)}`}
+    searchText={(entry) => `${entry.project} ${entry.title} ${entry.detail} ${strip.labelOf(entry.tab)}`}
+    header={filter.bar ?? undefined}
     searchAction={(closePicker) => <button type="button" aria-label="New tab" onClick={() => { strip.add(); closePicker() }}
       className="rounded p-1 text-ink-faint hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
       <Plus aria-hidden className="h-3.5 w-3.5" />
     </button>}
     renderItem={(entry) => <>
-      <span className="flex min-w-0 flex-1 items-baseline gap-2">
-        <span className="shrink-0 text-[10px] text-ink-faint">{entry.project}</span>
-        <span className="truncate leading-5">{entry.file}</span>
-        <UnreadMark threadId={piThreadOf(entry.tab)} />
-        <span className="shrink-0 text-[10px] text-ink-faint">{entry.category}{entry.tab.id === strip.activeTabId && " · current"}</span>
+      <span className="flex min-w-0 flex-1 flex-col py-0.5">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="flex w-1.5 shrink-0 justify-center"><UnreadMark threadId={piThreadOf(entry.tab)} /></span>
+          <span className="truncate leading-5">{entry.title}</span>
+        </span>
+        <span className="ml-3.5 flex min-w-0 gap-2 text-[10px] tabular-nums text-ink-subtle">
+          <span className="w-6 shrink-0">{entry.tab.id === strip.activeTabId ? "now" : entry.at ? compactElapsed(entry.at, now) : ""}</span>
+          <span className="min-w-0 truncate">{entry.detail}</span>
+          {entry.tab.id === strip.activeTabId && <span className="shrink-0">current</span>}
+        </span>
       </span>
       {strip.isLoading(entry.tab) && <Spinner />}
-      <button type="button" aria-label={`Close ${entry.project} / ${entry.category} / ${entry.file}`}
+      <button type="button" aria-label={`Close ${entry.project} / ${entry.category} / ${entry.title}`}
         onClick={(event) => { event.stopPropagation(); if (entry.tab.id === strip.activeTabId) setStayOpen(true); strip.close(entry.tab.id) }}
         className="rounded p-0.5 text-ink-faint opacity-0 hover:text-ink focus-visible:opacity-100 in-data-highlighted:opacity-100">
         <X aria-hidden className="h-3 w-3" />
@@ -138,6 +166,7 @@ export function TabPicker() {
     previewAspect={strip.stackAspect()}
     initialKey={strip.activeTabId}
     onKeyDown={(event, entry, list) => {
+      if (filter.onKeyDown(event)) return true
       const opensTab = event.key === "t" && isAltOnly(event)
       if (!opensTab && !isCloseTabKey(event)) return false
       // Handled here, so `TabManager`'s shortcut never switches away from the tab holding this picker
@@ -157,6 +186,6 @@ export function TabPicker() {
     }}
     onPick={(entry) => { strip.select(entry.tab.id); return true }}
     onClose={close}
-    panelClassName="w-64"
+    panelClassName="w-96"
   />
 }

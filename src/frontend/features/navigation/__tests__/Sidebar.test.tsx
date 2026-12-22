@@ -1181,15 +1181,15 @@ describe("Tab picker", () => {
     fireEvent.keyDown(target, { key: " ", code: "Space" })
     fireEvent.keyUp(target, { key: " ", code: "Space" })
   }
-  /** The frontmost tab's picker rows, most recently used first, as `project / category / file` crumbs, opening the picker with Space first. */
+  /** The frontmost tab's picker rows, most recently used first, as `project / category / title` crumbs, opening the picker with Space first. */
   const tabRows = (view: RenderResult) => {
     if (!view.queryByRole("listbox", { name: "Tabs" })) tapSpace()
     // The open list sits in a portal, one at a time
     return within(view.getByRole("listbox", { name: "Tabs" })).getAllByRole("option").map((option) => {
-      const spans = [...option.firstElementChild!.children].map((span) => span.textContent!)
-      const [project, file, category] = [spans[0], spans[1], spans[spans.length - 1]]
-      const current = category.endsWith(" · current")
-      return { crumb: `${project} / ${category.replace(" · current", "")} / ${file}`, current, option }
+      const [title, details] = [...option.firstElementChild!.children].map((row) => [...row.children].map((span) => span.textContent!))
+      const [project, category] = details[1].split(" · ")
+      const current = details.includes("current")
+      return { crumb: `${project} / ${category} / ${title[1]}`, current, option }
     })
   }
   const activeRow = (view: RenderResult) => tabRows(view).find((row) => row.current)?.crumb
