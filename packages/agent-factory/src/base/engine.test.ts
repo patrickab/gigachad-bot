@@ -5,8 +5,8 @@
 import { expect, test } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { writeFakePiLauncher } from "../../node_modules/harness-bridge/test/support/fakePi.ts";
-import { startT3Server } from "../../node_modules/harness-bridge/test/support/t3Server.ts";
+import { writeFakePiLauncher } from "../../../harness-bridge/test/support/fakePi.ts";
+import { startT3Server } from "../../../harness-bridge/test/support/t3Server.ts";
 import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 import { agentEngine, connectEngine } from "./engine.ts";
 import { agentConfigPath } from "./settings.ts";

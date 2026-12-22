@@ -11,7 +11,7 @@
  * - `repo` must be the factory's own repository: its master holds `src/release.ts`
  */
 import { existsSync } from "node:fs";
-import { lstat, mkdir, readFile, readlink, rm } from "node:fs/promises";
+import { lstat, mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { git } from "../base/git.ts";
 import { readJob, runJob, startJob, type JobKind } from "../base/job.ts";
@@ -21,6 +21,7 @@ import type { RunnerEnv } from "../base/spawn.ts";
 import { FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
 import { liveRunners } from "../task/launch.ts";
 import { listTasks } from "../task/tasks.ts";
+import { factoryPackageDir, linkedCommit, packagePathspec } from "../release.ts";
 import { listWaves, liveWaveRunners } from "./wave-store.ts";
 
 const RELEASE_BRANCH = "master";
@@ -96,16 +97,16 @@ async function lastPromotion(): Promise<Promotion | null> {
   return { ...started, state: "failed", endedAt: null, log, error: "its runner stopped before it ended" };
 }
 
-const currentRelease = () => ifMissing(readlink(currentLink()), null);
+const currentRelease = () => linkedCommit("current");
 
-/** Master's head of `repo`; refused unless `repo` is the factory's own repository. */
-async function factoryMaster(repo: string): Promise<string> {
-  const hasReleaseScript = await git(runCommand, repo, ["cat-file", "-e", `refs/heads/${RELEASE_BRANCH}:src/release.ts`]).then(
-    () => true,
-    () => false,
-  );
-  if (!hasReleaseScript) throw new FactoryError("refused", `${repo} is not the factory's repository: its ${RELEASE_BRANCH} has no src/release.ts`);
-  return git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${RELEASE_BRANCH}^{commit}`]);
+/** Master's head of `repo` and the factory package's folder in it; refused unless `repo` holds the factory. */
+async function factoryMaster(repo: string): Promise<{ master: string; packageDir: string }> {
+  const master = await git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${RELEASE_BRANCH}^{commit}`]).catch(() => null);
+  const packageDir = master === null ? null : await factoryPackageDir(repo, master).catch(() => null);
+  const hasReleaseScript =
+    master !== null && packageDir !== null && (await git(runCommand, repo, ["cat-file", "-e", `${master}:${packageDir === "" ? "" : `${packageDir}/`}src/release.ts`]).then(() => true, () => false));
+  if (!hasReleaseScript || master === null || packageDir === null) throw new FactoryError("refused", `${repo} is not the factory's repository: its ${RELEASE_BRANCH} has no src/release.ts`);
+  return { master, packageDir };
 }
 
 async function runningWork(): Promise<ReleaseStatus["running"]> {
@@ -117,15 +118,16 @@ async function runningWork(): Promise<ReleaseStatus["running"]> {
 
 /** The current release against master's head of the factory's repository `repo`. */
 export async function releaseStatus(repo: string): Promise<ReleaseStatus> {
-  const master = await factoryMaster(repo);
+  const { master, packageDir } = await factoryMaster(repo);
   const current = await currentRelease();
   const waiting = current === null ? master : `${current}..${master}`;
-  const ahead = Number(await git(runCommand, repo, ["rev-list", "--count", waiting]));
-  const subjects = ahead === 0 ? "" : await git(runCommand, repo, ["log", `--max-count=${LISTED_COMMITS_MAX}`, "--format=%s", waiting]);
+  const ahead = Number(await git(runCommand, repo, ["rev-list", "--count", waiting, ...packagePathspec(packageDir)]));
+  const subjects = ahead === 0 ? "" : await git(runCommand, repo, ["log", `--max-count=${LISTED_COMMITS_MAX}`, "--format=%s", waiting, ...packagePathspec(packageDir)]);
   const switchedAt = await ifMissing(lstat(currentLink()), null);
   const running = await runningWork();
   const promotion = await lastPromotion();
-  const behind = current !== master;
+  // In a monorepo master moves with commits outside the factory: only commits that touch its package make it behind
+  const behind = current === null || ahead > 0;
   const promoting = promotion?.state === "running";
   const isIdle = running.tasks === 0 && running.waves === 0;
   return {
@@ -147,7 +149,7 @@ function promotionRefusal(status: ReleaseStatus): string | null {
   if (status.promoting) return "a promotion runs already";
   const { tasks, waves } = status.running;
   if (tasks > 0 || waves > 0) return `work runs: ${tasks} tasks and ${waves} waves; promote once none runs`;
-  if (!status.behind) return `the current release is ${RELEASE_BRANCH}'s head already`;
+  if (!status.behind) return `the current release holds every commit of ${RELEASE_BRANCH} that touches the factory`;
   return null;
 }
 

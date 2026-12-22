@@ -428,6 +428,11 @@ step_packages() {
     for dir in "${package_dirs[@]}"; do
         [[ -f $dir/package.json ]] || continue
         printf -- '-- %s\n' "${dir%/}"
+        # A package with a `gates` script owns its checks (agent-factory: types, README size, tests without scenarios).
+        if grep -q '"gates":' "$dir/package.json"; then
+            (cd "$dir" && slot_run bun run gates) || status=1
+            continue
+        fi
         [[ $dry_run -eq 1 ]] || (cd "$dir" && bun run types) || status=1
         # A failed test runs once more, as vitest's do in the frontend step.
         (cd "$dir" && slot_run bun test --retry=1) || status=1

@@ -6,8 +6,8 @@
 import { afterAll, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { callServerTool, fakePiPrompt, loadedDefinition, reply, writeFakePiLauncher, writeFileToolCall } from "../../node_modules/harness-bridge/test/support/fakePi.ts";
-import { startT3Server, type T3Server } from "../../node_modules/harness-bridge/test/support/t3Server.ts";
+import { callServerTool, fakePiPrompt, loadedDefinition, reply, writeFakePiLauncher, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { startT3Server, type T3Server } from "../../../harness-bridge/test/support/t3Server.ts";
 import { lockHeld } from "../base/lock.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";

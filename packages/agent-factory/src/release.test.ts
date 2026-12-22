@@ -165,3 +165,40 @@ test("status names the current release and the commits waiting for a promotion",
   expect(answer).toContain(`current: ${first}`);
   expect(answer).toContain("waiting: 1 commits");
 });
+
+/** A factory that moved, scripts included, from the repo's root into `packages/agent-factory` of a bun workspace. */
+function moveIntoMonorepo(): string {
+  mkdirSync(join(repo, "packages", "agent-factory"), { recursive: true });
+  for (const path of ["app.txt", "scripts", "dep", "package.json"]) {
+    if (existsSync(join(repo, path))) git(repo, "mv", path, join("packages", "agent-factory", path));
+  }
+  rmSync(join(repo, "node_modules"), { recursive: true, force: true });
+  rmSync(join(repo, "bun.lock"), { force: true });
+  writeFileSync(join(repo, "package.json"), JSON.stringify({ name: "mono", private: true, workspaces: ["packages/*"] }));
+  writeFileSync(
+    join(repo, "packages", "agent-factory", "package.json"),
+    JSON.stringify({ name: "agent-factory", dependencies: { dep: "file:./dep" } }),
+  );
+  mkdirSync(join(repo, "outside"), { recursive: true });
+  writeFileSync(join(repo, "outside", "big.txt"), "not part of the release\n");
+  execFileSync("bun", ["install"], { cwd: repo, stdio: "ignore" });
+  return commit({});
+}
+
+test("a factory inside a monorepo: the release holds the workspace, current names its package, moved scripts do not run", async () => {
+  initialCommit();
+  const first = commit({ "scripts/migrate-once.ts": "throw new Error('ran again')\n" });
+  await publish(repo, first);
+  const moved = moveIntoMonorepo();
+  expect(await publish(repo, moved)).toContain(`release ${moved} is current`);
+  expect(currentCommit()).toBe(`${moved}/packages/agent-factory`);
+  expect(previousCommit()).toBe(first);
+  const release = join(releases(), "current");
+  expect(readFileSync(join(release, "app.txt"), "utf8")).toBe("first\n");
+  expect(existsSync(join(releases(), moved, "outside"))).toBe(false);
+  const outsideOnly = commit({ "outside/big.txt": "changed\n" });
+  expect(await status(repo)).toContain("waiting: nothing");
+  expect(await publish(repo, outsideOnly)).toContain(`release ${outsideOnly} is current`);
+  await rollback(repo);
+  expect(currentCommit()).toBe(`${moved}/packages/agent-factory`);
+});

@@ -215,7 +215,7 @@ is_learn_path() {
 # backend, learn, pi-host. The one kind is `gigachad`.
 # A path no rule names needs the backend (fail safe); frontend, docs and tests need nothing (Vercel builds).
 deploy_areas() {
-    local kind=$1 path backend=false learn=false pi_host=false
+    local kind=$1 path backend=false learn=false pi_host=false factory=false
     if [[ $kind != gigachad ]]; then
         printf "deploy_areas: unknown kind %s, expected gigachad\n" "$kind" >&2
         return 2
@@ -224,6 +224,8 @@ deploy_areas() {
         [[ -z $path ]] && continue
         if is_learn_path "$path"; then
             learn=true
+        elif [[ $path == packages/agent-factory/* ]]; then
+            factory=true
         elif [[ $path == pi-host/* || $path == packages/* || $path == package.json || $path == bun.lock ]]; then
             pi_host=true
         elif ! is_push_only_path "$path"; then
@@ -233,6 +235,7 @@ deploy_areas() {
     [[ $backend == true ]] && echo backend
     [[ $learn == true ]] && echo learn
     [[ $pi_host == true ]] && echo pi-host
+    [[ $factory == true ]] && echo factory
     return 0
 }
 

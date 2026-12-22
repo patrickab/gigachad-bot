@@ -7,8 +7,8 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
-import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry } from "../../node_modules/harness-bridge/test/support/mcpClient.ts";
-import { startT3Server, type T3Server } from "../../node_modules/harness-bridge/test/support/t3Server.ts";
+import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry } from "../../../harness-bridge/test/support/mcpClient.ts";
+import { startT3Server, type T3Server } from "../../../harness-bridge/test/support/t3Server.ts";
 import { lockHeld } from "../base/lock.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";

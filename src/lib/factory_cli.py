@@ -30,9 +30,6 @@ from typing import Any, Literal, cast
 
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed
 
-# The factory is a package of its own (CLI `factory`, Pi extension), not part of this repo.
-FACTORY_PLUGIN_SOURCE = "https://github.com/patrickab/agent-factory"
-
 FactoryErrorCode = Literal["invalid", "not_found", "busy", "refused", "failed"]
 FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...] = ("invalid", "not_found", "busy", "refused", "failed")
 # `tasks.start` creates a worktree and runs its `after_create` hooks (10 min each in the plugin) before it answers.

@@ -6,6 +6,10 @@
  *   scripts, checks that it reads this machine's state, then points `current` at it and `previous` at the one it left
  * - `bun src/release.ts rollback <repo>`: swaps `current` and `previous`
  * - `bun src/release.ts status <repo>`: the current and previous release and the commits waiting for a promotion
+ * - The factory's package is the repository's root or, in a monorepo, a bun workspace member (`factoryPackageDir`): a
+ *   release then holds the whole workspace (root manifest, lockfile, members) under `<commit>/`, and `current` and
+ *   `previous` point at `<commit>/<package dir>`, so `releases/current/src/...` names the same files either way. Only
+ *   commits that touch the package count as waiting
  * - A release is the `git archive` tree of its commit plus `bun install --frozen-lockfile`; it is built under a
  *   temporary name and renamed once complete, so a `<commit>` folder is always whole and is reused, never rebuilt
  * - A promotion only moves forward: to a commit that is, or descends from, the current one. A link is switched by
@@ -42,9 +46,51 @@ async function run(argv: string[], cwd: string): Promise<void> {
   if (result.exitCode !== 0 || result.killed) throw new Error(`${argv.join(" ")}: ${outputTail(result.output)}`);
 }
 
+/** What the link `name` (`current`, `previous`) points at, relative to the releases folder: `<commit>` or `<commit>/<package dir>`. */
+const linkTarget = (name: string): Promise<string | null> => ifMissing(readlink(join(releasesDir(), name)), null);
+
 /** The commit the link `name` (`current`, `previous`) points at, null without one. */
-async function linkedCommit(name: string): Promise<string | null> {
-  return ifMissing(readlink(join(releasesDir(), name)), null);
+export async function linkedCommit(name: string): Promise<string | null> {
+  return (await linkTarget(name))?.split("/")[0] ?? null;
+}
+
+const FACTORY_PACKAGE = "agent-factory";
+const MANIFEST_DEPTH = /^(?:[^/]+\/){0,2}package\.json$/;
+
+/**
+ * The folder of the factory's package in `commit` of `repo`: the nearest package.json up to two folders deep named
+ * `agent-factory` (a monorepo, e.g. `packages/agent-factory`), else `""`: the repository's root is the factory.
+ */
+export async function factoryPackageDir(repo: string, commit: string): Promise<string> {
+  const files = nulList(await git(runCommand, repo, ["ls-tree", "-r", "-z", "--name-only", commit]));
+  const manifests = files.filter((path) => MANIFEST_DEPTH.test(path)).sort((a, b) => a.split("/").length - b.split("/").length);
+  for (const manifest of manifests) {
+    const text = await git(runCommand, repo, ["show", `${commit}:${manifest}`]);
+    const name = (() => {
+      try {
+        return (JSON.parse(text) as { name?: unknown }).name;
+      } catch {
+        return undefined;
+      }
+    })();
+    if (name === FACTORY_PACKAGE) return manifest === "package.json" ? "" : manifest.slice(0, -"/package.json".length);
+  }
+  return "";
+}
+
+/** The pathspec that narrows a log to the factory's package: none when it is the repository's root. */
+export const packagePathspec = (packageDir: string): string[] => (packageDir === "" ? [] : ["--", packageDir]);
+
+/**
+ * The paths a release of a factory in `packageDir` archives: the whole tree at the root; in a monorepo the bun
+ * workspace (root manifest, lockfile, bunfig and every workspace member), which `bun install` needs whole.
+ */
+async function releasePaths(repo: string, commit: string, packageDir: string): Promise<string[]> {
+  if (packageDir === "") return [];
+  const root = JSON.parse(await git(runCommand, repo, ["show", `${commit}:package.json`])) as { workspaces?: string[] };
+  const members = (root.workspaces ?? []).map((pattern) => pattern.replace(/\/\*$/, ""));
+  const top = new Set(nulList(await git(runCommand, repo, ["ls-tree", "-z", "--name-only", commit])));
+  return ["package.json", "bun.lock", "bunfig.toml", ...members].filter((path) => top.has(path.split("/")[0]!));
 }
 
 /** Removes the folders and archives of builds a killed Publish left; safe because `publish.lock` admits one Publish. */
@@ -53,16 +99,19 @@ async function removeAbandonedBuilds(): Promise<void> {
   await Promise.all(names.filter((name) => name.startsWith(".building-")).map((name) => rm(join(releasesDir(), name), { recursive: true, force: true })));
 }
 
-/** Builds the release of `commit` unless it exists: tree and node_modules in a temporary folder, renamed once complete. */
-async function buildRelease(repo: string, commit: string): Promise<string> {
+/**
+ * Builds the release of `commit` unless it exists: tree and node_modules in a temporary folder, renamed once complete.
+ * Answers the factory's package folder in it.
+ */
+async function buildRelease(repo: string, commit: string, packageDir: string): Promise<string> {
   const release = join(releasesDir(), commit);
-  if (existsSync(release)) return release;
+  if (existsSync(release)) return join(release, packageDir);
   await removeAbandonedBuilds();
   const building = await mkdtemp(join(releasesDir(), `.building-${commit}-`));
   try {
     const archive = `${building}.tar`;
     await step(commit, "git archive", async () => {
-      await git(runCommand, repo, ["archive", "--format=tar", `--output=${archive}`, commit]);
+      await git(runCommand, repo, ["archive", "--format=tar", `--output=${archive}`, commit, "--", ...(await releasePaths(repo, commit, packageDir))]);
       await run(["tar", "-xf", archive, "-C", building], building);
     }).finally(() => rm(archive, { force: true }));
     await step(commit, "bun install", () => run(["bun", "install", "--frozen-lockfile"], building));
@@ -71,18 +120,26 @@ async function buildRelease(repo: string, commit: string): Promise<string> {
     await rm(building, { recursive: true, force: true });
     throw error;
   }
-  return release;
+  return join(release, packageDir);
 }
 
-/** The one-time scripts `from..to` adds, in byte order. */
-async function addedOneTimeScripts(repo: string, from: string, to: string): Promise<string[]> {
-  const addedPaths = await git(runCommand, repo, ["diff", "--diff-filter=A", "--name-only", "-z", `${from}..${to}`]);
-  return nulList(addedPaths).filter((path) => ONE_TIME_SCRIPT.test(path)).sort();
+/**
+ * The one-time scripts `from..to` adds to the factory's package in `packageDir`, relative to it, in byte order. Renames
+ * are detected without a limit, so a script that moved with its package (a monorepo move) counts as moved, not added.
+ */
+async function addedOneTimeScripts(repo: string, from: string, to: string, packageDir: string): Promise<string[]> {
+  const addedPaths = await git(runCommand, repo, ["diff", "-M", "-l0", "--diff-filter=A", "--name-only", "-z", `${from}..${to}`]);
+  const prefix = packageDir === "" ? "" : `${packageDir}/`;
+  return nulList(addedPaths)
+    .filter((path) => path.startsWith(prefix))
+    .map((path) => path.slice(prefix.length))
+    .filter((path) => ONE_TIME_SCRIPT.test(path))
+    .sort();
 }
 
 /** Runs, once ever, the one-time scripts `from..commit` adds, from the release `release`; answers the ones it ran. */
-async function runOneTimeScripts(repo: string, release: string, from: string, commit: string): Promise<string[]> {
-  const scripts = await step(commit, "one-time scripts", () => addedOneTimeScripts(repo, from, commit));
+async function runOneTimeScripts(repo: string, release: string, from: string, commit: string, packageDir: string): Promise<string[]> {
+  const scripts = await step(commit, "one-time scripts", () => addedOneTimeScripts(repo, from, commit, packageDir));
   const doneFile = join(releasesDir(), "one-time-scripts.done");
   const done = new Set((await ifMissing(readFile(doneFile, "utf8"), "")).split("\n"));
   const pending = scripts.filter((path) => !done.has(path));
@@ -95,12 +152,12 @@ async function runOneTimeScripts(repo: string, release: string, from: string, co
   return pending;
 }
 
-/** Atomically points the link `name` at the release of `commit`. */
-async function switchLink(name: string, commit: string): Promise<void> {
+/** Atomically points the link `name` at `target`, relative to the releases folder (`<commit>[/<package dir>]`). */
+async function switchLink(name: string, target: string): Promise<void> {
   const link = join(releasesDir(), name);
   const fresh = `${link}.${process.pid}.tmp`;
   await rm(fresh, { force: true });
-  await symlink(commit, fresh);
+  await symlink(target, fresh);
   await rename(fresh, link);
 }
 
@@ -164,19 +221,21 @@ export async function promote(repo: string, commit: string, checks: ReleaseCheck
     const sha = await step(commit, "resolve commit", () => git(runCommand, repo, ["rev-parse", "--verify", `${commit}^{commit}`]));
     const current = await linkedCommit("current");
     if (current === sha) return `release ${sha} is current already`;
-    const release = await buildRelease(repo, sha);
+    const packageDir = await step(sha, "package", () => factoryPackageDir(repo, sha));
+    const release = await buildRelease(repo, sha, packageDir);
     const movesForward = current === null || (await step(sha, "ancestry", () => isAncestor(runCommand, repo, current, sha)));
     if (!movesForward) return `release ${sha} built; current stays ${current}, which ${sha} does not descend from`;
     await step(sha, "scenarios", () => checks.sound(release));
-    const ranScripts = current === null ? [] : await runOneTimeScripts(repo, release, current, sha);
+    const ranScripts = current === null ? [] : await runOneTimeScripts(repo, release, current, sha, packageDir);
     try {
       await step(sha, "check", () => checks.readsLiveState(release));
     } catch (error) {
       const scriptsNote = ranScripts.length === 0 ? "" : `; its one-time scripts ran and stay applied: ${ranScripts.join(", ")}`;
       throw new Error(`${errorText(error)}\ncurrent stays ${current ?? "unset"}${scriptsNote}`);
     }
-    if (current !== null) await step(sha, "switch previous", () => switchLink("previous", current));
-    await step(sha, "switch", () => switchLink("current", sha));
+    const currentTarget = await linkTarget("current");
+    if (currentTarget !== null) await step(sha, "switch previous", () => switchLink("previous", currentTarget));
+    await step(sha, "switch", () => switchLink("current", packageDir === "" ? sha : `${sha}/${packageDir}`));
     const removed = await pruneReleases();
     return [
       `release ${sha} is current`,
@@ -192,14 +251,18 @@ export async function promote(repo: string, commit: string, checks: ReleaseCheck
 export async function rollback(repo: string): Promise<string> {
   const lock = join(releasesDir(), "publish.lock");
   return withLock(lock, "another release is being promoted", Infinity, async () => {
-    const current = await linkedCommit("current");
-    const previous = await linkedCommit("previous");
-    if (current === null || previous === null) throw new Error("release: no previous release to roll back to");
-    if (!existsSync(join(releasesDir(), previous))) throw new Error(`release: the previous release ${previous} is gone`);
+    const currentTarget = await linkTarget("current");
+    const previousTarget = await linkTarget("previous");
+    if (currentTarget === null || previousTarget === null) throw new Error("release: no previous release to roll back to");
+    const current = currentTarget.split("/")[0]!;
+    const previous = previousTarget.split("/")[0]!;
+    if (!existsSync(join(releasesDir(), previousTarget))) throw new Error(`release: the previous release ${previous} is gone`);
     // A rollback must work when the repository cannot name the range: it then names no script
-    const scripts = await addedOneTimeScripts(repo, previous, current).catch(() => []);
-    await switchLink("current", previous);
-    await switchLink("previous", current);
+    const scripts = await factoryPackageDir(repo, current)
+      .then((packageDir) => addedOneTimeScripts(repo, previous, current, packageDir))
+      .catch(() => []);
+    await switchLink("current", previousTarget);
+    await switchLink("previous", currentTarget);
     return [
       `release ${previous} is current again`,
       `previous: ${current}`,
@@ -214,7 +277,8 @@ export async function status(repo: string): Promise<string> {
   const current = await linkedCommit("current");
   const previous = await linkedCommit("previous");
   if (current === null) return "no release yet: promote the first one";
-  const waiting = await git(runCommand, repo, ["log", "--oneline", `${current}..HEAD`]);
+  const packageDir = await factoryPackageDir(repo, "HEAD");
+  const waiting = await git(runCommand, repo, ["log", "--oneline", `${current}..HEAD`, ...packagePathspec(packageDir)]);
   const waitingLines = waiting === "" ? [] : waiting.split("\n");
   return [
     `current: ${current}`,

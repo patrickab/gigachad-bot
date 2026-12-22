@@ -17,7 +17,9 @@
     "promote": "bun src/release.ts promote .",
     "rollback": "bun src/release.ts rollback .",
     "release-status": "bun src/release.ts status .",
-    "types": "tsc --noEmit"
+    "types": "tsc --noEmit",
+    "readme-size": "bash -c 'size=$(wc -c < README.md); if [ \"$size\" -gt 12288 ]; then echo \"README.md is $size bytes, over the limit of 12288 bytes\"; exit 1; fi'",
+    "gates": "bun run types && bun run readme-size && bun scripts/changed-tests.ts --all"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.10.0",
@@ -26,14 +28,13 @@
     "typescript": "^5.8.0"
   },
   "pi": {
-    "extensions": ["./src/pi/index.ts"]
-  },
-  "overrides": {
-    "memory-store": "github:patrickab/memory-store#19e18b845e3d111f3a5979958b233607a27295c1"
+    "extensions": [
+      "./src/pi/index.ts"
+    ]
   },
   "dependencies": {
     "@earendil-works/pi-schema": "1.10.0",
-    "harness-bridge": "git+ssh://git@github.com/patrickab/harness-bridge.git#b25377301c78e86ac90f260a4c7e5565c95628e4",
-    "memory-store": "github:patrickab/memory-store#19e18b845e3d111f3a5979958b233607a27295c1"
+    "harness-bridge": "workspace:*",
+    "memory-store": "workspace:*"
   }
 }

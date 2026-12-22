@@ -96,11 +96,10 @@ Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken env
 ## Install
 
 ```bash
-git clone https://github.com/patrickab/agent-factory
-cd agent-factory
-bun install
-pi install "$PWD"   # Pi loads the extension from this clone
-bun run promote     # the first release; again to run later landings
+git clone https://github.com/patrickab/gigachad-bot
+cd gigachad-bot && bun install && cd packages/agent-factory
+pi install "$PWD"
+bun run promote     # the first release; landings promote the next
 ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 ```
 
