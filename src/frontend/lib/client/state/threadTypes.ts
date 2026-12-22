@@ -7,7 +7,7 @@ import type {
 
 export type {
   Capability, Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Cursor, Harness, HarnessUsage, ImportedFrom, Json, Model, ModelRef,
-  NoticeAction, NoticeLevel, OutgoingImage, PendingMessage, SendMode, ThinkingLevel, ThreadCommand, ThreadContextFold, ThreadId, ThreadImage, ThreadItem,
+  NestedToolCall, NoticeAction, NoticeLevel, OutgoingImage, PendingMessage, SendMode, ThinkingLevel, ThreadCommand, ThreadContextFold, ThreadId, ThreadImage, ThreadItem,
   ThreadSearchResult, ThreadStatus, ThreadSummary, ThreadUsage, ToolResult, ToolStatusLine, TurnId, UiPart, UsageMeter,
 } from "@/lib/domain/threads"
 
@@ -27,7 +27,7 @@ export interface Transcript {
 export interface ThreadState {
   transcript: Transcript
   contextUsage: ContextUsage | null
-  /** Per `callId` the raw call and result seen so far: either may arrive or change first. */
+  /** Per `callId` (the agent's own calls and nested ones) the raw call, result and nested calls seen so far: any may arrive or change first. */
   toolCalls: ReadonlyMap<string, ToolCallPair>
   /** The thread's checkpoints, oldest first; they set the items' `checkpointId`. */
   checkpoints: Checkpoint[]
@@ -53,6 +53,9 @@ export interface TimedStatusText {
 }
 
 export interface ToolCallPair {
-  call?: { id: string; name: string; input: Json; turn: TurnId; at: string }
+  /** `parentCallId`: set on a nested call, the call whose tool made it. */
+  call?: { id: string; name: string; input: Json; turn: TurnId; at: string; parentCallId?: string }
   result?: { output: string; isError: boolean; images: ThreadImage[] }
+  /** The `callId`s of the calls this call's tool made, in the order their calls arrived (the engine sends them in start order). */
+  nestedCallIds?: string[]
 }

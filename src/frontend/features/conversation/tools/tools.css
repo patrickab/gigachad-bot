@@ -302,6 +302,61 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* A script input (codemode): the code block sits flush in the panel, in place of the `$` bar */
+.pi-tool-call-code {
+  max-height: 360px;
+  overflow: auto;
+  border-bottom: 1px solid var(--divider);
+  font-size: 12px;
+}
+.pi-tool-call-code .gc-code {
+  border-radius: 0;
+  box-shadow: none;
+}
+/* The calls a tool made while it ran, one quiet line each, below its output */
+.pi-tool-call-nested {
+  padding: 6px 8px;
+  border-top: 1px solid var(--divider);
+  font-size: 11px;
+}
+.pi-tool-call-nested-title {
+  margin-bottom: 3px;
+  color: var(--ink-subtle);
+}
+.pi-tool-call-nested ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pi-tool-call-nested-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  line-height: 1.4;
+}
+/* The status icon centred on the first line of arguments that may wrap */
+.pi-tool-call-nested-line .pi-activity-row-indicator {
+  height: 1.4em;
+}
+.pi-tool-call-nested-arguments {
+  min-width: 0;
+  max-height: 4.2em;
+  overflow: auto;
+  color: var(--ink-subtle);
+  font-family: var(--pi-mono);
+  overflow-wrap: anywhere;
+}
+.pi-tool-call-nested-arguments[data-dropped] {
+  font-style: italic;
+}
+.pi-tool-call-nested-error {
+  margin: 1px 0 3px 21px;
+  color: var(--danger);
+  font-family: var(--pi-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .pi-tool-call-running {
   padding: 7px 8px;
   color: var(--ink-subtle);

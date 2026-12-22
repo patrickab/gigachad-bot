@@ -1,6 +1,11 @@
 // Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr).
+// The default tool row of the Pi transcript and the chat: status, tool and preview; expanded the input, the output and
+// the calls the tool made while it ran (`call.nestedCalls`, e.g. a codemode script's), of any tool.
+// - `code` replaces the `$ …` line and the full input by highlighted code (a codemode script, `CodemodeTool.tsx`)
+// - Memoized by `sameRow`: a new prop must be compared there
 "use client"
 
+import { CodeBlock } from "@gigachad/chat-ui"
 import { memo, useId, useState, type MouseEvent, type ReactNode } from "react"
 import { Bot, Check, CheckSquare, ChevronDown, CircleAlert, CircleSlash, Code2, FileEdit, FileText, Globe, LoaderCircle, Search, Terminal, Wrench, type LucideIcon } from "lucide-react"
 import type { ToolDisplay } from "./renderers"
@@ -19,6 +24,9 @@ import {
   type ToolCategory,
 } from "./format"
 import { Collapse } from "@/components/ui/Collapse"
+import { useThemeName } from "@/hooks/useThemeName"
+import { nestedCallState, type NestedCallState, type NestedToolCall } from "@/lib/domain/threads"
+import "@gigachad/chat-ui/code.css"
 import "./tools.css"
 
 interface ToolCallRowProps {
@@ -30,6 +38,8 @@ interface ToolCallRowProps {
   display?: ToolDisplay
   /** Stage timeline beside the name, e.g. the chat's ticking stages. Compared by identity: keep it stable while the call's run is. */
   stages?: ReactNode
+  /** The input as highlighted code, in place of the `$ …` line and the full input. */
+  code?: { text: string; language: string }
 }
 
 const CATEGORY_ICONS: Record<ToolCategory, LucideIcon> = {
@@ -70,6 +80,9 @@ function sameRow(prev: ToolCallRowProps, next: ToolCallRowProps): boolean {
   && prev.display?.label === next.display?.label
   && prev.display?.icon === next.display?.icon
   && prev.stages === next.stages
+  && prev.call.nestedCalls === next.call.nestedCalls
+  && prev.code?.text === next.code?.text
+  && prev.code?.language === next.code?.language
 }
 
 /** Whether two argument objects hold the same values by identity. */
@@ -79,8 +92,59 @@ function argumentsShallowEqual(a: Record<string, unknown>, b: Record<string, unk
   return keysA.length === Object.keys(b).length && keysA.every((key) => a[key] === b[key])
 }
 
-/** One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input and output. */
-export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = false, onOpenFile, display, stages }: ToolCallRowProps) {
+const NESTED_CALL_LABELS: Record<NestedCallState, string> = { succeeded: "succeeded", failed: "failed", unfinished: "not finished" }
+
+function NestedCallIndicator({ state }: { state: NestedCallState }) {
+  switch (state) {
+    case "succeeded": return <Check size={12} strokeWidth={2} />
+    case "failed": return <CircleAlert size={12} strokeWidth={1.8} />
+    case "unfinished": return <CircleSlash size={12} strokeWidth={1.8} className="pi-activity-row-idle" />
+  }
+}
+
+/** Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. */
+function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, number> {
+  const depths = new Map<string, number>()
+  for (const call of calls) depths.set(call.callId, (depths.get(call.parentCallId) ?? -1) + 1)
+  return depths
+}
+
+/** The calls the tool made, in start order: how each ended, its tool, its arguments when kept, a failure's error text. */
+function NestedCalls({ calls }: { calls: readonly NestedToolCall[] }) {
+  const depths = nestedCallDepths(calls)
+  return (
+    <section className="pi-tool-call-nested" aria-label="Calls">
+      <div className="pi-tool-call-nested-title">Calls · {calls.length}</div>
+      <ol>
+        {calls.map((call) => {
+          const state = nestedCallState(call)
+          const argumentsText = call.args === null ? "arguments not kept" : safeJson(call.args).replace(/\s*\n\s*/g, " ")
+          return (
+            <li key={call.callId} data-nested-call={call.callId} data-state={state} style={{ paddingLeft: `${depths.get(call.callId)! * 14}px` }}>
+              <div className="pi-tool-call-nested-line">
+                <span className="pi-activity-row-indicator" data-error={state === "failed" || undefined} aria-hidden>
+                  <NestedCallIndicator state={state} />
+                </span>
+                <span className="sr-only">{NESTED_CALL_LABELS[state]}</span>
+                <span className="pi-activity-row-tool" data-error={state === "failed" || undefined}>{call.toolName}</span>
+                <code className="pi-tool-call-nested-arguments" data-dropped={call.args === null || undefined}>{argumentsText}</code>
+              </div>
+              {state === "failed" && call.result!.content && <pre className="pi-tool-call-nested-error">{call.result!.content}</pre>}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+/** The input as highlighted code in the app's theme. */
+function InputCode({ code }: { code: NonNullable<ToolCallRowProps["code"]> }) {
+  return <div className="pi-tool-call-code"><CodeBlock codeString={code.text} language={code.language} theme={useThemeName()} /></div>
+}
+
+/** One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and nested calls. */
+export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = false, onOpenFile, display, stages, code }: ToolCallRowProps) {
   const isRunning = run?.running === true
   const isError = run?.isError === true
   const isDone = run !== undefined && !isRunning
@@ -158,31 +222,35 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
       </div>
       {!isOpen && isRunning && lastLine && <div className="pi-tool-call-live-tail" data-tool-live-tail="true">{lastLine}</div>}
       <Collapse open={isOpen} id={detailsId} className="pi-tool-call-details" data-error={isError || undefined}>
-        <div className="pi-tool-call-command">
-          <span className="pi-tool-call-command-prompt" aria-hidden>$</span>
-          <code>{formatToolCommand(call)}</code>
-          <button
-            type="button"
-            className="pi-tool-call-input-toggle"
-            aria-expanded={inputExpanded}
-            aria-controls={inputId}
-            onClick={() => setInputExpanded((value) => !value)}
-          >
-            {inputExpanded ? "Collapse input" : "Show full input"}
-          </button>
-        </div>
-        <div id={inputId} hidden={!inputExpanded} className="pi-tool-call-input">
-          {inputExpanded && (Object.keys(call.arguments).length > 0 ? (
-            <dl>
-              {Object.entries(call.arguments).map(([key, value]) => (
-                <div key={key}>
-                  <dt>{key}</dt>
-                  <dd><pre>{typeof value === "string" ? value : safeJson(value)}</pre></dd>
-                </div>
-              ))}
-            </dl>
-          ) : <pre>{safeJson(call.arguments)}</pre>)}
-        </div>
+        {code ? <InputCode code={code} /> : (
+          <>
+            <div className="pi-tool-call-command">
+              <span className="pi-tool-call-command-prompt" aria-hidden>$</span>
+              <code>{formatToolCommand(call)}</code>
+              <button
+                type="button"
+                className="pi-tool-call-input-toggle"
+                aria-expanded={inputExpanded}
+                aria-controls={inputId}
+                onClick={() => setInputExpanded((value) => !value)}
+              >
+                {inputExpanded ? "Collapse input" : "Show full input"}
+              </button>
+            </div>
+            <div id={inputId} hidden={!inputExpanded} className="pi-tool-call-input">
+              {inputExpanded && (Object.keys(call.arguments).length > 0 ? (
+                <dl>
+                  {Object.entries(call.arguments).map(([key, value]) => (
+                    <div key={key}>
+                      <dt>{key}</dt>
+                      <dd><pre>{typeof value === "string" ? value : safeJson(value)}</pre></dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : <pre>{safeJson(call.arguments)}</pre>)}
+            </div>
+          </>
+        )}
         {todoSummary && (
           <div className="pi-tool-call-todo-badge">
             <span className="pi-todo-op-tag" data-op={todoSummary.op}>{todoSummary.action}</span>
@@ -203,6 +271,7 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
             </>
           )
         ) : null}
+        {call.nestedCalls && call.nestedCalls.length > 0 && <NestedCalls calls={call.nestedCalls} />}
       </Collapse>
     </div>
   )

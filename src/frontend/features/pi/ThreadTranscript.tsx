@@ -5,7 +5,8 @@
 //   its text when displayed, every other unregistered one nothing (widgets feed the roster)
 // - UI-only parts render through their tool's renderer (`renderUiPart`); an unregistered one shows its content as text
 // - Importing this module registers the Pi item renderers (factory, btw, brainstorm diff, subagents, video),
-//   the `factory` and memory tool rows, the `shell` part of a `!`/`!!` run and the row of a `/files` open (`openFile.tsx`)
+//   the `factory`, memory and `codemode` tool rows, the `shell` part of a `!`/`!!` run and the row of a `/files` open (`openFile.tsx`)
+// - A tool call's nested calls (a codemode script's calls) show inside its one row, never as items or in the activity counts
 // - Folded context (`FoldedContext.tsx`, `contextFolded` items of any harness): a closed fold hides its turns and stands in for
 //   them as one row before the next shown turn; a search revealing a hidden turn opens the folds over it
 // - Pruned context (`PrunedContext.tsx`, `contextPruned` items of any harness): calls a prune summary covers, and the reasoning
@@ -33,6 +34,7 @@ import { MessageAttachments } from "@/features/chat/messages/MessageAttachments"
 import { AttachmentPreview } from "@/features/chat/preview/AttachmentPreview"
 import { ConversationColumn, type ConversationColumnProps, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
 import { TurnAnswer, TurnQuestion } from "@/features/conversation/TurnQuestion"
+import "@/features/conversation/tools/CodemodeTool"
 import { ProcessDetails, ProcessSummary } from "@/features/conversation/tools/ProcessDetails"
 import { ToolCallRow } from "@/features/conversation/tools/ToolCallRow"
 import { renderToolCall } from "@/features/conversation/tools/renderers"
@@ -136,7 +138,8 @@ function imageAttachments(images: ThreadImage[], name: string): Attachment[] {
 
 /** A thread's tool call as the tool rows read it: Pi's call and run shapes. */
 function toolCallOf(item: ToolCallItem): ToolCall {
-  return { type: "toolCall", id: item.callId, name: item.toolName, arguments: isRecord(item.args) ? item.args : {} }
+  const call: ToolCall = { type: "toolCall", id: item.callId, name: item.toolName, arguments: isRecord(item.args) ? item.args : {} }
+  return item.nestedCalls ? { ...call, nestedCalls: item.nestedCalls } : call
 }
 
 function toolRunOf(item: ToolCallItem, isTurnRunning: boolean): ToolRun | undefined {

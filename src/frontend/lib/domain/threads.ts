@@ -7,7 +7,7 @@
 // - `ThreadItem` is thread-view's engine-neutral item (re-exported by `lib/client/state/threadTypes.ts`); it lives here because
 //   the legacy session route answers it directly (contract legacy-session-transcript)
 // - Also pure rules every thread view shares: the catalog's model choice (thinking clamp) and the readers of loose JSON
-//   inside items (`shell` and `processExit` part content, Pi custom message text)
+//   inside items (`shell` and `processExit` part content, Pi custom message text, a codemode call's script and nested calls)
 import type { components } from "@/lib/client/generated/openapi"
 import { isRecord } from "@/lib/utils"
 
@@ -148,8 +148,13 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | { type: "user"; content: ({ type: "text"; text: string } | { type: "image"; image: ImageRef })[] }
   | { type: "assistant"; text: string }
   | { type: "reasoning"; text: string }
-  | { type: "tool_call"; callId: string; name: string; input: Json }
-  | { type: "tool_result"; callId: string; output: string; isError: boolean; images?: ImageRef[] }
+  /**
+   * `parentCallId`: set on a nested call (a call another call's tool made, e.g. a codemode script's); its items lie
+   * between its parent's call and result. A nested call's `input` is null when only its size was kept, its result's
+   * `output` empty for a success, else the error text; a nested call without a result did not finish.
+   */
+  | { type: "tool_call"; callId: string; name: string; input: Json; parentCallId?: string }
+  | { type: "tool_result"; callId: string; output: string; isError: boolean; images?: ImageRef[]; parentCallId?: string }
   | { type: "subagent"; session: ThreadId; title: string }
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
   | ({ type: "status" } & StatusLine)
@@ -250,6 +255,17 @@ export interface ToolResult {
   images: ThreadImage[]
 }
 
+/** A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. */
+export interface NestedToolCall {
+  callId: string
+  /** The call whose tool made it: the agent's own call or, deeper down, another nested call. */
+  parentCallId: string
+  toolName: string
+  args: Json
+  /** Absent: the call did not finish. `content` is empty for a success, the error text for a failure. */
+  result?: Pick<ToolResult, "content" | "isError">
+}
+
 interface ItemBase {
   itemId: string
   /** The checkpoint of the item's turn: rewinding to it keeps the item. Absent while the turn has none. */
@@ -281,8 +297,11 @@ export type ThreadItem = ItemBase & (
   | { kind: "user"; text: string; images: ThreadImage[]; contextLabels: string[] }
   | { kind: "assistant"; text: string }
   | { kind: "reasoning"; text: string }
-  /** `result` is absent until the tool's result arrives. */
-  | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult }
+  /**
+   * `result` is absent until the tool's result arrives. `nestedCalls`: every call the tool made, of all depths, each
+   * followed by the calls it made, siblings in start order; absent when it made none.
+   */
+  | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult; nestedCalls?: NestedToolCall[] }
   /** `status` is null until a summary of the child thread is known. */
   | { kind: "subagent"; childThreadId?: string; label: string; status: ThreadStatus | null }
   | { kind: "notice"; level: NoticeLevel; text: string }
@@ -465,6 +484,23 @@ function processEnding(item: InjectedContextItem): string {
 /** The one line an injected context shows: an ended process's name and how it ended, any other injection's summary. */
 export function injectedContextLabel(item: InjectedContextItem): string {
   return item.source.kind === "process" ? `${item.source.name} · ${processEnding(item)}` : item.summary
+}
+
+/** The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose calls are the call's nested calls. */
+export const CODEMODE_TOOL = "codemode"
+
+/** The script of a codemode call; null for any other call or arguments without a script. */
+export function codemodeScriptOf(toolName: string, args: unknown): string | null {
+  if (toolName !== CODEMODE_TOOL || !isRecord(args) || typeof args.code !== "string") return null
+  return args.code
+}
+
+export type NestedCallState = "succeeded" | "failed" | "unfinished"
+
+/** How a nested call ended: no result means it never finished (contract codemode-calls). */
+export function nestedCallState(call: NestedToolCall): NestedCallState {
+  if (!call.result) return "unfinished"
+  return call.result.isError ? "failed" : "succeeded"
 }
 
 /** The text of a Pi custom message's `content`: a string, or the text blocks of a block list. */

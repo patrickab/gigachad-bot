@@ -3,6 +3,10 @@
 //   a resync all land on the same item
 // - A tool call and its result (same `callId`) are one `toolCall` item at the call's position, keyed by the call's id;
 //   a result whose call has not arrived stays hidden until it does
+// - A nested call (`parentCallId` set, e.g. a codemode script's call; contract codemode-calls) is never an item of its own:
+//   it joins `nestedCalls` of the `toolCall` item of the agent's own call it descends from, each call followed by the calls
+//   it made, siblings in the order their calls arrived (start order). It stays hidden while a call above it is unknown, and
+//   the item is the same whatever order calls, nested calls and results arrive in
 // - Tool calls named `pi.custom/`, `pi.entry/`, `pi.widget/` are Pi extension output the t3 fork sends as tools, never real calls
 // - While a turn runs, its newest assistant or reasoning item is `streaming`; it joins `items` once another item follows or the turn ends
 // - An imported thread's history (ready ThreadItems, ids prefixed `history:`) leads `items`; events never touch it, as
@@ -26,7 +30,7 @@
 import { threadImageUrl } from "../api"
 import {
   processExitOf, TERMINAL_UI_PART_TOOL, type Checkpoint, type EngineEvent, type ImageRef, type Json, type ProcessExit, type ThreadStatus,
-  type ToolStatusLine, type TranscriptItem, type TurnId, type UiPart,
+  type NestedToolCall, type ToolStatusLine, type TranscriptItem, type TurnId, type UiPart,
 } from "@/lib/domain/threads"
 import type { ThreadImage, ThreadItem, ThreadState, TimedStatusText, ToolCallPair } from "./threadTypes"
 
@@ -123,13 +127,18 @@ function piExtensionPayload(input: Json, output: string | undefined): Json {
   return { ...inputFields, ...(isJsonObject(parsed) ? parsed : { content: parsed }) }
 }
 
-function toolCallItem(callId: string, call: NonNullable<ToolCallPair["call"]>, result: ToolCallPair["result"]): ThreadItem {
+function toolCallItem(
+  callId: string, call: NonNullable<ToolCallPair["call"]>, result: ToolCallPair["result"], nestedCalls: NestedToolCall[],
+): ThreadItem {
   const extensionType = piExtensionType(call.name)
   if (extensionType !== null) {
     return { kind: "harness", itemId: call.id, harness: "pi", type: extensionType, payload: piExtensionPayload(call.input, result?.output) }
   }
   const toolResult = result && { content: result.output, isError: result.isError, images: result.images }
-  return { kind: "toolCall", itemId: call.id, callId, toolName: call.name, args: call.input, ...(toolResult && { result: toolResult }) }
+  return {
+    kind: "toolCall", itemId: call.id, callId, toolName: call.name, args: call.input,
+    ...(toolResult && { result: toolResult }), ...(nestedCalls.length > 0 && { nestedCalls }),
+  }
 }
 
 function uiPartItem(part: UiPart, index: number): ThreadItem {
@@ -303,17 +312,16 @@ class ThreadDraft {
   put(item: TranscriptItem): void {
     switch (item.type) {
       case "tool_call": {
-        const call = { id: item.id, name: item.name, input: item.input, turn: item.turn, at: item.at }
-        const pair = { ...this.toolCalls.get(item.callId), call }
-        this.toolCalls.set(item.callId, pair)
-        return this.upsert(toolCallItem(item.callId, pair.call, pair.result), item.turn, item.at)
+        const { parentCallId } = item
+        const call = { id: item.id, name: item.name, input: item.input, turn: item.turn, at: item.at, ...(parentCallId !== undefined && { parentCallId }) }
+        this.toolCalls.set(item.callId, { ...this.toolCalls.get(item.callId), call })
+        if (parentCallId !== undefined) this.addNestedCall(parentCallId, item.callId)
+        return this.showToolCall(item.callId)
       }
       case "tool_result": {
         const result = { output: item.output, isError: item.isError, images: (item.images ?? []).map((image) => this.image(image)) }
-        const pair = { ...this.toolCalls.get(item.callId), result }
-        this.toolCalls.set(item.callId, pair)
-        if (pair.call) this.upsert(toolCallItem(item.callId, pair.call, result), pair.call.turn, pair.call.at)
-        return
+        this.toolCalls.set(item.callId, { ...this.toolCalls.get(item.callId), result })
+        return this.showToolCall(item.callId)
       }
       case "status":
         this.engineStatusLines.set(item.key, { text: item.text, at: item.at })
@@ -407,6 +415,47 @@ class ThreadDraft {
       default:
         return null
     }
+  }
+
+  /** Record `callId` among the calls `parentCallId`'s tool made, once, in arrival order. */
+  private addNestedCall(parentCallId: string, callId: string): void {
+    const parent = this.toolCalls.get(parentCallId)
+    const nestedCallIds = parent?.nestedCallIds ?? []
+    if (nestedCallIds.includes(callId)) return
+    this.toolCalls.set(parentCallId, { ...parent, nestedCallIds: [...nestedCallIds, callId] })
+  }
+
+  /** The agent's own call `callId` descends from (itself for one), undefined while a call on the way up is unknown. */
+  private ownCallOf(callId: string): string | undefined {
+    let current = callId
+    for (;;) {
+      const call = this.toolCalls.get(current)?.call
+      if (call === undefined) return undefined
+      if (call.parentCallId === undefined) return current
+      current = call.parentCallId
+    }
+  }
+
+  /** Show the `toolCall` item of the agent's own call `callId` belongs to, with its result and nested calls, once that call is known. */
+  private showToolCall(callId: string): void {
+    const ownCallId = this.ownCallOf(callId)
+    if (ownCallId === undefined) return
+    const { call, result } = this.toolCalls.get(ownCallId)!
+    this.upsert(toolCallItem(ownCallId, call!, result, this.nestedCallsOf(ownCallId)), call!.turn, call!.at)
+  }
+
+  /** The calls `callId`'s tool made, each followed by the calls it made in turn. */
+  private nestedCallsOf(callId: string): NestedToolCall[] {
+    const nestedCallIds = this.toolCalls.get(callId)?.nestedCallIds ?? []
+    return nestedCallIds.flatMap((nestedCallId) => {
+      // Listed only once its call arrived (`addNestedCall`)
+      const { call, result } = this.toolCalls.get(nestedCallId)!
+      const nestedCall: NestedToolCall = {
+        callId: nestedCallId, parentCallId: callId, toolName: call!.name, args: call!.input,
+        ...(result && { result: { content: result.output, isError: result.isError } }),
+      }
+      return [nestedCall, ...this.nestedCallsOf(nestedCallId)]
+    })
   }
 
   /** Whether `turn` already shows an error of its own, so the turn's generic failure line adds nothing. */

@@ -1,6 +1,6 @@
 // Engine items and events mapped onto ThreadItems as contract thread-view states.
 import { describe, expect, it } from "vitest"
-import type { EngineEvent, TranscriptItem, UiPart } from "@/lib/domain/threads"
+import type { EngineEvent, Json, TranscriptItem, UiPart } from "@/lib/domain/threads"
 import type { ThreadState } from "../threadTypes"
 import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withUiParts } from "../transcript"
 
@@ -88,6 +88,76 @@ describe("mapping engine items", () => {
     }], "idle")
 
     expect(state.transcript.items[0]).toMatchObject({ kind: "user", text: "Fix this  please", contextLabels: ["main.py"], images: [{ mimeType: "image/jpeg" }] })
+  })
+})
+
+describe("nested calls of a codemode call", () => {
+  const SCRIPT = "codemode-1"
+  const scriptCall: TranscriptItem = { ...base, id: "turn-1/call:script", type: "tool_call", callId: SCRIPT, name: "codemode", input: { code: "await tools.read({ path: 'a' })" } }
+  const scriptResult: TranscriptItem = { ...base, id: "turn-1/result:script", type: "tool_result", callId: SCRIPT, output: "Script completed", isError: false }
+  const nestedCall = (index: number, name: string, input: Json): TranscriptItem =>
+    ({ ...base, id: `turn-1/call:${SCRIPT}/${index}`, type: "tool_call", callId: `${SCRIPT}/${index}`, name, input, parentCallId: SCRIPT })
+  const nestedResult = (index: number, output: string, isError: boolean): TranscriptItem =>
+    ({ ...base, id: `turn-1/result:${SCRIPT}/${index}`, type: "tool_result", callId: `${SCRIPT}/${index}`, output, isError, parentCallId: SCRIPT })
+
+  const succeeded = [nestedCall(1, "read", { path: "a" }), nestedResult(1, "", false)]
+  const failed = [nestedCall(2, "bash", { command: "false" }), nestedResult(2, "exit code 1", true)]
+  const unfinished = [nestedCall(3, "grep", { pattern: "x" })]
+  const argumentsDropped = [nestedCall(4, "write", null), nestedResult(4, "", false)]
+  const inStartOrder: TranscriptItem[] = [scriptCall, ...succeeded, ...failed, ...unfinished, ...argumentsDropped, scriptResult]
+
+  const expectedItem = {
+    kind: "toolCall", itemId: "turn-1/call:script", turnId: "turn-1", callId: SCRIPT, toolName: "codemode", args: { code: "await tools.read({ path: 'a' })" },
+    result: { content: "Script completed", isError: false, images: [] },
+    nestedCalls: [
+      { callId: `${SCRIPT}/1`, parentCallId: SCRIPT, toolName: "read", args: { path: "a" }, result: { content: "", isError: false } },
+      { callId: `${SCRIPT}/2`, parentCallId: SCRIPT, toolName: "bash", args: { command: "false" }, result: { content: "exit code 1", isError: true } },
+      { callId: `${SCRIPT}/3`, parentCallId: SCRIPT, toolName: "grep", args: { pattern: "x" } },
+      { callId: `${SCRIPT}/4`, parentCallId: SCRIPT, toolName: "write", args: null, result: { content: "", isError: false } },
+    ],
+  }
+
+  it("maps the script call and its nested calls onto one toolCall item, nested calls in start order", () => {
+    const state = loadThreadState(THREAD, inStartOrder, "idle")
+
+    expect(state.transcript.items).toEqual([expectedItem])
+  })
+
+  it("gives the same item when the items arrive as events in another order", () => {
+    const reordered: TranscriptItem[] = [
+      succeeded[1], scriptCall, succeeded[0], failed[0], scriptResult, failed[1], unfinished[0],
+      argumentsDropped[1], argumentsDropped[0], succeeded[0], scriptResult,
+    ]
+    const events = reordered.map((item, index) => itemEvent(index % 2 === 0 ? "item.added" : "item.updated", item))
+
+    const state = applyThreadEvents(emptyThreadState(), THREAD, events)
+
+    expect(state.transcript.items).toEqual([expectedItem])
+  })
+
+  it("shows no item for nested calls whose parent call is unknown", () => {
+    const state = loadThreadState(THREAD, [...succeeded, ...failed, scriptResult], "idle")
+
+    expect(state.transcript.items).toEqual([])
+  })
+
+  it("lists a call a nested call made after it, under the agent's own call", () => {
+    const deeper: TranscriptItem = { ...base, id: "turn-1/call:deep", type: "tool_call", callId: `${SCRIPT}/1/1`, name: "ls", input: {}, parentCallId: `${SCRIPT}/1` }
+    const state = loadThreadState(THREAD, [scriptCall, ...succeeded, deeper, ...failed], "idle")
+
+    const [item] = state.transcript.items
+    expect(item.kind === "toolCall" && item.nestedCalls?.map((call) => call.callId)).toEqual([`${SCRIPT}/1`, `${SCRIPT}/1/1`, `${SCRIPT}/2`])
+  })
+
+  it("maps calls without nested calls as before, with no nestedCalls key", () => {
+    const state = loadThreadState(THREAD, [
+      { ...base, id: "c", type: "tool_call", callId: "k", name: "bash", input: { command: "ls" } },
+      { ...base, id: "r", type: "tool_result", callId: "k", output: "a", isError: false },
+    ], "idle")
+
+    expect(state.transcript.items).toEqual([
+      { kind: "toolCall", itemId: "c", turnId: "turn-1", callId: "k", toolName: "bash", args: { command: "ls" }, result: { content: "a", isError: false, images: [] } },
+    ])
   })
 })
 

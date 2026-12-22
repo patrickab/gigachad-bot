@@ -1,7 +1,7 @@
 /**
  * gigachad's role files (`roles/*.role.md`, harness-bridge's place format, contract places), read through harness-bridge
  * only: each loads; `coding` reaches pi-host's gateway and alone remembers; `supervisor` and every `workbench-<kind>`
- * include `coding` and differ from it exactly by their stated differences, resolved over a fixture global place file
+ * include `coding` and differ from it exactly by their stated differences (so inherit its Pi codemode switch), resolved over a fixture global place file
  * (never the user's) that lists agent-factory's Pi extension, as the real one does.
  */
 import { afterAll, describe, expect, test } from "bun:test";
@@ -100,6 +100,11 @@ describe("role files", () => {
     const role = await loadRole(CODING_ROLE);
     expect(role.defaults.harness as string).toBe(PI_HARNESS);
     expect(await piExtensionsOfRole(CODING_ROLE)).toContain(GATEWAY_EXTENSION);
+  });
+
+  test.each(["coding", "supervisor"])("%s turns on Pi's codemode on its Pi harness", async (roleName) => {
+    const { definition } = await resolveRole(roleName);
+    expect((definition.extras as PiExtras).codemode).toBe(true);
   });
 
   test("coding drives its browser through gigachad's browser tool, not t3's server browser", async () => {

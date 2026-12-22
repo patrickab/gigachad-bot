@@ -54,6 +54,42 @@ describe("ThreadTranscript factory notices", () => {
   })
 })
 
+describe("ThreadTranscript codemode call", () => {
+  const SCRIPT = "const files = await tools.ls({})"
+  const codemodeCall: ThreadItem = {
+    kind: "toolCall", itemId: "call-script", callId: "k1", toolName: "codemode", args: { code: SCRIPT },
+    result: { content: "Script completed: 3 files", isError: false, images: [] },
+    nestedCalls: [
+      { callId: "k1/1", parentCallId: "k1", toolName: "ls", args: { path: "." }, result: { content: "", isError: false } },
+      { callId: "k1/2", parentCallId: "k1", toolName: "bash", args: { command: "false" }, result: { content: "exit code 1", isError: true } },
+      { callId: "k1/3", parentCallId: "k1", toolName: "grep", args: null },
+    ],
+  }
+  const items: ThreadItem[] = [
+    { kind: "user", itemId: "u0", text: "List the files", images: [], contextLabels: [] },
+    codemodeCall,
+    { kind: "assistant", itemId: "a0", text: "Three files." },
+  ]
+
+  it("shows the call as one row holding its script, output and nested calls, counted once", () => {
+    const { container } = render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Process details · 1 message · 1 tool call" }))
+    expect(container.querySelectorAll(".pi-activity-row")).toHaveLength(1)
+    fireEvent.click(screen.getByRole("button", { name: /done codemode/ }))
+
+    expect(container.querySelector(".pi-tool-call-code")?.textContent).toContain(SCRIPT)
+    expect(screen.getByText("Script completed: 3 files")).toBeTruthy()
+    const nestedEntries = [...container.querySelectorAll("[data-nested-call]")].map((entry) => entry.textContent)
+    expect(nestedEntries).toEqual([
+      expect.stringMatching(/^succeeded\s*ls/),
+      expect.stringMatching(/^failed\s*bash.*exit code 1$/),
+      expect.stringMatching(/^not finished\s*grep\s*arguments not kept$/),
+    ])
+    expect(container.querySelectorAll(".pi-activity-row")).toHaveLength(1)
+  })
+})
+
 describe("ThreadTranscript UI parts", () => {
   const part = (tool: string, content: Json): ThreadItem =>
     ({ kind: "uiPart", itemId: `ui-part:${tool}`, tool, toolCallId: null, at: AT, content })
