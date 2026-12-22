@@ -294,9 +294,11 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
     setModes((prev) => (prev[id]?.label === label && prev[id].loading === loading ? prev : { ...prev, [id]: { label, loading } }))
   }, [])
 
-  // Last time each tab was frontmost, the picker lists the most recent first
+  // When each tab last came to the front, the picker lists the most recent first
   const usedAt = useRef(new Map<string, number>())
-  usedAt.current.set(activeTab, Date.now())
+  useEffect(() => {
+    usedAt.current.set(activeTab, Date.now())
+  }, [activeTab])
 
   const strip = useMemo<TabStripValue>(() => ({
     tabs,
