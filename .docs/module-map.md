@@ -88,8 +88,7 @@ Holds the package configuration (library entry, repo-map command, type-check and
 │   │   └── staleness.ts                      The single rule deciding why a directory overview is stale, by comparing digests of headers and child overviews.
 │   ├── render/                               Renders a repository's map as markdown pages (module-map.md and map/...) into an output directory, default .docs
 │   │   ├── pages.ts                          Builds every rendered markdown page of a repository's map from one snapshot.
-│   │   ├── render.ts                         Writes a repository's map as markdown files into an output directory, default `.docs`.
-│   │   └── sync.ts                           Makes an output directory hold exactly the given rendered pages, writing only what changed.
+│   │   └── render.ts                         Writes a repository's map as markdown files into an output directory, default `.docs`.
 │   ├── store.ts                              Locates a repository's repo-map store, lists known repositories and gives the checked read of store logs.
 │   ├── types.ts                              Shared data shapes of directory pages and overviews, store options, and the RepoMapError class.
 │   ├── views/                                Builds and renders the repository index and the directory and file views at summary, description or full detail.

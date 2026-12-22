@@ -6,7 +6,7 @@ Derives from a repository snapshot each directory's state, summary, subdirectori
 
 ## Boundaries
 
-- Depends on module-map and notes
+- Depends on module-map and notes, and on memory-store for the index's tree lines
 - Used by render and visualize
 - Rendering is pure
 
@@ -54,10 +54,10 @@ Derives from a repository snapshot each directory's state, summary, subdirectori
 | [`UnknownMapPath`](views/types.ts.md#interface-UnknownMapPath) | interface | ×1 | ×0 | A path of the request that is no directory (resp. file) of the map at the read. | `ts/views/types.ts:83-86` |
 | [`directoryStateOf`](views/views.ts.md#interface-directoryStateOf) | function | ×1 | ×1 | The state of a directory by its overview; the one home of this rule. | `ts/views/views.ts:92-95` |
 | [`fullFileMapViewOf`](views/views.ts.md#interface-fullFileMapViewOf) | function | ×1 | ×1 | The full view of the file `noteRead` reads, with its rows among `interfaces`. | `ts/views/views.ts:67-69` |
-| [`interfaceLocation`](views/render.ts.md#interface-interfaceLocation) | function | ×1 | ×2 | Where a row is defined: `&lt;path>:&lt;start>-&lt;end>` across lines, `&lt;path>:&lt;line>` on one, `&lt;path>` without a line; also the… | `ts/views/render.ts:99-103` |
+| [`interfaceLocation`](views/render.ts.md#interface-interfaceLocation) | function | ×1 | ×2 | Where a row is defined: `&lt;path>:&lt;start>-&lt;end>` across lines, `&lt;path>:&lt;line>` on one, `&lt;path>` without a line; also the… | `ts/views/render.ts:124-128` |
 | [`readRepositoryIndex`](views/views.ts.md#interface-readRepositoryIndex) | function | ×1 | ×0 | The repository's directories, each with state and summary, optionally with its own files. | `ts/views/views.ts:39-46` |
-| [`renderMapViews`](views/render.ts.md#interface-renderMapViews) | function | ×1 | ×0 | Each entry in order, separated by a blank line; each shows exactly what its detail level holds. | `ts/views/render.ts:184-186` |
-| [`renderRepositoryIndex`](views/render.ts.md#interface-renderRepositoryIndex) | function | ×1 | ×0 | The index as a tree: the root first, each directory under its parent, its own files right below it. | `ts/views/render.ts:90-93` |
+| [`renderMapViews`](views/render.ts.md#interface-renderMapViews) | function | ×1 | ×0 | Each entry in order, separated by a blank line; each shows exactly what its detail level holds. | `ts/views/render.ts:209-211` |
+| [`renderRepositoryIndex`](views/render.ts.md#interface-renderRepositoryIndex) | function | ×1 | ×0 | The index as a tree: the root first, each directory under its parent, its own files right below it. | `ts/views/render.ts:115-118` |
 | [`repositoryIndexOf`](views/views.ts.md#interface-repositoryIndexOf) | function | ×1 | ×1 | Every directory of `snapshot`, sorted by path; with `files`, each with its own files. | `ts/views/views.ts:98-105` |
 
 **`DirectoryFull`** · `ts/views/types.ts:54-66` · interface · ×3 files · ×5 uses
@@ -170,7 +170,7 @@ export function fullFileMapViewOf(noteRead: NoteRead, interfaces: readonly FileI
 
 The full view of the file `noteRead` reads, with its rows among `interfaces`.
 
-**`interfaceLocation`** · `ts/views/render.ts:99-103` · function · ×1 files · ×2 uses
+**`interfaceLocation`** · `ts/views/render.ts:124-128` · function · ×1 files · ×2 uses
 
 ```ts
 export function interfaceLocation(row: Pick<FileInterface, "path" | "line" | "endLine">): string
@@ -189,7 +189,7 @@ export async function readRepositoryIndex(
 
 The repository's directories, each with state and summary, optionally with its own files.
 
-**`renderMapViews`** · `ts/views/render.ts:184-186` · function · ×1 files · ×0 uses
+**`renderMapViews`** · `ts/views/render.ts:209-211` · function · ×1 files · ×0 uses
 
 ```ts
 export function renderMapViews(entries: MapViewEntry[]): string
@@ -197,7 +197,7 @@ export function renderMapViews(entries: MapViewEntry[]): string
 
 Each entry in order, separated by a blank line; each shows exactly what its detail level holds.
 
-**`renderRepositoryIndex`** · `ts/views/render.ts:90-93` · function · ×1 files · ×0 uses
+**`renderRepositoryIndex`** · `ts/views/render.ts:115-118` · function · ×1 files · ×0 uses
 
 ```ts
 export function renderRepositoryIndex(index: RepositoryIndex): string

@@ -52,7 +52,7 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DirectoryPath`](#interface-DirectoryPath) | type | ×12 | ×56 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `ts/types.ts:10` |
+| [`DirectoryPath`](#interface-DirectoryPath) | type | ×12 | ×55 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `ts/types.ts:10` |
 | [`RepoMapError`](#interface-RepoMapError) | class | ×11 | ×27 |  | `ts/types.ts:129-150` |
 | [`StoreOptions`](#interface-StoreOptions) | interface | ×10 | ×16 | Root: memory-store root, passed through. | `ts/types.ts:104-107` |
 | [`Overview`](#interface-Overview) | interface | ×9 | ×13 |  | `ts/types.ts:58-73` |
@@ -70,7 +70,7 @@ Invariants:
 
 <a id="interface-DirectoryPath"></a>
 
-**`DirectoryPath`** · `ts/types.ts:10` · type · ×12 files · ×56 uses
+**`DirectoryPath`** · `ts/types.ts:10` · type · ×12 files · ×55 uses
 
 ```ts
 export type DirectoryPath

@@ -39,7 +39,7 @@ An overview goes stale when the headers of its files or its child overviews chan
 | --- | --- | --- | --- | --- | --- |
 | [`checkAuthor`](pages/page.ts.md#interface-checkAuthor) | function | ×1 | ×2 | Throws `invalid_author` unless role and id are each one non-empty line; the one author check of overviews and notes. | `ts/pages/page.ts:208-211` |
 | [`directoryContentsOf`](pages/page.ts.md#interface-directoryContentsOf) | function | ×1 | ×1 | The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none). | `ts/pages/page.ts:105-113` |
-| [`latestOverviews`](pages/overviews.ts.md#interface-latestOverviews) | function | ×1 | ×1 | The latest version of each of `directories` that has one; creates nothing. | `ts/pages/overviews.ts:130-142` |
+| [`latestOverviews`](pages/overviews.ts.md#interface-latestOverviews) | function | ×1 | ×1 | The latest version of each of `directories` that has one; creates nothing. | `ts/pages/overviews.ts:132-144` |
 | [`overviewWithReasons`](pages/page.ts.md#interface-overviewWithReasons) | function | ×1 | ×1 | The latest overview of `directory` with its stale reasons for `contents`; null when it has none. | `ts/pages/page.ts:148-155` |
 | [`readPage`](pages/page.ts.md#interface-readPage) | function | ×1 | ×0 | The page of `directory` at `options.commit` (default HEAD) with its overview and stale reasons. | `ts/pages/page.ts:179-200` |
 | [`renderPage`](pages/render.ts.md#interface-renderPage) | function | ×1 | ×0 | The page as markdown: title, overview, files with headers, child directories; empty sections left out. | `ts/pages/render.ts:61-67` |
@@ -65,7 +65,7 @@ export function directoryContentsOf(
 
 The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none).
 
-**`latestOverviews`** · `ts/pages/overviews.ts:130-142` · function · ×1 files · ×1 uses
+**`latestOverviews`** · `ts/pages/overviews.ts:132-144` · function · ×1 files · ×1 uses
 
 ```ts
 export async function latestOverviews(

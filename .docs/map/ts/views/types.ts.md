@@ -39,8 +39,8 @@ Invariants:
 | [`DirectoryFull`](#interface-DirectoryFull) | interface | ×5 | ×7 |  | `ts/views/types.ts:54-66` |
 | [`DirectoryMapView`](#interface-DirectoryMapView) | interface | ×5 | ×5 |  | `ts/views/types.ts:68-80` |
 | [`FileMapView`](#interface-FileMapView) | interface | ×4 | ×6 |  | `ts/views/types.ts:38-52` |
-| [`IndexDirectory`](#interface-IndexDirectory) | interface | ×4 | ×6 |  | `ts/views/types.ts:23-31` |
-| [`IndexFile`](#interface-IndexFile) | interface | ×4 | ×5 |  | `ts/views/types.ts:15-21` |
+| [`IndexDirectory`](#interface-IndexDirectory) | interface | ×4 | ×7 |  | `ts/views/types.ts:23-31` |
+| [`IndexFile`](#interface-IndexFile) | interface | ×4 | ×8 |  | `ts/views/types.ts:15-21` |
 | [`MapViewEntry`](#interface-MapViewEntry) | type | ×4 | ×7 |  | `ts/views/types.ts:88` |
 | [`DirectoryState`](#interface-DirectoryState) | type | ×3 | ×2 | State of a directory's overview: unexplored = none written; stale = Overview.stale non-empty; else current. | `ts/views/types.ts:11` |
 | [`MapViewRequest`](#interface-MapViewRequest) | type | ×3 | ×2 |  | `ts/views/types.ts:90` |
@@ -74,7 +74,7 @@ export interface FileMapView
 
 <a id="interface-IndexDirectory"></a>
 
-**`IndexDirectory`** · `ts/views/types.ts:23-31` · interface · ×4 files · ×6 uses
+**`IndexDirectory`** · `ts/views/types.ts:23-31` · interface · ×4 files · ×7 uses
 
 ```ts
 export interface IndexDirectory
@@ -82,7 +82,7 @@ export interface IndexDirectory
 
 <a id="interface-IndexFile"></a>
 
-**`IndexFile`** · `ts/views/types.ts:15-21` · interface · ×4 files · ×5 uses
+**`IndexFile`** · `ts/views/types.ts:15-21` · interface · ×4 files · ×8 uses
 
 ```ts
 export interface IndexFile
