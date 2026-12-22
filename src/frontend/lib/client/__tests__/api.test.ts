@@ -49,6 +49,8 @@ describe("api.ts — fileForm helper", () => {
     expect((form.get("file") as File).name).toBe("x.pdf")
     // JSON helpers must NOT set Content-Type on FormData (browser sets the boundary).
     expect(new Headers(init.headers).get("Content-Type")).toBeNull()
+    // A hung backend (the dev reloader keeps its socket) must not hang a chip forever.
+    expect(init.signal).toBeInstanceOf(AbortSignal)
   })
 
 })
