@@ -21,7 +21,8 @@
  * - A changed version applies only when the resolved harness is the thread's (a thread's harness never changes); then
  *   the bound gigachad and factory grants are kept unless their tools differ from the place's (or are unknown), in
  *   which case a fresh grant is bound before `setAgent` and revoked when it fails; old tokens stay valid, so a running
- *   agent process keeps its tools. `setModel` only when model or thinking differ (the preview pin replaces the
+ *   agent process keeps its tools. Factory grants are looked up and bound with the thread's Pi session id (its
+ *   summary's `harnessSessionId`, contract factory-pi-engine), so a moved thread's grant recorded without it is renewed. `setModel` only when model or thinking differ (the preview pin replaces the
  *   resolved model). The version is stored after both
  * - `refresh` never rejects: a failure stores no version, is logged in full and gives the thread one notice until a
  *   refresh succeeds; the caller goes on with the thread's previous definition. Refreshes of one thread run one after
@@ -31,9 +32,9 @@
  */
 import { readFile } from "node:fs/promises";
 import type { Engine, McpServer, ModelId, ResolvedPlace, SessionId, SessionSummary } from "harness-bridge";
-import type { ToolGrant, ToolServer } from "harness-bridge/tools";
+import type { ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
-import { writeAtomically, type FactoryGrants } from "./factoryGrants.ts";
+import { writeAtomically, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
 import { parseDeviations, placeSetup, resolveThreadPlace, type Deviations, type PlaceOptions, type ThreadConfig } from "./roleDefinition.ts";
 
 const SETUP_NOTICE = "This thread's setup could not be refreshed: it runs with its previous setup.";
@@ -158,16 +159,17 @@ async function applyDefinition(
   const { toolServer, factoryGrants } = options;
   const setup = await placeSetup(place, toolServer);
   const boundToken = thread.tokens.at(-1);
-  const boundFactoryGrant = await factoryGrants.latestBound(thread.session);
+  const engineSession = (await thread.summary()).harnessSessionId as SessionId | undefined;
+  const boundFactoryGrant = await factoryGrants.latestBound(thread.session, engineSession);
   const isGigachadGrantCurrent = boundToken !== undefined && isSameToolSet(boundToken.tools, setup.gigachadTools);
   const isFactoryGrantCurrent = boundFactoryGrant !== undefined && isSameToolSet(boundFactoryGrant.tools, setup.factoryTools);
 
-  const freshGrants: ToolGrant[] = [];
+  const freshGrants: ThreadGrant[] = [];
   /** The MCP entry of a fresh grant `issue` answers, bound to the thread. */
-  async function freshEntry(issue: () => ToolGrant | Promise<ToolGrant>): Promise<McpServer> {
+  async function freshEntry(issue: () => ThreadGrant | Promise<ThreadGrant>): Promise<McpServer> {
     const grant = await issue();
     freshGrants.push(grant);
-    await grant.bind(thread.session);
+    await grant.bind(thread.session, engineSession);
     return grant.mcpServer;
   }
   try {

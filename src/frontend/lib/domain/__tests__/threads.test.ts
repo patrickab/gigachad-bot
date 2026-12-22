@@ -1,5 +1,6 @@
+// The harness catalog's pure model rules of `lib/domain/threads.ts`: selectable harnesses, a stored Claude choice on Pi, first named model.
 import { describe, expect, it } from "vitest"
-import { firstNamedModel, selectableHarnesses } from "../threads"
+import { choiceOnServedHarness, firstNamedModel, selectableHarnesses } from "../threads"
 import type { Harness } from "../threads"
 
 const model = (id: string) => ({ id, label: id, contextWindow: null, thinkingLevels: [] })
@@ -14,6 +15,28 @@ describe("selectableHarnesses", () => {
       { ...harness("pi-bare", ["default"]), available: false },
     ]
     expect(selectableHarnesses(harnesses).map(({ id }) => id)).toEqual(["claude-bare"])
+  })
+})
+
+describe("choiceOnServedHarness", () => {
+  const pi: Harness = {
+    ...harness("pi-bare", []),
+    models: [model("default"), { ...model("anthropic/claude-opus-5-5"), thinkingLevels: ["low", "medium", "high"] }, model("anthropic/claude-haiku-5")],
+  }
+  const harnesses = [pi, harness("claude-bare", [])]
+
+  it.each([
+    ["keeps a thinking level the Pi model offers", "claude-opus-5-5", "high", { harness: "pi-bare", model: "anthropic/claude-opus-5-5", thinking: "high" }],
+    ["drops a thinking level the Pi model does not offer", "claude-opus-5-5", "xhigh", { harness: "pi-bare", model: "anthropic/claude-opus-5-5", thinking: null }],
+    ["drops thinking for a Pi model without reasoning", "claude-haiku-5", "medium", { harness: "pi-bare", model: "anthropic/claude-haiku-5", thinking: null }],
+    ["maps a slug Pi does not list to nothing", "claude-sonnet-1", "high", null],
+  ])("maps a Claude harness choice to Pi's anthropic model: %s", (_case, slug, thinking, expected) => {
+    expect(choiceOnServedHarness({ harness: "claude-bare", model: slug, thinking }, harnesses)).toEqual(expected)
+  })
+
+  it("returns a Pi choice unchanged", () => {
+    const choice = { harness: "pi-bare", model: "zai/glm-5-3", thinking: "low" }
+    expect(choiceOnServedHarness(choice, harnesses)).toBe(choice)
   })
 })
 

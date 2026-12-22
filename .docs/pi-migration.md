@@ -1,6 +1,6 @@
 # Pi in gigachad
 
-What still holds from the move from OMP to Pi: the completion gateway, the lasting decisions and the Pi extensions gigachad relies on. Decision and rationale: [ADR 0003](adr/0003-pi-as-agent-runtime.md). Pi sessions themselves run as agent threads in the agent engine `GIGACHAD_ENGINE` picks (the t3 engine, or harness-bridge's Pi engine service), driven through pi-host's engine bridge: [architecture](architecture.md#pi-tabs). Running and switching the engines: [deployment](deployment.md).
+What still holds from the move from OMP to Pi: the completion gateway, the lasting decisions and the Pi extensions gigachad relies on. Decision and rationale: [ADR 0003](adr/0003-pi-as-agent-runtime.md). Pi sessions themselves run as agent threads in harness-bridge's Pi engine service, the only engine of development and production, driven through pi-host's engine bridge: [architecture](architecture.md#pi-tabs). Running the engine, the threads store and the thread move: [deployment](deployment.md).
 
 ## Shape
 
@@ -9,13 +9,19 @@ browser (features/pi, features/threads)
   -> backend /api/threads/*, /api/pi/* (host access)
        -> pi-host (Bun, loopback, bearer token)
             /v1/*, /usage      completion gateway (pi-ai, Pi's model registry and auth.json)
-            /engine/*          engine bridge -> t3 engine or Pi engine service (Pi threads per role, roles/*.role.md)
+            /engine/*          engine bridge -> Pi engine service (Pi threads per role, roles/*.role.md)
+                               + threads store (moved and frozen threads of the retired t3 engine)
             MCP tool server    tools roles list as serverTools
             /health            {ok, piVersion}
 normal chats, LearnHarness -> gateway
 ```
 
-- pi-host runs no Pi session and no factory action: threads run in the engines' own units, the backend runs the factory CLI
+- pi-host runs no Pi session and no factory action: threads run in the Pi engine's own unit, the backend runs the factory CLI
+- The retired t3 engine still runs only as the thread move's source, until it is deleted; no runtime path of pi-host, the backend, the frontend or agent-factory connects to it
+- Threads store (`~/.local/state/gigachad-bot/threads`, `pi-host/src/engine/threadsStore.ts`): written only by the thread move, read only by pi-host's engine
+  - Moved thread: a t3 thread a Pi session continues, under its old id as an alias of the Pi session id
+  - Frozen thread: every other t3 thread, listed and readable, never run or changed
+- Thread move: `bun src/engine/moveThreads.ts` in `pi-host/`, idempotent; `redeploy.sh` runs it before every production pi-host restart
 - Pi credentials are host secrets: `src/lib/host_access.py` blocks `~/.pi/agent/auth.json` and the pi-host token; the LearnHarness unit hides both (`run-learnharness.sh`)
 - Old Pi and OMP session files stay where they are; interactive ones are imported as threads on demand, factory ones are read as read-only transcripts
 
@@ -30,17 +36,19 @@ normal chats, LearnHarness -> gateway
 | D13 | Only Anthropic (subscription) and API-key providers. No Codex |
 | D15 | No GitHub tool port. Agents use `gh` through bash |
 | D16 | The gateway serves only providers Pi knows. A model on a provider Pi cannot serve fails at send with a clear error. Ollama runs through a Pi custom provider generated from `ollama list`; the app does not autostart `ollama serve` |
-| D17 | Sandboxed Pi (AiB one-shot runs) and the engines' Pi threads get a gateway-only token, accepted only on `/v1/*`, never the full pi-host token |
-| D18 | The engine is one setting, `GIGACHAD_ENGINE` (`t3` default, or `pi`), read only by pi-host at start; the backend and frontend follow the harness catalog's capabilities and `unsupported` rejections, never an engine name. A switch restarts pi-host and the backend |
-| D19 | On `pi`, pi-host serves one engine composed of the Pi engine and the t3 connection that keeps every thread id; the translation sits at that lowest boundary, so no store re-keys rows and the way back to t3 is a no-op |
-| D20 | t3 is never written on `pi`, and work done on Pi is not synced back into t3: each engine's state stays as it was; a back-sync would need a second writer for t3's stores |
-| D21 | Thread setup versions are kept per engine: a version applied on one engine would otherwise suppress the first setup on the other |
-| D22 | One Pi engine service per host for development and production, on either setting, as its own unit, never left to pi-host's `connectPi`: a service pi-host starts lives in pi-host's cgroup and would end agents' turns on every pi-host restart or redeploy |
+| D17 | Sandboxed Pi (AiB one-shot runs) and the Pi engine's threads get a gateway-only token, accepted only on `/v1/*`, never the full pi-host token |
+| D18 | The Pi engine is the only engine; there is no engine choice. The backend and frontend follow the harness catalog's capabilities and `unsupported` rejections, never an engine name; the model picker offers Pi engine models only, and a stored Claude harness choice maps to Pi's `anthropic/<slug>` |
+| D19 | pi-host serves the Pi engine composed with the threads store: moved threads keep their old ids as aliases of Pi session ids, frozen threads are served from stored transcripts. The translation sits at that lowest boundary, so no store re-keys rows and the backend's thread ids never change |
+| D20 | Only the thread move reads t3, through its running API and read methods only, and nothing writes it: a second reader of t3's sqlite would be an untested reader of a foreign format |
+| D21 | Thread setup versions live in `thread-config-versions.pi.json`, not t3's file: a version recorded while t3 served a thread would mark its setup applied although its Pi session never got it |
+| D22 | One Pi engine service per host for development and production, as its own unit, never left to pi-host's `connectPi`: a service pi-host starts lives in pi-host's cgroup and would end agents' turns on every pi-host restart or redeploy |
 | D23 | The service is started only through `connectPi` (harness-bridge's documented way), by a pi-host keeper the unit runs; nothing names a path below harness-bridge's `src/pi`, whose internals change without notice. The keeper reconnects every 15 s (restart after a crash, replacement of an older idle service) and the unit stops only the keeper (`KillMode=process`), so restarting the unit to load a new harness-bridge ends no turn |
+| D24 | One threads store per host (`~/.local/state/gigachad-bot/threads`), and `redeploy.sh` runs the idempotent move before every production pi-host restart instead of once: t3, the Pi engine service and Pi's marks are shared by development and production, and a re-run picks up threads created on t3 after the development move |
+| D25 | A moved supervisor thread keeps its old id as its factory session (waves, binding files, tokens) and binds its grant with the Pi session id as `engineSession`; it gets that grant at its first turn on Pi |
 
 ## Gateway
 
-- **Credentials:** `ModelRuntime.create()` from `@earendil-works/pi-coding-agent`, the same version as the installed Pi (`run-pi-host.sh` installs the SDK of `pi --version` at each start): Pi's registry, `auth.json` locking and token refresh, shared with the t3 engine's Pi threads. `pi-ai` alone has no file-backed store. The same runtime serves `/usage`
+- **Credentials:** `ModelRuntime.create()` from `@earendil-works/pi-coding-agent`, the same version as the installed Pi (`run-pi-host.sh` installs the SDK of `pi --version` at each start): Pi's registry, `auth.json` locking and token refresh, shared with the Pi engine's threads. `pi-ai` alone has no file-backed store. The same runtime serves `/usage`
 - **Tools:** OpenAI JSON Schema passes through unchanged, no TypeBox. `tool_choice` supports only `auto` and `none`, `required` or a named function degrade to `auto`. `temperature` is dropped while thinking is on
 - **Thinking:** `reasoning_effort` is clamped per model. `/v1/models` lists each model's `thinking_levels`. Signed `thinking_blocks` go out next to `reasoning_content` (a stream chunk with blocks only also carries `reasoning_content: ""`, LiteLLM drops it otherwise). `src/lib/toolcalling.py` must collect `delta.thinking_blocks` and send them back, else turns after a tool call run without thinking
 - **Errors:** upstream status is parsed from `pi-ai`'s error text and kept (400, 404, 429). The first stream event is awaited so an early error gets a real status. `Retry-After` is lost, `pi-ai` does not retry

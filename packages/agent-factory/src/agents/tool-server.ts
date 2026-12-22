@@ -1,6 +1,6 @@
 /**
  * The client of the machine-wide tool server (`tool-server-runner.ts`): two MCP servers under the name `factory`, on
- * harness-bridge's tool server kit: the agents' one serves the agent tool table (`pi/agent-tools.ts`) to every t3
+ * harness-bridge's tool server kit: the agents' one serves the agent tool table (`pi/agent-tools.ts`) to every engine
  * thread the factory launches, the supervisor's one serves the supervisor's table to bound supervisor threads; a grant
  * of role `supervisor` is issued by the latter, every other one by the former.
  * - `toolServerFor` starts the process when none listens (as pi-slot hosts are started: `startRunner` hands it the pid
@@ -13,8 +13,10 @@
  *   restarts (`state.json`, `supervisor-state.json`); an issued, unbound grant lives in the process only
  * - Thread records `<factoryHome>/threads/<engine session id>.json`: written by the launcher before each run, read by
  *   `agent-call.ts`, dropped by `revokeThread`
- * - Supervisor bindings `<factoryHome>/supervisors/<engine session id>.json`: written by the process when it binds a
- *   supervisor grant, dropped with the session's tokens on `revoke`; a session never has both a record and a binding
+ * - Supervisor bindings `<factoryHome>/supervisors/<session id>.json`: written by the process when it binds a
+ *   supervisor grant, dropped with the session's tokens on `revoke`; a session never has both a record and a binding.
+ *   A supervisor's session is gigachad's id of its thread; the engine's id, where it differs, is the binding's
+ *   `engineSession`, used for engine calls only
  */
 import { once } from "node:events";
 import { readFile, rm } from "node:fs/promises";
@@ -39,7 +41,7 @@ export type Grant = { role: string; tools: readonly string[] };
 
 export type ControlRequest =
   | ({ op: "issue" } & Grant)
-  | { op: "bind"; grant: string; session: string }
+  | { op: "bind"; grant: string; session: string; engineSession?: string }
   | { op: "revokeGrant"; grant: string }
   | { op: "revoke"; session: string }
   | { op: "wake"; session: string; line: string };
@@ -47,8 +49,12 @@ export type ControlRequest =
 /** `grant` and `mcpServer` answer `issue` only; a refusal's `code` is `failed` unless given. */
 export type ControlAnswer = { ok: true; url: string; grant?: string; mcpServer?: McpServer } | { ok: false; error: string; code?: FactoryErrorCode };
 
-/** A thread bound as the factory's supervisor; `seen`: per brainstorm log, the last seq its digest told it. */
-export type SupervisorBinding = { session: string; workspace: string; boundAt: number; seen?: Record<string, number> };
+/**
+ * A thread bound as the factory's supervisor, keyed by gigachad's id of it (`session`); `engineSession`: the engine's
+ * id of the thread where it differs (a moved thread), absent means `session`; `seen`: per brainstorm log, the last seq
+ * its digest told it.
+ */
+export type SupervisorBinding = { session: string; engineSession?: string; workspace: string; boundAt: number; seen?: Record<string, number> };
 
 /** The assignment file shape of a pi-slot host plus the thread's workspace as given (a symlink is not resolved). */
 export type ThreadRecord = { role: string; systemPrompt: string; values: Record<string, string>; startedAt: number; workspace: string };
@@ -142,9 +148,12 @@ export async function issueGrant(grant: Grant): Promise<{ grant: string; mcpServ
   return { grant: issued.grant!, mcpServer: issued.mcpServer! };
 }
 
-/** Binds the issued grant to the engine session, once; a supervisor grant also writes the session's binding. */
-export async function bindGrant(grant: string, session: string): Promise<void> {
-  await control({ op: "bind", grant, session });
+/**
+ * Binds the issued grant to the session, once; a supervisor grant also writes the session's binding. `engineSession`:
+ * the engine's id of a supervisor thread whose `session` is gigachad's alias of it.
+ */
+export async function bindGrant(grant: string, session: string, engineSession?: string): Promise<void> {
+  await control({ op: "bind", grant, session, ...(engineSession === undefined || engineSession === session ? {} : { engineSession }) });
 }
 
 /** Drops an issued, unbound grant; one that is bound or gone is no error (`revokeSession` drops a bound one). */

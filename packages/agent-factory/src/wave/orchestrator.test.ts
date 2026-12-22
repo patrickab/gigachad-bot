@@ -1,13 +1,13 @@
 /**
  * The orchestrator's turns (`orchestrator.ts`) with the kit's fake `pi` as the child: the messages they are given and the
- * brief. The last test runs a turn as a t3 thread (harness-bridge's rig and fake Pi): a connected engine stays cached
+ * brief. The last test runs a turn as an engine thread (the Pi engine on harness-bridge's fake native Pi): a connected engine stays cached
  * per process, so it must stay last.
  */
 import { beforeEach, expect } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ORCHESTRATION_DONE_TOOL, ORCHESTRATOR_TURN_LOCK, orchestrationClosing, orchestratorHome, answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, type OrchestratingSituation } from "./orchestrator.ts";
-import { caseDir, caseTests, commitSettings, git, makeRepo, noted, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { caseDir, caseTests, commitSettings, fakePiEngine, git, makeRepo, noted, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { writeStore } from "../base/store-test-kit.ts";
@@ -17,8 +17,7 @@ import { callAction } from "../core.ts";
 import type { State, ThinkingLevel } from "../answers.ts";
 import type { NewWaveEvent, WaveEvent } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveSync, createWave, readWave } from "./wave-store.ts";
-import { fakePiPrompt, reply, writeFakePiLauncher } from "../../../harness-bridge/test/support/fakePi.ts";
-import { startT3Server } from "../../../harness-bridge/test/support/t3Server.ts";
+import { fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { recordOrchestration, type OrchestrationDoneParams } from "../pi/reviewer-tool.ts";
 import { agentConfigPath, resolveSettings, roleTier } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";
@@ -321,9 +320,9 @@ async function stopToolServer(): Promise<void> {
 
 // Last in the file: from here on this process's engine stays connected (see the header).
 test("an orchestrating turn as a thread ends with its closing handoff, its decisions in the wave contract", async () => {
-  const t3 = await startT3Server({ providerConfig: { "pi-bare": { binaryPath: await writeFakePiLauncher(mkdtempSync(join(caseDir, "fake-pi-"))) } } });
+  const pi = fakePiEngine(caseDir);
   try {
-    writeFileSync(agentConfigPath(), `engine:\n  url: ${t3.url}\n  token: ${t3.token}\n  agents: true\n`);
+    writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: true }));
     const handoff = {
       summary: "THREAD-SUMMARY",
       decisions: [{ decision: "THREAD-DECISION", reason: "THREAD-REASON" }],
@@ -343,6 +342,6 @@ test("an orchestrating turn as a thread ends with its closing handoff, its decis
     expect(decisions.map((fact) => fact.text).join("\n")).toContain("THREAD-DECISION");
   } finally {
     await stopToolServer();
-    await t3.stop();
+    await pi.stop();
   }
-}, 180_000);
+}, 120_000);

@@ -11,9 +11,13 @@
 #   prompts: role -> fragment files leading its system prompt, in order
 #   fastPrompts: the same for a fast-lane system prompt (coder, documenter)
 # agents.yaml alone also takes (never set here):
-#   engine: the machine's t3 engine, {url, token}; absent: agents run on Pi
-#   harnesses: tier -> harness id of the t3 threads the factory starts, e.g. { small: pi-bare, big: claude-bare };
-#     optional, also per tier; a tier not named runs on pi-bare
+#   engine: the machine's Pi engine (harness-bridge's connectPi), absent: no engine, agents run on Pi in pi-slot hosts
+#     agents: required, true or false; true runs agents as engine threads (else only the tool server and supervisor
+#       threads use the engine)
+#     agentDir, stateDir, piCommand: optional, connectPi's defaults (PI_CODING_AGENT_DIR or ~/.pi/agent,
+#       <agentDir>/harness-bridge, [pi]); the defaults share the engine service of gigachad's pi-host
+#   harnesses: tier -> harness id of the engine threads the factory starts, e.g. { small: pi-bare };
+#     optional, also per tier; a tier not named runs on pi-bare, the only harness the Pi engine serves
 models:
   mini: anthropic/claude-haiku-5-5
   small: anthropic/claude-sonnet-5-6

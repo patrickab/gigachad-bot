@@ -1,12 +1,12 @@
 /**
- * Engine bridge: serves harness-bridge's `Engine` (the t3 engine) to the backend over HTTP and WS.
+ * Engine bridge: serves harness-bridge's `Engine` to the backend over HTTP and WS.
  *
- * - Consumes: harness-bridge (`connectT3`, contract engine-contract), `GIGACHAD_T3_URL` and the service token file
- *   `GIGACHAD_T3_TOKEN_FILE` (contract engine-host-api)
+ * - Consumes: by default harness-bridge's Pi engine (`connectPi` with its defaults) with the moved and frozen threads of
+ *   the threads store (`piThreads.ts`, `threadsStore.ts`, contract pi-only-engine); tests pass their own `connect`
  * - Provides: `POST /engine/call`, `GET /engine/images/{imageId}`, `WS /engine/events` (contract engine-host-api);
  *   `POST /engine/resolve` (contract thread-config); `server.ts` mounts them behind the full token and the Origin check
  *
- * The only gigachad code that imports harness-bridge. Calls pass through unreshaped apart from the contract's JSON
+ * Calls pass through unreshaped apart from the contract's JSON
  * forms: base64 image data in, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
  * use and again after it failed `unavailable`. Every method passes through: a harness lacking a capability is refused
  * `unsupported` by the engine itself. An error body carries `capability`, `field` and `harness` when the `EngineError`
@@ -31,8 +31,8 @@
  *
  * Factory grants (contract thread-supervisor, section 3): a place listing `serverTools.factory` gets agent-factory's grant
  * through the `factory` CLI (`factoryGrants.ts`) the same way, for `createSession` and `importNative` alike: issued
- * before the engine call (a failed issue creates no session), bound to the new session, revoked by grant when the call
- * fails. A successful `deleteSession` revokes by session only a thread this process bound a factory grant to.
+ * before the engine call (a failed issue creates no session), bound to the new session with the Pi session id serving
+ * it (contract factory-pi-engine), revoked by grant when the call fails. A successful `deleteSession` revokes by session only a thread this process bound a factory grant to.
  *
  * Preview model pin (contract preview-model-pin): while `GIGACHAD_PREVIEW_MODEL` is set (`../gateway/previewModel.ts`),
  * every `createSession`, every imported thread, every `setModel` naming a model and every model the turn-start
@@ -55,19 +55,16 @@
  * `onSessionDeleted` set (`server.ts` hands it the browser sessions' `close`), after the tokens were revoked.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
-import { readFile } from "node:fs/promises";
 import { EngineError, type AgentDefinition, type Engine, type ErrorCode, type SessionId, type SessionSummary } from "harness-bridge";
-import { connectT3 } from "harness-bridge/t3";
-import type { ToolGrant, ToolServer } from "harness-bridge/tools";
-import { stateDir } from "../auth.ts";
+import { connectPi } from "harness-bridge/pi";
+import type { ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
-import { createFactoryGrants, type FactoryGrants } from "./factoryGrants.ts";
+import { createFactoryGrants, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
+import { PiThreadsEngine } from "./piThreads.ts";
 import { grantedAgent, parseDeviations, placeSetup, resolveThreadPlace, ROLES_DIRECTORY, type PlaceOptions } from "./roleDefinition.ts";
 import { configVersionStore, createThreadSetup, type ConfigVersions, type ThreadRecords, type ThreadSetup } from "./threadSetup.ts";
-
-const ENGINE_URL = process.env.GIGACHAD_T3_URL ?? "http://127.0.0.1:8310";
-const ENGINE_TOKEN_PATH = process.env.GIGACHAD_T3_TOKEN_FILE ?? `${stateDir}/t3-engine.token`;
+import { openThreadsStore } from "./threadsStore.ts";
 
 /** Engine methods that may start a thread's agent process, which loads the thread's current definition. */
 const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "runCommand", "commands"]);
@@ -144,17 +141,9 @@ export type EngineBridge = {
   close(): Promise<void>;
 };
 
-/** Connect to the t3 engine of the contract, reading the token file on each connect so a re-issued token is used. */
-export async function connectEngine(): Promise<Engine> {
-  return connectT3({ url: ENGINE_URL, token: await readEngineToken() });
-}
-
-async function readEngineToken(): Promise<string> {
-  try {
-    return (await readFile(ENGINE_TOKEN_PATH, "utf8")).trim();
-  } catch (error) {
-    throw new EngineError("unavailable", `engine token file ${ENGINE_TOKEN_PATH} is unreadable: ${String(error)}`);
-  }
+/** The Pi engine with the threads store's moved and frozen threads, read afresh on each connect. */
+async function connectPiThreads(): Promise<Engine> {
+  return new PiThreadsEngine({ pi: await connectPi(), store: openThreadsStore() });
 }
 
 /**
@@ -173,7 +162,7 @@ export interface EngineBridgeOptions {
 }
 
 export function createEngineBridge({
-  connect = connectEngine,
+  connect = connectPiThreads,
   rolesDirectory = ROLES_DIRECTORY,
   globalPlaceFile,
   pinnedModel = PREVIEW_MODEL,
@@ -290,7 +279,7 @@ export function createEngineBridge({
   }
 
   /** The session `start` creates, with `grants` bound to it; when `start` or a bind fails they are revoked. */
-  async function grantedSession(grants: readonly ToolGrant[], start: () => Promise<unknown>): Promise<SessionSummary> {
+  async function grantedSession(grants: readonly ThreadGrant[], start: () => Promise<unknown>): Promise<SessionSummary> {
     let session: SessionSummary;
     try {
       session = (await start()) as SessionSummary;
@@ -299,7 +288,8 @@ export function createEngineBridge({
       throw error;
     }
     try {
-      await Promise.all(grants.map((grant) => grant.bind(session.id)));
+      const engineSession = session.harnessSessionId as SessionId | undefined;
+      await Promise.all(grants.map((grant) => grant.bind(session.id, engineSession)));
     } catch (error) {
       await Promise.allSettled(grants.map((grant) => grant.revoke()));
       throw error;

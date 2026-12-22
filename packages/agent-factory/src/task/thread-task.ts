@@ -1,5 +1,5 @@
 /**
- * A task's coder or documenter as a t3 thread (contract thread-coders): the task flow the factory Pi extension runs for
+ * A task's coder or documenter as an engine thread (contract thread-coders): the task flow the factory Pi extension runs for
  * a Pi coder (`pi/task-session.ts`), run by the task runner (`runner.ts`) over harness-bridge run hooks, on the same
  * operations (`ops.ts`).
  * - The thread starts from `roles/coder.role.md` (`runRole`) on the tier's harness, with the task's model and thinking;

@@ -1,6 +1,6 @@
 /**
  * The model switch, commands, dialogs, thread deletion, pending messages, turn removal and the context breakdown reach the engine through `POST /engine/call` (contract
- * engine-host-api), over a fake `Engine` in place of `connectT3`: no capability placeholder answers them, and an engine
+ * engine-host-api), over a fake `Engine` in place of the Pi engine: no capability placeholder answers them, and an engine
  * lacking one (an outdated harness-bridge install) is a server fault. The pin having them is checked by the types gate
  * through the bridge's `keyof Engine` method list.
  *

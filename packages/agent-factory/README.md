@@ -19,7 +19,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous |
 | **workspace** | A task without a factory coder: a long-lived worktree an outside agent edits itself (below) |
-| **thread** | An agent run in the t3 engine: a read-only role child, or a coder or documenter |
+| **thread** | An agent run in the Pi engine: a read-only role child, or a coder or documenter |
 
 ## Invariants every step keeps
 
@@ -104,7 +104,7 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 ```
 
 - On PATH: `pi`, `git`, `bun`, `sh`, `awk`, `flock`, `sleep`; optional `systemd-run`, `memory-store`, `agent-worktree`; Linux
-- Engine: `engine: { url, token }` in `<home>/agents.yaml` serves the tool server and supervisor threads; with `agents: true` agents are t3 threads, else Pi. The factory never starts it
+- Engine: `engine: {agents, agentDir?, stateDir?, piCommand?}` in `<home>/agents.yaml`: the Pi engine of tool server and supervisors; `agents: true` runs agents on it
 - The target branch needs a committed `factory.yaml` (`/factory init` drafts one)
 
 ## Where state lives
@@ -132,15 +132,15 @@ Role files `roles/<role>.role.md` hold a reading role's fixed prompt (shared by 
 
 The **tool server** (one per machine, on demand) serves a run's token only its granted tools, each call in a child `src/agent-call.ts`. Orchestrator and coder threads resume across turns; others end revoked.
 
-**Coder threads** (`engine.agents` true; the Pi path is otherwise unchanged):
-- `roles/coder.role.md` is the coder's and documenter's prompt, built-in and served tools (no `handoff`); `harnesses` in `agents.yaml` (tier → harness id, default `pi-bare`)
+**Coder threads** (`engine.agents` true; the Pi path unchanged):
+- `roles/coder.role.md` is the coder's and documenter's prompt, built-in and served tools (no `handoff`); `harnesses` in `agents.yaml` (tier → harness; Pi: `pi-bare` only)
 - The task runner steers the thread through harness-bridge run hooks: a write outside the worktree is denied, `outputStopTokens` stops the round, at a run end it syncs the target and runs the round's pipeline as on Pi
 - `ask` and `note` go to the task's outbox, drained at each run end; an ask rests the task until the answer arrives
 - `<dir>/thread.json` maps a task's session to its engine threads; views and cost read transcript and usage through harness-bridge (`src/agents/thread-transcript.ts`)
 
 **Thread supervisor**: a gigachad thread can take the supervisor role over MCP, through CLI-only actions gigachad's pi-host calls as `factory <action> '<json>' --call`:
 - `grants.issue {role: "supervisor", tools}` answers an unbound grant (`mcpServer` url and header); needs a reachable engine
-- `grants.bind {grant, session}` binds it once (`<home>/supervisors/<session>.json`); unbound grants live in the tool server's memory: after its restart issue anew
+- `grants.bind {grant, session, engineSession?}` binds it once (`<home>/supervisors/<session>.json`; engine calls: `engineSession`); unbound grants live in the tool server's memory: after its restart issue anew
 - `grants.revoke {session}` drops the session's tokens and binding (`{grant}`: an unbound grant)
 - A second kit server (`supervisor-port`) serves `factory` and `brainstorm` as the Pi supervisor's; `brainstorm.open` comes first
 - Notices (`src/pi/thread-supervisors.ts`): one wake line of at most 500 characters

@@ -19,19 +19,20 @@
 #   restarts its Tailnet gate and starts the backup timer.
 # - pi-host: request the deferred job (systemd-run unit gigachad-bot-pi-host-restart), never waited for.
 #   It restarts gigachad-bot-pi-host.service at once: pi-host holds no agent runs (threads run in the engines'
-#   own units, factory runners are the backend's). The full deploy also requests it when the installed pi differs from the served one
+#   own units, factory runners are the backend's). Right before, it runs the thread move
+#   (pi-host/src/engine/moveThreads.ts, from the production checkout with production's env file); a failed move is a
+#   failed step, pi-host restarts anyway and serves the Pi engine's threads without the moved and frozen ones. The full deploy also requests it when the installed pi differs from the served one
 #   or pi-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
 # - factory (packages/agent-factory): a landed run promotes the factory release from the main checkout the landing
 #   happened in (`release.ts promote`, scenarios included; open Pi sessions keep theirs until /reload). The full
 #   deploy leaves the release: release.promote moves it.
 # - t3 engine (gigachad-bot-t3-engine.service): restarted only by a gigachad-t3code landing; every full run and landed
-#   master run starts it when it does not answer.
-# - Pi engine (gigachad-bot-pi-engine.service): the unit runs a keeper that started the Pi service; restarting the unit
-#   restarts only the keeper, never the service (KillMode=process). The deferred pi-host job restarts the keeper right
-#   before pi-host, so the keeper, with the harness-bridge the deploy brought, replaces an older idle service before
+#   master run starts it when it does not answer. No thread runs on it: the thread move reads it.
+# - Pi engine (gigachad-bot-pi-engine.service), the engine every thread runs on: the unit runs a keeper that started
+#   the Pi service; restarting the unit restarts only the keeper, never the service (KillMode=process). The deferred
+#   pi-host job restarts the keeper before the thread move and pi-host, so the keeper, with the harness-bridge the deploy brought, replaces an older idle service before
 #   pi-host could (pi-host's replacement would live in pi-host's cgroup). Every full run and landed master run starts
-#   the unit when it is not active.
-#   A unit that is not installed is skipped, a failure only when production's GIGACHAD_ENGINE (env file) is `pi`.
+#   the unit when it is not active. A unit that is not installed or does not come up is a failed step.
 # Upstreams: each upstream's factory.yaml `after_land` calls `landed <upstream>`; the factory tested and pushed the
 # landing, so it goes live without further checks.
 #
@@ -72,6 +73,8 @@ preview_gate_url=http://127.0.0.1:30185
 
 t3_engine_unit=gigachad-bot-t3-engine.service
 pi_engine_unit=gigachad-bot-pi-engine.service
+# The move copies every frozen thread's whole transcript and images: generous, yet a hung move cannot hold pi-host back.
+thread_move_timeout=15m
 
 if [[ -z ${GIGACHAD_REDEPLOY_FRESH:-} ]]; then
     exec env -i \
@@ -231,6 +234,7 @@ restart_pi_host_job() {
     fi
     pi_host_token_file="$(prod_setting PI_HOST_TOKEN_FILE "$state_dir/pi-host.token")"
     restart_pi_engine_keeper
+    move_threads
     systemctl --user restart "$pi_host_unit"
     # The first start installs pi-host's dependencies (bun install).
     if ! wait_until 300 1 pi_host_up; then
@@ -240,18 +244,22 @@ restart_pi_host_job() {
     report ran pi-host "restarted with Pi $(pi_host_version)"
 }
 
-# Succeeds when production's env file selects the Pi engine (GIGACHAD_ENGINE unset or empty means t3).
-is_pi_engine_selected() {
-    [[ $(prod_setting GIGACHAD_ENGINE "") == pi ]]
-}
-
-# A host on the t3 engine may never have installed the Pi engine's unit: only one selecting Pi fails without it.
-report_pi_engine_not_installed() {
-    if is_pi_engine_selected; then
-        report failed "pi engine" "$pi_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
-    else
-        report skipped "pi engine" "$pi_engine_unit is not installed and production's GIGACHAD_ENGINE does not select pi"
+# Moves the retired engine's threads into pi-host's store, with production's env file like pi-host's own. The move is
+# idempotent; a failure is reported and leaves the store as it was, the caller restarts pi-host regardless.
+move_threads() {
+    local output status=0 timed_out=124
+    output="$( (source "$prod/deploy/load-env.sh" && cd "$prod/pi-host" \
+        && timeout "$thread_move_timeout" bun src/engine/moveThreads.ts) 2>&1)" || status=$?
+    if [[ $status == "$timed_out" ]]; then
+        report failed "thread move" "did not finish within $thread_move_timeout"
+        return
     fi
+    if [[ $status != 0 ]]; then
+        printf '%s\n' "$output" >&2
+        report failed "thread move" "exited $status: $(tail -n 1 <<<"$output")"
+        return
+    fi
+    report ran "thread move" "$(tail -n 1 <<<"$output")"
 }
 
 # Restarts the Pi engine unit's keeper, which ends no turn: the service it started keeps running. The new keeper installs
@@ -259,7 +267,7 @@ report_pi_engine_not_installed() {
 # round replaces it). Returns once the keeper has reached a service.
 restart_pi_engine_keeper() {
     if ! systemctl --user cat "$pi_engine_unit" >/dev/null 2>&1; then
-        report_pi_engine_not_installed
+        report failed "pi engine" "$pi_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
         return
     fi
     if ! systemctl --user restart "$pi_engine_unit"; then
@@ -424,7 +432,7 @@ start_pi_engine() {
         return
     fi
     if ! systemctl --user cat "$pi_engine_unit" >/dev/null 2>&1; then
-        report_pi_engine_not_installed
+        report failed "pi engine" "$pi_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
         return
     fi
     # Returns once the service answers: the unit is Type=notify, ready when the keeper sends `systemd-notify --ready`.

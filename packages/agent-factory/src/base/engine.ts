@@ -1,7 +1,8 @@
 /**
- * The t3 engine of this process, through `harness-bridge/t3` only: no t3 type reaches the factory.
- * - Url and token: the `engine` key of the user-level agent configuration (`agentConfig`, `<factoryHome>/agents.yaml`);
- *   the factory never starts or stops the engine
+ * The Pi engine of this process, harness-bridge's `connectPi`: the one engine gigachad serves, whose threads gigachad
+ * lists when the factory keeps `connectPi`'s default dirs.
+ * - Options: the `engine` key of the user-level agent configuration (`agentConfig`, `<factoryHome>/agents.yaml`);
+ *   `connectPi` reaches the engine service of its state dir and starts it detached when none runs
  * - Connected once per process and reused; unconfigured or unreachable answers null, logged once per process
  * - The tool server, supervisor threads and transcripts use `connectEngine`; agents use `agentEngine`, which connects
  *   only with `engine.agents: true`, else agents run on Pi in pi-slot hosts
@@ -9,7 +10,7 @@
  *   own factory home) is connected then
  */
 import type { Engine } from "harness-bridge";
-import { connectT3 } from "harness-bridge/t3";
+import { connectPi } from "harness-bridge/pi";
 import { agentConfig, agentConfigPath, type EngineConfig } from "./settings.ts";
 import { errorText } from "./util.ts";
 
@@ -23,16 +24,16 @@ let loggedAgentCase: string | undefined;
 export async function agentEngine(log: (line: string) => void): Promise<Engine | null> {
   const config = agentConfig().engine;
   const engine = config?.agents === true ? await connectEngine(log) : null;
-  const agentCase = engine !== null ? `agents run as threads of the t3 engine at ${config?.url}` : `${PI_AGENTS}${piReason(config)}`;
+  const agentCase = engine !== null ? "agents run as threads of the Pi engine" : `${PI_AGENTS}${piReason(config)}`;
   if (agentCase !== loggedAgentCase) log(agentCase);
   loggedAgentCase = agentCase;
   return engine;
 }
 
 function piReason(config: EngineConfig | undefined): string {
-  if (config === undefined) return ` (no t3 engine configured in ${agentConfigPath()})`;
+  if (config === undefined) return ` (no engine configured in ${agentConfigPath()})`;
   if (!config.agents) return ` (engine.agents is not true in ${agentConfigPath()})`;
-  return " (the t3 engine cannot be reached)";
+  return " (the Pi engine cannot be reached)";
 }
 
 /** The engine of this process; null when it is not configured or cannot be reached. */
@@ -40,7 +41,7 @@ export function connectEngine(log: (line: string) => void): Promise<Engine | nul
   if (connection !== undefined) return connection;
   const config = agentConfig().engine;
   if (config === undefined) {
-    if (!isUnconfiguredLogged) log(`no t3 engine configured (key engine in ${agentConfigPath()})`);
+    if (!isUnconfiguredLogged) log(`no engine configured (key engine in ${agentConfigPath()})`);
     isUnconfiguredLogged = true;
     return Promise.resolve(null);
   }
@@ -48,11 +49,11 @@ export function connectEngine(log: (line: string) => void): Promise<Engine | nul
   return connection;
 }
 
-async function connect(config: EngineConfig, log: (line: string) => void): Promise<Engine | null> {
+async function connect({ agentDir, stateDir, piCommand }: EngineConfig, log: (line: string) => void): Promise<Engine | null> {
   try {
-    return await connectT3(config);
+    return await connectPi({ agentDir, stateDir, piCommand });
   } catch (error) {
-    log(`the t3 engine at ${config.url} cannot be reached (${errorText(error)})`);
+    log(`the Pi engine cannot be reached (${errorText(error)})`);
     return null;
   }
 }

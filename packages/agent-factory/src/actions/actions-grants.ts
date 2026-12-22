@@ -15,7 +15,7 @@ export const GRANTS = namespace({
       summary: "Issue an unbound MCP grant of the factory's tool server for a supervisor thread",
       help: [
         "- Answers {grant, mcpServer: {name, url, headers}}: grant is the id grants.bind takes; the token answers 401 until bound",
-        "- Starts the tool server when none listens; failed: no t3 engine is configured or reachable",
+        "- Starts the tool server when none listens; failed: no engine is configured or reachable",
         "- invalid: a tool the supervisor's tool table lacks",
       ].join("\n"),
       params: {
@@ -27,14 +27,18 @@ export const GRANTS = namespace({
     }),
     "grants.bind": action({
       summary: "Bind an issued grant to an engine session, which becomes a supervisor thread",
-      help: "- Once per grant; failed: an unknown, bound or revoked grant, or a session the engine does not know",
+      help: [
+        "- Once per grant; failed: an unknown, bound or revoked grant, or a session the engine does not know",
+        "- session keys the binding, its token and grants.revoke; every engine call for the thread addresses engineSession",
+      ].join("\n"),
       params: {
         grant: str({ description: "The grant id grants.issue answered" }),
-        session: str({ description: "The engine session id of the thread" }),
+        session: str({ description: "gigachad's id of the thread" }),
+        engineSession: opt(str({ description: "The engine's id of the thread where it differs from session (a moved thread); default session" })),
       },
       mutates: true,
-      run: async ({ grant, session }) => {
-        await bindGrant(grant, session);
+      run: async ({ grant, session, engineSession }) => {
+        await bindGrant(grant, session, engineSession);
         return {};
       },
     }),
@@ -43,7 +47,7 @@ export const GRANTS = namespace({
       help: "- Exactly one of grant and session; revoking what is gone is no error",
       params: {
         grant: opt(str({ description: "An issued, unbound grant id" })),
-        session: opt(str({ description: "An engine session id whose tokens and supervisor binding go" })),
+        session: opt(str({ description: "The session id grants.bind took, whose tokens and supervisor binding go" })),
       },
       mutates: true,
       run: async ({ grant, session }) => {

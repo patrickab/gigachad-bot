@@ -67,11 +67,6 @@ class Deployment:
     def pending_failures(self) -> Path:
         return self.state / "deploy-failures.pending"
 
-    @property
-    def env_file(self) -> Path:
-        """The production env file the units and prod_setting read."""
-        return Path(self.environment["GIGACHAD_ENV_FILE"])
-
     def calls(self, command: str) -> list[str]:
         log = self.root / "log" / command
         return log.read_text().splitlines() if log.exists() else []
@@ -157,6 +152,8 @@ touch .venv/lib/python3/site-packages/_primary_venv.pth
     for name in ("uv", "npm"):
         fake_command(binaries, name, f'echo "$*" >>{log}/{name}\n')
     fake_command(binaries, "journalctl", "exit 0\n")
+    # The thread move prints its counts on success, like pi-host/src/engine/moveThreads.ts.
+    fake_command(binaries, "bun", f'echo "$PWD $*" >>{log}/bun\necho "moved 2, frozen 1"\n')
 
 
 def install_python_environment(checkout: Path) -> None:
@@ -273,7 +270,7 @@ def test_landed_commit_not_on_the_branch_is_refused(deployment: Deployment):
 
 
 def test_restart_job_restarts_pi_host_without_waiting_for_agents(deployment: Deployment):
-    """Live factory runners no longer hold the restart back: threads run in the t3 engine."""
+    """Live factory runners no longer hold the restart back: threads run in the Pi engine."""
     fake_command(deployment.root / "bin", "pgrep", "echo 2\n")
     report_file = deployment.root / "report.log"
 
@@ -408,21 +405,17 @@ esac
 
 @pytest.mark.parametrize("entry", ["landed", "restart-pi-host"])
 @pytest.mark.parametrize(
-    ("is_unit_installed", "engine", "expected_line"),
+    ("is_unit_installed", "expected_line"),
     [
-        (False, None, "skipped pi engine"),
-        (False, "t3", "skipped pi engine"),
-        (False, "pi", "failed pi engine: gigachad-bot-pi-engine.service is not installed"),
-        (True, "t3", "ran pi engine"),
+        (False, "failed pi engine: gigachad-bot-pi-engine.service is not installed"),
+        (True, "ran pi engine"),
     ],
 )
-def test_missing_pi_engine_unit_fails_only_on_the_pi_engine(
-    deployment: Deployment, entry: str, is_unit_installed: bool, engine: str | None, expected_line: str
+def test_missing_pi_engine_unit_fails_the_run(
+    deployment: Deployment, entry: str, is_unit_installed: bool, expected_line: str
 ):
     if not is_unit_installed:
         uninstall_pi_engine_unit(deployment)
-    if engine is not None:
-        deployment.env_file.write_text(f"GIGACHAD_ENGINE={engine}\n")
     is_failure_expected = expected_line.startswith("failed")
 
     if entry == "landed":
@@ -437,6 +430,30 @@ def test_missing_pi_engine_unit_fails_only_on_the_pi_engine(
 
     assert has_line(lines, expected_line)
     assert done.returncode == (1 if is_failure_expected else 0), done.stderr
+
+
+def test_restart_job_moves_threads_in_production_before_restarting_pi_host(deployment: Deployment):
+    report_file = deployment.root / "report.log"
+
+    done = deployment.run("restart-pi-host", str(report_file))
+
+    assert done.returncode == 0, done.stderr
+    assert deployment.calls("bun") == [f"{deployment.prod}/pi-host src/engine/moveThreads.ts"]
+    lines = report_file.read_text().splitlines()
+    assert lines.index("ran thread move: moved 2, frozen 1") < lines.index("ran pi-host: restarted with Pi 1")
+
+
+def test_failed_thread_move_fails_the_job_but_restarts_pi_host(deployment: Deployment):
+    fake_command(deployment.root / "bin", "bun", 'echo "retired engine unreachable" >&2\nexit 1\n')
+    report_file = deployment.root / "report.log"
+
+    done = deployment.run("restart-pi-host", str(report_file))
+
+    assert done.returncode == 1
+    assert "--user restart gigachad-bot-pi-host.service" in deployment.calls("systemctl")
+    lines = report_file.read_text().splitlines()
+    assert "failed thread move: exited 1: retired engine unreachable" in lines
+    assert has_line(lines, "ran pi-host")
 
 
 def test_failure_ending_the_run_is_in_the_hook_logs_last_lines(deployment: Deployment):

@@ -1,7 +1,7 @@
 [Unit]
 Description=gigachad-bot pi-host (completion gateway, usage, engine bridge and tool server of the production backend)
 # The Pi engine's service answers before pi-host connects: harness-bridge's connectPi would otherwise start one in
-# pi-host's cgroup, and pi-host's next restart would end its agents' turns. Wants, not Requires: pi-host serves either way
+# pi-host's cgroup, and pi-host's next restart would end its agents' turns. Wants, not Requires: its gateway serves chats while the engine is down
 Wants=network-online.target gigachad-bot-pi-engine.service
 After=network-online.target gigachad-bot-pi-engine.service
 

@@ -48,7 +48,7 @@ fi
 workspace_dir="$(cd -- "$pi_host_dir/.." && pwd)"
 install_workspace_deps
 
-# The Pi SDK follows the installed Pi: the gateway shares Pi's auth.json and models files with the t3 engine's Pi
+# The Pi SDK follows the installed Pi: the gateway shares Pi's auth.json and models files with the Pi engine's
 # threads, so it reads them with the SDK of the Pi that writes them. Not saved: the manifest names no version. A failed fetch (offline) leaves the SDK that is installed.
 pi_version="$("${PI_HOST_PI_BIN:-pi}" --version 2>/dev/null | awk 'END { print $NF }')" || pi_version=''
 sdk_version="$(sed -n 's/^[[:space:]]*"version": "\(.*\)",\{0,1\}$/\1/p' "$workspace_dir/node_modules/@earendil-works/pi-coding-agent/package.json" | head -n 1)"

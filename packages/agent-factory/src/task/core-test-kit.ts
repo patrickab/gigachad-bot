@@ -6,6 +6,7 @@
  *   stand-ins, a fresh case dir (`caseDir`) and environment per test, every runner stopped after each, the scratch dir
  *   removed after the file
  * - The helpers read the fixture of the file running (`caseDir`, `$FAKE_PI_LOG`): call them only inside its tests
+ * - `fakePiEngine`: the Pi engine of the tests that run agents as engine threads; its service is stopped by the test
  * - `caseTests`: a `test` whose body runs in a scope of its own, so an id built from `caseSerial()` stays the test's
  *   even when the body outlives its timeout and the next test has started
  */
@@ -29,6 +30,8 @@ import { lookPiSlots } from "../pool/pi-slots.ts";
 import { stopProcesses } from "../base/spawn.ts";
 import { listTasks, type TaskRecord } from "./tasks.ts";
 import { stopWaveRunners, listWaves, planNameOf } from "../wave/wave-store.ts";
+import { stopService } from "../../../harness-bridge/src/pi/client.ts";
+import { fakePiNativeCommand } from "../../../harness-bridge/test/support/fakePi.ts";
 
 // Without the preload (bunfig.toml), the factory home and memory-store root are the real ones and fixtures leak into them.
 const memoryStoreRoot = process.env.MEMORY_STORE_ROOT;
@@ -450,6 +453,28 @@ export async function stopPiSlotHosts(): Promise<void> {
     };
     await stopProcesses(holder, `the pi-slot host of ${slot.dir}`);
   }
+}
+
+/** A Pi engine on harness-bridge's fake native Pi, its agent and state dirs under a test's own dir. */
+export type FakePiEngine = {
+  agentDir: string;
+  stateDir: string;
+  /** `<factoryHome>/agents.yaml` text whose `engine` key names this engine. */
+  agentsYaml(options: { agents: boolean }): string;
+  /** Stops the engine's service: it outlives the process that started it. */
+  stop(): Promise<void>;
+};
+
+export function fakePiEngine(dir: string): FakePiEngine {
+  const agentDir = join(dir, "pi-agent");
+  const stateDir = join(dir, "pi-state");
+  mkdirSync(agentDir, { recursive: true });
+  return {
+    agentDir,
+    stateDir,
+    agentsYaml: ({ agents }) => Bun.YAML.stringify({ engine: { agents, agentDir, stateDir, piCommand: fakePiNativeCommand() } }),
+    stop: () => stopService(stateDir),
+  };
 }
 
 /** Stops every process whose command line holds `home` (a unique temporary directory), then removes it. */

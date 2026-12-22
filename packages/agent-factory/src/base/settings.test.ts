@@ -159,11 +159,11 @@ test("a key of the machine file replaces the shipped value whole; the others sta
   });
 });
 
-test("engine.agents defaults to false and is read when set", async () => {
-  for (const [line, agents] of [["", false], ["  agents: true\n", true]] as const) {
-    await writeAgentsFile(`engine:\n  url: http://t3\n  token: secret\n${line}`);
-    expect(agentConfig().engine).toEqual({ url: "http://t3", token: "secret", agents });
-  }
+test("engine takes agents and the optional Pi engine dirs and command, a ~/ path expanded", async () => {
+  await writeAgentsFile("engine:\n  agents: false\n");
+  expect(agentConfig().engine).toEqual({ agents: false });
+  await writeAgentsFile("engine:\n  agents: true\n  agentDir: ~/pi\n  stateDir: /state\n  piCommand: [bun, fake-pi.ts]\n");
+  expect(agentConfig().engine).toEqual({ agents: true, agentDir: join(homedir(), "pi"), stateDir: "/state", piCommand: ["bun", "fake-pi.ts"] });
 });
 
 test("an unknown key or a relative path in the machine file fails naming the file and the key", async () => {
@@ -172,7 +172,11 @@ test("an unknown key or a relative path in the machine file fails naming the fil
     ["extensions: [lens/index.ts]\n", "extensions"],
     ["fastPrompts:\n  coder: [rules/core.md]\n", "fastPrompts.coder"],
     ["hiddenTools: read\n", "hiddenTools"],
-    ["engine:\n  url: http://t3\n  token: secret\n  agents: yes please\n", "engine.agents"],
+    ["engine:\n  agents: yes please\n", "engine.agents"],
+    ["engine:\n  stateDir: /state\n", "engine.agents"],
+    ["engine:\n  agents: true\n  url: http://127.0.0.1:8310\n", "engine: url"],
+    ["engine:\n  agents: true\n  piCommand: []\n", "engine.piCommand"],
+    ["engine:\n  agents: true\n  agentDir: pi\n", "engine.agentDir"],
   ];
   for (const [text, key] of invalid) {
     await writeAgentsFile(text);

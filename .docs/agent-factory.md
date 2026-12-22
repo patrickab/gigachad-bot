@@ -175,6 +175,17 @@ Deeper behavior from here on.
 - **Pi extension** (the package's `src/pi/`): runs the pipeline inside the task's own Pi session, every step a
   `custom` entry in the session file (the task is rebuilt from them after a restart); gives every Pi session the
   `factory` tool and `/factory` commands; delivers notices.
+- **Engine** (the package's `src/base/engine.ts`, key `engine` of `<agent dir>/factory/agents.yaml`): harness-bridge's
+  Pi engine (`connectPi`), the one engine gigachad serves
+  - `agents: true` runs coders, reviewers and the other role children as its threads; `false`: only the tool server and
+    supervisor threads use it. No key: agents run in pi-slot hosts and the tool server does not start
+  - `agentDir`, `stateDir`, `piCommand` are optional; their defaults share pi-host's engine service, so the factory's
+    threads are listed in gigachad. Threads run on `pi-bare`, the only harness the Pi engine serves
+  - Another harness in the factory's tier harnesses (`harnesses`) fails the thread start with Pi's text "The Pi engine
+    has no harness X; it offers pi-bare"
+  - The Pi engine service is started detached by whoever connects first and outlives that caller
+  - A supervisor thread is known by gigachad's id (binding file, token, `grants.revoke`); `grants.bind`'s
+    `engineSession` (the Pi session id of a moved thread) is what every engine call for it addresses
 - **Two views of every answer**: the full view (JSON, stable: board, backend, scripts with `factory ... --json`) and
   the agent view (short text lines without paths, timestamps or session ids: the `factory` tool, the MCP tool, the CLI
   by default).
@@ -200,7 +211,8 @@ Deeper behavior from here on.
     processes run in an export of the task's code in the preview's state directory, exported at each start (the
     `preview.setup` commands run there before the processes); never in the task's worktree
     - a preview runs the task's pi-host, backend and frontend; pi-host on its own ports and token files, without the OMP
-      gateway, connected to the one shared t3 engine (127.0.0.1:8310), which a preview never starts, restarts or stops
+      gateway, connected to the one shared Pi engine service (`connectPi` defaults, `~/.pi/agent/harness-bridge`), which
+      a preview never restarts or stops
     - its model calls are pinned to `mistral/mistral-5-0-nano` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin)
   - the factory's review preview (`review_preview` in `factory.yaml`, `factory/preview.sh start|stop`, contract
     review-preview): a review of a change to `user_visible` paths runs the reviewed commit's preview under the state key
