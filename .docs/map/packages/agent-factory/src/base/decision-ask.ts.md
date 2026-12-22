@@ -1,0 +1,65 @@
+# `packages/agent-factory/src/base/decision-ask.ts`
+
+Structured asks to the supervisor (contract decision-ask): the optional params both ask tools add beside `question`…
+
+## Directory
+
+- [`packages/agent-factory/src/base/`](../base.md)
+
+## Imports
+
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
+- [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`DECISION_ASK_PARAMS`](#interface-DECISION_ASK_PARAMS) | constant | ×2 | ×2 | The structured fields an ask tool's params spread beside its own `question`. | `packages/agent-factory/src/base/decision-ask.ts:12-26` |
+| [`decisionAsk`](#interface-decisionAsk) | function | ×2 | ×3 | The structured ask in `params`, or null for a free-text ask; throws naming the first broken rule. | `packages/agent-factory/src/base/decision-ask.ts:32-49` |
+| [`renderDecisionAsk`](#interface-renderDecisionAsk) | function | ×2 | ×3 | The ask as plain text: question, problem, implications, then each option with the recommended and default marked. | `packages/agent-factory/src/base/decision-ask.ts:52-59` |
+| [`AskParams`](#interface-AskParams) | type | ×0 | ×0 | What an ask tool receives: `question` and, for a structured ask, the fields of `DECISION_ASK_PARAMS`. | `packages/agent-factory/src/base/decision-ask.ts:29` |
+
+<a id="interface-DECISION_ASK_PARAMS"></a>
+
+**`DECISION_ASK_PARAMS`** · `packages/agent-factory/src/base/decision-ask.ts:12-26` · constant · ×2 files · ×2 uses
+
+```ts
+export const DECISION_ASK_PARAMS
+```
+
+The structured fields an ask tool's params spread beside its own `question`.
+
+<a id="interface-decisionAsk"></a>
+
+**`decisionAsk`** · `packages/agent-factory/src/base/decision-ask.ts:32-49` · function · ×2 files · ×3 uses
+
+```ts
+export function decisionAsk(params: AskParams): DecisionAsk | null
+```
+
+The structured ask in `params`, or null for a free-text ask; throws naming the first broken rule.
+
+<a id="interface-renderDecisionAsk"></a>
+
+**`renderDecisionAsk`** · `packages/agent-factory/src/base/decision-ask.ts:52-59` · function · ×2 files · ×3 uses
+
+```ts
+export function renderDecisionAsk(ask: DecisionAsk): string
+```
+
+The ask as plain text: question, problem, implications, then each option with the recommended and default marked.
+
+<a id="interface-AskParams"></a>
+
+**`AskParams`** · `packages/agent-factory/src/base/decision-ask.ts:29` · type · ×0 files · ×0 uses
+
+```ts
+export type AskParams
+```
+
+What an ask tool receives: `question` and, for a structured ask, the fields of `DECISION_ASK_PARAMS`.

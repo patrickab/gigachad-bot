@@ -16,7 +16,7 @@ The FastAPI backend: app assembly, identity and access gates, background service
 | [`__init__.py`](backend/__init__.py.md)                   | ? |
 | [`http_plumbing.py`](backend/http_plumbing.py.md)         | HTTP plumbing shared by the routes: exception-to-status mapping, SSE responses, inline image decoding and response… |
 | [`identity.py`](backend/identity.py.md)                   | Trusted Tailnet identity and browser-device registration. |
-| [`install_deps.py`](backend/install_deps.py.md)           | ? |
+| [`install_deps.py`](backend/install_deps.py.md)           | Dev-time installer of the locked Python and npm dependencies, repairing a stale lock outside production. |
 | [`jupyter_service.py`](backend/jupyter_service.py.md)     | The Jupyter service: the one process that runs the Jupyter Server, its kernels and the map from notebook to kernel. |
 | [`learnharness_gate.py`](backend/learnharness_gate.py.md) | Tailnet identity gate in front of LearnHarness, for browsers on other devices. |
 | [`preview_gate.py`](backend/preview_gate.py.md)           | Identity gate proxying every factory preview through one loopback port, admitting only host-capable logins. |

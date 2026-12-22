@@ -1,0 +1,179 @@
+# `packages/agent-factory/src/base/run.ts`
+
+Commands of the pipeline (hooks, gates, git, the reviewer child), each in its own process group.
+
+## Directory
+
+- [`packages/agent-factory/src/base/`](../base.md)
+
+## Imports
+
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/scripts/changed-tests.ts`](../../scripts/changed-tests.ts.md)
+- [`packages/agent-factory/src/actions/action.ts`](../actions/action.ts.md)
+- [`packages/agent-factory/src/actions/actions-gates.ts`](../actions/actions-gates.ts.md)
+- [`packages/agent-factory/src/actions/actions-settings.ts`](../actions/actions-settings.ts.md)
+- [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
+- [`packages/agent-factory/src/agents/scout-runner.ts`](../agents/scout-runner.ts.md)
+- [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
+- [`packages/agent-factory/src/base/config.ts`](config.ts.md)
+- [`packages/agent-factory/src/base/dependency-checkouts.ts`](dependency-checkouts.ts.md)
+- [`packages/agent-factory/src/base/git.ts`](git.ts.md)
+- [`packages/agent-factory/src/base/lock.ts`](lock.ts.md)
+- [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
+- [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
+- [`packages/agent-factory/src/pi/thread-supervisors.ts`](../pi/thread-supervisors.ts.md)
+- [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
+- [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
+- [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
+- [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
+- [`packages/agent-factory/src/plan/target-sync.ts`](../plan/target-sync.ts.md)
+- [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
+- [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
+- [`packages/agent-factory/src/pool/test-slots.ts`](../pool/test-slots.ts.md)
+- [`packages/agent-factory/src/release.ts`](../release.ts.md)
+- [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
+- [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
+- [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
+- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
+- [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
+- [`packages/agent-factory/src/task/review-browser.ts`](../task/review-browser.ts.md)
+- [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
+- [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
+- [`packages/agent-factory/src/task/task-steps.ts`](../task/task-steps.ts.md)
+- [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
+- [`packages/agent-factory/src/task/worktree-sync.ts`](../task/worktree-sync.ts.md)
+- [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
+- [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
+- [`packages/agent-factory/src/views/plan-card.ts`](../views/plan-card.ts.md)
+- [`packages/agent-factory/src/wave/gates-prove.ts`](../wave/gates-prove.ts.md)
+- [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
+- [`packages/agent-factory/src/wave/release-promotion.ts`](../wave/release-promotion.ts.md)
+- [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
+- [`packages/agent-factory/src/wave/review-preview.ts`](../wave/review-preview.ts.md)
+- [`packages/agent-factory/src/wave/role-figures.ts`](../wave/role-figures.ts.md)
+- [`packages/agent-factory/src/wave/wave-cancel.ts`](../wave/wave-cancel.ts.md)
+- [`packages/agent-factory/src/wave/wave-declare.ts`](../wave/wave-declare.ts.md)
+- [`packages/agent-factory/src/wave/wave-fixes.ts`](../wave/wave-fixes.ts.md)
+- [`packages/agent-factory/src/wave/wave-process.ts`](../wave/wave-process.ts.md)
+- [`packages/agent-factory/src/wave/wave-queue.ts`](../wave/wave-queue.ts.md)
+- [`packages/agent-factory/src/wave/wave-remove.ts`](../wave/wave-remove.ts.md)
+- [`packages/agent-factory/src/wave/wave-retry.ts`](../wave/wave-retry.ts.md)
+- [`packages/agent-factory/src/wave/wave-runner.ts`](../wave/wave-runner.ts.md)
+- [`packages/agent-factory/src/wave/wave-task-start.ts`](../wave/wave-task-start.ts.md)
+- [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-review.ts`](../workspace/workspace-review.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-sync.ts`](../workspace/workspace-sync.ts.md)
+- [`packages/agent-factory/src/workspace/workspaces.ts`](../workspace/workspaces.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`runCommand`](#interface-runCommand) | constant | ×45 | ×206 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:156` |
+| [`Exec`](#interface-Exec) | type | ×11 | ×70 |  | `packages/agent-factory/src/base/run.ts:53` |
+| [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×17 |  | `packages/agent-factory/src/base/run.ts:37-51` |
+| [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:158-188` |
+| [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:58-60` |
+| [`timedOut`](#interface-timedOut) | function | ×2 | ×3 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:67-70` |
+| [`RUNNER_ONLY_ENV`](#interface-RUNNER_ONLY_ENV) | constant | ×1 | ×1 | The runners' own variables (`runner.ts`, `wave-runner.ts`), never passed on to a command or another runner. | `packages/agent-factory/src/base/run.ts:19` |
+| [`timeoutText`](#interface-timeoutText) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:62-64` |
+| [`CommandOptions`](#interface-CommandOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/base/run.ts:28-35` |
+| [`commandEnv`](#interface-commandEnv) | function | ×0 | ×0 | The environment of a command: the process's without `RUNNER_ONLY_ENV`, plus `NO_EDITOR_ENV` and `extra`. | `packages/agent-factory/src/base/run.ts:22-26` |
+
+<a id="interface-runCommand"></a>
+
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:156` · constant · ×45 files · ×206 uses
+
+```ts
+export const runCommand: Exec
+```
+
+Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`.
+
+<a id="interface-Exec"></a>
+
+**`Exec`** · `packages/agent-factory/src/base/run.ts:53` · type · ×11 files · ×70 uses
+
+```ts
+export type Exec
+```
+
+<a id="interface-CommandResult"></a>
+
+**`CommandResult`** · `packages/agent-factory/src/base/run.ts:37-51` · interface · ×7 files · ×17 uses
+
+```ts
+export interface CommandResult
+```
+
+<a id="interface-CommandRunner"></a>
+
+**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:158-188` · class · ×4 files · ×5 uses
+
+```ts
+export class CommandRunner
+```
+
+<a id="interface-recordTimeoutsIn"></a>
+
+**`recordTimeoutsIn`** · `packages/agent-factory/src/base/run.ts:58-60` · function · ×3 files · ×4 uses
+
+```ts
+export function recordTimeoutsIn(record: (timeout: Timeout) => void): void
+```
+
+Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner).
+
+<a id="interface-timedOut"></a>
+
+**`timedOut`** · `packages/agent-factory/src/base/run.ts:67-70` · function · ×2 files · ×3 uses
+
+```ts
+export function timedOut(what: string, ms: number): string
+```
+
+Records that `what` ran into its limit `ms`; answers it as text for the step's error.
+
+<a id="interface-RUNNER_ONLY_ENV"></a>
+
+**`RUNNER_ONLY_ENV`** · `packages/agent-factory/src/base/run.ts:19` · constant · ×1 files · ×1 uses
+
+```ts
+export const RUNNER_ONLY_ENV
+```
+
+The runners' own variables (`runner.ts`, `wave-runner.ts`), never passed on to a command or another runner.
+
+<a id="interface-timeoutText"></a>
+
+**`timeoutText`** · `packages/agent-factory/src/base/run.ts:62-64` · function · ×1 files · ×1 uses
+
+```ts
+export function timeoutText({ what, ms }: Timeout): string
+```
+
+<a id="interface-CommandOptions"></a>
+
+**`CommandOptions`** · `packages/agent-factory/src/base/run.ts:28-35` · interface · ×0 files · ×0 uses
+
+```ts
+export interface CommandOptions
+```
+
+<a id="interface-commandEnv"></a>
+
+**`commandEnv`** · `packages/agent-factory/src/base/run.ts:22-26` · function · ×0 files · ×0 uses
+
+```ts
+export function commandEnv(base: Record<string, string | undefined>, extra: Record<string, string> = {}): Record<string, string | undefined>
+```
+
+The environment of a command: the process's without `RUNNER_ONLY_ENV`, plus `NO_EDITOR_ENV` and `extra`.

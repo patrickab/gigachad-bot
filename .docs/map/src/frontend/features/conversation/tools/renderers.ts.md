@@ -1,6 +1,22 @@
 # `src/frontend/features/conversation/tools/renderers.ts`
 
-The tool rows' extension points, shared by the Pi transcript and the chat: native React UI for a tool, its display…
+Extension points of tool rows shared by thread transcript and chat: per-tool renderers and per-kind output renderers.
+
+Tool renderers (registerToolRenderer, renderToolCall) are live: used by ToolCallRow, chat toolRenderers, CodemodeTool, FactoryTool, MemoryTool. The output-renderer half (registerOutputRenderer, renderToolOutput) is only reachable from tests.
+
+Consumes:
+- ToolCall and ToolRun types
+
+Provides:
+- registerToolRenderer, renderToolCall
+- ToolDisplay
+- registerOutputRenderer, renderToolOutput
+
+Invariants:
+- Registrations are side effects of importing the registering module
+
+Facts:
+- renderToolOutput has no caller outside __tests__; the only output renderer, htmlOutput.tsx, is imported by nothing
 
 ## Directory
 

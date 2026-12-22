@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/repo_map/analysis/cache.ts`
 
-The parse cache: extractions (./extract.ts) kept under `<storeDirectory>/.repo-map-cache/` and keyed by content.
+Content-keyed parse cache of tree-sitter extractions under the store's .repo-map-cache directory.
+
+Entries are sharded files with a per-shard and total cap; a cache directory of another format version is never read. The first open also removes the old single-file extractions.json.
+
+Consumes:
+- extract.ts extractions
+- languages/unit.ts LanguageUnit
+
+Provides:
+- openExtractionCache, ExtractionCache, cacheEntryPath, cacheEntriesDirectory, CORE_EXTRACTION_VERSION, limits
+
+Invariants:
+- Bump CORE_EXTRACTION_VERSION when the generic layer changes what an extraction holds
+
+State:
+- <store>/.repo-map-cache/extractions-2/<shard>/ files
+
+Facts:
+- removeLegacyFileOnce deletes extractions.json; none exists under ~/.pi/memory_store on this machine
 
 ## Directory
 

@@ -10,7 +10,7 @@
 
 | Name                                    | Description |
 | --------------------------------------- | --- |
-| [`edit.ts`](user_memory/edit.ts.md)     | Every write of the user_memory plugin: `editTopics` (contracts user-memory-plugin and user-memory-storage). |
+| [`edit.ts`](user_memory/edit.ts.md)     | Every write of the user_memory plugin: batched topic edits, all-or-nothing per topic, under one writer lock. |
 | [`index.ts`](user_memory/index.ts.md)   | Library entry of the user_memory plugin, published as `memory-store/user-memory` (package.json `exports`). |
 | [`lines.ts`](user_memory/lines.ts.md)   | The one line format of every text the user_memory plugin answers agents (contract user-memory-text). |
 | [`pages.ts`](user_memory/pages.ts.md)   | Markdown pages of user memory (contract user-memory-plugin, section Markdown pages): one page per topic, for a person… |

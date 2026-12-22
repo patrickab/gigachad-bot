@@ -14,7 +14,7 @@
 | [`ProjectContext.tsx`](contexts/ProjectContext.tsx.md)         | Project mutations (create, rename, archive, delete, document rename) bound to the shared project list. |
 | [`SettingsContext.tsx`](contexts/SettingsContext.tsx.md)       | App-wide settings from the backend config: tab defaults, the Neovim editor setting, host access; loads the per-user… |
 | [`StartupReadContext.tsx`](contexts/StartupReadContext.tsx.md) | Bounds the app's startup reads, reports failures in one banner and retries them without remounting the workspace. |
-| [`TabContext.tsx`](contexts/TabContext.tsx.md)                 | A tab of the workspace and what it shows (`WorkspaceItem`), the item builders and readers, and the React contexts that… |
+| [`TabContext.tsx`](contexts/TabContext.tsx.md)                 | Defines a workspace tab and its item (what it shows), item builders, and the React contexts giving components their tab. |
 | [`UndoDeleteContext.tsx`](contexts/UndoDeleteContext.tsx.md)   | ? |
 | [`tabWorkingDirectory.ts`](contexts/tabWorkingDirectory.ts.md) | ? |
 

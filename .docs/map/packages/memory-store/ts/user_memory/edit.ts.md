@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/user_memory/edit.ts`
 
-Every write of the user_memory plugin: `editTopics` (contracts user-memory-plugin and user-memory-storage).
+Every write of the user_memory plugin: batched topic edits, all-or-nothing per topic, under one writer lock.
+
+Edits are grouped by topic, checked in call order against the state earlier edits leave, and written as one appendWith batch per topic log; topic moves rename the log and child folder after the batches.
+
+Consumes:
+- topics.ts reads, paths and the fact record
+- store/paths.ts internals (LOCKS_DIR, isMemoryStore, resolveRoot, shown) and store/write.ts createMemoryStore, by relative path, not through the root entry
+- lock.ts withLock
+
+Provides:
+- editTopics
+
+Invariants:
+- A fact move writes its target before its source, so a crash leaves it in both logs, never neither
+- Topic moves are not crash-safe between renaming the log and the child folder
+
+Facts:
+- withWriterLock is a copy of the per-process queue in log/records.ts and store/write.ts
+- repo_map plugin reaches core only through ts/index.ts; this plugin imports core internals directly
 
 ## Directory
 

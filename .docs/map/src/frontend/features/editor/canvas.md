@@ -24,7 +24,7 @@
 | [`FileCanvasEditor.tsx`](canvas/FileCanvasEditor.tsx.md)           | Full-screen editor of a file-root canvas: loads through the file viewer and autosaves to the same file. |
 | [`LazyCanvas.ts`](canvas/LazyCanvas.ts.md)                         | ? |
 | [`SharedCanvas.tsx`](canvas/SharedCanvas.tsx.md)                   | A canvas opened through a share link: the owner's collaboration, through the link's routes. |
-| [`exportCanvasPdf.ts`](canvas/exportCanvasPdf.ts.md)               | Stores a canvas's pages as a PDF in its project; kept for re-homing, no UI calls it at present. |
+| [`exportCanvasPdf.ts`](canvas/exportCanvasPdf.ts.md)               | Stores a canvas's pages as a PDF in its project; deliberately kept with no caller. |
 | [`useCanvasHistory.ts`](canvas/useCanvasHistory.ts.md)             | ? |
 | [`useCanvasPointer.ts`](canvas/useCanvasPointer.ts.md)             | ? |
 | [`useCanvasTextNotes.ts`](canvas/useCanvasTextNotes.ts.md)         | ? |

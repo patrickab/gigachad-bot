@@ -12,7 +12,7 @@
 | ---------------------------------------- | --- |
 | [`fixtures/`](analysis/fixtures.md)      | ? |
 | [`languages/`](analysis/languages.md)    | ? |
-| [`cache.ts`](analysis/cache.ts.md)       | The parse cache: extractions (./extract.ts) kept under `&lt;storeDirectory>/.repo-map-cache/` and keyed by content. |
+| [`cache.ts`](analysis/cache.ts.md)       | Content-keyed parse cache of tree-sitter extractions under the store's .repo-map-cache directory. |
 | [`extract.ts`](analysis/extract.ts.md)   | The per-file pass: text + language unit -> extraction. The only code that holds a syntax tree. |
 | [`grammars.ts`](analysis/grammars.ts.md) | The tree-sitter runtime and its grammars: the only code that imports web-tree-sitter and locates tree-sitter-wasms. |
 | [`index.ts`](analysis/index.ts.md)       | The source analysis of repo-map (contract repo-map-source-analysis): language support, imports resolved to files,… |

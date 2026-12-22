@@ -50,7 +50,7 @@
 | [`TreeGuides.tsx`](ui/TreeGuides.tsx.md)               | The tree look shared by the Plans tab's plan tree (features/pi/PlanTree.tsx) and the Docs tab's map tree… |
 | [`ViewSwitch.tsx`](ui/ViewSwitch.tsx.md)               | ? |
 | [`WorktreesIcon.tsx`](ui/WorktreesIcon.tsx.md)         | Hierarchy glyph: one node branching into three, drawn like lucide icons. |
-| [`columnResize.tsx`](ui/columnResize.tsx.md)           | ? |
+| [`columnResize.tsx`](ui/columnResize.tsx.md)           | Drag-to-resize helpers: the chat column's stored width with side edges, and a stored max-height hook with a top edge. |
 
 ## Imports from
 

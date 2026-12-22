@@ -104,8 +104,8 @@ preview:
     # copied in 12.1 s and 11.2 s, as it holds no Turbopack cache (next.config.mjs keeps it off). With that cache on, a
     # seed is reused only at the path it was built at (5.5 s); moved to another worktree path it is ignored (19.4 s, 19.2 s).
     setup:
-      # The worktree's own pi-host packages, when its lockfile moved away from the main checkout's.
-      - [bash, -c, 'cmp -s "$1/pi-host/bun.lock" pi-host/bun.lock || bun install --cwd pi-host --frozen-lockfile', _, "{repo_path}"]
+      # The worktree's own root workspace packages, when its lockfile moved away from the main checkout's.
+      - [bash, -c, 'cmp -s "$1/bun.lock" bun.lock || bun install --frozen-lockfile', _, "{repo_path}"]
       - [mkdir, -p, "{data_dir}/tools"]
     argv:
       # `bun --watch` re-runs itself with the same arguments from the directory it changed into: a relative `--cwd`

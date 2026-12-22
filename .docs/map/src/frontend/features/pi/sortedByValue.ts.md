@@ -1,6 +1,17 @@
 # `src/frontend/features/pi/sortedByValue.ts`
 
-Stable sort of table rows by one sortable value; shared by the Factory sidebar's tables.
+Stable sort of rows by one sortable value with nulls last, shared by the factory sidebar's tables.
+
+Imports its SortDirection type from agentsTable.ts, the otherwise-dead model of the old agents table.
+
+Consumes:
+- SortDirection from ./agentsTable
+
+Provides:
+- sortedByValue
+
+Invariants:
+- Null values sort last in both directions
 
 ## Directory
 

@@ -1,0 +1,130 @@
+# `packages/agent-factory/src/pool/test-slots.ts`
+
+Queues shared machine-wide by every repository this factory serves, so runs share the machine instead of each taking…
+
+## Directory
+
+- [`packages/agent-factory/src/pool/`](../pool.md)
+
+## Imports
+
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
+- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
+- [`packages/agent-factory/src/pool/pool.ts`](pool.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
+- [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
+- [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
+- [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`slotWaitingFor`](#interface-slotWaitingFor) | function | ×2 | ×2 | Which queue one of `pids` waits for now, null when none. | `packages/agent-factory/src/pool/test-slots.ts:92-95` |
+| [`runInSlot`](#interface-runInSlot) | function | ×1 | ×1 | `factory slot -- &lt;command...>`: runs `argv` holding a slot (directly with `FACTORY_SLOT_HELD` set); its exit code. | `packages/agent-factory/src/pool/test-slots.ts:98-122` |
+| [`slotPool`](#interface-slotPool) | function | ×1 | ×2 | The queue `name` as this process's environment configures it. | `packages/agent-factory/src/pool/test-slots.ts:49-56` |
+| [`withSlot`](#interface-withSlot) | function | ×1 | ×1 | Runs `run` holding a slot, with the pool's `env` for its command; a wait that `stop()` ends answers as a killed command. | `packages/agent-factory/src/pool/test-slots.ts:73-82` |
+| [`SLOT_HELD_ENV`](#interface-SLOT_HELD_ENV) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pool/test-slots.ts:18` |
+| [`SlotPool`](#interface-SlotPool) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pool/test-slots.ts:24-33` |
+| [`TEST_JOBS_ENV`](#interface-TEST_JOBS_ENV) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pool/test-slots.ts:17` |
+| [`slotCounts`](#interface-slotCounts) | function | ×0 | ×0 | Each queue's size (`poolSize`): tests by cores, gates by memory (one `tsc` is about 1 GB). | `packages/agent-factory/src/pool/test-slots.ts:41-46` |
+| [`slotWaiting`](#interface-slotWaiting) | function | ×0 | ×0 | Whether one of `pids`, or a child of one (a runner's Pi runs the per-turn gates), waits in the queue of `slots` now. | `packages/agent-factory/src/pool/test-slots.ts:85-89` |
+| [`takeSlot`](#interface-takeSlot) | function | ×0 | ×0 | Holds a free slot once this taker's queue turn came (`isGate` goes before `factory slot` runs): its release, or null… | `packages/agent-factory/src/pool/test-slots.ts:64-68` |
+
+<a id="interface-slotWaitingFor"></a>
+
+**`slotWaitingFor`** · `packages/agent-factory/src/pool/test-slots.ts:92-95` · function · ×2 files · ×2 uses
+
+```ts
+export async function slotWaitingFor(pids: readonly number[]): Promise<SlotName | null>
+```
+
+Which queue one of `pids` waits for now, null when none.
+
+<a id="interface-runInSlot"></a>
+
+**`runInSlot`** · `packages/agent-factory/src/pool/test-slots.ts:98-122` · function · ×1 files · ×1 uses
+
+```ts
+export async function runInSlot(argv: string[], slots: SlotPool = slotPool()): Promise<number>
+```
+
+`factory slot -- <command...>`: runs `argv` holding a slot (directly with `FACTORY_SLOT_HELD` set); its exit code.
+
+<a id="interface-slotPool"></a>
+
+**`slotPool`** · `packages/agent-factory/src/pool/test-slots.ts:49-56` · function · ×1 files · ×2 uses
+
+```ts
+export function slotPool(name: SlotName = "test", env: Env = process.env): SlotPool
+```
+
+The queue `name` as this process's environment configures it.
+
+<a id="interface-withSlot"></a>
+
+**`withSlot`** · `packages/agent-factory/src/pool/test-slots.ts:73-82` · function · ×1 files · ×1 uses
+
+```ts
+export async function withSlot(slots: SlotPool, stop: () => boolean, run: (env: Record<string, string>) => Promise<CommandResult>): Promise<CommandResult>
+```
+
+Runs `run` holding a slot, with the pool's `env` for its command; a wait that `stop()` ends answers as a killed command.
+
+<a id="interface-SLOT_HELD_ENV"></a>
+
+**`SLOT_HELD_ENV`** · `packages/agent-factory/src/pool/test-slots.ts:18` · constant · ×0 files · ×0 uses
+
+```ts
+export const SLOT_HELD_ENV
+```
+
+<a id="interface-SlotPool"></a>
+
+**`SlotPool`** · `packages/agent-factory/src/pool/test-slots.ts:24-33` · interface · ×0 files · ×0 uses
+
+```ts
+export interface SlotPool
+```
+
+<a id="interface-TEST_JOBS_ENV"></a>
+
+**`TEST_JOBS_ENV`** · `packages/agent-factory/src/pool/test-slots.ts:17` · constant · ×0 files · ×0 uses
+
+```ts
+export const TEST_JOBS_ENV
+```
+
+<a id="interface-slotCounts"></a>
+
+**`slotCounts`** · `packages/agent-factory/src/pool/test-slots.ts:41-46` · function · ×0 files · ×0 uses
+
+```ts
+export function slotCounts(env: Env, cores: number, memoryBytes: number): Record<SlotName, number>
+```
+
+Each queue's size (`poolSize`): tests by cores, gates by memory (one `tsc` is about 1 GB).
+
+<a id="interface-slotWaiting"></a>
+
+**`slotWaiting`** · `packages/agent-factory/src/pool/test-slots.ts:85-89` · function · ×0 files · ×0 uses
+
+```ts
+export async function slotWaiting(pids: readonly number[], slots: SlotPool): Promise<boolean>
+```
+
+Whether one of `pids`, or a child of one (a runner's Pi runs the per-turn gates), waits in the queue of `slots` now.
+
+<a id="interface-takeSlot"></a>
+
+**`takeSlot`** · `packages/agent-factory/src/pool/test-slots.ts:64-68` · function · ×0 files · ×0 uses
+
+```ts
+export async function takeSlot(slots: SlotPool, stop: () => boolean = () => false, isGate = false): Promise<(() => Promise<void>) | null>
+```
+
+Holds a free slot once this taker's queue turn came (`isGate` goes before `factory slot` runs): its release, or null when `stop()` ended the wait.

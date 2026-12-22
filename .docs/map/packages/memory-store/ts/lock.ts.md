@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/lock.ts`
 
-Pid locks of the store and the logs: one writer process at a time per lock file. Linux only (`/proc`).
+Pid lock files for one writer process at a time per path, Linux only (/proc).
+
+A lock file holds pid and process start time; a holder that no longer runs leaves a stale lock the next lockFile takes over. The lock is per process, so in-process callers sharing a path must queue themselves.
+
+Consumes:
+- /proc/<pid>/stat
+- MemoryStoreError busy from util.ts
+
+Provides:
+- lockFile, unlockFile, lockHeld, procStart, withLock(path, busy, waitMs, act, signal?)
+
+Invariants:
+- withLock does not queue same-process callers: two in-process holders can race, since a waiter may take a lock for stale at the instant its holder replaces it
+
+Facts:
+- Three callers add the same per-process queue around withLock: log/records.ts Log.locked, store/write.ts withRootLock, user_memory/edit.ts withWriterLock
+- agent-factory calls withLock directly without a queue (agents/scout-runner.ts:103, base/dependency-checkouts.ts:65)
 
 ## Directory
 

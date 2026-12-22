@@ -27,6 +27,7 @@ import { recordMapUse } from "../agents/map-use.ts";
 import {
   abortLeftoverRebase,
   git,
+  isAncestor,
   LOCKFILES,
   nulList,
   primaryCheckout,
@@ -381,7 +382,7 @@ async function landedMerge(deps: OpsDeps, current: Snapshot): Promise<Draft[] | 
   const exec = deps.session.runner.cleanup;
   const { primary } = await primaryCheckout(exec, deps.cwd);
   const target = `refs/heads/${current.task.mainBranch}`;
-  if ((await exec(["git", "merge-base", "--is-ancestor", intent.commit, target], { cwd: primary })).exitCode !== 0) return undefined;
+  if (!(await isAncestor(exec, primary, intent.commit, target))) return undefined;
   const changed = nulList(await git(exec, primary, ["diff", "--no-renames", "--name-only", "-z", intent.before, intent.commit]));
   const error = changed.some((path) => LOCKFILES.includes(basename(path))) ? "after_merge did not run: the session ended during the merge" : null;
   const merge: MergeData = { ok: true, commit: intent.commit, error, depsSynced: false };
@@ -434,7 +435,8 @@ function isConfigError(error: unknown): boolean {
 
 /**
  * A task the session went down under: a merge that landed is recorded, anything else ends `blocked`/`interrupted`. A
- * rebase a dead merge leaves in progress is aborted.
+ * rebase a dead merge leaves in progress is aborted. When whether the merge landed cannot be told (git or factory.yaml
+ * fails), the task ends `blocked` with an `infra:` reason instead: reading it as not landed would retry a landed merge.
  */
 export async function resumeTask(deps: OpsDeps, current: Snapshot): Promise<void> {
   if (current.state === "merging") {
@@ -442,7 +444,7 @@ export async function resumeTask(deps: OpsDeps, current: Snapshot): Promise<void
     try {
       landed = await landedMerge(deps, current);
     } catch (error) {
-      if (isConfigError(error)) return endState(deps, current, "blocked", `infra: ${errorText(error)}`);
+      return endState(deps, current, "blocked", `infra: ${errorText(error)}`);
     }
     // A render failure of the session that went down is not known: the landed commit is what it is.
     if (landed) return recordDrafts(deps, await withLandHook(deps, current, landed, null));

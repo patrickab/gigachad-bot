@@ -16,7 +16,7 @@
 | [`threadSessions.ts`](threads/threadSessions.ts.md)               | React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the merged rows of a filter, kept… |
 | [`threadUsage.ts`](threads/threadUsage.ts.md)                     | React bindings of the usage readouts (`@/lib/client`'s `state/threadUsage.ts`): a thread's token sums, every harness's… |
 | [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)             | React binding of a thread's workspace and preview (`@/lib/client`'s `state/threadWorkspace.ts`, contract… |
-| [`useResource.ts`](threads/useResource.ts.md)                     | Subscribes a component to a `@/lib/client` resource and loads it while mounted. |
+| [`useResource.ts`](threads/useResource.ts.md)                     | Thread-feature hook that subscribes to a client Resource and loads it on mount, returning value and first-load error. |
 | [`useThread.ts`](threads/useThread.ts.md)                         | A view's hold on one agent thread: its live summary and transcript (`@/lib/client`'s `state/liveThread.ts`) plus the… |
 | [`useThreadFollowUps.ts`](threads/useThreadFollowUps.ts.md)       | Follow-ups held while an agent thread runs (contract pi-tab-threads, "Queued (follow-up) messages"): the browser holds… |
 | [`useThreadReviewTarget.ts`](threads/useThreadReviewTarget.ts.md) | Offers the user's threads working in a diff's folder as targets to send a review to, newest created first. |

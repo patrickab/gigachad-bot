@@ -1,6 +1,21 @@
 # `src/frontend/features/pi/agentsTable.ts`
 
-Agents table model: columns, cell texts, sort, hidden columns and order of the stored view (no React); `tier` is the…
+Model of the old agents table (columns, cell text, sort, hidden/ordered stored view); only SortDirection is still used.
+
+No UI renders this table any more (WaveAnalytics has its own WaveAgentsTable). Production imports only the SortDirection type from here (sortedByValue.ts, waveAnalytics.ts); everything else is referenced by agentsTable.test.ts alone.
+
+Consumes:
+- DEVICE_SETTINGS.agentsTable key
+- FactoryAgentRow and formatDuration from lib/domain/factory
+- formatCost from ./subagents
+- sortedByValue
+
+Provides:
+- SortDirection (the only production use)
+- AGENT_COLUMNS, parseAgentsTableView, sortedBy, hiddenToggled, moved, sortedRows, cellText (test-only)
+
+Facts:
+- The localStorage key gigachad:agents-table is registered in lib/settings/deviceSettings.ts but nothing reads it
 
 ## Directory
 

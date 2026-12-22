@@ -1,6 +1,24 @@
 # `src/frontend/features/pi/PiTopBar.tsx`
 
-A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share, the…
+The Pi tab's top bar pills and composer readouts for model, thinking, context, cost and cache share, plus the panel bar.
+
+Production readouts are PiUsage (context and active agents), ThreadComposerUsage (thread cost via useThreadUsage) and PiPanelBar. The Pi-session-era PiSessionStats cost fields, PiComposerUsage, cacheHitRate and PiSessionControls survive only for tests.
+
+Consumes:
+- useThreadUsage from features/threads/threadUsage
+- ModelDropdown, ReasoningSelector, PillPopover
+- FactoryAgentRow formatKnown from lib/domain/factory
+
+Provides:
+- PiTopBar, PiPanelBar, PiTopBarPlaceContext hooks
+- PiModelDropdown, PiThinkingSelector, useHarnessModelPicking
+- ThreadComposerUsage, PiUsage, formatSessionCost
+- PiComposerUsage, cacheHitRate, PiSessionControls (test-only)
+
+Facts:
+- PiPanelHeader is declared twice (lines 94 and 435) and merged by TypeScript
+- PI_HARNESS and PopoverSelector are imported and never used (tsc --noUnusedLocals)
+- cacheHitRate duplicates cacheHitRateOf in lib/client/state/threadUsage.ts
 
 ## Directory
 

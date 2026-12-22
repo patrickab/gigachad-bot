@@ -1,6 +1,20 @@
 # `src/frontend/features/conversation/tools/htmlOutput.tsx`
 
-Registers the `text/html` tool output renderer: output that is a full HTML document, or that holds ```html fences,…
+Registers a text/html tool-output renderer that shows HTML documents or ```html fences in a sandboxed frame.
+
+Registers itself as a side effect of import, but no module imports it, and renderToolOutput (the only consumer of the output-renderer registry) has no caller outside tests.
+
+Consumes:
+- HtmlFrame
+- registerOutputRenderer from ./renderers
+
+Provides:
+- HTML_OUTPUT_KIND
+- renderHtmlOutput
+
+Facts:
+- No non-test importer; only __tests__/htmlOutput.test.tsx imports it
+- The call of renderToolOutput was removed from the tool rows when the Pi session runtime went (commit b3afdf36)
 
 ## Directory
 

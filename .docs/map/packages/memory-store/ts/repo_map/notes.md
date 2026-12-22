@@ -17,7 +17,7 @@
 | [`snapshot.ts`](notes/snapshot.ts.md)     | One read of a repository's whole map: every file with its note, state and edges, every directory with its overview. |
 | [`status.ts`](notes/status.ts.md)         | The single state rule of a file of the map, by content only; pure, no I/O. |
 | [`types.ts`](notes/types.ts.md)           | The public shapes of file notes: states, notes, file views, the repository snapshot and write requests. |
-| [`versions.ts`](notes/versions.ts.md)     | The stored versions of file notes: one add-only memory-store Log per file, `notes/&lt;path>.jsonl` under the resolved… |
+| [`versions.ts`](notes/versions.ts.md)     | Stored versions of file notes: one add-only log per file, confirmations stored without text. |
 | [`write.ts`](notes/write.ts.md)           | The writing of file notes: `writeNote` and `confirmNotes` of the notes contract. |
 
 ## Imports from

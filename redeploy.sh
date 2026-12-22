@@ -31,6 +31,7 @@
 #   before pi-host, so the keeper, with the harness-bridge the deploy brought, replaces an older idle service before
 #   pi-host could (pi-host's replacement would live in pi-host's cgroup). Every full run and landed master run starts
 #   the unit when it is not active.
+#   A unit that is not installed is skipped, a failure only when production's GIGACHAD_ENGINE (env file) is `pi`.
 # Upstreams: each upstream's factory.yaml `after_land` calls `landed <upstream>`; the factory tested and pushed the
 # landing, so it goes live without further checks.
 #
@@ -239,12 +240,26 @@ restart_pi_host_job() {
     report ran pi-host "restarted with Pi $(pi_host_version)"
 }
 
+# Succeeds when production's env file selects the Pi engine (GIGACHAD_ENGINE unset or empty means t3).
+is_pi_engine_selected() {
+    [[ $(prod_setting GIGACHAD_ENGINE "") == pi ]]
+}
+
+# A host on the t3 engine may never have installed the Pi engine's unit: only one selecting Pi fails without it.
+report_pi_engine_not_installed() {
+    if is_pi_engine_selected; then
+        report failed "pi engine" "$pi_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
+    else
+        report skipped "pi engine" "$pi_engine_unit is not installed and production's GIGACHAD_ENGINE does not select pi"
+    fi
+}
+
 # Restarts the Pi engine unit's keeper, which ends no turn: the service it started keeps running. The new keeper installs
 # the workspace and replaces an older idle service from the unit (a busy one stays until idle, then the keeper's next
 # round replaces it). Returns once the keeper has reached a service.
 restart_pi_engine_keeper() {
     if ! systemctl --user cat "$pi_engine_unit" >/dev/null 2>&1; then
-        report failed "pi engine" "$pi_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
+        report_pi_engine_not_installed
         return
     fi
     if ! systemctl --user restart "$pi_engine_unit"; then
@@ -409,7 +424,7 @@ start_pi_engine() {
         return
     fi
     if ! systemctl --user cat "$pi_engine_unit" >/dev/null 2>&1; then
-        report failed "pi engine" "$pi_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
+        report_pi_engine_not_installed
         return
     fi
     # Returns once the service answers: the unit is Type=notify, ready when the keeper sends `systemd-notify --ready`.

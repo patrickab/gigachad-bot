@@ -1,6 +1,19 @@
 # `src/frontend/features/editor/canvas/exportCanvasPdf.ts`
 
-Stores a canvas's pages as a PDF in its project; kept for re-homing, no UI calls it at present.
+Stores a canvas's pages as a PDF in its project; deliberately kept with no caller.
+
+Header and doc comment say the user wants it kept for re-homing; nothing imports it.
+
+Consumes:
+- pdf-lib (lazy import)
+- renderPageToPng, imageFrameEmbeds
+- writeBinaryDocument from @/lib/client
+
+Provides:
+- exportCanvasPdf
+
+Facts:
+- No importer anywhere, by explicit user decision recorded in the file
 
 ## Directory
 
