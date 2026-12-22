@@ -812,12 +812,12 @@ async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadS
 
 @http_router.get("/{thread_id}/items")
 async def get_items(thread_id: OwnedThread, imports: Imports) -> ItemsAnswer:
-    """The whole persisted transcript, oldest first, without an import's projected copy of its old history."""
+    """The persisted transcript, oldest first, without an import's projected copy of its old history and unread extension output."""
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is not None and imported.is_read_only:
         return ItemsAnswer(items=[])
     items = await engine.items(thread_id)
-    return ItemsAnswer(items=thread_imports.without_projected_history(items, imported))
+    return ItemsAnswer(items=engine.without_unread_output(thread_imports.without_projected_history(items, imported)))
 
 
 @http_router.get("/{thread_id}/history")

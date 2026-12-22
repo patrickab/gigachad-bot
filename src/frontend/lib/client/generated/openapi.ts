@@ -2336,7 +2336,7 @@ export interface paths {
         };
         /**
          * Get Items
-         * @description The whole persisted transcript, oldest first, without an import's projected copy of its old history.
+         * @description The persisted transcript, oldest first, without an import's projected copy of its old history and unread extension output.
          */
         get: operations["get_items_api_threads__thread_id__items_get"];
         put?: never;

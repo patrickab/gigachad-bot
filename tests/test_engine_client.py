@@ -317,17 +317,18 @@ async def test_context_for_a_harness_without_injection_is_refused_and_never_sent
     assert fake.args_of("send") == [[THREAD_ID, {"message": [{"type": "text", "text": "hi"}], "delivery": "send"}]]
 
 
-async def test_items_follows_every_transcript_page(monkeypatch):
-    pages = {
-        None: {"items": [{"id": "1", "type": "user"}], "nextCursor": "c1"},
-        "c1": {"items": [{"id": "2", "type": "assistant"}], "nextCursor": "c2"},
-        "c2": {"items": [{"id": "3", "type": "assistant"}], "nextCursor": None},
-    }
-    _fake(monkeypatch, {"transcript": lambda args: pages[args[1].get("cursor")]})
+async def test_items_reads_the_whole_transcript_in_one_call(monkeypatch):
+    stored = [{"id": "1", "type": "user"}, {"id": "2", "type": "assistant"}]
+    calls: list[list] = []
 
-    transcript = await engine.items(THREAD_ID)
+    def transcript(args):
+        calls.append(args)
+        return {"items": stored, "nextCursor": None}
 
-    assert [item["id"] for item in transcript] == ["1", "2", "3"]
+    _fake(monkeypatch, {"transcript": transcript})
+
+    assert await engine.items("thread-1") == stored
+    assert calls == [["thread-1"]]
 
 
 @pytest.mark.parametrize(
@@ -572,3 +573,34 @@ async def test_a_refused_connection_raises_without_url_or_cursor(monkeypatch):
     message = str(raised.value)
     assert "431" in message
     assert "127.0.0.1" not in message and LONG_CURSOR not in message
+
+
+def _extension_output(item_id: str, name: str, output: str) -> list[engine.Item]:
+    call: engine.Item = {"id": f"{item_id}-call", "type": "tool_call", "callId": item_id, "name": name, "input": {}}
+    result: engine.Item = {"id": item_id, "type": "tool_result", "callId": item_id, "output": output, "isError": False}
+    return [call, result]
+
+
+def test_only_extension_output_no_view_reads_is_emptied():
+    items = [
+        *_extension_output("index", "pi.entry/context-prune-index", "index"),
+        *_extension_output("old", "pi.widget/subagent-async", "old"),
+        *_extension_output("reply-1", "pi.widget/subagent-inspect", "first reply"),
+        *_extension_output("new", "pi.widget/subagent-async", "new"),
+        *_extension_output("reply-2", "pi.widget/subagent-inspect", "second reply"),
+        *_extension_output("shell", "bash", "shell output"),
+        *_extension_output("card", "pi.custom/factory-notice", "card"),
+    ]
+
+    sent = engine.without_unread_output(items)
+
+    assert [item["id"] for item in sent] == [item["id"] for item in items]
+    assert {item["id"]: item["output"] for item in sent if item["type"] == "tool_result"} == {
+        "index": "",
+        "old": "",
+        "reply-1": "first reply",
+        "new": "new",
+        "reply-2": "second reply",
+        "shell": "shell output",
+        "card": "card",
+    }
