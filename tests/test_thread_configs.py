@@ -232,7 +232,7 @@ def test_the_thread_layer_of_the_deviations_passes_through_without_a_path(fake, 
     defaults = client.get("/api/threads/defaults", params={"cwd": "/repo"})
 
     assert configuration == {"role": "coding", "deviations": {"model": "anthropic/opus"}} | RESOLVED_WITH_DEVIATIONS
-    assert defaults.status_code == 200
+    assert defaults.json()["modelPlace"] == "thread"
 
 
 def test_the_configuration_of_a_thread_without_record_answers_404(fake, client, configs):
@@ -243,5 +243,5 @@ def test_the_configuration_of_a_thread_without_record_answers_404(fake, client, 
 def test_the_defaults_route_answers_what_a_new_thread_resolves_to(fake, client):
     response = client.get("/api/threads/defaults", params={"cwd": "/repo", "role": "review"})
 
-    assert response.json() == {"harness": "pi", "model": "anthropic/opus", "thinking": None}
+    assert response.json() == {"harness": "pi", "model": "anthropic/opus", "thinking": None, "modelPlace": "role"}
     assert fake.calls == [("resolve", ("/repo", "review", None))]

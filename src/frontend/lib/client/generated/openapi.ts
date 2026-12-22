@@ -2176,7 +2176,7 @@ export interface paths {
         };
         /**
          * Get Defaults
-         * @description The harness, model and thinking a new thread of *role* in *cwd* starts on without deviations.
+         * @description The harness, model and thinking a new thread of *role* in *cwd* starts on without deviations, and the layer of the model.
          */
         get: operations["get_defaults_api_threads_defaults_get"];
         put?: never;
@@ -4669,6 +4669,22 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /**
+         * NewThreadDefaults
+         * @description A new thread's harness, model and thinking, and the layer that set the model.
+         *
+         *     The launcher lets the user's most recently used model override a global or role default, never a project's.
+         */
+        NewThreadDefaults: {
+            /** Harness */
+            harness: string;
+            /** Model */
+            model: string;
+            /** Thinking */
+            thinking: string | null;
+            /** Modelplace */
+            modelPlace: ("global" | "role" | "project" | "thread") | null;
+        };
         /** NoticeItem */
         NoticeItem: {
             /**
@@ -5623,18 +5639,6 @@ export interface components {
             /** Role */
             role: string;
             deviations: components["schemas"]["Deviations"];
-        };
-        /**
-         * ThreadDefaults
-         * @description What a thread runs on.
-         */
-        ThreadDefaults: {
-            /** Harness */
-            harness: string;
-            /** Model */
-            model: string;
-            /** Thinking */
-            thinking: string | null;
         };
         /**
          * ThreadItemBody
@@ -10560,7 +10564,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ThreadDefaults"];
+                    "application/json": components["schemas"]["NewThreadDefaults"];
                 };
             };
             /** @description Validation Error */

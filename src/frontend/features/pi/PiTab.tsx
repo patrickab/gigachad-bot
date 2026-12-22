@@ -264,8 +264,8 @@ function messageOf(reason: unknown): string {
  * A Pi tab without a thread: the chat's empty state (greeting over the lifted composer) and the harness, model and thinking level to
  * start on, from the engine's harness catalog. Its draft is kept per repo, a failed start shows with the composer's notices.
  *
- * The selector shows the pick, else the launch's model (without a launch the most recently used one), else the backend's default for
- * `repo`; only a pick or that model is sent.
+ * The selector shows the pick, else the launch's model, else the backend's default for `repo` when the project's place sets the model,
+ * else the most recently used model, else the backend's default; only a pick or the chat's model is sent.
  */
 function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }: {
   repo: string
@@ -280,11 +280,13 @@ function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }
   const [picked, setPicked] = useState<ModelRef | null>(null)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Without a launch a new thread starts on the user's most recently used model, where Pi offers it
+  // Without a launch a new thread starts on the user's most recently used model, where Pi offers it, unless the project's place sets one
   const [lastModel] = useUserSetting("last_model")
   const markActivity = useMarkTabActivity()
-  const chatModel = launchModelRef(harnesses, launch ?? { model: lastModel })
-  const shownModel = picked ?? chatModel ?? threadDefaults ?? null
+  const isProjectModel = threadDefaults?.modelPlace === "project" || threadDefaults?.modelPlace === "thread"
+  const chatModel = launch ? launchModelRef(harnesses, launch) : isProjectModel ? null : launchModelRef(harnesses, { model: lastModel })
+  const defaultModel = threadDefaults ? { harness: threadDefaults.harness, model: threadDefaults.model, thinking: threadDefaults.thinking } : null
+  const shownModel = picked ?? chatModel ?? defaultModel
   const { controls, harnessChoice } = threadModelControls(harnesses, shownModel, setPicked)
   const dock = useComposerDock(launch === null)
   const { mountColumn } = dock
