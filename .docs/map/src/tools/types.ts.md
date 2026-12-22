@@ -24,7 +24,7 @@ Types of the tool server kit (`harness-bridge/tools`): one MCP server over HTTP 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ToolServer`](#interface-ToolServer) | interface | ×3 | ×3 |  | `src/tools/types.ts:91-105` |
-| [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×4 |  | `src/tools/types.ts:107-114` |
+| [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×3 |  | `src/tools/types.ts:107-114` |
 | [`FixedToken`](#interface-FixedToken) | type | ×1 | ×2 |  | `src/tools/types.ts:29` |
 | [`ThreadItemPart`](#interface-ThreadItemPart) | type | ×1 | ×2 |  | `src/tools/types.ts:70-75` |
 | [`Tool`](#interface-Tool) | type | ×1 | ×2 |  | `src/tools/types.ts:31-38` |
@@ -44,7 +44,7 @@ export interface ToolServer
 
 <a id="interface-ToolGrant"></a>
 
-**`ToolGrant`** · `src/tools/types.ts:107-114` · type · ×2 files · ×4 uses
+**`ToolGrant`** · `src/tools/types.ts:107-114` · type · ×2 files · ×3 uses
 
 ```ts
 export type ToolGrant

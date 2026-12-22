@@ -75,11 +75,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`T3Engine`](#interface-T3Engine) | class | ×1 | ×1 |  | `src/t3/engine.ts:160-420` |
+| [`T3Engine`](#interface-T3Engine) | class | ×1 | ×1 |  | `src/t3/engine.ts:160-430` |
 
 <a id="interface-T3Engine"></a>
 
-**`T3Engine`** · `src/t3/engine.ts:160-420` · class · ×1 files · ×1 uses
+**`T3Engine`** · `src/t3/engine.ts:160-430` · class · ×1 files · ×1 uses
 
 ```ts
 export class T3Engine implements Engine

@@ -11,6 +11,7 @@
 | Name                                 | Description |
 | ------------------------------------ | --- |
 | [`conformance/`](src/conformance.md) | ? |
+| [`places/`](src/places.md)           | ? |
 | [`roles/`](src/roles.md)             | ? |
 | [`t3/`](src/t3.md)                   | Adapter that answers the harness-bridge Engine contract on the t3 fork over its WebSocket RPC and HTTP wire. |
 | [`tools/`](src/tools.md)             | Tool server kit: serves a consumer's tools as one MCP server over loopback HTTP to every thread of every harness |

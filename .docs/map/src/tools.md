@@ -41,7 +41,7 @@ Consumers (gigachad-bot, agent-factory) hand their tools to one server; each thr
 | --- | --- | --- | --- | --- | --- |
 | [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `src/tools/types.ts:91-105` |
 | [`McpToolSize`](tools/listTools.ts.md#interface-McpToolSize) | type | ×1 | ×2 | A tool's name as the server lists it and the characters of its definition (name, description, input schema). | `src/tools/listTools.ts:10` |
-| [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×3 |  | `src/tools/types.ts:107-114` |
+| [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×2 |  | `src/tools/types.ts:107-114` |
 
 **`ToolServer`** · `src/tools/types.ts:91-105` · interface · ×2 files · ×2 uses
 
@@ -57,7 +57,7 @@ export type McpToolSize
 
 A tool's name as the server lists it and the characters of its definition (name, description, input schema).
 
-**`ToolGrant`** · `src/tools/types.ts:107-114` · type · ×1 files · ×3 uses
+**`ToolGrant`** · `src/tools/types.ts:107-114` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolGrant

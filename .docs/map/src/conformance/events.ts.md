@@ -18,11 +18,11 @@ Conformance suite: live, resumable `events` for both scopes. Turn events and sta
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerEventSuite`](#interface-registerEventSuite) | function | ×1 | ×1 |  | `src/conformance/events.ts:81-280` |
+| [`registerEventSuite`](#interface-registerEventSuite) | function | ×1 | ×1 |  | `src/conformance/events.ts:81-301` |
 
 <a id="interface-registerEventSuite"></a>
 
-**`registerEventSuite`** · `src/conformance/events.ts:81-280` · function · ×1 files · ×1 uses
+**`registerEventSuite`** · `src/conformance/events.ts:81-301` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerEventSuite(subject: ConformanceSubject): void
