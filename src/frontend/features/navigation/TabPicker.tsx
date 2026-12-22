@@ -1,4 +1,4 @@
-// The tab picker (Space): every open tab most recently used first, drawn like the agent session picker (`PiSessionPicker`): title, elapsed time and directory, a project
+// The tab picker (Space): every open tab most recently active first (`useMarkTabActivity`), drawn like the agent session picker (`PiSessionPicker`): title, elapsed time and directory, a project
 // filter (Tab / Shift+Tab), switch, close and new-tab actions and a preview of the highlighted tab.
 // - A Pi tab is titled and placed by its thread (`useSessionRows`): the title, the checkout it ran in as its project, its directory
 // - A Pi tab's row carries its thread's unread mark (`usePiThreadUnread`)
@@ -77,10 +77,10 @@ function useSpaceToOpen(isActive: boolean, tabId: string, stayOpen: boolean, cle
   return { open, close: () => setOpen(false) }
 }
 
-/** One list without headings, most recently used tab first; never-visited tabs follow in project and file order. */
-function sortedByUse(entries: TabEntry[], usedAt: (id: string) => number): TabEntry[] {
-  return [...entries].sort((left, right) => usedAt(right.tab.id) - usedAt(left.tab.id)
-    || (right.at ?? 0) - (left.at ?? 0)
+/** One list without headings, the most recently active tab first (`at` as of `order`); tabs without activity follow in project and file order. */
+function sortedByActivity(entries: TabEntry[], order: Map<string, number> | null): TabEntry[] {
+  const at = (entry: TabEntry) => order?.get(entry.tab.id) ?? entry.at ?? 0
+  return [...entries].sort((left, right) => at(right) - at(left)
     || Number(left.project === GENERAL) - Number(right.project === GENERAL)
     || PATH_COLLATOR.compare(left.project, right.project)
     || PATH_COLLATOR.compare(left.title, right.title)
@@ -98,7 +98,7 @@ function TabPeekSlot({ tabId, peek }: { tabId: string; peek: TabStripValue["peek
   return <div ref={slotRef} className="h-full w-full" />
 }
 
-/** Picker over every open tab, opened by Space: most recently used first, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open. */
+/** Picker over every open tab, opened by Space: most recently active first, the highlight starting on the tab in front, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open. */
 export function TabPicker() {
   const strip = useContext(TabStripContext)
   const { tab, isActive } = useTab()
@@ -109,11 +109,6 @@ export function TabPicker() {
   const now = useNowMs()
   const [stayOpen, setStayOpen] = useState(false)
   const { open, close } = useSpaceToOpen(isActive && strip !== null, tab.id, stayOpen, () => setStayOpen(false))
-  // Recency as of opening: picking or closing rows while open never reorders the list
-  const [order, setOrder] = useState<Map<string, number> | null>(null)
-  if (strip && open) {
-    if (order === null) setOrder(new Map(strip.tabs.map((tab) => [tab.id, strip.usedAt(tab.id)])))
-  } else if (order !== null) setOrder(null)
 
   const projectName = (slug: string | null) => projects.find((project) => project.slug === slug)?.name ?? slug ?? GENERAL
   const threads = new Map(rows.map((row) => [row.key, row]))
@@ -123,11 +118,20 @@ export function TabPicker() {
     const row = threads.get(piThreadOf(tab) ?? "")
     const cwd = row?.cwd ?? item?.pi?.repo
     // An agent tab belongs to the checkout its thread ran in, other tabs to their project
-    if (cwd) return { tab, category, project: piSessionRepository({ cwd }, repositories)?.name ?? shortPath(cwd), title: row?.title ?? file, detail: shortPath(cwd), at: row ? Date.parse(row.updatedAt) : null }
+    // Activity: the last message, model turn or edit in this session; an agent's thread also counts its turns from before it
+    const at = Math.max(strip?.activityAt(tab.id) ?? 0, row ? Date.parse(row.updatedAt) : 0) || null
+    if (cwd) return { tab, category, project: piSessionRepository({ cwd }, repositories)?.name ?? shortPath(cwd), title: row?.title ?? file, detail: shortPath(cwd), at }
     const project = projectName(tab.projectSlug)
-    return { tab, category, project, title: file, detail: `${project} · ${category}`, at: strip?.usedAt(tab.id) || null }
+    return { tab, category, project, title: file, detail: `${project} · ${category}`, at }
   }
-  const entries = sortedByUse((strip?.tabs ?? []).map(describe), (id) => order?.get(id) ?? Infinity)
+  const described = (strip?.tabs ?? []).map(describe)
+  // Activity as of opening: picking or closing rows while open never reorders the list
+  const [order, setOrder] = useState<Map<string, number> | null>(null)
+  if (strip && open) {
+    // The tab in front keeps its place by activity, the highlight starts on it (`initialKey`)
+    if (order === null) setOrder(new Map(described.map((entry) => [entry.tab.id, entry.at ?? 0])))
+  } else if (order !== null) setOrder(null)
+  const entries = sortedByActivity(described, order)
   // Projects by last use: the list is newest first, so first appearance orders them
   const filter = useProjectFilter([...new Set(entries.map((entry) => entry.project))])
   if (!strip || !open) return null
@@ -151,7 +155,7 @@ export function TabPicker() {
           <span className="truncate leading-5">{entry.title}</span>
         </span>
         <span className="ml-3.5 flex min-w-0 gap-2 text-[10px] tabular-nums text-ink-subtle">
-          <span className="w-6 shrink-0">{entry.tab.id === strip.activeTabId ? "now" : entry.at ? compactElapsed(entry.at, now) : ""}</span>
+          <span className="w-6 shrink-0">{entry.at ? compactElapsed(entry.at, now) : ""}</span>
           <span className="min-w-0 truncate">{entry.detail}</span>
           {entry.tab.id === strip.activeTabId && <span className="shrink-0">current</span>}
         </span>

@@ -38,9 +38,11 @@ The workspace's top bar and the surface of the tab's current mode (chat, Pi, can
 - [`src/frontend/features/settings/ThemeToggle.tsx`](../../features/settings/ThemeToggle.tsx.md)
 - [`src/frontend/features/workbench/LazyWorkbench.ts`](../../features/workbench/LazyWorkbench.ts.md)
 - [`src/frontend/features/workbench/usePreparedWorkbench.ts`](../../features/workbench/usePreparedWorkbench.ts.md)
+- [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/lib/domain/workbench.ts`](../../lib/domain/workbench.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](../../lib/workbenchLead.ts.md)
 
 ## Imported by
@@ -51,12 +53,12 @@ The workspace's top bar and the surface of the tab's current mode (chat, Pi, can
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 | Model picker props shared by the chat, document, learn and Pi top bars. | `src/frontend/app/_components/WorkspaceSurface.tsx:48` |
-| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 | The top bar and the surface of the tab's current mode. | `src/frontend/app/_components/WorkspaceSurface.tsx:140-392` |
+| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 | Model picker props shared by the chat, document, learn and Pi top bars. | `src/frontend/app/_components/WorkspaceSurface.tsx:50` |
+| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 | The top bar and the surface of the tab's current mode. | `src/frontend/app/_components/WorkspaceSurface.tsx:148-409` |
 
 <a id="interface-ModelProps"></a>
 
-**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:48` · type · ×1 files · ×1 uses
+**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:50` · type · ×1 files · ×1 uses
 
 ```tsx
 export type ModelProps
@@ -66,7 +68,7 @@ Model picker props shared by the chat, document, learn and Pi top bars.
 
 <a id="interface-WorkspaceSurface"></a>
 
-**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:140-392` · function · ×1 files · ×1 uses
+**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:148-409` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, onLaunched, launchHarness }: WorkspaceSurfaceProps)

@@ -6,6 +6,8 @@
 
 ```text
 .
+├── .agents/                                      ?
+│   └── place.md                                  ?
 ├── .factory/                                     ?
 │   ├── .gitignore                                ?
 │   └── agents/                                   ?
@@ -64,7 +66,8 @@
 │       ├── 0027_user_settings.sql                Per-user settings (`lib/user_settings.py`): only the settings the user changed, keyed by setting name; the frontend…
 │       ├── 0028_thread_factory_sessions.sql      Factory agent sessions (coder, scout, reviewer, …) imported as engine threads: kept for later analysis, hidden from…
 │       ├── 0029_usage_records.sql                Token and cost usage read from every harness's session files (Pi, OMP, Claude Code, Codex): the usage dashboard's data.…
-│       └── 0030_imported_threads_synced.sql      How far a continuable import's engine copy follows its original file. Written only by `lib/thread_imports.py`.…
+│       ├── 0030_imported_threads_synced.sql      How far a continuable import's engine copy follows its original file. Written only by `lib/thread_imports.py`.…
+│       └── 0031_thread_configs.sql               Each agent thread's configuration record (contract thread-config): its role name and its deviations from the places'…
 ├── deploy/                                       ?
 │   ├── backup-learnharness.sh                    Backs up learn mode's LearnHarness data, or restores one backup into an empty home.
 │   ├── gigachad-bot-learnharness-backup.service  ?
@@ -132,21 +135,21 @@
 │   ├── package.json                              ?
 │   ├── src/                                      Source of pi-host, the Bun service for the completion gateway, engine bridge, tool server, memory and browsers.
 │   │   ├── auth.ts                               Loads pi-host's two bearer tokens and checks Origin and token on every request.
-│   │   ├── engine/                               Serves the t3 agent engine to the backend and turns role files into thread definitions and tool grants.
+│   │   ├── engine/                               Serves the t3 agent engine to the backend and turns a thread's resolved place into its definition and tool grants.
 │   │   │   ├── factoryGrants.ts                  Issues, binds and revokes threads' grants on agent-factory's tool server via the factory CLI, recording bound grants.
-│   │   │   ├── forkDefinition.ts                 A thread's agent definition as the t3 fork stores it: harness-bridge's translation of an `AgentDefinition` into the…
-│   │   │   ├── index.ts                          Serves harness-bridge's Engine (the t3 engine) to the backend: one HTTP call route, an image route and an event socket.
-│   │   │   ├── roleDefinition.ts                 Builds an agent definition from a role file: with fresh tool grants for a new thread, without them for an existing one.
-│   │   │   └── threadSetup.ts                    Thread setup refresh: before an engine call that can start a role thread's agent process, the thread's stored agent…
+│   │   │   ├── forkDefinition.ts                 Translates an agent definition into the t3 fork's stored body and reads/writes its per-thread definition store.
+│   │   │   ├── index.ts                          Serves harness-bridge's Engine (the t3 engine) to the backend: call, resolve and image routes and an event socket.
+│   │   │   ├── roleDefinition.ts                 Resolves a role thread's place through harness-bridge and completes its agent definition and tool grants.
+│   │   │   └── threadSetup.ts                    Turn-start refresh: re-resolves a role thread's place before each turn and applies it when its config version changed.
 │   │   ├── gateway/                              ?
 │   │   │   ├── completions.ts                    `POST /v1/chat/completions`: OpenAI chat completions over pi-ai, stream and non-stream.
 │   │   │   ├── extension.ts                      Absolute path of the `gateway-provider` Pi extension that points a Pi child at this pi-host's `/v1`.
 │   │   │   ├── index.ts                          OpenAI-compatible completion gateway (/v1/models, /v1/chat/completions) and /usage over Pi's model runtime.
-│   │   │   ├── models.ts                         Model listing and lookup, limited to D13's providers.
+│   │   │   ├── models.ts                         Model listing and lookup for the completion gateway, limited to the allowed providers and the user's Vibe plan.
 │   │   │   ├── omp.ts                            OMP gateway: Anthropic chat completions through `omp auth-gateway`, the path that worked before the Pi migration.
 │   │   │   ├── openai.ts                         OpenAI chat-completions wire types the gateway accepts and the HTTP error it maps to a status.
 │   │   │   ├── pi-usage-meters.d.ts              Types for the two `pi-usage-meters` core helpers pi-host uses (the package ships plain JS).
-│   │   │   ├── previewModel.ts                   The preview model pin (contract preview-model-pin): `GIGACHAD_PREVIEW_MODEL` names the one model every model call of…
+│   │   │   ├── previewModel.ts                   Environment pin (GIGACHAD_PREVIEW_MODEL) that forces every model call of one pi-host onto a single model.
 │   │   │   ├── request.ts                        OpenAI request -> pi-ai context and stream options.
 │   │   │   ├── response.ts                       pi-ai results -> OpenAI chat-completion bodies and SSE chunks.
 │   │   │   ├── runtime.ts                        Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and token refresh.
@@ -163,23 +166,23 @@
 │   │       ├── childEnv.ts                       The environment a tool process or pi-host's `pi --version` inherits: an allowlist over pi-host's own environment.
 │   │       ├── deps.ts                           The seam of gigachad's MCP tool server (contract gigachad-tool-server, "Seam types"): what every tool module…
 │   │       ├── host.ts                           Starts pi-host's gigachad MCP tool server with its tools, persistent token state and secret handling.
-│   │       ├── index.ts                          The registry of gigachad's tool modules (contract gigachad-tool-server): every `ToolFactory` listed here serves its…
+│   │       ├── index.ts                          Registry of the tool factories served by gigachad's MCP tool server; a role may list only tools from these.
 │   │       ├── intercom.ts                       The `intercom` tool of gigachad's MCP tool server (contract gigachad-tool-server): sessions of any harness message each…
-│   │       ├── memory.ts                         The `memory_tree`, `memory_read`, `memory_remember` and `memory_edit` tools of gigachad's MCP tool server (contracts…
+│   │       ├── memory.ts                         The user-memory MCP tools (tree, read, remember, edit) as a thin adapter over memory-store.
 │   │       ├── process.ts                        The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server): long-running and interactive…
-│   │       ├── secrets.ts                        The `request_secret` and `list_secrets` tools of gigachad's MCP tool server (contract gigachad-tool-server), over…
-│   │       └── web.ts                            The `web_search` and `web_fetch` tools of gigachad's MCP tool server (contract gigachad-tool-server), ported from the…
+│   │       ├── secrets.ts                        The request_secret and list_secrets MCP tools; neither ever returns a secret value.
+│   │       └── web.ts                            The web_search and web_fetch MCP tools, ported from pi-web-access, configured by the owner's web-search.json.
 │   └── tsconfig.json                             ?
 ├── pyproject.toml                                ?
 ├── redeploy.sh                                   The one production deploy entry point, from a clean environment (`env -i`), so nothing inherited from the calling shell…
-├── roles/                                        Agent role files: each thread's default harness, model, tools, extensions and context, read by pi-host's engine bridge.
-│   ├── coding.role.md                            ?
-│   ├── supervisor.role.md                        ?
-│   ├── workbench-canvas.role.md                  ?
-│   ├── workbench-latex.role.md                   ?
-│   ├── workbench-markdown.role.md                ?
-│   ├── workbench-notebook.role.md                ?
-│   └── workbench-pdf.role.md                     ?
+├── roles/                                        Agent role files: templates over harness-bridge's places giving each thread role its gigachad-specific setup.
+│   ├── coding.role.md                            Base role of agent threads: gigachad's defaults, built-in tools, tool server and repository Pi extensions.
+│   ├── supervisor.role.md                        Role of supervisor threads: includes coding, adds agent-factory's MCP tools, hides memory and the factory Pi extension.
+│   ├── workbench-canvas.role.md                  Role of the canvas workbench chat: includes coding, adds the kind's prompt as a context file, hides user memory.
+│   ├── workbench-latex.role.md                   Role of the latex workbench chat: includes coding, adds the kind's prompt as a context file, hides user memory.
+│   ├── workbench-markdown.role.md                Role of the markdown workbench chat: includes coding, adds the kind's prompt as a context file, hides user memory.
+│   ├── workbench-notebook.role.md                Role of the notebook workbench chat: includes coding, adds the kind's prompt as a context file, hides user memory.
+│   └── workbench-pdf.role.md                     Role of the pdf workbench chat: includes coding, adds the kind's prompt as a context file, hides user memory.
 ├── run-backend.sh                                Starts the backend (development or --prod) with its PostgreSQL container, C4 service and Jupyter service; any one…
 ├── run-frontend.sh                               Starts the frontend dev server on 127.0.0.1:2999 after installing its Python and frontend dependencies.
 ├── run-learnharness.sh                           Serves LearnHarness, the learn mode's teaching surface.
@@ -230,16 +233,16 @@
 │   │   │   ├── neovim.py                         Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
 │   │   │   ├── ocr.py                            ?
 │   │   │   ├── pi.py                             `/api/pi/*`: what the thread-based Pi tab needs besides threads, for logins with host access…
-│   │   │   ├── projects.py                       Project routes: the catalog, a project's kanban cards and its chat tabs.
+│   │   │   ├── projects.py                       Project routes: catalog by slug, kanban cards, chat tabs, rename, archive, delete.
 │   │   │   ├── schemas.py                        Request and response models shared across routes.
 │   │   │   ├── share_links.py                    Share links over HTTP (`lib.share_links`).
 │   │   │   ├── sync.py                           Server-sent delivery of the Postgres change log.
 │   │   │   ├── terminal.py                       Shell terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
 │   │   │   ├── theme.py                          ?
 │   │   │   ├── threads.py                        The browser's /api/threads HTTP routes and sockets over the engine client, incl. imported threads and session import.
-│   │   │   ├── tool_server.py                    `/api/internal/tools`: what pi-host's MCP tool server asks the backend for (contract gigachad-tool-server).
+│   │   │   ├── tool_server.py                    Internal routes pi-host calls: secret requests, allow-listed secrets, UI parts, status items, thread config records.
 │   │   │   ├── upstream.py                       ?
-│   │   │   └── workbench.py                      Workbench files on disk (`lib.workbench`) and the chat sessions of each, for logins with host access.
+│   │   │   └── workbench.py                      Workbench files on disk and the chat threads of each file, opened as role workbench-<kind> in the file's folder.
 │   │   ├── server.py                             FastAPI app assembly: middleware, routers and lifespan of the backend. Works with config and backend.websocket_origin.…
 │   │   ├── sync.py                               Fan PostgreSQL change notifications out to per-user subscribers.
 │   │   └── websocket_origin.py                   Which browser origins may reach the host (terminals, file watching, Jupyter kernels): WebSocket upgrades and changing…
@@ -698,7 +701,7 @@
 │   │   │   │   ├── Sidebar.tsx                   The app sidebar: projects, notes, documents, file roots and their actions.
 │   │   │   │   ├── SidebarContext.tsx            ?
 │   │   │   │   ├── TabManager.tsx                The tab manager: open tabs (restored from sessionStorage), the active tab and the tab switcher's previews.
-│   │   │   │   ├── TabPicker.tsx                 The tab picker (Space): every open tab most recently used first, drawn like the agent session picker…
+│   │   │   │   ├── TabPicker.tsx                 The tab picker (Space): every open tab most recently active first (`useMarkTabActivity`), drawn like the agent session…
 │   │   │   │   ├── TopBar.tsx                    The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`).
 │   │   │   │   ├── TopBarSlots.tsx               ?
 │   │   │   │   ├── UsageDashboard.tsx            ?
@@ -998,7 +1001,7 @@
 │   │   │   ├── retryImport.ts                    Lazy chunk loading that survives a rebuild: while the dev server recompiles (or a deploy swaps chunks) a chunk request…
 │   │   │   ├── settings/                         ?
 │   │   │   │   ├── deviceSettings.ts             Per-device settings: the one registry of settings that belong to this browser (layout, open folders), kept in…
-│   │   │   │   └── userSettings.ts               Per-user settings: the one registry of settings that follow the user to every device, stored on the server…
+│   │   │   │   └── userSettings.ts               The registry of per-user settings synced to the server, with their frontend defaults and legacy local-storage migration.
 │   │   │   ├── storage.ts                        Best-effort `localStorage` access: reads, writes and removals never throw (server render, blocked or full storage).
 │   │   │   ├── store.ts                          One value with listeners: `set` replaces it and calls every subscriber before it returns.
 │   │   │   ├── themeTransition.ts                Color switches share one document, even when several workspace tabs are mounted.
@@ -1082,17 +1085,17 @@
 │       ├── disk_files.py                         Writes of file-root files that tell the user's other devices.
 │       ├── document_library.py                   Helpers for document metadata and storage keys.
 │       ├── document_service.py                   Where a stored document lives (the notes collection or one project's documents).
-│       ├── engine.py                             The backend's one client of the agent engine: threads over pi-host's engine bridge (contract engine-client).
+│       ├── engine.py                             The backend's one client of the agent engine: threads over pi-host's engine bridge.
 │       ├── extract_queue.py                      Background MinerU extraction queue.
 │       ├── factory_changes.py                    Notices that the factory's state changed on disk, for `WS /api/factory/changes` (contract pi-tab-threads).
-│       ├── factory_cli.py                        The factory core's actions, run by the agent-factory package's `factory` CLI once per call (contract…
+│       ├── factory_cli.py                        Runs agent-factory's factory CLI actions for the backend; keeps no factory state.
 │       ├── factory_images.py                     Images attached to a factory task's request or message, stored on the host where the coder's `read` tool opens them.
 │       ├── factory_preview.py                    On-demand previews of a factory task's code, and where the browser reaches them.
 │       ├── factory_revert.py                     Drop a merged factory task's code from its repository before the task is deleted.
 │       ├── factory_sessions.py                   Factory agent sessions and terminal Pi sessions become engine threads: a background sweep imports each new one.
 │       ├── factory_task_code.py                  A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder.
-│       ├── file_roots.py                         Access seam for file roots: directories of Attachment-compatible files.
-│       ├── file_roots_repository.py              Where a user's file root registry lives. File root file contents never pass through here.
+│       ├── file_roots.py                         Per-user registry of mounted file roots (folders) and validated access to files under them.
+│       ├── file_roots_repository.py              Stores a user's file root list as vault_roots rows.
 │       ├── file_walk.py                          Ignore-aware listing of a directory, as the file tree and the flat file lists show it.
 │       ├── file_watch.py                         Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`.
 │       ├── git.py                                One way to run git: captured output, a timeout, and a locale-independent environment.
@@ -1113,7 +1116,7 @@
 │       ├── llm_json.py                           Extract JSON from chatty LLM responses.
 │       ├── mime.py                               MIME types and image suffixes of stored and referenced document paths.
 │       ├── mineru.py                             The MinerU PDF extraction engine.
-│       ├── model_provider_store.py               User-managed model providers, each a selector prefix and its model names.
+│       ├── model_provider_store.py               User-managed model provider catalog and model defaults (small/vision) stored as YAML documents.
 │       ├── naming.py                             Shared naming utilities.
 │       ├── neovim_rpc.py                         Msgpack-RPC with a running Neovim, plus the Lua that bridges its `:w`, yanks and selections back to the caller.
 │       ├── neovim_session.py                     Neovim in a PTY, editing private copies of documents.
@@ -1122,14 +1125,14 @@
 │       ├── os_theme.py                           The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS…
 │       ├── pi_host.py                            The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory, browser stream, repository scan.
 │       ├── pi_models.py                          Pi as a model source: chats reach Pi's logins through pi-host's completion gateway.
-│       ├── pi_models_json.py                     Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent…
+│       ├── pi_models_json.py                     Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir.
 │       ├── pi_pastes.py                          Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension…
 │       ├── pi_session_files.py                   Read-only transcripts of Pi and OMP session files that are not threads (contract legacy-session-transcript).
 │       ├── postgres_data_store.py                PostgreSQL implementation of the application DataStore contract.
 │       ├── postgres_pool.py                      The process-wide PostgreSQL connection pool.
 │       ├── process_owner.py                      Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them.
 │       ├── project_rename.py                     Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk…
-│       ├── project_store.py                      Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab management.
+│       ├── project_store.py                      The project catalog: slug-named projects with kanban cards, chat tabs, files and an optional linked folder.
 │       ├── prompt_store.py                       Prompt store backed by the database-native ``prompt`` namespace.
 │       ├── prompts/                              ?
 │       │   ├── __init__.py                       ?
@@ -1138,20 +1141,21 @@
 │       ├── pty_process.py                        A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close.
 │       ├── reasoning_levels.py                   Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`.
 │       ├── references.py                         What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more.
-│       ├── repository_index.py                   Where Pi sessions may start: the folders `pi_host.scan_repositories` finds, stored in the `repositories` table.
+│       ├── repository_index.py                   Host-wide list of folders where Pi sessions may start, stored in the repositories table.
 │       ├── research.py                           Configure and execute serialized GPT-Researcher runs, its chat models served by pi-host's gateway.
 │       ├── sandbox_plot.py                       Create interactive Plotly figures through the fast or persistent sandbox path.
 │       ├── sandbox_service.py                    Coordinate workspace snapshots and durable rich sandbox outputs.
 │       ├── sandbox_store.py                      Persist chat-scoped sandbox metadata.
-│       ├── secret_allow_list.py                  The owner's allow list of secrets pi-host's tools may use by name, without asking (contract gigachad-tool-server).
+│       ├── secret_allow_list.py                  Reads the owner's secret allow list file (secrets.env) that pi-host's tools may use by name.
 │       ├── share_links.py                        Share links: a revocable secret granting one stored resource of its owner to whoever holds it.
 │       ├── storage_namespace.py                  Canonical database namespaces for application-owned artifacts.
 │       ├── synctex.py                            ?
 │       ├── tex_source.py                         ?
 │       ├── text_merge.py                         Three-way text merge through `git merge-file`, conflicting hunks take the other side's text.
+│       ├── thread_configs.py                     Each agent thread's configuration record (contract thread-config): its role name and its deviations.
 │       ├── thread_imports.py                     Threads made from old Pi and OMP session files: the `imported_threads` record and what gigachad serves from it.
 │       ├── thread_owners.py                      Which user owns which agent thread: the one authoritative record, the `agent_threads` table.
-│       ├── thread_secrets.py                     Secrets an agent thread asks the user for: the request store and the resolution of the user's answer.
+│       ├── thread_secrets.py                     Per-thread secret requests: store, answer by reference (bw/op CLI) or value, and resolution at use.
 │       ├── thread_shell.py                       The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract…
 │       ├── thread_tool_status.py                 Tool-server status lines and notices of agent threads (contract thread-features-seams, "Backend HTTP").
 │       ├── thread_ui_parts.py                    UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context.
@@ -1161,7 +1165,7 @@
 │       ├── ttl_cache.py                          A single value cached for a fixed number of seconds.
 │       ├── upstream.py                           Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory engine, C4, the Jupyter Server).
 │       ├── usage_report.py                       Token and cost usage across every harness's session files, for the usage dashboard.
-│       ├── user_settings.py                      Per-user settings: what follows a user to every device, kept in the `users.settings` jsonb column.
+│       ├── user_settings.py                      Per-user settings kept in the users.settings jsonb column; only values the user changed are stored.
 │       ├── web_search.py                         Plan queries and retrieve citation-ready Brave evidence.
 │       ├── wiki_links.py                         Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files.
 │       └── workbench/                            ?
@@ -1266,6 +1270,7 @@
 
 ## Pages
 
+- [`.agents/`](map/.agents.md)
 - [`.factory/`](map/.factory.md)
 - [`.githooks/`](map/.githooks.md)
 - [`.github/`](map/.github.md)

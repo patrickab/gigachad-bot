@@ -65,7 +65,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×45 | ×140 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×46 | ×142 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×32 | ×48 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:122` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×19 | ×21 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×12 | ×26 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
@@ -78,17 +78,17 @@
 | [`PillTabs`](components/ui/PillTabs.tsx.md#interface-PillTabs) | function | ×7 | ×7 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
 | [`StatusTone`](components/ui/StatusDot.tsx.md#interface-StatusTone) | type | ×7 | ×11 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
 | [`MenuPopover`](components/ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×6 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape. | `src/frontend/components/ui/MenuPopover.tsx:84-125` |
+| [`ViewSwitch`](components/ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×6 | ×7 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
 | [`Collapse`](components/ui/Collapse.tsx.md#interface-Collapse) | function | ×5 | ×10 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`Dialog`](components/ui/Dialog.tsx.md#interface-Dialog) | function | ×5 | ×10 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`ErrorBoundary`](components/ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×5 | ×12 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
 | [`FileTree`](components/ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×5 | ×7 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
-| [`InlineConfirm`](components/ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×5 | ×6 | One-line yes/no question: Enter answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:9-30` |
 | [`PlotElement`](components/content/PlotElement.tsx.md#interface-PlotElement) | constant | ×5 | ×6 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:58-193` |
 | [`PopoverSelector`](components/ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×5 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:75-168` |
-| [`ViewSwitch`](components/ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×5 | ×6 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
 | [`Disclosure`](components/ui/Disclosure.tsx.md#interface-Disclosure) | function | ×4 | ×16 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:46-81` |
 | [`ElevatedContainer`](components/ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×4 | ×14 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
 | [`FloatingPicker`](components/ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:411-420` |
+| [`InlineConfirm`](components/ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×4 | ×5 | One-line yes/no question: Enter answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:9-30` |
 | [`LazyPdfViewer`](components/content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×4 | ×4 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
 | [`PanelToggleButton`](components/ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
 | [`PdfDocument`](components/content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
@@ -176,7 +176,7 @@
 | [`useContentAreaRef`](components/ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
 | [`useMenuPopover`](components/ui/MenuPopover.tsx.md#interface-useMenuPopover) | function | ×1 | ×1 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape on the… | `src/frontend/components/ui/MenuPopover.tsx:21-31` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×45 files · ×140 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×46 files · ×142 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -306,6 +306,23 @@ A trigger and its popover menu inside one `relative` wrapper, closed by an outsi
 - On close the menu stays mounted for a short fade and sink back towards the trigger (`children` still gets `true` meanwhile), instantly under reduced motion
 - A downward menu without room below in its scroll container or the viewport opens upward instead
 
+**`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:4-29` · function · ×6 files · ×7 uses
+
+```tsx
+export function ViewSwitch<T extends string | boolean>({ label = "Show as", value, onChange, options, className = "flex gap-px rounded-md bg-surface p-0.5", buttonClass = "rounded px-2 py-0.5 text-xs transition-colors", activeClass = "bg-surface-elevated text-ink", inactiveClass = "text-ink-subtle hover:text-ink" }: {
+  label?: string
+  value: T
+  onChange: (value: T) => void
+  options: readonly (readonly [T, string])[]
+  className?: string
+  buttonClass?: string
+  activeClass?: string
+  inactiveClass?: string
+})
+```
+
+A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
+
 **`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×5 files · ×10 uses
 
 ```tsx
@@ -339,19 +356,6 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
 
 Render every hierarchy level with the same indentation, disclosure, selection and action rules.
 
-**`InlineConfirm`** · `src/frontend/components/ui/InlineConfirm.tsx:9-30` · function · ×5 files · ×6 uses
-
-```tsx
-export function InlineConfirm({ question, busy, onYes, onNo }: {
-  question: string
-  busy?: boolean
-  onYes: () => void
-  onNo: () => void
-})
-```
-
-One-line yes/no question: Enter answers yes, Escape no, both answers are also buttons.
-
 **`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:58-193` · constant · ×5 files · ×6 uses
 
 ```tsx
@@ -370,23 +374,6 @@ export function PopoverSelector<T>({
   onReorderCategories, footer, switcher, headerAction, view, emptyText = "Nothing to select", placement = "above", panelClassName, onClose,
 }: PopoverSelectorProps<T>)
 ```
-
-**`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:4-29` · function · ×5 files · ×6 uses
-
-```tsx
-export function ViewSwitch<T extends string | boolean>({ label = "Show as", value, onChange, options, className = "flex gap-px rounded-md bg-surface p-0.5", buttonClass = "rounded px-2 py-0.5 text-xs transition-colors", activeClass = "bg-surface-elevated text-ink", inactiveClass = "text-ink-subtle hover:text-ink" }: {
-  label?: string
-  value: T
-  onChange: (value: T) => void
-  options: readonly (readonly [T, string])[]
-  className?: string
-  buttonClass?: string
-  activeClass?: string
-  inactiveClass?: string
-})
-```
-
-A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
 
 **`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:46-81` · function · ×4 files · ×16 uses
 
@@ -412,6 +399,19 @@ export function FloatingPicker<T>({ onClose, panelClassName, ...list }: PickerLi
 ```
 
 Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See `PickerList`.
+
+**`InlineConfirm`** · `src/frontend/components/ui/InlineConfirm.tsx:9-30` · function · ×4 files · ×5 uses
+
+```tsx
+export function InlineConfirm({ question, busy, onYes, onNo }: {
+  question: string
+  busy?: boolean
+  onYes: () => void
+  onNo: () => void
+})
+```
+
+One-line yes/no question: Enter answers yes, Escape no, both answers are also buttons.
 
 **`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:10-13` · constant · ×4 files · ×4 uses
 

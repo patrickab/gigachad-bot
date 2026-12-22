@@ -2,7 +2,7 @@
 
 Source of pi-host, the Bun service for the completion gateway, engine bridge, tool server, memory and browsers.
 
-server.ts serves every route behind one bearer and Origin check, plus a /health with the installed Pi's version for redeploy.sh, and serves the engine's event sockets and the thread browsers' stream sockets through one websocket handler. memory/ serves the Memory window's routes as a thin translation to memory-store's user_memory plugin. pi-host runs no Pi sessions (threads run in the t3 engine) and no factory action (the backend runs the factory CLI); it calls the factory CLI only for the grants of agent-factory's tool server. gateway/, engine/, memory/ and tools/ share only json.ts and auth.ts from the rest.
+server.ts serves every route behind one bearer and Origin check, plus a /health with the installed Pi's version for redeploy.sh, and serves the engine's event sockets and the thread browsers' stream sockets through one websocket handler. memory/ serves the Memory window's routes as a thin translation to memory-store's user_memory plugin. pi-host runs no Pi sessions (threads run in the t3 engine) and no factory action (the backend runs the factory CLI); it calls the factory CLI only for the grants of agent-factory's tool server. gateway/, engine/ and memory/ share only json.ts and auth.ts from the rest; tools/ also takes the roles folder and the thread record types from engine/.
 
 ## Parent
 
@@ -12,7 +12,7 @@ server.ts serves every route behind one bearer and Origin check, plus a /health 
 
 | Name                            | Description |
 | ------------------------------- | --- |
-| [`engine/`](src/engine.md)      | Serves the t3 agent engine to the backend and turns role files into thread definitions and tool grants. |
+| [`engine/`](src/engine.md)      | Serves the t3 agent engine to the backend and turns a thread's resolved place into its definition and tool grants. |
 | [`gateway/`](src/gateway.md)    | ? |
 | [`memory/`](src/memory.md)      | ? |
 | [`tools/`](src/tools.md)        | ? |

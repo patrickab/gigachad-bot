@@ -3,7 +3,7 @@
 
 import { FileText, Image as ImageIcon, type LucideIcon } from "lucide-react"
 import type { Attachment } from "@/lib/domain/types"
-import { rewriteImages } from "@/lib/client"
+import { mediaSource, rewriteImages } from "@/lib/client"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { LazyPdfViewer } from "@/components/content/LazyPdfViewer"
 import { extOf, kindOf } from "@/lib/paths"
@@ -50,15 +50,22 @@ export function RenderedAttachment({ attachment, markdown, onContentChange }: {
   )
 }
 
-/** Image or PDF as itself, nothing for other kinds. */
+/** Image, video or PDF as itself, nothing for other kinds. */
 export function RawAttachment({ attachment }: { attachment: Attachment }) {
   if (attachment.mime === PDF_MIME) {
     return <div className="min-h-0 flex-1"><LazyPdfViewer url={attachment.url} /></div>
   }
+  if (attachment.mime.startsWith("video/")) {
+    return (
+      <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+        <video src={mediaSource(attachment.url)} controls playsInline aria-label={attachment.name} className="max-h-full max-w-full rounded-lg" />
+      </div>
+    )
+  }
   return (
     <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-6">
       {/* eslint-disable-next-line @next/next/no-img-element -- attachment URLs are blob/data/backend URLs, not optimizable by next/image */}
-      <img src={attachment.url} alt={attachment.name} className="max-h-full max-w-full rounded-lg object-contain" />
+      <img src={mediaSource(attachment.url)} alt={attachment.name} className="max-h-full max-w-full rounded-lg object-contain" />
     </div>
   )
 }

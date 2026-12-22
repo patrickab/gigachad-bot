@@ -20,17 +20,18 @@ The top bar's context readout as a trigger, opening what a thread's context is m
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContextUsagePopover`](#interface-ContextUsagePopover) | function | ×1 | ×1 | `triggerContent` (the readout) as a button opening the breakdown below it, lined up with its right edge. | `src/frontend/features/pi/ContextUsagePopover.tsx:229-251` |
+| [`ContextUsagePopover`](#interface-ContextUsagePopover) | function | ×1 | ×1 | `triggerContent` (the readout) as a button opening the breakdown below it, lined up with its right edge. | `src/frontend/features/pi/ContextUsagePopover.tsx:239-263` |
 | [`ContextBreakdownView`](#interface-ContextBreakdownView) | function | ×0 | ×0 | The panel's content: header, window bar, the prompt and conversation parts, free space and buffer. | `src/frontend/features/pi/ContextUsagePopover.tsx:190-226` |
 | [`partColor`](#interface-partColor) | function | ×0 | ×0 |  | `src/frontend/features/pi/ContextUsagePopover.tsx:24-27` |
 
 <a id="interface-ContextUsagePopover"></a>
 
-**`ContextUsagePopover`** · `src/frontend/features/pi/ContextUsagePopover.tsx:229-251` · function · ×1 files · ×1 uses
+**`ContextUsagePopover`** · `src/frontend/features/pi/ContextUsagePopover.tsx:239-263` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ContextUsagePopover({ breakdown, triggerContent, triggerLabel, triggerClassName }: {
+export function ContextUsagePopover({ breakdown, harnessSessionId, triggerContent, triggerLabel, triggerClassName }: {
   breakdown: ContextBreakdown
+  harnessSessionId?: string | null
   triggerContent: ReactNode
   triggerLabel: string
   triggerClassName?: string

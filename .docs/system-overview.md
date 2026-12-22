@@ -37,7 +37,7 @@ Implementation, persistence, access boundaries, contracts and failure semantics:
 
 ## Model chat and projects
 
-- Select models from providers Pi has a login or API key for, or local Ollama models; defaults and system prompts are editable and supported models expose reasoning controls. Every local-chat model, Ollama included, answers through pi-host's completion gateway; Pi tabs are separate.
+- Select models from providers Pi has a login or API key for, or local Ollama models; the most recently used model is the user's default for new chats, Pi threads and the sandbox, the small and vision helper models and system prompts are editable and supported models expose reasoning controls. Every local-chat model, Ollama included, answers through pi-host's completion gateway; Pi tabs are separate.
 - Stream replies, revisit histories, branch from a message, merge branches back. A request on a dead connection is sent again (at worst a reply is generated twice); a transport failure shows in the reply.
 - Projects organize chats and artifacts, with a lightweight task board (separate from factory boards). A chat's containing project, not the selected one, determines its project memory.
 - Rename projects, learn sessions, project files and mounted files from the sidebar. Every reference follows, open tabs on all devices move, an open Neovim keeps unsaved text, a name in use is refused, a LaTeX project rebuilds. A project rename moves its chats, documents, canvases, architecture, memory and attachments to the new slug; a taken slug is refused.

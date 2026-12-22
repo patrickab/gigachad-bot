@@ -1,138 +1,148 @@
 /**
- * Builds `createSession`'s input from a named role file (contract role-files): its agent definition and, without a
- * requested harness, the role's default harness, model and thinking, the way harness-bridge's `runRole` builds them:
- * harness-bridge does not export that builder.
+ * A role thread's place (contract thread-config, contract places): resolved by harness-bridge's `resolvePlace` from the
+ * global place file, the role file picked by name from the roles folder, the workspace repository's project place file
+ * and the thread's deviations, then completed with what harness-bridge leaves to the caller.
  *
- * - Consumes: harness-bridge's `loadRole` (role-file format) and `roles/<name>.role.md` under the roles folder;
- *   pi-host's tool server (`../tools/host.ts`, contract gigachad-tool-server) for a role's `serverTools.gigachad`;
+ * - Consumes: harness-bridge's `resolvePlace` and `piAgentDir`; `roles/<name>.role.md` under the roles folder;
+ *   pi-host's tool server (`../tools/host.ts`, contract gigachad-tool-server) for the resolved `serverTools.gigachad`;
  *   agent-factory's grants (`factoryGrants.ts`, contract thread-supervisor) for its `serverTools.factory`
- * - Provides: `roleSession`, used by the engine bridge (`index.ts`) for `createSession` with `role: <name>`;
- *   `roleSetup`, the same definition without grants for an existing thread (`threadSetup.ts`)
+ * - Provides: `resolveThreadPlace` and `parseDeviations` for the engine bridge (`index.ts`: thread start, import,
+ *   `POST /engine/resolve`) and the turn-start refresh (`threadSetup.ts`); `placeSetup` (the definition without grants)
+ *   and `grantedAgent` (with them)
  *
  * Invariants:
- * - The role file is re-read on every call: a role edit applies to the next thread without restart
- * - A requested harness (not absent or null) keeps the caller's harness, model and thinking as they are; without one
- *   all three come from the role's `defaults` (`loadRole` refuses a role without `defaults.harness` and `.model`)
- * - `extras` only from the role's `harness.<id>` entry of the session's harness; its `extensions` paths are made
- *   absolute (`~` to home, relative to the role file's folder), since the fork accepts only absolute paths; every
- *   other key (Pi's `agentDirEntries`, `settingsKeys`) passes unchanged, except `agentDirCopies` (contract
- *   pi-agent-dir-copies): replaced by `agentDirFiles`, the listed files of the user's Pi agent dir (`PI_CODING_AGENT_DIR`,
- *   else `~/.pi/agent`) read anew at every call; a missing path is skipped, any other read failure fails `invalid_input`
- * - Context files in harness-bridge's `runRole` order: the role's global list, then the session harness's own
- *   (`harness.<id>.contextFiles`, never another harness's); the workspace's `AGENTS.md`, when present, follows once
- * - Every role problem fails `invalid_input`; so does a role naming a tool server other than the running one or `factory`
- * - A role gets one grant per server its `serverTools` lists, issued last so no earlier failure leaks one: the factory
- *   grant first (the CLI call may fail), then the gigachad one; their MCP entries follow the role's own `mcpServers`,
+ * - Every file is read anew on every call: an edit applies to the next resolution without restart
+ * - A `PlaceError` or `RoleError` becomes `invalid_input` naming the file and its issues; so do deviations with a key
+ *   other than `harness`, `model`, `thinking`, `hide.tools`, and a resolved server other than the running one or `factory`
+ * - The caller's own completions of the resolved definition: skills folders expanded into their skills; Pi
+ *   `extensions` made absolute against the folder of the layer that listed them (provenance `from.path`), since the
+ *   fork accepts only absolute paths; `agentDirCopies` replaced by `agentDirFiles`, the listed files of `piAgentDir()`
+ *   read anew at every call (a missing path is skipped, any other read failure fails `invalid_input`)
+ * - One grant per server of the resolved `serverTools`, issued last so no earlier failure leaks one: the factory grant
+ *   first (the CLI call may fail), then the gigachad one; their MCP entries follow the layers' own `mcpServers`,
  *   gigachad's first. The caller binds them to the new session or revokes them. No `serverTools.factory`, no CLI call
  */
 import { access, readdir, readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join, relative, resolve, sep } from "node:path";
-import { EngineError, loadRole, RoleError, type AgentDefinition, type HarnessId, type Json, type Role } from "harness-bridge";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import {
+  EngineError,
+  PlaceError,
+  piAgentDir,
+  resolvePlace,
+  RoleError,
+  type AgentDefinition,
+  type Json,
+  type ResolvedPlace,
+  type ThreadDeviations,
+} from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
-import { createFactoryGrants, FACTORY_SERVER, type FactoryGrants } from "./factoryGrants.ts";
+import { FACTORY_SERVER, type FactoryGrants } from "./factoryGrants.ts";
 
 /** The repository's `roles/` folder. */
 export const ROLES_DIRECTORY = resolve(import.meta.dir, "../../../roles");
 
 const ROLE_NAME = /^[a-z][a-z0-9-]*$/;
 const ROLE_FILE_SUFFIX = ".role.md";
-const WORKSPACE_GUIDE = "AGENTS.md";
+const SKILL_FILE = "SKILL.md";
+const EXTENSIONS_FIELD = "extras.extensions";
+const DEVIATION_FIELDS: ReadonlySet<string> = new Set(["harness", "model", "thinking", "hide"]);
+const DEVIATION_TEXT_FIELDS = ["harness", "model", "thinking"] as const;
 
-/** The fields a role's `defaults` replace when the caller names no harness. */
-const MODEL_FIELDS = new Set(["harness", "model", "thinking"]);
+/** A thread's deviations from its places (contract thread-config), stored by the backend with the thread's role. */
+export type Deviations = { harness?: string; model?: string; thinking?: string; hide?: { tools?: string[] } };
 
-/** An agent definition and the tool grants in it, one per server the role's `serverTools` lists. */
-type RoleDefinition = { agent: AgentDefinition; grants: ToolGrant[] };
-
-/**
- * A role's agent definition without its server grants (`mcpServers` holds the role's own only), and the tools the role
- * lists on pi-host's tool server and on agent-factory's, undefined where it lists none.
- */
-export type RoleSetup = { agent: AgentDefinition; gigachadTools?: readonly string[]; factoryTools?: readonly string[] };
-
-/** `createSession`'s input and the tool grants its agent definition holds. */
-export type RoleSession = { input: Record<string, unknown>; grants: ToolGrant[] };
+/** A thread's record in the backend: its role name and deviations. */
+export type ThreadConfig = { role: string; deviations: Deviations };
 
 /**
- * `createSession`'s input (without `role`) for role `roleName`: `agent` added, the role's defaults without a harness,
- * its server tools from `toolServer` and `factoryGrants`.
+ * Where places are read from: role files in `rolesDirectory`; the global place file at `globalPlaceFile`
+ * (undefined: harness-bridge's default `~/.config/agents/place.md`; null: no global layer).
  */
-export async function roleSession(
+export type PlaceOptions = { rolesDirectory: string; globalPlaceFile?: string | null };
+
+/** A place's agent definition without server grants, and the tools it lists on pi-host's and agent-factory's servers. */
+export type PlaceSetup = { agent: AgentDefinition; gigachadTools?: readonly string[]; factoryTools?: readonly string[] };
+
+/** The place of a thread in `workspace` with role `roleName` and `deviations`. */
+export async function resolveThreadPlace(
+  workspace: string,
   roleName: unknown,
-  request: Record<string, unknown>,
-  rolesDirectory: string,
-  toolServer?: ToolServer,
-  factoryGrants: FactoryGrants = createFactoryGrants(),
-): Promise<RoleSession> {
-  if (typeof request.workspace !== "string") throw new EngineError("invalid_input", "createSession expects a workspace string");
-  const isHarnessRequested = request.harness !== undefined && request.harness !== null;
-  if (isHarnessRequested && typeof request.harness !== "string") {
-    throw new EngineError("invalid_input", "createSession expects harness to be a string or absent");
+  deviations: Deviations,
+  options: PlaceOptions,
+): Promise<ResolvedPlace> {
+  const threadDeviations = { ...deviations, role: roleFilePath(roleName, options.rolesDirectory) } as ThreadDeviations;
+  try {
+    return await resolvePlace(workspace, threadDeviations, { globalFile: options.globalPlaceFile });
+  } catch (error) {
+    if (error instanceof PlaceError || error instanceof RoleError) throw new EngineError("invalid_input", error.message);
+    throw error;
   }
-  const role = await loadNamedRole(roleName, rolesDirectory);
-  const session = isHarnessRequested ? request : withDefaults(request, role.defaults);
-  const definitionTarget = { harness: session.harness as HarnessId, workspace: request.workspace };
-  const { agent, grants } = await roleDefinition(role, definitionTarget, toolServer, factoryGrants);
-  return { input: { ...session, agent }, grants };
 }
 
-/** The setup of role `roleName` for an existing thread on `harness` in `workspace`, its server names checked against `toolServer`. */
-export async function roleSetup(
-  roleName: unknown,
-  thread: { harness: HarnessId; workspace: string },
-  rolesDirectory: string,
-  toolServer?: ToolServer,
-): Promise<RoleSetup> {
-  return roleAgent(await loadNamedRole(roleName, rolesDirectory), thread, toolServer);
+/** `value` checked as deviations; absent is none. */
+export function parseDeviations(value: unknown): Deviations {
+  if (value === undefined || value === null) return {};
+  if (!isRecord(value)) throw new EngineError("invalid_input", "deviations must be an object");
+  const unknownField = Object.keys(value).find((field) => !DEVIATION_FIELDS.has(field));
+  if (unknownField !== undefined) throw new EngineError("invalid_input", `deviations take no ${unknownField}`);
+  const wrongTextField = DEVIATION_TEXT_FIELDS.find((field) => value[field] !== undefined && typeof value[field] !== "string");
+  if (wrongTextField !== undefined) throw new EngineError("invalid_input", `deviations.${wrongTextField} must be a string`);
+  if (value.hide !== undefined && !isHiddenTools(value.hide)) {
+    throw new EngineError("invalid_input", "deviations.hide must be {tools?: string[]}");
+  }
+  return value as Deviations;
 }
 
-/** `request` with its harness, model and thinking replaced by the role's `defaults`. */
-function withDefaults(request: Record<string, unknown>, defaults: Role["defaults"]): Record<string, unknown> {
-  const otherFields = Object.entries(request).filter(([field]) => !MODEL_FIELDS.has(field));
-  return { ...Object.fromEntries(otherFields), ...defaults };
+function isHiddenTools(hide: unknown): boolean {
+  if (!isRecord(hide)) return false;
+  const hasOnlyTools = Object.keys(hide).every((field) => field === "tools");
+  const tools = hide.tools;
+  const isToolList = tools === undefined || (Array.isArray(tools) && tools.every((tool) => typeof tool === "string"));
+  return hasOnlyTools && isToolList;
 }
 
-/** The definition of `role` for a session on `harness` in `workspace`, its server tools from `toolServer` and `factoryGrants`. */
-async function roleDefinition(
-  role: Role,
-  session: { harness: HarnessId; workspace: string },
+function roleFilePath(roleName: unknown, rolesDirectory: string): string {
+  const isRoleName = typeof roleName === "string" && ROLE_NAME.test(roleName);
+  if (!isRoleName) {
+    throw new EngineError("invalid_input", `role must be a name matching ${ROLE_NAME}, got ${JSON.stringify(roleName)}`);
+  }
+  return join(rolesDirectory, `${roleName}${ROLE_FILE_SUFFIX}`);
+}
+
+/** The definition `place` stands for without grants, its server names checked against `toolServer`. */
+export async function placeSetup(place: ResolvedPlace, toolServer?: ToolServer): Promise<PlaceSetup> {
+  const { definition } = place;
+  const extras = definition.extras === undefined ? undefined : await resolvedExtras(definition.extras, place);
+  const agent: AgentDefinition = {
+    ...definition,
+    tools: [...definition.tools],
+    mcpServers: [...definition.mcpServers],
+    skills: await expandedSkills(definition.skills),
+    contextFiles: [...definition.contextFiles],
+    ...(extras === undefined ? {} : { extras }),
+  };
+  return { agent, gigachadTools: gigachadServerTools(place, toolServer), factoryTools: place.serverTools[FACTORY_SERVER] };
+}
+
+/** `setup`'s definition with a fresh grant per server it lists, issued for `role`. */
+export async function grantedAgent(
+  setup: PlaceSetup,
+  role: string,
   toolServer: ToolServer | undefined,
   factoryGrants: FactoryGrants,
-): Promise<RoleDefinition> {
-  const { agent, gigachadTools, factoryTools } = await roleAgent(role, session, toolServer);
-  const factoryGrant = factoryTools ? await factoryGrants.issue({ role: role.name, tools: factoryTools }) : undefined;
-  const gigachadGrant = gigachadTools ? toolServer?.issue({ role: role.name, tools: gigachadTools }) : undefined;
+): Promise<{ agent: AgentDefinition; grants: ToolGrant[] }> {
+  const { gigachadTools, factoryTools } = setup;
+  const factoryGrant = factoryTools ? await factoryGrants.issue({ role, tools: factoryTools }) : undefined;
+  const gigachadGrant = gigachadTools ? toolServer?.issue({ role, tools: gigachadTools }) : undefined;
   const grants = [gigachadGrant, factoryGrant].filter((grant) => grant !== undefined);
-  agent.mcpServers.push(...grants.map((grant) => grant.mcpServer));
-  return { agent, grants };
+  const mcpServers = [...setup.agent.mcpServers, ...grants.map((grant) => grant.mcpServer)];
+  return { agent: { ...setup.agent, mcpServers }, grants };
 }
-
-/** The definition of `role` for a session on `harness` in `workspace` without grants, and its server tools. */
-async function roleAgent(
-  role: Role,
-  session: { harness: HarnessId; workspace: string },
-  toolServer: ToolServer | undefined,
-): Promise<RoleSetup> {
-  const gigachadTools = servedTools(role, toolServer)?.tools;
-  const hasExtras = Object.hasOwn(role.harnessExtras, session.harness);
-  const extras = hasExtras ? await resolvedExtras(role.harnessExtras[session.harness]!, dirname(role.path)) : undefined;
-  const agent: AgentDefinition = {
-    systemPrompt: role.systemPrompt,
-    tools: [...role.tools],
-    mcpServers: [...role.mcpServers],
-    skills: await expandedSkills(role.skills),
-    contextFiles: await contextFiles(role, session.harness, session.workspace),
-    ...(extras !== undefined ? { extras } : {}),
-  };
-  return { agent, gigachadTools, factoryTools: role.serverTools[FACTORY_SERVER] };
-}
-
-const SKILL_FILE = "SKILL.md";
 
 /**
- * The role's skills with every listed skills folder (a folder without its own `SKILL.md`, as `~/.pi/agent/skills`)
+ * The skills with every listed skills folder (a folder without its own `SKILL.md`, as `~/.pi/agent/skills`)
  * replaced by the skills in it: Pi reads such a folder, but Claude takes only folders holding a `SKILL.md`.
  */
 export async function expandedSkills(skills: readonly { name: string; path: string }[]): Promise<{ name: string; path: string }[]> {
@@ -151,67 +161,47 @@ export async function expandedSkills(skills: readonly { name: string; path: stri
 }
 
 /**
- * The tools the role lists of `toolServer`, undefined when it lists none; a role naming a server that is neither
- * `toolServer` nor `factory` fails.
+ * The tools the place lists on `toolServer`, undefined when it lists none; a server that is neither `toolServer` nor
+ * `factory` fails.
  */
-function servedTools(role: Role, toolServer: ToolServer | undefined): { server: ToolServer; tools: readonly string[] } | undefined {
-  const serverNames = Object.keys(role.serverTools).filter((name) => name !== FACTORY_SERVER);
+function gigachadServerTools(place: ResolvedPlace, toolServer: ToolServer | undefined): readonly string[] | undefined {
+  const serverNames = Object.keys(place.serverTools).filter((name) => name !== FACTORY_SERVER);
   if (serverNames.length === 0) return undefined;
   const unknownServer = serverNames.find((name) => name !== toolServer?.name);
   if (unknownServer !== undefined || !toolServer) {
     const running = toolServer ? `${toolServer.name} and ${FACTORY_SERVER}` : `only ${FACTORY_SERVER}`;
-    throw new EngineError("invalid_input", `role ${role.name} names tool server ${unknownServer}; pi-host serves ${running}`);
+    throw new EngineError("invalid_input", `the place names tool server ${unknownServer}; pi-host serves ${running}`);
   }
-  return { server: toolServer, tools: role.serverTools[toolServer.name]! };
-}
-
-async function loadNamedRole(roleName: unknown, rolesDirectory: string): Promise<Role> {
-  const isRoleName = typeof roleName === "string" && ROLE_NAME.test(roleName);
-  if (!isRoleName) {
-    throw new EngineError("invalid_input", `role must be null or a name matching ${ROLE_NAME}, got ${JSON.stringify(roleName)}`);
-  }
-  try {
-    return await loadRole(join(rolesDirectory, `${roleName}${ROLE_FILE_SUFFIX}`));
-  } catch (error) {
-    if (!(error instanceof RoleError)) throw error;
-    throw new EngineError("invalid_input", `role ${roleName} ${error.code}: ${error.issues.join("; ")}`);
-  }
-}
-
-/**
- * The role's global context files, then `harness`'s own (a `workspace:` one only when present), then the workspace's
- * AGENTS.md.
- */
-async function contextFiles(role: Role, harness: HarnessId, workspace: string): Promise<{ path: string }[]> {
-  const harnessContextFiles = role.harnessContextFiles?.[harness] ?? [];
-  const paths: string[] = [];
-  for (const contextFile of [...role.contextFiles, ...harnessContextFiles]) {
-    if (contextFile.root === "role") paths.push(contextFile.path);
-    else if (await exists(resolve(workspace, contextFile.path))) paths.push(resolve(workspace, contextFile.path));
-  }
-  const workspaceGuide = resolve(workspace, WORKSPACE_GUIDE);
-  if (!paths.includes(workspaceGuide) && (await exists(workspaceGuide))) paths.push(workspaceGuide);
-  return paths.map((path) => ({ path }));
+  return place.serverTools[toolServer.name];
 }
 
 /** `extras` as the harness receives them: `extensions` absolute, `agentDirCopies` replaced by `agentDirFiles`. */
-async function resolvedExtras(extras: Json, roleDirectory: string): Promise<Json> {
-  const absoluteExtras = withAbsoluteExtensions(extras, roleDirectory);
-  if (!isRecord(absoluteExtras) || !Array.isArray(absoluteExtras.agentDirCopies)) return absoluteExtras;
-  const { agentDirCopies, ...otherExtras } = absoluteExtras;
-  // loadRole has checked that every entry is a relative path inside the agent dir
-  return { ...otherExtras, agentDirFiles: await agentDirFiles(agentDirCopies as string[]) };
+async function resolvedExtras(extras: Json, place: ResolvedPlace): Promise<Json> {
+  if (!isRecord(extras)) return extras;
+  const { agentDirCopies, ...otherExtras } = extras;
+  const resolved: { [key: string]: Json } = { ...(otherExtras as { [key: string]: Json }) };
+  if (Array.isArray(extras.extensions)) resolved.extensions = absoluteExtensions(extras.extensions, place);
+  // The place file reader has checked that every entry is a relative path inside the agent dir
+  if (Array.isArray(agentDirCopies)) resolved.agentDirFiles = await agentDirFiles(agentDirCopies as string[]);
+  return resolved;
 }
 
-/** The user's Pi agent dir: `PI_CODING_AGENT_DIR`, else `~/.pi/agent`. */
-function userAgentDirectory(): string {
-  const configured = process.env.PI_CODING_AGENT_DIR;
-  return configured ? resolve(expandHome(configured)) : join(homedir(), ".pi", "agent");
+/** Each extension path absolute: a relative one against the folder of the layer that listed it. */
+function absoluteExtensions(extensions: Json[], place: ResolvedPlace): Json[] {
+  return extensions.map((extension) => {
+    if (typeof extension !== "string") return extension;
+    const path = expandHome(extension);
+    if (isAbsolute(path)) return path;
+    const listedBy = place.provenance.find((entry) => entry.field === EXTENSIONS_FIELD && entry.item === path && !entry.hiddenBy);
+    const layerPath = listedBy && "path" in listedBy.from ? listedBy.from.path : undefined;
+    if (layerPath === undefined) throw new EngineError("invalid_input", `extension ${extension} is relative, but no place file listed it`);
+    return resolve(dirname(layerPath), path);
+  });
 }
 
-/** The content of every file `copies` lists in the user's agent dir, keyed by its path relative to it. */
+/** The content of every file `copies` lists in the user's Pi agent dir, keyed by its path relative to it. */
 async function agentDirFiles(copies: readonly string[]): Promise<Record<string, string>> {
-  const agentDirectory = userAgentDirectory();
+  const agentDirectory = piAgentDir();
   const files: Record<string, string> = {};
   for (const copy of copies) {
     const listedPath = join(agentDirectory, copy);
@@ -253,13 +243,7 @@ async function regularFilesBelow(directory: string): Promise<string[]> {
   return nested.flat();
 }
 
-/** `extras` with each path of its `extensions` list absolute. */
-function withAbsoluteExtensions(extras: Json, roleDirectory: string): Json {
-  if (!isRecord(extras) || !Array.isArray(extras.extensions)) return extras;
-  const extensions = extras.extensions.map((path) => (typeof path === "string" ? resolve(roleDirectory, expandHome(path)) : path));
-  return { ...extras, extensions };
-}
-
+/** `~` and `~/…` against the home directory, as harness-bridge's merge names extension items in provenance. */
 function expandHome(path: string): string {
   if (path === "~") return homedir();
   if (path.startsWith("~/")) return join(homedir(), path.slice(2));

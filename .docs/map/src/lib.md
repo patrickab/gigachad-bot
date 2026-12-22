@@ -32,17 +32,17 @@
 | [`disk_files.py`](lib/disk_files.py.md)                         | Writes of file-root files that tell the user's other devices. |
 | [`document_library.py`](lib/document_library.py.md)             | Helpers for document metadata and storage keys. |
 | [`document_service.py`](lib/document_service.py.md)             | Where a stored document lives (the notes collection or one project's documents). |
-| [`engine.py`](lib/engine.py.md)                                 | The backend's one client of the agent engine: threads over pi-host's engine bridge (contract engine-client). |
+| [`engine.py`](lib/engine.py.md)                                 | The backend's one client of the agent engine: threads over pi-host's engine bridge. |
 | [`extract_queue.py`](lib/extract_queue.py.md)                   | Background MinerU extraction queue. |
 | [`factory_changes.py`](lib/factory_changes.py.md)               | Notices that the factory's state changed on disk, for `WS /api/factory/changes` (contract pi-tab-threads). |
-| [`factory_cli.py`](lib/factory_cli.py.md)                       | The factory core's actions, run by the agent-factory package's `factory` CLI once per call (contract… |
+| [`factory_cli.py`](lib/factory_cli.py.md)                       | Runs agent-factory's factory CLI actions for the backend; keeps no factory state. |
 | [`factory_images.py`](lib/factory_images.py.md)                 | Images attached to a factory task's request or message, stored on the host where the coder's `read` tool opens them. |
 | [`factory_preview.py`](lib/factory_preview.py.md)               | On-demand previews of a factory task's code, and where the browser reaches them. |
 | [`factory_revert.py`](lib/factory_revert.py.md)                 | Drop a merged factory task's code from its repository before the task is deleted. |
 | [`factory_sessions.py`](lib/factory_sessions.py.md)             | Factory agent sessions and terminal Pi sessions become engine threads: a background sweep imports each new one. |
 | [`factory_task_code.py`](lib/factory_task_code.py.md)           | A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder. |
-| [`file_roots.py`](lib/file_roots.py.md)                         | Access seam for file roots: directories of Attachment-compatible files. |
-| [`file_roots_repository.py`](lib/file_roots_repository.py.md)   | Where a user's file root registry lives. File root file contents never pass through here. |
+| [`file_roots.py`](lib/file_roots.py.md)                         | Per-user registry of mounted file roots (folders) and validated access to files under them. |
+| [`file_roots_repository.py`](lib/file_roots_repository.py.md)   | Stores a user's file root list as vault_roots rows. |
 | [`file_walk.py`](lib/file_walk.py.md)                           | Ignore-aware listing of a directory, as the file tree and the flat file lists show it. |
 | [`file_watch.py`](lib/file_watch.py.md)                         | Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`. |
 | [`git.py`](lib/git.py.md)                                       | One way to run git: captured output, a timeout, and a locale-independent environment. |
@@ -63,7 +63,7 @@
 | [`llm_json.py`](lib/llm_json.py.md)                             | Extract JSON from chatty LLM responses. |
 | [`mime.py`](lib/mime.py.md)                                     | MIME types and image suffixes of stored and referenced document paths. |
 | [`mineru.py`](lib/mineru.py.md)                                 | The MinerU PDF extraction engine. |
-| [`model_provider_store.py`](lib/model_provider_store.py.md)     | User-managed model providers, each a selector prefix and its model names. |
+| [`model_provider_store.py`](lib/model_provider_store.py.md)     | User-managed model provider catalog and model defaults (small/vision) stored as YAML documents. |
 | [`naming.py`](lib/naming.py.md)                                 | Shared naming utilities. |
 | [`neovim_rpc.py`](lib/neovim_rpc.py.md)                         | Msgpack-RPC with a running Neovim, plus the Lua that bridges its `:w`, yanks and selections back to the caller. |
 | [`neovim_session.py`](lib/neovim_session.py.md)                 | Neovim in a PTY, editing private copies of documents. |
@@ -72,33 +72,34 @@
 | [`os_theme.py`](lib/os_theme.py.md)                             | The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS… |
 | [`pi_host.py`](lib/pi_host.py.md)                               | The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory, browser stream, repository scan. |
 | [`pi_models.py`](lib/pi_models.py.md)                           | Pi as a model source: chats reach Pi's logins through pi-host's completion gateway. |
-| [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent… |
+| [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir. |
 | [`pi_pastes.py`](lib/pi_pastes.py.md)                           | Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension… |
 | [`pi_session_files.py`](lib/pi_session_files.py.md)             | Read-only transcripts of Pi and OMP session files that are not threads (contract legacy-session-transcript). |
 | [`postgres_data_store.py`](lib/postgres_data_store.py.md)       | PostgreSQL implementation of the application DataStore contract. |
 | [`postgres_pool.py`](lib/postgres_pool.py.md)                   | The process-wide PostgreSQL connection pool. |
 | [`process_owner.py`](lib/process_owner.py.md)                   | Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them. |
 | [`project_rename.py`](lib/project_rename.py.md)                 | Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk… |
-| [`project_store.py`](lib/project_store.py.md)                   | Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab management. |
+| [`project_store.py`](lib/project_store.py.md)                   | The project catalog: slug-named projects with kanban cards, chat tabs, files and an optional linked folder. |
 | [`prompt_store.py`](lib/prompt_store.py.md)                     | Prompt store backed by the database-native ``prompt`` namespace. |
 | [`provider_usage.py`](lib/provider_usage.py.md)                 | Subscription quota usage of Pi's logins, read from pi-host's `/usage`. |
 | [`pty_process.py`](lib/pty_process.py.md)                       | A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close. |
 | [`reasoning_levels.py`](lib/reasoning_levels.py.md)             | Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`. |
 | [`references.py`](lib/references.py.md)                         | What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more. |
-| [`repository_index.py`](lib/repository_index.py.md)             | Where Pi sessions may start: the folders `pi_host.scan_repositories` finds, stored in the `repositories` table. |
+| [`repository_index.py`](lib/repository_index.py.md)             | Host-wide list of folders where Pi sessions may start, stored in the repositories table. |
 | [`research.py`](lib/research.py.md)                             | Configure and execute serialized GPT-Researcher runs, its chat models served by pi-host's gateway. |
 | [`sandbox_plot.py`](lib/sandbox_plot.py.md)                     | Create interactive Plotly figures through the fast or persistent sandbox path. |
 | [`sandbox_service.py`](lib/sandbox_service.py.md)               | Coordinate workspace snapshots and durable rich sandbox outputs. |
 | [`sandbox_store.py`](lib/sandbox_store.py.md)                   | Persist chat-scoped sandbox metadata. |
-| [`secret_allow_list.py`](lib/secret_allow_list.py.md)           | The owner's allow list of secrets pi-host's tools may use by name, without asking (contract gigachad-tool-server). |
+| [`secret_allow_list.py`](lib/secret_allow_list.py.md)           | Reads the owner's secret allow list file (secrets.env) that pi-host's tools may use by name. |
 | [`share_links.py`](lib/share_links.py.md)                       | Share links: a revocable secret granting one stored resource of its owner to whoever holds it. |
 | [`storage_namespace.py`](lib/storage_namespace.py.md)           | Canonical database namespaces for application-owned artifacts. |
 | [`synctex.py`](lib/synctex.py.md)                               | ? |
 | [`tex_source.py`](lib/tex_source.py.md)                         | ? |
 | [`text_merge.py`](lib/text_merge.py.md)                         | Three-way text merge through `git merge-file`, conflicting hunks take the other side's text. |
+| [`thread_configs.py`](lib/thread_configs.py.md)                 | Each agent thread's configuration record (contract thread-config): its role name and its deviations. |
 | [`thread_imports.py`](lib/thread_imports.py.md)                 | Threads made from old Pi and OMP session files: the `imported_threads` record and what gigachad serves from it. |
 | [`thread_owners.py`](lib/thread_owners.py.md)                   | Which user owns which agent thread: the one authoritative record, the `agent_threads` table. |
-| [`thread_secrets.py`](lib/thread_secrets.py.md)                 | Secrets an agent thread asks the user for: the request store and the resolution of the user's answer. |
+| [`thread_secrets.py`](lib/thread_secrets.py.md)                 | Per-thread secret requests: store, answer by reference (bw/op CLI) or value, and resolution at use. |
 | [`thread_shell.py`](lib/thread_shell.py.md)                     | The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract… |
 | [`thread_tool_status.py`](lib/thread_tool_status.py.md)         | Tool-server status lines and notices of agent threads (contract thread-features-seams, "Backend HTTP"). |
 | [`thread_ui_parts.py`](lib/thread_ui_parts.py.md)               | UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context. |
@@ -108,7 +109,7 @@
 | [`ttl_cache.py`](lib/ttl_cache.py.md)                           | A single value cached for a fixed number of seconds. |
 | [`upstream.py`](lib/upstream.py.md)                             | Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory engine, C4, the Jupyter Server). |
 | [`usage_report.py`](lib/usage_report.py.md)                     | Token and cost usage across every harness's session files, for the usage dashboard. |
-| [`user_settings.py`](lib/user_settings.py.md)                   | Per-user settings: what follows a user to every device, kept in the `users.settings` jsonb column. |
+| [`user_settings.py`](lib/user_settings.py.md)                   | Per-user settings kept in the users.settings jsonb column; only values the user changed are stored. |
 | [`web_search.py`](lib/web_search.py.md)                         | Plan queries and retrieve citation-ready Brave evidence. |
 | [`wiki_links.py`](lib/wiki_links.py.md)                         | Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files. |
 
@@ -135,9 +136,9 @@
 | [`ArchitectureStore`](lib/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×9 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/architecture_workspace.py:155-246` |
 | [`DataStore`](lib/data_store.py.md#interface-DataStore) | class | ×4 | ×27 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError. | `src/lib/data_store.py:64-98` |
 | [`InvalidStorageKey`](lib/data_store.py.md#interface-InvalidStorageKey) | class | ×4 | ×6 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
-| [`ModelProviderStore`](lib/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:156-235` |
-| [`ThreadImports`](lib/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×10 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:92-152` |
-| [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×4 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:29-30` |
+| [`ModelProviderStore`](lib/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:147-226` |
+| [`ThreadImports`](lib/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×10 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:94-158` |
+| [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×4 | ×10 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:29-30` |
 | [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×14 | One user's view of thread ownership. | `src/lib/thread_owners.py:33-137` |
 | [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×4 | ×4 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
 | [`ArchitectureError`](lib/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/architecture_workspace.py:43-44` |
@@ -146,6 +147,7 @@
 | [`GitError`](lib/git.py.md#interface-GitError) | class | ×3 | ×3 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:32-33` |
 | [`References`](lib/references.py.md#interface-References) | class | ×3 | ×6 | One user's references, and the release of derived data nothing uses any more. | `src/lib/references.py:247-452` |
 | [`Relocate`](lib/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/document_service.py:25` |
+| [`ThreadConfig`](lib/thread_configs.py.md#interface-ThreadConfig) | class | ×3 | ×6 | A thread's role (file `roles/&lt;role>.role.md`) and its deviations. | `src/lib/thread_configs.py:63-69` |
 | [`UserScope`](lib/changes.py.md#interface-UserScope) | class | ×3 | ×16 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:25-58` |
 | [`pdf_stem`](lib/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×3 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:75-77` |
 | [`sync_pdf`](lib/attachments.py.md#interface-sync_pdf) | function | ×3 | ×4 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/attachments.py:72-78` |
@@ -156,6 +158,7 @@
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:70-80` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:70-509` |
 | [`ContractModel`](lib/pi_host.py.md#interface-ContractModel) | class | ×2 | ×42 | pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/pi_host.py:83-86` |
+| [`Deviations`](lib/thread_configs.py.md#interface-Deviations) | class | ×2 | ×4 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:39-60` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:33-34` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:29-30` |
 | [`KernelRef`](lib/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/jupyter.py:148-150` |
@@ -171,7 +174,7 @@
 | [`UiPart`](lib/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:35-42` |
 | [`UpstreamContractError`](lib/upstream.py.md#interface-UpstreamContractError) | class | ×2 | ×4 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`UpstreamRequestFailed`](lib/upstream.py.md#interface-UpstreamRequestFailed) | class | ×2 | ×3 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
-| [`UserSettingsStore`](lib/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×4 | One user's settings. | `src/lib/user_settings.py:69-89` |
+| [`UserSettingsStore`](lib/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/user_settings.py:72-92` |
 | [`forwardable_headers`](lib/upstream.py.md#interface-forwardable_headers) | function | ×2 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
 | [`is_neovim_installed`](lib/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | `nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load. | `src/lib/neovim_session.py:86-89` |
 | [`kind_of`](lib/attachments.py.md#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:60-69` |
@@ -202,7 +205,7 @@
 | [`FactoryTaskRef`](lib/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×1 | ×2 | What locates a task's code: its core view and the target branch of its timeline. | `src/lib/factory_task_code.py:31-39` |
 | [`FileWatcher`](lib/file_watch.py.md#interface-FileWatcher) | class | ×1 | ×2 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/file_watch.py:53-120` |
 | [`GRAPH`](lib/storage_namespace.py.md#interface-GRAPH) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:20` |
-| [`ImportedThread`](lib/thread_imports.py.md#interface-ImportedThread) | class | ×1 | ×3 | One import; `archived` is the read-only thread's own state (continuable threads archive in the engine). | `src/lib/thread_imports.py:62-89` |
+| [`ImportedThread`](lib/thread_imports.py.md#interface-ImportedThread) | class | ×1 | ×3 | One import; `archived` is the read-only thread's own state (continuable threads archive in the engine). | `src/lib/thread_imports.py:64-91` |
 | [`InvalidCanvasMutation`](lib/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation would violate the canvas's ID-keyed entity invariant. | `src/lib/canvas_store.py:45-46` |
 | [`InvalidCanvasSnapshot`](lib/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/canvas_store.py:41-42` |
 | [`InvalidDocumentName`](lib/document_service.py.md#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/document_service.py:41-42` |
@@ -230,8 +233,10 @@
 | [`ProjectExists`](lib/project_store.py.md#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:27-28` |
 | [`ProjectNotFound`](lib/document_service.py.md#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/document_service.py:37-38` |
 | [`PtyProcess`](lib/pty_process.py.md#interface-PtyProcess) | class | ×1 | ×3 | One process in its own session on a PTY. | `src/lib/pty_process.py:39-140` |
+| [`ROLE_NAME_PATTERN`](lib/thread_configs.py.md#interface-ROLE_NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/thread_configs.py:27` |
 | [`Released`](lib/references.py.md#interface-Released) | class | ×1 | ×1 | What a delete let go of, cleaned up by `References.release` once the delete committed. | `src/lib/references.py:172-186` |
 | [`RemoteJupyterHost`](lib/jupyter_service.py.md#interface-RemoteJupyterHost) | class | ×1 | ×6 | `JupyterHost` in the Jupyter service, safe to call from any thread. | `src/lib/jupyter_service.py:62-161` |
+| [`RoleName`](lib/thread_configs.py.md#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/thread_configs.py:28` |
 | [`SYS_OCR_TEXT_EXTRACTION`](lib/prompts/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/prompts/non_user_prompts.py:57-77` |
 | [`SandboxRunner`](lib/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×1 | ×2 |  | `src/lib/agent_sandbox_adapter.py:15-18` |
 | [`SandboxRuntimeState`](lib/sandbox_service.py.md#interface-SandboxRuntimeState) | class | ×1 | ×1 | Per-slot locks and the asset lock of this process. | `src/lib/sandbox_service.py:104-110` |
@@ -246,13 +251,14 @@
 | [`StatusLine`](lib/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/thread_tool_status.py:41-45` |
 | [`TaskCodeUnavailable`](lib/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×1 | ×1 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:42-43` |
 | [`TaskDiff`](lib/factory_task_code.py.md#interface-TaskDiff) | class | ×1 | ×1 |  | `src/lib/factory_task_code.py:54-59` |
+| [`ThreadConfigs`](lib/thread_configs.py.md#interface-ThreadConfigs) | class | ×1 | ×3 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/thread_configs.py:72-117` |
 | [`ThreadSecrets`](lib/thread_secrets.py.md#interface-ThreadSecrets) | class | ×1 | ×3 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:84-217` |
 | [`ThreadToolStatus`](lib/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×1 | ×3 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/thread_tool_status.py:60-109` |
 | [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:45-102` |
 | [`ToolContext`](lib/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:32-48` |
 | [`ToolOptions`](lib/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:17-28` |
 | [`UsageUnavailable`](lib/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | pi-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/provider_usage.py:34-35` |
-| [`UserSettings`](lib/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-53` |
+| [`UserSettings`](lib/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-56` |
 | [`View`](lib/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/share_links.py:35` |
 | [`aiter_in_thread`](lib/async_utils.py.md#interface-aiter_in_thread) | function | ×1 | ×1 | Iterate a blocking iterable, pulling each item in a worker thread. | `src/lib/async_utils.py:15-19` |
 | [`annotation_canvas`](lib/references.py.md#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:154-168` |
@@ -279,7 +285,7 @@
 | [`normalize_canvas_key`](lib/canvas_store.py.md#interface-normalize_canvas_key) | function | ×1 | ×1 | Return a logical canvas key, rejecting paths outside document storage. | `src/lib/canvas_store.py:83-91` |
 | [`project_document`](lib/storage_namespace.py.md#interface-project_document) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:50-51` |
 | [`provider_usage`](lib/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/provider_usage.py:123-161` |
-| [`providers_for_ui`](lib/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_provider_store.py:46-50` |
+| [`providers_for_ui`](lib/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_provider_store.py:44-48` |
 | [`read_text`](lib/data_store.py.md#interface-read_text) | function | ×1 | ×1 |  | `src/lib/data_store.py:101-103` |
 | [`read_text_or_none`](lib/attachments.py.md#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/attachments.py:52-57` |
 | [`reap_orphans`](lib/process_owner.py.md#interface-reap_orphans) | function | ×1 | ×1 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/process_owner.py:108-110` |
@@ -380,7 +386,7 @@ class InvalidStorageKey(ValueError)
 
 A caller supplied an absolute or traversal-containing storage key.
 
-**`ModelProviderStore`** · `src/lib/model_provider_store.py:156-235` · class · ×4 files · ×7 uses
+**`ModelProviderStore`** · `src/lib/model_provider_store.py:147-226` · class · ×4 files · ×7 uses
 
 ```python
 class ModelProviderStore
@@ -388,7 +394,7 @@ class ModelProviderStore
 
 Persists the editable provider catalog, defaults and tab order in the ``model`` namespace.
 
-**`ThreadImports`** · `src/lib/thread_imports.py:92-152` · class · ×4 files · ×10 uses
+**`ThreadImports`** · `src/lib/thread_imports.py:94-158` · class · ×4 files · ×10 uses
 
 ```python
 class ThreadImports
@@ -396,7 +402,9 @@ class ThreadImports
 
 The `imported_threads` record of every user; ownership stays with `lib.thread_owners`.
 
-**`ThreadNotOwned`** · `src/lib/thread_owners.py:29-30` · class · ×4 files · ×9 uses
+`configs` writes an imported thread's config record.
+
+**`ThreadNotOwned`** · `src/lib/thread_owners.py:29-30` · class · ×4 files · ×10 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -465,6 +473,14 @@ One user's references, and the release of derived data nothing uses any more.
 ```python
 Relocate
 ```
+
+**`ThreadConfig`** · `src/lib/thread_configs.py:63-69` · class · ×3 files · ×6 uses
+
+```python
+class ThreadConfig(BaseModel)
+```
+
+A thread's role (file `roles/<role>.role.md`) and its deviations.
 
 **`UserScope`** · `src/lib/changes.py:25-58` · class · ×3 files · ×16 uses
 
@@ -541,6 +557,14 @@ class ContractModel(BaseModel)
 ```
 
 pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes).
+
+**`Deviations`** · `src/lib/thread_configs.py:39-60` · class · ×2 files · ×4 uses
+
+```python
+class Deviations(BaseModel)
+```
+
+A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`.
 
 **`DocumentNameConflict`** · `src/lib/document_service.py:33-34` · class · ×2 files · ×2 uses
 
@@ -661,7 +685,7 @@ class UpstreamRequestFailed(Exception)
 
 The upstream service refused the request, `status` and `message` are its own.
 
-**`UserSettingsStore`** · `src/lib/user_settings.py:69-89` · class · ×2 files · ×4 uses
+**`UserSettingsStore`** · `src/lib/user_settings.py:72-92` · class · ×2 files · ×5 uses
 
 ```python
 class UserSettingsStore
@@ -898,7 +922,7 @@ pool, which sync routes depend on. A watch ends within a polling step of its set
 GRAPH
 ```
 
-**`ImportedThread`** · `src/lib/thread_imports.py:62-89` · class · ×1 files · ×3 uses
+**`ImportedThread`** · `src/lib/thread_imports.py:64-91` · class · ×1 files · ×3 uses
 
 ```python
 class ImportedThread
@@ -1125,6 +1149,12 @@ Examples
 >>> while (output := await shell.read_output()) is not None: ...
 >>> await shell.close()
 
+**`ROLE_NAME_PATTERN`** · `src/lib/thread_configs.py:27` · constant · ×1 files · ×1 uses
+
+```python
+ROLE_NAME_PATTERN
+```
+
 **`Released`** · `src/lib/references.py:172-186` · class · ×1 files · ×1 uses
 
 ```python
@@ -1143,6 +1173,12 @@ class RemoteJupyterHost
 ```
 
 `JupyterHost` in the Jupyter service, safe to call from any thread.
+
+**`RoleName`** · `src/lib/thread_configs.py:28` · constant · ×1 files · ×1 uses
+
+```python
+RoleName
+```
 
 **`SYS_OCR_TEXT_EXTRACTION`** · `src/lib/prompts/non_user_prompts.py:57-77` · constant · ×1 files · ×1 uses
 
@@ -1249,6 +1285,14 @@ The task's code or its base cannot be found any more (or yet).
 class TaskDiff(BaseModel)
 ```
 
+**`ThreadConfigs`** · `src/lib/thread_configs.py:72-117` · class · ×1 files · ×3 uses
+
+```python
+class ThreadConfigs
+```
+
+The configuration record of every thread; callers check thread ownership themselves.
+
 **`ThreadSecrets`** · `src/lib/thread_secrets.py:84-217` · class · ×1 files · ×3 uses
 
 ```python
@@ -1297,7 +1341,7 @@ class UsageUnavailable(RuntimeError)
 
 pi-host did not answer, or answered something unreadable, and no provider has a recent report.
 
-**`UserSettings`** · `src/lib/user_settings.py:38-53` · class · ×1 files · ×5 uses
+**`UserSettings`** · `src/lib/user_settings.py:38-56` · class · ×1 files · ×5 uses
 
 ```python
 class UserSettings(BaseModel)
@@ -1523,7 +1567,7 @@ Usage per provider, the shape the route returns as is.
 a window being `{"id", "percent", "resets_in_minutes"}`; a provider whose quota could not be read
 carries `"unavailable": true` instead, after its last good report has stood in for an hour.
 
-**`providers_for_ui`** · `src/lib/model_provider_store.py:46-50` · function · ×1 files · ×1 uses
+**`providers_for_ui`** · `src/lib/model_provider_store.py:44-48` · function · ×1 files · ×1 uses
 
 ```python
 def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]

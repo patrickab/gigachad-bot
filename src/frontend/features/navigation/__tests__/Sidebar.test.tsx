@@ -5,7 +5,7 @@ import { Sidebar } from "@/features/navigation/Sidebar"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { TabPicker } from "@/features/navigation/TabPicker"
 import { nextTab } from "@/features/navigation/tabs"
-import { TabContext, useTab } from "@/contexts/TabContext"
+import { TabContext, useMarkTabActivity, useTab } from "@/contexts/TabContext"
 import {
   onFileChange, onFileMove, type FileMove, removeDocument, type PiRepository, resetResources,
 } from "@/lib/client"
@@ -202,6 +202,13 @@ function openSection(scope: Pick<RenderResult, "getByRole">, name: string) {
 function WorkspaceDraft() {
   const { tab } = useTab()
   return <div data-workspace-surface><input aria-label={`Draft ${tab.title ?? "Initial"}`} defaultValue="" /></div>
+}
+
+/** Stands in for a send, a model turn or an edit in the tab it renders in. */
+function ActivityButton() {
+  const { tab } = useTab()
+  const mark = useMarkTabActivity()
+  return <button type="button" onClick={mark}>Act in {tab.title ?? "Initial"}</button>
 }
 
 describe("Project navigation", () => {
@@ -1195,6 +1202,7 @@ describe("Tab picker", () => {
   const activeRow = (view: RenderResult) => tabRows(view).find((row) => row.current)?.crumb
   const rowNames = (view: RenderResult) => tabRows(view).map((row) => row.crumb)
   const tabRow = (view: RenderResult, crumb: string) => tabRows(view).find((row) => row.crumb === crumb)!.option
+  const highlightedCrumb = (view: RenderResult) => tabRows(view).find((row) => row.option.getAttribute("aria-selected") === "true")?.crumb
 
   it("opens on a tapped Space outside text fields and controls, not on a Space held through a pointer press", () => {
     const manager = createRef<TabManagerHandle>()
@@ -1332,7 +1340,7 @@ describe("Tab picker", () => {
     expect(manager.current!.getTabs()[0]).toEqual(background)
   })
 
-  it("lists the current tab first, the previously used tab, then never-visited tabs by project and file, a picked tab leads the next time", () => {
+  it("lists tabs without activity by project and file with general last, the highlight starts on the current tab wherever it sits", () => {
     const manager = createRef<TabManagerHandle>()
     const view = render(<TabManager ref={manager}><TabPicker /></TabManager>)
     const tabs = [
@@ -1345,19 +1353,40 @@ describe("Tab picker", () => {
     ]
     act(() => { for (const tab of tabs) manager.current!.openTab(tab) })
     const expected = [
-      "Proj / architecture / System overview",
-      "general / chats / New chat",
       "Empty project / chats / Z last",
       "Proj / chats / Alpha",
       "Proj / files / alpha.md",
       "Proj / canvases / Board2.canvas",
       "Proj / canvases / board10.canvas",
+      "Proj / architecture / System overview",
+      "general / chats / New chat",
     ]
     expect(rowNames(view)).toEqual(expected)
-    fireEvent.click(tabRow(view, expected[3]))
-    expect(rowNames(view)[0]).toBe(expected[3])
+    expect(highlightedCrumb(view)).toBe("Proj / architecture / System overview")
+    fireEvent.click(tabRow(view, expected[1]))
+    // Picking is no activity: the order stays, the highlight follows the tab in front
+    expect(rowNames(view)).toEqual(expected)
+    expect(highlightedCrumb(view)).toBe(expected[1])
     fireEvent.click(view.getByRole("button", { name: "Close Proj / files / alpha.md" }))
     expect(rowNames(view)).not.toContain("Proj / files / alpha.md")
+  })
+
+  it("orders background tabs by their last activity, not by when they came to the front", () => {
+    const manager = createRef<TabManagerHandle>()
+    const view = render(<TabManager ref={manager}><TabPicker /><ActivityButton /></TabManager>)
+    const [alpha, beta, gamma] = ["Alpha", "Beta", "Gamma"].map((title) => ({ ...nextTab(), title }))
+    act(() => { for (const tab of [alpha, beta, gamma]) manager.current!.openTab(tab) })
+    let now = 1000
+    vi.spyOn(Date, "now").mockImplementation(() => now++)
+    for (const tab of [beta, alpha]) {
+      act(() => manager.current!.switchToTab(tab.id))
+      fireEvent.click(view.getByRole("button", { name: `Act in ${tab.title}` }))
+    }
+    // Only visited, no activity: Gamma stays behind the active tabs
+    act(() => manager.current!.switchToTab(gamma.id))
+    act(() => manager.current!.switchToTab(beta.id))
+    expect(rowNames(view)).toEqual(["general / chats / Alpha", "general / chats / Beta", "general / chats / Gamma", "general / chats / New chat"])
+    expect(highlightedCrumb(view)).toBe("general / chats / Beta")
   })
 
   it("preserves drafts and exposes only the current workspace during interrupted transitions", () => {

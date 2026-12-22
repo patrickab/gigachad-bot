@@ -12,12 +12,13 @@ import type { Attachment } from "@/lib/domain/types"
 import { AttachmentPreview } from "@/features/chat/preview/AttachmentPreview"
 import { AttachmentChip, InactiveAttachments, type ContextAttachment } from "./AttachmentChip"
 import { CompletionMenu, useCompletions, useDraftPicker, type CompleteDraft, type DraftPicker } from "./CompletionMenu"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { COMPOSER_CARD_CLASS, ComposerMicButton, ComposerSendButton } from "@/components/ui/Composer"
 import { ComposerEditor, type ComposerEditorHandle } from "@/components/ui/ComposerEditor"
 import { AttachMenu, ToolsMenu } from "./ComposerControls"
 import { DrawingAttach, type DrawingMode } from "./DrawingAttach"
-import { useDraftAttachments } from "./useDraftAttachments"
+import { useDraftAttachments, type StoreFile } from "./useDraftAttachments"
 import { useComposerDraft } from "./useComposerDraft"
 import { largePasteChip, useComposerChips, withChips } from "./composerChips"
 import { TextChip } from "./TextChip"
@@ -54,9 +55,9 @@ interface ChatInputProps {
   leading?: ReactNode
   /** Readout of the action row right before the dictation button, e.g. a Pi session's cost. */
   trailing?: ReactNode
-  /** Takes pasted, dropped and attached videos (a Pi tab stores them for an `@` mention), without it they upload like other files. */
-  onVideo?: (video: File) => void
-  /** Refuses attached, pasted and dropped files it returns `false` for (videos go to `onVideo` first), they are reported to `onRefused` and not uploaded. */
+  /** Stores pasted, dropped and attached videos (a Pi tab mentions them by path), without it they upload like other files. */
+  storeVideo?: StoreFile
+  /** Refuses attached, pasted and dropped files it returns `false` for (videos go to `storeVideo` first), they are reported to `onRefused` and not uploaded. */
   accept?: (file: File) => boolean
   onRefused?: (files: File[]) => void
 }
@@ -79,7 +80,7 @@ export interface ChatInputHandle {
   addAttachment: (att: Attachment) => void
   /** Replace the draft text with `update(current)` and focus the input. */
   updateText: (update: (current: string) => string) => void
-  /** Upload and attach files, e.g. a canvas screenshot put into a Pi chat. Videos go to `onVideo` when given. */
+  /** Upload and attach files, e.g. a canvas screenshot put into a Pi chat. Videos go to `storeVideo` when given. */
   addFiles: (files: File[]) => void
   focus: () => void
 }
@@ -104,12 +105,14 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   attachMenuItems = [],
   leading,
   trailing,
-  onVideo,
+  storeVideo,
   accept,
   onRefused,
 }, ref) {
   const drafts = useDraftAttachments(chatId, slug)
   const { attachments, upload } = drafts
+  /** A send waits for running uploads, it would go out without them. */
+  const isUploading = drafts.pendingUploads.length > 0
   const [text, setText] = useComposerDraft(draftKey)
   const chips = useComposerChips(draftKey)
   const [drawing, setDrawing] = useState<DrawingMode | null>(null)
@@ -121,16 +124,16 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   const clearDraft = useCallback(() => setText(""), [setText])
   const draftPicker = useDraftPicker(picker, text, focusDraft, clearDraft)
 
-  /** Videos go to `onVideo` when given, other files upload as attachments. */
+  /** Videos go to `storeVideo` when given, other files upload as attachments. */
   const takeFiles = useCallback((files: File[]) => {
     const refused: File[] = []
     for (const file of files) {
-      if (onVideo && file.type.startsWith("video/")) onVideo(file)
+      if (storeVideo && file.type.startsWith("video/")) upload(file, file.name || "video", storeVideo)
       else if (accept && !accept(file)) refused.push(file)
       else upload(file, file.name)
     }
     if (refused.length > 0) onRefused?.(refused)
-  }, [onVideo, accept, onRefused, upload])
+  }, [storeVideo, accept, onRefused, upload])
 
   useImperativeHandle(ref, () => ({
     addAttachment: drafts.add,
@@ -145,7 +148,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   // Staged chips go after the typed text, verbatim
   const handleSubmit = () => {
     const trimmed = text.trim()
-    if (drafts.extractionChoice || (!trimmed && attachments.length === 0 && chips.chips.length === 0)) return
+    if (drafts.extractionChoice || isUploading || (!trimmed && attachments.length === 0 && chips.chips.length === 0)) return
     completions.close()
     const sentChips = chips.chips
     const sentAttachments = attachments
@@ -170,10 +173,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
     if (!submitBlocked) handleSubmit()
   }
 
-  // Videos go to `onVideo`, only the first pasted image is attached, a large text becomes a chip.
+  // Videos go to `storeVideo`, only the first pasted image is attached, a large text becomes a chip.
   // While the backend is down files are ignored: the user still has them, and the status line names the outage.
   const handlePaste = (e: React.ClipboardEvent) => {
-    const videos = onVideo ? [...e.clipboardData.files].filter((file) => file.type.startsWith("video/")) : []
+    const videos = storeVideo ? [...e.clipboardData.files].filter((file) => file.type.startsWith("video/")) : []
     if (videos.length > 0) {
       e.preventDefault()
       if (!isBackendDown) takeFiles(videos)
@@ -203,10 +206,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
 
   // Only where videos are taken: dropped files join the draft like attached ones
   const handleDragOver = (e: React.DragEvent) => {
-    if (onVideo && e.dataTransfer.types.includes("Files")) e.preventDefault()
+    if (storeVideo && e.dataTransfer.types.includes("Files")) e.preventDefault()
   }
   const handleDrop = (e: React.DragEvent) => {
-    if (!onVideo || e.dataTransfer.files.length === 0) return
+    if (!storeVideo || e.dataTransfer.files.length === 0) return
     // Prevented, the editor does not read the files into the draft
     e.preventDefault()
     if (!isBackendDown) takeFiles([...e.dataTransfer.files])
@@ -241,17 +244,19 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} data-composer className="pointer-events-auto mx-auto w-full max-w-2xl">
-      {((context?.attachments.length ?? 0) > 0 || attachments.length > 0 || chips.chips.length > 0) && (
+      {((context?.attachments.length ?? 0) > 0 || attachments.length > 0 || isUploading || chips.chips.length > 0) && (
         <div className="relative z-10 mb-2 flex flex-wrap gap-1.5">
           {activeContext.map(contextChip)}
           {attachments.map((attachment) => (
             <AttachmentChip
               key={attachment.name}
               attachment={attachment}
-              uploading={drafts.uploadingNames.has(attachment.name)}
               onOpen={() => void drafts.openPreview(attachment)}
               onRemove={() => drafts.remove(attachment.name)}
             />
+          ))}
+          {drafts.pendingUploads.map(({ id, attachment }) => (
+            <AttachmentChip key={`upload-${id}`} attachment={attachment} uploading onRemove={() => drafts.cancelUpload(id)} />
           ))}
           {chips.chips.map((chip) => <TextChip key={chip.id} chip={chip} onChange={(text) => chips.update(chip.id, text)} onRemove={() => chips.remove(chip.id)} />)}
           {inactiveContext.length > 0 && (
@@ -259,6 +264,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
           )}
         </div>
       )}
+      <ErrorText className="mb-2">{drafts.uploadError}</ErrorText>
       {drafts.extractionChoice && (
         <InlineConfirm
           question={`Extract the text of ${drafts.extractionChoice.name} with MinerU?`}
@@ -313,7 +319,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
               {toolsMenu && <ToolsMenu disabled={disabled} />}
               {trailing}
               <ComposerMicButton value={text} onValueChange={setText} disabled={disabled || isBackendDown} />
-              <ComposerSendButton isStreaming={showStop} busy={extracting} ready={canSend && !disabled && !isBackendDown} hasFollowUp={sendWhileStreaming} onStop={onCancel} onSend={handleSubmit} />
+              <ComposerSendButton isStreaming={showStop} busy={extracting || isUploading} ready={canSend && !disabled && !isBackendDown} hasFollowUp={sendWhileStreaming} onStop={onCancel} onSend={handleSubmit} />
             </div>
           </div>
         </div>

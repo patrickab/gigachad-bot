@@ -17,12 +17,12 @@
 | [`childEnv.ts`](tools/childEnv.ts.md)               | The environment a tool process or pi-host's `pi --version` inherits: an allowlist over pi-host's own environment. |
 | [`deps.ts`](tools/deps.ts.md)                       | The seam of gigachad's MCP tool server (contract gigachad-tool-server, "Seam types"): what every tool module… |
 | [`host.ts`](tools/host.ts.md)                       | Starts pi-host's gigachad MCP tool server with its tools, persistent token state and secret handling. |
-| [`index.ts`](tools/index.ts.md)                     | The registry of gigachad's tool modules (contract gigachad-tool-server): every `ToolFactory` listed here serves its… |
+| [`index.ts`](tools/index.ts.md)                     | Registry of the tool factories served by gigachad's MCP tool server; a role may list only tools from these. |
 | [`intercom.ts`](tools/intercom.ts.md)               | The `intercom` tool of gigachad's MCP tool server (contract gigachad-tool-server): sessions of any harness message each… |
-| [`memory.ts`](tools/memory.ts.md)                   | The `memory_tree`, `memory_read`, `memory_remember` and `memory_edit` tools of gigachad's MCP tool server (contracts… |
+| [`memory.ts`](tools/memory.ts.md)                   | The user-memory MCP tools (tree, read, remember, edit) as a thin adapter over memory-store. |
 | [`process.ts`](tools/process.ts.md)                 | The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server): long-running and interactive… |
-| [`secrets.ts`](tools/secrets.ts.md)                 | The `request_secret` and `list_secrets` tools of gigachad's MCP tool server (contract gigachad-tool-server), over… |
-| [`web.ts`](tools/web.ts.md)                         | The `web_search` and `web_fetch` tools of gigachad's MCP tool server (contract gigachad-tool-server), ported from the… |
+| [`secrets.ts`](tools/secrets.ts.md)                 | The request_secret and list_secrets MCP tools; neither ever returns a secret value. |
+| [`web.ts`](tools/web.ts.md)                         | The web_search and web_fetch MCP tools, ported from pi-web-access, configured by the owner's web-search.json. |
 
 ## Imports from
 
@@ -44,8 +44,9 @@
 | [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `pi-host/src/tools/host.ts:59-66` |
 | [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×3 | Production instance, lazy: starts nothing until first used. | `pi-host/src/tools/browserSessions.ts:103-106` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `pi-host/src/tools/childEnv.ts:40-49` |
+| [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `pi-host/src/tools/backend.ts:56-105` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `pi-host/src/tools/browserStream.ts:85-195` |
-| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:68-115` |
+| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:68-120` |
 
 **`BROWSER_STREAM_PATH`** · `pi-host/src/tools/browserStream.ts:20` · constant · ×1 files · ×1 uses
 
@@ -99,13 +100,19 @@ export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.
 
 The allowlisted environment a child gets. Pi's own update check is off.
 
+**`createBackendClient`** · `pi-host/src/tools/backend.ts:56-105` · function · ×1 files · ×1 uses
+
+```ts
+export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient
+```
+
 **`createBrowserStream`** · `pi-host/src/tools/browserStream.ts:85-195` · function · ×1 files · ×1 uses
 
 ```ts
 export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStream
 ```
 
-**`startToolHost`** · `pi-host/src/tools/host.ts:68-115` · function · ×1 files · ×1 uses
+**`startToolHost`** · `pi-host/src/tools/host.ts:68-120` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({

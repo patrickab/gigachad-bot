@@ -21,13 +21,28 @@ Chat upload routes under /files.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`uploadFile`](#interface-uploadFile) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/uploads.ts:33-38` |
-| [`deleteAttachment`](#interface-deleteAttachment) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/uploads.ts:51-55` |
-| [`parseFiles`](#interface-parseFiles) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/uploads.ts:45-49` |
+| [`mediaSource`](#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:60-63` |
+| [`uploadFile`](#interface-uploadFile) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/uploads.ts:81-88` |
+| [`deleteAttachment`](#interface-deleteAttachment) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/uploads.ts:101-105` |
+| [`keepLocalFile`](#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:43-52` |
+| [`localFile`](#interface-localFile) | function | ×1 | ×1 | The file this page uploaded as the attachment at `url`, none when it is not kept. | `src/frontend/lib/client/api/uploads.ts:55-57` |
+| [`objectUrlOf`](#interface-objectUrlOf) | function | ×1 | ×1 | The `blob:` URL of `file`, the same one on every call until `releaseObjectUrl`. | `src/frontend/lib/client/api/uploads.ts:26-32` |
+| [`parseFiles`](#interface-parseFiles) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/uploads.ts:95-99` |
+| [`releaseObjectUrl`](#interface-releaseObjectUrl) | function | ×1 | ×1 | Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`). | `src/frontend/lib/client/api/uploads.ts:35-40` |
+
+<a id="interface-mediaSource"></a>
+
+**`mediaSource`** · `src/frontend/lib/client/api/uploads.ts:60-63` · function · ×4 files · ×7 uses
+
+```ts
+export function mediaSource(url: string): string
+```
+
+The source to show an attachment from: the uploaded file while this page has it, else `url`.
 
 <a id="interface-uploadFile"></a>
 
-**`uploadFile`** · `src/frontend/lib/client/api/uploads.ts:33-38` · function · ×3 files · ×4 uses
+**`uploadFile`** · `src/frontend/lib/client/api/uploads.ts:81-88` · function · ×3 files · ×4 uses
 
 ```ts
 export async function uploadFile(chatId: string, file: File, slug: string | null = null, overwrite = false): Promise<Attachment>
@@ -35,16 +50,56 @@ export async function uploadFile(chatId: string, file: File, slug: string | null
 
 <a id="interface-deleteAttachment"></a>
 
-**`deleteAttachment`** · `src/frontend/lib/client/api/uploads.ts:51-55` · function · ×1 files · ×1 uses
+**`deleteAttachment`** · `src/frontend/lib/client/api/uploads.ts:101-105` · function · ×1 files · ×1 uses
 
 ```ts
 export async function deleteAttachment(chatId: string, filename: string, slug: string | null = null): Promise<void>
 ```
 
+<a id="interface-keepLocalFile"></a>
+
+**`keepLocalFile`** · `src/frontend/lib/client/api/uploads.ts:43-52` · function · ×1 files · ×1 uses
+
+```ts
+export function keepLocalFile(url: string, file: File): void
+```
+
+Show and read the attachment at `url` from `file` from now on.
+
+<a id="interface-localFile"></a>
+
+**`localFile`** · `src/frontend/lib/client/api/uploads.ts:55-57` · function · ×1 files · ×1 uses
+
+```ts
+export function localFile(url: string): File | undefined
+```
+
+The file this page uploaded as the attachment at `url`, none when it is not kept.
+
+<a id="interface-objectUrlOf"></a>
+
+**`objectUrlOf`** · `src/frontend/lib/client/api/uploads.ts:26-32` · function · ×1 files · ×1 uses
+
+```ts
+export function objectUrlOf(file: File): string
+```
+
+The `blob:` URL of `file`, the same one on every call until `releaseObjectUrl`.
+
 <a id="interface-parseFiles"></a>
 
-**`parseFiles`** · `src/frontend/lib/client/api/uploads.ts:45-49` · function · ×1 files · ×1 uses
+**`parseFiles`** · `src/frontend/lib/client/api/uploads.ts:95-99` · function · ×1 files · ×1 uses
 
 ```ts
 export async function parseFiles(chatId: string, filenames: string[], slug: string | null = null): Promise<ParsedAttachment[]>
 ```
+
+<a id="interface-releaseObjectUrl"></a>
+
+**`releaseObjectUrl`** · `src/frontend/lib/client/api/uploads.ts:35-40` · function · ×1 files · ×1 uses
+
+```ts
+export function releaseObjectUrl(file: File): void
+```
+
+Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`).

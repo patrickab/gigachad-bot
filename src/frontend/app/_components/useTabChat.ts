@@ -20,6 +20,7 @@ import { isTerminalKeyEvent } from "@/lib/utils"
 import { useBusyCount } from "@/hooks/useBusyCount"
 import { useStore } from "@/hooks/useStore"
 import { useEventListener } from "@/hooks/useEventListener"
+import { useUserSetting } from "@/lib/settings/userSettings"
 
 /** Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. */
 export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFile: string) => void; onOpenItem: (item: WorkspaceItem) => void }) {
@@ -30,7 +31,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
   const hasMessages = useStore(chat, (state) => state.messages.length > 0)
   const isStreaming = useStore(chat, (state) => state.isStreaming)
   const chatConfig = useChatConfig()
-  const { models, prompts } = chatConfig
+  const { prompts } = chatConfig
   const { refreshAll, createBranch } = useBranchActions()
   const reasoningLevels = useReasoningLevels(config.selectedModel)
   const reasoningEffort = effectiveReasoningEffort(reasoningLevels, config.reasoningEffort)
@@ -62,11 +63,12 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
   })
   const { syncReferences } = turns
 
-  // A new tab has a blank selectedModel (DEFAULT_TAB_CONFIG). Seed it from the
-  // configured default chat model. Never hardcode a fallback name here.
+  // A new tab has a blank selectedModel (DEFAULT_TAB_CONFIG). Seed it from the user's
+  // most recently used model. Never hardcode a fallback name here.
+  const [lastModel] = useUserSetting("last_model")
   useEffect(() => {
-    if (!config.selectedModel && models?.defaults.default_model) updateConfig({ selectedModel: models.defaults.default_model })
-  }, [config.selectedModel, models, updateConfig])
+    if (!config.selectedModel && lastModel) updateConfig({ selectedModel: lastModel })
+  }, [config.selectedModel, lastModel, updateConfig])
 
   useEffect(() => chat.cancel, [chat])
 

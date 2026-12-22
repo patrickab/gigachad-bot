@@ -21,6 +21,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { StatusTone } from "@/components/ui/StatusDot"
+import { useMarkTabActivity } from "@/contexts/TabContext"
 import { useLoaded } from "@/hooks/useLoaded"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { piDraftKey, useComposerDraft } from "@/features/chat/composer/useComposerDraft"
@@ -300,6 +301,13 @@ export function ThreadView({
   const [notice, setNotice] = useState<Notice | null>(null)
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
   const isRunning = status === "running"
+  // A message sent and a model turn that ended count as the tab's activity (the tab picker's order)
+  const markActivity = useMarkTabActivity()
+  const wasRunning = useRef(isRunning)
+  useEffect(() => {
+    if (wasRunning.current && !isRunning) markActivity()
+    wasRunning.current = isRunning
+  }, [isRunning, markActivity])
   const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit && !pendingPrompt)
   const { mountColumn } = dock
 
@@ -374,6 +382,7 @@ export function ThreadView({
 
   const submit = async ({ action, images, mode }: PiSubmit): Promise<boolean> => {
     setNotice(null)
+    markActivity()
     try {
       if (action.kind === "bash") return await runShell(action.command, !action.excludeFromContext)
       if (action.kind === "compact") {

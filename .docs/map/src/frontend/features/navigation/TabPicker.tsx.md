@@ -1,6 +1,6 @@
 # `src/frontend/features/navigation/TabPicker.tsx`
 
-The tab picker (Space): every open tab most recently used first, drawn like the agent session picker…
+The tab picker (Space): every open tab most recently active first (`useMarkTabActivity`), drawn like the agent session…
 
 ## Directory
 
@@ -28,14 +28,14 @@ The tab picker (Space): every open tab most recently used first, drawn like the 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabPicker`](#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: most recently used first, the highlighted background tab shown live in the… | `src/frontend/features/navigation/TabPicker.tsx:102-192` |
+| [`TabPicker`](#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: most recently active first, the highlight starting on the tab in front,… | `src/frontend/features/navigation/TabPicker.tsx:102-196` |
 
 <a id="interface-TabPicker"></a>
 
-**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:102-192` · function · ×1 files · ×1 uses
+**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:102-196` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TabPicker()
 ```
 
-Picker over every open tab, opened by Space: most recently used first, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open.
+Picker over every open tab, opened by Space: most recently active first, the highlight starting on the tab in front, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open.

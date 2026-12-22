@@ -1,15 +1,28 @@
 // The composer's draft attachments: uploads in flight, intake of files and references, removal and preview.
 "use client"
 
-import { useCallback, useState } from "react"
-import { uploadFile, attachReference } from "@/lib/client"
+import { useCallback, useRef, useState } from "react"
+import { uploadFile, attachReference, objectUrlOf, releaseObjectUrl } from "@/lib/client"
 import { readReferences, saveAttachmentEdit, withReferenceRead } from "@/features/chat/attachments"
 import type { Attachment } from "@/lib/domain/types"
+
+/** Stores a file and resolves to its attachment. */
+export type StoreFile = (file: File) => Promise<Attachment>
+
+/** A file on its way to the backend, shown from the local file until its attachment replaces it. */
+export interface PendingUpload {
+  id: number
+  attachment: Attachment
+}
 
 /** The composer's draft attachments: uploads in flight, intake, removal, and the full preview of one of them. */
 export function useDraftAttachments(chatId: string, slug: string | null) {
   const [attachments, setAttachments] = useState<Attachment[]>([])
-  const [uploadingNames, setUploadingNames] = useState<ReadonlySet<string>>(new Set())
+  const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([])
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const nextUploadId = useRef(0)
+  /** Uploads removed before they finished, their attachment is dropped on arrival. */
+  const cancelledUploads = useRef(new Set<number>())
   // Name of the draft attachment whose full preview is open. Earlier messages' chips open the chat's preview.
   const [previewName, setPreviewName] = useState<string | null>(null)
   // Uploaded PDFs whose MinerU extraction the user has not yet accepted or declined.
@@ -29,17 +42,30 @@ export function useDraftAttachments(chatId: string, slug: string | null) {
   const remove = useCallback((name: string) => setAttachments((prev) => prev.filter((a) => a.name !== name)), [])
   const clear = useCallback(() => setAttachments([]), [])
 
-  /** Upload `file` and append it; `name` marks its chip as uploading meanwhile. A failed upload attaches nothing. */
-  const upload = useCallback((file: File, name: string) => {
-    setUploadingNames((prev) => new Set(prev).add(name))
-    uploadFile(chatId, file, slug)
-      .then((att) => {
+  /** Store `file` (by default as an upload of the chat) and append it, listed as pending under `name` meanwhile. A failure attaches nothing and sets `uploadError`. */
+  const upload = useCallback((file: File, name: string, store: StoreFile = (stored) => uploadFile(chatId, stored, slug)) => {
+    const id = nextUploadId.current++
+    setUploadError(null)
+    setPendingUploads((prev) => [...prev, { id, attachment: { name, mime: file.type, url: objectUrlOf(file), active: true } }])
+    /** End the upload, unless it was removed meanwhile: then `apply` is skipped. */
+    const settle = (apply: () => void) => {
+      if (!cancelledUploads.current.delete(id)) apply()
+      setPendingUploads((prev) => prev.filter((pending) => pending.id !== id))
+      releaseObjectUrl(file)
+    }
+    store(file).then(
+      (att) => settle(() => {
         setAttachments((prev) => [...prev, att])
         if (att.mime === "application/pdf") setUnchosen((prev) => new Set(prev).add(att.name))
-      })
-      .catch(() => {})
-      .finally(() => setUploadingNames((prev) => { const next = new Set(prev); next.delete(name); return next }))
+      }),
+      (reason: unknown) => settle(() => setUploadError(`Could not upload ${name}: ${reason instanceof Error ? reason.message : String(reason)}`)),
+    )
   }, [chatId, slug])
+
+  const cancelUpload = useCallback((id: number) => {
+    cancelledUploads.current.add(id)
+    setPendingUploads((prev) => prev.filter((upload) => upload.id !== id))
+  }, [])
 
   /** Settle the PDF `name`'s choice: a MinerU extraction at send (`extract`), or no text at all. */
   const chooseExtraction = useCallback((name: string, extract: boolean) => {
@@ -65,7 +91,9 @@ export function useDraftAttachments(chatId: string, slug: string | null) {
 
   return {
     attachments,
-    uploadingNames,
+    pendingUploads,
+    cancelUpload,
+    uploadError,
     add,
     remove,
     clear,

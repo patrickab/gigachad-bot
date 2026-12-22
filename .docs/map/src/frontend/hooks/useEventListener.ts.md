@@ -9,6 +9,7 @@
 ## Imported by
 
 - [`src/frontend/app/_components/AppShell.tsx`](../app/_components/AppShell.tsx.md)
+- [`src/frontend/app/_components/WorkspaceSurface.tsx`](../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
 - [`src/frontend/components/content/PdfViewer.tsx`](../components/content/PdfViewer.tsx.md)
 - [`src/frontend/components/content/PlotElement.tsx`](../components/content/PlotElement.tsx.md)
@@ -51,11 +52,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEventListener`](#interface-useEventListener) | function | ×38 | ×59 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
+| [`useEventListener`](#interface-useEventListener) | function | ×39 | ×61 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 
 <a id="interface-useEventListener"></a>
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×38 files · ×59 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×39 files · ×61 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void

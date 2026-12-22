@@ -2,21 +2,26 @@
 
 Starts pi-host's gigachad MCP tool server with its tools, persistent token state and secret handling.
 
-One ToolServer named gigachad for pi-host's lifetime on a fixed loopback port, so MCP urls in stored thread definitions stay valid across restarts. Bound tokens persist in tool-server.json (list of {token, session, role, tools}); the engine bridge's thread setup refresh reads it to learn a thread's role and granted tools.
+One ToolServer named gigachad for pi-host's lifetime on a fixed loopback port, so MCP urls in stored thread definitions stay valid across restarts. Bound tokens persist in tool-server.json; the engine bridge's turn-start refresh reads it to adopt a thread without backend record by its token's role and to learn its granted tools. It is also where a thread's secret allow-list is narrowed per role.
 
 Consumes:
 - GIGACHAD_TOOLS_PORT (default 8320)
 - GIGACHAD_TOOLS_STATE_DIR / pi-host state dir for tool-server.json
-- GIGACHAD_TOOLS_TOKEN (fixed terminal-Pi token)
-- backend internal routes, roles/<role>.secrets
+- GIGACHAD_TOOLS_TOKEN (fixed terminal-Pi token, role supervisor, every tool)
+- backend internal routes (secret names, resolve, requests, ui parts, thread items)
+- roles/<role>.secrets sidecars (none exist in the repo today)
 
 Provides:
-- startToolHost -> {server (ToolServer), statePath (tool-server.json), handle (PUT /tools/secret-values/{id}), close}
-- TOOL_SERVER_STATE_PATH: the default tool-server.json path in the tool state dir
+- startToolHost -> {server, statePath, handle (PUT /tools/secret-values/{id}), close}
+- TOOL_SERVER_STATE_PATH, TOOL_SERVER_NAME
 
 Invariants:
 - The kit has no API to change a bound token's tools; a second token may be bound to the same session
-- The kit's TokenStore reads the state file at start and rewrites it after every bind and revoke, so readers see the current bound tokens
+- The kit's TokenStore reads the state file at start and rewrites it after every bind and revoke
+- Secret restriction: roles/<role>.secrets read on every call; no sidecar or role supervisor = every allow-listed name
+
+Facts:
+- A thread's role is the backend's thread record (thread_configs); the token's role only seeds the record of a thread adopted without one
 
 ## Directory
 
@@ -40,7 +45,7 @@ Invariants:
 | --- | --- | --- | --- | --- | --- |
 | [`TOOL_SERVER_STATE_PATH`](#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `pi-host/src/tools/host.ts:35` |
 | [`ToolHost`](#interface-ToolHost) | type | ×1 | ×2 |  | `pi-host/src/tools/host.ts:59-66` |
-| [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:68-115` |
+| [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:68-120` |
 | [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×0 | ×0 |  | `pi-host/src/tools/host.ts:33` |
 | [`ToolHostOptions`](#interface-ToolHostOptions) | type | ×0 | ×0 |  | `pi-host/src/tools/host.ts:44-57` |
 
@@ -64,7 +69,7 @@ export type ToolHost
 
 <a id="interface-startToolHost"></a>
 
-**`startToolHost`** · `pi-host/src/tools/host.ts:68-115` · function · ×1 files · ×1 uses
+**`startToolHost`** · `pi-host/src/tools/host.ts:68-120` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({

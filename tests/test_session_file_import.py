@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from lib import engine
+from lib.thread_configs import Deviations, ThreadConfig, ThreadConfigs
 from lib.thread_imports import ThreadImports, import_session_file
 from lib.thread_owners import ThreadOwners
 from tests.conftest import create_user
@@ -98,6 +99,23 @@ async def test_a_second_import_of_a_path_returns_its_thread(fake, owners, postgr
     assert ThreadImports(postgres_pool).by_thread(ENGINE_THREAD).native_session_id() == "live"
     assert len(fake.imported_files) == 1
     assert owners.owned() == [ENGINE_THREAD]
+
+
+async def test_an_import_records_the_coding_role_on_the_imported_model(fake, owners, postgres_pool, tmp_path):
+    await _import(_write_session(tmp_path / "live.jsonl", "live"), owners, postgres_pool)
+
+    expected = ThreadConfig(role="coding", deviations=Deviations(harness="pi", model="anthropic/sonnet"))
+    assert ThreadConfigs(postgres_pool).get(ENGINE_THREAD) == expected
+
+
+async def test_an_import_keeps_a_record_its_thread_already_has(fake, owners, postgres_pool, tmp_path):
+    existing = ThreadConfig(role="workbench-markdown", deviations=Deviations())
+    owners.register(ENGINE_THREAD)
+    ThreadConfigs(postgres_pool).create(ENGINE_THREAD, existing)
+
+    await _import(_write_session(tmp_path / "live.jsonl", "live"), owners, postgres_pool)
+
+    assert ThreadConfigs(postgres_pool).get(ENGINE_THREAD) == existing
 
 
 async def test_an_omp_file_is_imported_through_its_pi_translation(fake, owners, postgres_pool, tmp_path):

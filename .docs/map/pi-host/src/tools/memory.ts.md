@@ -1,6 +1,14 @@
 # `pi-host/src/tools/memory.ts`
 
-The `memory_tree`, `memory_read`, `memory_remember` and `memory_edit` tools of gigachad's MCP tool server (contracts…
+The user-memory MCP tools (tree, read, remember, edit) as a thin adapter over memory-store.
+
+One host-wide user memory (default ~/.pi/memory_store or MEMORY_STORE_ROOT), not per project; every change records actor thread:<session>.
+
+Consumes:
+- memory-store/user-memory
+
+Provides:
+- memoryTools factory
 
 ## Directory
 

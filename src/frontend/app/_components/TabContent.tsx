@@ -19,7 +19,7 @@ import { LazyDocumentEditor } from "@/features/editor/LazyDocumentEditor"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
 import { RawFileView } from "@/features/editor/RawFileView"
-import { newPiItem, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { newPiItem, threadItem, useMarkTabActivity, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import type { Attachment } from "@/lib/domain/types"
 import { useLaunchHarness, type PiLaunch } from "@/features/pi/PiTab"
 import { useHostAccess } from "@/contexts/SettingsContext"
@@ -74,6 +74,7 @@ export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatConta
 /** The tab's chat surfaces and the top bar whose slots they render their controls into. */
 function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
   const { tab, isActive, setModeLabel } = useTab()
+  const markActivity = useMarkTabActivity()
   const { projectSlug, config } = tab
   const registerContentArea = useContentAreaRef()
   const [mainArea, setMainArea] = useState<HTMLElement | null>(null)
@@ -122,8 +123,10 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       setHarnessNotice("Pick a folder to start the session in")
       return false
     }
+    markActivity()
     if (folder === null || !isEmptyChat) {
-      turns.handleSend(text, attachments)
+      // A model turn that ended counts as activity too
+      void turns.handleSend(text, attachments).then(markActivity)
       return true
     }
     // The Pi tab starts the session on the harness and model picked here, else on the chat's model (when Pi offers it) and thinking level

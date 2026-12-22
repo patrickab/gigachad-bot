@@ -1,53 +1,86 @@
 /**
- * Thread setup refresh: before an engine call that can start a role thread's agent process, the thread's stored agent
- * definition is rebuilt from its role's current file, the way `createSession` builds it, and stored when it differs.
- * Without it a thread kept the setup of the day it was created or imported.
+ * Turn-start refresh (contract thread-config): before an engine call that can start a role thread's agent process,
+ * the thread's place is resolved again; when its config version changed since the last applied one, the new
+ * definition, model and thinking are applied. Without it a thread kept the setup of the day it was created.
  *
- * - Consumes: the tool server's bound-token state file (`tools/host.ts`, `{token, session, role, tools}` per token),
- *   whose tokens name a thread's role; the role builder (`roleDefinition.ts`); the fork's stored definitions
- *   (`forkDefinition.ts`); agent-factory's grants (`factoryGrants.ts`) for the tools of a thread's factory grant
- * - Provides: `createThreadSetup`, whose `refresh` the engine bridge (`index.ts`) awaits before such a call
+ * - Consumes: the backend's thread records (role and deviations, `ThreadRecords`); the tool server's bound-token
+ *   state file (`tools/host.ts`, `{token, session, role, tools}` per token) to adopt a thread without record and to
+ *   know its gigachad grant's tools; the place resolver (`roleDefinition.ts`); the fork's stored definitions
+ *   (`forkDefinition.ts`); agent-factory's grants (`factoryGrants.ts`)
+ * - Provides: `createThreadSetup`, whose `refresh` the engine bridge (`index.ts`) awaits before such a call;
+ *   `configVersionStore`, the config version each thread last applied, which the bridge also sets at thread start
  *
  * Invariants:
- * - A thread's role is the role of its gigachad token: the one its stored gigachad entry carries, else the last bound
- *   to it. A thread without a bound token is left untouched, and nothing scans all threads
- * - Harness and workspace are the thread's; its model, thinking, title and history are never touched
- * - The stored gigachad and factory MCP entries are kept as they are; only a server whose role tools differ from the
- *   thread's grant (or whose grant is unknown) gets a fresh grant, bound to the thread before the write and revoked
- *   when the write fails. Old tokens stay valid, so a running agent process keeps its tools
- * - An unchanged setup writes nothing: the stored body and with it the thread's prompt cache stay as they are
- * - `refresh` never rejects: a failure is logged in full and the thread gets one notice until a refresh succeeds;
- *   the caller goes on with the stored definition. Refreshes of one thread run one after another
+ * - A thread without record is adopted only when it has a bound gigachad token: role from that token (the one its
+ *   stored gigachad entry carries, else the last bound), deviations `{harness, model, thinking}` of the session now;
+ *   a 409 means the backend created one meanwhile, which is read again. Without record and token: left untouched
+ * - A running thread is skipped: a running turn is never changed
+ * - An unchanged version does nothing else: no definition write, no `setModel`
+ * - A changed version applies only when the resolved harness is the thread's (a thread's harness never changes); then
+ *   the stored gigachad and factory MCP entries are kept unless their tools differ from the place's (or are unknown),
+ *   in which case a fresh grant is bound before the write and revoked when the write fails; old tokens stay valid,
+ *   so a running agent process keeps its tools. The definition is written only when it differs; `setModel` only when
+ *   model or thinking differ (the preview pin replaces the resolved model). The version is stored after both
+ * - `refresh` never rejects: a failure stores no version, is logged in full and gives the thread one notice until a
+ *   refresh succeeds; the caller goes on with the stored definition. Refreshes of one thread run one after another
  * - The fork reads the stored definition when it starts the thread's agent process, so a running process is not
  *   disturbed; the engine's in-memory copy (`contextBreakdown`, `fork`) is not updated by the write
+ * - Versions persist in their state file (written whole, temp file and rename); without one they live in memory
  */
 import { readFile } from "node:fs/promises";
-import type { Engine, McpServer, SessionId } from "harness-bridge";
+import type { Engine, McpServer, ModelId, ResolvedPlace, SessionId, SessionSummary } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
-import { FACTORY_SERVER, type FactoryGrants } from "./factoryGrants.ts";
-import { forkDefinition, isSameForkDefinition, type ForkDefinitionStore } from "./forkDefinition.ts";
-import { roleSetup } from "./roleDefinition.ts";
+import { FACTORY_SERVER, writeAtomically, type FactoryGrants } from "./factoryGrants.ts";
+import { forkDefinition, isSameForkDefinition, type ForkDefinition, type ForkDefinitionStore } from "./forkDefinition.ts";
+import { parseDeviations, placeSetup, resolveThreadPlace, type Deviations, type PlaceOptions, type ThreadConfig } from "./roleDefinition.ts";
 
 const SETUP_NOTICE = "This thread's setup could not be refreshed: it runs with its previous setup.";
 const BEARER_PREFIX = "Bearer ";
+
+/** The backend's thread records (contract thread-config, internal routes). */
+export type ThreadRecords = {
+  /** The thread's record; undefined when it has none. */
+  threadConfig(threadId: string): Promise<ThreadConfig | undefined>;
+  /** Create the thread's record; false when one exists already. */
+  createThreadConfig(threadId: string, config: ThreadConfig): Promise<boolean>;
+};
+
+/** The config version each thread last applied. */
+export type ConfigVersions = {
+  get(session: SessionId): Promise<string | undefined>;
+  set(session: SessionId, version: string): Promise<void>;
+  delete(session: SessionId): Promise<void>;
+};
 
 export type ThreadSetupOptions = {
   toolServer: ToolServer;
   /** The tool server's bound-token state file. */
   tokenStatePath: string;
+  records: ThreadRecords;
+  versions: ConfigVersions;
   definitions: ForkDefinitionStore;
-  rolesDirectory: string;
+  places: PlaceOptions;
   factoryGrants: FactoryGrants;
+  /** The preview model pin: the model every model change names instead of the resolved one. */
+  pinnedModel?: string;
 };
 
 export type ThreadSetup = {
-  /** Store the current setup of `session`'s role when it differs from the stored one; never rejects. */
+  /** Apply `session`'s place when its config version changed; never rejects. */
   refresh(engine: Engine, session: SessionId): Promise<void>;
 };
 
 /** A token of the tool server's state file. */
 type BoundToken = { token: string; session: string; role: string; tools: string[] };
+
+/** What a refresh learned of the thread so far, each read at most once. */
+type ThreadState = {
+  session: SessionId;
+  tokens: BoundToken[];
+  summary(): Promise<SessionSummary>;
+  stored(): Promise<ForkDefinition | undefined>;
+};
 
 export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup {
   const queuedRefreshes = new Map<SessionId, Promise<void>>();
@@ -55,7 +88,7 @@ export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup {
 
   async function refreshOrNotice(engine: Engine, session: SessionId): Promise<void> {
     try {
-      await refreshDefinition(engine, session, options);
+      await refreshThread(engine, session, options);
       noticedSessions.delete(session);
     } catch (error) {
       console.error(`pi-host: refreshing the setup of thread ${session} failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -78,18 +111,63 @@ export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup {
   };
 }
 
-async function refreshDefinition(engine: Engine, session: SessionId, options: ThreadSetupOptions): Promise<void> {
+async function refreshThread(engine: Engine, session: SessionId, options: ThreadSetupOptions): Promise<void> {
+  const thread: ThreadState = {
+    session,
+    tokens: (await readBoundTokens(options.tokenStatePath)).filter((bound) => bound.session === session),
+    summary: once(() => engine.getSession(session)),
+    stored: once(() => options.definitions.read(session)),
+  };
+  const config = await threadConfig(thread, options);
+  if (config === undefined) return;
+  const summary = await thread.summary();
+  if (summary.status === "running") return;
+
+  const place = await resolveThreadPlace(summary.workspace, config.role, parseDeviations(config.deviations), options.places);
+  if (place.version === (await options.versions.get(session))) return;
+  if (place.harness === summary.harness) {
+    await applyDefinition(thread, summary, config.role, place, options);
+    await applyModel(engine, summary, place, options.pinnedModel);
+  } else {
+    console.warn(`pi-host: thread ${session} runs on ${summary.harness}, its place now on ${place.harness}: its setup stays`);
+  }
+  await options.versions.set(session, place.version);
+}
+
+/** The thread's record, adopting a thread without one that has a bound gigachad token; undefined: leave it. */
+async function threadConfig(thread: ThreadState, options: ThreadSetupOptions): Promise<ThreadConfig | undefined> {
+  const recorded = await options.records.threadConfig(thread.session);
+  if (recorded !== undefined || thread.tokens.length === 0) return recorded;
+
+  const { harness, model, thinking } = await thread.summary();
+  const deviations: Deviations = { harness, model, ...(thinking === null ? {} : { thinking }) };
+  const adopted = { role: (await tokenOfThread(thread, options.toolServer)).role, deviations };
+  if (await options.records.createThreadConfig(thread.session, adopted)) return adopted;
+  const createdMeanwhile = await options.records.threadConfig(thread.session);
+  if (createdMeanwhile === undefined) throw new Error(`the backend refused a record for ${thread.session} but has none`);
+  return createdMeanwhile;
+}
+
+/** The thread's gigachad token: the one its stored gigachad entry carries, else the last bound to it. */
+async function tokenOfThread(thread: ThreadState, toolServer: ToolServer): Promise<BoundToken> {
+  const storedEntry = (await thread.stored())?.mcpServers.find((entry) => entry.name === toolServer.name);
+  return thread.tokens.find((bound) => bound.token === bearerToken(storedEntry)) ?? thread.tokens.at(-1)!;
+}
+
+/** Store `place`'s definition when it differs from the stored one, keeping grants whose tools are unchanged. */
+async function applyDefinition(
+  thread: ThreadState,
+  summary: SessionSummary,
+  role: string,
+  place: ResolvedPlace,
+  options: ThreadSetupOptions,
+): Promise<void> {
   const { toolServer, factoryGrants } = options;
-  const sessionTokens = (await readBoundTokens(options.tokenStatePath)).filter((bound) => bound.session === session);
-  if (sessionTokens.length === 0) return;
-  const stored = await options.definitions.read(session);
+  const setup = await placeSetup(place, toolServer);
+  const stored = await thread.stored();
   const storedGigachadEntry = stored?.mcpServers.find((entry) => entry.name === toolServer.name);
   const storedFactoryEntry = stored?.mcpServers.find((entry) => entry.name === FACTORY_SERVER);
-  const storedToken = sessionTokens.find((bound) => bound.token === bearerToken(storedGigachadEntry));
-  const role = (storedToken ?? sessionTokens.at(-1)!).role;
-
-  const thread = await engine.getSession(session);
-  const setup = await roleSetup(role, { harness: thread.harness, workspace: thread.workspace }, options.rolesDirectory, toolServer);
+  const storedToken = thread.tokens.find((bound) => bound.token === bearerToken(storedGigachadEntry));
   const storedFactoryTools = storedFactoryEntry && (await factoryGrants.boundTools(storedFactoryEntry));
   const isGigachadGrantCurrent = storedToken !== undefined && isSameToolSet(storedToken.tools, setup.gigachadTools);
   const isFactoryGrantCurrent = storedFactoryTools !== undefined && isSameToolSet(storedFactoryTools, setup.factoryTools);
@@ -99,7 +177,7 @@ async function refreshDefinition(engine: Engine, session: SessionId, options: Th
   async function freshEntry(issue: () => ToolGrant | Promise<ToolGrant>): Promise<McpServer> {
     const grant = await issue();
     freshGrants.push(grant);
-    await grant.bind(session);
+    await grant.bind(thread.session);
     return grant.mcpServer;
   }
   try {
@@ -120,16 +198,68 @@ async function refreshDefinition(engine: Engine, session: SessionId, options: Th
           : await freshEntry(() => toolServer.issue({ role, tools: gigachadTools }));
     const grantEntries = [gigachadEntry, factoryEntry].filter((entry) => entry !== undefined);
     const agent = { ...setup.agent, mcpServers: [...setup.agent.mcpServers, ...grantEntries] };
-    const body = await forkDefinition(thread.harness, agent);
+    const body = await forkDefinition(summary.harness, agent);
     if (stored !== undefined && isSameForkDefinition(stored, body)) return;
-    await options.definitions.write(session, body);
+    await options.definitions.write(thread.session, body);
   } catch (error) {
     await Promise.allSettled(freshGrants.map((grant) => grant.revoke()));
     throw error;
   }
 }
 
-/** Whether a grant on `granted` serves exactly the tools a role lists; a role listing none needs no grant. */
+/** Switch the thread to `place`'s model and thinking where they differ from its own. */
+async function applyModel(engine: Engine, summary: SessionSummary, place: ResolvedPlace, pinnedModel: string | undefined): Promise<void> {
+  const model = (pinnedModel as ModelId | undefined) ?? place.model;
+  const isModelChanged = model !== summary.model;
+  const isThinkingChanged = place.thinking !== undefined && place.thinking !== summary.thinking;
+  if (!isModelChanged && !isThinkingChanged) return;
+  await engine.setModel(summary.id, { model, ...(place.thinking === undefined ? {} : { thinking: place.thinking }) });
+}
+
+/** Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. */
+export function configVersionStore(statePath?: string): ConfigVersions {
+  let loaded: Promise<Map<string, string>> | undefined;
+  let pendingWrite: Promise<void> = Promise.resolve();
+  const versions = () => (loaded ??= statePath ? readVersions(statePath) : Promise.resolve(new Map()));
+
+  async function change(update: (current: Map<string, string>) => void): Promise<void> {
+    const current = await versions();
+    update(current);
+    if (statePath === undefined) return;
+    const content = JSON.stringify(Object.fromEntries(current), null, 2);
+    const write = pendingWrite.then(() => writeAtomically(statePath, content));
+    pendingWrite = write.catch(() => undefined);
+    await write;
+  }
+
+  return {
+    get: async (session) => (await versions()).get(session),
+    set: (session, version) => change((current) => current.set(session, version)),
+    delete: (session) => change((current) => current.delete(session)),
+  };
+}
+
+async function readVersions(statePath: string): Promise<Map<string, string>> {
+  let content: string;
+  try {
+    content = await readFile(statePath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return new Map();
+    throw error;
+  }
+  const parsed: unknown = JSON.parse(content);
+  const isVersionMap = isRecord(parsed) && Object.values(parsed).every((version) => typeof version === "string");
+  if (!isVersionMap) throw new Error(`${statePath} is no map of thread config versions`);
+  return new Map(Object.entries(parsed as Record<string, string>));
+}
+
+/** `read` called on first use only, its answer kept. */
+function once<T>(read: () => Promise<T>): () => Promise<T> {
+  let answer: Promise<T> | undefined;
+  return () => (answer ??= read());
+}
+
+/** Whether a grant on `granted` serves exactly the tools a place lists; a place listing none needs no grant. */
 function isSameToolSet(granted: readonly string[], listed: readonly string[] | undefined): boolean {
   if (listed === undefined) return true;
   const grantedTools = new Set(granted);

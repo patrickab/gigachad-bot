@@ -5,9 +5,10 @@
  * - Consumes: the CLI `factory grants.issue | grants.bind | grants.revoke '<json>' --call`, resolved anew per call like
  *   the backend's `src/lib/factory_cli.py` (env `AGENT_FACTORY_CLI`, else `factory` on PATH); it answers one JSON line
  *   `{result}` or `{error: {code, message}}`
- * - Provides: `createFactoryGrants`, used by the role builder (`roleDefinition.ts`) to issue a role's factory grant, by
- *   the thread setup refresh (`threadSetup.ts`) to learn a thread's granted tools, and by the engine bridge
- *   (`index.ts`) to revoke a deleted thread's; `callFactoryCli`, the default CLI runner
+ * - Provides: `createFactoryGrants`, used by the place builder (`roleDefinition.ts`) to issue a place's factory grant, by
+ *   the turn-start refresh (`threadSetup.ts`) to learn a thread's granted tools, and by the engine bridge
+ *   (`index.ts`) to revoke a deleted thread's; `callFactoryCli`, the default CLI runner; `writeAtomically`, also used
+ *   for the refresh's config version file
  *
  * Invariants:
  * - A CLI that cannot start, times out, answers no JSON or refuses `failed` (or any code but `invalid`) is an
@@ -130,7 +131,8 @@ function isBoundGrant(value: unknown): value is BoundGrant {
   return typeof value.grant === "string" && typeof value.session === "string" && typeof value.entry === "string" && isToolList;
 }
 
-async function writeAtomically(path: string, content: string): Promise<void> {
+/** Write `content` to `path` whole (temp file, then rename) and readable by its owner only. */
+export async function writeAtomically(path: string, content: string): Promise<void> {
   const temporaryPath = `${path}.${randomBytes(4).toString("hex")}.tmp`;
   await writeFile(temporaryPath, content, { mode: STATE_FILE_MODE });
   await rename(temporaryPath, path);

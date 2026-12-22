@@ -4,7 +4,8 @@
  *
  * - Consumes: the backend's `/api/internal/tools/*` routes at `GIGACHAD_BACKEND_URL` (default `http://127.0.0.1:8001`),
  *   authenticated with pi-host's full token
- * - Provides: `createBackendClient` for the tool host (`host.ts`); `SecretValues`, the in-memory store of secrets
+ * - Provides: `createBackendClient` for the tool host (`host.ts`) and for the engine bridge's turn-start refresh, which
+ *   reads and adopts threads' records (contract thread-config, a 404 is no record, a 409 an existing one); `SecretValues`, the in-memory store of secrets
  *   answered by value, and its route `PUT /tools/secret-values/{requestId}` that `server.ts` mounts behind the full token
  *
  * Invariants:
@@ -12,12 +13,16 @@
  * - Values live in memory for pi-host's lifetime: after a restart a handle answered by value no longer resolves here
  */
 import type { ThreadItemPart } from "harness-bridge/tools";
+import type { ThreadConfig } from "../engine/roleDefinition.ts";
+import type { ThreadRecords } from "../engine/threadSetup.ts";
 import { isRecord } from "../json.ts";
 
 export const BACKEND_URL = process.env.GIGACHAD_BACKEND_URL || "http://127.0.0.1:8001";
 
 const INTERNAL_PREFIX = "/api/internal/tools";
 const SECRET_VALUES_PATH = /^\/tools\/secret-values\/([^/]+)$/;
+const HTTP_NOT_FOUND = 404;
+const HTTP_CONFLICT = 409;
 
 /** A backend answer other than success; `status` tells the cases of the contract apart. */
 export class BackendError extends Error {
@@ -37,7 +42,7 @@ export type ThreadUiPart = { session: string; role: string; tool: string; callId
 /** A status line or notice a tool set or raised in a thread (the kit's `ThreadItemPart` without its session). */
 export type ThreadItem = { at: string; item: ThreadItemPart["item"] };
 
-export type BackendClient = {
+export type BackendClient = ThreadRecords & {
   /** Open a secret request in the thread and wait until it settles. */
   requestSecret(threadId: string, name: string, purpose: string, signal: AbortSignal): Promise<SecretRequestOutcome>;
   /** The allow list's names, sorted. */
@@ -78,6 +83,23 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
     },
     async publishThreadItem(threadId, item) {
       await send("POST", `/threads/${encodeURIComponent(threadId)}/items`, item);
+    },
+    async threadConfig(threadId) {
+      try {
+        return (await (await send("GET", `/threads/${encodeURIComponent(threadId)}/config`)).json()) as ThreadConfig;
+      } catch (error) {
+        if (error instanceof BackendError && error.status === HTTP_NOT_FOUND) return undefined;
+        throw error;
+      }
+    },
+    async createThreadConfig(threadId, config) {
+      try {
+        await send("POST", `/threads/${encodeURIComponent(threadId)}/config`, config);
+        return true;
+      } catch (error) {
+        if (error instanceof BackendError && error.status === HTTP_CONFLICT) return false;
+        throw error;
+      }
     },
   };
 }

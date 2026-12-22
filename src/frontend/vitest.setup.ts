@@ -1,6 +1,6 @@
 // Setup every vitest file runs first: jest-dom matchers, motion settled at once, the data layer set up with the browser's
 // platform, per-test reset of session storage and shared resources, and the jsdom gaps the app needs
-// (`Range.getClientRects` for CodeMirror, `Promise.withResolvers`).
+// (`Range.getClientRects` for CodeMirror, object URLs, `Promise.withResolvers`).
 // - Imports the layer's own files, not `@/lib/client`: loading the barrel here would bind it before a test's `vi.mock`
 // Polyfills only fill what is missing; a test that stubs one of them restores it itself.
 import "@testing-library/jest-dom/vitest"
@@ -36,6 +36,13 @@ afterEach(async () => { (await import("@/lib/settings/userSettings")).resetUserS
 if (typeof Range !== "undefined" && !Range.prototype.getClientRects) {
   // SAFETY: an empty array with `item` answers every read of a DOMRectList (length, index, iteration, item)
   Range.prototype.getClientRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList
+}
+
+// jsdom has no object URLs: the composer shows an uploading file through one
+if (!URL.createObjectURL) {
+  let objectUrlCount = 0
+  URL.createObjectURL = () => `blob:test/${objectUrlCount++}`
+  URL.revokeObjectURL = () => {}
 }
 
 if (!Promise.withResolvers) {

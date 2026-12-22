@@ -89,7 +89,7 @@ The frontend's shared domain types: chat usage and messages, model catalogs, wor
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Attachment`](#interface-Attachment) | interface | ×23 | ×74 |  | `src/frontend/lib/domain/types.ts:19-34` |
+| [`Attachment`](#interface-Attachment) | interface | ×23 | ×77 |  | `src/frontend/lib/domain/types.ts:19-34` |
 | [`Message`](#interface-Message) | type | ×14 | ×67 |  | `src/frontend/lib/domain/types.ts:166-173` |
 | [`ModelsResponse`](#interface-ModelsResponse) | type | ×10 | ×24 |  | `src/frontend/lib/domain/types.ts:186` |
 | [`LearnView`](#interface-LearnView) | type | ×9 | ×24 | What a learn tab shows in LearnHarness's shared frame. | `src/frontend/lib/domain/types.ts:213-217` |
@@ -118,7 +118,7 @@ The frontend's shared domain types: chat usage and messages, model catalogs, wor
 
 <a id="interface-Attachment"></a>
 
-**`Attachment`** · `src/frontend/lib/domain/types.ts:19-34` · interface · ×23 files · ×74 uses
+**`Attachment`** · `src/frontend/lib/domain/types.ts:19-34` · interface · ×23 files · ×77 uses
 
 ```ts
 export interface Attachment

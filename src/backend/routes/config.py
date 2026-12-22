@@ -27,10 +27,8 @@ class BackendConfig(BaseModel):
 
     model_config = ConfigDict(json_schema_mode_override="serialization", json_schema_serialization_defaults_required=True)
 
-    default_model: str = ""
     small_model: str = ""
     vision_model: str = ""
-    sandbox_model: str = ""
     host_access: bool
     neovim_available: bool
     learnharness_url: str | None

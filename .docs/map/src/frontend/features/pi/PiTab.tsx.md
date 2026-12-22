@@ -2,11 +2,14 @@
 
 The Pi tab: shows one agent thread in tab layout, the new-thread launcher, or a placeholder for a pre-thread Pi session.
 
-PiTab picks the view from the tab's PiView: ThreadTab (ThreadView with every Pi-tab part plugged in and the tab bar's slots filled by PiTopBar), NewThreadTab (harness catalog, createThread, chat launch) or LegacySessionTab.
+PiTab picks the view from the tab's PiView: ThreadTab (ThreadView with every Pi-tab part plugged in and the tab bar's slots filled by PiTopBar), NewThreadTab (harness catalog, the most recently used model, the backend's default for the repo, createThread, chat launch) or LegacySessionTab.
 
 Consumes:
-- createThread and the thread types from @/lib/client (the data layer)
-- modelRefFor, selectableHarnesses from @/lib/domain/threads (the catalog's model rules shared with the phone)
+- createThread, fetchThreadDefaults (GET /api/threads/defaults) and the thread types from @/lib/client (the data layer)
+- useLoaded (hooks/useLoaded) to read the repo's thread defaults
+- useUserSetting/setUserSetting (lib/settings/userSettings): `launch_model` for useLaunchHarness, `last_model` for the launcher's model
+- useMarkTabActivity (contexts/TabContext): a thread start marks the tab active
+- modelRefFor, selectableHarnesses, firstNamedModel from @/lib/domain/threads (the catalog's model rules shared with the phone)
 - useHarnessCatalog (features/threads/threadLists), useThreadSelector (summary cwd), useThreadShell, useThreadFollowUps from features/threads
 - Thread part hooks of ./: useThreadTurnActions, useThreadSideQuestion, useThreadBrowser, useThreadRoster, useThreadFactory, useThreadContextBreakdown, useThreadSearch, useThreadSubagents
 - ThreadView, threadModelControls, piModelOf, PendingPrompt from ./ThreadView
@@ -19,13 +22,15 @@ Provides:
 
 Invariants:
 - A thread the launcher created gets its first message only once read: PiTab keeps {threadId, submit} across the switch and clears it on onFirstSubmitted
-- A new thread starts on the `pi` harness when selectable, else the first selectable harness, at its first model and thinking medium
-- A chat launch starts only once the harness catalog read settled (value or error); with no model it ends with the read's error or a no-harness notice and onLaunched clears it
-- A launch's model maps onto the default harness's models via the catalog selector
+- No frontend model default (contract thread-config): the launcher's selector shows the pick, else the launch's model (without a launch the `last_model` setting mapped onto Pi's models), else GET /api/threads/defaults for its repo; while that loads or fails the selector shows no current model
+- Only an explicit pick (top bar selector, a launch's modelRef or its chat model mapped onto Pi's models, or without a launch the most recently used model where Pi offers it) is sent as POST /threads `model`; otherwise the body is `{cwd}` without a model key and the backend's resolver decides
+- A chat launch's `thinking` travels only with a chat model Pi offers; a chat model without a Pi counterpart starts the thread on the resolver's model and thinking
+- A chat launch starts only once the harness catalog read settled (value or error), since the chat's model is looked up in it; a catalog failure does not block the start
 - ThreadTab reads no transcript items: item-reading hooks (context breakdown, search) sit in ThreadTabView over a memoized ThreadView; roster, cost readout and the browser tab's tool-call check are their own components, so a streamed delta re-renders neither top bar nor composer
 - openThread is stable across the owner's renders (onViewChange held in a ref): turn actions and the memoized view depend on it
 
 Facts:
+- A thread started from the most recently used model keeps that model: it does not follow later backend default changes
 - A turn action's opened thread (fork, edit before the first turn) and a legacy tab's onOpened rewrite the view to {repo, threadId}
 - Composer cost readout: thread cost plus subagents' (highest seen per row) and factory agents' cost (useThreadFactory header.cost) in brackets; no bracket while neither is known
 - The factory's active agents count goes into the header's stats.subActive
@@ -38,6 +43,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](../../contexts/tabWorkingDirectory.ts.md)
 - [`src/frontend/features/chat/ComposerDock.tsx`](../chat/ComposerDock.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
@@ -59,6 +65,7 @@ Facts:
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../threads/useThreadFollowUps.ts.md)
 - [`src/frontend/features/threads/useThreadShell.ts`](../threads/useThreadShell.ts.md)
+- [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
@@ -73,14 +80,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiLaunch`](#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's thread exists. | `src/frontend/features/pi/PiTab.tsx:42-50` |
-| [`LaunchHarness`](#interface-LaunchHarness) | interface | ×1 | ×1 | The harness an empty chat's first message starts its session on, picked in the chat's bar. | `src/frontend/features/pi/PiTab.tsx:53-60` |
-| [`PiTab`](#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:122-161` |
-| [`useLaunchHarness`](#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, picked in the model dropdown's Manage models. | `src/frontend/features/pi/PiTab.tsx:70-89` |
+| [`PiLaunch`](#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's thread exists. | `src/frontend/features/pi/PiTab.tsx:47-56` |
+| [`LaunchHarness`](#interface-LaunchHarness) | interface | ×1 | ×1 | The harness an empty chat's first message starts its session on, picked in the chat's bar. | `src/frontend/features/pi/PiTab.tsx:59-66` |
+| [`PiTab`](#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:128-167` |
+| [`useLaunchHarness`](#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, picked in the model dropdown's Manage models. | `src/frontend/features/pi/PiTab.tsx:76-95` |
 
 <a id="interface-PiLaunch"></a>
 
-**`PiLaunch`** · `src/frontend/features/pi/PiTab.tsx:42-50` · interface · ×2 files · ×2 uses
+**`PiLaunch`** · `src/frontend/features/pi/PiTab.tsx:47-56` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface PiLaunch
@@ -90,7 +97,7 @@ First message of a Pi tab started from a chat, sent once the tab's thread exists
 
 <a id="interface-LaunchHarness"></a>
 
-**`LaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:53-60` · interface · ×1 files · ×1 uses
+**`LaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:59-66` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface LaunchHarness
@@ -100,7 +107,7 @@ The harness an empty chat's first message starts its session on, picked in the c
 
 <a id="interface-PiTab"></a>
 
-**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:122-161` · function · ×1 files · ×1 uses
+**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:128-167` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched }: {
@@ -122,7 +129,7 @@ A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its contro
 
 <a id="interface-useLaunchHarness"></a>
 
-**`useLaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:70-89` · function · ×1 files · ×1 uses
+**`useLaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:76-95` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useLaunchHarness(): LaunchHarness

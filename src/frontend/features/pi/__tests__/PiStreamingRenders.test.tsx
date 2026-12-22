@@ -87,7 +87,7 @@ const PI: Harness = {
 }
 
 const modelProps = {
-  models: { ollama: [], providers: [], defaults: { default_model: "", small_model: "", vision_model: "", sandbox_model: "" }, tab_order: [], unavailable: [] },
+  models: { ollama: [], providers: [], defaults: { small_model: "", vision_model: "" }, tab_order: [], unavailable: [] },
   onProvidersChange: async () => {}, onDefaultsChange: async () => {}, placement: "below" as const,
 }
 

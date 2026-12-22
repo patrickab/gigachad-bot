@@ -1,12 +1,12 @@
 /**
- * `roleSession` turns a role's `agentDirCopies` into `agentDirFiles` read from the user's Pi agent dir
+ * `placeSetup` turns a resolved place's `agentDirCopies` into `agentDirFiles` read from the user's Pi agent dir
  * (`PI_CODING_AGENT_DIR`, contract pi-agent-dir-copies): files, directories recursively, missing paths skipped.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { roleSession } from "../src/engine/roleDefinition.ts";
+import { placeSetup, resolveThreadPlace } from "../src/engine/roleDefinition.ts";
 
 const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
 let scratch: string;
@@ -36,8 +36,9 @@ async function writeRole(piBlock: string[]): Promise<void> {
 }
 
 async function sentExtras(): Promise<Record<string, unknown>> {
-  const { input } = await roleSession("copier", { workspace }, rolesDir);
-  return (input.agent as { extras: Record<string, unknown> }).extras;
+  const place = await resolveThreadPlace(workspace, "copier", {}, { rolesDirectory: rolesDir, globalPlaceFile: null });
+  const { agent } = await placeSetup(place);
+  return agent.extras as Record<string, unknown>;
 }
 
 test("listed files and directories become agentDirFiles; missing paths are skipped", async () => {

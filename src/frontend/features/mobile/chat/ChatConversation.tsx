@@ -10,6 +10,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { useResource } from "@/features/threads/useResource"
 import { modelsResource, type Json } from "@/lib/client"
 import type { Message, ToolCallRecord } from "@/lib/domain/types"
+import { rememberLastModel, useUserSetting } from "@/lib/settings/userSettings"
 import { MobileComposer } from "../MobileComposer"
 import { AssistantMessage, ToolCallRow, UserMessage } from "../thread/transcriptParts"
 import { ChatModelPicker } from "./ChatModelPicker"
@@ -82,10 +83,12 @@ export function ChatConversation({ session }: { session: ChatSession }) {
   const { chat, messages, isStreaming, error, send, interrupt } = session
   const catalog = useResource(modelsResource)
   const [pickedModel, setPickedModel] = useState<string | null>(null)
-  const model = pickedModel ?? (catalog.value?.defaults.default_model || null)
+  const [lastModel] = useUserSetting("last_model")
+  const model = pickedModel ?? lastModel
 
   const sendWithModel = async (text: string) => {
     if (!model) throw new Error("Pick a model first")
+    rememberLastModel(model)
     await send(text, model)
   }
 

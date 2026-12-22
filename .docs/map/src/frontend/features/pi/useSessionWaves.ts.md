@@ -23,8 +23,8 @@ The data of a factory session's panel (a Pi session or an agent thread, by its i
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionFactory`](#interface-SessionFactory) | type | ×2 | ×3 | The factory's part of a session's panel. | `src/frontend/features/pi/useSessionWaves.ts:29-41` |
-| [`useSessionWaves`](#interface-useSessionWaves) | function | ×1 | ×2 | The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and… | `src/frontend/features/pi/useSessionWaves.ts:109-158` |
+| [`SessionFactory`](#interface-SessionFactory) | type | ×2 | ×4 | The factory's part of a session's panel. | `src/frontend/features/pi/useSessionWaves.ts:29-41` |
+| [`useSessionWaves`](#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and… | `src/frontend/features/pi/useSessionWaves.ts:109-158` |
 | [`MAX_STORED_ANSWER_CHARS`](#interface-MAX_STORED_ANSWER_CHARS) | constant | ×0 | ×0 | A longer serialized answer is not stored: it would take a large share of `localStorage`'s quota. | `src/frontend/features/pi/useSessionWaves.ts:50` |
 | [`MAX_STORED_SESSIONS`](#interface-MAX_STORED_SESSIONS) | constant | ×0 | ×0 | Answers stored at most: those of the sessions stored most recently. | `src/frontend/features/pi/useSessionWaves.ts:48` |
 | [`TaskModels`](#interface-TaskModels) | type | ×0 | ×0 | The coder model of a task by task id, without its provider. | `src/frontend/features/pi/useSessionWaves.ts:16` |
@@ -32,7 +32,7 @@ The data of a factory session's panel (a Pi session or an agent thread, by its i
 
 <a id="interface-SessionFactory"></a>
 
-**`SessionFactory`** · `src/frontend/features/pi/useSessionWaves.ts:29-41` · type · ×2 files · ×3 uses
+**`SessionFactory`** · `src/frontend/features/pi/useSessionWaves.ts:29-41` · type · ×2 files · ×4 uses
 
 ```ts
 export type SessionFactory
@@ -42,7 +42,7 @@ The factory's part of a session's panel.
 
 <a id="interface-useSessionWaves"></a>
 
-**`useSessionWaves`** · `src/frontend/features/pi/useSessionWaves.ts:109-158` · function · ×1 files · ×2 uses
+**`useSessionWaves`** · `src/frontend/features/pi/useSessionWaves.ts:109-158` · function · ×1 files · ×3 uses
 
 ```ts
 export function useSessionWaves(sessionId: string | null): SessionFactory

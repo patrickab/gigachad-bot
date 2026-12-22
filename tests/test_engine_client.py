@@ -12,6 +12,7 @@ import pytest
 from websockets.asyncio.server import ServerConnection, serve
 
 from lib import engine, pi_host
+from lib.thread_configs import Deviations
 
 TOKEN = "secret-token"
 THREAD_ID = "thread-1"
@@ -117,22 +118,22 @@ async def test_import_refused_by_the_engine_raises_by_code(monkeypatch, tmp_path
         await engine.import_session(tmp_path / "session.jsonl")
 
 
-async def test_create_thread_without_a_model_sends_only_the_role(monkeypatch, tmp_path):
+async def test_create_thread_without_deviations_sends_only_the_role(monkeypatch, tmp_path):
     fake = _fake(monkeypatch, {"createSession": SESSION, "pendingDialogs": []})
 
-    await engine.create_thread(tmp_path, None, role="workbench-latex")
+    await engine.create_thread(tmp_path, Deviations(), role="workbench-latex")
 
-    assert fake.args_of("createSession") == [[{"role": "workbench-latex", "workspace": str(tmp_path)}]]
+    assert fake.args_of("createSession") == [[{"role": "workbench-latex", "workspace": str(tmp_path), "deviations": {}}]]
 
 
-async def test_create_thread_without_a_role_starts_on_the_coding_role(monkeypatch, tmp_path):
+async def test_create_thread_without_a_role_starts_on_the_coding_role_with_its_deviations(monkeypatch, tmp_path):
     fake = _fake(monkeypatch, {"createSession": SESSION, "pendingDialogs": []})
+    model = engine.ModelRef(harness="pi-bare", model="mistral/mistral-5-0-nano")
 
-    await engine.create_thread(tmp_path, engine.ModelRef(harness="pi-bare", model="mistral/mistral-5-0-nano"))
+    await engine.create_thread(tmp_path, Deviations.of_model(model))
 
-    assert fake.args_of("createSession") == [
-        [{"role": "coding", "workspace": str(tmp_path), "harness": "pi-bare", "model": "mistral/mistral-5-0-nano"}]
-    ]
+    deviations = {"harness": "pi-bare", "model": "mistral/mistral-5-0-nano"}
+    assert fake.args_of("createSession") == [[{"role": "coding", "workspace": str(tmp_path), "deviations": deviations}]]
 
 
 async def test_an_idle_thread_is_never_asked_for_pending_dialogs(monkeypatch):

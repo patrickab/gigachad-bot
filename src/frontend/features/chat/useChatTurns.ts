@@ -22,6 +22,7 @@ import {
   withReferenceRead,
 } from "@/features/chat/attachments"
 import type { Attachment, ChatRequest, Message, Usage } from "@/lib/domain/types"
+import { rememberLastModel } from "@/lib/settings/userSettings"
 
 type BaseChatRequest = Omit<ChatRequest, "chat_id" | "user_msg" | "img_paths" | "project_slug">
 
@@ -128,6 +129,7 @@ export function useChatTurns({
   /** Send `text` with `attachments` as a new pair. Resolves to whether the answer completed. */
   const handleSend = useCallback(async (text: string, attachments: Attachment[]): Promise<boolean> => {
     setTurnError(null)
+    rememberLastModel(baseParams.model)
     const { history, draft } = await refreshForSend(attachments.map((a) => ({ ...a, active: true })))
 
     const answer: Message = { role: "assistant", content: "" }

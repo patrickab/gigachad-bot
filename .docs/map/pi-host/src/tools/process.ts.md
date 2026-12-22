@@ -26,7 +26,7 @@ The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server
 | [`processTools`](#interface-processTools) | constant | ×1 | ×1 | The `terminal` tool with the production state directory and tmux socket; its watcher runs for pi-host's lifetime. | `pi-host/src/tools/process.ts:87` |
 | [`ProcessTools`](#interface-ProcessTools) | type | ×0 | ×0 |  | `pi-host/src/tools/process.ts:46-52` |
 | [`ProcessToolsOptions`](#interface-ProcessToolsOptions) | type | ×0 | ×0 |  | `pi-host/src/tools/process.ts:36-44` |
-| [`createProcessTools`](#interface-createProcessTools) | function | ×0 | ×0 | The `terminal` tool over `options`, and its watcher, already running. | `pi-host/src/tools/process.ts:136-416` |
+| [`createProcessTools`](#interface-createProcessTools) | function | ×0 | ×0 | The `terminal` tool over `options`, and its watcher, already running. | `pi-host/src/tools/process.ts:136-414` |
 
 <a id="interface-toolsStateDir"></a>
 
@@ -66,7 +66,7 @@ export type ProcessToolsOptions
 
 <a id="interface-createProcessTools"></a>
 
-**`createProcessTools`** · `pi-host/src/tools/process.ts:136-416` · function · ×0 files · ×0 uses
+**`createProcessTools`** · `pi-host/src/tools/process.ts:136-414` · function · ×0 files · ×0 uses
 
 ```ts
 export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions): ProcessTools

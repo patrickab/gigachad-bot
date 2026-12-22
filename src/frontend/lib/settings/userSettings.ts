@@ -20,6 +20,8 @@ export interface UserSettings {
   neovim: boolean
   /** The harness and model a new thread starts on; null is Pi on the chat's own model. */
   launch_model: Stored<"launch_model"> | null
+  /** The model selector the user most recently picked or chatted with: new chats and Pi threads start on it; null before the first. */
+  last_model: string | null
   /** Per proprietary harness, the model ids its pick list keeps; absent offers every model. */
   harness_models: Stored<"harness_models">
   /** The chat tools last enabled and the tools known then; null keeps each tool's default. */
@@ -37,6 +39,7 @@ export const USER_SETTING_DEFAULTS: UserSettings = {
   animated_background: true,
   neovim: false,
   launch_model: null,
+  last_model: null,
   harness_models: {},
   enabled_tools: null,
   diff_layout: "auto",
@@ -134,6 +137,11 @@ export function setUserSetting<K extends UserSettingName>(name: K, value: UserSe
   Promise.resolve()
     .then(() => updateUserSettings({ [name]: value }))
     .catch(() => { void loadUserSettings().catch(() => {}) })
+}
+
+/** Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing. */
+export function rememberLastModel(model: string) {
+  if (model && effective(current().stored, "last_model") !== model) setUserSetting("last_model", model)
 }
 
 /** Forgets the in-memory copy: the next read starts again from the browser's cache. Tests call it between cases. */

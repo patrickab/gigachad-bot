@@ -1,11 +1,12 @@
-// The phone's chat session at 390x844 against a fake backend (chat stream, chat history and models routes faked at fetch):
+// The phone's chat session at 390x844 against a fake backend (chat stream, chat history, models and settings routes faked at fetch):
 // a sent turn streams its reply into the view and is saved with both messages; an interrupted reply keeps what arrived and
 // is saved as such.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Message, ModelsResponse } from "@/lib/domain/types"
 import { ChatConversation } from "../chat/ChatConversation"
 import { useChatSession } from "../chat/useChatSession"
+import { loadUserSettings } from "@/lib/settings/userSettings"
 
 const PHONE_WIDTH_PX = 390
 const PHONE_HEIGHT_PX = 844
@@ -20,7 +21,7 @@ const catalog: ModelsResponse = {
   ollama: [],
   providers: [{ label: "OpenAI", provider_id: "openai", models: ["gpt"], source: null }],
   unavailable: [],
-  defaults: { default_model: "openai/gpt", small_model: "openai/gpt", vision_model: "openai/gpt", sandbox_model: "openai/gpt" },
+  defaults: { small_model: "openai/gpt", vision_model: "openai/gpt" },
   tab_order: [],
 } as unknown as ModelsResponse
 
@@ -55,6 +56,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   const request = input instanceof Request ? input : new Request(String(input), init)
   const path = new URL(request.url).pathname
   if (path === "/api/models") return jsonResponse(catalog)
+  if (path === "/api/settings") return jsonResponse({ last_model: "openai/gpt" })
   if (path === "/api/chat") {
     chatRequests.push(await request.json())
     const stream = new FakeChatStream(request.signal)
@@ -91,6 +93,8 @@ beforeAll(() => {
   Object.defineProperty(window, "innerHeight", { configurable: true, value: PHONE_HEIGHT_PX })
   window.dispatchEvent(new Event("resize"))
 })
+
+beforeEach(() => loadUserSettings())
 
 afterEach(() => {
   chatStreams.length = 0

@@ -37,7 +37,9 @@ import { BARRIER_PAD, BARRIER_TOP, NO_TOP_BAR_FIT, TopBarFitContext, type TopBar
 import { TopBar, TopBarPill, TopBarTransparent } from "@/features/navigation/TopBar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { TopBarSlot, useTopBarSlot } from "@/features/navigation/TopBarSlots"
-import { fileItem, shownItem, tabSurface, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { fileItem, shownItem, tabSurface, useMarkTabActivity, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { useEventListener } from "@/hooks/useEventListener"
+import { isEditableTarget } from "@/lib/utils"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import type { ChatStore } from "@/features/chat/chatStore"
 import { workbenchKindOf } from "@/lib/domain/workbench"
@@ -134,6 +136,12 @@ function WorkbenchItemBody({ item, onItemChange, onModeLabel, drawerOpen, onDraw
 function itemForPlatform(item: WorkspaceItem | null): WorkspaceItem | null {
   const isUnhostedLatex = item?.kind === "workbench" && workbenchKindOf(item.path) === "latex" && !platform.hasFeature("latex")
   return isUnhostedLatex ? { ...item, kind: "document" } : item
+}
+
+/** A key that does something on its own: no lone modifier, no Space outside a text field (the canvas's pan, the tab picker). */
+function isKeystroke(event: KeyboardEvent): boolean {
+  if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(event.key)) return false
+  return event.code !== "Space" || isEditableTarget(event.target)
 }
 
 /** The top bar and the surface of the tab's current mode. */
@@ -368,6 +376,14 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   const surface = surfaceFor()
   // A chat and a Pi tab have a column the bar fits against
   const conversation = shown?.kind === undefined || shown.kind === "pi"
+  // The tab picker's order: a keystroke on a canvas, an edit in a document, notebook or workbench (agent turns mark it in `ThreadView`)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const markActivity = useMarkTabActivity()
+  const activityKind = shown?.kind === "canvas" || shown?.kind === "architecture" || shown?.kind === "scratch" ? "keystroke"
+    : shown?.kind === "document" || shown?.kind === "workbench" ? "edit"
+    : null
+  useEventListener(bodyRef, "keydown", (event) => { if (isKeystroke(event)) markActivity() }, { active: activityKind === "keystroke", capture: true })
+  useEventListener(bodyRef, "beforeinput", markActivity, { active: activityKind === "edit", capture: true })
 
   return <TopBarFitContext.Provider value={barFit}><AgentWindowContext.Provider value={setAgentHandle}>
     <TopBar
@@ -379,6 +395,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
       onFit={setBarFit}
     />
     <div
+      ref={bodyRef}
       data-workspace-surface
       // Isolated so its own z-indices stay under the left sidebar card (z-10)
       // A card bar moves a conversation's surface below it, where the column clips its cards (`ConversationColumn`); a clear bar leaves it under the bar

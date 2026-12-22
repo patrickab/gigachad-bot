@@ -196,21 +196,27 @@ describe("PiComposer", () => {
     expect(draftText(textbox)).toBe("")
   })
 
-  it("stores a pasted, dropped or inserted video and mentions it in the draft", async () => {
+  it("attaches a pasted, dropped or inserted video and mentions its stored path at send", async () => {
     const clip = new File(["v"], "clip.mp4", { type: "video/mp4" })
-    const { textbox, update } = renderComposer()
+    const { textbox, update, onSubmit } = renderComposer()
     typeInto(textbox, "what happens in")
     fireEvent.paste(textbox, { clipboardData: { files: [clip], items: [], getData: () => "" } })
-    await waitFor(() => expect(draftText(textbox)).toBe("what happens in @.pi/pastes/20261119-120000-clip.mp4 "))
-    expect(pastePiVideo).toHaveBeenLastCalledWith(clip, { repo: "repo" })
-
+    await waitFor(() => expect(pastePiVideo).toHaveBeenLastCalledWith(clip, { repo: "repo" }))
     const dropped = new File(["v"], "drop.webm", { type: "video/webm" })
     fireEvent.drop(textbox, { dataTransfer: { files: [dropped], types: ["Files"] } })
-    await waitFor(() => expect(draftText(textbox)).toBe("what happens in @.pi/pastes/20261119-120000-clip.mp4 @.pi/pastes/20261119-120000-drop.webm "))
-
-    const inserted = new File(["v"], "screen.mov", { type: "video/quicktime" })
+    const inserted = new File(["v"], "clip.mp4", { type: "video/mp4" })
     update({ disabled: false, insertion: { id: 3, text: "", files: [inserted] } })
-    await waitFor(() => expect(draftText(textbox)).toMatch(/drop\.webm @\.pi\/pastes\/20261119-120000-screen\.mov $/))
+
+    expect(await screen.findByRole("button", { name: "Preview clip.mp4 (2)" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Preview drop.webm" })).toBeInTheDocument()
+    expect(draftText(textbox)).toBe("what happens in")
+    pressKey(textbox, "Enter", { ctrlKey: true })
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      action: { kind: "prompt", text: "what happens in @.pi/pastes/20261119-120000-clip.mp4 @.pi/pastes/20261119-120000-drop.webm @.pi/pastes/20261119-120000-clip.mp4" },
+      images: [],
+    })
   })
 
   it("shows why a video could not be stored", async () => {

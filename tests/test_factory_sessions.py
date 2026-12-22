@@ -58,7 +58,7 @@ def imported(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     async def import_session(file: Path) -> SimpleNamespace:
         files.append(str(file))
-        return SimpleNamespace(thread_id=f"thread-{len(files)}")
+        return SimpleNamespace(thread_id=f"thread-{len(files)}", model=engine.ModelRef(harness="pi", model="sonnet"))
 
     async def items(thread_id: str) -> list:
         return []

@@ -15,7 +15,8 @@
   since `read_history` shows those turns from the original already. A conflict refusal (running, or continued in the
   app) only advances the marker, so the thread is not retried until its file changes again
 - `import_session_file` is the one on-demand import (Pi tab and workbench): idempotent by path, serialised per file in
-  this process; an OMP file goes to the engine as its Pi translation under
+  this process; a continuable import gets its thread's config record (`lib.thread_configs`, role `coding`, the
+  imported model pinned) unless the thread has one; an OMP file goes to the engine as its Pi translation under
   `${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/imports/omp/`, the record keeps the original path
 - `importable_sessions` is the one never-both rule: the `/importable` list and the terminal-session sweep
   (`lib.factory_sessions`) both take the files it answers, so a session shows either as a file or as its thread
@@ -36,6 +37,7 @@ from psycopg import errors
 from lib import engine, pi_session_files
 from lib.async_utils import KeyedLocks
 from lib.pi_session_files import SessionHeader, SessionSource, SessionTranscript
+from lib.thread_configs import Deviations, ThreadConfig, ThreadConfigs
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -90,10 +92,14 @@ class ImportedThread:
 
 
 class ThreadImports:
-    """The `imported_threads` record of every user; ownership stays with `lib.thread_owners`."""
+    """The `imported_threads` record of every user; ownership stays with `lib.thread_owners`.
+
+    `configs` writes an imported thread's config record.
+    """
 
     def __init__(self, pool: ConnectionPool) -> None:
         self._pool = pool
+        self.configs = ThreadConfigs(pool)
 
     def record(self, imported: ImportedThread) -> None:
         """Store an import; raises `DuplicateImport` when its path or thread is already recorded."""
@@ -201,7 +207,7 @@ async def _import(
     # A file whose header does not read goes to the engine as Pi: the engine decides whether it imports.
     header = await asyncio.to_thread(pi_session_files.read_session_header, session_file)
     try:
-        imported = await _continuable_import(session_file, header, owners)
+        imported = await _continuable_import(session_file, header, owners, imports.configs)
     except engine.EngineRejected as exc:
         is_kept_read_only = is_read_only_when_refused and not isinstance(exc, engine.CapabilityUnsupported)
         if not is_kept_read_only or header is None:
@@ -222,8 +228,10 @@ async def _import(
     return imported
 
 
-async def _continuable_import(session_file: Path, header: SessionHeader | None, owners: ThreadOwners) -> ImportedThread:
-    """An engine thread from the file, registered to the user."""
+async def _continuable_import(
+    session_file: Path, header: SessionHeader | None, owners: ThreadOwners, configs: ThreadConfigs
+) -> ImportedThread:
+    """An engine thread from the file, registered to the user, with a config record unless it has one."""
     source: SessionSource = "pi" if header is None else header.source
     is_omp = source == "omp"
     pi_file = await asyncio.to_thread(_translated_omp_file, session_file) if is_omp else session_file
@@ -231,6 +239,8 @@ async def _continuable_import(session_file: Path, header: SessionHeader | None, 
     synced_last_entry = await asyncio.to_thread(last_entry_time, session_file)
     thread = await engine.import_session(pi_file)
     await asyncio.to_thread(owners.register, thread.thread_id)
+    config = ThreadConfig(role=engine.IMPORT_ROLE, deviations=Deviations.of_model(thread.model))
+    await asyncio.to_thread(configs.create, thread.thread_id, config)
     return ImportedThread(
         thread_id=thread.thread_id,
         source=source,

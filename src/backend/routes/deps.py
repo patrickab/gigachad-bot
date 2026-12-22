@@ -118,6 +118,7 @@ def get_sandbox_service(
     docs: DataStore = Depends(get_document_store),
     assets: AssetStore = Depends(get_asset_store),
     defaults: dict[str, str] = Depends(get_model_defaults),
+    settings: UserSettingsStore = Depends(get_user_settings),
 ) -> SandboxService:
     # Per-user sandbox slot namespace without exposing the user id.
     slot_prefix = hashlib.sha256(str(identity.user_id).encode("utf-8")).hexdigest()[:16]
@@ -126,8 +127,9 @@ def get_sandbox_service(
         asset_store=assets,
         runner=get_sandbox_runner(),
         runtime_state=_sandbox_runtime,
-        # The sandbox's Pi reaches the gateway directly, so it runs the stored selector's gateway id.
-        model=pi_models.gateway_model_id(defaults["sandbox_model"]),
+        # The sandbox's Pi reaches the gateway directly, so it runs the selector's gateway id: the user's most recently
+        # used model, the small model until the user has used one.
+        model=pi_models.gateway_model_id(settings.load().last_model or defaults["small_model"]),
         profile="gigachad",
         slot_prefix=slot_prefix,
     )

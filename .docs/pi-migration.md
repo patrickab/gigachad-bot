@@ -28,7 +28,6 @@ normal chats, LearnHarness -> gateway
 | D8 | Normal chats keep the completion API, served by the pi-host gateway through an OpenAI-compatible client |
 | D12 | Factory agent definitions live in `.factory/agents/` |
 | D13 | Only Anthropic (subscription) and API-key providers. No Codex |
-| D14 | The `omp_model` setting is named `sandbox_model`; stored defaults migrate on load |
 | D15 | No GitHub tool port. Agents use `gh` through bash |
 | D16 | The gateway serves only providers Pi knows. A model on a provider Pi cannot serve fails at send with a clear error. Ollama runs through a Pi custom provider generated from `ollama list`; the app does not autostart `ollama serve` |
 | D17 | Sandboxed Pi (AiB one-shot runs) and the t3 engine's Pi threads get a gateway-only token, accepted only on `/v1/*`, never the full pi-host token |

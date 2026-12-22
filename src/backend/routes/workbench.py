@@ -3,8 +3,9 @@
 - `/chat*`: the agent threads of a file (`workbench/chats.json`, G4), threads of role `workbench-<kind>` (the role
   carries the kind's prompt) opened through `lib.engine` (contract workbench-chat). A PDF chat gets the path of the
   PDF's extracted text (G3), a LaTeX chat the folder of the template sets
-- Ownership: a new thread is registered to the user (`lib.thread_owners`) before it is linked or answered; a linked
-  id the user does not own is treated like a thread the engine lost
+- Ownership: a new thread is registered to the user (`lib.thread_owners`) and gets its config record
+  (`lib.thread_configs`: its role, a chosen model as deviations) before it is linked or answered; a linked id the user
+  does not own is treated like a thread the engine lost
 - Pi session ids linked before chats were threads are carried over: each becomes the thread imported from its session
   file (`lib.thread_imports.import_session_file`, found through `lib.pi_session_files`), imported on demand when none
   was yet; a file the engine refuses stays linked by its session id
@@ -22,6 +23,7 @@ from pydantic import BaseModel
 
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
+from backend.routes import threads as threads_routes
 from backend.routes.deps import (
     get_asset_store,
     get_disk_files,
@@ -44,6 +46,7 @@ from lib.document_service import DocumentNameConflict, DocumentNotFound, Relocat
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
 from lib.storage_namespace import MINERU, NOTE, PDFS, library_markdown, library_pdf, pdf_stem
+from lib.thread_configs import Deviations, ThreadConfig
 from lib.thread_imports import ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.workbench import Kind, document_folder, kind_directory, kind_of, new_folder, suffix_of
@@ -468,6 +471,7 @@ async def post_chat(
     assets: Annotated[AssetStore, Depends(get_asset_store)],
     owners: Annotated[ThreadOwners, Depends(get_thread_owners)],
     imports: Annotated[ThreadImports, Depends(get_thread_imports)],
+    configs: threads_routes.Configs,
 ) -> OpenedChat:
     """Open the chat of `path` and make its thread the file's active one (`ChatTarget`, `_chat`).
 
@@ -492,8 +496,10 @@ async def post_chat(
             is_named = wanted is not None and wanted == body.thread_id
             if is_named:
                 raise HTTPException(status_code=404, detail="Thread not found")
-            thread = await engine.create_thread(chat.cwd, body.model, role=f"workbench-{chat.kind}")
+            config = ThreadConfig(role=f"workbench-{chat.kind}", deviations=Deviations.of_model(body.model))
+            thread = await engine.create_thread(chat.cwd, config.deviations, role=config.role)
             await asyncio.to_thread(owners.register, thread.thread_id)
+            await asyncio.to_thread(configs.create, thread.thread_id, config)
             if wanted is not None:
                 await asyncio.to_thread(links.discard, key, wanted)
         link = await asyncio.to_thread(links.activate, key, thread.thread_id)

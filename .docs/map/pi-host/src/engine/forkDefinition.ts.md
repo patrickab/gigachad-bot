@@ -1,6 +1,20 @@
 # `pi-host/src/engine/forkDefinition.ts`
 
-A thread's agent definition as the t3 fork stores it: harness-bridge's translation of an `AgentDefinition` into the…
+Translates an agent definition into the t3 fork's stored body and reads/writes its per-thread definition store.
+
+Reproduces harness-bridge's unexported translation so the thread setup refresh can compare and rewrite what the fork stores. Context files become inlined project_instructions blocks after the system prompt, so a context file's content is part of the stored body.
+
+Consumes:
+- fork PUT /api/gigachad/threads/<id>/agent-definition under the engine service token
+- fork's stored files <stateDir>/t3/userdata/gigachad/agent-definitions/<sha256(threadId)>.json
+
+Provides:
+- forkDefinition, isSameForkDefinition, forkDefinitionStore
+
+Invariants:
+- Body must equal harness-bridge's translation for the same definition
+- Only pi-bare, claude-bare and codex-bare are accepted; extras only for the pi driver
+- tool browser becomes the reserved browser MCP entry t3://browser
 
 ## Directory
 
@@ -20,10 +34,10 @@ A thread's agent definition as the t3 fork stores it: harness-bridge's translati
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ForkDefinitionStore`](#interface-ForkDefinitionStore) | type | ×2 | ×2 | The fork's stored definitions of threads. | `pi-host/src/engine/forkDefinition.ts:36-41` |
+| [`ForkDefinition`](#interface-ForkDefinition) | type | ×1 | ×1 | The body of the fork's agent-definition PUT, and of its stored file. | `pi-host/src/engine/forkDefinition.ts:26-33` |
 | [`forkDefinition`](#interface-forkDefinition) | function | ×1 | ×1 | The fork's body for `agent` on `harness`; rejects what that harness cannot load. | `pi-host/src/engine/forkDefinition.ts:75-88` |
 | [`forkDefinitionStore`](#interface-forkDefinitionStore) | function | ×1 | ×1 | The fork at `url` under the token `readToken` answers, its stored files in `directory`. | `pi-host/src/engine/forkDefinition.ts:100-134` |
 | [`isSameForkDefinition`](#interface-isSameForkDefinition) | function | ×1 | ×1 | Whether the fork's stored `stored` is `built`, compared as parsed JSON with `mcpServers` in any order. | `pi-host/src/engine/forkDefinition.ts:91-97` |
-| [`ForkDefinition`](#interface-ForkDefinition) | type | ×0 | ×0 | The body of the fork's agent-definition PUT, and of its stored file. | `pi-host/src/engine/forkDefinition.ts:26-33` |
 
 <a id="interface-ForkDefinitionStore"></a>
 
@@ -34,6 +48,16 @@ export type ForkDefinitionStore
 ```
 
 The fork's stored definitions of threads.
+
+<a id="interface-ForkDefinition"></a>
+
+**`ForkDefinition`** · `pi-host/src/engine/forkDefinition.ts:26-33` · type · ×1 files · ×1 uses
+
+```ts
+export type ForkDefinition
+```
+
+The body of the fork's agent-definition PUT, and of its stored file.
 
 <a id="interface-forkDefinition"></a>
 
@@ -64,13 +88,3 @@ export function isSameForkDefinition(stored: ForkDefinition, built: ForkDefiniti
 ```
 
 Whether the fork's stored `stored` is `built`, compared as parsed JSON with `mcpServers` in any order.
-
-<a id="interface-ForkDefinition"></a>
-
-**`ForkDefinition`** · `pi-host/src/engine/forkDefinition.ts:26-33` · type · ×0 files · ×0 uses
-
-```ts
-export type ForkDefinition
-```
-
-The body of the fork's agent-definition PUT, and of its stored file.

@@ -24,7 +24,7 @@ The brainstorm of a factory session and the owner's edits: add (e.g. the answer 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BrainstormData`](#interface-BrainstormData) | interface | ×2 | ×2 |  | `src/frontend/features/pi/useBrainstorm.ts:14-25` |
-| [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/pi/useBrainstorm.ts:35-111` |
+| [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/pi/useBrainstorm.ts:38-136` |
 
 <a id="interface-BrainstormData"></a>
 
@@ -36,10 +36,10 @@ export interface BrainstormData
 
 <a id="interface-useBrainstorm"></a>
 
-**`useBrainstorm`** · `src/frontend/features/pi/useBrainstorm.ts:35-111` · function · ×1 files · ×1 uses
+**`useBrainstorm`** · `src/frontend/features/pi/useBrainstorm.ts:38-136` · function · ×1 files · ×1 uses
 
 ```ts
-export function useBrainstorm(brainstormRef: BrainstormRef | null): BrainstormData
+export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null): BrainstormData
 ```
 
 The brainstorm of `brainstormRef`; null until the first answer and for a null ref.
@@ -47,4 +47,7 @@ The brainstorm of `brainstormRef`; null until the first answer and for a null re
 - Read on mount, on a factory change notice (brainstorm logs, and wave and task states the graph carries), on a reopened notice socket
 - One read at a time: a read asked for while one runs waits for it, and every read asked for meanwhile shares that one follow-up
 - A failed read, or one the parser rejects, keeps the last answer, sets `readError` and is reported with `console.error`
-- Every add, edit and purge re-reads after it settles, then rejects with the call's error if it failed
+- Every add, edit and purge runs as the session `origin`: the core refuses one without it
+- Every add and edit re-reads after it settles, then rejects with the call's error if it failed
+- A purged item is hidden before the call and stays hidden from every later answer: a read started before the purge still carries it.
+  Only a failed purge shows it again; purge settles with the call, its re-read runs behind it
