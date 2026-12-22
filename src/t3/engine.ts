@@ -168,6 +168,7 @@ export class T3Engine implements Engine {
   }
 
   async harnesses(): Promise<Harness[]> {
+    this.refreshModelCatalogInBackground();
     const config = await translatingWireErrors(
       this.wire.call<{ providers: T3Provider[] }>("server.getConfig", {}),
     );
@@ -175,6 +176,15 @@ export class T3Engine implements Engine {
     return availableProviders.map((provider) =>
       toHarness(provider, capabilitiesOfHarness(provider.instanceId as HarnessId)),
     );
+  }
+
+  /**
+   * Ask the fork for new models, as T3's model picker does: its interval check skips the model list of a provider with
+   * usage windows (Claude). It fetches the manifest at most every 5 min and re-probes only when it changed.
+   * A failure only delays new models, so it must not fail the listing; the next listing asks again.
+   */
+  private refreshModelCatalogInBackground(): void {
+    this.wire.call("server.refreshProviders", { modelCatalogOnly: true }).catch(() => undefined);
   }
 
   async createSession(input: {
