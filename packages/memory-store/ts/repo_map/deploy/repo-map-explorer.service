@@ -1,4 +1,4 @@
-# systemd user unit: serves the repo-map explorer of the checkout ~/git/repo-map on 127.0.0.1:4350 for Tailscale Serve.
+# systemd user unit: serves the repo-map explorer of the checkout ~/git/gigachad-bot on 127.0.0.1:4350 for Tailscale Serve.
 # Install steps: README.md, Viewer, "Explorer service on the tailnet".
 # - The tailnet host name is set at install in ~/.config/repo-map-explorer.env (REPO_MAP_ALLOW_HOST=<name>), never here
 # - --host 127.0.0.1 is explicit: an installed repo-map wrapper may add a --host of its own, so bun runs ts/cli.ts directly
@@ -6,15 +6,15 @@
 
 [Unit]
 Description=repo-map explorer server (127.0.0.1:4350, behind Tailscale Serve)
-ConditionPathExists=%h/git/memory-store/ts/repo_map/cli.ts
+ConditionPathExists=%h/git/gigachad-bot/packages/memory-store/ts/repo_map/cli.ts
 
 [Service]
 Type=exec
-WorkingDirectory=%h/git/repo-map
+WorkingDirectory=%h/git/gigachad-bot
 # The user manager has a bare PATH: the server runs git.
 Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 EnvironmentFile=%h/.config/repo-map-explorer.env
-ExecStart=%h/.local/share/mise/installs/bun/latest/bin/bun %h/git/memory-store/ts/repo_map/cli.ts --no-open --host 127.0.0.1 --port 4350 --allow-host ${REPO_MAP_ALLOW_HOST}
+ExecStart=%h/.local/share/mise/installs/bun/latest/bin/bun %h/git/gigachad-bot/packages/memory-store/ts/repo_map/cli.ts --no-open --host 127.0.0.1 --port 4350 --allow-host ${REPO_MAP_ALLOW_HOST}
 Restart=on-failure
 RestartSec=5s
 
