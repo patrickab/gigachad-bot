@@ -11,6 +11,8 @@
  *   need its source written before its target (moves in both directions between topics) is refused as `invalid`
  * - A topic move appends its `moved` event, then renames log and child folder after the batches. Paths at or below
  *   a moved topic's old path answer `not_found` for the rest of the call; the planned topics below it are re-keyed.
+ *   Not crash-safe: a crash between renaming the log and the child folder leaves the children under the old path,
+ *   where no topic exists, so the tree walk does not list them until the folder is renamed by hand
  *   A topic created at a path an earlier move emptied is written after that move's rename (its `phase`)
  * - Reads and paths come from `topics.ts`; the store `user` is created with `createMemoryStore` on the first write
  * - Messages reach agents unchanged through memory_edit, whose op names differ (`create_topic`): they name no op literal
@@ -215,7 +217,7 @@ class Plan {
   writeBefore(target: PlannedTopic, source: PlannedTopic): void {
     const isOrderPossible = target.phase <= source.phase && !mustPrecede(source, target);
     if (!isOrderPossible) {
-      throw new UserMemoryError("invalid", `moving a fact from ${source.path} to ${target.path} conflicts with an earlier move of this call into ${source.path}; send it in a separate call`);
+      throw new UserMemoryError("invalid", `moving a fact from ${source.path} to ${target.path} needs ${target.path} written before ${source.path}, which earlier edits of this call rule out; send it in a separate call`);
     }
     source.writtenAfter.add(target);
   }

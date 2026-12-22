@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { Log, MemoryStoreError, line, record, renderTree, syncPages, type TreeNode } from "./index.ts";
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Log, MemoryStoreError, line, record, renderTree, syncPages, type TreeNode } from "./index.ts";
 
 test("the library entry loads", async () => {
   expect(await import("./index.ts")).toBeDefined();

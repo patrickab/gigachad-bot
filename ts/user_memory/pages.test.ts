@@ -29,7 +29,7 @@ afterEach(async () => {
 });
 
 async function edit(edits: TopicEdit[]): Promise<EditResult[]> {
-  const results = await editTopics(edits, { root, actor: "user" });
+  const results = await editTopics(edits, { root, actor: "agent-7" });
   expect(results.every((result) => result.ok)).toBe(true);
   return results;
 }
@@ -55,7 +55,7 @@ describe("renderTopicPages", () => {
 
     expect([...pages.keys()].sort()).toEqual(["home.md", "work.md", "work/people.md", "work/people/anna.md"]);
     const anna = pages.get("work/people/anna.md") as string;
-    for (const expected of ["work/people/anna", "Anna, platform lead", "Prefers written proposals\nbefore a meeting", "user", "user asked"]) {
+    for (const expected of ["work/people/anna", "Anna, platform lead", "Prefers written proposals\nbefore a meeting", "Changed by agent-7", "user asked"]) {
       expect(anna).toContain(expected);
     }
     const people = pages.get("work/people.md") as string;

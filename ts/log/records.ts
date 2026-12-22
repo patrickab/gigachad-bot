@@ -11,9 +11,10 @@
  * atomic write without any line of it but one id-only purge line, which keeps seqs and ids unique.
  * Reading is strict: every non-blank line ending in a newline must be an action (a JSON object with seq number, at and
  * by strings and a known op; id, based_on_seq, data and reason typed when present), else the read throws `corrupt`
- * naming the file and its 1-based line number; blank committed lines are skipped. Only the unterminated last line is ignored: an append writes its lines, each ending in "\n", in one
- * `appendFile` under the lock, so a crash or full disk can tear only that tail, and a lock-free reader may see an append
- * in progress there. The next append, holding the lock, truncates a torn tail before writing.
+ * naming the file and its 1-based line number; blank committed lines are skipped. Only the unterminated last line is
+ * ignored: an append writes its lines, each ending in "\n", in one `appendFile` under the lock, so a crash or full disk
+ * can tear only that tail, and a lock-free reader may see an append in progress there. The next append, holding the
+ * lock, truncates a torn tail before writing.
  * Consumes `ts/lock.ts` (`withLock`) and `ts/util.ts` (`jsonLines`, `ifMissing`, `writeAtomic`, `MemoryStoreError`).
  */
 import { appendFile, readFile, truncate } from "node:fs";

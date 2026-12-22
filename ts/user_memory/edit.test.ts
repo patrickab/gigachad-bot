@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { editTopics } from "./edit.ts";
@@ -159,6 +159,19 @@ describe("groups", () => {
 
     expect(codes(results)).toEqual([null, "invalid"]);
     expect(await facts("home")).toEqual(["has a garden", "Anna leads the platform team"]);
+  });
+
+  test("a fact move's target batch is written before its source batch", async () => {
+    await seed();
+    await chmod(join(root, "user", "home.jsonl"), 0o444);
+
+    const failure = await edit([
+      { op: "add", topic: "work", text: "likes tea", why: "w" },
+      { op: "move", topic: "work", id: "fact-1", to: "home", why: "w" },
+    ]).then(() => null, (caught: unknown) => caught);
+
+    expect(failure).not.toBeNull();
+    expect(await facts("work")).toEqual(["Anna leads the platform team", "password is hunter2"]);
   });
 });
 

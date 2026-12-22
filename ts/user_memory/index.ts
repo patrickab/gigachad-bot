@@ -3,7 +3,8 @@
  *
  * - Re-exports exactly the entry of contract user-memory-plugin: reads (topics.ts), the writer (edit.ts),
  *   the agent tools (tools.ts), the rules and prompt block (prompt.ts) and the markdown pages (pages.ts)
- * - Beyond the contract only `UserMemoryToolContext`, the type of `callUserMemoryTool`'s context
+ * - Beyond the contract only the types `UserMemoryToolContext` (the context of
+ *   `callUserMemoryTool`) and `SyncResult` (the result of `syncTopicPages`)
  * - gigachad-bot imports this file as source: no module behind it may import a non-TypeScript file or read one at import
  * - Nothing here is reached through the root entry ts/index.ts; index.test.ts type-checks the consumer's imports
  */

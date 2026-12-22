@@ -12,7 +12,7 @@ import { MemoryStoreError } from "../util.ts";
 export interface TreeNode {
   /** Identity of the node: '/'-separated non-empty segments, e.g. "work/projects". Unique within one call. */
   path: string;
-  /** Text shown for the node; default: the last segment of `path`. Callers add their own suffix such as "/" or a root title. */
+  /** Text shown for the node; default: the last segment of `path`, also for "". Callers add their own suffix such as "/" or a root title. */
   label?: string;
   /** One line after the label; absent or "" renders the label alone. Callers compose markers, counts etc. into it. */
   descriptor?: string;
