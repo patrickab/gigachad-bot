@@ -20,21 +20,21 @@ The factory core's actions, run by the agent-factory package's `factory` CLI onc
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`_cli_environment`](#interface-_cli_environment) | function | ×1 | ×1 | The backend's environment without what only the backend has, plus *extra_env*. | `src/lib/factory_cli.py:106-111` |
-| [`BACKEND_ONLY_ENV`](#interface-BACKEND_ONLY_ENV) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:43-55` |
+| [`_cli_environment`](#interface-_cli_environment) | function | ×1 | ×1 | The backend's environment without what only the backend has, plus *extra_env*. | `src/lib/factory_cli.py:108-113` |
+| [`BACKEND_ONLY_ENV`](#interface-BACKEND_ONLY_ENV) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:43-57` |
 | [`FACTORY_CALL_TIMEOUT_SECONDS`](#interface-FACTORY_CALL_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:39` |
 | [`FACTORY_ERROR_CODES`](#interface-FACTORY_ERROR_CODES) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:37` |
 | [`FACTORY_PLUGIN_SOURCE`](#interface-FACTORY_PLUGIN_SOURCE) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:34` |
-| [`FactoryCallError`](#interface-FactoryCallError) | class | ×0 | ×0 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_cli.py:65-73` |
+| [`FactoryCallError`](#interface-FactoryCallError) | class | ×0 | ×0 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_cli.py:67-75` |
 | [`FactoryErrorCode`](#interface-FactoryErrorCode) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:36` |
-| [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×0 | ×0 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_cli.py:61-62` |
-| [`STDERR_REFUSAL_LINE`](#interface-STDERR_REFUSAL_LINE) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:58` |
-| [`factory_actions`](#interface-factory_actions) | function | ×0 | ×0 | The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything. | `src/lib/factory_cli.py:84-89` |
-| [`factory_call`](#interface-factory_call) | function | ×0 | ×0 | Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result as plain JSON. | `src/lib/factory_cli.py:76-81` |
+| [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×0 | ×0 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_cli.py:63-64` |
+| [`STDERR_REFUSAL_LINE`](#interface-STDERR_REFUSAL_LINE) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:60` |
+| [`factory_actions`](#interface-factory_actions) | function | ×0 | ×0 | The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything. | `src/lib/factory_cli.py:86-91` |
+| [`factory_call`](#interface-factory_call) | function | ×0 | ×0 | Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result as plain JSON. | `src/lib/factory_cli.py:78-83` |
 
 <a id="interface-_cli_environment"></a>
 
-**`_cli_environment`** · `src/lib/factory_cli.py:106-111` · function · ×1 files · ×1 uses
+**`_cli_environment`** · `src/lib/factory_cli.py:108-113` · function · ×1 files · ×1 uses
 
 ```python
 def _cli_environment(extra_env: dict[str, str]) -> dict[str, str]
@@ -44,7 +44,7 @@ The backend's environment without what only the backend has, plus *extra_env*.
 
 <a id="interface-BACKEND_ONLY_ENV"></a>
 
-**`BACKEND_ONLY_ENV`** · `src/lib/factory_cli.py:43-55` · constant · ×0 files · ×0 uses
+**`BACKEND_ONLY_ENV`** · `src/lib/factory_cli.py:43-57` · constant · ×0 files · ×0 uses
 
 ```python
 BACKEND_ONLY_ENV
@@ -76,7 +76,7 @@ FACTORY_PLUGIN_SOURCE
 
 <a id="interface-FactoryCallError"></a>
 
-**`FactoryCallError`** · `src/lib/factory_cli.py:65-73` · class · ×0 files · ×0 uses
+**`FactoryCallError`** · `src/lib/factory_cli.py:67-75` · class · ×0 files · ×0 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -95,7 +95,7 @@ FactoryErrorCode
 
 <a id="interface-FactoryPluginMissing"></a>
 
-**`FactoryPluginMissing`** · `src/lib/factory_cli.py:61-62` · class · ×0 files · ×0 uses
+**`FactoryPluginMissing`** · `src/lib/factory_cli.py:63-64` · class · ×0 files · ×0 uses
 
 ```python
 class FactoryPluginMissing(RuntimeError)
@@ -105,7 +105,7 @@ No factory CLI could be started: the message names the command and where the fac
 
 <a id="interface-STDERR_REFUSAL_LINE"></a>
 
-**`STDERR_REFUSAL_LINE`** · `src/lib/factory_cli.py:58` · constant · ×0 files · ×0 uses
+**`STDERR_REFUSAL_LINE`** · `src/lib/factory_cli.py:60` · constant · ×0 files · ×0 uses
 
 ```python
 STDERR_REFUSAL_LINE
@@ -113,7 +113,7 @@ STDERR_REFUSAL_LINE
 
 <a id="interface-factory_actions"></a>
 
-**`factory_actions`** · `src/lib/factory_cli.py:84-89` · function · ×0 files · ×0 uses
+**`factory_actions`** · `src/lib/factory_cli.py:86-91` · function · ×0 files · ×0 uses
 
 ```python
 async def factory_actions() -> dict[str, Any]
@@ -123,7 +123,7 @@ The factory core's `ACTIONS`: each action's summary, JSON schema of its params a
 
 <a id="interface-factory_call"></a>
 
-**`factory_call`** · `src/lib/factory_cli.py:76-81` · function · ×0 files · ×0 uses
+**`factory_call`** · `src/lib/factory_cli.py:78-83` · function · ×0 files · ×0 uses
 
 ```python
 async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any

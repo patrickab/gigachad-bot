@@ -123,6 +123,8 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 | `NEXT_PUBLIC_API_BASE` | Public, build-time. The example is for local development; configure Vercel's private HTTPS value separately |
 | `OLLAMA_BASE_URL` | Only for Ollama |
 | `MINERU_SERVER_URL` | Optional remote OCR |
+| `GIGACHAD_SESSION_SWEEP` | Not in `$ENV`: `run-backend.sh` sets it, `1` (on) in development, `0` in production. On, the backend imports factory and terminal Pi sessions as threads every 30 s |
+| `GIGACHAD_SESSION_OWNER_LOGIN` | The Tailscale login whose user owns the swept sessions; development defaults to `GIGACHAD_DEV_USER`. Unset or without a user row yet, the sweep imports nothing and warns once |
 
 - URLs and model names are configuration, not credentials. Brave requests run server-side: its API key must never reach the browser.
 

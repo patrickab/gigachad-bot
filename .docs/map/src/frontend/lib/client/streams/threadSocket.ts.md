@@ -23,14 +23,14 @@ The page's one WebSocket for agent threads (`WS /api/threads/ws`, contract threa
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`observeThreadSocket`](#interface-observeThreadSocket) | function | ×3 | ×3 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:216-226` |
-| [`subscribeThread`](#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor. | `src/frontend/lib/client/streams/threadSocket.ts:197-213` |
-| [`SocketObserver`](#interface-SocketObserver) | interface | ×0 | ×0 | Sees the socket's traffic without subscribing a thread. | `src/frontend/lib/client/streams/threadSocket.ts:36-44` |
-| [`ThreadSubscriber`](#interface-ThreadSubscriber) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/threadSocket.ts:18-33` |
+| [`observeThreadSocket`](#interface-observeThreadSocket) | function | ×3 | ×3 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:217-227` |
+| [`subscribeThread`](#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor. | `src/frontend/lib/client/streams/threadSocket.ts:198-214` |
+| [`SocketObserver`](#interface-SocketObserver) | interface | ×0 | ×0 | Sees the socket's traffic without subscribing a thread. | `src/frontend/lib/client/streams/threadSocket.ts:37-45` |
+| [`ThreadSubscriber`](#interface-ThreadSubscriber) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/threadSocket.ts:19-34` |
 
 <a id="interface-observeThreadSocket"></a>
 
-**`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:216-226` · function · ×3 files · ×3 uses
+**`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:217-227` · function · ×3 files · ×3 uses
 
 ```ts
 export function observeThreadSocket(observer: SocketObserver, { hold = false }: { hold?: boolean } = {}): () => void
@@ -40,7 +40,7 @@ Watch the socket's traffic. With `hold` the socket also stays connected while no
 
 <a id="interface-subscribeThread"></a>
 
-**`subscribeThread`** · `src/frontend/lib/client/streams/threadSocket.ts:197-213` · function · ×1 files · ×1 uses
+**`subscribeThread`** · `src/frontend/lib/client/streams/threadSocket.ts:198-214` · function · ×1 files · ×1 uses
 
 ```ts
 export function subscribeThread(threadId: ThreadId, subscriber: ThreadSubscriber): () => void
@@ -50,7 +50,7 @@ Watch one thread: subscribes it now or once connected. Returns the unsubscribe, 
 
 <a id="interface-SocketObserver"></a>
 
-**`SocketObserver`** · `src/frontend/lib/client/streams/threadSocket.ts:36-44` · interface · ×0 files · ×0 uses
+**`SocketObserver`** · `src/frontend/lib/client/streams/threadSocket.ts:37-45` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface SocketObserver
@@ -60,7 +60,7 @@ Sees the socket's traffic without subscribing a thread.
 
 <a id="interface-ThreadSubscriber"></a>
 
-**`ThreadSubscriber`** · `src/frontend/lib/client/streams/threadSocket.ts:18-33` · interface · ×0 files · ×0 uses
+**`ThreadSubscriber`** · `src/frontend/lib/client/streams/threadSocket.ts:19-34` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadSubscriber

@@ -12,7 +12,7 @@ server.ts serves every route behind one bearer and Origin check, plus a /health 
 
 | Name                            | Description |
 | ------------------------------- | --- |
-| [`engine/`](src/engine.md)      | ? |
+| [`engine/`](src/engine.md)      | Serves the t3 agent engine to the backend and turns role files into thread definitions and tool grants. |
 | [`gateway/`](src/gateway.md)    | ? |
 | [`memory/`](src/memory.md)      | ? |
 | [`tools/`](src/tools.md)        | ? |

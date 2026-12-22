@@ -385,10 +385,14 @@ def test_engine_errors_map_to_their_status(fake, alice, failure, status):
     assert response.status_code == status
 
 
-def test_events_reach_the_subscriber_and_an_expired_cursor_becomes_resync(fake, alice):
+@pytest.mark.parametrize(
+    "refusal",
+    [engine.EngineRejected(410, "too old", "cursor_expired"), engine.EngineRejected(400, "bad cursor", "invalid_input")],
+)
+def test_events_reach_the_subscriber_and_a_refused_cursor_becomes_resync(fake, alice, refusal):
     event = {"cursor": "c8", "session": "mine", "at": "2026-11-19T10:06:00Z", "type": "turn.started", "turn": "t2"}
     fake.event_frames = [event]
-    fake.events_failure = engine.EngineRejected(410, "too old", "cursor_expired")
+    fake.events_failure = refusal
 
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
         socket.send_json({"type": "subscribe", "threadId": "mine", "cursor": "c7"})

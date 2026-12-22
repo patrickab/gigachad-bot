@@ -20,20 +20,20 @@ The adapter to agent-browser (contract session-browser): one headless Chrome per
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`browserSessions`](#interface-browserSessions) | constant | ×2 | ×3 | Production instance, lazy: starts nothing until first used. | `pi-host/src/tools/browserSessions.ts:85-88` |
-| [`AgentBrowser`](#interface-AgentBrowser) | type | ×1 | ×3 | What the `browser` tool needs beyond the contract's seam. | `pi-host/src/tools/browserSessions.ts:52-58` |
-| [`BrowserCommandOutput`](#interface-BrowserCommandOutput) | type | ×1 | ×1 |  | `pi-host/src/tools/browserSessions.ts:46` |
-| [`parseJsonResponse`](#interface-parseJsonResponse) | function | ×1 | ×2 | The `data` of agent-browser's `--json` answer; throws with its `error` when it failed. | `pi-host/src/tools/browserSessions.ts:234-244` |
-| [`BrowserCommandRunner`](#interface-BrowserCommandRunner) | type | ×0 | ×0 | Runs agent-browser with `args` (everything after the binary name). | `pi-host/src/tools/browserSessions.ts:49` |
-| [`BrowserControl`](#interface-BrowserControl) | type | ×0 | ×0 |  | `pi-host/src/tools/browserSessions.ts:19-26` |
-| [`BrowserSessions`](#interface-BrowserSessions) | type | ×0 | ×0 |  | `pi-host/src/tools/browserSessions.ts:28-44` |
-| [`BrowserSessionsOptions`](#interface-BrowserSessionsOptions) | type | ×0 | ×0 |  | `pi-host/src/tools/browserSessions.ts:60-64` |
-| [`createBrowserSessions`](#interface-createBrowserSessions) | function | ×0 | ×0 |  | `pi-host/src/tools/browserSessions.ts:101-229` |
-| [`scopedAgentBrowserRunner`](#interface-scopedAgentBrowserRunner) | function | ×0 | ×0 | Runs `binary` in its own systemd user scope where available, with the child allowlist plus agent-browser's settings. | `pi-host/src/tools/browserSessions.ts:91-99` |
+| [`browserSessions`](#interface-browserSessions) | constant | ×2 | ×4 | Production instance, lazy: starts nothing until first used. | `pi-host/src/tools/browserSessions.ts:103-106` |
+| [`AgentBrowser`](#interface-AgentBrowser) | type | ×1 | ×3 | What the `browser` tool needs beyond the contract's seam. | `pi-host/src/tools/browserSessions.ts:65-71` |
+| [`BrowserCommandOutput`](#interface-BrowserCommandOutput) | type | ×1 | ×1 |  | `pi-host/src/tools/browserSessions.ts:59` |
+| [`parseJsonResponse`](#interface-parseJsonResponse) | function | ×1 | ×2 | The `data` of agent-browser's `--json` answer; throws with its `error` when it failed. | `pi-host/src/tools/browserSessions.ts:314-324` |
+| [`BrowserCommandRunner`](#interface-BrowserCommandRunner) | type | ×0 | ×0 | Runs agent-browser with `args` (everything after the binary name). | `pi-host/src/tools/browserSessions.ts:62` |
+| [`BrowserControl`](#interface-BrowserControl) | type | ×0 | ×0 |  | `pi-host/src/tools/browserSessions.ts:25-32` |
+| [`BrowserSessions`](#interface-BrowserSessions) | type | ×0 | ×0 |  | `pi-host/src/tools/browserSessions.ts:34-57` |
+| [`BrowserSessionsOptions`](#interface-BrowserSessionsOptions) | type | ×0 | ×0 |  | `pi-host/src/tools/browserSessions.ts:73-81` |
+| [`createBrowserSessions`](#interface-createBrowserSessions) | function | ×0 | ×0 |  | `pi-host/src/tools/browserSessions.ts:119-309` |
+| [`scopedAgentBrowserRunner`](#interface-scopedAgentBrowserRunner) | function | ×0 | ×0 | Runs `binary` in its own systemd user scope where available, with the child allowlist plus agent-browser's settings. | `pi-host/src/tools/browserSessions.ts:109-117` |
 
 <a id="interface-browserSessions"></a>
 
-**`browserSessions`** · `pi-host/src/tools/browserSessions.ts:85-88` · constant · ×2 files · ×3 uses
+**`browserSessions`** · `pi-host/src/tools/browserSessions.ts:103-106` · constant · ×2 files · ×4 uses
 
 ```ts
 export const browserSessions: AgentBrowser
@@ -43,7 +43,7 @@ Production instance, lazy: starts nothing until first used.
 
 <a id="interface-AgentBrowser"></a>
 
-**`AgentBrowser`** · `pi-host/src/tools/browserSessions.ts:52-58` · type · ×1 files · ×3 uses
+**`AgentBrowser`** · `pi-host/src/tools/browserSessions.ts:65-71` · type · ×1 files · ×3 uses
 
 ```ts
 export type AgentBrowser
@@ -53,7 +53,7 @@ What the `browser` tool needs beyond the contract's seam.
 
 <a id="interface-BrowserCommandOutput"></a>
 
-**`BrowserCommandOutput`** · `pi-host/src/tools/browserSessions.ts:46` · type · ×1 files · ×1 uses
+**`BrowserCommandOutput`** · `pi-host/src/tools/browserSessions.ts:59` · type · ×1 files · ×1 uses
 
 ```ts
 export type BrowserCommandOutput
@@ -61,7 +61,7 @@ export type BrowserCommandOutput
 
 <a id="interface-parseJsonResponse"></a>
 
-**`parseJsonResponse`** · `pi-host/src/tools/browserSessions.ts:234-244` · function · ×1 files · ×2 uses
+**`parseJsonResponse`** · `pi-host/src/tools/browserSessions.ts:314-324` · function · ×1 files · ×2 uses
 
 ```ts
 export function parseJsonResponse(output: BrowserCommandOutput, args: string[]): JsonResponseData
@@ -71,7 +71,7 @@ The `data` of agent-browser's `--json` answer; throws with its `error` when it f
 
 <a id="interface-BrowserCommandRunner"></a>
 
-**`BrowserCommandRunner`** · `pi-host/src/tools/browserSessions.ts:49` · type · ×0 files · ×0 uses
+**`BrowserCommandRunner`** · `pi-host/src/tools/browserSessions.ts:62` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserCommandRunner
@@ -81,7 +81,7 @@ Runs agent-browser with `args` (everything after the binary name).
 
 <a id="interface-BrowserControl"></a>
 
-**`BrowserControl`** · `pi-host/src/tools/browserSessions.ts:19-26` · type · ×0 files · ×0 uses
+**`BrowserControl`** · `pi-host/src/tools/browserSessions.ts:25-32` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserControl
@@ -89,7 +89,7 @@ export type BrowserControl
 
 <a id="interface-BrowserSessions"></a>
 
-**`BrowserSessions`** · `pi-host/src/tools/browserSessions.ts:28-44` · type · ×0 files · ×0 uses
+**`BrowserSessions`** · `pi-host/src/tools/browserSessions.ts:34-57` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserSessions
@@ -97,7 +97,7 @@ export type BrowserSessions
 
 <a id="interface-BrowserSessionsOptions"></a>
 
-**`BrowserSessionsOptions`** · `pi-host/src/tools/browserSessions.ts:60-64` · type · ×0 files · ×0 uses
+**`BrowserSessionsOptions`** · `pi-host/src/tools/browserSessions.ts:73-81` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserSessionsOptions
@@ -105,7 +105,7 @@ export type BrowserSessionsOptions
 
 <a id="interface-createBrowserSessions"></a>
 
-**`createBrowserSessions`** · `pi-host/src/tools/browserSessions.ts:101-229` · function · ×0 files · ×0 uses
+**`createBrowserSessions`** · `pi-host/src/tools/browserSessions.ts:119-309` · function · ×0 files · ×0 uses
 
 ```ts
 export function createBrowserSessions(options: BrowserSessionsOptions): AgentBrowser
@@ -113,7 +113,7 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
 
 <a id="interface-scopedAgentBrowserRunner"></a>
 
-**`scopedAgentBrowserRunner`** · `pi-host/src/tools/browserSessions.ts:91-99` · function · ×0 files · ×0 uses
+**`scopedAgentBrowserRunner`** · `pi-host/src/tools/browserSessions.ts:109-117` · function · ×0 files · ×0 uses
 
 ```ts
 export function scopedAgentBrowserRunner(binary: string): BrowserCommandRunner

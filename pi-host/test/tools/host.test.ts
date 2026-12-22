@@ -83,7 +83,7 @@ async function setUp(backendUrl = "http://127.0.0.1:9"): Promise<Setup> {
   const rolesDirectory = temporaryFolder();
   writeFileSync(join(rolesDirectory, "worker.role.md"), WORKER_ROLE);
   const definitions: AgentDefinition[] = [];
-  const bridge = createEngineBridge(async () => fakeEngine(definitions), rolesDirectory);
+  const bridge = createEngineBridge({ connect: async () => fakeEngine(definitions), rolesDirectory });
   let deps: ToolDeps | undefined;
   const host = await startToolHost({
     engine: bridge.connection,

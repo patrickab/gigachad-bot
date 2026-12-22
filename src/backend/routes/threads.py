@@ -30,7 +30,8 @@
 - A continuable import's listed `updatedAt` follows its original file (`thread_imports.with_imported`); the server
   hands `announce_changed` to the session sweep, which announces imports whose original file got new entries
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
-  - A subscription relays `engine.events` as `event` frames; an expired cursor becomes a `resync` frame
+  - A subscription relays `engine.events` as `event` frames; a refused cursor (`cursor_expired`, `invalid_input` on a
+    resume) becomes a `resync` frame, so the browser reloads instead of retrying the same cursor
   - `threads_changed` reaches only the owner's sockets of this process: sent after a route changed a summary and for
     `session.updated` / `session.deleted` events of every listed thread (contract client-data-layer): a subscription's
     relay announces its thread, one all-threads engine stream (`engine.open_all_events`, held while any socket is
@@ -97,6 +98,7 @@ THREAD_NOT_FOUND = "Thread not found"
 READ_ONLY_THREAD = "read-only imported thread"
 NOT_IMPORTED = "Thread was not imported"
 CURSOR_EXPIRED = "cursor_expired"
+INVALID_INPUT = "invalid_input"
 # Engine events after which the thread's summary differs: lists re-read it.
 SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted"})
 IMAGE_MIME_PATTERN = r"^image/[A-Za-z0-9.+-]+$"
@@ -361,7 +363,7 @@ class _ThreadConnection:
                 if event.get("type") in SUMMARY_EVENT_TYPES:
                     announce_changed(self.user_id, thread_id)
         except engine.EngineRejected as exc:
-            if exc.code == CURSOR_EXPIRED:
+            if _is_refused_resume(exc, cursor):
                 self.post({"type": "resync", "threadId": thread_id})
             else:
                 self.post(_error_frame(thread_id, exc.status, str(exc)))
@@ -497,7 +499,7 @@ class _SummaryWatch:
 
     - A summary-changing event of a listed thread whose owner has a socket here becomes their `threads_changed`;
       a thread one of the owner's sockets subscribes to is left to that subscription's relay
-    - After a drop it resumes from its last cursor; where it cannot (`cursor_expired`, or it had no cursor yet), it
+    - After a drop it resumes from its last cursor; where it cannot (a refused cursor, or it had no cursor yet), it
       announces every listed thread of each user with a socket once the stream stands again
     """
 
@@ -530,7 +532,7 @@ class _SummaryWatch:
                         await self._announce_to_owner(str(event.get("session")))
                     cursor = str(event["cursor"])
             except engine.EngineRejected as exc:
-                if exc.code == CURSOR_EXPIRED:
+                if _is_refused_resume(exc, cursor):
                     cursor = None
                     has_missed_events = True
                     continue
@@ -557,6 +559,12 @@ class _SummaryWatch:
 
 
 _summary_watch = _SummaryWatch()
+
+
+def _is_refused_resume(exc: engine.EngineRejected, cursor: engine.Cursor | None) -> bool:
+    """Whether the engine refused to resume from *cursor*: retrying the same cursor cannot help."""
+    is_invalid_cursor = cursor is not None and exc.code == INVALID_INPUT
+    return exc.code == CURSOR_EXPIRED or is_invalid_cursor
 
 
 def _error_frame(thread_id: str, error_status: int, message: str) -> Frame:

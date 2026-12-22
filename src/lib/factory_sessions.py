@@ -9,8 +9,11 @@
   engine's own file) is left out. Archived Pi and OMP sessions stay click-import rows
 - Each factory import is registered and hidden in one transaction (`ThreadOwners.mark_factory_session`), so it never shows in a
   thread list. Session files the registry does not name get a role from their path
-- All threads belong to the install's one user (gigachad is single-owner, `users` fills on first request): with no
-  user or more than one, the sweep logs a warning naming why and imports and resyncs nothing, never guessing
+- All threads belong to the owner: the user whose `users.tailscale_login` is the configured owner login
+  (`config.session_owner_login`), however many users exist. With no login configured or no row for it yet
+  (`users` fills on a login's first request), the sweep imports and resyncs nothing and warns once per reason, again
+  only after the owner resolved in between; it never creates a user or picks another one
+- The backend runs the sweep only when `config.is_session_sweep_enabled` (development, by run-backend.sh)
 - The engine refuses a session whose working directory is gone, as every deleted factory worktree is: the sweep creates
   the missing directory for the import and removes it again
 - One backend worker imports at a time (a Postgres advisory lock); a file that fails is retried on the next sweep
@@ -40,6 +43,7 @@ import time
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+from config import session_owner_login
 from lib import engine, pi_session_files
 from lib.thread_imports import (
     ImportedThread,
@@ -67,6 +71,8 @@ _LOCK_KEY = "factory_sessions.sweep"
 Announce = Callable[[UUID, str], None]
 # Each imported thread's original file -> the last entry time this process's sweep saw in it.
 _seen_last_entries: dict[Path, str | None] = {}
+# Why the last sweep found no owner, once warned about; None while the owner resolves.
+_warned_owner_problem: str | None = None
 
 
 def terminal_session_roots(agent_dir: Path = _AGENT_DIR) -> tuple[Path, ...]:
@@ -156,13 +162,21 @@ def _existing_cwd(session_file: Path) -> Iterator[None]:
 
 
 def _owner(pool: ConnectionPool) -> UUID | None:
-    """The single user in `users`; None with a warning when there is none or more than one."""
-    with pool.connection() as connection:
-        user_ids = [row[0] for row in connection.execute("SELECT id FROM users LIMIT 2").fetchall()]
-    if len(user_ids) == 1:
-        return user_ids[0]
-    reason = "no user exists yet" if not user_ids else "more than one user exists"
-    log.warning("Session sweep skipped: no owner, %s", reason)
+    """The user of the configured owner login; None, warned once per reason, while it does not resolve."""
+    global _warned_owner_problem
+    login = session_owner_login()
+    if login is None:
+        problem = "no owner login is configured (GIGACHAD_SESSION_OWNER_LOGIN)"
+    else:
+        with pool.connection() as connection:
+            row = connection.execute("SELECT id FROM users WHERE tailscale_login = %s", (login,)).fetchone()
+        if row is not None:
+            _warned_owner_problem = None
+            return row[0]
+        problem = f"the owner login {login} has no user yet"
+    if problem != _warned_owner_problem:
+        log.warning("Session sweep skipped until the owner resolves: %s", problem)
+        _warned_owner_problem = problem
     return None
 
 

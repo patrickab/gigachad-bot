@@ -1,5 +1,6 @@
 """The session sweep: each quiet new factory session once, hidden from lists; each quiet new terminal session once, listed.
 
+All of it for the user of the configured owner login only.
 Also the resync of imports whose original file got quiet new entries, against a stubbed engine.
 """
 
@@ -22,7 +23,20 @@ from tests.conftest import create_user
 if TYPE_CHECKING:
     from pathlib import Path
 
-pytestmark = pytest.mark.usefixtures("clean_database")
+pytestmark = pytest.mark.usefixtures("clean_database", "owner_login")
+
+OWNER_LOGIN = "owner@example.test"
+
+
+@pytest.fixture
+def owner_login(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Configures `OWNER_LOGIN` as the sweep's owner, with no owner problem warned about yet."""
+    monkeypatch.setenv("GIGACHAD_SESSION_OWNER_LOGIN", OWNER_LOGIN)
+    monkeypatch.setattr(factory_sessions, "_warned_owner_problem", None)
+
+
+def _create_owner(postgres_pool) -> ThreadOwners:
+    return ThreadOwners(postgres_pool, create_user(postgres_pool, OWNER_LOGIN))
 
 
 def _session(path: Path, session_id: str, cwd: Path, *, quiet: bool = True, imported_from: str | None = None) -> Path:
@@ -90,7 +104,7 @@ def engine_copy(monkeypatch: pytest.MonkeyPatch, imported: list[str]) -> _Engine
 
 
 async def test_a_quiet_new_session_is_imported_once_and_hidden(postgres_pool, tmp_path, imported) -> None:
-    owners = ThreadOwners(postgres_pool, create_user(postgres_pool))
+    owners = _create_owner(postgres_pool)
     owners.mark_factory_session("earlier", "/old/session.jsonl", "coder", "task", "t0")
     sessions = tmp_path / "factory" / "waves" / "w1" / "sessions"
     done = _session(sessions / "2026-12-20T10-00-00-000Z_s1.jsonl", "s1", tmp_path)
@@ -116,7 +130,7 @@ async def test_a_quiet_new_session_is_imported_once_and_hidden(postgres_pool, tm
 
 
 async def test_a_session_outside_the_registry_gets_its_role_from_its_path(postgres_pool, tmp_path, imported) -> None:
-    owners = ThreadOwners(postgres_pool, create_user(postgres_pool))
+    owners = _create_owner(postgres_pool)
     owners.mark_factory_session("earlier", "/old/session.jsonl", "coder", "task", "t0")
     _session(tmp_path / "factory-old-1128" / "scouts" / "task-1" / "2026-11-01T10-00-00-000Z_s9.jsonl", "s9", tmp_path)
 
@@ -127,7 +141,7 @@ async def test_a_session_outside_the_registry_gets_its_role_from_its_path(postgr
 
 
 def _factory_owner(postgres_pool) -> ThreadOwners:
-    owners = ThreadOwners(postgres_pool, create_user(postgres_pool))
+    owners = _create_owner(postgres_pool)
     owners.mark_factory_session("earlier", "/old/session.jsonl", "coder", "task", "t0")
     return owners
 
@@ -147,29 +161,45 @@ async def test_a_quiet_terminal_session_is_imported_once_as_a_listed_thread(post
     assert ThreadImports(postgres_pool).by_path(done).thread_id == "thread-1"
 
 
-async def test_the_single_user_owns_terminal_sessions_without_any_earlier_import(postgres_pool, tmp_path, imported) -> None:
-    owners = ThreadOwners(postgres_pool, create_user(postgres_pool))
+async def test_with_several_users_only_the_owner_login_s_user_gets_the_sessions(
+    postgres_pool, tmp_path, imported
+) -> None:
+    others = [ThreadOwners(postgres_pool, create_user(postgres_pool)) for _ in range(2)]
+    owners = _create_owner(postgres_pool)
+    others.append(ThreadOwners(postgres_pool, create_user(postgres_pool)))
     done = _session(tmp_path / "sessions" / "--home-repo--" / "2026-12-20T10-00-00-000Z_t1.jsonl", "t1", tmp_path)
 
     assert await factory_sessions.sweep(postgres_pool, tmp_path) == 1
     assert imported == [str(done)]
     assert owners.listed() == ["thread-1"]
+    assert [other.owned() for other in others] == [[], [], []]
 
 
-@pytest.mark.parametrize("user_count", [0, 2])
-async def test_without_a_single_user_the_sweep_warns_and_imports_nothing(
-    postgres_pool, tmp_path, imported, caplog, user_count
+@pytest.mark.parametrize("configured_login", [None, OWNER_LOGIN])
+async def test_until_the_owner_resolves_the_sweep_imports_nothing_and_warns_once(
+    postgres_pool, tmp_path, imported, caplog, monkeypatch, configured_login
 ) -> None:
-    for _ in range(user_count):
-        create_user(postgres_pool)
+    if configured_login is None:
+        monkeypatch.delenv("GIGACHAD_SESSION_OWNER_LOGIN")
+    create_user(postgres_pool)
     _session(tmp_path / "sessions" / "--home-repo--" / "2026-12-20T10-00-00-000Z_t1.jsonl", "t1", tmp_path)
 
     with caplog.at_level("WARNING", logger=factory_sessions.log.name):
-        assert await factory_sessions.sweep(postgres_pool, tmp_path) == 0
+        unresolved = [await factory_sessions.sweep(postgres_pool, tmp_path) for _ in range(2)]
+        warnings_while_unresolved = _sweep_warnings(caplog)
+        monkeypatch.setenv("GIGACHAD_SESSION_OWNER_LOGIN", OWNER_LOGIN)
+        owners = _create_owner(postgres_pool)
+        resolved = await factory_sessions.sweep(postgres_pool, tmp_path)
+        monkeypatch.delenv("GIGACHAD_SESSION_OWNER_LOGIN")
+        unresolved_again = [await factory_sessions.sweep(postgres_pool, tmp_path) for _ in range(2)]
 
-    assert imported == []
-    sweep_records = [record for record in caplog.records if record.name == factory_sessions.log.name]
-    assert [record.levelname for record in sweep_records] == ["WARNING"]
+    assert (unresolved, resolved, unresolved_again) == ([0, 0], 1, [0, 0])
+    assert owners.listed() == ["thread-1"]
+    assert (warnings_while_unresolved, _sweep_warnings(caplog)) == (1, 2)
+
+
+def _sweep_warnings(caplog: pytest.LogCaptureFixture) -> int:
+    return sum(1 for record in caplog.records if record.name == factory_sessions.log.name)
 
 
 async def test_sessions_that_are_threads_already_are_not_imported_as_listed_threads(

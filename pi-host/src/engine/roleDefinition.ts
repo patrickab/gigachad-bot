@@ -6,7 +6,8 @@
  * - Consumes: harness-bridge's `loadRole` (role-file format) and `roles/<name>.role.md` under the roles folder;
  *   pi-host's tool server (`../tools/host.ts`, contract gigachad-tool-server) for a role's `serverTools.gigachad`;
  *   agent-factory's grants (`factoryGrants.ts`, contract thread-supervisor) for its `serverTools.factory`
- * - Provides: `roleSession`, used by the engine bridge (`index.ts`) for `createSession` with `role: <name>`
+ * - Provides: `roleSession`, used by the engine bridge (`index.ts`) for `createSession` with `role: <name>`;
+ *   `roleSetup`, the same definition without grants for an existing thread (`threadSetup.ts`)
  *
  * Invariants:
  * - The role file is re-read on every call: a role edit applies to the next thread without restart
@@ -45,6 +46,12 @@ const MODEL_FIELDS = new Set(["harness", "model", "thinking"]);
 /** An agent definition and the tool grants in it, one per server the role's `serverTools` lists. */
 type RoleDefinition = { agent: AgentDefinition; grants: ToolGrant[] };
 
+/**
+ * A role's agent definition without its server grants (`mcpServers` holds the role's own only), and the tools the role
+ * lists on pi-host's tool server and on agent-factory's, undefined where it lists none.
+ */
+export type RoleSetup = { agent: AgentDefinition; gigachadTools?: readonly string[]; factoryTools?: readonly string[] };
+
 /** `createSession`'s input and the tool grants its agent definition holds. */
 export type RoleSession = { input: Record<string, unknown>; grants: ToolGrant[] };
 
@@ -71,6 +78,16 @@ export async function roleSession(
   return { input: { ...session, agent }, grants };
 }
 
+/** The setup of role `roleName` for an existing thread on `harness` in `workspace`, its server names checked against `toolServer`. */
+export async function roleSetup(
+  roleName: unknown,
+  thread: { harness: HarnessId; workspace: string },
+  rolesDirectory: string,
+  toolServer?: ToolServer,
+): Promise<RoleSetup> {
+  return roleAgent(await loadNamedRole(roleName, rolesDirectory), thread, toolServer);
+}
+
 /** `request` with its harness, model and thinking replaced by the role's `defaults`. */
 function withDefaults(request: Record<string, unknown>, defaults: Role["defaults"]): Record<string, unknown> {
   const otherFields = Object.entries(request).filter(([field]) => !MODEL_FIELDS.has(field));
@@ -84,7 +101,21 @@ async function roleDefinition(
   toolServer: ToolServer | undefined,
   factoryGrants: FactoryGrants,
 ): Promise<RoleDefinition> {
-  const gigachadTools = servedTools(role, toolServer);
+  const { agent, gigachadTools, factoryTools } = await roleAgent(role, session, toolServer);
+  const factoryGrant = factoryTools ? await factoryGrants.issue({ role: role.name, tools: factoryTools }) : undefined;
+  const gigachadGrant = gigachadTools ? toolServer?.issue({ role: role.name, tools: gigachadTools }) : undefined;
+  const grants = [gigachadGrant, factoryGrant].filter((grant) => grant !== undefined);
+  agent.mcpServers.push(...grants.map((grant) => grant.mcpServer));
+  return { agent, grants };
+}
+
+/** The definition of `role` for a session on `harness` in `workspace` without grants, and its server tools. */
+async function roleAgent(
+  role: Role,
+  session: { harness: HarnessId; workspace: string },
+  toolServer: ToolServer | undefined,
+): Promise<RoleSetup> {
+  const gigachadTools = servedTools(role, toolServer)?.tools;
   const hasExtras = Object.hasOwn(role.harnessExtras, session.harness);
   const extras = hasExtras ? await resolvedExtras(role.harnessExtras[session.harness]!, dirname(role.path)) : undefined;
   const agent: AgentDefinition = {
@@ -95,12 +126,7 @@ async function roleDefinition(
     contextFiles: await contextFiles(role, session.harness, session.workspace),
     ...(extras !== undefined ? { extras } : {}),
   };
-  const factoryTools = role.serverTools[FACTORY_SERVER];
-  const factoryGrant = factoryTools ? await factoryGrants.issue({ role: role.name, tools: factoryTools }) : undefined;
-  const gigachadGrant = gigachadTools?.server.issue({ role: role.name, tools: gigachadTools.tools });
-  const grants = [gigachadGrant, factoryGrant].filter((grant) => grant !== undefined);
-  agent.mcpServers.push(...grants.map((grant) => grant.mcpServer));
-  return { agent, grants };
+  return { agent, gigachadTools, factoryTools: role.serverTools[FACTORY_SERVER] };
 }
 
 const SKILL_FILE = "SKILL.md";

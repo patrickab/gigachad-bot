@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Checkpoint, EngineEvent, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
-import { liveThread } from "@/lib/client"
+import { errorLine, liveThread } from "@/lib/client"
 import { useThread } from "../useThread"
 
 /** An engine event without the fields the fake socket fills in. */
@@ -183,5 +183,16 @@ describe("a live thread's revision", () => {
 
     socket().emit("rv", { type: "turn.ended", turn: "t2", result: { status: "completed", usage: null } })
     await vi.waitFor(() => expect(revision()).toBe(loadedRevision + 1))
+  })
+})
+
+describe("errorLine", () => {
+  it.each([
+    ["collapses whitespace and newlines", "  failed\n\n  at   line 3\t ", "failed at line 3"],
+    ["keeps a message of the maximum length", "x".repeat(160), "x".repeat(160)],
+    ["cuts a longer message with an ellipsis", "x".repeat(161), `${"x".repeat(159)}…`],
+    ["cuts a long URL", `GET https://host/${"a".repeat(300)}`, `GET https://host/${"a".repeat(142)}…`],
+  ])("%s", (_name, message, expected) => {
+    expect(errorLine(message)).toBe(expected)
   })
 })

@@ -2,7 +2,7 @@
 
 - Speaks only pi-host's engine routes (contract engine-host-api): `POST /engine/call` runs one harness-bridge `Engine`
   method, `WS /engine/events` streams its `EngineEvent`s (one thread's, or every thread's through `?all=1`); never
-  t3's API
+  t3's API. A resume sends its cursor in a first `resume` frame (contract engine-events-resume), never in the URL
 - Reuses `lib.pi_host` for pi-host's URL, bearer token and HTTP plumbing, so pi-host stays configured in one place
 - Maps harness-bridge shapes to the client's: `SessionSummary` -> `ThreadSummary` (`waiting` while a dialog is pending),
   send modes prompt/steer/followUp -> deliveries send/steer/queue; transcript items and events pass through as JSON
@@ -36,7 +36,7 @@ import uuid
 import httpx
 from pydantic import JsonValue, NonNegativeInt, TypeAdapter, ValidationError
 from websockets.asyncio.client import ClientConnection, connect
-from websockets.exceptions import ConnectionClosedError, WebSocketException
+from websockets.exceptions import ConnectionClosed, ConnectionClosedError, InvalidStatus, WebSocketException
 
 from lib import pi_host
 from lib.pi_host import ContractModel
@@ -837,18 +837,37 @@ def _event(frame: str | bytes) -> Event:
     return event
 
 
+def _connection_failure(exc: Exception) -> str:
+    """A short reason for a failed event socket: an HTTP status or the error's kind, never its URL."""
+    if isinstance(exc, InvalidStatus):
+        return f"HTTP {exc.response.status_code}"
+    return type(exc).__name__
+
+
 async def _connect_events(scope: dict[str, str], cursor: Cursor | None) -> ClientConnection:
-    """pi-host's event socket for *scope* (`session` or `all`), from after *cursor* when given."""
-    query = scope | ({"from": cursor} if cursor is not None else {})
+    """pi-host's event socket for *scope* (`session` or `all`), from after *cursor* when given.
+
+    - A cursor travels in the first frame (contract engine-events-resume): in the URL a long thread's cursor makes
+      pi-host answer 431. Errors name neither URL nor cursor, they reach the browser as the thread's error
+    """
+    query = scope | ({"resume": "1"} if cursor is not None else {})
     url = "ws" + pi_host.base_url().removeprefix("http") + "/engine/events?" + urlencode(query)
     try:
         headers = {"Authorization": f"Bearer {pi_host.token()}"}
     except pi_host.PiHostUnavailable as exc:
-        raise EngineUnavailable(str(exc)) from exc
+        raise EngineUnavailable(f"{LABEL} events: pi-host has no token, is it running?") from exc
     try:
-        return await connect(url, additional_headers=headers, max_size=None, compression=None, proxy=None)
+        socket = await connect(url, additional_headers=headers, max_size=None, compression=None, proxy=None)
     except (OSError, WebSocketException, TimeoutError) as exc:
-        raise EngineUnavailable(f"{LABEL} events at {url} refused: {exc}") from exc
+        raise EngineUnavailable(f"{LABEL} events refused the connection ({_connection_failure(exc)})") from exc
+    if cursor is None:
+        return socket
+    try:
+        await socket.send(json.dumps({"type": "resume", "from": cursor}))
+    except ConnectionClosed as exc:
+        await socket.close()
+        raise EngineUnavailable(f"{LABEL} events closed before the resume ({_connection_failure(exc)})") from exc
+    return socket
 
 
 async def _socket_events(socket: ClientConnection, source: str) -> AsyncIterator[Event]:
@@ -858,13 +877,15 @@ async def _socket_events(socket: ClientConnection, source: str) -> AsyncIterator
             async for frame in socket:
                 yield _event(frame)
         except ConnectionClosedError as exc:
-            raise EngineUnavailable(f"{LABEL} events of {source} broke off: {exc}") from exc
+            close_code = exc.rcvd.code if exc.rcvd is not None else "none"
+            raise EngineUnavailable(f"{LABEL} events of {source} broke off (close code {close_code})") from exc
 
 
 async def events(thread_id: ThreadId, cursor: Cursor | None = None) -> AsyncIterator[Event]:
     """The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, else from now on.
 
-    - The stream ends when the engine closes it (after `session.deleted`); `cursor_expired` raises `EngineRejected` 410
+    - The stream ends when the engine closes it (after `session.deleted`); a refused cursor raises `EngineRejected`
+      (410 `cursor_expired`, 400 `invalid_input`)
     """
     socket = await _connect_events({"session": thread_id}, cursor)
     async for event in _socket_events(socket, f"thread {thread_id}"):
@@ -875,7 +896,7 @@ async def open_all_events(cursor: Cursor | None = None) -> AsyncIterator[Event]:
     """The live `EngineEvent`s of every thread, connected before it returns: those after *cursor*, else from now on.
 
     - A refused connection raises `EngineUnavailable` here, so a returned stream stands; iterate it at once, it owns
-      the socket. `cursor_expired` raises `EngineRejected` 410 from the stream
+      the socket. A refused cursor raises `EngineRejected` (410 `cursor_expired`, 400 `invalid_input`) from the stream
     """
     socket = await _connect_events({"all": "1"}, cursor)
     return _socket_events(socket, "all threads")

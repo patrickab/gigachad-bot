@@ -75,7 +75,7 @@ function fakeEngine(calls: Call[], missing?: string): Engine {
 }
 
 function serveBridge(calls: Call[], missing?: string, deleted: string[] = []): string {
-  const bridge = createEngineBridge(async () => fakeEngine(calls, missing));
+  const bridge = createEngineBridge({ connect: async () => fakeEngine(calls, missing) });
   bridge.onSessionDeleted((session) => deleted.push(session));
   return serve(bridge);
 }
@@ -180,7 +180,7 @@ function startGrantBridge(options: { failingAction?: string; failingMethod?: str
   const engineCalls: Call[] = [];
   const gigachadIssues: string[] = [];
   const factoryGrants = createFactoryGrants(recordingFactory(factoryCalls, options.failingAction));
-  const bridge = createEngineBridge(async () => sessionEngine(engineCalls, options.failingMethod), rolesDirectory, undefined, factoryGrants);
+  const bridge = createEngineBridge({ connect: async () => sessionEngine(engineCalls, options.failingMethod), rolesDirectory, factoryGrants });
   bridge.serveTools(recordingToolServer(gigachadIssues));
   const address = serve(bridge);
   const call = async (method: string, args: unknown[]) => {
