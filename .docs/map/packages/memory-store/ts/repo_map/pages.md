@@ -10,7 +10,7 @@
 
 | Name                                    | Description |
 | --------------------------------------- | --- |
-| [`overviews.ts`](pages/overviews.ts.md) | The stored versions of overviews: one add-only memory-store Log per directory, `overviews/&lt;directory>.jsonl` under the… |
+| [`overviews.ts`](pages/overviews.ts.md) | Stored versions of directory overviews: one add-only log per directory, with compare-and-append against a base version. |
 | [`page.ts`](pages/page.ts.md)           | The page of a directory at a commit and the writing of its overview: `readPage` and `writeOverview`. |
 | [`render.ts`](pages/render.ts.md)       | Renders a directory page as compact markdown for agents (tool answers, contexts) and people (the CLI). |
 | [`staleness.ts`](pages/staleness.ts.md) | The single staleness rule of overviews: the baseline of a page and the reasons between two baselines. Pure, no I/O. |

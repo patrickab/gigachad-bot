@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/repo_map/notes/versions.ts`
 
-The stored versions of file notes: one add-only memory-store Log per file, `notes/<path>.jsonl` under the resolved…
+Stored versions of file notes: one add-only log per file, confirmations stored without text.
+
+A version stores the note's text only when it differs from the text in force; every read answers each version with the text in force at it. Knows nothing of git.
+
+Consumes:
+- memory-store Log and field constructors
+- repo_map/store.ts readStoreLog, prepareStoreForAppend
+
+Provides:
+- latestNotes, orphanNotes, noteVersions, appendNote, noteContentOf, NoteBaseline, StoredNote, NoteContent, NoteAppend
+
+Invariants:
+- The first version of a log must have text, else store_malformed
+- Equality of text is decided under the log's lock
+
+Facts:
+- Same Log-wrapper, checked-read, prepare-store, appendWith and item-from-action shape as pages/overviews.ts
 
 ## Directory
 

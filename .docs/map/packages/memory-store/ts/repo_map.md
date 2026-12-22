@@ -25,7 +25,7 @@
 | [`cli.ts`](repo_map/cli.ts.md)                       | ★ The command repo-map: `repo-map guidance [&lt;repo-path>]`, `repo-map render &lt;name or path> [--out &lt;dir>]`, `repo-map… |
 | [`git.ts`](repo_map/git.ts.md)                       | The git helpers of repo-map: the only place that starts a git process. |
 | [`index.ts`](repo_map/index.ts.md)                   | repo-map: directory pages with structured overviews, the module map, file notes with entry lines (read, write, confirm,… |
-| [`store.ts`](repo_map/store.ts.md)                   | Where a repository's repo-map store lives, and the checked read every reader of a store log goes through. |
+| [`store.ts`](repo_map/store.ts.md)                   | Locates a repository's repo-map store under the memory-store root and gives the checked read of a store log. |
 | [`types.ts`](repo_map/types.ts.md)                   | The shapes of repo-map's directory pages: data, write request and result, and the error class. |
 
 ## Imports from

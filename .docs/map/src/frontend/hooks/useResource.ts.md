@@ -1,6 +1,20 @@
 # `src/frontend/hooks/useResource.ts`
 
-React bindings of the data layer's shared resources, loading them as startup reads or quietly.
+React bindings for the data layer's shared resources and resource families, loading them as startup reads or quietly.
+
+A labelled first read runs as a startup read so failures reach the shared banner with retry and a 15 second bound; a null label reads quietly after the change feed's cursor is ready.
+
+Consumes:
+- Resource and ResourceFamily, syncCursorReady, retryWhenStale from @/lib/client
+- useStartupRead from StartupReadContext
+
+Provides:
+- useResource(label, resource, enabled)
+- useResourceState with first-read error
+- useResourceFamily over several keys
+
+Facts:
+- features/threads/useResource.ts is a separate hook with the same name and different semantics
 
 ## Directory
 

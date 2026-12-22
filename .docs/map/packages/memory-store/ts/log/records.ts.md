@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/log/records.ts`
 
-Records: the owner's log primitive. A Log is an append-only `.jsonl` file of actions on items of one record; the state…
+The append-only log primitive: typed records, Log class with folds, schemas for audiences, and the tool-facing Role.
+
+A Log is a .jsonl file of actions on items of one record type; state is replayed from the file. Plugins (repo-map, user memory) and agent-factory build their stores on it.
+
+Consumes:
+- lock.ts withLock
+- util.ts jsonLines, ifMissing, writeAtomic, MemoryStoreError
+
+Provides:
+- Field constructors (line, text, number, lines, priority, choice, boolean, json), record, Log, schema, Role, StaleEdit
+- Item, Action, Change, LogView, Fold, Folded, Op, SchemaOp, RecordTool, RecordType types
+
+Invariants:
+- Appends run under the log's lock file, queued behind this process's other holders
+
+Facts:
+- Private LOCAL_QUEUES queue is one of three copies of the same per-process queue around withLock
+- RecordTool and SchemaOp types have no importer outside this file; Role, schema, Schema, StaleEdit, Fold, Action are imported by agent-factory
 
 ## Directory
 

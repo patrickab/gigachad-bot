@@ -1,6 +1,18 @@
 # `src/frontend/features/threads/useResource.ts`
 
-Subscribes a component to a `@/lib/client` resource and loads it while mounted.
+Thread-feature hook that subscribes to a client Resource and loads it on mount, returning value and first-load error.
+
+A second hook named useResource, with a different signature from hooks/useResource.ts: it takes only the resource, loads unconditionally, and bypasses the startup-read banner and change-feed cursor wait that hooks/useResource.ts applies.
+
+Consumes:
+- Resource from @/lib/client
+
+Provides:
+- useResource(resource) returning { value, error }
+
+Facts:
+- Used by features/threads/threadLists, threadSessions, threadUsage, threadWorkspace, features/pi/usePiSidebar and three mobile screens
+- Has its own local messageOf error formatter
 
 ## Directory
 

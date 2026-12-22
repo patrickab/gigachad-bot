@@ -1,0 +1,288 @@
+# `packages/agent-factory/src/wave/orchestrator.ts`
+
+A wave's orchestrator: turns the wave's goal into its contracts and tasks. One Pi session per orchestrated wave, stored…
+
+## Directory
+
+- [`packages/agent-factory/src/wave/`](../wave.md)
+
+## Imports
+
+- [`packages/agent-factory/src/agents/agent-roles.ts`](../agents/agent-roles.ts.md)
+- [`packages/agent-factory/src/agents/context-launcher.ts`](../agents/context-launcher.ts.md)
+- [`packages/agent-factory/src/agents/context-map.ts`](../agents/context-map.ts.md)
+- [`packages/agent-factory/src/agents/map-use.ts`](../agents/map-use.ts.md)
+- [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
+- [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)
+- [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
+- [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
+- [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
+- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
+- [`packages/agent-factory/src/base/store.ts`](../base/store.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
+- [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
+- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
+- [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
+- [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
+- [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
+- [`packages/agent-factory/src/wave/contracts.ts`](contracts.ts.md)
+- [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
+- [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/scripts/waves-list-sample.ts`](../../scripts/waves-list-sample.ts.md)
+- [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
+- [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
+- [`packages/agent-factory/src/pi/agent-values.ts`](../pi/agent-values.ts.md)
+- [`packages/agent-factory/src/pi/reviewer-tool.ts`](../pi/reviewer-tool.ts.md)
+- [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/wave/orchestrator-session.ts`](orchestrator-session.ts.md)
+- [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
+- [`packages/agent-factory/src/wave/wave-runner.ts`](wave-runner.ts.md)
+- [`packages/agent-factory/src/wave/wave-test-kit.ts`](wave-test-kit.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`ORCHESTRATOR_WAVE_ENV`](#interface-ORCHESTRATOR_WAVE_ENV) | constant | ×3 | ×4 |  | `packages/agent-factory/src/wave/orchestrator.ts:67` |
+| [`orchestratorHome`](#interface-orchestratorHome) | function | ×3 | ×3 | The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's… | `packages/agent-factory/src/wave/orchestrator.ts:74-76` |
+| [`ORCHESTRATOR_PLAN_ENV`](#interface-ORCHESTRATOR_PLAN_ENV) | constant | ×2 | ×3 |  | `packages/agent-factory/src/wave/orchestrator.ts:66` |
+| [`ORCHESTRATOR_QUESTION_TASK_ENV`](#interface-ORCHESTRATOR_QUESTION_TASK_ENV) | constant | ×2 | ×2 | The task whose coder's question the orchestrator's turn answers: its `ask_supervisor` passes that question on. | `packages/agent-factory/src/wave/orchestrator.ts:69` |
+| [`ORCHESTRATOR_WORKTREE_ENV`](#interface-ORCHESTRATOR_WORKTREE_ENV) | constant | ×2 | ×2 |  | `packages/agent-factory/src/wave/orchestrator.ts:70` |
+| [`OrchestrationClosing`](#interface-OrchestrationClosing) | type | ×2 | ×3 | The orchestrator's closing of a wave, restated in full by every `orchestration_done`. | `packages/agent-factory/src/wave/orchestrator.ts:79-87` |
+| [`RecordClosing`](#interface-RecordClosing) | type | ×2 | ×6 | `orchestration_done`'s effect on a thread's closing handoff: checks it, stores its decisions in the wave's contract,… | `packages/agent-factory/src/wave/orchestrator.ts:90` |
+| [`ORCHESTRATION_DONE_TOOL`](#interface-ORCHESTRATION_DONE_TOOL) | constant | ×1 | ×6 |  | `packages/agent-factory/src/wave/orchestrator.ts:65` |
+| [`ORCHESTRATOR_TURN_LOCK`](#interface-ORCHESTRATOR_TURN_LOCK) | constant | ×1 | ×1 | In the orchestrator's directory: held while a turn runs, so views know one does. | `packages/agent-factory/src/wave/orchestrator.ts:72` |
+| [`OrchestratingSituation`](#interface-OrchestratingSituation) | type | ×1 | ×1 | What the runner knows for an orchestrating turn: `before` the goal its last finished turn was given (null before one),… | `packages/agent-factory/src/wave/orchestrator.ts:115-119` |
+| [`TurnDeps`](#interface-TurnDeps) | type | ×1 | ×5 |  | `packages/agent-factory/src/wave/orchestrator.ts:311` |
+| [`answerQuestion`](#interface-answerQuestion) | function | ×1 | ×1 | The orchestrator's turn on the question of `task`'s coder in the wave `fold`: its answer (empty: it gave none, or it… | `packages/agent-factory/src/wave/orchestrator.ts:437-450` |
+| [`relayChanges`](#interface-relayChanges) | function | ×1 | ×1 | The orchestrator's turn on the messages, contract changes, coders' handoffs and branch syncs its building wave was not… | `packages/agent-factory/src/wave/orchestrator.ts:482-497` |
+| [`ruleOn`](#interface-ruleOn) | function | ×1 | ×1 | The orchestrator's ruling turn on the block of `task` (null: the wave's rejection or failed suites, by `fold.reason`),… | `packages/agent-factory/src/wave/orchestrator.ts:456-474` |
+| [`runOrchestrator`](#interface-runOrchestrator) | function | ×1 | ×1 | One orchestrating turn of the wave's orchestrator for the wave `fold`; `planDocument`: `plans.get`'s text, null for a… | `packages/agent-factory/src/wave/orchestrator.ts:408-422` |
+| [`untoldItems`](#interface-untoldItems) | function | ×1 | ×1 | What the wave's orchestrator was not told yet: what its next turn is given, and what makes a building wave's relay due. | `packages/agent-factory/src/wave/orchestrator.ts:285-292` |
+| [`OrchestratorRun`](#interface-OrchestratorRun) | type | ×0 | ×0 | What an orchestrating turn produced: the last `orchestration_done` closing (null: it ended without one) and whether it… | `packages/agent-factory/src/wave/orchestrator.ts:93` |
+| [`UntoldItems`](#interface-UntoldItems) | interface | ×0 | ×0 |  | `packages/agent-factory/src/wave/orchestrator.ts:276-282` |
+| [`freeSlotLine`](#interface-freeSlotLine) | function | ×0 | ×0 | The free pi-slots now; the caller's own turn holds one of them. | `packages/agent-factory/src/wave/orchestrator.ts:170-174` |
+| [`orchestrationClosing`](#interface-orchestrationClosing) | function | ×0 | ×0 | The last successful `orchestration_done` closing in the orchestrator's events, null when it never called it. | `packages/agent-factory/src/wave/orchestrator.ts:99-109` |
+| [`scoutsSection`](#interface-scoutsSection) | function | ×0 | ×0 | The scouts' section: every scout of the plan's store with its state, starter, concern, questions, writes and report. | `packages/agent-factory/src/wave/orchestrator.ts:193-205` |
+| [`untoldTaskHandoffs`](#interface-untoldTaskHandoffs) | function | ×0 | ×0 | The handoffs of the wave's started tasks no turn of its orchestrator was told yet (contract coder-handoffs); `events`… | `packages/agent-factory/src/wave/orchestrator.ts:260-274` |
+
+<a id="interface-ORCHESTRATOR_WAVE_ENV"></a>
+
+**`ORCHESTRATOR_WAVE_ENV`** · `packages/agent-factory/src/wave/orchestrator.ts:67` · constant · ×3 files · ×4 uses
+
+```ts
+export const ORCHESTRATOR_WAVE_ENV
+```
+
+<a id="interface-orchestratorHome"></a>
+
+**`orchestratorHome`** · `packages/agent-factory/src/wave/orchestrator.ts:74-76` · function · ×3 files · ×3 uses
+
+```ts
+export function orchestratorHome(waveId: string): { dir: string; sessionId: string }
+```
+
+The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's reviews; the id holds the wave, so `findSession` finds this wave's session.
+
+<a id="interface-ORCHESTRATOR_PLAN_ENV"></a>
+
+**`ORCHESTRATOR_PLAN_ENV`** · `packages/agent-factory/src/wave/orchestrator.ts:66` · constant · ×2 files · ×3 uses
+
+```ts
+export const ORCHESTRATOR_PLAN_ENV
+```
+
+<a id="interface-ORCHESTRATOR_QUESTION_TASK_ENV"></a>
+
+**`ORCHESTRATOR_QUESTION_TASK_ENV`** · `packages/agent-factory/src/wave/orchestrator.ts:69` · constant · ×2 files · ×2 uses
+
+```ts
+export const ORCHESTRATOR_QUESTION_TASK_ENV
+```
+
+The task whose coder's question the orchestrator's turn answers: its `ask_supervisor` passes that question on.
+
+<a id="interface-ORCHESTRATOR_WORKTREE_ENV"></a>
+
+**`ORCHESTRATOR_WORKTREE_ENV`** · `packages/agent-factory/src/wave/orchestrator.ts:70` · constant · ×2 files · ×2 uses
+
+```ts
+export const ORCHESTRATOR_WORKTREE_ENV
+```
+
+<a id="interface-OrchestrationClosing"></a>
+
+**`OrchestrationClosing`** · `packages/agent-factory/src/wave/orchestrator.ts:79-87` · type · ×2 files · ×3 uses
+
+```ts
+export type OrchestrationClosing
+```
+
+The orchestrator's closing of a wave, restated in full by every `orchestration_done`.
+
+<a id="interface-RecordClosing"></a>
+
+**`RecordClosing`** · `packages/agent-factory/src/wave/orchestrator.ts:90` · type · ×2 files · ×6 uses
+
+```ts
+export type RecordClosing
+```
+
+`orchestration_done`'s effect on a thread's closing handoff: checks it, stores its decisions in the wave's contract, answers the closing.
+
+<a id="interface-ORCHESTRATION_DONE_TOOL"></a>
+
+**`ORCHESTRATION_DONE_TOOL`** · `packages/agent-factory/src/wave/orchestrator.ts:65` · constant · ×1 files · ×6 uses
+
+```ts
+export const ORCHESTRATION_DONE_TOOL
+```
+
+<a id="interface-ORCHESTRATOR_TURN_LOCK"></a>
+
+**`ORCHESTRATOR_TURN_LOCK`** · `packages/agent-factory/src/wave/orchestrator.ts:72` · constant · ×1 files · ×1 uses
+
+```ts
+export const ORCHESTRATOR_TURN_LOCK
+```
+
+In the orchestrator's directory: held while a turn runs, so views know one does.
+
+<a id="interface-OrchestratingSituation"></a>
+
+**`OrchestratingSituation`** · `packages/agent-factory/src/wave/orchestrator.ts:115-119` · type · ×1 files · ×1 uses
+
+```ts
+export type OrchestratingSituation
+```
+
+What the runner knows for an orchestrating turn: `before` the goal its last finished turn was given (null before one),
+the wave's tasks with their states, and the started unfinished tasks of the open waves on its target (`running`).
+
+<a id="interface-TurnDeps"></a>
+
+**`TurnDeps`** · `packages/agent-factory/src/wave/orchestrator.ts:311` · type · ×1 files · ×5 uses
+
+```ts
+export type TurnDeps
+```
+
+<a id="interface-answerQuestion"></a>
+
+**`answerQuestion`** · `packages/agent-factory/src/wave/orchestrator.ts:437-450` · function · ×1 files · ×1 uses
+
+```ts
+export async function answerQuestion(fold: WaveFold & { plan: string }, task: { id: string; key: string; question: string }, deps: TurnDeps): Promise<{ answer: string; passedOn: boolean; edited: string[] } | null>
+```
+
+The orchestrator's turn on the question of `task`'s coder in the wave `fold`: its answer (empty: it gave none, or it
+passed the question on with `ask_supervisor`) and whether it edited. Null when cut short.
+
+<a id="interface-relayChanges"></a>
+
+**`relayChanges`** · `packages/agent-factory/src/wave/orchestrator.ts:482-497` · function · ×1 files · ×1 uses
+
+```ts
+export async function relayChanges(fold: WaveFold & { plan: string }, tasks: OrchestratingSituation["tasks"], deps: TurnDeps): Promise<boolean | null>
+```
+
+The orchestrator's turn on the messages, contract changes, coders' handoffs and branch syncs its building wave was not told:
+it passes each change on to the coders it affects and acts on each handoff and sync. A closing it ends with is recorded as an
+`orchestrated` event, so the report reads the closing after the plan changed. True: ran to its end (told recorded);
+false: its pi failed; null: cut short.
+
+<a id="interface-ruleOn"></a>
+
+**`ruleOn`** · `packages/agent-factory/src/wave/orchestrator.ts:456-474` · function · ×1 files · ×1 uses
+
+```ts
+export async function ruleOn(fold: WaveFold & { plan: string }, task: { id: string; key: string } | null, detail: string, deps: TurnDeps): Promise<{ closing: OrchestrationClosing | null } | null>
+```
+
+The orchestrator's ruling turn on the block of `task` (null: the wave's rejection or failed suites, by `fold.reason`), `detail` what blocked it.
+Answers the turn's closing (null: it ended without `orchestration_done`), null when cut short.
+
+<a id="interface-runOrchestrator"></a>
+
+**`runOrchestrator`** · `packages/agent-factory/src/wave/orchestrator.ts:408-422` · function · ×1 files · ×1 uses
+
+```ts
+export async function runOrchestrator(fold: WaveFold & { plan: string }, planDocument: string | null, deps: TurnDeps, situation: OrchestratingSituation): Promise<OrchestratorRun | null>
+```
+
+One orchestrating turn of the wave's orchestrator for the wave `fold`; `planDocument`: `plans.get`'s text, null for a store without a plan record. Null when cut short.
+
+<a id="interface-untoldItems"></a>
+
+**`untoldItems`** · `packages/agent-factory/src/wave/orchestrator.ts:285-292` · function · ×1 files · ×1 uses
+
+```ts
+export async function untoldItems(fold: WaveFold, events: readonly WaveEvent[]): Promise<UntoldItems>
+```
+
+What the wave's orchestrator was not told yet: what its next turn is given, and what makes a building wave's relay due.
+
+<a id="interface-OrchestratorRun"></a>
+
+**`OrchestratorRun`** · `packages/agent-factory/src/wave/orchestrator.ts:93` · type · ×0 files · ×0 uses
+
+```ts
+export type OrchestratorRun
+```
+
+What an orchestrating turn produced: the last `orchestration_done` closing (null: it ended without one) and whether it edited.
+
+<a id="interface-UntoldItems"></a>
+
+**`UntoldItems`** · `packages/agent-factory/src/wave/orchestrator.ts:276-282` · interface · ×0 files · ×0 uses
+
+```ts
+export interface UntoldItems
+```
+
+<a id="interface-freeSlotLine"></a>
+
+**`freeSlotLine`** · `packages/agent-factory/src/wave/orchestrator.ts:170-174` · function · ×0 files · ×0 uses
+
+```ts
+export async function freeSlotLine(): Promise<string>
+```
+
+The free pi-slots now; the caller's own turn holds one of them.
+
+<a id="interface-orchestrationClosing"></a>
+
+**`orchestrationClosing`** · `packages/agent-factory/src/wave/orchestrator.ts:99-109` · function · ×0 files · ×0 uses
+
+```ts
+export function orchestrationClosing(events: readonly PiEvent[]): OrchestrationClosing | null
+```
+
+The last successful `orchestration_done` closing in the orchestrator's events, null when it never called it.
+
+<a id="interface-scoutsSection"></a>
+
+**`scoutsSection`** · `packages/agent-factory/src/wave/orchestrator.ts:193-205` · function · ×0 files · ×0 uses
+
+```ts
+export async function scoutsSection(store: string): Promise<string[]>
+```
+
+The scouts' section: every scout of the plan's store with its state, starter, concern, questions, writes and report.
+
+<a id="interface-untoldTaskHandoffs"></a>
+
+**`untoldTaskHandoffs`** · `packages/agent-factory/src/wave/orchestrator.ts:260-274` · function · ×0 files · ×0 uses
+
+```ts
+export async function untoldTaskHandoffs(fold: WaveFold, events: readonly WaveEvent[]): Promise<{ key: string; title: string; handoff: string }[]>
+```
+
+The handoffs of the wave's started tasks no turn of its orchestrator was told yet (contract coder-handoffs); `events` its log.
+A task not cancelled has one once its report holds one, whatever its state; a `done` task without one has `NO_HANDOFF`.

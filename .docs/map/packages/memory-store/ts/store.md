@@ -14,7 +14,7 @@
 | [`memory.ts`](store/memory.ts.md) | The memory file on disk. |
 | [`paths.ts`](store/paths.ts.md)   | Path validation and resolution: segments, root, memory_stores, declared targets of reads and writes. |
 | [`read.ts`](store/read.ts.md)     | Listing and reading of memory_stores; takes no lock and writes nothing. |
-| [`write.ts`](store/write.ts.md)   | The mutating store operations: create and apply ops. |
+| [`write.ts`](store/write.ts.md)   | Mutating operations of the memory store: create a memory_store and apply add/update/retire ops under the root lock. |
 
 ## Imports from
 

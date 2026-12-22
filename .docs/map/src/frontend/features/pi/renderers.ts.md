@@ -1,6 +1,22 @@
 # `src/frontend/features/pi/renderers.ts`
 
-UI extension points of the Pi transcript (F2, F2b): native React UI for a tool or a `custom` message type.
+Registry for Pi custom-message renderers that also registers each as a thread item renderer.
+
+registerMessageRenderer writes into a local Map (read only by renderCustomMessage, which only tests call) and into the thread item registry as custom/<type> Pi items, which is the path production renders through. Also re-exports the tool renderers.
+
+Consumes:
+- registerItemRenderer from features/threads/renderers
+- tool renderer registry from features/conversation/tools/renderers
+- CustomMessage type
+
+Provides:
+- registerMessageRenderer
+- registerToolRenderer and renderToolCall re-exports
+- textOf
+- renderCustomMessage (test-only)
+
+Facts:
+- Defines its own PI_HARNESS = 'pi' next to lib/domain/threads PI_HARNESS
 
 ## Directory
 

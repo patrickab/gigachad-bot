@@ -1,0 +1,74 @@
+# `packages/agent-factory/src/wave/wave-build.ts`
+
+The wave runner's stages orchestrating and building: one loop of looks (`build`) for both. Each look hands over the…
+
+## Directory
+
+- [`packages/agent-factory/src/wave/`](../wave.md)
+
+## Imports
+
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
+- [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/task/output-limits.ts`](../task/output-limits.ts.md)
+- [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
+- [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
+- [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
+- [`packages/agent-factory/src/wave/review-each.ts`](review-each.ts.md)
+- [`packages/agent-factory/src/wave/wave-fixes.ts`](wave-fixes.ts.md)
+- [`packages/agent-factory/src/wave/wave-process.ts`](wave-process.ts.md)
+- [`packages/agent-factory/src/wave/wave-proof-gate.ts`](wave-proof-gate.ts.md)
+- [`packages/agent-factory/src/wave/wave-queue.ts`](wave-queue.ts.md)
+- [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
+- [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
+- [`packages/agent-factory/src/wave/wave-task-start.ts`](wave-task-start.ts.md)
+- [`packages/agent-factory/src/wave/wave-task-steps.ts`](wave-task-steps.ts.md)
+- [`packages/agent-factory/src/wave/wave-tasks.ts`](wave-tasks.ts.md)
+- [`packages/agent-factory/src/wave/wave-views.ts`](wave-views.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/src/wave/wave-runner.ts`](wave-runner.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:46-83` |
+| [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:268` |
+| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:306-311` |
+
+<a id="interface-build"></a>
+
+**`build`** · `packages/agent-factory/src/wave/wave-build.ts:46-83` · function · ×1 files · ×1 uses
+
+```ts
+export async function build(fold: WaveFold, callTool: FactoryToolCall, planDocumentOf: PlanDocumentOf, recordClosing: RecordClosing): Promise<Next>
+```
+
+One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves
+it to `building`); tasks that can never start while nothing else runs make the runner rest (the stage's detail names
+them, once); an orchestrating wave that awaits the supervisor's answer rests until `waves.message` answers it.
+
+<a id="interface-findingLine"></a>
+
+**`findingLine`** · `packages/agent-factory/src/wave/wave-build.ts:268` · constant · ×1 files · ×1 uses
+
+```ts
+export const findingLine
+```
+
+<a id="interface-rule"></a>
+
+**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:306-311` · function · ×1 files · ×1 uses
+
+```ts
+export async function rule(fold: WaveFold, task: { id: string; key: string } | null, detail: string, recordClosing: RecordClosing): Promise<void>
+```
+
+One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites), recorded as a `ruling`
+once it ended: what it left unruled then reaches the supervisor (`notify.ts`). A turn cut short runs again.
+- Its `orchestration_done` closing goes in an `orchestrated` event before the `ruling`, so the plan report reads the closing
+  as it stands after the ruling; a ruling without one leaves the earlier closing standing

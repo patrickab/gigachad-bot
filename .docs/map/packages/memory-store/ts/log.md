@@ -11,7 +11,7 @@
 | Name                              | Description |
 | --------------------------------- | --- |
 | [`index.ts`](log/index.ts.md)     | Log surface: the log primitive (records). |
-| [`records.ts`](log/records.ts.md) | Records: the owner's log primitive. A Log is an append-only `.jsonl` file of actions on items of one record; the state… |
+| [`records.ts`](log/records.ts.md) | The append-only log primitive: typed records, Log class with folds, schemas for audiences, and the tool-facing Role. |
 
 ## Imports from
 

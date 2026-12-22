@@ -34,7 +34,7 @@
 | [`usePolling.ts`](hooks/usePolling.ts.md)                   | ? |
 | [`useRequiredContext.ts`](hooks/useRequiredContext.ts.md)   | ? |
 | [`useResetOnChange.ts`](hooks/useResetOnChange.ts.md)       | ? |
-| [`useResource.ts`](hooks/useResource.ts.md)                 | React bindings of the data layer's shared resources, loading them as startup reads or quietly. |
+| [`useResource.ts`](hooks/useResource.ts.md)                 | React bindings for the data layer's shared resources and resource families, loading them as startup reads or quietly. |
 | [`useRootFileDocument.ts`](hooks/useRootFileDocument.ts.md) | Load, edit, save and follow one file the backend serves, through a codec for its text. |
 | [`useSelectionAction.ts`](hooks/useSelectionAction.ts.md)   | ? |
 | [`useSpeechInput.ts`](hooks/useSpeechInput.ts.md)           | Speech input: cuts the microphone stream at pauses and transcribes each segment once. |

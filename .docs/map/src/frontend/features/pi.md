@@ -34,13 +34,13 @@
 | [`InsightRuntime.tsx`](pi/InsightRuntime.tsx.md)                     | The Analytics tab's runtime views (contract insights-metrics-ui): where a scope's wall time went, and how parallel it… |
 | [`InsightSpecifications.tsx`](pi/InsightSpecifications.tsx.md)       | The Analytics tab's specifications table (contract insights-metrics-ui): each specification's inputs beside its outcome. |
 | [`InsightSwimlanes.tsx`](pi/InsightSwimlanes.tsx.md)                 | Swimlanes of one wave's agents on a shared time axis, grouped by role, for the Analytics tab's "Where the time went". |
-| [`LegacySessionTab.tsx`](pi/LegacySessionTab.tsx.md)                 | A Pi tab that still names a Pi session instead of a thread: a tab persisted before agent threads (`PiView.sessionId`),… |
+| [`LegacySessionTab.tsx`](pi/LegacySessionTab.tsx.md)                 | Tab view for a Pi tab naming a pre-thread Pi session: resolves it to its thread or shows a read-only transcript. |
 | [`MemoryTool.tsx`](pi/MemoryTool.tsx.md)                             | ? |
 | [`PiComposer.tsx`](pi/PiComposer.tsx.md)                             | The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands, steering and follow-ups, dialogs,… |
 | [`PiSearchBar.tsx`](pi/PiSearchBar.tsx.md)                           | The search hit bar at a thread transcript's top edge: the shown hit's position, previous, next and clear. |
 | [`PiSessionPicker.tsx`](pi/PiSessionPicker.tsx.md)                   | The Alt+A panel over every Pi coding session: the user's threads and the interactive session files not imported yet… |
 | [`PiTab.tsx`](pi/PiTab.tsx.md)                                       | The Pi tab: shows one agent thread in tab layout, the new-thread launcher, or a placeholder for a pre-thread Pi session. |
-| [`PiTopBar.tsx`](pi/PiTopBar.tsx.md)                                 | A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share, the… |
+| [`PiTopBar.tsx`](pi/PiTopBar.tsx.md)                                 | The Pi tab's top bar pills and composer readouts for model, thinking, context, cost and cache share, plus the panel bar. |
 | [`PiWorkspacePicker.tsx`](pi/PiWorkspacePicker.tsx.md)               | The project dropdown of an empty chat's composer: picks the folder the first message starts a Pi thread in, and lists… |
 | [`PlanTree.tsx`](pi/PlanTree.tsx.md)                                 | A plan card's tree (contract plan-tree-model): the plan row, its specification and minors branches, their tasks and… |
 | [`PreviewAppView.tsx`](pi/PreviewAppView.tsx.md)                     | A thread workspace's preview opened as the app (contract thread-workspaces): the preview fills the whole window above… |
@@ -57,7 +57,7 @@
 | [`VideoPreview.tsx`](pi/VideoPreview.tsx.md)                         | ? |
 | [`WaveAnalytics.tsx`](pi/WaveAnalytics.tsx.md)                       | The Factory sidebar's Analytics tab: the factory's `insights` answer for all waves or one. |
 | [`agentWindow.ts`](pi/agentWindow.ts.md)                             | Opens an agent's floating window by its factory handle (`coder:&lt;taskId>`, `orchestrator:&lt;waveId>`, ...). |
-| [`agentsTable.ts`](pi/agentsTable.ts.md)                             | Agents table model: columns, cell texts, sort, hidden columns and order of the stored view (no React); `tier` is the… |
+| [`agentsTable.ts`](pi/agentsTable.ts.md)                             | Model of the old agents table (columns, cell text, sort, hidden/ordered stored view); only SortDirection is still used. |
 | [`brainstormDocument.ts`](pi/brainstormDocument.ts.md)               | The Brainstorm panel's documents (contract brainstorm-document): one idea's or plan's page, derived from the sections… |
 | [`brainstormOverview.ts`](pi/brainstormOverview.ts.md)               | The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the… |
 | [`btw.ts`](pi/btw.ts.md)                                             | The `/btw` side questions of an agent thread shown by `BtwPanel` (`useThreadSideQuestion`). |
@@ -72,12 +72,12 @@
 | [`notifications.ts`](pi/notifications.ts.md)                         | System notifications for agent thread runs, started once by `AppShell` (port of omp-web's notification rules, MIT,… |
 | [`openFile.tsx`](pi/openFile.tsx.md)                                 | Pi's `/files` in a thread (`pi-extensions/files.ts`): its `open-file` custom message, a `custom/open-file` harness item… |
 | [`planTree.ts`](pi/planTree.ts.md)                                   | A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model). |
-| [`renderers.ts`](pi/renderers.ts.md)                                 | UI extension points of the Pi transcript (F2, F2b): native React UI for a tool or a `custom` message type. |
+| [`renderers.ts`](pi/renderers.ts.md)                                 | Registry for Pi custom-message renderers that also registers each as a thread item renderer. |
 | [`repoWiki.ts`](pi/repoWiki.ts.md)                                   | The human pages of a repository's `.docs` folder for the wiki view (./RepoWiki.tsx), read from the mounted file tree. |
 | [`searchFocus.ts`](pi/searchFocus.ts.md)                             | The search hit a thread transcript is showing: the session picker sets it, the transcript scrolls to and paints it,… |
-| [`sortedByValue.ts`](pi/sortedByValue.ts.md)                         | Stable sort of table rows by one sortable value; shared by the Factory sidebar's tables. |
+| [`sortedByValue.ts`](pi/sortedByValue.ts.md)                         | Stable sort of rows by one sortable value with nulls last, shared by the factory sidebar's tables. |
 | [`subagents.ts`](pi/subagents.ts.md)                                 | The subagent roster's data over a thread's items (contract thread-view, "Subagents"), folded into one row per child. |
-| [`types.ts`](pi/types.ts.md)                                         | Pi's own message, state, model, command and extension-dialog types as the UI reads them. |
+| [`types.ts`](pi/types.ts.md)                                         | Pi message, command, model and dialog shapes the thread UI reads, plus leftovers of the removed Pi RPC protocol. |
 | [`useBrainstorm.ts`](pi/useBrainstorm.ts.md)                         | The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.… |
 | [`useFastLaneTasks.ts`](pi/useFastLaneTasks.ts.md)                   | The fast-lane cards of a repo for the Plans tab: the core's `tasks.list` as the parsed tasks, provides… |
 | [`usePiSidebar.tsx`](pi/usePiSidebar.tsx.md)                         | Resolves each Pi session to its checkout; builds the sidebar Sessions folders the pickers share. |

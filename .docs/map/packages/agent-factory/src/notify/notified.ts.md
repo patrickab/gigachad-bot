@@ -1,0 +1,64 @@
+# `packages/agent-factory/src/notify/notified.ts`
+
+The sendings of notices so far (invariant 12: once per event, across restarts of the session or of Pi):…
+
+## Directory
+
+- [`packages/agent-factory/src/notify/`](../notify.md)
+
+## Imports
+
+- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
+- [`packages/agent-factory/src/notify/notify.ts`](notify.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/src/actions/actions-notices.ts`](../actions/actions-notices.ts.md)
+- [`packages/agent-factory/src/notify/notice-look.ts`](notice-look.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`claimNotices`](#interface-claimNotices) | function | ×2 | ×3 | Records a sending of each of `notices` whose key was sent `sent` times so far (0 when unset: a first delivery) and… | `packages/agent-factory/src/notify/notified.ts:41-52` |
+| [`Sending`](#interface-Sending) | type | ×1 | ×2 | How often a notice was sent and when, first and last (epoch ms). | `packages/agent-factory/src/notify/notified.ts:24` |
+| [`readDelivered`](#interface-readDelivered) | function | ×1 | ×1 |  | `packages/agent-factory/src/notify/notified.ts:26-34` |
+| [`notifiedPath`](#interface-notifiedPath) | function | ×0 | ×0 |  | `packages/agent-factory/src/notify/notified.ts:15-17` |
+
+<a id="interface-claimNotices"></a>
+
+**`claimNotices`** · `packages/agent-factory/src/notify/notified.ts:41-52` · function · ×2 files · ×3 uses
+
+```ts
+export async function claimNotices<N extends Pick<Notice, "key" | "covers"> & { sent?: number }>(notices: readonly N[]): Promise<N[]>
+```
+
+Records a sending of each of `notices` whose key was sent `sent` times so far (0 when unset: a first delivery) and
+answers them, in order; one sent meanwhile by another session is left out. A notice's `covers` are first sendings
+claimed with its key: one of them sent already leaves the notice out.
+
+<a id="interface-Sending"></a>
+
+**`Sending`** · `packages/agent-factory/src/notify/notified.ts:24` · type · ×1 files · ×2 uses
+
+```ts
+export type Sending
+```
+
+How often a notice was sent and when, first and last (epoch ms).
+
+<a id="interface-readDelivered"></a>
+
+**`readDelivered`** · `packages/agent-factory/src/notify/notified.ts:26-34` · function · ×1 files · ×1 uses
+
+```ts
+export async function readDelivered(): Promise<Map<string, Sending>>
+```
+
+<a id="interface-notifiedPath"></a>
+
+**`notifiedPath`** · `packages/agent-factory/src/notify/notified.ts:15-17` · function · ×0 files · ×0 uses
+
+```ts
+export function notifiedPath(): string
+```

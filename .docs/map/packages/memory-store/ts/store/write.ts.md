@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/store/write.ts`
 
-The mutating store operations: create and apply ops.
+Mutating operations of the memory store: create a memory_store and apply add/update/retire ops under the root lock.
+
+Every operation runs under the root's one pid lock <root>/.locks/root.pidlock; there are no per-file locks.
+
+Consumes:
+- lock.ts withLock
+- store/paths.ts, store/memory.ts
+- util.ts
+
+Provides:
+- createMemoryStore, applyMemoryOps and their op/result types
+
+Invariants:
+- One pid lock per root
+
+Facts:
+- withRootLock is a copy of the per-process queue also in log/records.ts and user_memory/edit.ts
+- createMemoryStore is also called by user_memory and repo_map/store.ts prepareStoreForAppend
 
 ## Directory
 

@@ -16,9 +16,9 @@
 | [`ProcessDetails.tsx`](tools/ProcessDetails.tsx.md) | Ported from kahme247/ompweb components/ChatWindow-transcript-group-row.tsx (MIT, Copyright (c) 2026 agegr). |
 | [`ToolCallRow.tsx`](tools/ToolCallRow.tsx.md)       | Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr). The default tool row of the Pi… |
 | [`format.ts`](tools/format.ts.md)                   | Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyright (c) 2026 agegr). |
-| [`htmlOutput.tsx`](tools/htmlOutput.tsx.md)         | Registers the `text/html` tool output renderer: output that is a full HTML document, or that holds ```html fences,… |
+| [`htmlOutput.tsx`](tools/htmlOutput.tsx.md)         | Registers a text/html tool-output renderer that shows HTML documents or ```html fences in a sandboxed frame. |
 | [`patch.ts`](tools/patch.ts.md)                     | Ported from kahme247/ompweb lib/patch.ts (MIT, Copyright (c) 2026 agegr). |
-| [`renderers.ts`](tools/renderers.ts.md)             | The tool rows' extension points, shared by the Pi transcript and the chat: native React UI for a tool, its display… |
+| [`renderers.ts`](tools/renderers.ts.md)             | Extension points of tool rows shared by thread transcript and chat: per-tool renderers and per-kind output renderers. |
 | [`tools.css`](tools/tools.css.md)                   | Ported from kahme247/ompweb app/globals.css (MIT, Copyright (c) 2026 agegr). |
 | [`types.ts`](tools/types.ts.md)                     | A tool call and its run as a tool row reads them: Pi's protocol shapes (`features/pi/types.ts` re-exports them), which… |
 

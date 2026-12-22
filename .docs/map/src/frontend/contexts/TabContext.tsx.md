@@ -1,6 +1,21 @@
 # `src/frontend/contexts/TabContext.tsx`
 
-A tab of the workspace and what it shows (`WorkspaceItem`), the item builders and readers, and the React contexts that…
+Defines a workspace tab and its item (what it shows), item builders, and the React contexts giving components their tab.
+
+A pi item names an agent thread (piThreadOf) or, legacy, a pre-thread Pi session read only by LegacySessionTab. ChromeTabContext is kept separate from TabContext so a tab switch does not re-render every tab.
+
+Consumes:
+- TabConfig from SettingsContext
+- PiView and LearnView from lib/domain/types
+- ThreadSummary from lib/domain/threads
+
+Provides:
+- WorkspaceItem, Tab, AppSurface
+- newPiItem, threadItem, fileItem, scratchItem
+- useTab, useTabActive, useTabId, useMarkTabActivity, useIsPeeked
+
+Facts:
+- useTabVisible has no caller anywhere (not even tests)
 
 ## Directory
 

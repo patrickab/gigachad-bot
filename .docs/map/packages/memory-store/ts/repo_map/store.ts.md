@@ -1,6 +1,21 @@
 # `packages/memory-store/ts/repo_map/store.ts`
 
-Where a repository's repo-map store lives, and the checked read every reader of a store log goes through.
+Locates a repository's repo-map store under the memory-store root and gives the checked read of a store log.
+
+resolveStore names the store by the primary checkout's directory and leaves a checkout record in it; readStoreLog turns memory-store's corrupt error into store_malformed.
+
+Consumes:
+- memory-store core via ../index.ts (Log, createMemoryStore, defaultRoot, writeAtomic, ifMissing)
+- repo_map/git.ts
+
+Provides:
+- resolveStore, listRepositories, prepareStoreForAppend, readStoreLog, ResolvedStore, KnownRepository
+
+Invariants:
+- A read creates nothing but the checkout record and its directory
+
+Facts:
+- user_memory/topics.ts separately translates the same corrupt MemoryStoreError into UserMemoryError corrupt
 
 ## Directory
 

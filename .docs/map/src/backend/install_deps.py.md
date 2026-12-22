@@ -1,6 +1,24 @@
 # `src/backend/install_deps.py`
 
-?
+Dev-time installer of the locked Python and npm dependencies, repairing a stale lock outside production.
+
+Run as a script by deploy/lib.sh (`python-lock`, default `frontend` mode via the `gigachad-install` console script) and by run-backend.sh (`npm` mode for src/c4). No Python module imports it.
+
+Consumes:
+- `uv lock --check` / `uv lock`
+- `npm ci` / `npm install --package-lock-only` and the npm of the venv's nodeenv
+- GIGACHAD_ENV (production refuses lock repair)
+
+Provides:
+- `python-lock`, `npm` and `frontend` operations on the command line
+- `gigachad-install` console script (pyproject `project.scripts`)
+
+Invariants:
+- Lock repair only outside GIGACHAD_ENV=production; a failed command in production raises
+- An npm install counts as current while node_modules/.gigachad-npm-inputs.sha256 equals the digest of package.json, package-lock.json and .npmrc
+
+Facts:
+- Pins Node 26.10.0 for the nodeenv it installs into the venv
 
 ## Directory
 

@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/repo_map/pages/overviews.ts`
 
-The stored versions of overviews: one add-only memory-store Log per directory, `overviews/<directory>.jsonl` under the…
+Stored versions of directory overviews: one add-only log per directory, with compare-and-append against a base version.
+
+An append succeeds only when its base is the directory's latest version under the log's lock; otherwise it answers the latest and writes nothing. Still reads a single-file legacy log overviews.jsonl written by the factory, read-only history.
+
+Consumes:
+- memory-store Log, record, field constructors
+- repo_map/store.ts readStoreLog, prepareStoreForAppend
+
+Provides:
+- latestOverviews, appendOverview, Baseline, StoredOverview, OverviewAppend, AppendResult
+
+Invariants:
+- The legacy log is never appended to or rewritten
+- A damaged log fails the read as store_malformed
+
+Facts:
+- Legacy overviews.jsonl exists on this machine only in ~/.pi/memory_store/repo-map (6 lines), a store that also holds overviews/
+- Same Log-wrapper/append shape as notes/versions.ts
 
 ## Directory
 
