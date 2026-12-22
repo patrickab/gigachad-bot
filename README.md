@@ -284,7 +284,7 @@ for (const grant of grants) await grant.bind(session.id);
 | `worktree` | always set: the merged value, `false` when no layer sets it; whether the caller should start the thread in a workspace of its own |
 | `definition` | the `AgentDefinition` without tool server grants: `mcpServers` holds the layers' own only |
 | `serverTools` | tool names per tool server, merged; the caller issues grants and appends each `grant.mcpServer` after `definition.mcpServers` |
-| `provenance` | every value of `definition`, harness, model, thinking and every hidden item, with its place |
+| `provenance` | every value of `definition`, harness, model, thinking, worktree and every hidden item, with its place |
 | `layers` | the layers read (`PlaceSource`), in precedence order |
 | `version` | the `ConfigVersion`; compare with `===` only |
 
@@ -334,9 +334,9 @@ for (const grant of grants) await grant.bind(session.id);
 - A deterministic hash over:
   - the global file's bytes as on disk
   - each role file's bytes as read (committed for repo roles the project file picks)
-  - the project file's bytes from the default branch (so a changed `worktree` in a committed layer changes it)
+  - the project file's bytes from the default branch
   - the deviations in a canonical form
-- Changes when any of these change: a new commit of the project file on the default branch bumps it
+- Changes when any of these change (so a changed `worktree` in any layer changes it): a new commit of the project file on the default branch bumps it
 - Never changes for uncommitted edits, other branches, other worktrees, or the content of referenced files (context files, skills, extensions)
 - `deviations` given as `{}` count as a (empty) thread layer, `undefined` as none: the two give different `layers` and `version`, so pass one consistently per thread
 

@@ -141,6 +141,20 @@ describe("the worktree setting", () => {
     expect(worktreeEntries.map((entry) => entry.from.place)).toEqual(["project"]);
   });
 
+  test("a picked role's `worktree: true` reaches the result when no higher layer sets it", async () => {
+    const roles = await temporaryDirectory();
+    const coderPath = join(roles, "coder.role.md");
+    await writeText(coderPath, fileText(["name: coder", "worktree: true", "defaults: { harness: pi, model: m }"]));
+    const globalFile = await globalPlaceFile([`role: ${coderPath}`]);
+    const repository = await newRepository();
+
+    const place = await resolvePlace(repository, undefined, { globalFile });
+
+    expect(place.worktree).toBe(true);
+    const worktreeEntries = place.provenance.filter((entry) => entry.field === "worktree");
+    expect(worktreeEntries.map((entry) => entry.from.place)).toEqual(["role"]);
+  });
+
   test("no layer setting it resolves to false without a provenance entry", async () => {
     const { cwd, globalFile } = await plainPlace();
 

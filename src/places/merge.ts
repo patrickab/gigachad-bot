@@ -1,8 +1,9 @@
 // The one place where place layers become a definition (contract `places`, "Merge rules" and "Provenance"; shapes of
 // contract `places-internals`). Works on `PlaceLayer` values only: it reads no place or role file, only the existence
 // of `workspace:` context files.
-// - Layers arrive lowest first; nearest wins for scalars (`worktree` resolves `false` when no layer sets it), lists are additive by identity (a repeated item keeps its
+// - Layers arrive lowest first; nearest wins for scalars, lists are additive by identity (a repeated item keeps its
 //   first position and takes the highest layer's value), and a layer's `hide` removes items of lower layers only
+// - `worktree` resolves `false` when no layer sets it
 // - `resolveLayers` builds the definition for one harness with provenance; `flattenLayers` merges a role chain into one
 //   layer whose `hide` still applies to the places below it; both share `mergeList` and `mergeHarnessExtras`
 // - Context file positions follow the place order (adjacent role layers are one place: their global lists, then
