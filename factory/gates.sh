@@ -201,11 +201,24 @@ infra() {
 need_node_modules() {
     local dir="$1" tries=0
     [[ $dry_run -eq 1 ]] && return 0
+    [[ $dir != . ]] || adopt_root_workspace
     while [[ ! -d $dir/node_modules ]]; do
         ((tries++ < 60)) || { infra "$dir/node_modules is missing, install the packages in the main checkout"; return; }
         sleep 5
     done
     sync_node_modules "$dir"
+}
+
+# A worktree made before the root bun workspace has pi-host/node_modules and none at the root. Once its branch has the
+# workspace (no pi-host/bun.lock), that copy would shadow the root's packages: drop it, and copy the main checkout's
+# root node_modules when the worktree has none and none is being copied (no node_modules.partial).
+adopt_root_workspace() {
+    [[ $root != "$primary" && ! -f pi-host/bun.lock && -f bun.lock ]] || return 0
+    [[ ! -d pi-host/node_modules || -d $primary/pi-host/node_modules ]] || rm -rf pi-host/node_modules
+    if [[ ! -d node_modules && ! -e node_modules.partial && -d $primary/node_modules ]]; then
+        rm -rf "$root.root.node_modules"
+        cp -a --reflink=auto "$primary/node_modules" "$root.root.node_modules" && mv "$root.root.node_modules" node_modules
+    fi
 }
 
 declare -A lockfiles=([.]=bun.lock [src/frontend]=package-lock.json)
