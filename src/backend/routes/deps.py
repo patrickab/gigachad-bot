@@ -13,6 +13,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends
+from psycopg_pool import ConnectionPool
 
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
@@ -43,6 +44,11 @@ from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.user_settings import UserSettingsStore
 
 ExtractionPublisher = Callable[[str, str, str], None]
+
+
+def get_pool() -> ConnectionPool:
+    """The backend's Postgres pool, for libraries that take it per call (`lib.thread_workspaces`)."""
+    return get_postgres_pool()
 
 
 def get_user_scope(identity: RequestIdentity = Depends(get_request_identity)) -> UserScope:

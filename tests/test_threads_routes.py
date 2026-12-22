@@ -68,6 +68,11 @@ class FakeEngine:
         self.calls.append(("create_thread", (cwd, model, role, title)))
         return _summary("created")
 
+    async def resolve(self, cwd, role, deviations=None) -> engine.Resolution:
+        return engine.Resolution(
+            harness="pi", model="sonnet", thinking=None, server_tools={}, provenance=[], layers=[], version="v"
+        )
+
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         self.calls.append(("get_thread", (thread_id,)))
         return _summary(thread_id)
@@ -145,6 +150,7 @@ def fake(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
     for name in (
         "create_thread",
+        "resolve",
         "get_thread",
         "list_threads",
         "send",

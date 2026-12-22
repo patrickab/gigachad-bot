@@ -13,7 +13,7 @@
  * Invariants:
  * - Every file is read anew on every call: an edit applies to the next resolution without restart
  * - A `PlaceError` or `RoleError` becomes `invalid_input` naming the file and its issues; so do deviations with a key
- *   other than `harness`, `model`, `thinking`, `hide.tools`, and a resolved server other than the running one or `factory`
+ *   other than `harness`, `model`, `thinking`, `hide.tools`, `contextFiles` (absolute paths), and a resolved server other than the running one or `factory`
  * - The caller's own completions of the resolved definition: skills folders expanded into their skills; Pi
  *   `extensions` made absolute against the folder of the layer that listed them (provenance `from.path`), since the
  *   fork accepts only absolute paths; `agentDirCopies` replaced by `agentDirFiles`, the listed files of `piAgentDir()`
@@ -47,11 +47,18 @@ const ROLE_NAME = /^[a-z][a-z0-9-]*$/;
 const ROLE_FILE_SUFFIX = ".role.md";
 const SKILL_FILE = "SKILL.md";
 const EXTENSIONS_FIELD = "extras.extensions";
-const DEVIATION_FIELDS: ReadonlySet<string> = new Set(["harness", "model", "thinking", "hide"]);
+const DEVIATION_FIELDS: ReadonlySet<string> = new Set(["harness", "model", "thinking", "hide", "contextFiles"]);
 const DEVIATION_TEXT_FIELDS = ["harness", "model", "thinking"] as const;
 
 /** A thread's deviations from its places (contract thread-config), stored by the backend with the thread's role. */
-export type Deviations = { harness?: string; model?: string; thinking?: string; hide?: { tools?: string[] } };
+export type Deviations = {
+  harness?: string;
+  model?: string;
+  thinking?: string;
+  hide?: { tools?: string[] };
+  /** Absolute paths, added to the place's context files. */
+  contextFiles?: string[];
+};
 
 /** A thread's record in the backend: its role name and deviations. */
 export type ThreadConfig = { role: string; deviations: Deviations };
@@ -92,7 +99,14 @@ export function parseDeviations(value: unknown): Deviations {
   if (value.hide !== undefined && !isHiddenTools(value.hide)) {
     throw new EngineError("invalid_input", "deviations.hide must be {tools?: string[]}");
   }
+  if (value.contextFiles !== undefined && !isAbsolutePathList(value.contextFiles)) {
+    throw new EngineError("invalid_input", "deviations.contextFiles must be a list of absolute paths");
+  }
   return value as Deviations;
+}
+
+function isAbsolutePathList(paths: unknown): boolean {
+  return Array.isArray(paths) && paths.every((path) => typeof path === "string" && isAbsolute(path));
 }
 
 function isHiddenTools(hide: unknown): boolean {

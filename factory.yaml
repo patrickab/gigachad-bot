@@ -41,7 +41,8 @@ task_gates:
 # against the gate's origin in the browser). Every process listens on loopback only, they run agent-written code.
 # pi-host connects to the one shared t3 engine (its default URL and token) and binds nothing of the dev pi-host's.
 preview:
-  # The preview runs in a plain export of the task's code, which has no `node_modules`.
+  # A task's preview runs in a plain export of the task's code, which has no `node_modules`. A workspace's live preview
+  # (src/lib/workspace_preview.py) runs in the workspace's worktree itself and uses `live` below in place of what it names.
   setup:
     - [cp, -a, --reflink=auto, "{repo_path}/src/frontend/node_modules", src/frontend/node_modules]
     - [cp, -a, --reflink=auto, "{repo_path}/pi-host/node_modules", pi-host/node_modules]
@@ -92,6 +93,26 @@ preview:
   database: true
   url: "http://127.0.0.1:{port.frontend}/preview/{port.frontend}"
   ready_timeout_s: 180
+  # A workspace's live preview may be opened as the whole window.
+  app: true
+  # A workspace's live preview: it runs in the worktree, which has its packages (agent-worktree or the after_create hook),
+  # so edits reload. `setup` replaces the section's setup, `argv` the argv of the processes it names (the frontend's
+  # `next dev` reloads as it is). `{worktree_path}` is the worktree, `{repo_path}` stays the main checkout.
+  live:
+    # No frontend build cache is seeded from the main checkout. Measured on Next 16.3 (process start to the first 200 of
+    # the preview page, fresh worktree, two cold starts each): no `.next` 16.5 s and 11.1 s; the main checkout's `.next`
+    # copied in 12.1 s and 11.2 s, as it holds no Turbopack cache (next.config.mjs keeps it off). With that cache on, a
+    # seed is reused only at the path it was built at (5.5 s); moved to another worktree path it is ignored (19.4 s, 19.2 s).
+    setup:
+      # The worktree's own pi-host packages, when its lockfile moved away from the main checkout's.
+      - [bash, -c, 'cmp -s "$1/pi-host/bun.lock" pi-host/bun.lock || bun install --cwd pi-host --frozen-lockfile', _, "{repo_path}"]
+      - [mkdir, -p, "{data_dir}/tools"]
+    argv:
+      # `bun --watch` re-runs itself with the same arguments from the directory it changed into: a relative `--cwd`
+      # breaks on the first reload.
+      pi_host: [bun, --cwd, "{worktree_path}/pi-host", --watch, src/server.ts]
+      # Watch only the Python packages, like run-backend.sh: src/ also holds node_modules and .next build output.
+      backend: ["{repo_path}/.venv/bin/python3", -m, uvicorn, src.backend.server:app, --host, 127.0.0.1, --port, "{port.backend}", --reload, --reload-dir, src/backend, --reload-dir, src/lib, --timeout-graceful-shutdown, "3"]
 # The factory's review preview (contract review-preview): a review of a change to what users see runs the reviewed
 # commit's app through factory/preview.sh, so the reviewer checks it in a browser.
 review_preview:

@@ -3,7 +3,8 @@
 // - The tab's controls render into the tab bar's slots (`PiTopBar`): harness, thinking, model, context use; cost and cached share sit
 //   in the composer's row (`ThreadComposerUsage`), with the subagents' and factory agents' cost in brackets
 // - `ThreadTab` plugs the thread parts (contract thread-tab-parts) into `ThreadView`: shell, held follow-ups, turn actions, /btw,
-//   subagent roster, factory panel and header, browser panel, context breakdown, search focus. Re-render trap: a streamed delta must re-render
+//   subagent roster, factory panel and header, browser panel, workspace controls and preview (they place themselves), context
+//   breakdown, search focus. Re-render trap: a streamed delta must re-render
 //   neither the top bar nor the composer, so hooks that read the transcript's items sit in `ThreadTabView` over a memoized
 //   `ThreadView`, or in their own component (roster, cost readout); `ThreadTab` itself reads no items
 // - A thread a turn action opens (fork, edit before the first turn) and the thread a pre-switch tab's session became replace the tab's view
@@ -37,10 +38,12 @@ import { PendingPrompt, piModelOf, threadModelControls, ThreadView, type ThreadH
 import { useThreadBrowser } from "./useThreadBrowser"
 import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
 import { useThreadFactory, type ThreadFactory } from "./useThreadFactory"
+import { useThreadPreview } from "./useThreadPreview"
 import { useThreadRoster } from "./useThreadRoster"
 import { useThreadSideQuestion } from "./useThreadSideQuestion"
 import { useThreadSubagents } from "./useThreadSubagents"
 import { useThreadTurnActions } from "./useThreadTurnActions"
+import { useThreadWorkspace } from "./useThreadWorkspace"
 import type { PiCommand } from "./types"
 
 /** First message of a Pi tab started from a chat, sent once the tab's thread exists. */
@@ -220,6 +223,8 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
   const sideQuestion = useThreadSideQuestion(threadId)
   const factory = useThreadFactory(threadId, repo)
   const browser = useThreadBrowser(threadId)
+  useThreadWorkspace(threadId)
+  const preview = useThreadPreview(threadId)
   const composerRoster = useMemo(() => <ThreadRoster threadId={threadId} />, [threadId])
   return (
     <ThreadTabView
@@ -239,7 +244,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
       followUps={followUps}
       turnActions={turnActions}
       composerRoster={composerRoster}
-      aside={<>{factory.aside}{sideQuestion.panel}{browser.panel}</>}
+      aside={<>{factory.aside}{sideQuestion.panel}{browser.panel}{preview.panel}</>}
     />
   )
 }

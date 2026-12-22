@@ -1,0 +1,77 @@
+"""`/api/threads/{thread_id}/workspace`: a thread's factory workspace and its live preview (contract thread-workspaces).
+
+- Every route needs host access and the thread's ownership (`owned_thread`: foreign or unknown answers 404)
+- Answers the workspace (`lib.thread_workspaces`) with its preview (`lib.workspace_preview`); an ended workspace
+  (landed, released) has no preview
+- `GET` never starts a preview; `POST .../preview/select` (a tab coming to the front) starts the open workspace's
+- `review` and `land` of a thread without a workspace answer 409; a factory refusal on any route answers as
+  `routes.factory.factory_result` maps it, `{"detail": {code, message, detail?}}`
+- Every read reconciles the stored workspace with the factory's (`thread_workspaces.workspace_of`)
+- Outcomes of a review or landing are not pushed: the browser polls `GET`
+"""
+
+import asyncio
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+from psycopg_pool import ConnectionPool
+from pydantic import BaseModel
+
+from backend.http_plumbing import http_errors
+from backend.identity import host_access_only
+from backend.routes.deps import get_pool, owned_thread
+from backend.routes.factory import factory_result
+from lib import thread_workspaces, workspace_preview
+from lib.thread_workspaces import NoThreadWorkspace, ThreadWorkspace
+from lib.workspace_preview import WorkspacePreview
+
+NO_WORKSPACE = "The thread works in no workspace"
+
+OwnedThread = Annotated[str, Depends(owned_thread)]
+Pool = Annotated[ConnectionPool, Depends(get_pool)]
+
+router = APIRouter(prefix="/api/threads", tags=["threads"], dependencies=[host_access_only("agent threads")])
+
+
+class ThreadWorkspaceState(BaseModel):
+    """A thread's workspace (None: it has none) and its preview (None: no workspace, no preview offered, or ended)."""
+
+    workspace: ThreadWorkspace | None
+    preview: WorkspacePreview | None
+
+
+async def _state_of(workspace: ThreadWorkspace | None) -> ThreadWorkspaceState:
+    """*workspace* with its preview's status."""
+    if workspace is None or workspace.is_ended:
+        return ThreadWorkspaceState(workspace=workspace, preview=None)
+    preview = await asyncio.to_thread(workspace_preview.status, workspace.id)
+    return ThreadWorkspaceState(workspace=workspace, preview=preview)
+
+
+@router.get("/{thread_id}/workspace")
+async def get_workspace(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
+    return await _state_of(await factory_result(thread_workspaces.workspace_of(pool, thread_id)))
+
+
+@router.post("/{thread_id}/workspace/review")
+async def post_review(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
+    with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE)):
+        workspace = await factory_result(thread_workspaces.review(pool, thread_id))
+    return await _state_of(workspace)
+
+
+@router.post("/{thread_id}/workspace/land")
+async def post_land(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
+    with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE)):
+        workspace = await factory_result(thread_workspaces.land(pool, thread_id))
+    return await _state_of(workspace)
+
+
+@router.post("/{thread_id}/workspace/preview/select")
+async def post_select_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
+    workspace = await factory_result(thread_workspaces.workspace_of(pool, thread_id))
+    if workspace is None or workspace.is_ended or workspace.path is None:
+        return await _state_of(workspace)
+    preview = await asyncio.to_thread(workspace_preview.select, workspace.id, Path(workspace.repo), Path(workspace.path))
+    return ThreadWorkspaceState(workspace=workspace, preview=preview)

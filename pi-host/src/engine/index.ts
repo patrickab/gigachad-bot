@@ -20,7 +20,8 @@
  * thread; `deleteSession` forgets it.
  * `role: null` keeps the explicit form: the caller's harness, model and thinking, the empty definition.
  * `POST /engine/resolve` `{workspace, role, deviations?}` answers a place read-only: what a new thread starts on and
- * why (provenance, layers, version); a place or role file problem is `invalid_input`.
+ * why (provenance, layers, version), and whether it asks for its own worktree (`worktree`, contract places-worktree:
+ * the backend opens the workspace, this bridge never does); a place or role file problem is `invalid_input`.
  *
  * Tool server (contract gigachad-tool-server, "Threads get their tools"): once `serveTools` named pi-host's tool server,
  * `createSession` with a place listing `serverTools` issues the thread's grant, binds it to the new session or revokes
@@ -339,8 +340,8 @@ export function createEngineBridge({
       throw new EngineError("invalid_input", "expected {workspace: string, role: string, deviations?: object}");
     }
     const place = await resolveThreadPlace(body.workspace, body.role, parseDeviations(body.deviations), placeOptions);
-    const { harness, model, thinking, serverTools, provenance, layers, version } = place;
-    return Response.json({ harness, model, thinking: thinking ?? null, serverTools, provenance, layers, version });
+    const { harness, model, thinking, worktree, serverTools, provenance, layers, version } = place;
+    return Response.json({ harness, model, thinking: thinking ?? null, worktree, serverTools, provenance, layers, version });
   }
 
   /**

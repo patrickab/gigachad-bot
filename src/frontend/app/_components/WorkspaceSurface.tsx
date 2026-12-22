@@ -2,6 +2,7 @@
  * The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory, learn).
  * - Provides the conversation bar's measured fit (`TopBarFitContext`) to the bar's controls and the chat column
  * - Provides the factory agent window's opener (`AgentWindowContext`) and mounts that one window (`AgentWindow`)
+ * - Provides the Pi tab bar's place (`PiTopBarPlaceContext`) and renders what a thread hands it: its workspace controls
  * - Trap: a card bar (its controls cover the column) moves a conversation's surface below the bar; otherwise it runs under the bar
  * - A notebook or LaTeX file opens its workbench only where the platform hosts it (`platform.hasFeature`), else the document editor
  */
@@ -30,7 +31,7 @@ import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/fe
 import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
 import { canvasLead } from "@/lib/workbenchLead"
 import { PiTab, type LaunchHarness, type PiLaunch } from "@/features/pi/PiTab"
-import { PiThinkingSelector, useHarnessModelPicking } from "@/features/pi/PiTopBar"
+import { PiThinkingSelector, PiTopBarPlaceContext, useHarnessModelPicking, type PiTopBarPlace } from "@/features/pi/PiTopBar"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"
 import { BARRIER_PAD, BARRIER_TOP, NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/TopBarFit"
@@ -152,6 +153,12 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   const [barFit, setBarFit] = useState<TopBarFit>(NO_TOP_BAR_FIT)
   /** The handle of the factory agent whose window floats over the surface (`AgentWindowContext`). */
   const [agentHandle, setAgentHandle] = useState<string | null>(null)
+  /** What the Pi tab's thread placed in the bar (`PiTopBarPlaceContext`): its workspace controls. */
+  const [threadWorkspaceControls, setThreadWorkspaceControls] = useState<ReactNode>(null)
+  const placeThreadWorkspaceControls = useCallback<PiTopBarPlace>((content) => {
+    setThreadWorkspaceControls(content)
+    return () => setThreadWorkspaceControls((current) => current === content ? null : current)
+  }, [])
   // The workbench's Pi chats need host access, other logins keep the PDF's local assistant
   const hostAccess = useHostAccess()
   const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useState(true)
@@ -166,14 +173,16 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
     </button>
   </TopBarTransparent>
   const openChat = (open: () => void) => <TopBarTransparent><PanelToggleButton open={false} onClick={open} openLabel="Open chat" closeLabel="Close chat" /></TopBarTransparent>
-  // A conversation's bar, a chat's and a Pi tab's: reasoning, model (whose list switches the harness) and wide mode at the left, the context readout and theme toggle at the right
-  const conversationBar = ({ reasoning, model, usage, brainstorm }: { reasoning: ReactNode; model: ReactNode; usage: ReactNode; brainstorm?: ReactNode }) => ({
+  // A conversation's bar, a chat's and a Pi tab's: reasoning, model (whose list switches the harness) and wide mode at the left,
+  // a Pi thread's workspace, the context readout and theme toggle at the right
+  const conversationBar = ({ reasoning, model, usage, brainstorm, workspace }: { reasoning: ReactNode; model: ReactNode; usage: ReactNode; brainstorm?: ReactNode; workspace?: ReactNode }) => ({
     left: <>
       {reasoning}
       {model}
       <TopBarSlot name="wideToggle">{(ref) => <TopBarTransparent ref={ref} fitIgnore />}</TopBarSlot>
     </>,
     right: <>
+      {workspace}
       <TopBarPill>{usage}</TopBarPill>
       {brainstorm}
       <TopBarPill><ThemeToggle /></TopBarPill>
@@ -324,6 +333,8 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
           model: <TopBarSlot name="model">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
           usage: <TopBarSlot name="usage">{(ref) => <div ref={ref} className="contents" />}</TopBarSlot>,
           brainstorm: <TopBarSlot name="brainstorm">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
+          // Empty, so hidden, unless the thread has a workspace
+          workspace: <TopBarPill>{threadWorkspaceControls}</TopBarPill>,
         }),
         body: shown.pi ? (
           <div className="flex h-full min-h-0 flex-col">
@@ -385,7 +396,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   useEventListener(bodyRef, "keydown", (event) => { if (isKeystroke(event)) markActivity() }, { active: activityKind === "keystroke", capture: true })
   useEventListener(bodyRef, "beforeinput", markActivity, { active: activityKind === "edit", capture: true })
 
-  return <TopBarFitContext.Provider value={barFit}><AgentWindowContext.Provider value={setAgentHandle}>
+  return <TopBarFitContext.Provider value={barFit}><AgentWindowContext.Provider value={setAgentHandle}><PiTopBarPlaceContext.Provider value={placeThreadWorkspaceControls}>
     <TopBar
       left={<><TopBarTransparent><div className="flex items-center gap-3"><SidebarOpenButton /></div></TopBarTransparent>{surface.left}</>}
       center={surface.center}
@@ -405,5 +416,5 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
       {surface.body}
     </div>
     {agentHandle && <LazyAgentWindow key={agentHandle} handle={agentHandle} onClose={() => setAgentHandle(null)} />}
-  </AgentWindowContext.Provider></TopBarFitContext.Provider>
+  </PiTopBarPlaceContext.Provider></AgentWindowContext.Provider></TopBarFitContext.Provider>
 }

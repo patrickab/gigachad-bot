@@ -13,7 +13,8 @@
   decide when and keep the import record
 - `create_thread` sends the thread's role and deviations (contract thread-config), never a top-level harness, model or
   thinking: pi-host resolves them from the places, `{}` starting the thread on the defaults
-- `resolve` asks pi-host's `POST /engine/resolve` what a role and deviations resolve to in a workspace; it writes nothing
+- `resolve` asks pi-host's `POST /engine/resolve` what a role and deviations resolve to in a workspace, also whether its
+  place wants a worktree of its own (`Resolution.worktree`); it writes nothing
 - Context given by `inject_context` waits in this process until the thread's next `send`; a restart loses it
 - `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
 - `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
@@ -499,9 +500,14 @@ class ThreadDefaults(ContractModel):
 
 
 class Resolution(ThreadDefaults):
-    """pi-host's resolve answer: what a thread runs on and where each value comes from; `version` is opaque."""
+    """pi-host's resolve answer: what a thread runs on and where each value comes from; `version` is opaque.
+
+    `worktree`: the resolved place asks for a workspace of its own (contract places-worktree); a pi-host that does
+    not answer it yet asks for none.
+    """
 
     server_tools: dict[str, list[str]]
+    worktree: bool = False
     provenance: list[ProvenanceEntry]
     layers: list[PlaceSource]
     version: str
