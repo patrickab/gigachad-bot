@@ -6,7 +6,8 @@
  * - Provides: loopback only, bearer token (C1: the gateway token opens `/v1/*` only): the completion gateway `/v1/*` and
  *   `/usage` (`gateway/index.ts`); the engine bridge routes `/engine/*` (`engine/index.ts`, contract engine-host-api);
  *   the tool server's `PUT /tools/secret-values/*` (`tools/host.ts`, contract gigachad-tool-server); `GET /health`
- *   `{ok, piVersion}` for redeploy.sh; `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
+ *   `{ok, piVersion}` for redeploy.sh; the Memory window's `/memory/*` (`memory/routes.ts`, contract
+ *   user-memory-wiring); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
  *   `startServer` got browser sessions
  *
  * One Bun websocket handler serves both socket kinds; a socket's data names its kind (`engineEvents` or
@@ -22,6 +23,7 @@ import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
 import { handleGateway } from "./gateway/index.ts";
 import { stopOmp } from "./gateway/omp.ts";
+import { handleMemory } from "./memory/routes.ts";
 import {
   BROWSER_STREAM_PATH,
   createBrowserStream,
@@ -109,6 +111,7 @@ export function startServer({
       const response =
         (await handleGateway(request, url)) ??
         (await engine.handle(request, url)) ??
+        (await handleMemory(request, url)) ??
         (await tools?.handle(request, url)) ??
         new Response("not found", { status: 404 });
       const elapsed = performance.now() - started;

@@ -1,45 +1,44 @@
-import type { Fact } from "@/lib/domain/memory"
-import { relativeIn } from "@/lib/paths"
+// Pure helpers of the Memory window over the user memory's topic tree and facts (shapes: lib/domain/memory.ts).
+import type { TopicFact, TopicNode } from "@/lib/domain/memory"
 
-/** A level of the memory window: the root when `memoryStore` is empty, else a memory_store or one of its directories. */
-export interface MemoryLocation {
-  memoryStore: string
-  path: string
+/** A topic of the tree as one row of the overview: `depth` 0 for a top-level topic. */
+export interface TopicRow {
+  node: TopicNode
+  depth: number
 }
 
-export const ROOT_LOCATION: MemoryLocation = { memoryStore: "", path: "" }
-
-/** Breadcrumb label of a location: `gigachad-bot/memory-store-v1 / map`, `Memory` for the root. */
-export function locationLabel(location: MemoryLocation): string {
-  if (!location.memoryStore) return "Memory"
-  return location.path ? `${location.memoryStore} / ${location.path}` : location.memoryStore
+/** The tree as rows, each topic followed by its subtopics. */
+export function topicRows(nodes: readonly TopicNode[], depth = 0): TopicRow[] {
+  return nodes.flatMap((node) => [{ node, depth }, ...topicRows(node.children, depth + 1)])
 }
 
-/** Breadcrumb label of `child` opened from `parent`, without the part `parent` already names. */
-export function childLabel(parent: MemoryLocation, child: MemoryLocation): string {
-  if (child.memoryStore === parent.memoryStore) return relativeIn(parent.path, child.path)
-  if (parent.memoryStore && !child.path) return relativeIn(parent.memoryStore, child.memoryStore)
-  return locationLabel(child)
+/** A topic's last path segment: its name under its parent. */
+export function topicName(path: string): string {
+  return path.split("/").at(-1) ?? path
 }
 
-/** Active facts newest `updated` first; ties keep their order. */
-export function newestFirst(facts: Fact[]): Fact[] {
-  return [...facts].sort((a, b) => b.updated.localeCompare(a.updated))
+/** The tree with a new empty topic at `path`, under its parent when the tree holds it, else at the top level. */
+export function withTopic(nodes: readonly TopicNode[], path: string, descriptor: string): TopicNode[] {
+  const created: TopicNode = { path, descriptor, factCount: 0, children: [] }
+  const parentPath = path.split("/").slice(0, -1).join("/")
+  let isPlaced = false
+  const place = (level: readonly TopicNode[]): TopicNode[] => level.map((node) => {
+    if (node.path === parentPath) {
+      isPlaced = true
+      return { ...node, children: [...node.children, created] }
+    }
+    return { ...node, children: place(node.children) }
+  })
+  const placed = parentPath ? place(nodes) : [...nodes]
+  return isPlaced ? placed : [...nodes, created]
 }
 
-const DAY_MS = 86_400_000
+/** Facts newest change first; ties keep their order. */
+export function newestFirst(facts: readonly TopicFact[]): TopicFact[] {
+  return [...facts].sort((a, b) => b.at.localeCompare(a.at))
+}
 
-/** Relative "Updated ..." label of a timestamp, "Empty" without one. */
-export function formatUpdated(iso: string | null): string {
-  if (!iso) return "Empty"
-  const date = new Date(iso)
-  const now = new Date()
-  const days = Math.round((new Date(now.toDateString()).getTime() - new Date(date.toDateString()).getTime()) / DAY_MS)
-  if (days <= 0) return "Updated today"
-  if (days === 1) return "Updated yesterday"
-  if (days < 7) return `Updated ${days} days ago`
-  const options: Intl.DateTimeFormatOptions = date.getFullYear() === now.getFullYear()
-    ? { month: "short", day: "numeric" }
-    : { month: "short", day: "numeric", year: "numeric" }
-  return `Updated ${date.toLocaleDateString(undefined, options)}`
+/** "1 fact", "3 facts". */
+export function factCountLabel(count: number): string {
+  return count === 1 ? "1 fact" : `${count} facts`
 }

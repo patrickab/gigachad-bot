@@ -10,11 +10,15 @@
 - `POST /pastes` stores a video pasted into a Pi composer in the session folder's `.pi/pastes/` (`lib.pi_pastes`), the
   composer mentions it and the user's Pi extension `~/.pi/agent/extensions/video-paste.ts` (from `~/.os`) previews it
 - `GET /packages`: the `packages` of Pi's user `settings.json` (read only), for the package gallery's installed marks
+- `/memory/tree`, `/memory/topic`, `/memory/edit`: the Memory window's relay to pi-host's user memory routes
+  (contract user-memory-wiring); pi-host's answers, and its refusal status with its `{code, message}` body, pass
+  through unchanged. Memory exists only for the host, hence these routes too sit behind host access
 
 Host code execution: `host_access_only` on every route.
 """
 
 import asyncio
+from collections.abc import Awaitable
 from datetime import datetime
 from itertools import islice
 import json
@@ -23,7 +27,8 @@ import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from pydantic import BaseModel
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, JsonValue
 
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
@@ -190,6 +195,38 @@ async def post_paste(
     ):
         stored = await asyncio.to_thread(pi_pastes.store_paste, roots, folder, mention, content)
     return PastedVideo(path=str(stored), mention=mention.as_posix())
+
+
+class MemoryEditRequest(BaseModel):
+    """The plugin's `TopicEdit` list, passed on unchecked: the plugin answers a bad edit in its result."""
+
+    edits: list[dict[str, JsonValue]]
+
+
+async def _relayed_memory[Answer](answer: Awaitable[Answer]) -> Answer | JSONResponse:
+    """*answer*, or pi-host's refusal with its own status and `{code, message}` body."""
+    try:
+        return await answer
+    except pi_host.PiHostRejected as exc:
+        return JSONResponse(status_code=exc.status, content=exc.body)
+
+
+@http_router.get("/memory/tree", response_model=list[pi_host.TopicNode])
+async def get_memory_tree(path: str | None = None) -> list[pi_host.TopicNode] | JSONResponse:
+    """The user memory's topics below *path*, the whole tree without it."""
+    return await _relayed_memory(pi_host.memory_tree(path))
+
+
+@http_router.get("/memory/topic", response_model=pi_host.Topic)
+async def get_memory_topic(path: str | None = None) -> pi_host.Topic | JSONResponse:
+    """The user memory's topic *path* with its facts."""
+    return await _relayed_memory(pi_host.memory_topic(path))
+
+
+@http_router.post("/memory/edit", response_model=pi_host.EditResults, response_model_exclude_none=True)
+async def post_memory_edit(request: MemoryEditRequest) -> pi_host.EditResults | JSONResponse:
+    """Apply *edits* to the user memory as the user, one result per edit."""
+    return await _relayed_memory(pi_host.memory_edit(list(request.edits)))
 
 
 router.include_router(http_router)

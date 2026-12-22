@@ -7,8 +7,8 @@ A self-hosted LLM workspace for chats, documents, canvases, coding agents and le
 ### What the assistant knows
 
 **Memory**:
-Facts about the user or a project, such as preferences, profile and project decisions, kept in the login's memory-store root.
-The assistant reads and writes them while the Memory tool is on; the memory window shows and edits them.
+Facts about the user or a project, such as preferences, profile and project decisions, kept as topics in the host's user memory on pi-host.
+Only the host login has memory: Pi coding threads read and write it through pi-host's memory tools (MCP); the Memory window shows and edits it.
 _Avoid_: knowledge base, notes
 
 **Knowledge**:

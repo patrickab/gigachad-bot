@@ -6,6 +6,8 @@
 - Provides the gateway URL and tokens
 - Provides `put_secret_value`: a thread's secret answered by value goes to pi-host's tool server, which holds it in
   memory (contract gigachad-tool-server); the value travels only in the request body, which nothing here logs
+- Provides the Memory window's calls (`memory_tree`, `memory_topic`, `memory_edit`): pi-host's `/memory/*` routes on
+  memory-store's user memory plugin (contract user-memory-wiring); a refusal keeps pi-host's `{code, message}` body
 - Provides `open_browser_stream`: pi-host's `/browser/stream` socket of a thread's browser (contract session-browser),
   opened with the full token; the backend relays it and never reaches an agent-browser port
 - Answers are validated against the contract models below, a changed shape fails loudly with the field name
@@ -18,6 +20,7 @@ import logging
 import os
 from pathlib import Path
 import time
+from typing import Literal
 from urllib.parse import urlencode
 
 import httpx
@@ -86,6 +89,43 @@ class ContractModel(BaseModel):
 class Health(ContractModel):
     ok: bool
     pi_version: str
+
+
+# The user memory's shapes (contract user-memory-plugin), mirrored only so the frontend's generated client is typed.
+class TopicNode(ContractModel):
+    path: str
+    descriptor: str
+    fact_count: int
+    children: list["TopicNode"]
+
+
+class TopicFact(ContractModel):
+    id: str
+    text: str
+    at: str
+    by: str
+    why: str
+
+
+class Topic(ContractModel):
+    path: str
+    descriptor: str
+    facts: list[TopicFact]
+
+
+class EditApplied(ContractModel):
+    ok: Literal[True]
+    id: str | None = None
+
+
+class EditFailed(ContractModel):
+    ok: Literal[False]
+    code: str
+    message: str
+
+
+class EditResults(ContractModel):
+    results: list[EditApplied | EditFailed]
 
 
 @dataclass(frozen=True)
@@ -207,6 +247,23 @@ async def put_secret_value(request_id: str, thread_id: str, value: str) -> None:
 
 async def health() -> Health:
     return await _request("GET", "/health", Health)
+
+
+async def memory_tree(path: str | None) -> list[TopicNode]:
+    """The user memory's topics below *path*, the whole tree without it."""
+    params: dict[str, str | int] | None = None if path is None else {"path": path}
+    return await _request("GET", "/memory/tree", list[TopicNode], params=params)
+
+
+async def memory_topic(path: str | None) -> Topic:
+    """The user memory's topic *path* with its facts."""
+    params: dict[str, str | int] | None = None if path is None else {"path": path}
+    return await _request("GET", "/memory/topic", Topic, params=params)
+
+
+async def memory_edit(edits: list[object]) -> EditResults:
+    """Apply the Memory window's *edits* as the user; pi-host's plugin validates them."""
+    return await _request("POST", "/memory/edit", EditResults, json={"edits": edits})
 
 
 async def open_browser_stream(thread_id: str) -> ClientConnection:

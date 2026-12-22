@@ -19,7 +19,9 @@ GIGACHAD_FILES = {
     "deploy/load-env.sh": "",
     "deploy/run-production-learnharness.sh": "#!/usr/bin/env bash\n",
     "run-learnharness.sh": "#!/usr/bin/env bash\necho abc\n",
-    "uv.lock": "memory-store old\n",
+    "uv.lock": "locked\n",
+    "pi-host/package.json": '"memory-store": "git+ssh://git@github.com/patrickab/memory-store.git#' + "0" * 40 + '"\n',
+    "pi-host/bun.lock": "old\n",
 }
 
 
@@ -435,11 +437,11 @@ def test_t3code_landing_restarts_the_engine(deployment: Deployment):
     assert "--user restart gigachad-bot-t3-engine.service" in deployment.calls("systemctl")
 
 
-def test_memory_store_landing_pins_it_and_deploys_the_backend(deployment: Deployment):
+def test_memory_store_landing_pins_it_in_pi_host_and_deploys_pi_host_without_uv(deployment: Deployment):
     fake_command(
         deployment.root / "bin",
-        "uv",
-        f'echo "$*" >>{deployment.root}/log/uv\n[[ $1 != lock ]] || echo "memory-store new" >uv.lock\n',
+        "bun",
+        f'echo "$PWD $*" >>{deployment.root}/log/bun\necho "memory-store new" >bun.lock\n',
     )
     (deployment.main / "untracked-work.txt").write_text("other session\n")
     repository, landed = upstream(deployment, "memory-store")
@@ -448,10 +450,14 @@ def test_memory_store_landing_pins_it_and_deploys_the_backend(deployment: Deploy
 
     assert done.returncode == 0, done.stderr
     pinned = git(deployment.gigachad_origin, "rev-parse", "master")
-    assert git(deployment.gigachad_origin, "show", "master:uv.lock") == "memory-store new"
-    assert git(deployment.gigachad_origin, "show", "--name-only", "--format=", "master") == "uv.lock"
+    assert deployment.calls("bun") == [f"{deployment.main}/pi-host install"]
+    assert deployment.calls("uv") == []
+    assert f"memory-store.git#{landed}" in git(deployment.gigachad_origin, "show", "master:pi-host/package.json")
+    assert git(deployment.gigachad_origin, "show", "master:pi-host/bun.lock") == "memory-store new"
+    changed = git(deployment.gigachad_origin, "show", "--name-only", "--format=", "master").splitlines()
+    assert changed == ["pi-host/bun.lock", "pi-host/package.json"]
     assert git(deployment.prod, "rev-parse", "HEAD") == pinned
-    assert "--user restart gigachad-bot.service" in deployment.calls("systemctl")
+    assert has_line(report_lines(done), "deferred pi-host")
     assert has_line(report_lines(done), "ran pin")
 
 

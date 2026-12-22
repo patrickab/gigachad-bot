@@ -1,59 +1,12 @@
-// The tree of factory waves and their tasks, with plan descriptions read from the memory store.
+// The tree of factory waves and their tasks: a container per track, milestone and wave.
 "use client"
 
-import { useCallback, useState, type ReactNode } from "react"
-import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
-import { Disclosure } from "@/components/ui/Disclosure"
+import type { ReactNode } from "react"
 import { CardMeta, Container } from "@/components/ui/ContainerCard"
-import { useLoadWhile } from "@/hooks/useLoadWhile"
-import { readMemory } from "@/lib/client"
 import { waveStageLabel, type FactoryTask, type FactoryUsage, type FactoryWave } from "@/lib/domain/factory"
 import { formatFlow } from "./usage"
 import { SessionButton, WaveOutcome } from "./WaveOutcome"
-import { descriptionPath, descriptionTitle, type WaveGroup } from "./waveTree"
-
-/**
- * The document `plan/<path>.md` of the memory_store `plan`, read once mounted: null until it came back, and for a
- * missing or empty document, a missing memory_store or any failed read.
- */
-function useDescription(plan: string | null, path: string): string | null {
-  const [text, setText] = useState<string | null>(null)
-  const load = useCallback(() => readMemory(plan ?? "", descriptionPath(path)), [plan, path])
-  useLoadWhile(plan !== null, load, (read) => setText(read.kind === "document" && read.text.trim() ? read.text : null))
-  return plan === null ? null : text
-}
-
-/** A description's text, rendered as markdown. */
-function DescriptionText({ text }: { text: string }) {
-  return <div className="py-1 text-xs text-ink-muted"><LaTeXMarkdown content={text} compact /></div>
-}
-
-/** A description already read, rendered as markdown when its row is opened. */
-function DescriptionRow({ text }: { text: string }) {
-  return (
-    <Disclosure summary="Description" summaryClassName="text-ink-subtle">
-      <DescriptionText text={text} />
-    </Disclosure>
-  )
-}
-
-/** The document `plan/<path>.md`, read when mounted: nothing while it is missing, empty or not back yet. */
-function LoadedDescription({ plan, path }: { plan: string; path: string }) {
-  const text = useDescription(plan, path)
-  return text === null ? null : <DescriptionText text={text} />
-}
-
-/**
- * The description row of the wave at tag `path`: a toggle that reads the document `plan/<path>.md` of its plan's
- * memory_store only once opened, so a closed row costs no read.
- */
-export function TagGroupDescription({ plan, path }: { plan: string; path: string }) {
-  return (
-    <Disclosure summary="Description" summaryClassName="text-ink-subtle">
-      <LoadedDescription plan={plan} path={path} />
-    </Disclosure>
-  )
-}
+import type { WaveGroup } from "./waveTree"
 
 /** A container's meta line: its stage and spend. */
 function ContainerMeta({ stage, usage }: { stage?: { label: string; failed: boolean }; usage: FactoryUsage | null }) {
@@ -72,7 +25,7 @@ interface ContainerProps {
 
 /**
  * One wave in its column: `done/total`, title, stage and spend, then while open its done tasks as cards and what
- * happened to it: the declaring supervisor's session, its description, reviews, failed gates and merge.
+ * happened to it: the declaring supervisor's session, reviews, failed gates and merge.
  */
 function WaveContainer({ wave, doneTasks, renderTask, onOpenSession, defaultOpen }: ContainerProps & { wave: FactoryWave }) {
   const done = doneTasks.get(wave.id) ?? []
@@ -82,7 +35,7 @@ function WaveContainer({ wave, doneTasks, renderTask, onOpenSession, defaultOpen
       label={wave.title}
       defaultOpen={defaultOpen}
       count={`${wave.counts.done}/${wave.counts.total}`}
-      description={wave.plan != null && <TagGroupDescription plan={wave.plan} path={wave.tag} />}
+      description={null}
       meta={<ContainerMeta stage={stage} usage={wave.usage} />}
     >
       {done.map((task) => <div key={task.id}>{renderTask(task)}</div>)}
@@ -99,16 +52,14 @@ function WaveContainer({ wave, doneTasks, renderTask, onOpenSession, defaultOpen
   )
 }
 
-/** A track or milestone in a column: `merged/waves`, the first line of its description (or its name), summed spend. */
+/** A track or milestone in a column: `merged/waves`, its name, summed spend. */
 function GroupContainer({ group, ...props }: ContainerProps & { group: WaveGroup }) {
-  const description = useDescription(group.plan, group.path)
-  const title = (description && descriptionTitle(description)) || group.name
   return (
     <Container
-      label={title}
+      label={group.name}
       defaultOpen={props.defaultOpen}
       count={`${group.counts.merged}/${group.counts.total}`}
-      description={description !== null && <DescriptionRow text={description} />}
+      description={null}
       meta={<ContainerMeta usage={group.usage} />}
     >
       <WaveContainers group={group} {...props} />

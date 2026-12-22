@@ -373,8 +373,7 @@ settings once at `waves.start`.
   `reviewing`, `merging` in Merging; `blocked` (a rejected wave too) or interrupted in the Waiting block;
   `merged`, `cancelled` in Finished, closed by default. Inside: its done tasks, a link to the declaring session, the
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate
-  runs, the merged commit range). Its description is the document `plan/<tag or prefix>.md`
-  of the plan's memory_store, read when its toggle opens (`GET /api/memory/read`). Waves of one column sharing a tag
+  runs, the merged commit range). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
 - **Factory panel in a Pi tab** (`features/pi/FactorySidebar.tsx`): the top bar's Factory button reveals the file panel's
   Factory tab (opening a brainstorm first when the session has none), with three collapsible sections: Brainstorm (while

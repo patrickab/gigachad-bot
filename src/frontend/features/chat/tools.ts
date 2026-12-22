@@ -1,3 +1,6 @@
+// The composer's tool table (labels, icons, defaults) and the label lookup for saved tool calls.
+// Saved chats may hold calls of tools no longer offered (the retired memory tools): they keep a label here.
+
 import { Brain, Globe, GraduationCap, LineChart, Network, Search, Sigma, Terminal, Workflow, Wrench, type LucideIcon } from "lucide-react"
 import { MEMORY_TOOL_NAMES } from "@/lib/domain/memoryTool"
 import type { ToolName } from "@/lib/domain/types"
@@ -25,7 +28,6 @@ export const TOOLS: readonly ToolMeta[] = [
   { name: "mindmap", selectorLabel: "Mind Map", cardLabel: "Mind map", icon: Network, defaultEnabled: false },
   { name: "latex_ocr", selectorLabel: "LaTeX OCR", cardLabel: "LaTeX OCR", icon: Sigma, defaultEnabled: false },
   { name: "workspace_agent", selectorLabel: "Workspace Agent", cardLabel: "Workspace agent", icon: Terminal, defaultEnabled: false },
-  { name: "memory", selectorLabel: "Memory", cardLabel: "Memory", icon: Brain, defaultEnabled: true },
   { name: "start_learn_session", selectorLabel: "Learn Session", cardLabel: "Learn session", icon: GraduationCap, defaultEnabled: true, hostOnly: true },
 ]
 
@@ -34,13 +36,17 @@ export function availableTools(hostAccess: boolean): readonly ToolMeta[] {
   return hostAccess ? TOOLS : TOOLS.filter((tool) => !tool.hostOnly)
 }
 
+type ToolDisplay = { icon: LucideIcon; label: string }
+
+const RETIRED_MEMORY_DISPLAY: ToolDisplay = { icon: Brain, label: "Memory" }
+
 /** Keyed for lookup by a saved call's name, which an older chat may no longer match. */
-const TOOL_META: Partial<Record<string, ToolMeta>> = Object.fromEntries(TOOLS.map((tool) => [tool.name, tool]))
-// Saved calls carry the tool names the backend expands the `memory` toggle into.
-for (const name of MEMORY_TOOL_NAMES) TOOL_META[name] = TOOL_META.memory
+const TOOL_DISPLAY: Partial<Record<string, ToolDisplay>> = {
+  ...Object.fromEntries(TOOLS.map((tool) => [tool.name, { icon: tool.icon, label: tool.cardLabel }])),
+  ...Object.fromEntries(MEMORY_TOOL_NAMES.map((name) => [name, RETIRED_MEMORY_DISPLAY])),
+}
 
 /** Icon and card label of a saved call's tool. Unknown saved names keep the raw name and a neutral icon. */
-export function toolDisplay(name: string): { icon: LucideIcon; label: string } {
-  const meta = TOOL_META[name]
-  return { icon: meta?.icon ?? Wrench, label: meta?.cardLabel ?? name }
+export function toolDisplay(name: string): ToolDisplay {
+  return TOOL_DISPLAY[name] ?? { icon: Wrench, label: name }
 }

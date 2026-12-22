@@ -697,57 +697,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/memory/list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Memories */
-        get: operations["list_memories_api_memory_list_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/memory/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Memory */
-        get: operations["read_memory_api_memory_read_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/memory/apply": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Apply Memory Ops */
-        post: operations["apply_memory_ops_api_memory_apply_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/models": {
         parameters: {
             query?: never;
@@ -2112,6 +2061,66 @@ export interface paths {
          *     `.pi/pastes/<YYYYMMDD-HHMMSS>-<name>.<ext>`. Unknown folder 404, no mp4/webm/mov/mkv 400, over 200 MB 413.
          */
         post: operations["post_paste_api_pi_pastes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/memory/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Memory Tree
+         * @description The user memory's topics below *path*, the whole tree without it.
+         */
+        get: operations["get_memory_tree_api_pi_memory_tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/memory/topic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Memory Topic
+         * @description The user memory's topic *path* with its facts.
+         */
+        get: operations["get_memory_topic_api_pi_memory_topic_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/memory/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Memory Edit
+         * @description Apply *edits* to the user memory as the user, one result per edit.
+         */
+        post: operations["post_memory_edit_api_pi_memory_edit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3935,14 +3944,32 @@ export interface components {
             /** Directories */
             directories: string[];
         };
-        /** DocumentEntry */
-        DocumentEntry: {
-            /** Path */
-            path: string;
-            /** Bytes */
-            bytes: number;
-            /** Modified */
-            modified: string;
+        /** EditApplied */
+        EditApplied: {
+            /**
+             * Ok
+             * @constant
+             */
+            ok: true;
+            /** Id */
+            id?: string | null;
+        };
+        /** EditFailed */
+        EditFailed: {
+            /**
+             * Ok
+             * @constant
+             */
+            ok: false;
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** EditResults */
+        EditResults: {
+            /** Results */
+            results: (components["schemas"]["EditApplied"] | components["schemas"]["EditFailed"])[];
         };
         /**
          * EnabledTools
@@ -3953,17 +3980,6 @@ export interface components {
             enabled: string[];
             /** Known */
             known: string[];
-        };
-        /** Fact */
-        Fact: {
-            /** Id */
-            id: string;
-            /** Text */
-            text: string;
-            /** Created */
-            created: string | null;
-            /** Updated */
-            updated: string | null;
         };
         /**
          * FactoryActionSpec
@@ -4384,110 +4400,16 @@ export interface components {
             /** Tools */
             tools?: components["schemas"]["NamedTokenCount"][] | null;
         };
-        /** MemoryApplyRequest */
-        MemoryApplyRequest: {
-            /** Memory Store */
-            memory_store: string;
-            /** Ops */
-            ops: {
-                [key: string]: unknown;
+        /**
+         * MemoryEditRequest
+         * @description The plugin's `TopicEdit` list, passed on unchecked: the plugin answers a bad edit in its result.
+         */
+        MemoryEditRequest: {
+            /** Edits */
+            edits: {
+                [key: string]: components["schemas"]["JsonValue"];
             }[];
         };
-        /** MemoryApplyResult */
-        MemoryApplyResult: {
-            /** Results */
-            results: components["schemas"]["MemoryOpResult"][];
-        };
-        /** MemoryDocument */
-        MemoryDocument: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "document";
-            /** Text */
-            text: string;
-        };
-        /**
-         * MemoryEntry
-         * @description A memory in a listing; `error` is set only for a file the store could not read.
-         */
-        MemoryEntry: {
-            /** Path */
-            path: string;
-            /** Description */
-            description: string;
-            /** Facts */
-            facts: number;
-            /** Updated */
-            updated: string | null;
-            /** Error */
-            error?: "corrupt" | null;
-        };
-        /** MemoryFacts */
-        MemoryFacts: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "memory";
-            /** Description */
-            description: string;
-            /** Facts */
-            facts: components["schemas"]["Fact"][];
-        };
-        /** MemoryListing */
-        MemoryListing: {
-            /** Memory Stores */
-            memory_stores: string[];
-            /** Directories */
-            directories: string[];
-            /** Memories */
-            memories: components["schemas"]["MemoryEntry"][];
-            /** Documents */
-            documents: components["schemas"]["DocumentEntry"][];
-        };
-        /**
-         * MemoryOpFailure
-         * @description `op` and `path` echo the request's values as sent, so a malformed op still gets its failure.
-         */
-        MemoryOpFailure: {
-            /**
-             * Ok
-             * @constant
-             */
-            ok: false;
-            op: components["schemas"]["JsonValue"];
-            path: components["schemas"]["JsonValue"];
-            /** Error */
-            error: string;
-            /** Message */
-            message: string;
-        };
-        /** MemoryOpResult */
-        MemoryOpResult: components["schemas"]["MemoryOpSuccess"] | components["schemas"]["MemoryOpFailure"];
-        /**
-         * MemoryOpSuccess
-         * @description `id` is set only for add and update: the new fact's id.
-         */
-        MemoryOpSuccess: {
-            /**
-             * Ok
-             * @constant
-             */
-            ok: true;
-            /**
-             * Op
-             * @enum {string}
-             */
-            op: "add" | "update" | "retire" | "describe" | "write_doc";
-            /** Path */
-            path: string;
-            /** Id */
-            id?: string | null;
-        };
-        /** MemoryRead */
-        MemoryRead: components["schemas"]["MemoryFacts"] | components["schemas"]["MemoryDocument"];
         /** MergeRequest */
         MergeRequest: {
             /** Child File */
@@ -5707,6 +5629,39 @@ export interface components {
         ToolStatusAnswer: {
             /** Lines */
             lines: components["schemas"]["StatusLineView"][];
+        };
+        /** Topic */
+        Topic: {
+            /** Path */
+            path: string;
+            /** Descriptor */
+            descriptor: string;
+            /** Facts */
+            facts: components["schemas"]["TopicFact"][];
+        };
+        /** TopicFact */
+        TopicFact: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Why */
+            why: string;
+        };
+        /** TopicNode */
+        TopicNode: {
+            /** Path */
+            path: string;
+            /** Descriptor */
+            descriptor: string;
+            /** Factcount */
+            factCount: number;
+            /** Children */
+            children: components["schemas"]["TopicNode"][];
         };
         /**
          * UiOnlyPartBody
@@ -7297,115 +7252,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OkStatus"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_memories_api_memory_list_get: {
-        parameters: {
-            query?: {
-                memory_store?: string;
-                path?: string;
-            };
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemoryListing"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_memory_api_memory_read_get: {
-        parameters: {
-            query: {
-                memory_store: string;
-                path: string;
-            };
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemoryRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    apply_memory_ops_api_memory_apply_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemoryApplyRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemoryApplyResult"];
                 };
             };
             /** @description Validation Error */
@@ -10292,6 +10138,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PastedVideo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_memory_tree_api_pi_memory_tree_get: {
+        parameters: {
+            query?: {
+                path?: string | null;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicNode"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_memory_topic_api_pi_memory_topic_get: {
+        parameters: {
+            query?: {
+                path?: string | null;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_memory_edit_api_pi_memory_edit_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoryEditRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditResults"];
                 };
             };
             /** @description Validation Error */

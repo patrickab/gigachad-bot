@@ -10,9 +10,9 @@ defaults:
   thinking: medium
 # Pi's default tools; a bare launch with extensions keeps only the built-ins listed here.
 tools: [read, bash, edit, write]
-# gigachad's tool server (pi-host `src/tools/`), the thread's own browser among its tools.
+# gigachad's tool server (pi-host `src/tools/`), the thread's own browser and the host's user memory among its tools.
 serverTools:
-  gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets, browser]
+  gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets, browser, memory_tree, memory_read, memory_remember, memory_edit]
 skills:
   - ~/.pi/agent/skills
 harness:
@@ -26,6 +26,8 @@ harness:
     # (chips, minimal-ui, models-picker, omp-ui) and Pi's built-ins (`builtin:*` is no path the fork accepts).
     extensions:
       - ../pi-host/extensions/gateway-provider.ts
+      # The user memory prompt block; only in coding, the one role with the memory tools.
+      - ../pi-host/extensions/user-memory.ts
       - ../pi-extensions/files.ts
       - ~/.pi/agent/extensions/video-paste.ts
       - ~/.pi/agent/extensions/worktree.ts
