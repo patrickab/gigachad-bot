@@ -23,9 +23,9 @@ vi.mock("@/contexts/ProjectContext", () => ({
   useDisplayName: () => (slug: string | null, path: string) => slug === "proj" && path === "project/proj/document/plan.md" ? "Roadmap.md" : undefined,
 }))
 
-/** The connection state `useConnectionState` reports to the composer; "open" everywhere else. */
-let mockConnection: "connecting" | "open" | "reconnecting" | "offline" = "open"
-vi.mock("@/hooks/useConnectionState", () => ({ useConnectionState: () => mockConnection }))
+/** What `useIsBackendDown` reports to the composer. */
+let mockIsBackendDown = false
+vi.mock("@/hooks/useConnectionState", () => ({ useIsBackendDown: () => mockIsBackendDown }))
 
 const notes = (content: string): Attachment => ({ name: "notes.md", mime: "text/markdown", url: "", content, active: true })
 
@@ -281,10 +281,10 @@ describe("ChatInput PDF extraction choice", () => {
 })
 
 describe("ChatInput while the backend is unreachable", () => {
-  beforeEach(() => { mockConnection = "reconnecting"; vi.mocked(uploadFile).mockClear() })
-  afterEach(() => { cleanup(); mockConnection = "open" })
+  beforeEach(() => { mockIsBackendDown = true; vi.mocked(uploadFile).mockClear() })
+  afterEach(() => { cleanup(); mockIsBackendDown = false })
 
-  it("refuses Enter sends and keeps the draft while reconnecting", () => {
+  it("refuses Enter sends and keeps the draft while the backend is down", () => {
     const onSend = vi.fn()
     render(<ChatInput chatId="c1" onSend={onSend} />)
     const draft = composerEditor()
@@ -295,7 +295,7 @@ describe("ChatInput while the backend is unreachable", () => {
     expect(draftText(draft)).toBe("wait for it")
   })
 
-  it("refuses pasted images and the attach menu while reconnecting", async () => {
+  it("refuses pasted images and the attach menu while the backend is down", async () => {
     render(<ChatInput chatId="c1" onSend={vi.fn()} />)
     const draft = composerEditor()
     const image = new File(["png"], "shot.png", { type: "image/png" })

@@ -2,7 +2,7 @@
 // - Typed by the backend's schema through `apiClient`; the OCR stream (SSE) stays on the core's untyped path
 import type { SSEStreamResult } from "../http/sse"
 import type { components } from "../generated/openapi"
-import { apiClient, dataOf, fileForm, sseStream } from "../http/request"
+import { ApiError, apiClient, dataOf, fileForm, sseStream } from "../http/request"
 import type { BackendConfig, ProviderUsageReport } from "@/lib/domain/types"
 
 /** Subscription usage per Pi login; `refresh` skips the server's 5 minute cache. */
@@ -12,6 +12,23 @@ export async function fetchProviderUsage(refresh = false): Promise<{ reports: Pr
 
 export async function fetchBackendConfig(signal?: AbortSignal): Promise<BackendConfig> {
   return dataOf(apiClient.GET("/api/config", { signal }))
+}
+
+const REACHABILITY_TIMEOUT_MS = 3_000
+
+/**
+ * Whether the backend answers requests right now; never rejects.
+ *
+ * Asks an `/api` route, not `/healthz`: the dev stack over the tailnet routes only `/api` to the backend. A 4xx is still
+ * an answer, a 5xx is a proxy without a backend or a backend without its database.
+ */
+export async function isBackendReachable(): Promise<boolean> {
+  try {
+    await fetchBackendConfig(AbortSignal.timeout(REACHABILITY_TIMEOUT_MS))
+    return true
+  } catch (error) {
+    return error instanceof ApiError && error.status < 500
+  }
 }
 
 export type UserSettingsData = components["schemas"]["UserSettings"]
