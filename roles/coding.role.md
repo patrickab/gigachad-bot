@@ -1,7 +1,7 @@
 ---
 # Interactive Pi threads (the Pi tab) on pi-bare: the base role every other role here includes. It holds only what is
-# gigachad's own: defaults, Pi's built-in tools, gigachad's tool server and the extensions in this repository. The
-# owner's home files, skills, user extensions and agent-dir items, and the workspace's AGENTS.md, come from the global
+# gigachad's own: defaults, Pi's built-in tools, gigachad's tool server, the extensions in this repository and the one
+# user extension every thread needs (pi-context-prune, with its settings). The owner's home files, skills, user extensions and agent-dir items, and the workspace's AGENTS.md, come from the global
 # place file (`~/.config/agents/place.md`), the repository's AGENTS.md from its project place file (`.agents/place.md`).
 # The body stays empty: no prompt of gigachad's own. Relative paths resolve against this folder, `~` to home.
 name: coding
@@ -22,4 +22,9 @@ harness:
       # The user memory prompt block; the roles including coding hide it with the memory tools.
       - ../pi-host/extensions/user-memory.ts
       - ../pi-extensions/files.ts
+      # Fold and prune: every gigachad thread needs it, so it does not hang on the global place file (which lists it
+      # too; a repeated item keeps the global file's position). Its settings are copied, since it refuses symlinks.
+      - ~/.pi/agent/git/github.com/patrickab/pi-context-prune/index.ts
+    agentDirCopies:
+      - context-prune
 ---
