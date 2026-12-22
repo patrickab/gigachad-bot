@@ -8,6 +8,7 @@
 // - relative paths resolve against the file's folder, a leading `~` against the home directory; `workspace:` context
 //   files stay relative; `hide.contextFiles` becomes absolute paths or `workspace:<relative path>`
 // - a field left out or written empty takes its default; an empty body sets no system prompt
+// - `worktree` is a top-level boolean of both file kinds, outside `defaults` and not hideable
 // - a role file without `include` must set `defaults.harness` and `defaults.model` (messages as `loadRole` always gave);
 //   with `include` its `defaults` are optional and partial; the chain's base has no `include`, so a chain always sets both
 // - `readText` replaces only the reads of role files; referenced files (`role:` context files, a `handoff` file) are
@@ -62,7 +63,7 @@ const THINKING_LEVELS: Record<ThinkingLevel, true> = {
   max: true,
 };
 
-const SHARED_FIELDS = ["tools", "mcpServers", "serverTools", "skills", "contextFiles", "defaults", "harness", "hide"];
+const SHARED_FIELDS = ["worktree", "tools", "mcpServers", "serverTools", "skills", "contextFiles", "defaults", "harness", "hide"];
 const ROLE_FILE_FIELDS = ["name", "handoff", "include", ...SHARED_FIELDS];
 const PLACE_FILE_FIELDS = ["role", ...SHARED_FIELDS];
 const DEFAULTS_FIELDS = ["harness", "model", "thinking"];
@@ -161,7 +162,7 @@ export async function readRoleChain(
 
 /**
  * Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one.
- * Name, path and handoff are the chain's; defaults are the nearest of the chain.
+ * Name, path and handoff are the chain's; defaults are the nearest of the chain; `worktree` is the layer's.
  */
 export function roleFromChain<H = unknown>(chain: RoleChain, layer: PlaceLayer): Role<H> {
   const defaults = nearestDefaults(chain.layers);
@@ -181,8 +182,9 @@ export function roleFromChain<H = unknown>(chain: RoleChain, layer: PlaceLayer):
     harnessContextFiles: layer.harnessContextFiles,
     serverTools: layer.serverTools,
   };
+  const worktree = layer.worktree === undefined ? {} : { worktree: layer.worktree };
   const hidesAnything = Object.keys(layer.hide).length > 0;
-  return hidesAnything ? { ...role, hide: layer.hide } : role;
+  return hidesAnything ? { ...role, ...worktree, hide: layer.hide } : { ...role, ...worktree };
 }
 
 async function readTextFromDisk(absolutePath: string): Promise<string | null> {
@@ -238,9 +240,11 @@ async function readLayerFields(
   const defaults = readDefaults(frontmatter.defaults, areDefaultsRequired, issues);
   const { harnessExtras, harnessContextFiles } = await readHarnessBlocks(frontmatter.harness ?? {}, directory, issues);
   const hide = readHide(frontmatter.hide, directory, issues);
+  const worktree = readWorktree(frontmatter.worktree, issues);
   const systemPrompt = body === "" ? {} : { systemPrompt: body };
   return {
     ...defaults,
+    ...worktree,
     ...systemPrompt,
     tools,
     mcpServers,
@@ -297,6 +301,13 @@ function readName(value: unknown, rolePath: string, issues: string[]): string {
   const stem = fileName.slice(0, -ROLE_FILE_SUFFIX.length);
   if (value !== stem) issues.push(`name: "${value}" differs from the file stem "${stem}"`);
   return value;
+}
+
+function readWorktree(value: unknown, issues: string[]): Pick<PlaceLayer, "worktree"> {
+  if (value === undefined || value === null) return {};
+  if (typeof value === "boolean") return { worktree: value };
+  issues.push("worktree: must be true or false");
+  return {};
 }
 
 /** A role file path (`include`, `role`), resolved; absent when left out. */

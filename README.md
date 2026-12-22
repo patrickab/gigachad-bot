@@ -133,6 +133,7 @@ A place file (`place.md`) has the role-file format (YAML frontmatter, body = sys
 ```markdown
 ---
 role: roles/coder.role.md            # role file this place picks; relative to this file's folder, ~ allowed
+worktree: true                       # the caller should start the thread in a workspace of its own
 defaults: { model: some-model, thinking: high }   # partial: harness comes from another layer
 tools: [read, edit, bash, grep]
 mcpServers:
@@ -155,6 +156,14 @@ hide:
 Work in small commits and run the tests before you hand off.
 ```
 
+**`worktree`**
+- Optional top-level key, a YAML boolean, in every layer: the global place file, a role file (any file of an `include` chain) and the project `.agents/place.md`
+- `true`: the caller should start the thread in a workspace of its own; how and where is the caller's decision
+- `false` or unset: the thread works in the cwd the caller passes
+- harness-bridge only resolves the value: it never creates, picks or cleans up a worktree and never changes the cwd a caller passes
+- Not under `defaults` (it is not part of the chain's required `defaults.harness` / `defaults.model`) and not hideable
+- A value that is not `true` or `false`: an `invalid` error with an issue starting `worktree:` (see "Errors")
+
 **Paths**
 - Resolve in every layer as in role files: relative to that file's folder, a leading `~` to home, `workspace:` against the thread's cwd (left out when absent there)
 - `harness.<id>` extras stay as written: no path in them is rewritten
@@ -163,6 +172,8 @@ Work in small commits and run the tests before you hand off.
 
 **Nearest wins** (the highest layer that sets it)
 - `defaults.harness`, `defaults.model`, `defaults.thinking`
+- `worktree`: no layer sets it: `false`
+  - It is not under `defaults` and not hideable (`hide` has no key for it): a higher layer overrides a lower `worktree: true` with `worktree: false`
 - The system prompt (a non-empty body)
 - Every key of `harness.<id>` extras whose value is not a list (e.g. `idleCommand`)
 
@@ -226,6 +237,8 @@ You review the change; you do not edit it.
   - A cycle: `RoleError` `invalid` with an issue starting `include:` that names the chain
 - `defaults`: a role file with `include` may leave it out or give it partially; the chain as a whole must set `defaults.harness` and `defaults.model`, else `RoleError` `invalid` (also when a place would set them). A role file without `include` sets both, as before
 - `name`: each file's own, matching its file stem as before; `handoff`: the nearest along the chain wins
+- `worktree`: a role file at any position of the chain can carry it (see "Place file format"); `loadRole` answers `Role.worktree` as the chain's nearest value, absent when no file of the chain sets it
+  - `loadRole` only reports it: the caller decides about a workspace; a place or the thread can override it (see "Merge rules")
 - `hide`: removes items of the base (and of lower places, i.e. the global file), by the rules above
 - The body: nearest non-empty wins, so the reviewer's body replaces the coder's
 - `loadRole` returns the merged chain, so existing `loadRole` / `runRole` callers get templates without change
@@ -268,6 +281,7 @@ for (const grant of grants) await grant.bind(session.id);
 | --- | --- |
 | `harness`, `model` | always set |
 | `thinking` | set when a layer sets it |
+| `worktree` | always set: the merged value, `false` when no layer sets it; whether the caller should start the thread in a workspace of its own |
 | `definition` | the `AgentDefinition` without tool server grants: `mcpServers` holds the layers' own only |
 | `serverTools` | tool names per tool server, merged; the caller issues grants and appends each `grant.mcpServer` after `definition.mcpServers` |
 | `provenance` | every value of `definition`, harness, model, thinking and every hidden item, with its place |
@@ -281,7 +295,7 @@ for (const grant of grants) await grant.bind(session.id);
 - `{ place: "thread" }`
 
 **`ThreadDeviations`** (the thread layer; every field optional)
-- `role` (role file path), `harness`, `model`, `thinking`, `systemPrompt`
+- `role` (role file path), `harness`, `model`, `thinking`, `systemPrompt`, `worktree` (boolean; the highest layer)
 - `tools`, `mcpServers`, `serverTools`, `skills`, `contextFiles`
 - `harnessBlocks: { [harnessId]: { contextFiles?, extras? } }`: a harness block's context files and extras
 - `hide`: a `PlaceHide`, the `hide` mapping above; its `contextFiles` are absolute paths (the `item` of a provenance entry) or `workspace:<path>`
@@ -291,7 +305,8 @@ for (const grant of grants) await grant.bind(session.id);
 - `project`: look for a project file; default `true`
 
 **Provenance** (`ProvenanceEntry`: `field`, `item?`, `from`, `hiddenBy?`)
-- Nearest-wins values (`harness`, `model`, `thinking`, `systemPrompt`, `extras.<key>`): one entry per value set, no `item`, `from` the winning layer
+- Nearest-wins values (`harness`, `model`, `thinking`, `worktree`, `systemPrompt`, `extras.<key>`): one entry per value set, no `item`, `from` the winning layer
+  - `worktree`: no entry when no layer sets it (the value is then `false`)
 - Additive values: one entry per item in the definition (`from`: the layer whose value is used), and one per hidden item (`from`: the layer that added it, `hiddenBy`: the layer that hid it; not in the definition)
 - `item` per field:
   - `tools`: the tool name; `mcpServers`: the server name; `skills`: the skill name
@@ -306,10 +321,10 @@ for (const grant of grants) await grant.bind(session.id);
 | Case | Error |
 | --- | --- |
 | No layer sets harness or model | `PlaceError` `invalid`, `path` the cwd |
-| A place file with problems | `PlaceError` `invalid`, `path` the place file, every problem in `issues`, each starting with its field path |
+| A place file with problems | `PlaceError` `invalid`, `path` the place file, every problem in `issues`, each starting with its field path; a non-boolean `worktree` is an issue starting `worktree:` (e.g. `worktree: must be true or false`) |
 | A role file a layer picks (`role:`) is missing | `PlaceError` `not_found`, `path` the role file |
 | git fails for another reason than "not a repo" / "no such path" | `PlaceError` `unreadable` |
-| Problems in a role file or its chain | `RoleError`, as for `loadRole` (see "Role templates") |
+| Problems in a role file or its chain | `RoleError`, as for `loadRole` (see "Role templates"); a non-boolean `worktree` is an `invalid` issue starting `worktree:` |
 
 - `PlaceError` carries `code` (`not_found`, `invalid` or `unreadable`), `path` and `issues`
 - `resolvePlace` never writes anything and never runs the engine
@@ -319,7 +334,7 @@ for (const grant of grants) await grant.bind(session.id);
 - A deterministic hash over:
   - the global file's bytes as on disk
   - each role file's bytes as read (committed for repo roles the project file picks)
-  - the project file's bytes from the default branch
+  - the project file's bytes from the default branch (so a changed `worktree` in a committed layer changes it)
   - the deviations in a canonical form
 - Changes when any of these change: a new commit of the project file on the default branch bumps it
 - Never changes for uncommitted edits, other branches, other worktrees, or the content of referenced files (context files, skills, extensions)
@@ -347,6 +362,7 @@ const run = await runRole(engine, role, {
   - Global and project layers apply as above
   - `harness`, `model` and `thinking` of the run input act as thread deviations and win over `places.deviations`
 - Tool server grants are issued from the resolved `serverTools`
+- `worktree` is ignored: the run works in `workspace`; a caller that wants a workspace of its own reads `resolvePlace(...).worktree` (or `Role.worktree`) and passes that workspace
 
 ### `piAgentDir` and `roleAgentDefinition`
 

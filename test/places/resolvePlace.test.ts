@@ -125,6 +125,41 @@ describe("merge across places", () => {
   });
 });
 
+describe("the worktree setting", () => {
+  test("a project place's `worktree: false` wins over the picked role's `worktree: true`", async () => {
+    const roles = await temporaryDirectory();
+    const coderPath = join(roles, "coder.role.md");
+    await writeText(coderPath, fileText(["name: coder", "worktree: true", "defaults: { harness: pi, model: m }"]));
+    const globalFile = await globalPlaceFile([`role: ${coderPath}`]);
+    const repository = await newRepository();
+    await commitFile(repository, PLACE_FILE, fileText(["worktree: false"]));
+
+    const place = await resolvePlace(repository, undefined, { globalFile });
+
+    expect(place.worktree).toBe(false);
+    const worktreeEntries = place.provenance.filter((entry) => entry.field === "worktree");
+    expect(worktreeEntries.map((entry) => entry.from.place)).toEqual(["project"]);
+  });
+
+  test("no layer setting it resolves to false without a provenance entry", async () => {
+    const { cwd, globalFile } = await plainPlace();
+
+    const place = await resolvePlace(cwd, {}, { globalFile });
+
+    expect(place.worktree).toBe(false);
+    expect(place.provenance.some((entry) => entry.field === "worktree")).toBe(false);
+  });
+
+  test("a thread deviation wins over the files", async () => {
+    const { cwd, globalFile } = await plainPlace(["worktree: false"]);
+
+    const place = await resolvePlace(cwd, { worktree: true }, { globalFile });
+
+    expect(place.worktree).toBe(true);
+    expect(place.provenance).toContainEqual({ field: "worktree", from: { place: "thread" } });
+  });
+});
+
 describe("the project place", () => {
   test("the place file of the nearest folder upward is the one applied", async () => {
     const repository = await newRepository();
@@ -240,6 +275,17 @@ describe("errors and options", () => {
     expect(error).toMatchObject({ code: "invalid", path: globalFile });
     const issueFields = (error as PlaceError).issues.map((issue) => issue.split(":")[0]);
     expect(issueFields.toSorted()).toEqual(["bogus", "tools[0]"]);
+  });
+
+  test("a non-boolean `worktree` rejects PlaceError invalid beside the file's other issues", async () => {
+    const { cwd, globalFile } = await plainPlace(["worktree: yes please", "tools: [nope]"]);
+
+    const error = await rejection(resolvePlace(cwd, undefined, { globalFile }));
+
+    expect(error).toBeInstanceOf(PlaceError);
+    expect(error).toMatchObject({ code: "invalid", path: globalFile });
+    const issueFields = (error as PlaceError).issues.map((issue) => issue.split(":")[0]);
+    expect(issueFields.toSorted()).toEqual(["tools[0]", "worktree"]);
   });
 
   test("no layer setting a harness rejects PlaceError invalid", async () => {
