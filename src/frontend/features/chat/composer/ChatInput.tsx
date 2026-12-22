@@ -7,7 +7,7 @@ import { forwardRef, memo, useCallback, useImperativeHandle, useRef, useState, t
 import { motion } from "framer-motion"
 import { Pencil } from "lucide-react"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { useConnectionState } from "@/hooks/useConnectionState"
+import { useIsBackendDown } from "@/hooks/useConnectionState"
 import type { Attachment } from "@/lib/domain/types"
 import { AttachmentPreview } from "@/features/chat/preview/AttachmentPreview"
 import { AttachmentChip, InactiveAttachments, type ContextAttachment } from "./AttachmentChip"
@@ -114,9 +114,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   const chips = useComposerChips(draftKey)
   const [drawing, setDrawing] = useState<DrawingMode | null>(null)
   const editorRef = useRef<ComposerEditorHandle>(null)
-  // `connecting` is a page still loading, not an outage; `reconnecting` and `offline` mean the backend is down.
-  const connection = useConnectionState()
-  const isBackendDown = connection === "reconnecting" || connection === "offline"
+  const isBackendDown = useIsBackendDown()
 
   const completions = useCompletions(complete, editorRef)
   const focusDraft = useCallback(() => editorRef.current?.focus(), [])
@@ -289,7 +287,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
           )}
           {isBackendDown && (
             <p role="status" className="mb-1 flex items-center gap-1.5 text-xs text-ink-subtle">
-              <StatusDot tone={connection === "offline" ? "error" : "active"} />
+              <StatusDot tone="error" />
               Backend unreachable: sending and uploading are paused
             </p>
           )}
