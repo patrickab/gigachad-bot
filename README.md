@@ -9,6 +9,18 @@ The only seam between gigachad-bot / agent-factory and an agent engine (today th
 
 Gates: `bun run types` and `bun test`.
 
+## Principle: a versatile adapter
+
+harness-bridge is glued to nothing: no harness, no engine, no consumer. Any of them can be replaced without changing the others.
+
+- The external API (`harness-bridge` and everything a consumer calls or receives) speaks in general terms: sessions, turns, items, capabilities. No type, field, id, error or behaviour in it exists only because one harness works that way
+- An adapter uses what its harness offers as fully as it can (for Pi: its RPC, SDK and extensions), but behind its own entry: harness types, file formats and process details never leave it
+- What only some harnesses can do is a declared capability with a harness-neutral name and meaning; a consumer asks for the capability, never for the harness's name
+- What a harness must be given as is travels as opaque `extras`, which the external API passes on without interpreting
+- Test for a change to the external API: could an adapter for a different harness implement it, or decline it through a capability, without imitating the first one?
+
+Not there yet: the main entry still exports `PiExtras` with its path validators, and `piAgentDir`. Do not add to them; they belong behind a Pi entry.
+
 ## Role files: context files and Pi extras per harness
 
 A role file (`*.role.md`, read by `loadRole`) can give each harness its own context files, and link or copy entries of the user's Pi agent dir (`~/.pi/agent`) into a Pi thread.
