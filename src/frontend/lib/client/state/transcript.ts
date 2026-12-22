@@ -287,7 +287,8 @@ class ThreadDraft {
   }
 
   setUiParts(parts: UiPart[]): void {
-    this.uiParts = parts
+    // Stored by earlier pi-hosts on each background process's exit; a failed exit is a notice now
+    this.uiParts = parts.filter((part) => part.tool !== "terminal" || part.toolCallId !== null)
   }
 
   setToolStatusLines(lines: ToolStatusLine[]): void {

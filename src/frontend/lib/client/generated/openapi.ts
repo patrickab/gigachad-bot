@@ -5536,6 +5536,8 @@ export interface components {
             pinned: boolean;
             /** Parentthreadid */
             parentThreadId?: string | null;
+            /** Harnesssessionid */
+            harnessSessionId?: string | null;
             imported?: components["schemas"]["ImportedFrom"] | null;
         };
         /** TokenCount */

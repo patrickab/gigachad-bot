@@ -21,7 +21,7 @@ function toolCall(id: string, callId: string, second: number): TranscriptItem {
 }
 
 function part(text: string, second: number, toolCallId: string | null = null): UiPart {
-  return { callId: `mcp-${text}`, tool: "terminal", toolCallId, at: at(second), content: text }
+  return { callId: `mcp-${text}`, tool: "shell", toolCallId, at: at(second), content: text }
 }
 
 /** Each item as its id, a UI-only part as `part:<content>`. */
@@ -41,6 +41,13 @@ describe("placing UI-only parts", () => {
     const state = withUiParts(loadThreadState(THREAD_ID, items, "idle"), THREAD_ID, parts)
 
     expect(layout(state.transcript.items)).toEqual(expected)
+  })
+
+  it("leaves out the exit output of background processes that earlier pi-hosts stored", () => {
+    const exitPart = { ...part("exit", 3), tool: "terminal" }
+    const state = withUiParts(loadThreadState(THREAD_ID, items, "idle"), THREAD_ID, [exitPart, part("log", 4)])
+
+    expect(layout(state.transcript.items)).toEqual(["u1", "c1", "part:log", "u2"])
   })
 
   it("moves a part behind its tool call once the call arrives", () => {
@@ -87,6 +94,8 @@ const summary: ThreadSummary = {
 
 /** The backend's stored UI-only parts of the thread. */
 let storedParts: UiPart[] = []
+/** What the items read waits for. */
+let itemsGate: Promise<void> = Promise.resolve()
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
@@ -95,6 +104,7 @@ function jsonResponse(body: unknown): Response {
 async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const path = new URL(String(input)).pathname
   if (path.endsWith(`/threads/${THREAD_ID}`)) return jsonResponse(summary)
+  if (path.endsWith("/items")) await itemsGate
   if (path.endsWith("/items")) return jsonResponse({ items: [user("u1", 1), toolCall("c1", "call-1", 2)] })
   if (path.endsWith("/checkpoints")) return jsonResponse([])
   if (path.endsWith("/ui-parts")) return jsonResponse({ parts: storedParts })
@@ -117,9 +127,25 @@ beforeAll(() => {
 afterEach(() => {
   releases.splice(0).forEach((release) => release())
   storedParts = []
+  itemsGate = Promise.resolve()
 })
 
 describe("a live thread's UI-only parts", () => {
+  it("never shows them alone while the first load still reads the items", async () => {
+    storedParts = [part("started", 3)]
+    let openGate = () => {}
+    itemsGate = new Promise((resolve) => { openGate = resolve })
+    const layouts: string[][] = []
+    releases.push(liveThread(THREAD_ID).store.subscribe(() => layouts.push(liveLayout())))
+    releases.push(liveThread(THREAD_ID).attach())
+    FakeSocket.instances.at(-1)!.open()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    openGate()
+
+    await vi.waitFor(() => expect(liveLayout()).toEqual(["u1", "c1", "part:started"]))
+    expect(layouts).not.toContainEqual(["part:started"])
+  })
+
   it("reads them with the items and again on ui_parts_changed", async () => {
     storedParts = [part("started", 3, "call-1")]
     releases.push(liveThread(THREAD_ID).attach())

@@ -43,6 +43,14 @@ function openBreakdown(breakdown: ContextBreakdown): HTMLElement {
 
 const unfold = (panel: HTMLElement, label: string) => fireEvent.click(within(panel).getByRole("button", { name: new RegExp(`^${label}:`) }))
 
+describe("ContextUsagePopover", () => {
+  it("names the harness's own session id once the harness has one", () => {
+    render(<PiUsage stats={stats} context={LEAN} harnessSessionId="pi-session-1" />)
+    fireEvent.click(screen.getByRole("button", { name: /Context breakdown/ }))
+    expect(within(screen.getByRole("dialog", { name: "Context breakdown" })).getByText("pi-session-1")).toBeInTheDocument()
+  })
+})
+
 describe("contextBar", () => {
   it("fills the used share by part tokens, then free space and the compaction buffer", () => {
     const bar = contextBar({ ...LEAN, compactionReserveTokens: 100 })

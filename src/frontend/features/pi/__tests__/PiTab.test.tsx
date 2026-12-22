@@ -322,4 +322,20 @@ describe("PiTab", () => {
 
     expect(await screen.findByText(/^0\.16\$/)).toHaveTextContent("0.16$ (1.30$)")
   })
+
+  it("reads the factory's work under the harness's own session id, beside the thread id", async () => {
+    backend.threads.set("t6", { summary: threadSummary("t6", { harnessSessionId: "pi-session-6" }), items: [userItem("u1", "turn-1", "hi")] })
+    const origins: string[] = []
+    answerRoutes((path, body) => {
+      const { action, params } = (body ?? {}) as { action?: string; params?: { origin?: string } }
+      if (path !== "/factory/call" || action !== "waves.list") return null
+      origins.push(params?.origin ?? "")
+      return Response.json(ANSWER_SAMPLES["waves.list"])
+    })
+    render(<PiTab view={{ repo: "/w/repo", threadId: "t6" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    socket()
+
+    await waitFor(() => expect(origins).toContain("pi-session-6"))
+    expect(origins).toContain("t6")
+  })
 })

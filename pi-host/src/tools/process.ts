@@ -9,8 +9,8 @@
 // - State per run under `<stateDirectory>/<session key>/` (default `$GIGACHAD_TOOLS_STATE_DIR/terminal`): `<name>.json` (record), `.log` (masked), `.exit` (code,
 //   `stopped` or `lost`), `.reported` (the exit was reported). Completion is the `.exit` file, never quiet output
 // - A wake is reported once: `.reported` is written before the wake, so a restarted pi-host does not repeat it; a
-//   `stop` marks its run reported, its exit is in the stop's result. Wakes carry no log output; the exit's last
-//   lines go to `deps.publishUiOnly`
+//   `stop` marks its run reported, its exit is in the stop's result. Wakes carry no log output. The
+//   user gets a notice (`deps.notifyError`) only for a failed exit, nothing for success or a stop
 // - A process's environment is pi-host's child allowlist (childEnv.ts) plus its own secrets: the tmux server
 //   is started with that allowlist and the runner filters again, so no pi-host token or provider key reaches it
 // - pi-host additionally masks the values it holds in memory (lost on restart) in everything it sends, which also
@@ -314,10 +314,8 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     notifyWatches.delete(key);
     const mask = maskFor(record.session, record.name);
     const how = describeExit(exit);
-    const tail = mask(plainLines((await readOptional(paths.log)) ?? "").slice(-TAIL_LINES).join("\n"));
-    if (tail) {
-      const content = { name: `agent-${record.name}`, how, tail: capToLastChars(tail) };
-      await deps.publishUiOnly({ session: record.session, role: record.role, tool: TOOL_NAME, content }).catch(logFailure(`UI-only tail of agent-${record.name}`));
+    if (exit !== "0" && exit !== "stopped") {
+      await deps.notifyError(record.session, mask(`${record.name} ${how}`)).catch(logFailure(`notice for agent-${record.name}`));
     }
     const line = mask(`agent-${record.name} ${how}. Read its output with terminal logs (grep, lines).`);
     await deps.wake(record.session, toWakeLine(line)).catch(logFailure(`wake for agent-${record.name}`));

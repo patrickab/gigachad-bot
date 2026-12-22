@@ -148,6 +148,8 @@ class ThreadSummary(ContractModel):
     archived: bool
     pinned: bool
     parent_thread_id: ThreadId | None = None
+    # The harness's own id of the session (Pi's, Claude's), under which its tools file their work; None until it started
+    harness_session_id: str | None = None
     imported: ImportedFrom | None = None
 
 
@@ -288,6 +290,7 @@ class _Session(ContractModel):
     archived: bool
     pinned: bool
     parent: ThreadId | None = None
+    harness_session_id: str | None = None
 
 
 class _ResyncResult(ContractModel):
@@ -426,6 +429,7 @@ def _summary_of(session: _Session, is_waiting: bool) -> ThreadSummary:
         archived=session.archived,
         pinned=session.pinned,
         parent_thread_id=session.parent,
+        harness_session_id=session.harness_session_id,
     )
 
 

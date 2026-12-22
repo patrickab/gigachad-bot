@@ -69,32 +69,32 @@ export async function startToolServer(options: {
 
 export type FakeToolDeps = ToolDeps & {
   wakes: { session: SessionId; line: string }[];
-  publishedUiOnly: Parameters<ToolDeps["publishUiOnly"]>[0][];
+  errorNotices: { session: SessionId; text: string }[];
   statuses: { session: SessionId; key: string; text: string | null }[];
 };
 
 export type ToolDepsOverrides = Partial<Omit<ToolDeps, "secrets">> & { secrets?: Partial<SecretStore> };
 
 /**
- * A `ToolDeps` that records wakes, status lines and UI-only parts; every part a test passes replaces the default.
+ * A `ToolDeps` that records wakes, status lines and error notices; every part a test passes replaces the default.
  * Defaults: no known session (`sessionWorkspace` undefined, `listSessions` empty), secrets reject as not faked.
  */
 export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
   const wakes: FakeToolDeps["wakes"] = [];
-  const publishedUiOnly: FakeToolDeps["publishedUiOnly"] = [];
+  const errorNotices: FakeToolDeps["errorNotices"] = [];
   const statuses: FakeToolDeps["statuses"] = [];
   const { secrets: secretOverrides, ...depsOverrides } = overrides;
   return {
     wakes,
-    publishedUiOnly,
+    errorNotices,
     statuses,
     sessionWorkspace: async () => undefined,
     listSessions: async () => [],
     wake: async (session, line) => {
       wakes.push({ session, line });
     },
-    publishUiOnly: async (part) => {
-      publishedUiOnly.push(part);
+    notifyError: async (session, text) => {
+      errorNotices.push({ session, text });
     },
     status: (session, key, text) => {
       statuses.push({ session, key, text });

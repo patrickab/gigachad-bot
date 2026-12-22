@@ -225,9 +225,20 @@ export function ContextBreakdownView({ breakdown }: { breakdown: ContextBreakdow
   )
 }
 
+/** The harness's own session id, what its CLI resumes by; a click selects it whole for copying. */
+function SessionIdLine({ id }: { id: string }) {
+  return (
+    <div className="flex items-baseline gap-2 border-t border-divider px-4.5 py-2 text-[11px]">
+      <span className="shrink-0 text-ink-faint">Session</span>
+      <span className="min-w-0 flex-1 select-all break-all text-right font-mono text-ink-subtle">{id}</span>
+    </div>
+  )
+}
+
 /** `triggerContent` (the readout) as a button opening the breakdown below it, lined up with its right edge. */
-export function ContextUsagePopover({ breakdown, triggerContent, triggerLabel, triggerClassName }: {
+export function ContextUsagePopover({ breakdown, harnessSessionId, triggerContent, triggerLabel, triggerClassName }: {
   breakdown: ContextBreakdown
+  harnessSessionId?: string | null
   triggerContent: ReactNode
   triggerLabel: string
   triggerClassName?: string
@@ -246,6 +257,7 @@ export function ContextUsagePopover({ breakdown, triggerContent, triggerLabel, t
       panelClassName="w-[30rem] max-w-[95vw] max-h-[min(80vh,44rem)] overflow-y-auto"
     >
       <ContextBreakdownView breakdown={breakdown} />
+      {harnessSessionId && <SessionIdLine id={harnessSessionId} />}
     </PillPopover>
   )
 }
