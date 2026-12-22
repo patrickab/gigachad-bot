@@ -13,7 +13,6 @@ The backend reaches models, the agent engine, threads' tools and each thread's o
 | Name                                        | Description |
 | ------------------------------------------- | --- |
 | [`extensions/`](pi-host/extensions.md)      | Pi extensions pi-host ships for the t3 engine's Pi threads: the gateway provider and the user memory prompt block. |
-| [`scripts/`](pi-host/scripts.md)            | One-off maintenance scripts for pi-host that the owner runs by hand with bun. |
 | [`src/`](pi-host/src.md)                    | Source of pi-host, the Bun service for the completion gateway, engine bridge, tool server, memory and browsers. |
 | [`bun.lock`](pi-host/bun.lock.md)           | ? |
 | [`package.json`](pi-host/package.json.md)   | ? |

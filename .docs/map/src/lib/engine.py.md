@@ -77,7 +77,7 @@ The backend's one client of the agent engine: threads over pi-host's engine brid
 | [`context_usage`](#interface-context_usage) | function | ×0 | ×0 | The thread's context fill as harness-bridge's `ContextUsage` JSON. | `src/lib/engine.py:753-755` |
 | [`create_thread`](#interface-create_thread) | function | ×0 | ×0 | A new thread in *cwd*; *role* names a role file, None is the interactive coding role. | `src/lib/engine.py:440-454` |
 | [`delete_thread`](#interface-delete_thread) | function | ×0 | ×0 |  | `src/lib/engine.py:663-664` |
-| [`events`](#interface-events) | function | ×0 | ×0 | The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, else from now on. | `src/lib/engine.py:864-871` |
+| [`events`](#interface-events) | function | ×0 | ×0 | The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, else from now on. | `src/lib/engine.py:884-892` |
 | [`fork`](#interface-fork) | function | ×0 | ×0 | A new thread continuing *thread_id* from *checkpoint_id*; the caller registers it to its user. | `src/lib/engine.py:763-766` |
 | [`get_thread`](#interface-get_thread) | function | ×0 | ×0 |  | `src/lib/engine.py:477-478` |
 | [`harness_usage`](#interface-harness_usage) | function | ×0 | ×0 | The subscription meters of every harness that declares `usage`; the others are left out. | `src/lib/engine.py:792-797` |
@@ -89,7 +89,7 @@ The backend's one client of the agent engine: threads over pi-host's engine brid
 | [`items`](#interface-items) | function | ×0 | ×0 | The whole persisted transcript, oldest first, as harness-bridge's `TranscriptItem` JSON. | `src/lib/engine.py:738-750` |
 | [`list_threads`](#interface-list_threads) | function | ×0 | ×0 | The summaries of *thread_ids* in their order, unknown ids left out; from the directory once it runs. | `src/lib/engine.py:618-626` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/engine.py:45` |
-| [`open_all_events`](#interface-open_all_events) | function | ×0 | ×0 | The live `EngineEvent`s of every thread, connected before it returns: those after *cursor*, else from now on. | `src/lib/engine.py:874-881` |
+| [`open_all_events`](#interface-open_all_events) | function | ×0 | ×0 | The live `EngineEvent`s of every thread, connected before it returns: those after *cursor*, else from now on. | `src/lib/engine.py:895-902` |
 | [`pending_messages`](#interface-pending_messages) | function | ×0 | ×0 | The messages waiting for delivery, oldest first. | `src/lib/engine.py:777-779` |
 | [`remove_turn`](#interface-remove_turn) | function | ×0 | ×0 | Remove *turn* and every later turn, answering them oldest first; a *dry_run* only answers them. | `src/lib/engine.py:782-785` |
 | [`resync_thread`](#interface-resync_thread) | function | ×0 | ×0 | Append the entries an imported thread's original file got since its import (contract engine-resync); their count. | `src/lib/engine.py:468-474` |
@@ -570,7 +570,7 @@ async def delete_thread(thread_id: ThreadId) -> None
 
 <a id="interface-events"></a>
 
-**`events`** · `src/lib/engine.py:864-871` · function · ×0 files · ×0 uses
+**`events`** · `src/lib/engine.py:884-892` · function · ×0 files · ×0 uses
 
 ```python
 async def events(thread_id: ThreadId, cursor: Cursor | None = None) -> AsyncIterator[Event]
@@ -578,7 +578,8 @@ async def events(thread_id: ThreadId, cursor: Cursor | None = None) -> AsyncIter
 
 The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, else from now on.
 
-- The stream ends when the engine closes it (after `session.deleted`); `cursor_expired` raises `EngineRejected` 410
+- The stream ends when the engine closes it (after `session.deleted`); a refused cursor raises `EngineRejected`
+  (410 `cursor_expired`, 400 `invalid_input`)
 
 <a id="interface-fork"></a>
 
@@ -686,7 +687,7 @@ log
 
 <a id="interface-open_all_events"></a>
 
-**`open_all_events`** · `src/lib/engine.py:874-881` · function · ×0 files · ×0 uses
+**`open_all_events`** · `src/lib/engine.py:895-902` · function · ×0 files · ×0 uses
 
 ```python
 async def open_all_events(cursor: Cursor | None = None) -> AsyncIterator[Event]
@@ -695,7 +696,7 @@ async def open_all_events(cursor: Cursor | None = None) -> AsyncIterator[Event]
 The live `EngineEvent`s of every thread, connected before it returns: those after *cursor*, else from now on.
 
 - A refused connection raises `EngineUnavailable` here, so a returned stream stands; iterate it at once, it owns
-  the socket. `cursor_expired` raises `EngineRejected` 410 from the stream
+  the socket. A refused cursor raises `EngineRejected` (410 `cursor_expired`, 400 `invalid_input`) from the stream
 
 <a id="interface-pending_messages"></a>
 
