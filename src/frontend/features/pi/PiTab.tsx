@@ -9,7 +9,8 @@
 // - A thread a turn action opens (fork, edit before the first turn) and the thread a pre-switch tab's session became replace the tab's view
 // - The first message of a thread the launcher created is kept here across the switch to the thread and sent once it is read
 // - The launcher holds no model default of its own: it shows the backend's default for its repo (`GET /api/threads/defaults`) and
-//   creates a thread without a model unless one was picked, so the thread follows later default changes (contract thread-config)
+//   creates a thread without a model unless one was picked (the launch's or most recently used model counts as picked), so the thread
+//   follows later default changes (contract thread-config)
 "use client"
 
 import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
@@ -244,21 +245,8 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
 }
 
 
-<<<<<<< 35142327639a9bbe0bb7a976c80375eda6232880
 /** The model a chat's launch picks: the harness and model picked in the chat, else the chat's model where Pi offers it, at the chat's thinking; null leaves it to the backend's default. */
-function launchModelRef(harnesses: Harness[], launch: PiLaunch): ModelRef | null {
-=======
-/** What a new thread starts on before the user picks: Pi when it can, else the first selectable harness; that harness's first named model at thinking medium; null without a harness. */
-function defaultModelRef(harnesses: Harness[]): ModelRef | null {
-  const selectable = selectableHarnesses(harnesses)
-  const harness = selectable.find((candidate) => candidate.id === PI_HARNESS) ?? selectable[0]
-  const model = harness ? firstNamedModel(harness) : undefined
-  return harness && model ? modelRefFor(harness, model, null) : null
-}
-
-/** The model a chat's launch starts on: the harness and model picked in the chat, else the chat's model where the default harness offers it, else that harness's default; its thinking. */
 function launchModelRef(harnesses: Harness[], launch: Pick<PiLaunch, "model" | "thinking" | "modelRef">): ModelRef | null {
->>>>>>> dbbc0557109065b465f9401aabbf51bc9052cf15
   if (launch.modelRef) return launch.modelRef
   const pi = selectableHarnesses(harnesses).find((candidate) => candidate.id === PI_HARNESS)
   if (!pi || !launch.model) return null
@@ -276,7 +264,8 @@ function messageOf(reason: unknown): string {
  * A Pi tab without a thread: the chat's empty state (greeting over the lifted composer) and the harness, model and thinking level to
  * start on, from the engine's harness catalog. Its draft is kept per repo, a failed start shows with the composer's notices.
  *
- * The selector shows the pick, else the launch's model, else the backend's default for `repo`; only a pick or a launch's model is sent.
+ * The selector shows the pick, else the launch's model (without a launch the most recently used one), else the backend's default for
+ * `repo`; only a pick or that model is sent.
  */
 function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }: {
   repo: string
@@ -291,31 +280,19 @@ function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }
   const [picked, setPicked] = useState<ModelRef | null>(null)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-<<<<<<< 35142327639a9bbe0bb7a976c80375eda6232880
-  const shownModel = picked ?? (launch && launchModelRef(harnesses, launch)) ?? threadDefaults ?? null
-=======
-  // The selector shows the launch's model while the thread starts, instead of the default
-  // Without a launch a new thread starts on the user's most recently used model, where the default harness offers it
+  // Without a launch a new thread starts on the user's most recently used model, where Pi offers it
   const [lastModel] = useUserSetting("last_model")
   const markActivity = useMarkTabActivity()
-  const shownModel = picked ?? launchModelRef(harnesses, launch ?? { model: lastModel })
->>>>>>> dbbc0557109065b465f9401aabbf51bc9052cf15
+  const chatModel = launchModelRef(harnesses, launch ?? { model: lastModel })
+  const shownModel = picked ?? chatModel ?? threadDefaults ?? null
   const { controls, harnessChoice } = threadModelControls(harnesses, shownModel, setPicked)
   const dock = useComposerDock(launch === null)
   const { mountColumn } = dock
   const openFile = useOpenFile()
   const fileLinks = useMemo<FileLinks>(() => ({ base: repo, open: openFile }), [repo, openFile])
 
-<<<<<<< 35142327639a9bbe0bb7a976c80375eda6232880
-  const start = async (submit: PiSubmit, model: ModelRef | null = picked): Promise<boolean> => {
-=======
-  const start = async (submit: PiSubmit, model: ModelRef | null = shownModel): Promise<boolean> => {
-    if (!model) {
-      setError(catalogError ?? NO_HARNESS)
-      return false
-    }
+  const start = async (submit: PiSubmit, model: ModelRef | null = picked ?? chatModel): Promise<boolean> => {
     markActivity()
->>>>>>> dbbc0557109065b465f9401aabbf51bc9052cf15
     setError(null)
     setStarting(true)
     try {
