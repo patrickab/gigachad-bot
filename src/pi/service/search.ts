@@ -15,11 +15,10 @@
 // - Matching is case-insensitive and literal; the query is trimmed, 2 to 200 characters, at most 50 matches (the t3
 //   adapter's limits), else `invalid_input`
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `SEARCH_METHODS`.
-import { readFile } from "node:fs/promises";
-
 import { EngineError, type SearchMatch, type TranscriptItem } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
+import { readFileUnlessMissing } from "../files";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
 
@@ -109,7 +108,7 @@ async function firstMatchIn(
   const isRunningHere = sessions.runningTurnOf(session.id) !== undefined;
   if (!isRunningHere) {
     const rawText = await readFileUnlessMissing(session.file);
-    if (rawText === null || !patterns.inFile.test(rawText)) return null;
+    if (rawText === undefined || !patterns.inFile.test(rawText)) return null;
   }
   const conversation = await sessions.conversationOf(session.id);
   for (const item of conversation.items) {
@@ -120,17 +119,6 @@ async function firstMatchIn(
     }
   }
   return null;
-}
-
-/** The file's text; `null` when the file is gone, e.g. deleted between the listing and the read. */
-async function readFileUnlessMissing(file: string): Promise<string | null> {
-  try {
-    return await readFile(file, "utf8");
-  } catch (error) {
-    const isMissing = (error as NodeJS.ErrnoException).code === "ENOENT";
-    if (isMissing) return null;
-    throw error;
-  }
 }
 
 function searchableTextsOf(item: TranscriptItem): string[] {

@@ -141,7 +141,8 @@ function toolArguments(definition: ResolvedPiDefinition): string[] {
   return ["--no-builtin-tools", ...toolSelection];
 }
 
-function definedValues(environment: Record<string, string | undefined>): Record<string, string> {
+/** The environment without its unset variables, as a Pi process takes it. */
+export function definedValues(environment: Record<string, string | undefined>): Record<string, string> {
   const definedEntries = Object.entries(environment).filter((entry): entry is [string, string] => entry[1] !== undefined);
   return Object.fromEntries(definedEntries);
 }

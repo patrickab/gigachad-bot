@@ -14,6 +14,8 @@ import {
   Conversation,
   INJECTED_CONTEXT_TYPE,
   STEER_MARK_TYPE,
+  TURN_HANDLED_TYPE,
+  TURN_HANDLED_WITHOUT_RUN,
   TURN_MARKER_TYPE,
   messageAt,
   readConversation,
@@ -321,6 +323,17 @@ test("turn results for stop, aborted, error and a turn without an end; context u
     undefined,
   ]);
   expect(conversation.contextTokens()).toBe(330);
+});
+
+test("a turn whose message Pi handled without a run ends by its record; a marker alone leaves it without an end", async () => {
+  const writer = new PiSessionWriter();
+  writer.marker("handled");
+  writer.append("custom", { customType: TURN_HANDLED_TYPE, data: { turn: "handled" } });
+  writer.marker("cut-short");
+
+  const conversation = await read(writer);
+
+  expect(conversation.turns().map((turn) => turn.result)).toEqual([TURN_HANDLED_WITHOUT_RUN, undefined]);
 });
 
 test("a fold with children and ledger and a prune give the items the t3 mapping gives", async () => {

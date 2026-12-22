@@ -1,7 +1,9 @@
 // Rewind and removeTurn of the Pi engine on the fake Pi's native mode with throwaway agent and state dirs: the leaf of
 // Pi's session tree moves, so the transcript, checkpoints, context usage and summary read the rewound branch (also
 // after a service restart) and Pi's next turn sees only it, while every line of the session file and every workspace
-// file stays as it was. Rejections: a running turn, unknown ids, a rewind that would restore files. No process is left.
+// file stays as it was. A tool the session's setup dropped stays inactive after a rewind to a turn that had it, as
+// after a fresh start on that turn. Rejections: a running turn, unknown ids, a rewind that would restore files. No
+// process is left.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
@@ -9,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import type { AgentDefinition, CheckpointId, Engine, HarnessId, ModelId, SessionId, TurnId } from "harness-bridge";
+import type { AgentDefinition, BuiltinTool, CheckpointId, Engine, HarnessId, ModelId, SessionId, TurnId } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
@@ -20,6 +22,7 @@ import {
   fakePiNativeCommand,
   fakePiPrompt,
   reply,
+  revealActiveTools,
   revealConversation,
   writeFileToolCall,
 } from "../support/fakePi";
@@ -132,6 +135,29 @@ test(
 );
 
 test(
+  "a tool the setup dropped since the first turn stays inactive after a rewind to that turn and after a fresh process start on it",
+  async () => {
+    const toolsOfSetup: BuiltinTool[] = ["read", "bash"];
+    const agent = { ...AGENT, tools: toolsOfSetup };
+    const session = (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
+    expect(await activeToolsOfNextTurn(session)).toEqual(toolsOfSetup);
+    await engine.setAgent(session, { ...AGENT, tools: ["read"] });
+    // A running Pi process keeps its setup until it ends.
+    await restartService();
+    await runTurn(session, fakePiPrompt(reply("answer 2")));
+    const [firstCheckpoint] = await engine.checkpoints(session);
+
+    await engine.rewind(session, firstCheckpoint!.id, CONVERSATION_ONLY);
+    expect(await activeToolsOfNextTurn(session)).toEqual(["read"]);
+
+    await engine.rewind(session, firstCheckpoint!.id, CONVERSATION_ONLY);
+    await restartService();
+    expect(await activeToolsOfNextTurn(session)).toEqual(["read"]);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
   "a running turn rejects conflict, unknown ids not_found, restoring files unsupported, each changing nothing",
   async () => {
     const session = await newSession();
@@ -217,7 +243,17 @@ async function observedState(session: SessionId) {
 
 /** The conversation texts the agent holds at the start of a new turn of `session`. */
 async function conversationSeenByNextTurn(session: SessionId): Promise<string[]> {
-  const turn = await runTurn(session, fakePiPrompt(revealConversation()));
+  return revealedByNextTurn(session, revealConversation());
+}
+
+/** The tool names Pi holds active as a new turn of `session` starts. */
+async function activeToolsOfNextTurn(session: SessionId): Promise<string[]> {
+  return revealedByNextTurn(session, revealActiveTools());
+}
+
+/** The JSON array a new turn of `session` playing the reveal directive `reveal` answers. */
+async function revealedByNextTurn(session: SessionId, reveal: string): Promise<string[]> {
+  const turn = await runTurn(session, fakePiPrompt(reveal));
   const { items } = await engine.transcript(session);
   const answer = items.findLast((item) => item.turn === turn && item.type === "assistant");
   if (answer?.type !== "assistant") throw new Error("The revealing turn gave no assistant item");

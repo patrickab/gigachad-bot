@@ -17,7 +17,8 @@
 //   prunes give the items `contextEdits.ts` gives, none when a record does not resolve; any other kind gives none
 // - A turn's result is a function of its messages: its last assistant message ends it unless a tool call is still
 //   due (`toolUse`, or a tool result or steer came after); `undefined` while it has no end, which the service reads as
-//   running, or as `TURN_LEFT_WITHOUT_END` when no process runs it
+//   running, or as `TURN_LEFT_WITHOUT_END` when no process runs it. A turn-handled record (`TURN_HANDLED_TYPE`: Pi
+//   handled the turn's message without a run) ends a turn without an assistant message `TURN_HANDLED_WITHOUT_RUN`
 // - Structured output (`structuredOutput.ts`): a user message carrying an output request gives its turn that schema
 //   and a user item without the request; a completed turn with a schema answers the output read from its last
 //   non-blank assistant text, or fails `output_invalid` / `output_missing`
@@ -62,6 +63,13 @@ import { splitOutputRequest, structuredResultOf } from "./structuredOutput";
 export const TURN_MARKER_TYPE = "harness-bridge.turn";
 export const STEER_MARK_TYPE = "harness-bridge.steer";
 export const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
+export const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
+
+/** The result of a turn whose message Pi handled without a run: nothing ran, so nothing was used. */
+export const TURN_HANDLED_WITHOUT_RUN: TurnResult = {
+  status: "completed",
+  usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null },
+};
 
 /** The result of a turn without an end that no process runs any more. */
 export const TURN_LEFT_WITHOUT_END: TurnResult = {
@@ -82,6 +90,8 @@ type TurnState = {
   messageCount: number;
   /** The last assistant message, while nothing after it says the turn goes on. */
   lastAssistant: PiAssistantMessage | undefined;
+  /** Pi handled the turn's message without a run (a turn-handled record). */
+  isHandledWithoutRun: boolean;
   usage: TurnUsage;
   /** The schema the turn's output must match; `undefined` for a turn sent without one. */
   outputSchema: JsonSchema | undefined;
@@ -194,6 +204,9 @@ export class Conversation {
     const data = isRecord(entry.data) ? entry.data : {};
     if (entry.customType === TURN_MARKER_TYPE && typeof data.turn === "string") this.startTurn(data.turn);
     if (entry.customType === STEER_MARK_TYPE && typeof data.timestamp === "number") this.noteSteer(data.timestamp);
+    if (entry.customType === TURN_HANDLED_TYPE && typeof data.turn === "string") {
+      this.#turnState(data.turn).isHandledWithoutRun = true;
+    }
   }
 
   #turnState(key: string): TurnState {
@@ -205,6 +218,7 @@ export class Conversation {
       isStarted: false,
       messageCount: 0,
       lastAssistant: undefined,
+      isHandledWithoutRun: false,
       usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null },
       outputSchema: undefined,
       finalAssistantText: undefined,
@@ -373,7 +387,7 @@ function isSteerMark(entry: PiEntry): boolean {
 
 function resultOf(turn: TurnState): TurnResult | undefined {
   const end = turn.lastAssistant;
-  if (end === undefined) return undefined;
+  if (end === undefined) return turn.isHandledWithoutRun ? TURN_HANDLED_WITHOUT_RUN : undefined;
   switch (end.stopReason) {
     case "toolUse":
       return undefined;

@@ -1,20 +1,25 @@
 // One plain turn of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: a
 // created session listed before it ran, a turn through the service with its marker in the session file, its items
-// live (also resumed from a cursor on a second connection) equal to the stored transcript, and no process left after
-// the service stops.
+// live (also resumed from a cursor on a second connection) equal to the stored transcript, a message Pi handles
+// without a run ending its turn, a Pi process exiting right after its last records, a turn whose Pi process is gone as
+// the service looks for outside entries still ending and freeing its session, every event of a turn logged before
+// its awaitTurn resolves (the service's marks reads held through a named pipe make that order deterministic), and no
+// process left after the service stops.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, open, readFile, rename, rm, writeFile, type FileHandle } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import type { AgentDefinition, Engine, EngineEvent, HarnessId, ModelId, SessionSummary, TurnId } from "harness-bridge";
+import type { AgentDefinition, Engine, EngineEvent, HarnessId, ModelId, SessionId, SessionSummary, TurnId } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import { decodeTurnId } from "../../src/pi/ids";
 import {
+  askDialog,
+  FAKE_PI_COMMANDS,
   FAKE_PI_MODEL,
   fakePiNativeCommand,
   fakePiPrompt,
@@ -23,10 +28,34 @@ import {
 } from "../support/fakePi";
 
 const execFileAsync = promisify(execFile);
+type DialogRequested = Extract<EngineEvent, { type: "dialog.requested" }>;
+/** The service's marks file in its state dir (`src/pi/marks.ts`); every session summary it announces reads it. */
+const MARKS_FILE = "marks.json";
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "You are a test.", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const FINAL_ANSWER = "the final answer";
+/** Large enough that Pi's last records are still unread in the pipe when its process exits. */
+const LONG_ANSWER = "x".repeat(512 * 1024);
+/** A Pi extension that ends its process right after Pi wrote `agent_settled`. */
+const EXIT_AFTER_SETTLE_EXTENSION = `
+export default function exitAfterSettle() {
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = (chunk, ...rest) => {
+    if (String(chunk).includes('"type":"agent_settled"')) return write(chunk, () => process.exit(0));
+    return write(chunk, ...rest);
+  };
+}
+`;
+
+/** A Pi extension that ends its process at the first `get_entries` request, unanswered. */
+const EXIT_AT_ENTRIES_REQUEST_EXTENSION = `
+export default function exitAtEntriesRequest() {
+  process.stdin.on("data", (chunk) => {
+    if (String(chunk).includes('"type":"get_entries"')) process.exit(0);
+  });
+}
+`;
 
 let root: string;
 let agentDir: string;
@@ -121,6 +150,88 @@ test("one turn runs end to end, live and stored alike", async () => {
   await expectResumedOnSecondConnection(streamed);
 });
 
+test("a message Pi handles without a run ends its turn, and the session takes the next one", async () => {
+  const sessionEvents = engine.events({ session: session.id })[Symbol.asyncIterator]();
+  const command = `/${FAKE_PI_COMMANDS.turnless}`;
+
+  const turn = await engine.send(session.id, { message: [{ type: "text", text: command }] });
+  const result = await engine.awaitTurn(turn);
+  const streamed = await collect(sessionEvents, isTurnEnded);
+
+  expect(result.status).toBe("completed");
+  expect(streamed.filter((event) => event.type === "turn.started")).toMatchObject([{ turn }]);
+  expect(streamed.find(isTurnEnded)).toMatchObject({ turn, result });
+  expect((await engine.getSession(session.id)).status).toBe("idle");
+
+  const nextTurn = await engine.send(session.id, { message: [{ type: "text", text: fakePiPrompt("again", reply(FINAL_ANSWER)) }] });
+  expect((await engine.awaitTurn(nextTurn)).status).toBe("completed");
+});
+
+test("the last records of a Pi process that exits at once are taken before its turn ends", async () => {
+  const extension = join(root, "exitAfterSettle.mjs");
+  await writeFile(extension, EXIT_AFTER_SETTLE_EXTENSION);
+  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+  const exiting = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace });
+
+  const turn = await engine.send(exiting.id, { message: [{ type: "text", text: fakePiPrompt("long", reply(LONG_ANSWER)) }] });
+  const result = await engine.awaitTurn(turn);
+
+  expect(result.status).toBe("completed");
+  const { items } = await engine.transcript(exiting.id);
+  expect(items.at(-1)).toMatchObject({ type: "assistant", text: LONG_ANSWER, turn });
+});
+
+test("a turn ends and frees its session when its Pi process is gone as the service looks for outside entries", async () => {
+  const extension = join(root, "exitAtEntriesRequest.mjs");
+  await writeFile(extension, EXIT_AT_ENTRIES_REQUEST_EXTENSION);
+  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+  const exiting = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace });
+
+  const turn = await engine.send(exiting.id, { message: [{ type: "text", text: fakePiPrompt("first", reply(FINAL_ANSWER)) }] });
+  expect((await engine.awaitTurn(turn)).status).toBe("completed");
+
+  const nextTurn = await engine.send(exiting.id, { message: [{ type: "text", text: fakePiPrompt("next", reply(FINAL_ANSWER)) }] });
+  expect(decodeTurnId(nextTurn).session).toBe(exiting.id);
+});
+
+test("a session stream opened when awaitTurn resolved yields nothing of that turn", async () => {
+  const ordered = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace });
+  const earlierEvents = engine.events({ session: ordered.id })[Symbol.asyncIterator]();
+  const dialog = { kind: "confirm", title: "Go on?", message: "The turn waits here." } as const;
+  const earlierTurn = await engine.send(ordered.id, { message: [{ type: "text", text: fakePiPrompt(askDialog(dialog)) }] });
+  const requested = (await collect(earlierEvents, (event) => event.type === "dialog.requested")).at(-1) as DialogRequested;
+  const marksReads = await holdMarksReads();
+
+  let hasTurnResultArrived = false;
+  const turnResult = engine.awaitTurn(earlierTurn).then((result) => {
+    hasTurnResultArrived = true;
+    return result;
+  });
+  let hasTurnEndArrived = false;
+  void collect(earlierEvents, isTurnEnded).then(() => (hasTurnEndArrived = true));
+  await engine.answerDialog(requested.request.requestId, { confirmed: true });
+  const laterStream = turnResult.then(() => openSessionStream(ordered.id));
+  // A round trip takes in every frame the service sent before it: once `turn.ended` arrived, the read held is the
+  // announcement of the session after the turn, and a turn result sent ahead of it has arrived too.
+  while (true) {
+    await marksReads.nextRead();
+    await engine.harnesses();
+    if (hasTurnEndArrived) break;
+    await marksReads.letThrough();
+  }
+  if (hasTurnResultArrived) await laterStream;
+  await marksReads.release();
+
+  expect((await turnResult).status).toBe("completed");
+  const laterEvents = await laterStream;
+  const laterTurn = await engine.send(ordered.id, { message: [{ type: "text", text: fakePiPrompt("again", reply(FINAL_ANSWER)) }] });
+  const streamed = await collect(laterEvents, isTurnEnded);
+  const sessionUpdates = streamed.flatMap((event) => (event.type === "session.updated" ? [event.summary.status] : []));
+  expect(sessionUpdates[0]).toBe("running");
+  expect(streamed.filter((event) => "turn" in event && event.turn === earlierTurn)).toEqual([]);
+  expect(streamed.find(isTurnEnded)).toMatchObject({ turn: laterTurn });
+});
+
 test("after stopService no process of the test is left", async () => {
   await stopService(stateDir);
   expect(await processesUnder(root)).toEqual([]);
@@ -140,6 +251,57 @@ async function expectMarkerBeforeUserEntry(turn: TurnId): Promise<void> {
   );
   expect(markerIndex).toBeGreaterThan(0);
   expect(entries[markerIndex + 1]).toMatchObject({ type: "message", message: { role: "user" } });
+}
+
+/** A session stream that receives every event appended from now on: a round trip after its call confirms it. */
+async function openSessionStream(id: SessionId): Promise<AsyncIterator<EngineEvent>> {
+  const events = engine.events({ session: id })[Symbol.asyncIterator]();
+  await engine.harnesses();
+  return events;
+}
+
+/** Holds the service's reads of its marks file one at a time; each read answers the marks the file held. */
+type MarksReads = {
+  /** Resolves once the service opened the marks file for the read held now. */
+  nextRead(): Promise<void>;
+  /** Answers the read held now and holds the next one. */
+  letThrough(): Promise<void>;
+  /** Answers the read held now; later reads find a regular file again. */
+  release(): Promise<void>;
+};
+
+/** Makes the marks file a named pipe, so a read of it waits until the test writes the marks into the pipe. */
+async function holdMarksReads(): Promise<MarksReads> {
+  const marksFile = join(stateDir, MARKS_FILE);
+  const marks = (await readFile(marksFile, "utf8").catch(() => undefined)) ?? "{}";
+  let heldRead = await pipeInPlaceOf(marksFile);
+  return {
+    nextRead: async () => void (await heldRead.writer),
+    letThrough: async () => {
+      const answered = heldRead;
+      heldRead = await pipeInPlaceOf(marksFile);
+      await writeAndClose(await answered.writer, marks);
+    },
+    release: async () => {
+      const marksCopy = `${marksFile}.copy`;
+      await writeFile(marksCopy, marks);
+      await rename(marksCopy, marksFile);
+      await writeAndClose(await heldRead.writer, marks);
+    },
+  };
+}
+
+/** Puts a named pipe in place of `file`; its writing end opens once a reader opened the pipe. */
+async function pipeInPlaceOf(file: string): Promise<{ writer: Promise<FileHandle> }> {
+  const pipe = `${file}.pipe`;
+  await execFileAsync("mkfifo", [pipe]);
+  await rename(pipe, file);
+  return { writer: open(file, "w") };
+}
+
+async function writeAndClose(handle: FileHandle, content: string): Promise<void> {
+  await handle.write(content);
+  await handle.close();
 }
 
 async function sessionFileOf(id: string): Promise<string> {

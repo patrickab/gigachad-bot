@@ -6,10 +6,10 @@
 //   as long as only the service (one per `stateDir`) writes marks
 // - `forgetMarks` drops every mark of a session; deleting a session calls it
 // Read and written by the service's sessions (`service/sessions.ts`) and its marks group (`service/marks.ts`).
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { SessionId } from "../contract";
+import { readFileUnlessMissing, writeFileByRename } from "./files";
 
 export type SessionMarks = { archived: boolean; pinned: boolean };
 
@@ -58,21 +58,12 @@ function updateStoredMarks(stateDir: string, update: (stored: StoredMarks) => vo
 }
 
 async function readStoredMarks(stateDir: string): Promise<StoredMarks> {
-  let content: string;
-  try {
-    content = await readFile(join(stateDir, MARKS_FILE), "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return new Map();
-    throw error;
-  }
+  const content = await readFileUnlessMissing(join(stateDir, MARKS_FILE));
+  if (content === undefined) return new Map();
   const entries = Object.entries(JSON.parse(content) as Record<string, SessionMarks>);
   return new Map(entries as [SessionId, SessionMarks][]);
 }
 
 async function writeStoredMarks(stateDir: string, stored: StoredMarks): Promise<void> {
-  const file = join(stateDir, MARKS_FILE);
-  const temporaryFile = `${file}.${crypto.randomUUID()}.tmp`;
-  await mkdir(stateDir, { recursive: true });
-  await writeFile(temporaryFile, JSON.stringify(Object.fromEntries(stored)));
-  await rename(temporaryFile, file);
+  await writeFileByRename(join(stateDir, MARKS_FILE), JSON.stringify(Object.fromEntries(stored)));
 }

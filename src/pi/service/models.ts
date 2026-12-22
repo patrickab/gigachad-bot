@@ -7,6 +7,7 @@
 // Used by the session methods (`sessionMethods.ts`) for `harnesses` and `createSession`'s model check.
 import { EngineError, type Model, type ModelId, type ThinkingLevel } from "harness-bridge";
 
+import { definedValues } from "../launch";
 import { PiProcess } from "../piProcess";
 import type { ServiceSettings } from "./server";
 
@@ -51,7 +52,7 @@ async function listModels(settings: ServiceSettings): Promise<Model[]> {
   const piProcess = PiProcess.start({
     command: command!,
     args: [...commandArguments, "--mode", "rpc", "--no-session", "--agent-dir", settings.agentDir],
-    env: definedEnvironment(),
+    env: definedValues(process.env),
     cwd: settings.stateDir,
   });
   try {
@@ -79,9 +80,4 @@ function thinkingLevelsOf(model: PiAvailableModel): ThinkingLevel[] {
     if (mapped === null) return false;
     return !OPT_IN_THINKING_LEVELS.has(level) || mapped !== undefined;
   });
-}
-
-function definedEnvironment(): Record<string, string> {
-  const entries = Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined);
-  return Object.fromEntries(entries);
 }

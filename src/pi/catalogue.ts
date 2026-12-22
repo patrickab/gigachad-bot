@@ -12,19 +12,26 @@
 //   another sessions directory is discarded and rebuilt
 // - Facts are read along the active branch (the path from the root to the leaf, the file's last entry line, linked
 //   by `parentId`), so entries of an abandoned branch never show. A file whose entries name no parent at all is read
-//   in file order, as Pi chains such an unlinked file when it loads it: title = latest `session_info` name, else the first
-//   line of the first user message; model / thinking = latest change entries; updatedAt = the leaf's timestamp
+//   in file order instead: Pi's `getBranch` follows `parentId` only (it chains such a file just when migrating a
+//   version 1 file), so this is the catalogue's own fallback, to still show facts for a hand-made unlinked file.
+//   Title = latest `session_info` name, a blank one (Pi's way to clear a name) counting as none, else the first
+//   line of the first user message; model / thinking = latest change entries; updatedAt = the timestamp of the last
+//   entry that is conversation activity. Upkeep entries (`usage`: Pi's cache warmer appends them for up to 30
+//   minutes after a run) never move it, also when they are all a grown file appended
 // - Last turn: a user message or a turn marker (`harness-bridge.turn`) starts one; the last assistant message after it
-//   ends it (`error` -> failed, `toolUse` -> still without an end, any other stop reason -> ended)
+//   ends it (`error` -> failed, `toolUse` -> still without an end, any other stop reason -> ended); a turn-handled
+//   record (`harness-bridge.turn-handled`, a turn whose message Pi handled without a run) ends it too
 // - Speed: lines are classified by their first bytes, since Pi writes `type` (and for messages the role) first; only
 //   small lines and the last assistant message are parsed. A line of an unexpected shape is parsed whole
 // - Never writes below the sessions directory; knows no process and no socket (`status` and marks are the service's,
 //   marks read through `marks.ts`)
 // - Trap: two files with one header id are one session: the file first in path order wins
-import { mkdir, open, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { open, readdir, readFile, stat } from "node:fs/promises";
+import { join, resolve } from "node:path";
 
 import { EngineError, type ModelId, type SessionId, type ThinkingLevel } from "../contract";
+import { NEWLINE, writeFileByRename } from "./files";
+import { isInside } from "./service/paths";
 
 export type LastTurnState = "ended" | "failed" | "unended";
 
@@ -35,10 +42,10 @@ export type CatalogueEntry = {
   file: string;
   /** The header's `cwd`. */
   workspace: string;
-  /** ISO 8601 UTC: the header's timestamp, and the last entry's (the header's for a header-only file). */
+  /** ISO 8601 UTC: the header's timestamp, and the last activity entry's (else the header's). */
   createdAt: string;
   updatedAt: string;
-  /** Latest `session_info` name, else the first line of the first user message, else empty. */
+  /** Latest `session_info` name unless blank, else the first line of the first user message, else empty. */
   title: string;
   /** `<provider>/<modelId>` of the latest `model_change`; `null` without one. */
   model: ModelId | null;
@@ -85,7 +92,7 @@ type PersistedIndex = { version: number; sessionsDirectory: string; records: Fil
 
 type FileStats = { inode: string; size: number; modifiedNanoseconds: string };
 
-const INDEX_VERSION = 2;
+const INDEX_VERSION = 4;
 const INDEX_FILE_NAME = "catalogue-index.json";
 const SESSION_FILE_EXTENSION = ".jsonl";
 const TITLE_MAX_LENGTH = 100;
@@ -95,11 +102,13 @@ const LINE_PREFIX_BYTES = 256;
 const SMALL_LINE_BYTES = 2048;
 const STAT_BATCH_SIZE = 64;
 const READ_CONCURRENCY = 8;
-const NEWLINE = 0x0a;
 const TURN_MARKER_TYPE = "harness-bridge.turn";
+const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
 const THINKING_LEVELS: ReadonlySet<string> = new Set(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
 /** Entry types whose payload the catalogue reads; all are small. */
 const FACT_ENTRY_TYPES: ReadonlySet<string> = new Set(["session_info", "model_change", "thinking_level_change"]);
+/** Entry types Pi writes without anything happening in the conversation; they do not count for `updatedAt`. */
+const UPKEEP_ENTRY_TYPES: ReadonlySet<unknown> = new Set(["usage"]);
 
 const ENTRY_TYPE_PATTERN = /^\{"type":"([a-z_]+)"/;
 const MESSAGE_ROLE_PATTERN = /^\{"type":"message","id":"[^"]*","parentId":(?:"[^"]*"|null),"timestamp":"[^"]*","message":\{"role":"([A-Za-z]+)"/;
@@ -293,7 +302,9 @@ class LineScanner {
   }
 
   private applyEntry(entry: JsonObject): void {
-    if (entry.type === "session_info" && typeof entry.name === "string") this.state.sessionName = entry.name;
+    if (entry.type === "session_info" && typeof entry.name === "string") {
+      this.state.sessionName = entry.name.trim() || null;
+    }
     if (entry.type === "model_change" && typeof entry.provider === "string" && typeof entry.modelId === "string") {
       this.state.model = `${entry.provider}/${entry.modelId}`;
     }
@@ -302,6 +313,7 @@ class LineScanner {
       this.state.thinking = isKnownLevel ? (entry.thinkingLevel as ThinkingLevel) : null;
     }
     if (entry.type === "custom" && entry.customType === TURN_MARKER_TYPE) this.startTurn();
+    if (entry.type === "custom" && entry.customType === TURN_HANDLED_TYPE) this.endTurnWithoutRun();
   }
 
   /** `message`: the parsed message when the line was parsed already. */
@@ -322,14 +334,30 @@ class LineScanner {
     this.lastAssistantLine = null;
   }
 
-  /** The timestamp of the last of `lines` that carries one. */
+  private endTurnWithoutRun(): void {
+    this.state.lastTurn = "ended";
+    this.lastAssistantLine = null;
+  }
+
+  /** The activity timestamp of the last of `lines` that carries one. */
   private lastEntryTimestamp(lines: Line[]): string | null {
     for (let index = lines.length - 1; index >= 0; index--) {
-      const prefixTimestamp = ENTRY_TIMESTAMP_PATTERN.exec(linePrefix(this.bytes, lines[index]))?.[1];
-      const timestamp = isoTime(prefixTimestamp ?? parseObject(lineText(this.bytes, lines[index]))?.timestamp);
+      const timestamp = this.activityTimestampOf(lines[index]);
       if (timestamp !== null) return timestamp;
     }
     return null;
+  }
+
+  /** The timestamp of the entry on `line`; `null` for an upkeep entry or a line without one. */
+  private activityTimestampOf(line: Line): string | null {
+    const prefix = linePrefix(this.bytes, line);
+    const prefixType = ENTRY_TYPE_PATTERN.exec(prefix)?.[1];
+    if (UPKEEP_ENTRY_TYPES.has(prefixType)) return null;
+    const prefixTimestamp = ENTRY_TIMESTAMP_PATTERN.exec(prefix)?.[1];
+    if (prefixTimestamp !== undefined) return isoTime(prefixTimestamp);
+    const entry = parseObject(lineText(this.bytes, line));
+    if (entry === null || UPKEEP_ENTRY_TYPES.has(entry.type)) return null;
+    return isoTime(entry.timestamp);
   }
 }
 
@@ -360,12 +388,6 @@ function entryOf(record: FileRecord, scan: ScanState, parent: SessionId | undefi
     ...(parent === undefined ? {} : { parent }),
     lastTurn: scan.lastTurn,
   };
-}
-
-function isInside(path: string, directory: string): boolean {
-  const relativePath = relative(directory, path);
-  const isOutside = relativePath === ".." || relativePath.startsWith("../") || isAbsolute(relativePath);
-  return !isOutside;
 }
 
 function isUnchanged(record: FileRecord, stats: FileStats): boolean {
@@ -601,9 +623,6 @@ export class SessionCatalogue {
       sessionsDirectory: this.sessionsDirectory,
       records: [...this.records.values()],
     };
-    const temporaryPath = `${this.indexPath}.${process.pid}.tmp`;
-    await mkdir(dirname(this.indexPath), { recursive: true });
-    await writeFile(temporaryPath, JSON.stringify(index));
-    await rename(temporaryPath, this.indexPath);
+    await writeFileByRename(this.indexPath, JSON.stringify(index));
   }
 }

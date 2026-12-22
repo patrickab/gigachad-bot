@@ -13,14 +13,19 @@
 //   waits for the lock, in the same synchronous step that records the new turn as running (`runTurn`); a turn that
 //   cannot start ends failed, so its waiters and the turn-ended listeners always hear of it. A turn cancelled
 //   (`cancelTurnStart`) before it reached its Pi process ends `interrupted` there and leaves nothing in the file
+// - Turn end order, on every path (settled, failed, refused, cancelled, process exit): the turn stops running and the
+//   turn-ended listeners are told synchronously, then the session is announced, and only then the turn's result
+//   resolves; so every event of a turn, its closing `session.updated` included, is logged before `awaitTurn` answers.
+//   A refused start waits for the live session to end the turn in event order before it fails the turn here
 // - `createSession` and every turn start hand the lock the session on disk, so a Pi outside the service holding the
 //   session refuses them `conflict` / `open_elsewhere` (contract `pi-open-elsewhere`); the refusal reaches `send`'s
 //   caller. So does `writeThroughPi`, the way another group writes an idle session through its Pi process.
 //   `withWriter` passes the bare id: what runs through it is not checked
 // - Outside writes: before each turn, a live session whose file holds entries its Pi does not (another writer
-//   appended them) is closed, so the turn starts a new Pi process that loads the file. After each turn, entries
-//   another writer appended while it ran give a `warning` notice (`addNotice`); nothing is ever rewritten, so no
-//   entry of either writer is lost
+//   appended them) is closed, so the turn starts a new Pi process that loads the file. As each turn ends, before it
+//   stops running, entries another writer appended while it ran give a `warning` notice (`addNotice`); a look that
+//   fails (Pi gone) goes to stderr and never holds the turn's end. Nothing is ever rewritten, so no entry of either
+//   writer is lost
 // - A session's `LiveSession` (Pi process, kept conversation, active turn) lives while its process does; the
 //   transcript and turn results are read from it while a turn runs, from the file otherwise (so another writer's
 //   entries show at once)
@@ -41,7 +46,7 @@
 //   `onSessionDeleted` listeners, so each group forgets what it keeps in memory for the session. The file goes
 //   first, so a crash midway leaves unused state behind, never a session without its setup
 // Idle close and crash recovery of the Pi processes are `lifecycle.ts`'s, built on these hooks.
-import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 
 import {
@@ -61,6 +66,7 @@ import {
 
 import type { CatalogueEntry, SessionCatalogue } from "../catalogue";
 import { PI_BARE_HARNESS, validatePiDefinition } from "../definition";
+import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
 import { sessionLaunchPaths, type ToolGate } from "../launch";
 import { readMarks } from "../marks";
@@ -97,7 +103,8 @@ export type RunningTurn = { key: string; id: TurnId; result: Promise<TurnResult>
 type NoticeItem = Extract<TranscriptItem, { type: "notice" }>;
 
 type RunningTurnState = RunningTurn & {
-  end(result: TurnResult): void;
+  /** Ends the turn (`endRunningTurn`); later calls answer the first call's promise. */
+  end(result: TurnResult): Promise<void>;
   /** Set once the turn is handed to its Pi process; before that a cancel ends it without reaching Pi. */
   hasReachedPi: boolean;
   isCancelled: boolean;
@@ -194,9 +201,9 @@ export class Sessions {
     }
     const turn = this.recordRunningTurn(id, key);
     const accepted = Promise.withResolvers<void>();
-    this.runTurnInPi(id, turn, prompt, accepted).catch((error: unknown) => {
+    this.runTurnInPi(id, turn, prompt, accepted).catch(async (error: unknown) => {
       const message = error instanceof Error ? error.message : String(error);
-      turn.end({ status: "failed", reason: "error", message });
+      await turn.end({ status: "failed", reason: "error", message });
       accepted.reject(error);
     });
     return accepted.promise.then(
@@ -220,23 +227,40 @@ export class Sessions {
     await this.api.withSessionWriter(session, async () => {
       const live = await this.liveSessionHoldingFile(id);
       if (turn.isCancelled) {
-        turn.end(TURN_CANCELLED);
+        await turn.end(TURN_CANCELLED);
         accepted.resolve();
         return;
       }
       turn.hasReachedPi = true;
       for (const listener of this.turnStartingListeners) listener(id, turn, live);
-      const { result } = await live.startTurn(turn.key, prompt, {
-        started: async () => void (await this.announceSession(id)),
-        ended: async (turnResult) => {
-          turn.end(turnResult);
-          await this.announceSession(id);
-        },
-      });
+      const { result } = await this.startTurnInPi(live, turn, prompt);
       accepted.resolve();
       await result;
-      await this.noticeOutsideEntries(live, turn.id);
     });
+  }
+
+  /** Hands `turn` to its Pi process; a start Pi refuses rejects once the live session ended the turn failed. */
+  private async startTurnInPi(
+    live: LiveSession,
+    turn: RunningTurnState,
+    prompt: TurnPrompt,
+  ): Promise<{ result: Promise<TurnResult> }> {
+    try {
+      return await live.startTurn(turn.key, prompt, {
+        started: async () => void (await this.announceSession(live.id)),
+        // Throws nothing: the live session resolves the turn's end, which frees the writer lock, only after it.
+        ended: async (turnResult) => {
+          await this.noticeOutsideEntries(live, turn.id).catch((error: unknown) => {
+            console.error(`Pi session ${live.id}: outside entries after turn ${turn.id} could not be read:`, error);
+          });
+          await turn.end(turnResult);
+        },
+      });
+    } catch (error) {
+      // The live session ends the refused turn in event order; ending it here first would log its end after it.
+      await live.inEventOrder(async () => {});
+      throw error;
+    }
   }
 
   /** The session's live session, restarted first when another writer appended to its file since its Pi loaded it. */
@@ -428,23 +452,34 @@ export class Sessions {
   /** Records the turn `key` of `id` as running, in the step that checked none runs. */
   private recordRunningTurn(id: SessionId, key: string): RunningTurnState {
     const ended = Promise.withResolvers<TurnResult>();
-    let hasEnded = false;
+    let ending: Promise<void> | undefined;
     const turn: RunningTurnState = {
       key,
       id: encodeTurnId(id, key),
       result: ended.promise,
       hasReachedPi: false,
       isCancelled: false,
-      end: (result) => {
-        if (hasEnded) return;
-        hasEnded = true;
-        if (this.runningTurns.get(id) === turn) this.runningTurns.delete(id);
-        ended.resolve(result);
-        for (const listener of this.turnEndedListeners) listener(id);
-      },
+      end: (result) => (ending ??= this.endRunningTurn(id, turn, () => ended.resolve(result))),
     };
     this.runningTurns.set(id, turn);
     return turn;
+  }
+
+  /**
+   * Stops `turn` running, telling the turn-ended listeners synchronously, announces the session, then calls
+   * `resolveResult`: whoever awaits the turn hears of its end after its last event is logged.
+   */
+  private async endRunningTurn(id: SessionId, turn: RunningTurnState, resolveResult: () => void): Promise<void> {
+    if (this.runningTurns.get(id) === turn) this.runningTurns.delete(id);
+    for (const listener of this.turnEndedListeners) listener(id);
+    try {
+      await this.announceSession(id);
+    } catch (error) {
+      // The turn's waiters hear of its end all the same; only the summary is missing from the event log.
+      console.error(`Pi session ${id}: the session after turn ${turn.id} could not be announced:`, error);
+    } finally {
+      resolveResult();
+    }
   }
 
   private summaryOf(entry: CatalogueEntry, marksOf: Awaited<ReturnType<typeof readMarks>>): SessionSummary {
@@ -536,19 +571,11 @@ function setupFile(stateDir: string, id: SessionId): string {
 
 /** Writes the setup by rename, so a Pi process start reads the old or the new one whole, never half of one. */
 async function writeSetup(stateDir: string, id: SessionId, agent: AgentDefinition): Promise<void> {
-  const file = setupFile(stateDir, id);
-  const temporaryFile = `${file}.${crypto.randomUUID()}.tmp`;
-  await mkdir(dirname(file), { recursive: true });
-  await writeFile(temporaryFile, JSON.stringify(agent));
-  await rename(temporaryFile, file);
+  await writeFileByRename(setupFile(stateDir, id), JSON.stringify(agent));
 }
 
 /** The session's stored setup; `undefined` for a session never given one. */
 async function readSetup(stateDir: string, id: SessionId): Promise<AgentDefinition | undefined> {
-  try {
-    return JSON.parse(await readFile(setupFile(stateDir, id), "utf8")) as AgentDefinition;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-    throw error;
-  }
+  const content = await readFileUnlessMissing(setupFile(stateDir, id));
+  return content === undefined ? undefined : (JSON.parse(content) as AgentDefinition);
 }

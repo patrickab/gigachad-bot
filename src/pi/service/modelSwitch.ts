@@ -1,7 +1,9 @@
 // Operation group of the model switch: `setModel`, a session's model and thinking level (capability `modelSwitch`).
 // - Recorded as Pi records it (contract `pi-facts`): a `model_change` entry for a model (written every time, as Pi's
-//   `set_model` does), then a `thinking_level_change` for a level that differs from the current one. A model alone
-//   keeps the thinking level, as Pi 1.11's `set_model` does (contract `pi-fake-native`)
+//   `set_model` does), then a `thinking_level_change` for a level that differs from the current one
+// - A model alone through a running Pi takes the level Pi's `set_model` gives it (the agent dir's settings for that
+//   model, else their `defaultThinkingLevel`, else the current level), which Pi records; a passed level is set after
+//   the switch, so it holds. Without a process a model alone keeps the recorded level
 // - With a running Pi process the change goes through it (`set_model`, `set_thinking_level`), also while a turn runs,
 //   since Pi is then the file's writer; without one the entries are appended to the session file under the writer
 //   lock (so the `open_elsewhere` check applies), and the next process reads them from the file. No process is started
@@ -43,11 +45,11 @@ const modelSwitch: OperationGroup = {
       const change = await validatedChange(session, input, models);
       const live = sessions.liveSessionOf(input.id);
       if (live !== undefined) {
-        await applyThroughPi(live, change, session.thinking);
+        await applyThroughPi(live, change);
       } else {
         await service.withSessionWriter(session, async () => {
           const startedMeanwhile = sessions.liveSessionOf(input.id);
-          if (startedMeanwhile !== undefined) return applyThroughPi(startedMeanwhile, change, session.thinking);
+          if (startedMeanwhile !== undefined) return applyThroughPi(startedMeanwhile, change);
           await appendToSessionFile(session.file, change, session.thinking);
         });
       }
@@ -78,9 +80,10 @@ async function currentModel(session: CatalogueEntry, models: ModelList): Promise
   return models.find(session.model);
 }
 
-async function applyThroughPi(live: LiveSession, change: ModelChange, currentThinking: ThinkingLevel | null): Promise<void> {
+/** A passed level is set after `set_model`, which may have moved it; Pi records the level only when it changes. */
+async function applyThroughPi(live: LiveSession, change: ModelChange): Promise<void> {
   if (change.model !== undefined) await live.request({ type: "set_model", ...providerAndModelId(change.model.id) });
-  if (isThinkingChanged(change, currentThinking)) await live.request({ type: "set_thinking_level", level: change.thinking });
+  if (change.thinking !== undefined) await live.request({ type: "set_thinking_level", level: change.thinking });
 }
 
 /** Appends the change's entries after the file's leaf, chained by `parentId` as Pi appends them. */

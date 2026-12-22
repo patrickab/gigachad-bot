@@ -4,7 +4,8 @@
 //   its last turn ended, under the session's writer lock, through `LiveSession.close` (so every exit listener runs).
 //   Nothing of the conversation lives in the process: the next turn starts a new one from the file and the session's
 //   current setup. `lifecycle.closeIdleProcess` does the same on demand (the conformance subject's
-//   `closeIdleProcess`); it refuses `conflict` / `running` while a turn runs
+//   `closeIdleProcess`); it refuses `conflict` / `running` while a turn runs. `closeProcessUnlessRunning` is the
+//   close itself, also used by `setAgent.ts` so a changed setup does not wait out the idle window
 // - Pi process crash: the exit listener drops the session's pending messages and raises an `error` notice, before
 //   the live session ends the turn `TURN_LEFT_WITHOUT_END` (failed, in events, `awaitTurn` and the file's reading)
 // - Service crash: every turn handed to a Pi process is recorded in `<stateDir>/running-turns.json` (written
@@ -14,12 +15,12 @@
 // Trap: a turn recorded whose marker never reached the file (crash right before it) gets no `turn.ended`: no
 // `turn.started` named it. Works with `sessions.ts` (turn and live-session hooks, notices), `liveSession.ts` (exit)
 // and `turnControl.ts` (pending messages); listed in `OPERATION_GROUPS` of `sessionMethods.ts`.
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { EngineError, type SessionId, type TurnId, type TurnResult } from "harness-bridge";
 
+import { readFileUnlessMissingSync, writeFileByRenameSync } from "../files";
 import { decodeTurnId, encodeTurnId } from "../ids";
 import { TURN_LEFT_WITHOUT_END } from "../transcriptItems";
 import type { LiveSession } from "./liveSession";
@@ -30,8 +31,12 @@ import type { TurnControl } from "./turnControl";
 
 export const LIFECYCLE_METHODS = { closeIdleProcess: "lifecycle.closeIdleProcess" } as const;
 
-/** How long a session's Pi process stays open without a running turn. */
-export const IDLE_PROCESS_CLOSE_MS = 10 * 60_000;
+/**
+ * How long a session's Pi process stays open without a running turn: Pi's cache warming window
+ * (`CACHE_WARMING_MAX_IDLE_AGE_MS` in Pi's packages/ai/src/cache-warming.ts), since Pi warms an idle session's prompt
+ * cache only in its living process. The memory of resting processes (about 150 to 200 MB each) is accepted for it.
+ */
+export const IDLE_PROCESS_CLOSE_MS = 30 * 60_000;
 
 const RUNNING_TURNS_FILE = "running-turns.json";
 const LEFTOVER_PI_GRACE_MS = 1000;
@@ -92,7 +97,7 @@ class PiProcessLifecycle {
     if (this.sessions.runningTurnOf(id) !== undefined) {
       throw new EngineError("conflict", `Session ${id} is running a turn`, undefined, undefined, "running");
     }
-    await this.closeWhenIdle(id);
+    await closeProcessUnlessRunning(this.sessions, id);
   }
 
   /** Ends the turns a stopped service left running, as their files read; call it before clients are answered. */
@@ -132,19 +137,24 @@ class PiProcessLifecycle {
     clearTimeout(this.idleTimers.get(id));
     const timer = setTimeout(() => {
       this.idleTimers.delete(id);
-      this.closeWhenIdle(id).catch((error: unknown) => console.error(`Pi session ${id}: idle close failed:`, error));
+      closeProcessUnlessRunning(this.sessions, id).catch((error: unknown) =>
+        console.error(`Pi session ${id}: idle close failed:`, error),
+      );
     }, IDLE_PROCESS_CLOSE_MS);
     timer.unref();
     this.idleTimers.set(id, timer);
   }
+}
 
-  /** Closes the session's Pi process unless a turn runs; a turn that ends later schedules the next try. */
-  private closeWhenIdle(id: SessionId): Promise<void> {
-    return this.sessions.withWriter(id, async () => {
-      if (this.sessions.runningTurnOf(id) !== undefined) return;
-      await this.sessions.liveSessionOf(id)?.close();
-    });
-  }
+/**
+ * Closes the session's Pi process under its writer lock unless a turn runs; the next turn starts a new process from
+ * the file and the stored setup. A turn that ends later schedules the next idle close.
+ */
+export function closeProcessUnlessRunning(sessions: Sessions, id: SessionId): Promise<void> {
+  return sessions.withWriter(id, async () => {
+    if (sessions.runningTurnOf(id) !== undefined) return;
+    await sessions.liveSessionOf(id)?.close();
+  });
 }
 
 /** The turns handed to a Pi process and not ended yet, per session, kept in a file that survives a service crash. */
@@ -168,21 +178,16 @@ class RunningTurnsRecord {
     if (this.turns.delete(id)) this.write();
   }
 
-  /** Written synchronously beside and renamed over, so the record is on disk before the turn goes on. */
+  /** Written synchronously by rename, so the record is on disk before the turn goes on. */
   private write(): void {
-    const partialFile = `${this.file}.partial`;
-    writeFileSync(partialFile, JSON.stringify(Object.fromEntries(this.turns)));
-    renameSync(partialFile, this.file);
+    writeFileByRenameSync(this.file, JSON.stringify(Object.fromEntries(this.turns)));
   }
 }
 
 function readRecord(file: string): Record<string, RecordedTurn> {
-  try {
-    return JSON.parse(readFileSync(file, "utf8")) as Record<string, RecordedTurn>;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
-    throw error;
-  }
+  const content = readFileUnlessMissingSync(file);
+  if (content === undefined) return {};
+  return JSON.parse(content) as Record<string, RecordedTurn>;
 }
 
 /**

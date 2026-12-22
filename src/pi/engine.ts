@@ -1,12 +1,11 @@
 // The `Engine` of the Pi engine, on one connection to the Pi service (`client.ts`).
 // - Every operation of specifications 139 and 140 is delegated to a service method of a fixed name: the session
 //   methods (`SESSION_METHODS`) and those of the operation groups under `service/` (each names its methods in its module)
-// - `capabilities` is the union of the built-in operation groups' declarations (`PI_BARE_CAPABILITIES`). An operation
-//   a capability gates rejects `unsupported` with it here, before the call, while no group declares it; `setAgent`,
-//   gated by none, rejects `unavailable` until its group serves its method. So filling a group changes no line here
-// - `send` refuses what is not supported before calling: images without `images`, an output schema without
-//   `structuredOutput`, context blocks always; the text parts of the message are joined into Pi's prompt, its image
-//   parts and output schema passed through
+// - `capabilities` is the union of the built-in operation groups' declarations (`PI_BARE_CAPABILITIES`); every
+//   operation a group serves is called as it is, a method an older running service lacks rejects `unavailable` there
+//   (`client.ts`)
+// - `send` refuses context blocks before calling; the text parts of the message are joined into Pi's prompt, its
+//   image parts and output schema passed through
 // - `events` of a session scope rejects `not_found` for an unknown session at its first `next()`; the service's event
 //   log knows no sessions, so the check is a `getSession` made beside the subscription. Its iteration ends right after
 //   the session's `session.deleted`, here, since the wire has no frame that ends one
@@ -70,7 +69,7 @@ import { MODEL_SWITCH_METHODS } from "./service/modelSwitch";
 import { SESSION_METHODS } from "./service/protocol";
 import { SEARCH_METHODS, type SearchInput } from "./service/search";
 import { SESSION_DELETION_METHODS, type DeleteSessionInput } from "./service/sessionDeletion";
-import { PI_BARE_CAPABILITIES, servedMethods, type WireHarness } from "./service/sessionMethods";
+import { PI_BARE_CAPABILITIES, type WireHarness } from "./service/sessionMethods";
 import type { CreateSessionInput, ListOptions } from "./service/sessions";
 import { SET_AGENT_METHODS } from "./service/setAgent";
 import { TURN_CONTROL_METHODS, type SendInput as WireSendInput } from "./service/turnControl";
@@ -82,8 +81,6 @@ type SendInput = {
   context?: ContextBlock[];
   outputSchema?: JsonSchema;
 };
-
-const SERVED_METHODS: ReadonlySet<string> = new Set(servedMethods());
 
 export class PiEngine implements Engine {
   readonly capabilities: ReadonlySet<Capability> = new Set<Capability>(PI_BARE_CAPABILITIES);
@@ -117,9 +114,9 @@ export class PiEngine implements Engine {
     return harnesses.map((harness) => ({ ...harness, capabilities: new Set(harness.capabilities) }));
   }
 
-  async usage(harness: HarnessId): Promise<UsageMeter[]> {
+  usage(harness: HarnessId): Promise<UsageMeter[]> {
     const input: UsageInput = { harness };
-    return this.callGated<UsageMeter[]>("usage", USAGE_METER_METHODS.usage, input);
+    return this.connection.call<UsageMeter[]>(USAGE_METER_METHODS.usage, input);
   }
 
   createSession(input: CreateSessionInput & { hooks?: RunHooks }): Promise<SessionSummary> {
@@ -141,26 +138,24 @@ export class PiEngine implements Engine {
     return this.connection.call<Page<SessionSummary>>(SESSION_METHODS.list, opts);
   }
 
-  async search(query: string, opts: { workspace?: string; limit?: number } = {}): Promise<SearchMatch[]> {
+  search(query: string, opts: { workspace?: string; limit?: number } = {}): Promise<SearchMatch[]> {
     const input: SearchInput = { query, ...opts };
-    return this.callGated<SearchMatch[]>("search", SEARCH_METHODS.search, input);
+    return this.connection.call<SearchMatch[]>(SEARCH_METHODS.search, input);
   }
 
-  async archive(id: SessionId, archived: boolean): Promise<void> {
+  archive(id: SessionId, archived: boolean): Promise<void> {
     const input: ArchiveInput = { id, archived };
-    return this.callGated<void>("archive", MARK_METHODS.archive, input);
+    return this.connection.call<void>(MARK_METHODS.archive, input);
   }
 
-  async pin(id: SessionId, pinned: boolean): Promise<void> {
+  pin(id: SessionId, pinned: boolean): Promise<void> {
     const input: PinInput = { id, pinned };
-    return this.callGated<void>("pin", MARK_METHODS.pin, input);
+    return this.connection.call<void>(MARK_METHODS.pin, input);
   }
 
   async send(id: SessionId, input: SendInput): Promise<TurnId> {
     const images = input.message.filter((part) => part.type === "image");
-    if (images.length > 0) this.requireCapability("images");
     if ((input.context ?? []).length > 0) throw unsupported("contextInjection");
-    if (input.outputSchema !== undefined) this.requireCapability("structuredOutput");
     const text = input.message.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
     if (text === "" && images.length === 0) throw new EngineError("invalid_input", "The message holds no text");
     const wireInput: WireSendInput = { id, text, images, delivery: input.delivery, outputSchema: input.outputSchema };
@@ -179,27 +174,27 @@ export class PiEngine implements Engine {
     return this.connection.call<Page<TranscriptItem>>(SESSION_METHODS.transcript, { id, ...opts });
   }
 
-  async image(id: ImageId): Promise<Uint8Array> {
-    return this.callGated<Uint8Array>("images", IMAGE_METHODS.image, { id });
+  image(id: ImageId): Promise<Uint8Array> {
+    return this.connection.call<Uint8Array>(IMAGE_METHODS.image, { id });
   }
 
-  async contextUsage(id: SessionId): Promise<ContextUsage> {
-    return this.callGated<ContextUsage>("contextUsage", CONTEXT_USAGE_METHODS.contextUsage, { id });
+  contextUsage(id: SessionId): Promise<ContextUsage> {
+    return this.connection.call<ContextUsage>(CONTEXT_USAGE_METHODS.contextUsage, { id });
   }
 
-  async checkpoints(id: SessionId): Promise<Checkpoint[]> {
+  checkpoints(id: SessionId): Promise<Checkpoint[]> {
     const input: CheckpointsInput = { id };
-    return this.callGated<Checkpoint[]>("checkpoints", CHECKPOINT_METHODS.checkpoints, input);
+    return this.connection.call<Checkpoint[]>(CHECKPOINT_METHODS.checkpoints, input);
   }
 
-  async rewind(id: SessionId, checkpoint: CheckpointId, opts: { restoreFiles?: boolean } = {}): Promise<void> {
+  rewind(id: SessionId, checkpoint: CheckpointId, opts: { restoreFiles?: boolean } = {}): Promise<void> {
     const input: RewindInput = { id, checkpoint, ...opts };
-    return this.callGated<void>("checkpoints", CHECKPOINT_METHODS.rewind, input);
+    return this.connection.call<void>(CHECKPOINT_METHODS.rewind, input);
   }
 
-  async fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary> {
+  fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary> {
     const input: ForkInput = { id, checkpoint };
-    return this.callGated<SessionSummary>("fork", FORK_METHODS.fork, input);
+    return this.connection.call<SessionSummary>(FORK_METHODS.fork, input);
   }
 
   async diff(): Promise<never> {
@@ -214,74 +209,59 @@ export class PiEngine implements Engine {
     throw unsupported("secrets");
   }
 
-  async setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary> {
-    return this.callGated<SessionSummary>("modelSwitch", MODEL_SWITCH_METHODS.setModel, { id, ...input });
+  setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary> {
+    return this.connection.call<SessionSummary>(MODEL_SWITCH_METHODS.setModel, { id, ...input });
   }
 
-  async commands(id: SessionId): Promise<HarnessCommand[]> {
-    return this.callGated<HarnessCommand[]>("commands", COMMAND_METHODS.commands, { id });
+  commands(id: SessionId): Promise<HarnessCommand[]> {
+    return this.connection.call<HarnessCommand[]>(COMMAND_METHODS.commands, { id });
   }
 
-  async runCommand(id: SessionId, input: { name: string; args?: string }): Promise<TurnId | null> {
-    return this.callGated<TurnId | null>("commands", COMMAND_METHODS.runCommand, { id, ...input });
+  runCommand(id: SessionId, input: { name: string; args?: string }): Promise<TurnId | null> {
+    return this.connection.call<TurnId | null>(COMMAND_METHODS.runCommand, { id, ...input });
   }
 
-  async pendingDialogs(id: SessionId): Promise<DialogRequest[]> {
-    return this.callGated<DialogRequest[]>("dialogs", DIALOG_METHODS.pendingDialogs, { id });
+  pendingDialogs(id: SessionId): Promise<DialogRequest[]> {
+    return this.connection.call<DialogRequest[]>(DIALOG_METHODS.pendingDialogs, { id });
   }
 
-  async answerDialog(requestId: string, answer: DialogAnswer): Promise<void> {
-    return this.callGated<void>("dialogs", DIALOG_METHODS.answerDialog, { requestId, answer });
+  answerDialog(requestId: string, answer: DialogAnswer): Promise<void> {
+    return this.connection.call<void>(DIALOG_METHODS.answerDialog, { requestId, answer });
   }
 
-  async deleteSession(id: SessionId): Promise<void> {
+  deleteSession(id: SessionId): Promise<void> {
     const input: DeleteSessionInput = { id };
-    return this.callGated<void>("delete", SESSION_DELETION_METHODS.deleteSession, input);
+    return this.connection.call<void>(SESSION_DELETION_METHODS.deleteSession, input);
   }
 
   pendingMessages(id: SessionId): Promise<PendingMessage[]> {
     return this.connection.call<PendingMessage[]>(TURN_CONTROL_METHODS.pendingMessages, { id });
   }
 
-  async removeTurn(
+  removeTurn(
     id: SessionId,
     turn: TurnId,
     opts: { dryRun?: boolean; restoreFiles?: boolean } = {},
   ): Promise<TurnId[]> {
     const input: RemoveTurnInput = { id, turn, ...opts };
-    return this.callGated<TurnId[]>("checkpoints", CHECKPOINT_METHODS.removeTurn, input);
+    return this.connection.call<TurnId[]>(CHECKPOINT_METHODS.removeTurn, input);
   }
 
-  async contextBreakdown(id: SessionId): Promise<ContextBreakdown> {
-    return this.callGated<ContextBreakdown>("contextUsage", CONTEXT_USAGE_METHODS.contextBreakdown, { id });
+  contextBreakdown(id: SessionId): Promise<ContextBreakdown> {
+    return this.connection.call<ContextBreakdown>(CONTEXT_USAGE_METHODS.contextBreakdown, { id });
   }
 
-  async setAgent(id: SessionId, agent: AgentDefinition): Promise<void> {
-    if (!SERVED_METHODS.has(SET_AGENT_METHODS.setAgent)) throw notBuilt("setAgent");
+  setAgent(id: SessionId, agent: AgentDefinition): Promise<void> {
     return this.connection.call<void>(SET_AGENT_METHODS.setAgent, { id, agent });
   }
 
-  async injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {
-    return this.callGated<InjectResult>("injectContext", INJECTED_CONTEXT_METHODS.injectContext, { id, ...input });
-  }
-
-  /** Calls `method` once an operation group declares `capability`; rejects `unsupported` with it before that. */
-  private callGated<Output>(capability: Capability, method: string, input: unknown): Promise<Output> {
-    this.requireCapability(capability);
-    return this.connection.call<Output>(method, input);
-  }
-
-  private requireCapability(capability: Capability): void {
-    if (!this.capabilities.has(capability)) throw unsupported(capability);
+  injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {
+    return this.connection.call<InjectResult>(INJECTED_CONTEXT_METHODS.injectContext, { id, ...input });
   }
 }
 
 function unsupported(capability: Capability): EngineError {
   return new EngineError("unsupported", `The Pi engine does not support this: requires capability "${capability}"`, capability);
-}
-
-function notBuilt(operation: keyof Engine): EngineError {
-  return new EngineError("unavailable", `The Pi engine's ${operation} is not built yet`);
 }
 
 /** `events` of one session, done right after its `session.deleted`. */

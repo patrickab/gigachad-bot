@@ -4,13 +4,15 @@
 // - `/mcp` is answered by the SDK in ./mcp.ts (GET and DELETE are 405: the server is stateless and pushes nothing);
 //   `GET /sessions/<id>/events` streams a fixed-token client's wake lines, UI-only parts, status
 //   lines and notices (./sessionEvents.ts)
-// - `wake` steers a session with a bound issued token through the engine; any other session's line goes to its stream
+// - `wake` of a session with a bound issued token: `injectContext` with a required reaction where the session's harness
+//   declares `injectContext` (kept through an interrupt, never a user message), else a `steer` send; any other
+//   session's line goes to its stream. The choice reads the harness's capabilities, never its name
 // - A result's `uiOnly` goes to `onUiOnly`, and to the event stream of a session without a bound issued token
 // - A status line or notice (from a tool's context or the server) goes to `onThreadItem` with this server as origin,
 //   for any session; for a session without a bound issued token also to its event stream as `thread-item`
 // - No idle or request timeout: a tool call may block as long as its tool waits
 // - `close` aborts the `signal` of running calls and ends open streams; bound tokens stay in `statePath`
-import { EngineError, type Notice, type SessionId } from "../contract";
+import { EngineError, type Engine, type Notice, type SessionId } from "../contract";
 import { handleMcpRequest, type FinishedCall, type McpServerSide } from "./mcp";
 import { SessionEvents } from "./sessionEvents";
 import { TokenStore, type ResolvedToken } from "./tokenStore";
@@ -28,11 +30,18 @@ export async function createToolServer(options: ToolServerOptions): Promise<Tool
   const closing = new AbortController();
   const toolNames = new Set(options.tools.map((tool) => tool.name));
   let uiOnlyPartCount = 0;
+  /** This server as the origin of its status lines and notices and the source of its injected wakes. */
+  const origin = { kind: "toolServer", server: options.name } as const;
 
   async function wake(session: SessionId, line: string): Promise<void> {
     assertValidWakeLine(line);
     if (!tokens.hasBoundToken(session)) {
       sessionEvents.append(session, { event: "wake", data: { line } });
+      return;
+    }
+    if (await canInjectContext(options.engine, session)) {
+      const wakeContext = { text: line, summary: line, outcome: "info", source: origin, react: true } as const;
+      await options.engine.injectContext(session, wakeContext);
       return;
     }
     await options.engine.send(session, { message: [{ type: "text", text: line }], delivery: "steer" });
@@ -53,8 +62,6 @@ export async function createToolServer(options: ToolServerOptions): Promise<Tool
     options.onUiOnly?.(part);
     if (!tokens.hasBoundToken(session)) sessionEvents.append(session, { event: "ui-only", data: part });
   }
-
-  const origin = { kind: "toolServer", server: options.name } as const;
 
   function handOverThreadItem(session: SessionId, item: ThreadItemPart["item"]): void {
     const part: ThreadItemPart = { session, at: new Date().toISOString(), item };
@@ -162,6 +169,14 @@ function assertValidOptions({ name, tools, fixedTokens = [] }: ToolServerOptions
       throw new EngineError("invalid_input", `A fixed token of tool server ${name} names unknown tool ${unknownTool}`);
     }
   }
+}
+
+/** Whether the harness of `session` declares `injectContext`; a harness the engine does not list declares nothing. */
+async function canInjectContext(engine: Engine, session: SessionId): Promise<boolean> {
+  const { harness } = await engine.getSession(session);
+  const harnesses = await engine.harnesses();
+  const capabilities = harnesses.find((listed) => listed.id === harness)?.capabilities;
+  return capabilities?.has("injectContext") ?? false;
 }
 
 function assertValidWakeLine(line: string): void {

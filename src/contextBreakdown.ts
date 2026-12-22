@@ -40,7 +40,8 @@ import type {
 
 import type { McpToolSize } from "./tools/listTools";
 
-const CHARACTERS_PER_TOKEN = 4;
+/** Rule of thumb converting characters to estimated tokens. */
+export const CHARACTERS_PER_TOKEN = 4;
 const CONTEXT_USAGE_EVENT_TYPE = "context_usage";
 const CONTEXT_USAGE_EVENT_VERSION = 1;
 const MCP_TOOL_PREFIX = "mcp__";

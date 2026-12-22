@@ -14,16 +14,19 @@
 // - `decide` hands the decision to the waiting extension as the dialog's value; a call decided already, cancelled or
 //   gone rejects `not_found`. A call ends undecided, its tool not run, when its turn ends (Pi is told it is
 //   cancelled) or its Pi process exits. A session's deletion removes its gate file and drops its waiting calls
-// - `writes` of a call: `write` and `edit` their `path` resolved against the session's workspace, Pi's read-only
+// - `writes` of a call: `write` and `edit` their `path` as Pi resolves them (`~`, `~/` and
+//   `file://` URLs expanded, a relative path against the session's workspace; `@` is kept), Pi's read-only
 //   built-ins nothing, every other tool (bash, MCP, extension tools) "unknown"
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; builds on `sessions.ts` (sessions, turn ends, new live
 // sessions) and `liveSession.ts` (Pi's events, the active turn, `send`).
 import { rmSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { homedir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { EngineError, type Json, type SessionId, type ToolCallRequest, type ToolDecision } from "harness-bridge";
 
+import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { encodeTurnId } from "../ids";
 import type { ToolGate } from "../launch";
 import type { PiRecord } from "../piProcess";
@@ -83,12 +86,8 @@ export function isToolApprovalRequest(live: LiveSession, event: PiRecord): boole
 
 /** The session's stored tool gate; `undefined` for a session created without `beforeTool`. */
 export async function readToolGate(stateDir: string, id: SessionId): Promise<ToolGate | undefined> {
-  try {
-    return JSON.parse(await readFile(toolGateFile(stateDir, id), "utf8")) as ToolGate;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-    throw error;
-  }
+  const content = await readFileUnlessMissing(toolGateFile(stateDir, id));
+  return content === undefined ? undefined : (JSON.parse(content) as ToolGate);
 }
 
 function toolGateFile(stateDir: string, id: SessionId): string {
@@ -97,11 +96,7 @@ function toolGateFile(stateDir: string, id: SessionId): string {
 
 /** Writes the gate by rename, so a Pi process start reads all of it or none. */
 export async function writeToolGate(stateDir: string, id: SessionId, gate: ToolGate): Promise<void> {
-  const file = toolGateFile(stateDir, id);
-  const temporaryFile = `${file}.${crypto.randomUUID()}.tmp`;
-  await mkdir(dirname(file), { recursive: true });
-  await writeFile(temporaryFile, JSON.stringify(gate));
-  await rename(temporaryFile, file);
+  await writeFileByRename(toolGateFile(stateDir, id), JSON.stringify(gate));
 }
 
 class ToolGates {
@@ -228,10 +223,20 @@ function writesOf(name: string, input: Json, workspace: string): string[] | "unk
   if (!PATH_WRITING_TOOLS.has(name)) return "unknown";
   const path = isJsonObject(input) ? input.path : undefined;
   if (typeof path !== "string" || path === "") return "unknown";
-  // Pi expands these prefixes (`~` home, `@` stripped), so the path they name is not derived here.
-  const isExpandedByPi = path.startsWith("~") || path.startsWith("@");
-  if (isExpandedByPi) return "unknown";
-  return [isAbsolute(path) ? resolve(path) : resolve(workspace, path)];
+  try {
+    const expanded = expandPiPath(path);
+    return [isAbsolute(expanded) ? resolve(expanded) : resolve(workspace, expanded)];
+  } catch {
+    return "unknown"; // a malformed `file://` URL: Pi's tool fails on it too
+  }
+}
+
+/** Pi's tool-path expansion: `~`, `~/` and `file://` URLs (Pi's `normalizePath`); nothing else, `@` included. */
+function expandPiPath(path: string): string {
+  if (path === "~") return homedir();
+  if (path.startsWith("~/")) return join(homedir(), path.slice(2));
+  if (path.startsWith("file://")) return fileURLToPath(path);
+  return path;
 }
 
 function isJsonObject(value: Json): value is { [key: string]: Json } {

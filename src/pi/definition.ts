@@ -4,8 +4,10 @@
 // - Refusals: a built-in tool Pi lacks (`web_fetch`, `web_search`, `browser`) is `unsupported` with field `tools` and
 //   harness `pi-bare`; everything else is `invalid_input`: a relative or unreadable context file, a relative skill,
 //   invalid `PiExtras` (shape, relative extension, `idleCommand`, `agentDirEntries`, `agentDirFiles`, resource
-//   `settingsKeys`; an entry or file at or under a name `agentDir.ts` builds itself, e.g. `mcp.json`), MCP servers with duplicate names or a stdio command / argument starting with `~` (Pi replaces it
-//   by the home directory and has no escape)
+//   `settingsKeys`; an entry or file at or under a name `agentDir.ts` builds itself, e.g. `mcp.json`), MCP servers with
+//   a name outside `[A-Za-z0-9_-]+`, two names equal once `-` reads as `_` (Pi drops such servers silently after
+//   start), or a stdio command / argument starting with `~` (Pi replaces it by the home directory and has no escape)
+// - Pi's built-in tools carry the contract's names, so a tool passes under its own name
 // - Context files are read on every resolve: each becomes a `<project_instructions path="...">` block (path escaped,
 //   content verbatim) appended in definition order to the system prompt, parts joined by a blank line
 // - Unknown `extras` keys (e.g. `agentDirCopies`) pass, as on the t3 side (`src/t3/agentDefinition.ts`, ported, not
@@ -31,16 +33,11 @@ import { BUILT_AGENT_DIR_NAMES } from "./agentDir";
 
 export const PI_BARE_HARNESS = "pi-bare" as HarnessId;
 
-/** Pi's names of the built-in tools it has; a tool left out has none in Pi. */
-const PI_TOOL_NAMES: Readonly<Partial<Record<BuiltinTool, string>>> = {
-  read: "read",
-  write: "write",
-  edit: "edit",
-  bash: "bash",
-  grep: "grep",
-  find: "find",
-  ls: "ls",
-};
+/** The built-in tools Pi has, under the contract's names; a tool left out has none in Pi. */
+const PI_BUILTIN_TOOLS: ReadonlySet<BuiltinTool> = new Set(["read", "write", "edit", "bash", "grep", "find", "ls"]);
+
+/** An MCP server name Pi accepts: it builds tool names and namespaces from it. */
+const MCP_SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 /** Settings keys that make Pi load resources, which a session loading exactly its definition must not. */
 const RESOURCE_SETTINGS_KEYS: ReadonlySet<string> = new Set(["packages", "extensions", "skills", "prompts", "themes"]);
@@ -73,7 +70,7 @@ export async function validatePiDefinition(agent: AgentDefinition): Promise<void
 
 /** The parts a Pi launch passes for `agent`; rejects what Pi cannot apply exactly. */
 export async function resolvePiDefinition(agent: AgentDefinition): Promise<ResolvedPiDefinition> {
-  const tools = agent.tools.map(piToolName);
+  const tools = agent.tools.map(piTool);
   const skills = agent.skills.map((skill) => absolutePath(skill.path, "skill directory"));
   assertValidMcpServers(agent.mcpServers);
   const extras = resolvePiExtras(agent.extras);
@@ -82,10 +79,9 @@ export async function resolvePiDefinition(agent: AgentDefinition): Promise<Resol
   return { systemPrompt, tools, skills, mcpServers: agent.mcpServers, ...extras };
 }
 
-function piToolName(tool: BuiltinTool): string {
-  const name = PI_TOOL_NAMES[tool];
-  if (name === undefined) throw unappliedField("tools", `it has no built-in tool "${tool}"`);
-  return name;
+function piTool(tool: BuiltinTool): string {
+  if (!PI_BUILTIN_TOOLS.has(tool)) throw unappliedField("tools", `it has no built-in tool "${tool}"`);
+  return tool;
 }
 
 function absolutePath(path: string, kind: string): string {
@@ -107,17 +103,32 @@ function escapedPathAttribute(path: string): string {
 }
 
 function assertValidMcpServers(servers: McpServer[]): void {
-  const seenNames = new Set<string>();
+  const namesByNamespace = new Map<string, string>();
   for (const server of servers) {
-    if (seenNames.has(server.name)) {
-      throw new EngineError("invalid_input", `The MCP server name "${server.name}" appears more than once`);
+    if (!MCP_SERVER_NAME_PATTERN.test(server.name)) {
+      const expected = "letters, digits, _ and - only";
+      throw new EngineError("invalid_input", `The MCP server name "${server.name}" must consist of ${expected}`);
     }
-    seenNames.add(server.name);
+    const namespace = mcpNamespace(server.name);
+    const clashingName = namesByNamespace.get(namespace);
+    if (clashingName !== undefined) {
+      const reason =
+        clashingName === server.name
+          ? "appears more than once"
+          : `clashes with "${clashingName}": Pi reads - and _ in server names alike`;
+      throw new EngineError("invalid_input", `The MCP server name "${server.name}" ${reason}`);
+    }
+    namesByNamespace.set(namespace, server.name);
     if ("command" in server && [server.command, ...server.args].some(isHomeRelative)) {
       const reason = "starts its command or an argument with ~, which Pi would replace by the home directory";
       throw new EngineError("invalid_input", `The MCP server "${server.name}" ${reason}; use an absolute path`);
     }
   }
+}
+
+/** The namespace Pi gives a server's tools; two servers sharing one make Pi drop the later. */
+function mcpNamespace(serverName: string): string {
+  return serverName.replaceAll("-", "_");
 }
 
 function isHomeRelative(value: string): boolean {

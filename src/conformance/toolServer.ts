@@ -1,9 +1,10 @@
 // Conformance suite: the tool server kit end to end through an engine. A session started with `runRole` from a role
 // whose `serverTools` names one of a tool server's two tools lists exactly that tool, its call reaches the tool with
 // the session's id and the role's name, the other tool is refused without running, a wake from the tool becomes a
-// `user` item of the session, and a tool's UI-only output reaches `onUiOnly` but no transcript item or session event.
-// - Runs only when the subject has both scenarios `listServerTools` and `callServerTool`; the wake test only where the
-//   harness declares `steer`, since the server wakes a session by a `steer` send
+// `context_injected` item of the session (a `user` item where the harness cannot inject context), and a tool's UI-only
+// output reaches `onUiOnly` but no transcript item or session event.
+// - Runs only when the subject has both scenarios `listServerTools` and `callServerTool`; the wake tests are gated by
+//   the capability the server wakes through: `injectContext` where the harness declares it, else a `steer` send
 // - Asserts nothing harness-specific: a tool call's name differs per harness (`mcp__<server>__<tool>` on Pi)
 // Uses the `Engine` contract, `runRole` and `harness-bridge/tools` only; this is the one suite that loads the MCP SDK.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -123,22 +124,41 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
       expect(results.map((result) => result.isError)).toEqual([true]);
     }, TURN_TIMEOUT_MS);
 
-    test("a wake from the tool becomes a user item with the line in the session's transcript", async () => {
-      if (!harnessCapabilities().has("steer")) return;
-      const { session } = await startSession();
-      const input: GrantedInput = { marker: uniqueMarker("wake"), wake: uniqueMarker("wake-line") };
+    /** Calls the granted tool with a wake line; answers the line once its item arrived and every turn has ended. */
+    const wakeFromTool = async (session: SessionId, isWakeItem: (item: TranscriptItem, line: string) => boolean) => {
+      const line = uniqueMarker("wake-line");
       const events = engine().events({ session })[Symbol.asyncIterator]();
       try {
-        await callTool(session, GRANTED_TOOL, input);
-        await untilUserItemAndTurnsEnded(events, input.wake!);
+        await callTool(session, GRANTED_TOOL, { marker: uniqueMarker("wake"), wake: line });
+        await untilItemAndTurnsEnded(events, (item) => isWakeItem(item, line), line);
       } finally {
         await events.return?.();
       }
+      return line;
+    };
 
-      const userTextsOf = (items: TranscriptItem[]) =>
-        items.flatMap((item) => (item.type === "user" ? [userTextOf(item)] : []));
-      const items = await transcriptWhen(engine(), session, (all) => userTextsOf(all).includes(input.wake!));
-      expect(userTextsOf(items)).toContain(input.wake!);
+    test("a wake from the tool becomes injected context with the line, not a user item", async () => {
+      if (!harnessCapabilities().has("injectContext")) return;
+      const { session } = await startSession();
+
+      const line = await wakeFromTool(session, isInjectionOf);
+
+      const items = await transcriptWhen(engine(), session, (all) => all.some((item) => isInjectionOf(item, line)));
+      expect(items.filter((item) => isInjectionOf(item, line))).toMatchObject([
+        { summary: line, outcome: "info", source: { kind: "toolServer", server: SERVER_NAME }, react: true },
+      ]);
+      expect(items.filter((item) => isUserItemOf(item, line))).toEqual([]);
+    }, TURN_TIMEOUT_MS);
+
+    test("a wake from the tool becomes a user item with the line where the harness cannot inject context", async () => {
+      const capabilities = harnessCapabilities();
+      if (!capabilities.has("steer") || capabilities.has("injectContext")) return;
+      const { session } = await startSession();
+
+      const line = await wakeFromTool(session, isUserItemOf);
+
+      const items = await transcriptWhen(engine(), session, (all) => all.some((item) => isUserItemOf(item, line)));
+      expect(items.filter((item) => isUserItemOf(item, line))).not.toEqual([]);
     }, TURN_TIMEOUT_MS);
 
     test("a UI-only output reaches onUiOnly and no transcript item or event of the session", async () => {
@@ -236,6 +256,14 @@ function userTextOf(item: UserItem): string {
   return item.content.map((part) => (part.type === "text" ? part.text : "")).join("");
 }
 
+function isUserItemOf(item: TranscriptItem, line: string): boolean {
+  return item.type === "user" && userTextOf(item) === line;
+}
+
+function isInjectionOf(item: TranscriptItem, line: string): boolean {
+  return item.type === "context_injected" && item.text === line;
+}
+
 /** Every event of the stream up to and including `turn.ended` of `turn`. */
 async function eventsUntilTurnEnded(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<EngineEvent[]> {
   const collected: EngineEvent[] = [];
@@ -247,17 +275,21 @@ async function eventsUntilTurnEnded(events: AsyncIterator<EngineEvent>, turn: Tu
   }
 }
 
-/** Reads the stream until a `user` item holding `line` was seen and every turn it started has ended. */
-async function untilUserItemAndTurnsEnded(events: AsyncIterator<EngineEvent>, line: string): Promise<void> {
+/** Reads the stream until an item `isWanted` accepts was seen and every turn it started has ended. */
+async function untilItemAndTurnsEnded(
+  events: AsyncIterator<EngineEvent>,
+  isWanted: (item: TranscriptItem) => boolean,
+  line: string,
+): Promise<void> {
   const runningTurns = new Set<TurnId>();
   let isLineSeen = false;
   while (!isLineSeen || runningTurns.size > 0) {
     const step = await events.next();
-    if (step.done) throw new Error(`The events ended before a user item with '${line}' arrived`);
+    if (step.done) throw new Error(`The events ended before the wake item with '${line}' arrived`);
     const event = step.value;
     if (event.type === "turn.started") runningTurns.add(event.turn);
     if (event.type === "turn.ended") runningTurns.delete(event.turn);
     const isItemEvent = event.type === "item.added" || event.type === "item.updated";
-    if (isItemEvent && event.item.type === "user" && userTextOf(event.item).includes(line)) isLineSeen = true;
+    if (isItemEvent && isWanted(event.item)) isLineSeen = true;
   }
 }

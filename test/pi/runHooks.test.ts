@@ -1,6 +1,6 @@
 // Run hooks of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: onRunEnd
 // once per run end with its result and final text and its continue / stop honoured, onUsage once per turn's usage
-// update and its stop, attachHooks taking over on a second connection, hooks that throw, and a follower that
+// update and its stop, never an empty context once the open message reported usage, attachHooks taking over on a second connection, hooks that throw, and a follower that
 // survives its service being replaced. No process is left after the services stop.
 import { afterAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
@@ -12,7 +12,9 @@ import { promisify } from "node:util";
 import {
   EngineError,
   type AgentDefinition,
+  type DialogRequest,
   type Engine,
+  type EngineEvent,
   type HarnessId,
   type ModelId,
   type RunEnd,
@@ -27,7 +29,9 @@ import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { PiEngine } from "../../src/pi/engine";
+import { RUN_USAGE_METHODS, type RunUsagePoll, type RunUsageReport } from "../../src/pi/service/runUsage";
 import {
+  askDialog,
   busyUntilAborted,
   FAKE_PI_MODEL,
   fakePiNativeCommand,
@@ -36,6 +40,7 @@ import {
   reply,
   reportUsage,
   streamedText,
+  streamedUsage,
 } from "../support/fakePi";
 
 const execFileAsync = promisify(execFile);
@@ -110,6 +115,10 @@ class Recording<Entry> {
   async untilCount(count: number): Promise<Entry[]> {
     while (this.entries.length < count) await new Promise<void>((resolve) => this.wakeWaiters.push(resolve));
     return this.entries;
+  }
+
+  async until(isWanted: (entry: Entry) => boolean): Promise<void> {
+    while (!this.entries.some(isWanted)) await new Promise<void>((resolve) => this.wakeWaiters.push(resolve));
   }
 }
 
@@ -203,6 +212,56 @@ test(
     const stopped = await send(engine, stopping, reportUsage());
     expect(await engine.awaitTurn(stopped)).toEqual({ status: "interrupted" });
     expect((await runEnds.untilCount(1))[0]).toMatchObject({ turn: stopped, result: { status: "interrupted" } });
+  },
+  TURN_TIMEOUT_MS,
+);
+
+/** The next dialog the events announce; the service took every earlier Pi event of its session by then. */
+async function nextDialogRequest(events: AsyncIterator<EngineEvent>): Promise<DialogRequest> {
+  while (true) {
+    const step = await events.next();
+    if (step.done) throw new Error("The events ended before a dialog was requested");
+    if (step.value.type === "dialog.requested") return step.value.request;
+  }
+}
+
+function isSameReport(usage: RunUsage, report: RunUsageReport): boolean {
+  const isSameContext = usage.context.usedTokens === report.context.usedTokens;
+  return usage.turn === report.turn && Bun.deepEquals(usage.run, report.run) && isSameContext;
+}
+
+test(
+  "onUsage never names an empty context once the open message reported usage, also after its later deltas",
+  async () => {
+    const directories = await newDirectories();
+    const client = await connectService({ ...directories, piCommand: fakePiNativeCommand() });
+    const engine = new PiEngine(client);
+    openEngines.push(engine);
+    const usages = new Recording<RunUsage>();
+    const onUsage = (usage: RunUsage) => {
+      usages.add(usage);
+      return "continue" as const;
+    };
+    const session = await newSession(engine, { onUsage });
+    const events = engine.events({ session })[Symbol.asyncIterator]();
+    const prompt = fakePiPrompt(
+      streamedUsage([1_100], { pauseMs: 0 }),
+      streamedText(["further", " deltas"], { pauseMs: 0 }),
+      askDialog({ kind: "confirm", title: "Go on?", message: "The message stays open until answered" }),
+    );
+
+    const turn = await send(engine, session, prompt);
+    const dialog = await nextDialogRequest(events);
+    await events.return?.();
+    // The fake waits for the answer with its message open, so the latest report stays until the hook has seen it.
+    const { report: whileOpen } = await client.call<RunUsagePoll>(RUN_USAGE_METHODS.next, { id: session });
+    await usages.until((usage) => isSameReport(usage, whileOpen!));
+    await engine.answerDialog(dialog.requestId, { cancelled: true });
+    const result = await engine.awaitTurn(turn);
+    if (result.status !== "completed") throw new Error(`The turn ended ${result.status}`);
+    await usages.until((usage) => Bun.deepEquals(usage.run, result.usage));
+
+    expect(usages.entries.filter((usage) => usage.context.usedTokens === 0)).toEqual([]);
   },
   TURN_TIMEOUT_MS,
 );

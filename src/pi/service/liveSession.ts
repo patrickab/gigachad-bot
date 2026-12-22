@@ -13,17 +13,25 @@
 //   `get_entries`), so its `at` is the entry's timestamp
 // - A compaction reaches no `entry_appended`: its `compaction_end` with a result feeds the stored `compaction` entry
 //   (read with `get_entries`), so context tokens drop as the file's reading gives them
-// - Live previews: every `message_update` of an assistant message announces the items its message so far gives
-//   (`Conversation.previewMessage`, which commits nothing, so a partial's `stopReason` and `usage` never reach the
-//   turn): an id's first announcement is `item.added`, every change after it `item.updated`, its `message_end` too.
-//   A text or thinking block still empty is not announced yet. Trap: a block a partial showed and the final message
-//   lacks stays announced
+// - Live previews: Pi's RPC wire sends no message so far with `message_update`, only its delta by `contentIndex`
+//   (Pi's `toJsonEvent`), so the streaming assistant message is rebuilt from its `message_start` message (whose
+//   `timestamp` is the final message's, so previews carry the stored `at`) and each delta: text and thinking grow by
+//   `delta`, a tool call starts with its id and name and empty arguments, each `*_end` replaces its block with Pi's
+//   final content. Every `message_update` announces the items the rebuilt message gives (`Conversation.previewMessage`,
+//   which commits nothing, so its `stopReason` and `usage` never reach the turn): an id's first announcement is
+//   `item.added`, every change after it `item.updated`, its `message_end` too. A text or thinking block still empty
+//   is not announced yet. Trap: a block a preview showed and the final message lacks (an interrupt may cut one off)
+//   stays announced, since no event removes an item
 // - Previews are coalesced, since the event log keeps every step of a growing item (one per token would grow it
 //   quadratically): a preview with a new item is announced at once, else at most one per `PREVIEW_INTERVAL_MS`, the
 //   latest held back and announced when the interval is over; `message_end` drops a held preview and always
 //   announces the final items
-// - The turn ends at `agent_settled` once `get_state` shows Pi idle with nothing pending, with the result the
-//   conversation gives; a process that exits during a turn ends it `TURN_LEFT_WITHOUT_END`
+// - The turn ends at `agent_settled` once `get_state` shows Pi idle with nothing pending (a process gone after it
+//   continues nothing), with the result the conversation gives; a process that exits during a turn ends it
+//   `TURN_LEFT_WITHOUT_END`. A prompt Pi answers with disposition `handled` (an extension command, or one an
+//   extension's input handler took) starts no run and gets no `agent_settled`: the turn-handled record is appended
+//   (`TURN_HANDLED_COMMAND`, still under the turn's writer lock), then the turn ends in event order once Pi is idle,
+//   `TURN_HANDLED_WITHOUT_RUN` as the stored reading gives it
 // - Operation groups: `observe` hands them every Pi event after this session took it, `inEventOrder` runs a step of
 //   theirs between two events (a steer is sent there, so it never races the settle check), `request` sends Pi a
 //   command, `activeTurnKey` names the running turn, `abortTurn` stops it (also one whose prompt is still on its way)
@@ -43,12 +51,28 @@ import { isDeepStrictEqual } from "node:util";
 import type { AgentDefinition, SessionId, TranscriptItem, TurnId, TurnResult } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
+import { NEWLINE } from "../files";
 import { encodeTurnId } from "../ids";
 import { buildPiLaunch, type ToolGate } from "../launch";
-import { REWIND_RECORD_TYPE, TURN_MARKER_COMMAND } from "../piExtension";
+import { REWIND_RECORD_TYPE, TURN_HANDLED_COMMAND, TURN_MARKER_COMMAND } from "../piExtension";
 import { PiProcess, type PiRecord } from "../piProcess";
-import { activeBranch, parseSessionFile, type PiEntry, type PiImageBlock, type PiMessage } from "../sessionFile";
-import { Conversation, messageAt, readConversation, TURN_LEFT_WITHOUT_END, TURN_MARKER_TYPE } from "../transcriptItems";
+import {
+  activeBranch,
+  parseSessionFile,
+  type PiAssistantMessage,
+  type PiEntry,
+  type PiImageBlock,
+  type PiMessage,
+  type PiToolCallBlock,
+} from "../sessionFile";
+import {
+  Conversation,
+  messageAt,
+  readConversation,
+  TURN_HANDLED_WITHOUT_RUN,
+  TURN_LEFT_WITHOUT_END,
+  TURN_MARKER_TYPE,
+} from "../transcriptItems";
 import type { ServiceApi } from "./server";
 import { readToolGate } from "./toolHooks";
 
@@ -59,6 +83,9 @@ const TURN_SETTLED_WITHOUT_RESULT: TurnResult = {
   reason: "error",
   message: "The turn settled without a result",
 };
+
+/** What Pi did with a prompt (`data.disposition` of its response): `handled` started no run. */
+type PromptDisposition = "started" | "queued" | "handled";
 
 /** What a user message gives Pi: its text and its images. */
 export type TurnPrompt = { text: string; images: PiImageBlock[] };
@@ -93,16 +120,26 @@ export const PREVIEW_INTERVAL_MS = 250;
 /** The latest preview of the streaming message not announced yet, with the timer that announces it. */
 type HeldPreview = { items: TranscriptItem[]; timer: ReturnType<typeof setTimeout> };
 
+type PiAssistantBlock = PiAssistantMessage["content"][number];
+
+/** A `message_update`'s `assistantMessageEvent` as Pi's RPC wire sends it: one content block's change. */
+type PiAssistantMessageEvent =
+  | { type: "text_start" | "thinking_start"; contentIndex: number }
+  | { type: "text_delta" | "thinking_delta" | "toolcall_delta"; contentIndex: number; delta: string }
+  | { type: "text_end" | "thinking_end"; contentIndex: number; content: string }
+  | { type: "toolcall_start"; contentIndex: number; id: string; toolName: string }
+  | { type: "toolcall_end"; contentIndex: number; toolCall: PiToolCallBlock };
+
 /** What an operation group hears of Pi's events; taken in order, the next event waits for it. */
 export type PiEventObserver = (event: PiRecord) => void | Promise<void>;
-
-const NEWLINE = 0x0a;
 
 export class LiveSession {
   private activeTurn: ActiveTurn | null = null;
   /** Pi's events in stdout order, each taken once the one before is done. */
   private eventsTaken: Promise<void> = Promise.resolve();
   private readonly observers: PiEventObserver[] = [];
+  /** The assistant message streaming now, rebuilt from its `message_start` and deltas; `null` between messages. */
+  private streamingMessage: PiAssistantMessage | null = null;
   /** The items announced of the message streaming now, by id, as last announced. */
   private readonly streamingItems = new Map<string, TranscriptItem>();
   /** When the streaming message's last preview was announced, in ms since the epoch; 0 before its first. */
@@ -253,7 +290,7 @@ export class LiveSession {
 
   /**
    * Starts the turn of `key` with `prompt`; resolves once Pi accepted the prompt, with the turn's result to come.
-   * A prompt Pi refuses after the marker ends the turn failed and rejects.
+   * A prompt Pi refuses after the marker ends the turn failed and rejects; one Pi handles without a run ends it.
    */
   async startTurn(key: string, prompt: TurnPrompt, listener: TurnListener): Promise<{ result: Promise<TurnResult> }> {
     const turn: ActiveTurn = {
@@ -266,15 +303,22 @@ export class LiveSession {
     this.activeTurn = turn;
     try {
       await this.request({ type: "prompt", message: `/${TURN_MARKER_COMMAND} ${key}` });
-      await this.request(piPromptCommand(prompt));
+      const { disposition } = await this.request<{ disposition: PromptDisposition }>(piPromptCommand(prompt));
       turn.isPromptAccepted = true;
-      if (turn.isAbortRequested) await this.request({ type: "abort" });
+      if (disposition === "handled") await this.endHandledTurn(key);
+      else if (turn.isAbortRequested) await this.request({ type: "abort" });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.queueEvent(() => this.endTurn({ status: "failed", reason: "error", message }));
       throw error;
     }
     return { result: turn.ended.promise };
+  }
+
+  /** Records in the file that Pi handled the turn's prompt without a run, then ends the turn in event order. */
+  private async endHandledTurn(key: string): Promise<void> {
+    await this.request({ type: "prompt", message: `/${TURN_HANDLED_COMMAND} ${key}` });
+    this.queueEvent(() => this.settle(TURN_HANDLED_WITHOUT_RUN));
   }
 
   /**
@@ -313,14 +357,16 @@ export class LiveSession {
     switch (event.type) {
       case "entry_appended":
         return this.takeEntry(event.entry as PiEntry);
+      case "message_start":
+        return this.startStreamingMessage(event.message as PiMessage);
       case "message_end":
         return this.takeMessage(event.message as PiMessage);
       case "message_update":
-        return this.previewMessage(event.message as PiMessage | undefined);
+        return this.takeMessageDelta(event.assistantMessageEvent as PiAssistantMessageEvent);
       case "compaction_end":
         return this.takeCompaction(event.result !== undefined);
       case "agent_settled":
-        return this.settle();
+        return this.settle(TURN_SETTLED_WITHOUT_RESULT);
     }
   }
 
@@ -347,7 +393,12 @@ export class LiveSession {
     return readConversation(this.id, activeBranch(entries));
   }
 
+  private startStreamingMessage(message: PiMessage): void {
+    this.streamingMessage = message.role === "assistant" ? { ...message, content: [...message.content] } : null;
+  }
+
   private async takeMessage(message: PiMessage): Promise<void> {
+    this.streamingMessage = null;
     this.dropHeldPreview();
     this.announceItems(await this.feedEndedMessage(message));
     this.streamingItems.clear();
@@ -366,9 +417,17 @@ export class LiveSession {
     return this.conversation.addMessage(message, messageAt(message), null);
   }
 
-  /** Announces the items of an assistant message still streaming; Pi's `message_update` may carry no message. */
-  private previewMessage(message: PiMessage | undefined): void {
-    if (message?.role !== "assistant") return;
+  /** Applies one delta to the streaming assistant message and previews it. */
+  private takeMessageDelta(event: PiAssistantMessageEvent): void {
+    const message = this.streamingMessage;
+    if (message === null) return;
+    const block = blockAfter(message.content[event.contentIndex], event);
+    if (block !== undefined) message.content[event.contentIndex] = block;
+    this.previewMessage(message);
+  }
+
+  /** Announces the items of an assistant message still streaming. */
+  private previewMessage(message: PiAssistantMessage): void {
     const preview = this.conversation.previewMessage(message, messageAt(message));
     const items = preview.filter((item) => !isEmptyTextItem(item));
     const hasNewItem = items.some((item) => !this.streamingItems.has(item.id));
@@ -418,14 +477,25 @@ export class LiveSession {
     return entry;
   }
 
-  private async settle(): Promise<void> {
+  /** Ends the active turn once Pi is idle, with the conversation's result, else `resultWithoutEnd`. */
+  private async settle(resultWithoutEnd: TurnResult): Promise<void> {
     const turn = this.activeTurn;
     if (turn === null) return;
-    const state = await this.request<PiState>({ type: "get_state" });
-    const isPiIdle = !state.isStreaming && !state.isCompacting && state.pendingMessageCount === 0;
-    if (!isPiIdle) return;
+    if (!(await this.isPiIdle())) return;
     const result = this.conversation.turns().find((candidate) => candidate.key === turn.key)?.result;
-    await this.endTurn(result ?? TURN_SETTLED_WITHOUT_RESULT);
+    await this.endTurn(result ?? resultWithoutEnd);
+  }
+
+  /** Whether Pi runs and holds nothing; a process that is gone continues nothing, so it counts as idle. */
+  private async isPiIdle(): Promise<boolean> {
+    if (!this.piProcess.isRunning) return true;
+    try {
+      const state = await this.request<PiState>({ type: "get_state" });
+      return !state.isStreaming && !state.isCompacting && state.pendingMessageCount === 0;
+    } catch (error) {
+      if (this.piProcess.isRunning) throw error;
+      return true;
+    }
   }
 
   private async endTurn(result: TurnResult): Promise<void> {
@@ -485,6 +555,30 @@ function entriesOfLines(lines: Buffer): PiEntry[] {
 
 function isRewindRecord(entry: PiEntry): boolean {
   return entry.type === "custom" && entry.customType === REWIND_RECORD_TYPE;
+}
+
+/** A streaming message's block at `event.contentIndex` after `event`; a tool call's arguments show at its end only. */
+function blockAfter(block: PiAssistantBlock | undefined, event: PiAssistantMessageEvent): PiAssistantBlock | undefined {
+  switch (event.type) {
+    case "text_start":
+      return { type: "text", text: "" };
+    case "text_delta":
+      return { type: "text", text: (block?.type === "text" ? block.text : "") + event.delta };
+    case "text_end":
+      return { type: "text", text: event.content };
+    case "thinking_start":
+      return { type: "thinking", thinking: "" };
+    case "thinking_delta":
+      return { type: "thinking", thinking: (block?.type === "thinking" ? block.thinking : "") + event.delta };
+    case "thinking_end":
+      return { type: "thinking", thinking: event.content };
+    case "toolcall_start":
+      return { type: "toolCall", id: event.id, name: event.toolName, arguments: {} };
+    case "toolcall_end":
+      return event.toolCall;
+    default:
+      return block;
+  }
 }
 
 /** A text or thinking block a streaming message opened before its first delta. */

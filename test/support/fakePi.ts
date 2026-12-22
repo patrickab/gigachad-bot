@@ -68,14 +68,24 @@
 //   `PI_CODING_AGENT_DIR` / `~/.pi/agent`; written lazily at the first user or assistant message, then one line per
 //   entry with Pi's key order; `--no-session` writes nothing. A new session first records `model_change` and
 //   `thinking_level_change`, as Pi does
+// - `set_model` then sets the thinking level as Pi 1.11 does: the agent dir's `settings.json` level for the model
+//   (`modelThinkingLevels`), else its `defaultThinkingLevel`, else the current one; a changed level is a
+//   `thinking_level_change` entry
 // - Every finished message is an entry (`message`, or `custom_message` for a custom one), appended after the
 //   extensions' `message_end` handlers ran and its `message_end` was emitted; the conversation is the active branch
 // - `steer` / `follow_up` / a busy prompt's `streamingBehavior` queue user messages (`queue_update`); a turn reads one
 //   steer after each tool result, `revealSteer` reads the oldest, and when the script ends every queued steer, then
 //   follow-up, is read and plays its own directives. `abort` answers once settled and leaves the queues as they are
-// - An assistant message streams as Pi does: `message_start` and every `message_update` carry `message` (the message
-//   so far, content growing to the final one, tool calls via `toolcall_start` / `toolcall_end`) and one `timestamp`,
-//   the final message's and its entry's too; fork mode sends none of this
+// - An assistant message streams as Pi 1.11's RPC wire does (its `toJsonEvent`): `message_start` carries the message
+//   without content and the `timestamp` of its final message and entry; every `message_update` carries only `usage`
+//   and `assistantMessageEvent` (no `message`, no `partial`). Its `usage` is the open message's, cumulative as Pi's:
+//   `FAKE_PI_UNREPORTED_USAGE` (zero) until `reportUsage` reports one, then the last reported until the message
+//   ends. Pi 1.11 sends the partial message's `usage` (coding-agent src/modes/json-event.ts:58), which a provider
+//   zero-initialises and overwrites in place when it reports (ai src/api/anthropic-messages.ts:727, :875, :1005;
+//   openai-completions.ts:473), never resetting it. Unlike Pi's it has no `cost`, which would turn a run's unknown
+//   cost into 0. A tool call streams as `toolcall_start` (with
+//   `id` and `toolName`), one `toolcall_delta` of its serialized arguments and `toolcall_end`. Fork mode sends
+//   neither `usage` nor tool call events, and an empty assistant `message_start`
 // - A run's answer always ends with an assistant message: a script whose steps end otherwise (on a tool result, a
 //   read or custom message such as a fold, or `reply("")`) is closed with one assistant message without content, as
 //   Pi's next model call would close it. Fork mode adds none
@@ -87,9 +97,19 @@
 //   an unknown entry throws, a user message or `custom_message` target leaves the leaf at its parent, any other at
 //   itself; nothing is appended, the next entry chains to the new leaf, the next run answers the moved branch. A
 //   loaded file's leaf is its last line
+// - Tool loadout as Pi 1.11's (sdk.ts, agent-session.ts, agent-loop.ts): registered are Pi's built-ins and the names
+//   `--tools` lists, nothing under `--no-tools`; active at start are `--tools`' names, `+`/`-` applied to no defaults
+//   (the fake has none). A launch without `--no-tools`, `--no-builtin-tools` or a plain `--tools` list starts with the
+//   loadout the branch recorded instead, the modifiers applied. A run first declares how the active tools differ from
+//   the recorded loadout, as a `system` message (`toolsAdded` / `toolsRemoved`) read before its first message; none
+//   when they equal it, so a launch without tools records nothing. `navigateTree` restores the moved branch's
+//   recorded loadout (unregistered names ignored), unless it records none. Extensions get `getActiveTools` /
+//   `setActiveTools`; `revealActiveTools` answers the active tools as the run starts. Not modelled: tools of
+//   extensions, a tool's changed definition, `switch_session` restoring tools
 // - An assistant message's usage answers its conversation: `FAKE_PI_MESSAGE_USAGE` for one message on the active
-//   branch, `FAKE_PI_INPUT_TOKENS_PER_MESSAGE` more `input` and `totalTokens` per further message. `get_session_stats`
-//   reports the last assistant message's `totalTokens` on the active branch (0 before any)
+//   branch (`system` messages not counted), `FAKE_PI_INPUT_TOKENS_PER_MESSAGE` more `input` and `totalTokens` per
+//   further message. `get_session_stats` reports the last assistant message's `totalTokens` on the active branch (0
+//   before any)
 // - `revealInjectedContext` answers the texts of the branch's `harness-bridge.injected-context` custom messages as
 //   the run starts (the Pi engine's stored injected context); fork mode holds none
 // - `compactContext` is Pi's threshold compaction after the assistant message so far: the message ends, then
@@ -209,6 +229,7 @@ type FakePiStep =
   | { kind: "revealPrompt" }
   | { kind: "revealConversation" }
   | { kind: "revealInjectedContext" }
+  | { kind: "revealActiveTools" }
   | { kind: "revealSteer"; unreadMs: number }
   | { kind: "dialog"; request: PiRecord }
   | { kind: "extensionUi"; request: PiRecord }
@@ -281,10 +302,14 @@ export function busyUntilAborted(): string {
 /** Live token totals the `reportUsage` scenario streams, one per text delta. */
 const REPORTED_USAGE_TOTAL_TOKENS = [1_100, 1_200, 1_300];
 
+/** Text streamed as one delta per total, each reporting the open message's live usage of that many tokens. */
+export function streamedUsage(totalTokens: number[], options: { pauseMs?: number } = {}): string {
+  return directive({ kind: "reportUsage", totalTokens, pauseMs: options.pauseMs ?? DEFAULT_STREAM_PAUSE_MS });
+}
+
 /** The conformance scenario `reportUsage`: streams live usage with its text deltas, then runs until aborted. */
 export function reportUsage(): string {
-  const step = directive({ kind: "reportUsage", totalTokens: REPORTED_USAGE_TOTAL_TOKENS, pauseMs: DEFAULT_STREAM_PAUSE_MS });
-  return fakePiPrompt(step, busyUntilAborted());
+  return fakePiPrompt(streamedUsage(REPORTED_USAGE_TOTAL_TOKENS), busyUntilAborted());
 }
 
 /** One assistant message of exactly `text`, in one delta; `""` plays no assistant message at all. */
@@ -324,6 +349,11 @@ export function revealConversation(): string {
  */
 export function revealInjectedContext(): string {
   return directive({ kind: "revealInjectedContext" });
+}
+
+/** One assistant message holding the JSON array of the tool names active as this run starts; native mode only. */
+export function revealActiveTools(): string {
+  return directive({ kind: "revealActiveTools" });
 }
 
 /**
@@ -708,6 +738,8 @@ type TurnSetup = {
   conversation: readonly string[];
   /** The texts of the injected contexts the conversation holds as this turn starts, oldest first (native mode). */
   injectedContexts?: readonly string[];
+  /** The tool names active as this run starts (native mode). */
+  activeTools?: readonly string[];
 };
 
 /** How a list of steps ended. */
@@ -716,10 +748,12 @@ type StepsEnding = { kind: "completed" } | { kind: "failed"; message: string } |
 /** Plays steps in the records Pi emits; its subclasses decide what a finished message, a steer and the end do. */
 abstract class TurnPlayer {
   private content: PiRecord[] | null = null;
-  /** Whether `message_start` and `message_update` carry the assistant message so far, as Pi's do. */
-  protected readonly streamsPartialMessages: boolean = false;
+  /** Whether assistant messages stream as Pi 1.11's RPC wire sends them; see the header. */
+  protected readonly streamsAsPi: boolean = false;
   /** When the open assistant message began: the `timestamp` of all its records. */
   protected openedAt = 0;
+  /** The open assistant message's live usage, as its native `message_update`s carry it; see the header. */
+  private openMessageUsage: PiRecord = FAKE_PI_UNREPORTED_USAGE;
   private readonly toolCallIds: string[] = [];
   protected readonly answerTexts: string[] = [];
   protected readonly emit: (record: PiRecord) => void;
@@ -813,6 +847,8 @@ abstract class TurnPlayer {
         return this.streamText([JSON.stringify(this.setup.conversation)], 0);
       case "revealInjectedContext":
         return this.streamText([JSON.stringify(this.setup.injectedContexts ?? [])], 0);
+      case "revealActiveTools":
+        return this.streamText([JSON.stringify(this.setup.activeTools ?? [])], 0);
       case "revealSteer": {
         const steerText = await this.readRevealedSteer(step.unreadMs);
         if (steerText === undefined) return;
@@ -893,15 +929,15 @@ abstract class TurnPlayer {
 
   private async streamText(chunks: string[], pauseMs: number): Promise<void> {
     const contentIndex = this.openMessage().length;
-    this.emitDelta({ type: "text_start", contentIndex }, { type: "text", text: "" });
+    this.emitDelta({ type: "text_start", contentIndex });
     let text = "";
     for (const chunk of chunks) {
       if (pauseMs > 0) await pause(pauseMs, this.signal);
       if (this.signal.aborted) break;
       text += chunk;
-      this.emitDelta({ type: "text_delta", contentIndex, delta: chunk }, { type: "text", text });
+      this.emitDelta({ type: "text_delta", contentIndex, delta: chunk });
     }
-    this.emitDelta({ type: "text_end", contentIndex, content: text }, { type: "text", text });
+    this.emitDelta({ type: "text_end", contentIndex, content: text });
     this.openMessage().push({ type: "text", text });
     this.answerTexts.push(text);
   }
@@ -909,7 +945,7 @@ abstract class TurnPlayer {
   /** One text delta per total, each carrying the message's cumulative `usage` as Pi 0.84.2+ attaches it. */
   private async streamUsage(totals: number[], pauseMs: number): Promise<void> {
     const contentIndex = this.openMessage().length;
-    this.emitDelta({ type: "text_start", contentIndex }, { type: "text", text: "" });
+    this.emitDelta({ type: "text_start", contentIndex });
     let text = "";
     for (const [index, totalTokens] of totals.entries()) {
       if (pauseMs > 0) await pause(pauseMs, this.signal);
@@ -917,19 +953,20 @@ abstract class TurnPlayer {
       const delta = `usage ${index + 1}\n\n`;
       text += delta;
       const outputTokens = index + 1;
-      const usage = { input: totalTokens - outputTokens, output: outputTokens, cacheRead: 0, cacheWrite: 0, totalTokens };
-      this.emitDelta({ type: "text_delta", contentIndex, delta }, { type: "text", text }, { usage });
+      this.openMessageUsage = { input: totalTokens - outputTokens, output: outputTokens, cacheRead: 0, cacheWrite: 0, totalTokens };
+      // Fork mode carries usage only on the deltas that report it.
+      this.emitDelta({ type: "text_delta", contentIndex, delta }, { usage: this.openMessageUsage });
     }
-    this.emitDelta({ type: "text_end", contentIndex, content: text }, { type: "text", text });
+    this.emitDelta({ type: "text_end", contentIndex, content: text });
     this.openMessage().push({ type: "text", text });
     this.answerTexts.push(text);
   }
 
   private streamReasoning(text: string): void {
     const contentIndex = this.openMessage().length;
-    this.emitDelta({ type: "thinking_start", contentIndex }, { type: "thinking", thinking: "" });
-    this.emitDelta({ type: "thinking_delta", contentIndex, delta: text }, { type: "thinking", thinking: text });
-    this.emitDelta({ type: "thinking_end", contentIndex, content: text }, { type: "thinking", thinking: text });
+    this.emitDelta({ type: "thinking_start", contentIndex });
+    this.emitDelta({ type: "thinking_delta", contentIndex, delta: text });
+    this.emitDelta({ type: "thinking_end", contentIndex, content: text });
     this.openMessage().push({ type: "thinking", thinking: text });
   }
 
@@ -944,9 +981,10 @@ abstract class TurnPlayer {
     this.toolCallIds.push(toolCallId);
     const contentIndex = this.openMessage().length;
     const toolCall = { type: "toolCall", id: toolCallId, name: toolName, arguments: args };
-    if (this.streamsPartialMessages) {
-      this.emitDelta({ type: "toolcall_start", contentIndex }, { ...toolCall, arguments: {} });
-      this.emitDelta({ type: "toolcall_end", contentIndex, toolCall }, toolCall);
+    if (this.streamsAsPi) {
+      this.emitDelta({ type: "toolcall_start", contentIndex, id: toolCallId, toolName });
+      this.emitDelta({ type: "toolcall_delta", contentIndex, delta: JSON.stringify(args) });
+      this.emitDelta({ type: "toolcall_end", contentIndex, toolCall });
     }
     this.openMessage().push(toolCall);
     await this.endMessage({ stopReason: "toolUse" });
@@ -993,7 +1031,8 @@ abstract class TurnPlayer {
     if (this.content === null) {
       this.content = [];
       this.openedAt = Date.now();
-      const message = this.streamsPartialMessages ? this.partialMessageOf([]) : { role: "assistant", content: [] };
+      this.openMessageUsage = FAKE_PI_UNREPORTED_USAGE;
+      const message = this.streamsAsPi ? this.assistantMessageOf([], { stopReason: "stop" }) : { role: "assistant", content: [] };
       this.emit({ type: "message_start", message });
     }
     return this.content;
@@ -1017,17 +1056,9 @@ abstract class TurnPlayer {
     return { role: "assistant", content, provider, model, usage: FAKE_PI_MESSAGE_USAGE, ...ending };
   }
 
-  /** `inProgressBlock` is the content block `assistantMessageEvent` is about, as it stands after the event. */
-  private emitDelta(assistantMessageEvent: PiRecord, inProgressBlock: PiRecord, extra: PiRecord = {}): void {
-    if (!this.streamsPartialMessages) return this.emit({ type: "message_update", assistantMessageEvent, ...extra });
-    const { contentIndex } = assistantMessageEvent as { contentIndex: number };
-    const content = [...this.openMessage().slice(0, contentIndex), inProgressBlock];
-    const message = this.partialMessageOf(content);
-    this.emit({ type: "message_update", message, assistantMessageEvent, ...extra });
-  }
-
-  private partialMessageOf(content: PiRecord[]): PiRecord {
-    return this.assistantMessageOf(content, { stopReason: "stop" });
+  private emitDelta(assistantMessageEvent: PiRecord, extra: PiRecord = {}): void {
+    const liveUsage = this.streamsAsPi ? { usage: this.openMessageUsage } : {};
+    this.emit({ type: "message_update", ...liveUsage, assistantMessageEvent, ...extra });
   }
 }
 
@@ -1335,6 +1366,8 @@ export const FAKE_PI_MESSAGE_COST = { input: 0.0006, output: 0.0009, cacheRead: 
 /** Input tokens a native assistant message's usage adds per message of the conversation it answers beyond the first. */
 export const FAKE_PI_INPUT_TOKENS_PER_MESSAGE = 50;
 const FAKE_PI_API = "fake-messages";
+/** A native `message_update`'s `usage` until `reportUsage` reports one: Pi's zero usage before the provider reports one, without `cost`. */
+const FAKE_PI_UNREPORTED_USAGE = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 };
 const FAKE_PI_START_THINKING_LEVEL = "off";
 const SESSION_FORMAT_VERSION = 3;
 const ENTRY_ID_LENGTH = 8;
@@ -1497,6 +1530,20 @@ function defaultSessionPath(argv: string[], header: SessionHeader): string {
   return join(agentDirectory, "sessions", cwdFolder, fileName);
 }
 
+/**
+ * As Pi's `set_model`: the agent dir's `settings.json` level for `model` (`modelThinkingLevels`), else its
+ * `defaultThinkingLevel`, else the current level. Pi's clamping to the model's levels is left out.
+ */
+function thinkingLevelForModelSwitch(argv: string[], model: PiModel, currentLevel: string): string {
+  const settingsPath = join(agentDirectoryOf(argv), "settings.json");
+  if (!existsSync(settingsPath)) return currentLevel;
+  const settings = JSON.parse(readFileSync(settingsPath, "utf8")) as {
+    defaultThinkingLevel?: string;
+    modelThinkingLevels?: Record<string, string>;
+  };
+  return settings.modelThinkingLevels?.[`${model.provider}/${model.id}`] ?? settings.defaultThinkingLevel ?? currentLevel;
+}
+
 /** As Pi: `--agent-dir` beats `PI_CODING_AGENT_DIR` beats `~/.pi/agent`. */
 function agentDirectoryOf(argv: string[]): string {
   const named = valuesOf(argv, "--agent-dir").at(-1) ?? process.env.PI_CODING_AGENT_DIR;
@@ -1598,7 +1645,7 @@ type NativeTurnHost = {
 
 /** A turn of the native Pi: every finished message becomes an entry, queued messages are read as Pi reads them. */
 class NativeTurnPlayer extends TurnPlayer {
-  protected override readonly streamsPartialMessages = true;
+  protected override readonly streamsAsPi = true;
   private lastFinishedMessage: PiRecord | null = null;
 
   constructor(
@@ -1711,6 +1758,8 @@ type ExtensionApi = {
   registerCommand(name: string, command: ExtensionCommand): void;
   appendEntry(customType: string, data?: unknown): void;
   sendMessage(message: CustomMessageInput, options?: SendMessageOptions): void;
+  getActiveTools(): string[];
+  setActiveTools(toolNames: string[]): void;
 };
 type ToolCallOutcome = Awaited<ReturnType<ToolCallHandler>>;
 
@@ -1738,6 +1787,8 @@ class NativeFakePi {
   private run: NativeRun | null = null;
   private model: PiModel;
   private thinkingLevel: string;
+  private readonly registeredTools: ReadonlySet<string>;
+  private activeTools: string[];
   private readonly queues = new MessageQueues();
   private readonly dialogs = new DialogAnswers();
   private readonly handlersByEvent = new Map<string, ExtensionHandler[]>();
@@ -1755,6 +1806,8 @@ class NativeFakePi {
     this.model = startModelOf(argv, branch);
     const recordedLevel = branch.findLast((entry) => entry.type === "thinking_level_change")?.thinkingLevel;
     this.thinkingLevel = valuesOf(argv, "--thinking").at(-1) ?? String(recordedLevel ?? FAKE_PI_START_THINKING_LEVEL);
+    this.registeredTools = registeredToolsOf(argv);
+    this.activeTools = this.registeredOnly(startToolsOf(argv, branch));
     this.recordStartSelection();
   }
 
@@ -1843,12 +1896,13 @@ class NativeFakePi {
     };
   }
 
-  /** As Pi: a `model_change` entry every time; the thinking level stays, as no settings name a default. */
+  /** As Pi: a `model_change` entry every time, then the thinking level Pi's settings give a model switch. */
   private setModel(request: PiRecord, reply: Reply): void {
     const model = FAKE_PI_MODELS.find((candidate) => isModelNamed(candidate, request));
     if (model === undefined) return reply.refuse(`Model not found: ${request.provider}/${request.modelId}`);
     this.model = model;
     this.session.append("model_change", { provider: model.provider, modelId: model.id });
+    this.setThinkingLevel(thinkingLevelForModelSwitch(this.argv, model, this.thinkingLevel));
     reply.answer(model);
   }
 
@@ -1924,7 +1978,29 @@ class NativeFakePi {
   private async navigateTree(targetId: string): Promise<{ cancelled: boolean }> {
     if (this.run !== null) throw new Error("Wait for the current response to finish before navigating the session tree.");
     this.session.navigateTo(targetId);
+    const recordedTools = recordedToolsOf(this.session.branch());
+    if (recordedTools !== undefined) this.activeTools = this.registeredOnly(recordedTools);
     return { cancelled: false };
+  }
+
+  /** As Pi's `setActiveTools`: names no tool is registered under are ignored. */
+  private registeredOnly(toolNames: string[]): string[] {
+    return [...new Set(toolNames)].filter((name) => this.registeredTools.has(name));
+  }
+
+  /** As Pi's agent loop: the `system` message declaring how the active tools differ from the branch's record. */
+  private toolChangesMessage(): PiRecord | undefined {
+    const recordedTools = recordedToolsOf(this.session.branch()) ?? [];
+    const added = this.activeTools.filter((name) => !recordedTools.includes(name));
+    const removed = recordedTools.filter((name) => !this.activeTools.includes(name));
+    if (added.length === 0 && removed.length === 0) return undefined;
+    return {
+      role: "system",
+      content: "",
+      ...(added.length > 0 ? { toolsAdded: added.map(toolDeclarationOf) } : {}),
+      ...(removed.length > 0 ? { toolsRemoved: removed.map(toolDeclarationOf) } : {}),
+      timestamp: Date.now(),
+    };
   }
 
   /** As Pi: answers once the run settled; queued messages stay queued for the next run. */
@@ -1953,11 +2029,14 @@ class NativeFakePi {
       toolCallHandlers: this.toolCallHandlers(),
       conversation,
       injectedContexts: this.injectedContextTexts(),
+      activeTools: [...this.activeTools],
     };
+    const toolChanges = this.toolChangesMessage();
+    const toolDeclarations = toolChanges === undefined ? [] : [toolChanges];
     const host: NativeTurnHost = {
       queues: this.queues,
-      firstMessages: [firstMessage, ...this.nextTurnMessages.splice(0)],
-      conversationLength: () => this.session.messages().length,
+      firstMessages: [...toolDeclarations, firstMessage, ...this.nextTurnMessages.splice(0)],
+      conversationLength: () => this.session.messages().filter((message) => message.role !== "system").length,
       finishMessage: (message) => this.finishMessage(message),
       settle: (isAborted) => this.settle(run, isAborted),
       compact: (summary) => this.compact(summary),
@@ -2049,6 +2128,10 @@ class NativeFakePi {
         emitRecord({ type: "entry_appended", entry });
       },
       sendMessage: (message, options) => this.sendMessage(message, options),
+      getActiveTools: () => [...this.activeTools],
+      setActiveTools: (toolNames) => {
+        this.activeTools = this.registeredOnly(toolNames);
+      },
     };
   }
 
@@ -2121,6 +2204,69 @@ function startModelOf(argv: string[], branch: SessionEntry[]): PiModel {
   const model = FAKE_PI_MODELS.find((candidate) => isModelNamed(candidate, { provider, modelId }));
   if (model === undefined) throw new Error(`Model not found: ${provider}/${modelId}`);
   return model;
+}
+
+/** Pi's built-in tools: registered under `--no-builtin-tools` too, which only leaves them inactive. */
+const PI_BUILTIN_TOOLS = ["read", "bash", "powershell", "edit", "write", "grep", "find", "ls"];
+
+/** The entries of the launch's `--tools`, `+name` / `-name` modifiers as given. */
+function toolSelectionOf(argv: string[]): string[] {
+  return valuesOf(argv, "--tools").at(-1)?.split(",") ?? [];
+}
+
+function isToolModifier(entry: string): boolean {
+  return entry.startsWith("+") || entry.startsWith("-");
+}
+
+/** As Pi's `applyToolModifiers`: `+name` adds a missing tool, `-name` removes one, other entries are ignored. */
+function applyToolModifiers(base: readonly string[], entries: readonly string[]): string[] {
+  const tools = [...base];
+  for (const entry of entries.filter(isToolModifier)) {
+    const name = entry.slice(1);
+    const index = tools.indexOf(name);
+    if (entry.startsWith("+") && index === -1 && name !== "") tools.push(name);
+    else if (entry.startsWith("-") && index !== -1) tools.splice(index, 1);
+  }
+  return tools;
+}
+
+/** The tools the launch makes callable: Pi's built-ins and the names `--tools` lists; none under `--no-tools`. */
+function registeredToolsOf(argv: string[]): Set<string> {
+  if (argv.includes("--no-tools")) return new Set();
+  const selectedNames = toolSelectionOf(argv).map((entry) => (isToolModifier(entry) ? entry.slice(1) : entry));
+  return new Set([...PI_BUILTIN_TOOLS, ...selectedNames]);
+}
+
+/** The tools a launch starts with, as Pi picks them; see the header. */
+function startToolsOf(argv: string[], branch: SessionEntry[]): string[] {
+  const selection = toolSelectionOf(argv);
+  const isModifierSelection = selection.some(isToolModifier);
+  const selectedTools = isModifierSelection ? applyToolModifiers([], selection) : selection;
+  const isToolDefaultOff = argv.includes("--no-tools") || argv.includes("--no-builtin-tools");
+  const usesDefaultTools = (selection.length === 0 || isModifierSelection) && !isToolDefaultOff;
+  const recordedTools = recordedToolsOf(branch);
+  if (!usesDefaultTools || recordedTools === undefined) return selectedTools;
+  return applyToolModifiers(recordedTools, selection);
+}
+
+/** The tool names the branch's `system` messages declare, replayed in order; `undefined` when it holds none. */
+function recordedToolsOf(branch: SessionEntry[]): string[] | undefined {
+  const systemMessages = branch.flatMap((entry) => {
+    const message = entry.message as PiRecord | undefined;
+    return entry.type === "message" && message?.role === "system" ? [message] : [];
+  });
+  if (systemMessages.length === 0) return undefined;
+  const tools = new Set<string>();
+  for (const message of systemMessages) {
+    for (const tool of (message.toolsRemoved ?? []) as PiRecord[]) tools.delete(String(tool.name));
+    for (const tool of (message.toolsAdded ?? []) as PiRecord[]) tools.add(String(tool.name));
+  }
+  return [...tools];
+}
+
+/** A tool as a `system` message declares it; the fake's tools take no parameters. */
+function toolDeclarationOf(name: string): PiRecord {
+  return { name, description: `The fake's ${name} tool`, parameters: { type: "object", properties: {} } };
 }
 
 function userMessageOf(text: string, images: unknown): PiRecord {

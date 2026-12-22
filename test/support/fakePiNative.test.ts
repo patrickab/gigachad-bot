@@ -1,7 +1,8 @@
 // The fake Pi's native mode, driven over its RPC stdin and stdout as the Pi engine drives it: the session file it
 // writes (Pi's header, one entry per message, chained by parentId), the conversation a second process loads from it,
-// its queues, abort and failure, its extension host with Pi's tree navigation, and usage that follows the active
-// branch. One check that without the mode no session file appears.
+// its queues, abort and failure, its extension host with Pi's tree navigation, a message's live usage as Pi streams
+// it, usage that follows the active branch,
+// and the tool loadout Pi records and restores. One check that without the mode no session file appears.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -18,9 +19,11 @@ import {
   foldContext,
   reasoning,
   reply,
+  revealActiveTools,
   revealConversation,
   revealSteer,
   streamedText,
+  streamedUsage,
   toolCall,
 } from "./fakePi";
 
@@ -191,41 +194,64 @@ test("a first prompt creates the session file with Pi's header and one chained e
   }
 });
 
-test("an assistant message streams its growing message in every message_update, and message_start, the last update and message_end carry one timestamp", async () => {
+/** The `usage` of each assistant message's `message_update`s, one list per message. */
+function updateUsagesByMessage(records: PiRecord[]): PiRecord[][] {
+  const usagesByMessage: PiRecord[][] = [];
+  for (const record of records) {
+    const isAssistantStart = record.type === "message_start" && (record.message as Message).role === "assistant";
+    if (isAssistantStart) usagesByMessage.push([]);
+    if (record.type === "message_update") usagesByMessage.at(-1)!.push(record.usage as PiRecord);
+  }
+  return usagesByMessage;
+}
+
+test("a message_update's usage is its message's as Pi 1.11 sends it: zero until reported, then the last reported until the message ends", async () => {
   const { fakePi } = await FakePiProcess.native();
   try {
     const prompt = fakePiPrompt(
-      reasoning("thinking it over"),
+      streamedUsage([1_100, 1_200], { pauseMs: 0 }),
+      streamedText(["further ", "text"], { pauseMs: 0 }),
+      toolCall({ name: "lookup", input: { query: "x" }, output: "found x" }),
+      streamedText(["the answer"], { pauseMs: 0 }),
+    );
+
+    const [reporting, unreporting] = updateUsagesByMessage(await fakePi.playTurn(prompt));
+
+    const reportingTotals = reporting!.map((usage) => usage.totalTokens);
+    expect(reportingTotals.length).toBeGreaterThan(3);
+    expect(reportingTotals).toEqual([0, 1_100, ...reportingTotals.slice(2).map(() => 1_200)]);
+    const zeroUsage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 };
+    expect(unreporting!.length).toBeGreaterThan(0);
+    for (const usage of unreporting!) expect(usage).toEqual(zeroUsage);
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("a message_update has exactly the fields Pi 1.11's RPC wire writes: type, usage and a delta event without message or partial", async () => {
+  const { fakePi } = await FakePiProcess.native();
+  try {
+    const prompt = fakePiPrompt(
       toolCall({ name: "lookup", input: { query: "x" }, output: "found x" }),
       streamedText(["the ", "answer"], { pauseMs: 0 }),
     );
 
     const records = await fakePi.playTurn(prompt);
 
+    const updates = records.filter((record) => record.type === "message_update");
+    const deltaEventOf = (type: string) =>
+      updates.map((update) => update.assistantMessageEvent as PiRecord).find((event) => event.type === type);
+    for (const update of updates) expect(Object.keys(update)).toEqual(["type", "usage", "assistantMessageEvent"]);
+    expect(deltaEventOf("text_delta")).toEqual({ type: "text_delta", contentIndex: 0, delta: "the " });
+    expect(deltaEventOf("toolcall_start")).toMatchObject({ type: "toolcall_start", contentIndex: 0, toolName: "lookup" });
+    expect(Object.keys(deltaEventOf("toolcall_start")!)).toEqual(["type", "contentIndex", "id", "toolName"]);
+
     const isAssistant = (record: PiRecord) => (record.message as Message | undefined)?.role === "assistant";
     const starts = records.filter((record) => record.type === "message_start" && isAssistant(record));
     const ends = records.filter((record) => record.type === "message_end" && isAssistant(record));
-    expect(starts).toHaveLength(2);
-    expect(ends).toHaveLength(2);
-    for (const [index, start] of starts.entries()) {
-      const end = ends[index]!.message as Message;
-      const startIndex = records.indexOf(start);
-      const endIndex = records.indexOf(ends[index]!);
-      const updates = records.slice(startIndex, endIndex).filter((record) => record.type === "message_update");
-      const partials = updates.map((update) => update.message as Message);
-      const contentLengths = partials.map((partial) => (partial.content as unknown[]).length);
-
-      expect(updates.length).toBeGreaterThan(0);
-      expect(contentLengths).toEqual([...contentLengths].sort((a, b) => a - b));
-      expect(partials.at(-1)!.content).toEqual(end.content);
-      expect(typeof end.timestamp).toBe("number");
-      expect((start.message as Message).timestamp).toBe(end.timestamp);
-      expect(partials.at(-1)!.timestamp).toBe(end.timestamp);
-    }
-    const answerTexts = records
-      .filter((record) => record.type === "message_update" && (record.assistantMessageEvent as PiRecord).type === "text_delta")
-      .map((update) => textOf(update.message as Message));
-    expect(answerTexts).toEqual(["the ", "the answer"]);
+    expect(starts.map((start) => (start.message as Message).timestamp)).toEqual(
+      ends.map((end) => (end.message as Message).timestamp),
+    );
   } finally {
     await fakePi.stop();
   }
@@ -491,6 +517,67 @@ test("an assistant message's usage grows with the conversation it answers; after
     expect(await statsTokens()).toBe(firstTurnTokens);
   } finally {
     await fakePi.stop();
+  }
+});
+
+const TOOLS_EXTENSION = `
+export default function tools(pi) {
+  pi.registerCommand("tools-set", { handler: async (args) => pi.setActiveTools(args.split(",")) });
+  pi.registerCommand("tools-move", { handler: async (targetId, ctx) => ctx.navigateTree(targetId) });
+}
+`;
+
+test("a run records how the tools changed; navigateTree and a launch without tool flags restore the branch's record, one with --no-builtin-tools keeps its own", async () => {
+  const extensionDirectory = await mkdtemp(join(root, "extension-"));
+  const extensionPath = join(extensionDirectory, "tools.ts");
+  await writeFile(extensionPath, TOOLS_EXTENSION);
+  const launchOf = (...toolFlags: string[]) => FakePiProcess.native(["--extension", extensionPath, ...toolFlags]);
+  const activeToolsOf = async (fakePi: FakePiProcess) => {
+    const turn = await fakePi.playTurn(revealActiveTools());
+    return JSON.parse(textOf(turn.findLast((record) => record.type === "message_end")!.message as Message)) as string[];
+  };
+  const toolChangesOf = (entry: Entry) => {
+    const { toolsAdded = [], toolsRemoved = [] } = entry.message as { toolsAdded?: PiRecord[]; toolsRemoved?: PiRecord[] };
+    return { added: toolsAdded.map((tool) => tool.name), removed: toolsRemoved.map((tool) => tool.name) };
+  };
+
+  const { fakePi } = await launchOf("--no-builtin-tools", "--tools", "+read,+bash");
+  const sessionFile = String((await fakePi.state()).sessionFile);
+  try {
+    expect(await activeToolsOf(fakePi)).toEqual(["read", "bash"]);
+    await fakePi.request({ type: "prompt", message: "/tools-set read,unknown" });
+    await fakePi.playTurn("second");
+    const entries = await entriesOf(sessionFile);
+    expect(kindsOf(entries).slice(2)).toEqual([
+      "message:system",
+      "message:user",
+      "message:assistant",
+      "message:system",
+      "message:user",
+      "message:assistant",
+    ]);
+    const [firstDeclaration, , firstAnswer, secondDeclaration] = entries.slice(2);
+    expect([toolChangesOf(firstDeclaration!), toolChangesOf(secondDeclaration!)]).toEqual([
+      { added: ["read", "bash"], removed: [] },
+      { added: [], removed: ["bash"] },
+    ]);
+
+    await fakePi.request({ type: "prompt", message: `/tools-move ${firstAnswer!.id}` });
+    expect(await activeToolsOf(fakePi)).toEqual(["read", "bash"]);
+  } finally {
+    await fakePi.stop();
+  }
+
+  for (const { toolFlags, activeTools } of [
+    { toolFlags: ["--tools", "+ls"], activeTools: ["read", "bash", "ls"] },
+    { toolFlags: ["--no-builtin-tools", "--tools", "+read"], activeTools: ["read"] },
+  ]) {
+    const fresh = await launchOf("--session", sessionFile, ...toolFlags);
+    try {
+      expect({ toolFlags, activeTools: await activeToolsOf(fresh.fakePi) }).toEqual({ toolFlags, activeTools });
+    } finally {
+      await fresh.fakePi.stop();
+    }
   }
 });
 

@@ -5,7 +5,10 @@
 //   call never stays open on an idle session, and one whose client closed its connection ends within that bound
 // - A version is `<service epoch>:<count>`: a version of an earlier service always differs from the current one
 // - A usage update: Pi's live `message_update.usage` of the open assistant message, or an assistant `message_end`;
-//   the run's usage is the turn's ended assistant messages plus the open one's live usage. A partial message's own
+//   the run's usage is the turn's ended assistant messages plus the open one's live usage. Pi 1.11 sends the partial
+//   message's usage (coding-agent src/modes/json-event.ts:58): zero until the provider reports, then the reported
+//   values until the message ends, never reset (ai src/api/anthropic-messages.ts:1005), so a context once named
+//   stays above zero while the message streams. A partial message's own
 //   `usage` and `stopReason` say nothing (the fake's partials carry final values) and are never read. An update
 //   that leaves the run's usage as it was is no update
 // - The latest report outlives its turn, so a client that polls after the turn ended still gets the turn's last

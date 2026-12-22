@@ -1,8 +1,9 @@
 // Live previews of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: an
 // assistant message's first item is announced while the message still streams (so a turn held open by `holdSteer`
 // can be steered after it), and merging `item.added` / `item.updated` by id, live and replayed from a cursor on a
-// second connection, gives exactly the stored transcript; a message of many deltas gives at most one `item.updated`
-// per preview interval.
+// second connection, gives exactly the stored transcript; a message rebuilt from Pi's wire deltas (no message on
+// `message_update`) shows its text, reasoning and tool call growing with their final ids and `at`; a message of many
+// deltas gives at most one `item.updated` per preview interval.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -24,7 +25,15 @@ import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import { PREVIEW_INTERVAL_MS } from "../../src/pi/service/liveSession";
-import { FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, holdSteer, reasoning, streamedText } from "../support/fakePi";
+import {
+  FAKE_PI_MODEL,
+  fakePiNativeCommand,
+  fakePiPrompt,
+  holdSteer,
+  reasoning,
+  streamedText,
+  toolCall,
+} from "../support/fakePi";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -160,6 +169,46 @@ test(
 );
 
 test(
+  "a message rebuilt from Pi's deltas shows its text, reasoning and tool call growing with their final ids and at, and its end replaces them",
+  async () => {
+    const session = await newSession();
+    const events = engine.events({ session })[Symbol.asyncIterator]();
+    const chunks = ["one", " two", " three"];
+    const prompt = fakePiPrompt(
+      reasoning("weighing it"),
+      toolCall({ name: "lookup", input: { query: "x" }, output: "found x" }),
+      streamedText(chunks, { pauseMs: PREVIEW_INTERVAL_MS + STREAM_PAUSE_MS }),
+    );
+    let streamed: EngineEvent[];
+    try {
+      await send(session, prompt);
+      streamed = await collect(events, isTurnEnded);
+    } finally {
+      await events.return?.();
+    }
+
+    const { items: stored } = await engine.transcript(session);
+    const reasoningItem = stored.find((item) => item.type === "reasoning")!;
+    const toolCallItem = stored.find((item) => item.type === "tool_call")!;
+    const answerItem = stored.find((item) => item.type === "assistant")!;
+    expect(reasoningItem).toMatchObject({ text: "weighing it" });
+    expect(answerItem).toMatchObject({ text: chunks.join("") });
+    for (const item of [reasoningItem, toolCallItem, answerItem]) {
+      const announced = announcementsOf(streamed, item.id);
+      expect(announced.map((announcement) => [announcement.turn, announcement.at])).toEqual(
+        announced.map(() => [item.turn, item.at]),
+      );
+      expect(announced.at(-1)).toEqual(item);
+    }
+    expect(announcementsOf(streamed, toolCallItem.id)[0]).toMatchObject({ name: "lookup", input: {} });
+    const answerTexts = announcementsOf(streamed, answerItem.id).map((item) => (item.type === "assistant" ? item.text : ""));
+    expect(answerTexts).toEqual(["one", "one two", "one two three"]);
+    expect(mergedItems(streamed)).toEqual(stored);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
   "a message of many deltas gives at most one item.updated per preview interval, and its end",
   async () => {
     const session = await newSession();
@@ -191,6 +240,14 @@ test("after stopService no process of the test is left", async () => {
   await stopService(stateDir);
   expect(await processesUnder(root)).toEqual([]);
 });
+
+/** The item of `itemId` as each `item.added` / `item.updated` of `events` announced it, in order. */
+function announcementsOf(events: readonly EngineEvent[], itemId: string): TranscriptItem[] {
+  return events.flatMap((event) => {
+    const isOfItem = (event.type === "item.added" || event.type === "item.updated") && event.item.id === itemId;
+    return isOfItem ? [event.item] : [];
+  });
+}
 
 /** The longest an item streamed, from its `item.added` to its last `item.updated`, in ms. */
 function streamingSpanMs(events: readonly EngineEvent[], itemId: string): number {

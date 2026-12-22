@@ -7,7 +7,7 @@ import { afterAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
@@ -150,6 +150,33 @@ test(
     ]);
   },
   TURN_TIMEOUT_MS,
+);
+
+test(
+  "the writes a hook gets name the file Pi writes: `file://` URL, `~/`, relative and absolute paths",
+  async () => {
+    const directories = await newDirectories();
+    const { workspace } = directories;
+    const engine = await connect(directories);
+    const { calls, beforeTool } = recordingHook(() => DENIAL);
+    const session = await newSession(engine, workspace, { beforeTool });
+    const absolute = join(workspace, "sub", "abs.txt");
+    const pathsAndFiles: [string, string][] = [
+      [`file://${join(workspace, "url.txt")}`, join(workspace, "url.txt")],
+      ["~/tilde.txt", join(homedir(), "tilde.txt")],
+      ["rel/relative.txt", join(workspace, "rel", "relative.txt")],
+      [absolute, absolute],
+      ["@at.txt", join(workspace, "@at.txt")],
+    ];
+
+    for (const [path] of pathsAndFiles) {
+      const turn = await sendWrite(engine, session, path, "never");
+      expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+    }
+
+    expect(calls.map((call) => call.writes)).toEqual(pathsAndFiles.map(([, file]) => [file]));
+  },
+  TURN_TIMEOUT_MS * 2,
 );
 
 test(

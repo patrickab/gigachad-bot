@@ -1,7 +1,7 @@
 // Checks how the Pi engine validates an agent definition and describes a session's Pi process, on throwaway dirs.
 // - Validation: the rejections `createSession` and `setAgent` share for `pi-bare`
-// - Launch with a setup: argv as the fake Pi's `loadedDefinition` reads it, the session's agent dir, a rebuild after
-//   the definition changed; launch without a setup: the user's agent dir and no definition flags
+// - Launch with a setup: argv as the fake Pi's `loadedDefinition` reads it, the session's agent dir (with and without
+//   a user `bin`), a rebuild after the definition changed; launch without a setup: the user's agent dir and no definition flags
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { lstat, mkdir, mkdtemp, readFile, readlink, rm, writeFile } from "node:fs/promises";
@@ -30,6 +30,10 @@ afterAll(async () => {
 
 function withExtras(extras: { [key: string]: Json }): AgentDefinition {
   return { ...EMPTY_AGENT, extras: { extensions: [], ...extras } };
+}
+
+function withMcpServers(...names: string[]): AgentDefinition {
+  return { ...EMPTY_AGENT, mcpServers: names.map((name) => ({ name, url: "http://127.0.0.1:9/mcp" })) };
 }
 
 async function rejectionOf(agent: AgentDefinition): Promise<unknown> {
@@ -67,6 +71,13 @@ describe("validation", () => {
         `settingsKeys ${key}`,
         withExtras({ settingsKeys: ["theme", key] }),
       ]),
+      ["agentDirEntries bin", withExtras({ agentDirEntries: ["bin"] })],
+      ...["my server", "tools.v2", "", "ümlaut"].map((name): [string, AgentDefinition] => [
+        `MCP server name "${name}"`,
+        withMcpServers(name),
+      ]),
+      ["MCP server names differing in - versus _", withMcpServers("my-tools", "my_tools")],
+      ["duplicate MCP server names", withMcpServers("tools", "tools")],
     ];
     for (const [label, agent] of invalidAgents) {
       const rejection = await rejectionOf(agent);
@@ -80,6 +91,7 @@ describe("validation", () => {
     await writeFile(contextFile, "accepted");
     const agent = withExtras({ agentDirEntries: ["prompts"], agentDirFiles: { "notes.md": "" }, settingsKeys: ["theme"] });
     expect(await rejectionOf({ ...agent, tools: ["read", "bash"], contextFiles: [{ path: contextFile }] })).toBeUndefined();
+    expect(await rejectionOf(withMcpServers("My-Tools_2", "other-tools"))).toBeUndefined();
   });
 });
 
@@ -138,6 +150,7 @@ describe("launch with a setup", () => {
     await writeFile(join(world.userAgentDir, "auth.json"), "{}");
     await writeFile(join(world.userAgentDir, "settings.json"), JSON.stringify({ theme: "dark", defaultModel: "x" }));
     await mkdir(join(world.userAgentDir, "prompts"));
+    await mkdir(join(world.userAgentDir, "bin"));
     await writeFile(join(world.userAgentDir, "prompts", "review.md"), "review");
     await writeFile(join(world.files, "first.md"), "first context");
     await writeFile(join(world.files, 'second "&<.md'), "second context");
@@ -203,7 +216,7 @@ describe("launch with a setup", () => {
         remote: { url: "http://127.0.0.1:9/mcp", headers: { Authorization: "Bearer $$abc$!" }, exposure: "direct" },
       },
     });
-    for (const linked of ["auth.json", "prompts"]) {
+    for (const linked of ["auth.json", "bin", "prompts"]) {
       expect((await lstat(join(agentDir, linked))).isSymbolicLink(), linked).toBe(true);
       expect(await readlink(join(agentDir, linked)), linked).toBe(join(world.userAgentDir, linked));
     }
@@ -239,6 +252,16 @@ describe("launch with a setup", () => {
     );
     expect(rejection).toMatchObject({ code: "unsupported", field: "tools" });
   });
+});
+
+test("a session agent dir builds without bin when the user's agent dir has none", async () => {
+  const world = await launchWorld("without-bin");
+
+  await buildPiLaunch(launchInput(world, EMPTY_AGENT));
+
+  const { agentDir } = sessionLaunchPaths(world.stateDir, SESSION_ID);
+  expect(existsSync(join(agentDir, "mcp.json"))).toBe(true);
+  expect(await lstat(join(agentDir, "bin")).catch(() => null)).toBeNull();
 });
 
 describe("launch without a setup", () => {

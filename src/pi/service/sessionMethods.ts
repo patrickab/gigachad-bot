@@ -4,7 +4,8 @@
 //   `createSession` takes no hooks (they are the client's, `runHooks.ts`)
 // - Operation group: one module under `service/` whose default export is an `OperationGroup`; it names its methods,
 //   registers their handlers and declares the capabilities `pi-bare` has because of it. `OPERATION_GROUPS` lists each
-//   once. An unfilled group registers no method and declares no capability
+//   once. A group may name no method: its capabilities then cover what other operations serve
+//   (`structuredOutput`, `contextEdits`)
 // - A group registers exactly the methods it names (checked here): the client counts them as served
 //   (`servedMethods`), and replaces a service lacking one once it is idle (contract `pi-engine-internals`)
 // - `pi-bare` declares the union of the groups' capabilities: the built-in ones on the client (`PI_BARE_CAPABILITIES`),

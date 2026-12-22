@@ -8,11 +8,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   EngineError,
+  type Engine,
   type HarnessId,
+  type InjectedContext,
+  type InjectResult,
   type Json,
   type McpServer,
   type ModelId,
   type SessionId,
+  type SessionSummary,
+  type TurnId,
 } from "../../src/contract";
 import {
   createToolServer,
@@ -24,7 +29,7 @@ import {
   type ToolServerOptions,
   type UiOnlyPart,
 } from "../../src/tools";
-import { FakeEngine } from "../support/fakeEngine";
+import { FakeEngine, fakeHarness } from "../support/fakeEngine";
 
 const FIXED_TOKEN = "f".repeat(64);
 const SESSION = "session-1" as SessionId;
@@ -62,8 +67,34 @@ const failingTool: Tool = {
 
 const reportTool = recordingTool("report", { text: "short summary", uiOnly: { log: ["line 1", "line 2"] } });
 
+const STEERING_HARNESS = fakeHarness("steering", ["steer"]);
+const INJECTING_HARNESS = fakeHarness("injecting", ["steer", "injectContext"]);
+
+/** A FakeEngine that answers `getSession` and records `injectContext`, as a wake needs. */
+class WakeableEngine extends FakeEngine {
+  readonly injectContextCalls: { session: SessionId; input: InjectedContext }[] = [];
+  private readonly summaries = new Map<SessionId, SessionSummary>();
+
+  override async createSession(input: Parameters<Engine["createSession"]>[0]): Promise<SessionSummary> {
+    const summary = await super.createSession(input);
+    this.summaries.set(summary.id, summary);
+    return summary;
+  }
+
+  override getSession = async (id: SessionId): Promise<SessionSummary> => {
+    const summary = this.summaries.get(id);
+    if (summary === undefined) throw new EngineError("not_found", `Unknown session ${id}`);
+    return summary;
+  };
+
+  override injectContext = async (session: SessionId, input: InjectedContext): Promise<InjectResult> => {
+    this.injectContextCalls.push({ session, input });
+    return { into: "started", turn: `turn-injected-${this.injectContextCalls.length}` as TurnId };
+  };
+}
+
 async function startServer(overrides: Partial<ToolServerOptions> = {}) {
-  const engine = new FakeEngine([]);
+  const engine = new WakeableEngine([STEERING_HARNESS, INJECTING_HARNESS]);
   const server = await createToolServer({
     name: "consumer",
     engine,
@@ -75,12 +106,12 @@ async function startServer(overrides: Partial<ToolServerOptions> = {}) {
   return { server, engine };
 }
 
-/** Creates a session on the fake engine, which `send` (and so a steer wake) needs. */
-async function createEngineSession(engine: FakeEngine): Promise<SessionId> {
+/** Creates a session on the fake engine, which a wake needs. */
+async function createEngineSession(engine: FakeEngine, harness: HarnessId = STEERING_HARNESS.id): Promise<SessionId> {
   const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
   const created = await engine.createSession({
     agent,
-    harness: "pi" as HarnessId,
+    harness,
     model: "model" as ModelId,
     workspace: "/workspace",
   });
@@ -299,15 +330,32 @@ describe("issued tokens", () => {
 });
 
 describe("wake", () => {
-  test("wake on a bound session is one steer send; an invalid line rejects without a send", async () => {
+  test("wake on a bound session of a harness declaring injectContext injects it with a required reaction", async () => {
     const { server, engine } = await startServer();
-    const session = await createEngineSession(engine);
+    const session = await createEngineSession(engine, INJECTING_HARNESS.id);
+    await boundToken(server, ["alpha"], session);
+
+    await server.wake(session, "the build finished");
+    const source = { kind: "toolServer", server: "consumer" } as const;
+    expect(engine.injectContextCalls).toEqual([
+      {
+        session,
+        input: { text: "the build finished", summary: "the build finished", outcome: "info", source, react: true },
+      },
+    ]);
+    expect(engine.sendCalls).toEqual([]);
+  });
+
+  test("wake on a bound session of a harness without injectContext is one steer send; an invalid line rejects without a send", async () => {
+    const { server, engine } = await startServer();
+    const session = await createEngineSession(engine, STEERING_HARNESS.id);
     await boundToken(server, ["alpha"], session);
 
     await server.wake(session, "the build finished");
     expect(engine.sendCalls).toEqual([
       { session, input: { message: [{ type: "text", text: "the build finished" }], delivery: "steer" } },
     ]);
+    expect(engine.injectContextCalls).toEqual([]);
 
     for (const line of ["", "two\nlines", "x".repeat(501)]) {
       await expect(server.wake(session, line)).rejects.toMatchObject({ code: "invalid_input" });

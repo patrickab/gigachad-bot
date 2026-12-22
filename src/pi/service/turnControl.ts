@@ -11,7 +11,8 @@
 // - Interrupt: drops every pending message (a dropped follow-up's turn awaits `interrupted`), announces the empty
 //   list, has Pi drop its own queue (`clear_queue`), then aborts; so no turn starts and no steer is read after the
 //   stop, and `pendingMessages` is what the agent will still read: nothing. A follow-up that is starting is stopped
-//   too: cancelled before it reaches Pi (`Sessions.cancelTurnStart`), or aborted once Pi accepted its prompt
+//   too: cancelled before it reaches Pi (`Sessions.cancelTurnStart`), or aborted once Pi accepted its prompt. A
+//   cancelled turn awaits `interrupted` from here only once it ended, so after the session's announcement
 // - The pending list lives in the service's memory: a service restart forgets held follow-ups
 // - Output schema: appended to the prompt's text as the request `../structuredOutput.ts` writes, so it reaches the
 //   agent and the session file; a pending message shows the text without it
@@ -136,9 +137,10 @@ export class TurnControl {
     this.dropPendingMessages(id);
     if (running === undefined) return;
     if (this.sessions.cancelTurnStart(id)) {
-      // A follow-up still starting: it ends before its marker, so no file entry ever names it.
-      this.droppedTurns.add(running.id);
+      // A turn still starting ends before its marker, so no file entry ever names it. Recorded once it ended, so
+      // its waiters hear of the end after the session's announcement, as running turns' waiters do.
       await running.result;
+      this.droppedTurns.add(running.id);
       return;
     }
     const live = this.sessions.liveSessionOf(id);

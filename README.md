@@ -521,6 +521,8 @@ What the t3 adapter does not offer:
 
 The second implementation of the engine contract. It runs Pi itself on Pi's own session files: no t3 fork, no t3 server, no t3 database. A consumer switches by calling `connectPi` instead of `connectT3`; everything else goes through `Engine` as before.
 
+Why the engine runs Pi as RPC child processes under its own service instead of using Pi's `SessionManager`, `RpcClient` or SDK, file by file, with the Pi behaviour it relies on: [`docs/pi-engine-audit.md`](docs/pi-engine-audit.md).
+
 ### Connect
 
 ```ts
@@ -549,7 +551,7 @@ const engine = await connectPi({
 - It keeps the environment and `piCommand` of the client that started it: a later client's `piCommand` does not change a running service
 - Two consumers on one state dir see the same sessions and events
 - Replacement: a client that meets an older service (a lower protocol version, or a method missing that the client serves) asks it to stop and starts its own. A service with a running turn refuses and stays in use until it is idle (see "Limits")
-- Pi processes: one per session while it works; an idle one is closed 10 minutes after it started or its last turn ended. The next turn starts a new one from the session file, with the session's current setup, extensions, settings and context files
+- Pi processes: one per session while it works; an idle one is closed 30 minutes after it started or its last turn ended (Pi's cache warming window: Pi warms an idle session's prompt cache only in its living process), and at once by `setAgent`. The next turn starts a new one from the session file, with the session's current setup, extensions, settings and context files
 
 **Durability**
 - Restarting a consumer never ends a running turn; `events(scope, from)` with an earlier cursor continues with the next event, without gap or duplicate
@@ -565,7 +567,7 @@ const engine = await connectPi({
 - `createSession` writes a new file where Pi would: a folder per workspace below `<agentDir>/sessions`
 - A file is only appended to, as Pi does; never rewritten or moved. Only `deleteSession` removes one
 - A session the engine ran continues in the terminal with `pi --session <file>` or Pi's resume picker (see "Limits" for a session open in both)
-- What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`), a steer mark per steer Pi read (`harness-bridge.steer`), each injected context as a custom message (`harness-bridge.injected-context`), and a rewind record per `rewind` / `removeTurn` (`harness-bridge.rewind`)
+- What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`), a steer mark per steer Pi read (`harness-bridge.steer`), an end record per turn whose message Pi handled without a run, e.g. an extension command (`harness-bridge.turn-handled`; the turn reads completed), each injected context as a custom message (`harness-bridge.injected-context`), and a rewind record per `rewind` / `removeTurn` (`harness-bridge.rewind`)
 - A session's setup (the `AgentDefinition` of `createSession` or `setAgent`) is stored in `<stateDir>/setups/<id>.json`, never in the session file. A session without one (started in a terminal) runs with what a terminal Pi would load for it
 - Listing keeps an index in `<stateDir>/catalogue-index.json` and reads only files changed since its last look
 - `archive` / `pin` marks live in `<stateDir>/marks.json`, never in a session file: `list` shows them, also for a session open in a terminal Pi
@@ -678,6 +680,10 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - A session without a stored setup (started in a terminal) has its parts named by the widget alone; without one, all its tokens count as `conversation`
 - A compaction (also one in a running Pi process) drops `contextUsage` to 0 used tokens until the next assistant message reports usage
 - The model list, asked of Pi once per service: a model added to Pi later shows once the service was restarted or replaced
+
+**Setup and models**
+- `extras.idleCommand` of a Pi setup is checked but does nothing on the Pi engine: it is never sent, and a setup naming it is not refused either
+- The model list is asked of a Pi that loads the user's own extensions, while a session with a setup runs without them: a model one of those extensions adds is listed and accepted, but can fail when such a session's Pi starts with it
 
 **After an update of harness-bridge**
 - A client meeting the older running service replaces it only once it runs no turn; until then the operations the old service lacks reject `unavailable`, and `harnesses()` may answer that service's older capabilities
@@ -817,9 +823,12 @@ async call(input, context) {
 ```
 
 - `line` is one line (no line break) of 1 to 500 characters; otherwise `wake` rejects `EngineError` `invalid_input` and nothing is sent
-- A session with a bound issued token: `engine.send(session, { message: [{ type: "text", text: line }], delivery: "steer" })`. A steer joins the running turn; on an idle session it starts one. An `EngineError` of that call rejects `wake` unchanged
+- A session with a bound issued token, chosen by the capabilities of the session's harness (`getSession`, `harnesses`):
+  - Harness declaring `injectContext`: `engine.injectContext(session, { text: line, summary: line, outcome: "info", source: { kind: "toolServer", server: server.name }, react: true })`. A running turn gets it between the agent's steps, an idle session starts a turn with it; a user's interrupt keeps it in the conversation
+  - Any other harness: `engine.send(session, { message: [{ type: "text", text: line }], delivery: "steer" })`. A steer joins the running turn; on an idle session it starts one
+  - An `EngineError` of these calls rejects `wake` unchanged
 - Any other session id (a terminal client's): the line goes to that session's event stream, the engine is not called
-- A wake is a user message: the line is a `user` item of the steered turn and a pending steer until the agent reads it, never a `context_injected` item. It stays so until a consumer adopts `injectContext`: a tool's background result sent with `engine.injectContext(session, { ..., source: { kind: "toolServer", server: server.name } })` reaches the agent without a user message (see "Inject context")
+- What the user sees: with `injectContext` one `context_injected` item (no `user` item, no pending message; see "Inject context"); with a steer a `user` item of the steered turn and a pending steer until the agent reads it
 
 ### UI-only output (`uiOnly`, `onUiOnly`)
 

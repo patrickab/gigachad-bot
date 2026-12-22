@@ -2,7 +2,8 @@
 // - Pi reads MCP servers only from `<agent dir>/mcp.json`, so a session that loads exactly its definition needs an
 //   agent dir of its own; it lies in the engine's `stateDir` (`launch.ts` chooses where), never in the user's
 // - Contents: links to the user's `auth.json`, `models.json`, `models-store.json` (links, so a login Pi refreshes
-//   stays the user's); `mcp.json` with exactly the definition's servers; a link per `agentDirEntries` entry that
+//   stays the user's); a link to the user's `bin` when it exists (Pi downloads `fd` and `rg` there, so they are not
+//   fetched again at every start); `mcp.json` with exactly the definition's servers; a link per `agentDirEntries` entry that
 //   exists in the user's agent dir (an entry under another listed one is reached through that link); each
 //   `agentDirFiles` file as a regular file; `settings.json` holding the listed `settingsKeys` the user's settings have,
 //   absent without `settingsKeys`; a user `settings.json` that is no JSON object fails the build
@@ -23,8 +24,16 @@ import type { ResolvedPiDefinition } from "./definition";
 /** What a session's agent dir takes from the user's: the login and the model catalogue. */
 const LINKED_USER_AGENT_FILES = ["auth.json", "models.json", "models-store.json"];
 
+/** Pi's managed binaries (`fd`, `rg`), shared with the user's agent dir when it has them. */
+const USER_BIN_DIR = "bin";
+
 /** Top-level names this build places itself: no `agentDirEntries` entry or `agentDirFiles` path may lie at or under one. */
-export const BUILT_AGENT_DIR_NAMES: ReadonlySet<string> = new Set([...LINKED_USER_AGENT_FILES, "mcp.json", "settings.json"]);
+export const BUILT_AGENT_DIR_NAMES: ReadonlySet<string> = new Set([
+  ...LINKED_USER_AGENT_FILES,
+  USER_BIN_DIR,
+  "mcp.json",
+  "settings.json",
+]);
 
 /** Rebuilds `directory` as the Pi agent dir of a session started with `definition`. */
 export async function buildSessionAgentDir(
@@ -36,7 +45,7 @@ export async function buildSessionAgentDir(
   await mkdir(directory, { recursive: true });
   for (const file of LINKED_USER_AGENT_FILES) await symlink(join(userAgentDir, file), join(directory, file));
   await writeFile(join(directory, "mcp.json"), piMcpConfig(definition.mcpServers));
-  await linkAgentDirEntries(directory, userAgentDir, definition.agentDirEntries);
+  await linkAgentDirEntries(directory, userAgentDir, [USER_BIN_DIR, ...definition.agentDirEntries]);
   await writeAgentDirFiles(directory, definition.agentDirFiles);
   if (definition.settingsKeys !== undefined) {
     await writeFile(join(directory, "settings.json"), await selectedUserSettings(userAgentDir, definition.settingsKeys));

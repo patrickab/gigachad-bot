@@ -1,5 +1,5 @@
 // The engine contract: every type a consumer or adapter of harness-bridge compiles against, plus EngineError.
-// Provides: the `Engine` interface and its data types, written as plan t3-engine's engine-contract states them.
+// Provides: the `Engine` interface and its data types, written as the engine contract states them.
 // Also provides `PiExtras` (the `extras` a Pi harness reads) and the one home of the rules for its agent dir paths,
 // shared by the role loader and the adapters: `agentDirEntryIssue` (linked `agentDirEntries`), `agentDirFileIssue`
 // (copied `agentDirFiles` keys, role `agentDirCopies`) and `overlappingAgentDirEntry` (a copy must not touch a link).
@@ -151,7 +151,7 @@ export function overlappingAgentDirEntry(path: string, entries: string[]): strin
 
 /**
  * Why an operation refused with `conflict`, where the operation names one. `open_elsewhere`: the session has a writer
- * outside the engine (a terminal Pi holds its file).
+ * outside the engine.
  */
 export type ConflictReason = "running" | "diverged" | "open_elsewhere";
 
@@ -412,6 +412,10 @@ export type HarnessCommand = {
   /** Without the leading slash. */
   name: string;
   description: string | null;
+  /**
+   * `builtin`: built into the harness; `extension`: added by a plugin or extension; `skill`: from a skill;
+   * `prompt`: from a prompt template.
+   */
   source: "builtin" | "extension" | "skill" | "prompt";
 };
 
@@ -424,7 +428,7 @@ export type DialogRequest = {
 } & (
   | { kind: "select"; options: string[] }
   | { kind: "confirm" }
-  /** Pi's editor dialog is `input` with `multiline`. */
+  /** `multiline`: the answer may span lines. */
   | { kind: "input"; placeholder: string | null; prefill: string | null; multiline: boolean }
 );
 /** `value`: one of a select's options, or an input's text; `confirmed`: a confirm's answer. */
@@ -549,6 +553,7 @@ export interface Engine {
   /**
    * Continues the native session file at `path` as an idle session on `harness`, on a copy of the engine's own.
    * Idempotent per resolved `path`: while its first session exists, a repeat answers it and leaves out `agent`.
+   * Capability `importSessions`.
    */
   importNative(input: { harness: HarnessId; path: string; agent?: AgentDefinition }): Promise<SessionSummary>;
   /**

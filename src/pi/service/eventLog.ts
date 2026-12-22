@@ -21,13 +21,14 @@ import {
   openSync,
   readFileSync,
   readSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 
 import { EngineError, type Cursor, type EngineEvent, type SessionId } from "harness-bridge";
+
+import { NEWLINE, readFileUnlessMissingSync, writeFileByRenameSync } from "../files";
 
 export type EventScope = { session: SessionId } | { all: true };
 
@@ -42,7 +43,6 @@ type DecodedCursor =
 type Subscriber = { scope: EventScope; deliver(event: EngineEvent): void };
 
 const SEQUENCE_BLOCK_SIZE = 1000;
-const NEWLINE = 0x0a;
 
 export class EventLog {
   private readonly subscribers = new Set<Subscriber>();
@@ -121,8 +121,9 @@ export class EventLog {
 
   private readRecords(scope: EventScope): EventRecord[] {
     const file = "session" in scope ? this.sessionFile(scope.session) : this.allFile();
-    if (!existsSync(file)) return [];
-    const lines = readFileSync(file, "utf8").split("\n");
+    const content = readFileUnlessMissingSync(file);
+    if (content === undefined) return [];
+    const lines = content.split("\n");
     return lines.flatMap((line) => {
       const record = parseRecord(line);
       return record === null ? [] : [record];
@@ -209,17 +210,16 @@ function endsInTornLine(file: string): boolean {
 }
 
 function readReservedSequence(file: string): number {
-  if (!existsSync(file)) return 0;
-  const reserved = Number(readFileSync(file, "utf8"));
+  const content = readFileUnlessMissingSync(file);
+  if (content === undefined) return 0;
+  const reserved = Number(content);
   if (!Number.isInteger(reserved) || reserved < 0) {
     throw new Error(`The event log's sequence file ${file} holds no sequence number`);
   }
   return reserved;
 }
 
-/** Written beside and renamed over, so a crash never leaves a half-written number. */
+/** Written by rename, so a crash never leaves a half-written number. */
 function writeReservedSequence(file: string, reserved: number): void {
-  const partialFile = `${file}.partial`;
-  writeFileSync(partialFile, String(reserved));
-  renameSync(partialFile, file);
+  writeFileByRenameSync(file, String(reserved));
 }

@@ -1,10 +1,12 @@
 // The Pi engine's `setModel` end to end, on the fake Pi's native mode with throwaway agent and state dirs: a change on
 // an idle session with and without a running Pi process shows in `getSession` and in the session file as Pi records
-// it, and the next turn runs on the new model; a thinking level alone changes only the level; an unknown model
-// rejects `invalid_input` and leaves the session and its file as they were; no process is left after the service stops.
+// it, and the next turn runs on the new model; with a running Pi whose settings give a model switch another level, the
+// reported level is the one Pi runs with and a level passed along holds; a thinking level alone changes only the
+// level; an unknown model rejects `invalid_input` and leaves the session and its file as they were; no process is left
+// after the service stops.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -52,8 +54,13 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-async function newSession(thinking: ThinkingLevel = "off"): Promise<SessionId> {
-  return (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, thinking, workspace })).id;
+async function newSession(thinking: ThinkingLevel = "off", agent: AgentDefinition = AGENT): Promise<SessionId> {
+  return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, thinking, workspace })).id;
+}
+
+/** The session file's last `thinking_level_change`: the level Pi runs with. */
+async function lastThinkingLevelChange(session: SessionId): Promise<PiEntry | undefined> {
+  return (await entriesOf(session)).findLast((entry) => entry.type === "thinking_level_change");
 }
 
 async function runTurn(session: SessionId, text: string): Promise<void> {
@@ -135,6 +142,32 @@ test(
 
     await runTurn(session, "hello on the second model");
     expect(await lastAssistantModel(session)).toBe(SECOND_MODEL);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "setModel on a running Pi whose settings set the level on a model switch reports Pi's level; a passed level holds",
+  async () => {
+    await writeFile(join(agentDir, "settings.json"), JSON.stringify({ defaultThinkingLevel: "high" }));
+    const agentWithSettings: AgentDefinition = {
+      ...AGENT,
+      extras: { extensions: [], settingsKeys: ["defaultThinkingLevel"] },
+    };
+    try {
+      const session = await newSession("low", agentWithSettings);
+      await runTurn(session, "hello on the first model");
+
+      const keptLevel = await engine.setModel(session, { model: SECOND_MODEL, thinking: "low" });
+      expect(keptLevel).toMatchObject({ model: SECOND_MODEL, thinking: "low" });
+      expect(await lastThinkingLevelChange(session)).toMatchObject({ thinkingLevel: "low" });
+
+      const settingsLevel = await engine.setModel(session, { model: MODEL });
+      expect(settingsLevel).toMatchObject({ model: MODEL, thinking: "high" });
+      expect(await lastThinkingLevelChange(session)).toMatchObject({ thinkingLevel: "high" });
+    } finally {
+      await rm(join(agentDir, "settings.json"));
+    }
   },
   TURN_TIMEOUT_MS,
 );

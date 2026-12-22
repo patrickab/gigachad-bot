@@ -11,12 +11,12 @@
 //   service still knows its own last writes
 // - The service's own Pi processes never count: they descend from this process
 // Created once per service by `server.ts` and handed to session code as `ServiceApi.withSessionWriter`.
-import { readFileSync } from "node:fs";
-import { rename, stat, writeFile } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 
 import { EngineError, type SessionId } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
+import { readFileUnlessMissingSync, writeFileByRename } from "../files";
 import { listProcesses, outsideWriterOf, type SessionFacts } from "./outsideWriters";
 
 /** A session whose file exists, as the catalogue lists it: its id, file, header `cwd` and header timestamp. */
@@ -100,7 +100,7 @@ export class SessionWriterLocks {
     else this.ownWriteMtimeMs.set(file, mtimeMs);
     const content = JSON.stringify(Object.fromEntries(this.ownWriteMtimeMs));
     // After an earlier write of the record, whether it failed (reported to its own caller) or not.
-    const persist = () => writeAtomically(this.ownWritesFile, content);
+    const persist = () => writeFileByRename(this.ownWritesFile, content);
     this.ownWritesPersisted = this.ownWritesPersisted.then(persist, persist);
     await this.ownWritesPersisted;
   }
@@ -108,20 +108,9 @@ export class SessionWriterLocks {
 
 /** The record of own writes in `file`, empty when there is none yet. */
 function loadOwnWrites(file: string): Map<string, number> {
-  let content: string;
-  try {
-    content = readFileSync(file, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return new Map();
-    throw error;
-  }
+  const content = readFileUnlessMissingSync(file);
+  if (content === undefined) return new Map();
   return new Map(Object.entries(JSON.parse(content) as Record<string, number>));
-}
-
-async function writeAtomically(file: string, content: string): Promise<void> {
-  const temporaryFile = `${file}.tmp`;
-  await writeFile(temporaryFile, content);
-  await rename(temporaryFile, file);
 }
 
 /** The file's mtime, `null` when it does not exist. */

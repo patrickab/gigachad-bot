@@ -1,11 +1,16 @@
 // One Pi process in RPC mode (`pi --mode rpc`): LF-delimited JSON commands on its stdin, responses and events on its
 // stdout (contract `pi-facts`, "RPC").
 // - `request` sends a command with an id and resolves with the response's `data`; a response with `success: false`
-//   rejects with Pi's error text. A process that exits rejects every open request
+//   rejects with Pi's error text. A process that exits rejects every open request; one sent after it exited rejects
+//   at once
 // - `send` writes one record as it is, for records Pi answers with none (`extension_ui_response`)
 // - Every record without a matching response id is an event, handed to the listeners in stdout order
 // - The process runs in its own process group: `close` ends stdin (Pi's orderly shutdown), then after a grace period
 //   SIGTERM and SIGKILL to the whole group, so tools Pi started go with it
+// - `exited` resolves once the process exited and every record it wrote was handed on: the child's `exit` can come
+//   before its stdout is read to the end, so stdout's close is awaited, at most `STDOUT_DRAIN_MS`, since a grandchild
+//   that inherited stdout may keep it open for good. Open requests are rejected only then, so a response already
+//   written still arrives
 // - stderr goes to the service's own stderr (its log)
 // Started by the service's live sessions (`service/liveSession.ts`) and the model lister (`service/models.ts`) from a
 // launch of `launch.ts`.
@@ -18,11 +23,16 @@ import { LineSplitter } from "./service/protocol";
 export type PiRecord = { type: string; [field: string]: unknown };
 
 const SHUTDOWN_GRACE_MS = 1000;
+/** How long stdout is still read after the process exited, for the records it wrote before. */
+const STDOUT_DRAIN_MS = 500;
 
 type PendingRequest = { resolve(data: unknown): void; reject(error: Error): void };
 
 export class PiProcess {
-  /** Resolves with the exit code (`null` when a signal ended it) once the process is gone. */
+  /**
+   * Resolves with the exit code (`null` when a signal ended it) once the process is gone and every record it wrote
+   * was handed on.
+   */
   readonly exited: Promise<number | null>;
   private readonly child: ChildProcess;
   private readonly pendingRequests = new Map<string, PendingRequest>();
@@ -38,10 +48,12 @@ export class PiProcess {
       stdio: ["pipe", "pipe", "inherit"],
     });
     const lines = new LineSplitter();
-    this.child.stdout!.setEncoding("utf8");
-    this.child.stdout!.on("data", (chunk: string) => {
+    const stdout = this.child.stdout!;
+    stdout.setEncoding("utf8");
+    stdout.on("data", (chunk: string) => {
       for (const line of lines.push(chunk)) this.receive(line);
     });
+    const stdoutClosed = new Promise<void>((resolve) => stdout.once("close", resolve));
     // A failed write to a gone process shows as its exit.
     this.child.stdin!.on("error", () => {});
     this.exited = new Promise((resolve) => {
@@ -50,7 +62,10 @@ export class PiProcess {
         this.finish();
         resolve(null);
       });
-      this.child.once("exit", (code) => {
+      this.child.once("exit", async (code) => {
+        this.hasExited = true;
+        await Promise.race([stdoutClosed, Bun.sleep(STDOUT_DRAIN_MS)]);
+        stdout.destroy();
         this.finish();
         resolve(code);
       });
@@ -92,7 +107,10 @@ export class PiProcess {
 
   /** Ends the process and its group: stdin EOF first, then SIGTERM after a grace period, then SIGKILL. */
   async close(): Promise<void> {
-    if (this.hasExited) return;
+    if (this.hasExited) {
+      await this.exited;
+      return;
+    }
     this.child.stdin!.end();
     if (await this.exitsWithin(SHUTDOWN_GRACE_MS)) return;
     this.signalGroup("SIGTERM");

@@ -51,6 +51,11 @@ function turnMarker(minute: number): Line {
   return { type, customType: "harness-bridge.turn", data: { turn: "turn-key" }, ...rest };
 }
 
+function turnHandledRecord(minute: number): Line {
+  const { type, ...rest } = entry("custom", minute, {});
+  return { type, customType: "harness-bridge.turn-handled", data: { turn: "turn-key" }, ...rest };
+}
+
 function lines(...records: Line[]): string {
   return records.map((record) => JSON.stringify(record) + "\n").join("");
 }
@@ -150,6 +155,33 @@ test("every session file is listed with the facts it alone tells; other files ar
   expect(await sessionsTreeSnapshot()).toEqual(treeBefore);
 });
 
+test("a turn whose message Pi handled without a run reads as ended", async () => {
+  await writeSession(
+    "--work-handled--/h.jsonl",
+    lines(header("handled"), user(1, "hi"), assistant(2, "toolUse"), turnMarker(3), turnHandledRecord(4)),
+  );
+
+  const listed = byId(await (await openCatalogue()).list());
+
+  expect(listed.get("handled")?.lastTurn).toBe("ended");
+});
+
+test("a blank latest session_info name clears the name: the title is the first user message's", async () => {
+  await writeSession(
+    "--work-cleared--/a.jsonl",
+    lines(
+      header("cleared"),
+      user(1, "first question"),
+      entry("session_info", 2, { name: "Chosen name" }),
+      entry("session_info", 3, { name: "  " }),
+    ),
+  );
+
+  const listed = byId(await (await openCatalogue()).list());
+
+  expect(listed.get("cleared")?.title).toBe("first question");
+});
+
 test("a file that appears, grows or vanishes is seen; an unchanged file is not read again", async () => {
   const growing = await writeSession("--work--/growing.jsonl", lines(header("growing"), user(1, "hi"), assistant(2, "stop")));
   const vanishing = await writeSession("--work--/vanishing.jsonl", lines(header("vanishing")));
@@ -181,6 +213,25 @@ test("a file that appears, grows or vanishes is seen; an unchanged file is not r
   const afterCompletedLine = byId(await catalogue.list());
   expect(afterCompletedLine.get("growing")).toMatchObject({ lastTurn: "failed", updatedAt: "2026-01-01T10:09:00.000Z" });
   expect(catalogue.reads.files).toBe(6);
+});
+
+test("upkeep usage entries do not move updatedAt, read whole or appended", async () => {
+  const usage = (minute: number): Line =>
+    entry("usage", minute, { kind: "cache_warm", provider: "p", model: "m", usage: { input: 1, output: 0 } });
+  const path = await writeSession(
+    "--work--/warmed.jsonl",
+    lines(header("warmed"), user(1, "hi"), assistant(2, "stop"), usage(7)),
+  );
+  const catalogue = await openCatalogue();
+  expect((await catalogue.list())[0]?.updatedAt).toBe("2026-01-01T10:02:00.000Z");
+
+  const appended = lines(usage(12), usage(17));
+  await appendFile(path, appended);
+  const bytesBefore = catalogue.reads.bytes;
+  const afterAppend = await catalogue.list();
+
+  expect(catalogue.reads.bytes - bytesBefore).toBe(appended.length + 1);
+  expect(afterAppend[0]?.updatedAt).toBe("2026-01-01T10:02:00.000Z");
 });
 
 test("a file rewritten in place is read whole again", async () => {

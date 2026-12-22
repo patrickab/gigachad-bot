@@ -2,14 +2,14 @@
 // Provides `connectPi` only, in place of `connectT3`: no t3 import, no fork package, no t3 database at runtime.
 // It connects to the long-lived Pi service of the state dir (`client.ts`), starting it detached when none runs.
 import { stat } from "node:fs/promises";
-import { relative, resolve, isAbsolute } from "node:path";
+import { resolve } from "node:path";
 
 import { EngineError, type Engine } from "harness-bridge";
 
 import { piAgentDir } from "../places/piAgentDir";
 import { connectService } from "./client";
 import { PiEngine } from "./engine";
-import { defaultStateDir } from "./service/paths";
+import { defaultStateDir, isInside } from "./service/paths";
 
 const DEFAULT_PI_COMMAND = ["pi"];
 
@@ -46,9 +46,4 @@ async function requireDirectory(path: string): Promise<void> {
     () => false,
   );
   if (!isDirectory) throw new EngineError("invalid_input", `The Pi agent dir ${path} is no directory`);
-}
-
-function isInside(path: string, directory: string): boolean {
-  const pathFromDirectory = relative(directory, path);
-  return !pathFromDirectory.startsWith("..") && !isAbsolute(pathFromDirectory);
 }
