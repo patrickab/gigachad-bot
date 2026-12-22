@@ -47,7 +47,7 @@ log = logging.getLogger(__name__)
 LABEL = "engine"
 # Starting a session, a turn or a command waits on the harness, like a Pi child's RPC behind pi-host.
 HARNESS_TIMEOUT_SECONDS = pi_host.CHILD_TIMEOUT_SECONDS
-TRANSCRIPT_PAGE_SIZE = 200
+_REPLY_WIDGET = "pi.widget/subagent-inspect"
 # Summaries one list asks for at once. Hundreds at once queue in the HTTP pool, whose waiters block the event loop for
 # seconds (every other request stalls) and time out; a few lists at this bound stay under the pool's 100 connections.
 LIST_CONCURRENCY = 16
@@ -741,17 +741,27 @@ async def inject_context(thread_id: ThreadId, text: str, label: str = DEFAULT_CO
 
 async def items(thread_id: ThreadId) -> list[Item]:
     """The whole persisted transcript, oldest first, as harness-bridge's `TranscriptItem` JSON."""
-    collected: list[Item] = []
-    cursor: Cursor | None = None
-    while True:
-        options: dict[str, JsonValue] = {"limit": TRANSCRIPT_PAGE_SIZE}
-        if cursor is not None:
-            options["cursor"] = cursor
-        page = await _call_as(_TranscriptPage, "transcript", thread_id, options)
-        collected.extend(page.items)
-        if page.next_cursor is None:
-            return collected
-        cursor = page.next_cursor
+    # No limit: the engine rebuilds the whole transcript for every page, 10 pages of a long thread took 4.5 s instead of 0.5 s
+    return (await _call_as(_TranscriptPage, "transcript", thread_id)).items
+
+
+def without_unread_output(items: list[Item]) -> list[Item]:
+    """*items* with the output of Pi extension records no view reads emptied: most of a long thread's bytes.
+
+    - Emptied: every `pi.entry/*` (extension state, e.g. the pruner's index) and each `pi.widget/*` snapshot a later one replaced
+    - Kept whole: a widget's latest snapshot, and every `_REPLY_WIDGET`, which the subagent roster finds by its request id
+    - The items themselves stay: folds name their range by item id
+    """
+    names = {item["callId"]: str(item["name"]) for item in items if item["type"] == "tool_call"}
+    results = [item for item in items if item["type"] == "tool_result"]
+    latest_call_ids = {names.get(item["callId"]): item["callId"] for item in results}
+
+    def is_unread(item: Item) -> bool:
+        name = names.get(item["callId"], "") if item["type"] == "tool_result" else ""
+        is_replaced = name.startswith("pi.widget/") and name != _REPLY_WIDGET and latest_call_ids[name] != item["callId"]
+        return name.startswith("pi.entry/") or is_replaced
+
+    return [{**item, "output": ""} if is_unread(item) else item for item in items]
 
 
 async def context_usage(thread_id: ThreadId) -> JsonValue:
