@@ -337,7 +337,7 @@ Required on every host that runs factory tasks, current for the service user:
 
 | Dependency | Source | Installed as | Without it |
 | --- | --- | --- | --- |
-| `agent-factory` (core, `factory` CLI, Pi extension) | [patrickab/agent-factory](https://github.com/patrickab/agent-factory) | The promoted release (`~/.pi/agent/factory/releases/current`, agent-factory `bun run promote`), with `~/.local/bin/factory` and `factory-mcp` linked into it; Pi loads the extension from the same path | No task starts; the board reports `factory_plugin_missing` with this link |
+| `agent-factory` (core, `factory` CLI, Pi extension) | `packages/agent-factory` of this repo | The promoted release (`~/.pi/agent/factory/releases/current`, `bun run promote` in the package; a gigachad landing that changes the package promotes it), with `~/.local/bin/factory` and `factory-mcp` linked into it; Pi loads the extension from the same path | No task starts; the board reports `factory_plugin_missing` with this link |
 | `agent-worktree` | [`.os`: `chezmoi/dot_local/bin/executable_agent-worktree`](https://github.com/patrickab/.os/blob/master/chezmoi/dot_local/bin/executable_agent-worktree) | `~/.local/bin/agent-worktree` (`chezmoi apply`, or copy the script to a directory on the service's `PATH`) | No worktree task starts (tasks in the checkout still do) |
 
 Factory CLI:

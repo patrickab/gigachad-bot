@@ -32,7 +32,7 @@ flowchart LR
 
 ## Design rules
 
-The factory's own rules are in its `AGENTS.md` (`~/git/agent-factory`). What they mean for this repository:
+The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What they mean for this repository:
 
 - **Two readers, two forms.** What the factory puts into an agent's context (tool results, notices, follow-ups) is
   written for agents and is not changed here. What the user sees is rendered for reading from the event's structured
@@ -53,7 +53,7 @@ The factory's own rules are in its `AGENTS.md` (`~/git/agent-factory`). What the
 
 | Repository | What it is | What it brings |
 |---|---|---|
-| [`patrickab/agent-factory`](https://github.com/patrickab/agent-factory) (locally `~/git/agent-factory`) | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one review and one merge · a merge queue per repository · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
+| `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one review and one merge · a merge queue per repository · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
 | [`patrickab/memory-store`](https://github.com/patrickab/memory-store) (locally `~/git/memory-store`) | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the host's user memory (pi-host's memory tools and Memory window) · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 

@@ -1,5 +1,5 @@
 // The real `release.status` answer, as captured from agent-factory ddfc778 (its master) on 2026-12-15, unchanged:
-//   bun src/cli.ts release.status '{"repo":"/home/noob/git/agent-factory"}' --json
+//   bun src/cli.ts release.status '{"repo":"/home/noob/git/gigachad-bot"}' --json
 // Two tasks ran, so it could not promote; no promotion had been started yet.
 
 export const CAPTURED_RELEASE_STATUS = {

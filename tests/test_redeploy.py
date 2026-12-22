@@ -417,15 +417,24 @@ def upstream(deployment: Deployment, name: str, branch: str = "master") -> tuple
     return repository, commit(repository, "README.md", "landed\n")
 
 
-def test_agent_factory_landing_promotes_its_release(deployment: Deployment):
+def test_landed_agent_factory_change_promotes_the_factory_release(deployment: Deployment):
     fake_command(deployment.root / "bin", "bun", f'echo "$PWD $*" >>{deployment.root}/log/bun\n')
-    repository, landed = upstream(deployment, "agent-factory")
+    landed_commit = commit(deployment.landed, "packages/agent-factory/src/cli.ts", "factory 2\n")
 
-    done = deployment.run("landed", "agent-factory", str(repository), "master", landed)
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
 
     assert done.returncode == 0, done.stderr
-    assert deployment.calls("bun") == [f"{repository} src/release.ts promote . {landed}"]
-    assert has_line(report_lines(done), "ran agent-factory")
+    assert f"{deployment.landed} packages/agent-factory/src/release.ts promote . {landed_commit}" in deployment.calls("bun")
+    assert has_line(report_lines(done), "ran factory release")
+
+
+def test_landed_change_outside_the_factory_leaves_its_release(deployment: Deployment):
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 9\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    assert has_line(report_lines(done), "skipped factory release")
 
 
 def test_t3code_landing_restarts_the_engine(deployment: Deployment):
