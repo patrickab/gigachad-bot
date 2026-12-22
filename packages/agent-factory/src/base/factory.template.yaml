@@ -1,0 +1,86 @@
+# What the agent factory needs to know about this repo. Fill it in, then commit it.
+# gates (the type check) run after every coder turn of a wave's task, not of a task outside a wave.
+# A task's merge runs gates and task_gates (only task_gates for a wave's task
+# under gates_at_task_merge: false); a wave's merge runs merge_gates.
+# The suite(s) only in merge_gates, once per wave.
+# A gate is one argv list, run in the task's worktree and judged by its exit code: 0 passes, 75 means the
+# environment is broken (the task blocks as `infra`), anything else fails. Print a summary of the failure
+# (at most 50 lines) on stdout: that is all the coder gets back. Call the same commands from the repo's CI.
+#
+# Commands run in the task's worktree: after_create once it exists, and
+# after_merge in the main checkout after a merge that changed a lockfile.
+#
+# The factory makes the worktree of gates.prove itself, not with agent-worktree. Nothing copies packages into it:
+# it gets them only from after_create, so install them there.
+hooks:
+  after_create: []
+  # after_create:
+  #   - [bun, install, --frozen-lockfile]   # or [npm, ci], [uv, sync, --frozen]
+  after_merge: []
+# A `gates` command waits for a slot of the machine's gates queue (FACTORY_GATE_SLOTS, default 3 per 16 GB of memory).
+# Every other gate command takes one of its test slots (FACTORY_SLOTS, default cores / 4 - 1, at least 1) and gets FACTORY_TEST_JOBS =
+# cores / slots as its parallelism; hooks take none. Run tests by hand with `factory slot -- <cmd>`.
+# Agents run in pi-slot folders, at most FACTORY_PI_SLOTS across all repositories (default by memory: 2 below 24 GB, 10 below 48 GB, else 20).
+# gates: after every turn of a wave's task and at every task's merge
+# (see gates_at_task_merge).
+# Fast checks only: lint, types, format.
+gates: []
+# task_gates: optional extra commands at a task's merge, after gates: the tests the change can reach.
+# A task's gate runs (gates in a round and at its merge, task_gates) get
+# two variables, both or neither:
+#   FACTORY_BASE     the full sha the change is measured against (its branch point; at the merge, what it is rebased on)
+#   FACTORY_CHANGED  a file outside the worktree: the changed paths (committed, staged, unstaged, untracked; a rename
+#                    lists both, a deleted path too), one per line, sorted; empty when nothing changed
+# merge_gates, gates.prove, a plan branch's gates and a landing get neither and run the whole suite: a reduced run
+# never decides what a wave or plan lands. Unset variables (the factory could not list the change): run everything.
+# A step may print one selection line, which the task records; it never changes the verdict (the exit code's):
+#   factory-tests: <selected>/<total>     ran <selected> of <total> test files
+#   factory-tests: all <reason>           ran every test, and why
+task_gates: []
+# gates_at_task_merge: false skips gates at the merge of a wave's task into its
+# wave's branch (task_gates still run; its rounds still run gates, merge_gates
+# run in full at the wave's end). A task outside a wave is unaffected.
+# gates_at_task_merge: true
+# A runner without a related mode (bun test, pytest): run the test files repo-map selects. Its answer is one path
+# per line, nothing (no test reached) or `all` and a reason; pass the lines of $FACTORY_CHANGED as extra arguments
+# to name the change instead of diffing FACTORY_BASE against the worktree.
+# task_gates:
+#   - - bash
+#     - -c
+#     - |
+#       run() { exec bun test "$@"; }       # pytest: exec pytest "$@"
+#       pattern='*.test.ts'                 # pytest: '*test_*.py'
+#       everything() { echo "factory-tests: all $1"; run; }
+#       [ -n "$FACTORY_BASE" ] || everything "FACTORY_BASE is unset"
+#       answer=$(repo-map affected-tests . --base "$FACTORY_BASE") || everything "repo-map failed"
+#       reason=$(sed -n 2p <<<"$answer"); [ "$(head -n 1 <<<"$answer")" != all ] || everything "${reason:-repo-map}"
+#       selected=$(grep -c . <<<"$answer"); total=$(git ls-files "$pattern" | wc -l)
+#       echo "factory-tests: $selected/$total"
+#       [ "$selected" -gt 0 ] || exit 0
+#       mapfile -t tests < <(sed 's|^|./|' <<<"$answer"); run "${tests[@]}"
+# A runner with a related mode (vitest): hand it the changed paths; nothing changed runs nothing.
+# task_gates:
+#   - [bash, -c, '[ -n "$FACTORY_CHANGED" ] || { echo "factory-tests: all FACTORY_CHANGED is unset"; exec npx vitest run; }; exec xargs -r -d "\n" -a "$FACTORY_CHANGED" npx vitest related --run']
+# merge_gates: once per wave before its review. Every check and the whole suite(s).
+merge_gates: []
+# review_preview: optional. The reviewer of a task whose change touches a user_visible path checks the change live in
+# the running app with a browser; when the preview does not come up, the UI checks are not_checked.
+# review_preview:
+#   start: [bash, factory/preview.sh, start]  # argv, run in the reviewer's checkout of the reviewed commit with FACTORY_TASK_ID set; exit 0 once the app serves, the URL as the last stdout line; the browser reaches only that origin; write only git-ignored paths
+#   stop: [bash, factory/preview.sh, stop]    # argv, runs after every start (also a failed one); idempotent, frees what start took (processes, ports, databases)
+#   user_visible: ["src/frontend/**"]          # repo-relative globs of the paths whose change the user sees
+#   ready_timeout_s: 300                      # optional: start is killed after this many seconds (default 300)
+# render_map: a landing first commits the rendered map (.docs/module-map.md, .docs/map/) on the target when it changed. Default true.
+# render_map: false
+# settings: optional, the repo's factory settings; every key optional, a key left out keeps its default. Read only as
+# committed on the default branch's tip (the branch origin/HEAD names, else main, else master): a change on another
+# branch counts once it is merged there. waves.start / tasks.start overrides go over them; settings.get shows them.
+# settings:
+#   maxRounds: 2                 # coder rounds of a wave's task, 1..20
+#   models: { big: anthropic/claude-sonnet-4-5 }   # tier (mini, small, big, huge) -> provider/model
+#   roles: { coder: [small, big], reviewer: big, orchestrator: big, scout: small, architect: big }
+#   outputReportTokens: 25000    # a task's agent is told once to report after this many output tokens; 0: off
+#   outputStopTokens: 100000     # a round ends blocked after this many output tokens; 0: off
+#   fixMinors: true              # one fix wave for a plan's open minor findings once its waves ended
+#   preview: false               # for clients only
+#   workspaceIdleDays: 7         # days without a workspaces.* call naming a workspace before the factory releases it (open work committed to its branch), >= 1

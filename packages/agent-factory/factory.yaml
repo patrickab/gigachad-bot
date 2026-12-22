@@ -1,0 +1,34 @@
+# What the agent factory needs to know about this repo (it builds itself with the installed version).
+# Pool folders clone the primary checkout's node_modules
+# and run after_create after a clone.
+# memory-store and repo-map are git+file dependencies
+# pinned in bun.lock; `bun update memory-store repo-map`
+# takes a package change.
+hooks:
+  # A worktree the factory adds itself (a merge request) has no node_modules.
+  after_create:
+    - [bun, install, --frozen-lockfile]
+  # Makes the landing live in production (gigachad-bot redeploy.sh deploy_upstream).
+  after_land:
+    - [bash, -c, 'exec "$HOME/git/gigachad-bot/redeploy.sh" landed agent-factory "$FACTORY_REPO" "$FACTORY_BRANCH" "$FACTORY_COMMIT"']
+  after_merge:
+    - [bun, install, --frozen-lockfile]
+# After every coder turn: types, and README.md's size, in the gates queue. Not at a wave task's merge
+# (gates_at_task_merge below): types run again once per wave in merge_gates.
+# The README holds concepts and invariants only; mechanism goes into module headers, so it stays within 12 KB.
+gates_at_task_merge: false
+gates:
+  - [bun, run, types]
+  - [bash, -c, 'size=$(wc -c < README.md) && if [ "$size" -gt 12288 ]; then echo "README.md is $size bytes, over the limit of 12288 bytes"; exit 1; fi']
+# At the merge of a fast-lane task and of a wave task into its wave's branch,
+# after the gates: the test files repo-map says the paths in FACTORY_CHANGED
+# can affect (`affectedTests`); every test when repo-map answers `all` or
+# fails, or when the variables are unset; none on an empty answer.
+# Prints the `factory-tests:` selection line.
+task_gates:
+  - [bun, scripts/changed-tests.ts]
+# Once per wave before it merges, and at the merge of a task outside a wave: types and every test but the end-to-end
+# scenarios (src/scenarios/), which `bun run promote` runs before a release becomes current.
+merge_gates:
+  - [bun, run, types]
+  - [bun, scripts/changed-tests.ts, --all]
