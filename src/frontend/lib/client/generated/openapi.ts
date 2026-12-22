@@ -2159,7 +2159,12 @@ export interface paths {
          */
         get: operations["get_threads_api_threads_get"];
         put?: never;
-        /** Post Thread */
+        /**
+         * Post Thread
+         * @description Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`.
+         *
+         *     - A folder in no repository registered with the factory starts as without `worktree`; any other refusal fails
+         */
         post: operations["post_thread_api_threads_post"];
         delete?: never;
         options?: never;
@@ -2340,6 +2345,8 @@ export interface paths {
         /**
          * Delete Thread
          * @description Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete.
+         *
+         *     - Deleting the thread a workspace was opened for releases it first; a refused release fails the delete
          */
         delete: operations["delete_thread_api_threads__thread_id__delete"];
         options?: never;
@@ -2418,7 +2425,7 @@ export interface paths {
         put?: never;
         /**
          * Post Send
-         * @description Send the text after the output of every `!` run since the last send.
+         * @description Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first.
          */
         post: operations["post_send_api_threads__thread_id__send_post"];
         delete?: never;
@@ -2533,6 +2540,8 @@ export interface paths {
         /**
          * Post Archive
          * @description A read-only import keeps its archived state in its record, every other thread in the engine.
+         *
+         *     - Archiving the thread a workspace was opened for releases it first; a refused release fails the archive
          */
         post: operations["post_archive_api_threads__thread_id__archive_post"];
         delete?: never;
@@ -2818,6 +2827,8 @@ export interface paths {
         /**
          * Post Fork
          * @description A new thread from the checkpoint with a copy of the parent's record, registered to the user before it is answered.
+         *
+         *     - The fork works in its parent's workspace, if any, without releasing it
          */
         post: operations["post_fork_api_threads__thread_id__fork_post"];
         delete?: never;
@@ -2845,7 +2856,7 @@ export interface paths {
          *
          *     - Without a checkpoint it is a new thread of the parent's role and deviations; a parent without record (made
          *       before records existed) gives role `coding` on its current model
-         *     - The side question gets a copy of the parent's record, or of the one it was created with
+         *     - The side question gets a copy of the parent's record, or of the one it was created with, and its workspace
          */
         post: operations["post_side_question_api_threads__thread_id__side_questions_post"];
         delete?: never;
@@ -2868,6 +2879,74 @@ export interface paths {
          * @description Return the thread to the checkpoint; its status and update time change.
          */
         post: operations["post_rewind_api_threads__thread_id__rewind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workspace */
+        get: operations["get_workspace_api_threads__thread_id__workspace_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/workspace/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Review */
+        post: operations["post_review_api_threads__thread_id__workspace_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/workspace/land": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Land */
+        post: operations["post_land_api_threads__thread_id__workspace_land_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/workspace/preview/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Select Preview */
+        post: operations["post_select_preview_api_threads__thread_id__workspace_preview_select_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3969,6 +4048,8 @@ export interface components {
             /** Thinking */
             thinking?: string | null;
             hide?: components["schemas"]["HiddenItems"] | null;
+            /** Contextfiles */
+            contextFiles?: string[] | null;
         };
         /** DialogAnswerBody */
         DialogAnswerBody: {
@@ -5630,6 +5711,11 @@ export interface components {
             serverTools: {
                 [key: string]: string[];
             };
+            /**
+             * Worktree
+             * @default false
+             */
+            worktree: boolean;
             /** Provenance */
             provenance: components["schemas"]["ProvenanceEntry"][];
             /** Layers */
@@ -5701,6 +5787,42 @@ export interface components {
             /** Harnesssessionid */
             harnessSessionId?: string | null;
             imported?: components["schemas"]["ImportedFrom"] | null;
+        };
+        /**
+         * ThreadWorkspace
+         * @description A thread's factory workspace: its branch, its folder (None once released) and its state.
+         */
+        ThreadWorkspace: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Repo */
+            repo: string;
+            /** Branch */
+            branch: string;
+            /** Target */
+            target: string;
+            /** Path */
+            path: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
+            /** Behind */
+            behind: number;
+            conflict: components["schemas"]["WorkspaceConflict"] | null;
+            last_land: components["schemas"]["WorkspaceLanding"] | null;
+            review: components["schemas"]["WorkspaceReview"] | null;
+        };
+        /**
+         * ThreadWorkspaceState
+         * @description A thread's workspace (None: it has none) and its preview (None: no workspace, no preview offered, or ended).
+         */
+        ThreadWorkspaceState: {
+            workspace: components["schemas"]["ThreadWorkspace"] | null;
+            preview: components["schemas"]["WorkspacePreview"] | null;
         };
         /** TokenCount */
         TokenCount: {
@@ -5963,11 +6085,69 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * WorkspaceConflict
+         * @description The files that conflict with the workspace's target branch.
+         */
+        WorkspaceConflict: {
+            /** Files */
+            files: string[];
+            /** Target */
+            target: string;
+        };
+        /**
+         * WorkspaceLanding
+         * @description The outcome of the workspace's last landing; `reason` and `detail` say why one failed.
+         */
+        WorkspaceLanding: {
+            /** Ok */
+            ok: boolean;
+            /** Commit */
+            commit: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Detail */
+            detail: string | null;
+        };
+        /**
+         * WorkspacePreview
+         * @description A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`).
+         */
+        WorkspacePreview: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "starting" | "ready" | "failed" | "stopped";
+            /** Url */
+            url: string | null;
+            /** Agent Url */
+            agent_url: string;
+            /** Error */
+            error: string | null;
+            /** App */
+            app: boolean;
+        };
         /** WorkspaceResponse */
         WorkspaceResponse: {
             model: components["schemas"]["C4Model"];
             /** Created */
             created?: (string | null)[];
+        };
+        /**
+         * WorkspaceReview
+         * @description The workspace's review: running, or done with its verdict and findings.
+         */
+        WorkspaceReview: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done";
+            /** Verdict */
+            verdict: ("approve" | "changes") | null;
+            /** Findings */
+            findings: string[];
         };
         /** WorktreeEntry */
         WorktreeEntry: {
@@ -11899,6 +12079,146 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workspace_api_threads__thread_id__workspace_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadWorkspaceState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_review_api_threads__thread_id__workspace_review_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadWorkspaceState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_land_api_threads__thread_id__workspace_land_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadWorkspaceState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_select_preview_api_threads__thread_id__workspace_preview_select_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadWorkspaceState"];
+                };
             };
             /** @description Validation Error */
             422: {

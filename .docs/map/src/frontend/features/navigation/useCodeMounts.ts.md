@@ -1,6 +1,21 @@
 # `src/frontend/features/navigation/useCodeMounts.ts`
 
-The Code section's data: the file mounts' tree, worktrees, git status and archive state, and each workspace's Pi…
+Data hook of the sidebar's Code section: mounts, worktrees, git status, archive state and each workspace's Pi sessions.
+
+It does not map sessions to worktrees itself: `usePiSidebar` resolves each session's checkout, `useWorktrees` lists a mount's git worktrees for the Worktrees folder, and this hook only joins them with the mounts and the repository list.
+
+Consumes:
+- usePiSidebar, usePiRepositories (features/pi)
+- useWorktrees(mounts)
+- root tree and mount resources of lib/client
+
+Provides:
+- sessions (directoryCode, directoryActions, unmountedWorkspaces)
+- mounts, rootTreeData, unmounted (checkouts holding sessions outside every mount), unused (never-mounted repositories without sessions)
+- mountRepository, removeMount, folder (Worktrees section)
+
+Invariants:
+- `unmounted` and `unused` are decided by `isInside(repository.path, mount)`, so a worktree cwd outside any repository path stays out of both
 
 ## Directory
 

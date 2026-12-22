@@ -1,6 +1,27 @@
 # `src/frontend/features/pi/usePiSidebar.tsx`
 
-The Pi sessions shown in the workspace sidebar: each repository's Sessions folder with its rows, pins and deletes, plus…
+Resolves each Pi session to its checkout; builds the sidebar Sessions folders the pickers share.
+
+The one place that maps a thread's `cwd` to a repository (`piSessionRepository`). It has worktree-aware handling, but only for worktrees under `<git home>/worktrees/<repo>/<branch>` (git home = the parent of the clone), matched by path, not by asking git.
+
+Consumes:
+- `GET /api/pi/repos` (PiRepository list: name, path), never worktrees
+- session rows from `useSessionRows`
+
+Provides:
+- usePiRepositories
+- piSessionRepository(session, repositories): deepest repository whose path or `<git home>/worktrees/<repo>` holds the cwd
+- piSessionWorktree: first folder under the worktree home, shown as a branch label
+- piSessionsInside, unmountedPiWorkspaces, usePiSidebar (directoryCode, unmountedWorkspaces)
+- PiStatusDot, PiSessionDot, PiSessionsDot, usePiThreadUnread
+
+Invariants:
+- A cwd under neither a repository path nor its worktree home resolves to no repository: it has no Sessions folder (unmounted workspaces drop it) and its row falls back to its own cwd
+- A cwd elsewhere, e.g. a worktree in another folder, is not recognised as a worktree
+
+Facts:
+- Sessions folder of a mount lists rows whose resolved checkout lies inside the mount, forks nested under their parent
+- The backend's `/api/pi/repos` leaves out anything under `~/git/worktrees`, so a worktree is never a repository on its own here
 
 ## Directory
 

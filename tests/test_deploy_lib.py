@@ -41,6 +41,7 @@ AREA_CASES = [
     ("gigachad", ["src/frontend/app/page.tsx"], []),
     ("gigachad", [".docs/x.md"], []),
     ("gigachad", ["src/frontend/packages/chat-ui/src/palette.css"], ["learn"]),
+    ("gigachad", ["packages/memory-store/ts/index.ts", "bun.lock"], ["pi-host"]),
     ("gigachad", ["learnharness-overlay/a"], ["learn"]),
     ("gigachad", ["pi-host/src/server.ts"], ["pi-host"]),
     ("gigachad", ["src/backend/server.py"], ["backend"]),

@@ -1,6 +1,22 @@
 # `src/backend/server.py`
 
-FastAPI app assembly: middleware, routers and lifespan of the backend. Works with config and backend.websocket_origin.…
+Assembles the FastAPI backend: middleware, routers and the lifespan that starts its background tasks.
+
+Every uvicorn worker runs the whole lifespan, so per-process tasks (engine thread directory, usage report, change broker, repository sweep, ollama sync) run in every worker; only the session sweep is gated, by `GIGACHAD_SESSION_SWEEP` (on in development only) and by a Postgres advisory lock for imports.
+
+Consumes:
+- config.is_session_sweep_enabled
+- lib.engine.start_directory
+- lib.factory_sessions.start
+- backend.routes.* routers, among them thread_workspace (a thread's factory workspace and preview)
+
+Provides:
+- app, lifespan, healthz
+
+Invariants:
+- engine.start_directory() runs unconditionally in each worker's lifespan (an in-memory thread summary directory per process)
+- factory_sessions.start only when is_session_sweep_enabled
+- Every router is mounted in the one include_router loop; a new route family is added there
 
 ## Directory
 
@@ -39,6 +55,7 @@ FastAPI app assembly: middleware, routers and lifespan of the backend. Works wit
 - [`src/backend/routes/sync.py`](routes/sync.py.md)
 - [`src/backend/routes/terminal.py`](routes/terminal.py.md)
 - [`src/backend/routes/theme.py`](routes/theme.py.md)
+- [`src/backend/routes/thread_workspace.py`](routes/thread_workspace.py.md)
 - [`src/backend/routes/threads.py`](routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](routes/tool_server.py.md)
 - [`src/backend/routes/upstream.py`](routes/upstream.py.md)
@@ -65,16 +82,16 @@ FastAPI app assembly: middleware, routers and lifespan of the backend. Works wit
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:78` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:123` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:151-152` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:89-120` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:68` |
-| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:81-85` |
+| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:79` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:124` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:152-153` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:90-121` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:69` |
+| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:82-86` |
 
 <a id="interface-DEFAULT_EXECUTOR_WORKERS"></a>
 
-**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:78` · constant · ×0 files · ×0 uses
+**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:79` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_EXECUTOR_WORKERS
@@ -82,7 +99,7 @@ DEFAULT_EXECUTOR_WORKERS
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:123` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:124` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -90,7 +107,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:151-152` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:152-153` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -98,7 +115,7 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:89-120` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:90-121` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]
@@ -106,7 +123,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/server.py:68` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/server.py:69` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -114,7 +131,7 @@ log
 
 <a id="interface-widen_default_executor"></a>
 
-**`widen_default_executor`** · `src/backend/server.py:81-85` · function · ×0 files · ×0 uses
+**`widen_default_executor`** · `src/backend/server.py:82-86` · function · ×0 files · ×0 uses
 
 ```python
 def widen_default_executor() -> None

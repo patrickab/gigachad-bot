@@ -14,7 +14,7 @@ import { join } from "node:path";
 import type { Engine, HarnessId, McpServer, SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 // harness-bridge does not export its translation; the test reaches into the pinned source to guard the reproduction
-import { translateDefinition } from "../../node_modules/harness-bridge/src/t3/agentDefinition.ts";
+import { translateDefinition } from "../../../node_modules/harness-bridge/src/t3/agentDefinition.ts";
 import { createFactoryGrants, type FactoryCli } from "./factoryGrants.ts";
 import { forkDefinitionStore, type ForkDefinition } from "./forkDefinition.ts";
 import { createEngineBridge } from "./index.ts";

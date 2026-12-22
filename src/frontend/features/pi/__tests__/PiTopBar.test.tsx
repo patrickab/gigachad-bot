@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { useState, type ReactNode } from "react"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
-import { PiTopBar, piModelFor, type PiCatalogProps, type PiSessionControls, type PiTopBarHeader, type PiTopBarSlots } from "../PiTopBar"
+import { PiTopBar, PiTopBarPlaceContext, piModelFor, usePiTopBarPlace, usePlaceInPiTopBar, type PiCatalogProps, type PiSessionControls, type PiTopBarHeader, type PiTopBarSlots } from "../PiTopBar"
 import type { PiModel } from "../types"
 
 vi.mock("@/lib/client/api", () => ({
@@ -141,5 +142,57 @@ describe("piModelFor", () => {
     expect(piModelFor(models, "openrouter/acme/model-x")).toEqual({ provider: "gateway", id: "openrouter/acme/model-x" })
     expect(piModelFor(models, "gemini/gemini-3.5-flash")).toEqual({ provider: "gateway", id: "google/gemini-3.5-flash" })
     expect(piModelFor(models, "openrouter/acme/gone")).toBeNull()
+  })
+})
+
+describe("the bar's place", () => {
+  afterEach(cleanup)
+
+  /** A bar holding the place, with a thread that hands it `content` while mounted. */
+  function BarWithThread({ content, isMounted = true }: { content: ReactNode; isMounted?: boolean }) {
+    const [placed, place] = usePiTopBarPlace()
+    return (
+      <PiTopBarPlaceContext.Provider value={place}>
+        <div data-testid="bar">{placed}</div>
+        {isMounted && <Thread content={content} />}
+      </PiTopBarPlaceContext.Provider>
+    )
+  }
+  function Thread({ content }: { content: ReactNode }) {
+    usePlaceInPiTopBar(content)
+    return null
+  }
+
+  it("shows what a thread places, replaces it and clears it when the thread unmounts", () => {
+    const first = <span>first controls</span>
+    const second = <span>second controls</span>
+    const { rerender } = render(<BarWithThread content={first} />)
+    expect(screen.getByTestId("bar")).toHaveTextContent("first controls")
+
+    rerender(<BarWithThread content={second} />)
+    expect(screen.getByTestId("bar")).toHaveTextContent("second controls")
+
+    rerender(<BarWithThread content={second} isMounted={false} />)
+    expect(screen.getByTestId("bar")).toBeEmptyDOMElement()
+  })
+
+  it("keeps another thread's controls when a thread that was replaced unmounts", () => {
+    const first = <span>first controls</span>
+    const second = <span>second controls</span>
+    function TwoThreads() {
+      const [placed, place] = usePiTopBarPlace()
+      const [hasFirst, setHasFirst] = useState(true)
+      return (
+        <PiTopBarPlaceContext.Provider value={place}>
+          <div data-testid="bar">{placed}</div>
+          {hasFirst && <Thread content={first} />}
+          <Thread content={second} />
+          <button onClick={() => setHasFirst(false)}>drop first</button>
+        </PiTopBarPlaceContext.Provider>
+      )
+    }
+    render(<TwoThreads />)
+    fireEvent.click(screen.getByRole("button", { name: "drop first" }))
+    expect(screen.getByTestId("bar")).toHaveTextContent("second controls")
   })
 })

@@ -15,6 +15,7 @@ What a conversation's top bar tells its controls about the room it has: `TopBar`
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/navigation/TopBar.tsx`](../../features/navigation/TopBar.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
+- [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../../features/pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../../features/settings/ModelDropdown.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../../features/workbench/WorkbenchFrame.tsx.md)
 
@@ -22,10 +23,10 @@ What a conversation's top bar tells its controls about the room it has: `TopBar`
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTopBarFit`](#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/TopBarFit.tsx:23-25` |
+| [`useTopBarFit`](#interface-useTopBarFit) | function | ×5 | ×5 |  | `src/frontend/components/ui/TopBarFit.tsx:23-25` |
+| [`TopBarExtra`](#interface-TopBarExtra) | function | ×3 | ×8 | Part of a control that collapses when the bar is short of room (`collapsed`). `TopBar` reads its natural and its… | `src/frontend/components/ui/TopBarFit.tsx:31-39` |
 | [`BARRIER_TOP`](#interface-BARRIER_TOP) | constant | ×2 | ×2 | The barrier mode of the top bar: a surface below it starts here, as `top-*` and `pt-*`: the bar's bottom (3.5 + 2.5… | `src/frontend/components/ui/TopBarFit.tsx:45` |
 | [`NO_TOP_BAR_FIT`](#interface-NO_TOP_BAR_FIT) | constant | ×2 | ×5 |  | `src/frontend/components/ui/TopBarFit.tsx:18` |
-| [`TopBarExtra`](#interface-TopBarExtra) | function | ×2 | ×6 | Part of a control that collapses when the bar is short of room (`collapsed`). `TopBar` reads its natural and its… | `src/frontend/components/ui/TopBarFit.tsx:31-39` |
 | [`TopBarFit`](#interface-TopBarFit) | interface | ×2 | ×6 | How a conversation bar fits against the chat column it floats over, measured by `TopBar` (`adaptive`): | `src/frontend/components/ui/TopBarFit.tsx:16` |
 | [`TopBarFitContext`](#interface-TopBarFitContext) | constant | ×2 | ×3 | The surrounding bar's fit; null outside a provider, where controls decide for themselves. | `src/frontend/components/ui/TopBarFit.tsx:21` |
 | [`roundedPageClip`](#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` of a box that pages or cards scroll through beneath the floating top bar: cut to a centered `width` (CSS… | `src/frontend/components/ui/TopBarFit.tsx:58-61` |
@@ -35,11 +36,22 @@ What a conversation's top bar tells its controls about the room it has: `TopBar`
 
 <a id="interface-useTopBarFit"></a>
 
-**`useTopBarFit`** · `src/frontend/components/ui/TopBarFit.tsx:23-25` · function · ×4 files · ×4 uses
+**`useTopBarFit`** · `src/frontend/components/ui/TopBarFit.tsx:23-25` · function · ×5 files · ×5 uses
 
 ```tsx
 export function useTopBarFit(): TopBarFit | null
 ```
+
+<a id="interface-TopBarExtra"></a>
+
+**`TopBarExtra`** · `src/frontend/components/ui/TopBarFit.tsx:31-39` · function · ×3 files · ×8 uses
+
+```tsx
+export function TopBarExtra({ collapsed, children }: { collapsed: boolean; children: ReactNode })
+```
+
+Part of a control that collapses when the bar is short of room (`collapsed`). `TopBar` reads its natural and its current width,
+so it knows what collapsing would gain without having to expand it first.
 
 <a id="interface-BARRIER_TOP"></a>
 
@@ -59,17 +71,6 @@ plus the 14 px gap the bar keeps above itself. Pages keep `PAGE_GUTTER` (the sid
 ```tsx
 export const NO_TOP_BAR_FIT: TopBarFit
 ```
-
-<a id="interface-TopBarExtra"></a>
-
-**`TopBarExtra`** · `src/frontend/components/ui/TopBarFit.tsx:31-39` · function · ×2 files · ×6 uses
-
-```tsx
-export function TopBarExtra({ collapsed, children }: { collapsed: boolean; children: ReactNode })
-```
-
-Part of a control that collapses when the bar is short of room (`collapsed`). `TopBar` reads its natural and its current width,
-so it knows what collapsing would gain without having to expand it first.
 
 <a id="interface-TopBarFit"></a>
 

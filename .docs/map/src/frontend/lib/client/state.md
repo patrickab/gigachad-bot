@@ -1,6 +1,8 @@
 # `src/frontend/lib/client/state`
 
-?
+Shared client-side resources and live state: thread lists, session rows, live transcripts, files, usage, workspaces.
+
+Framework-free stores the React layers bind to. Thread and session lists are keyed by an optional `{cwd, archived}` filter and re-read whenever the thread socket announces `threads_changed`; a thread's live summary, items and notices come from `liveThread`. Per-thread values that change without a socket event (a thread's factory workspace and its preview) are polled only while a view watches them.
 
 ## Parent
 
@@ -8,17 +10,18 @@
 
 ## Contents
 
-| Name                                        | Description |
-| ------------------------------------------- | --- |
-| [`fileEvents.ts`](state/fileEvents.ts.md)   | In-page announcements of file moves, changes, removals and closes, merged with the change feed's document events from… |
-| [`liveThread.ts`](state/liveThread.ts.md)   | One agent thread's live state on the shared socket (`threadSocket.ts`): summary, transcript, context usage, connection. |
-| [`resource.ts`](state/resource.ts.md)       | Shared store for backend values every mounted tab reads, e.g. the model catalog. Consumes one read function per value.… |
-| [`resources.ts`](state/resources.ts.md)     | The user-global backend values every tab shows: models, prompts, provider usage, reasoning levels per model, whether… |
-| [`sessionRows.ts`](state/sessionRows.ts.md) | The rows of the Pi session lists (sidebar, session picker, workspace picker, tab dots, notifications): the user's… |
-| [`threadLists.ts`](state/threadLists.ts.md) | The user's thread lists and the harness catalog as shared resources; React binds them in… |
-| [`threadTypes.ts`](state/threadTypes.ts.md) | The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from… |
-| [`threadUsage.ts`](state/threadUsage.ts.md) | Usage readouts (contract thread-view "Usage") as shared resources: a thread's token sums and every harness's quota… |
-| [`transcript.ts`](state/transcript.ts.md)   | Pure mapping of the engine's transcript items and events onto `ThreadItem`s (contract thread-view, "Mapping engine… |
+| Name                                                | Description |
+| --------------------------------------------------- | --- |
+| [`fileEvents.ts`](state/fileEvents.ts.md)           | In-page announcements of file moves, changes, removals and closes, merged with the change feed's document events from… |
+| [`liveThread.ts`](state/liveThread.ts.md)           | One agent thread's live state on the shared socket (`threadSocket.ts`): summary, transcript, context usage, connection. |
+| [`resource.ts`](state/resource.ts.md)               | Shared store for backend values every mounted tab reads, e.g. the model catalog. Consumes one read function per value.… |
+| [`resources.ts`](state/resources.ts.md)             | The user-global backend values every tab shows: models, prompts, provider usage, reasoning levels per model, whether… |
+| [`sessionRows.ts`](state/sessionRows.ts.md)         | Builds the merged rows (threads plus importable files) of every Pi session list, with read marks and list resources. |
+| [`threadLists.ts`](state/threadLists.ts.md)         | Shared resource of the user's thread summaries by filter, plus thread creation and forking that re-read it. |
+| [`threadTypes.ts`](state/threadTypes.ts.md)         | The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from… |
+| [`threadUsage.ts`](state/threadUsage.ts.md)         | Usage readouts (contract thread-view "Usage") as shared resources: a thread's token sums and every harness's quota… |
+| [`threadWorkspace.ts`](state/threadWorkspace.ts.md) | A thread's factory workspace and its preview (contract thread-workspaces) as one shared resource per thread. |
+| [`transcript.ts`](state/transcript.ts.md)           | Pure mapping of the engine's transcript items and events onto `ThreadItem`s (contract thread-view, "Mapping engine… |
 
 ## Imports from
 
@@ -53,6 +56,7 @@
 | [`projectsResource`](state/resources.ts.md#interface-projectsResource) | constant | ×3 | ×4 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:70` |
 | [`promptsResource`](state/resources.ts.md#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:34` |
 | [`refresh`](state/resource.ts.md#interface-refresh) | function | ×3 | ×3 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:202-206` |
+| [`threadWorkspaceResource`](state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/threadWorkspace.ts:15-17` |
 | [`watchDocumentLists`](state/resources.ts.md#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:174-234` |
 | [`Resource`](state/resource.ts.md#interface-Resource) | interface | ×2 | ×3 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
 | [`announceFileRemoval`](state/fileEvents.ts.md#interface-announceFileRemoval) | function | ×2 | ×2 | Tell every `onFileRemoval` listener that this device deleted `path` (a file or a folder). Its own change events never… | `src/frontend/lib/client/state/fileEvents.ts:57-59` |
@@ -111,6 +115,7 @@
 | [`threadUsageResource`](state/threadUsage.ts.md#interface-threadUsageResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/threadUsage.ts:12-14` |
 | [`watchSessionRows`](state/sessionRows.ts.md#interface-watchSessionRows) | function | ×1 | ×1 | Keep every session row list live while anything watches; returns the stop. | `src/frontend/lib/client/state/sessionRows.ts:242-251` |
 | [`watchThreadLists`](state/threadLists.ts.md#interface-watchThreadLists) | function | ×1 | ×1 | Keep every thread list live; returns the stop. | `src/frontend/lib/client/state/threadLists.ts:33-35` |
+| [`watchThreadWorkspace`](state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | function | ×1 | ×1 | Poll the thread's workspace while at least one caller watches it; the returned function ends this caller's watch. | `src/frontend/lib/client/state/threadWorkspace.ts:48-61` |
 | [`worktreesResource`](state/resources.ts.md#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by mount path. | `src/frontend/lib/client/state/resources.ts:93` |
 
 **`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:48-59` · interface · ×12 files · ×31 uses
@@ -218,6 +223,12 @@ export async function refresh<T>(resource: Resource<T>): Promise<void>
 ```
 
 `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value.
+
+**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:15-17` · function · ×3 files · ×3 uses
+
+```ts
+export function threadWorkspaceResource(threadId: string): Resource<ThreadWorkspaceState>
+```
 
 **`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:174-234` · function · ×3 files · ×3 uses
 
@@ -686,6 +697,14 @@ export function watchThreadLists(): () => void
 ```
 
 Keep every thread list live; returns the stop.
+
+**`watchThreadWorkspace`** · `src/frontend/lib/client/state/threadWorkspace.ts:48-61` · function · ×1 files · ×1 uses
+
+```ts
+export function watchThreadWorkspace(threadId: string): () => void
+```
+
+Poll the thread's workspace while at least one caller watches it; the returned function ends this caller's watch.
 
 **`worktreesResource`** · `src/frontend/lib/client/state/resources.ts:93` · constant · ×1 files · ×2 uses
 

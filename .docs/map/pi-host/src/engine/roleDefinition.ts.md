@@ -2,31 +2,25 @@
 
 Resolves a role thread's place through harness-bridge and completes its agent definition and tool grants.
 
-harness-bridge's resolvePlace merges the global place file, the role file picked by name from the roles folder, the workspace repository's committed project place file and the thread's deviations; this file adds what harness-bridge leaves to the caller: skills-folder expansion, absolute Pi extension paths, agent-dir file copies and the tool-server grants. Used at thread start, import, the resolve route and the turn-start refresh.
+`parseDeviations` accepts only `harness`, `model`, `thinking` (strings), `hide` ({tools?: string[]}) and `contextFiles` (absolute paths); any other key or shape is `invalid_input`. The checked deviations are spread whole into harness-bridge's `ThreadDeviations`, so `contextFiles` reach the definition at thread start and at the turn-start refresh alike.
 
 Consumes:
-- harness-bridge resolvePlace, piAgentDir, PlaceError, RoleError (contract places)
-- roles/<name>.role.md under the roles folder; the global place file path from PlaceOptions
-- ToolServer.issue for serverTools.gigachad, FactoryGrants.issue for serverTools.factory (grantedAgent only)
-- files of the user's Pi agent dir (piAgentDir) for agentDirCopies
+- harness-bridge resolvePlace, piAgentDir, ThreadDeviations
+- roles/<name>.role.md under ROLES_DIRECTORY
+- pi-host's tool server (`../tools/host.ts`) for serverTools.gigachad
+- agent-factory grants (`factoryGrants.ts`) for serverTools.factory
 
 Provides:
-- resolveThreadPlace(workspace, role, deviations, {rolesDirectory, globalPlaceFile?}) -> ResolvedPlace
-- parseDeviations: the contract's Deviations shape {harness?, model?, thinking?, hide?: {tools?}} checked
-- placeSetup(place, toolServer?) -> {agent without grants, gigachadTools?, factoryTools?}
-- grantedAgent(setup, role, toolServer, factoryGrants) -> {agent with grant MCP entries, grants}
-- Deviations, ThreadConfig ({role, deviations}), PlaceOptions types; expandedSkills; ROLES_DIRECTORY
+- resolveThreadPlace(workspace, roleName, deviations, options)
+- parseDeviations(value)
+- placeSetup (definition without grants), grantedAgent (with grants)
+- expandedSkills, ROLES_DIRECTORY, Deviations/ThreadConfig types
 
 Invariants:
-- Every file is read anew on every call; nothing is cached
-- PlaceError/RoleError and deviations with any other key become EngineError invalid_input naming the file or field
-- A resolved server other than the running tool server or `factory` fails invalid_input
-- A relative Pi extension path resolves against the folder of the layer that listed it, found by provenance (field extras.extensions, item with ~ expanded); a relative path no file listed fails
-- agentDirCopies becomes agentDirFiles read from piAgentDir(); a missing path is skipped, any other read failure fails invalid_input
-- grantedAgent issues the factory grant first, then gigachad's; their MCP entries follow the place's own, gigachad's first
-
-Facts:
-- No implicit workspace AGENTS.md: a place file must list workspace:AGENTS.md
+- DEVIATION_FIELDS = harness, model, thinking, hide, contextFiles; text fields harness/model/thinking; hide may hold only `tools` (isHiddenTools); contextFiles must be a list of absolute path strings (a `workspace:` entry is refused)
+- The role file path is added to the deviations by pi-host (roleFilePath), never by the caller; role names match ^[a-z][a-z0-9-]*$
+- Every file is read anew on every call; a PlaceError or RoleError becomes invalid_input
+- Grants are issued last (factory first, then gigachad) so no earlier failure leaks one
 
 ## Directory
 
@@ -48,20 +42,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlaceOptions`](#interface-PlaceOptions) | type | ×2 | ×2 | Where places are read from: role files in `rolesDirectory`; the global place file at `globalPlaceFile` (undefined:… | `pi-host/src/engine/roleDefinition.ts:63` |
+| [`PlaceOptions`](#interface-PlaceOptions) | type | ×2 | ×2 | Where places are read from: role files in `rolesDirectory`; the global place file at `globalPlaceFile` (undefined:… | `pi-host/src/engine/roleDefinition.ts:70` |
 | [`ROLES_DIRECTORY`](#interface-ROLES_DIRECTORY) | constant | ×2 | ×2 | The repository's `roles/` folder. | `pi-host/src/engine/roleDefinition.ts:44` |
-| [`ThreadConfig`](#interface-ThreadConfig) | type | ×2 | ×4 | A thread's record in the backend: its role name and deviations. | `pi-host/src/engine/roleDefinition.ts:57` |
-| [`parseDeviations`](#interface-parseDeviations) | function | ×2 | ×4 | `value` checked as deviations; absent is none. | `pi-host/src/engine/roleDefinition.ts:85-96` |
-| [`placeSetup`](#interface-placeSetup) | function | ×2 | ×3 | The definition `place` stands for without grants, its server names checked against `toolServer`. | `pi-host/src/engine/roleDefinition.ts:115-127` |
-| [`resolveThreadPlace`](#interface-resolveThreadPlace) | function | ×2 | ×4 | The place of a thread in `workspace` with role `roleName` and `deviations`. | `pi-host/src/engine/roleDefinition.ts:69-82` |
-| [`Deviations`](#interface-Deviations) | type | ×1 | ×1 | A thread's deviations from its places (contract thread-config), stored by the backend with the thread's role. | `pi-host/src/engine/roleDefinition.ts:54` |
-| [`grantedAgent`](#interface-grantedAgent) | function | ×1 | ×2 | `setup`'s definition with a fresh grant per server it lists, issued for `role`. | `pi-host/src/engine/roleDefinition.ts:130-142` |
-| [`PlaceSetup`](#interface-PlaceSetup) | type | ×0 | ×0 | A place's agent definition without server grants, and the tools it lists on pi-host's and agent-factory's servers. | `pi-host/src/engine/roleDefinition.ts:66` |
-| [`expandedSkills`](#interface-expandedSkills) | function | ×0 | ×0 | The skills with every listed skills folder (a folder without its own `SKILL.md`, as `~/.pi/agent/skills`) replaced by… | `pi-host/src/engine/roleDefinition.ts:148-161` |
+| [`ThreadConfig`](#interface-ThreadConfig) | type | ×2 | ×4 | A thread's record in the backend: its role name and deviations. | `pi-host/src/engine/roleDefinition.ts:64` |
+| [`parseDeviations`](#interface-parseDeviations) | function | ×2 | ×4 | `value` checked as deviations; absent is none. | `pi-host/src/engine/roleDefinition.ts:92-106` |
+| [`placeSetup`](#interface-placeSetup) | function | ×2 | ×3 | The definition `place` stands for without grants, its server names checked against `toolServer`. | `pi-host/src/engine/roleDefinition.ts:129-141` |
+| [`resolveThreadPlace`](#interface-resolveThreadPlace) | function | ×2 | ×4 | The place of a thread in `workspace` with role `roleName` and `deviations`. | `pi-host/src/engine/roleDefinition.ts:76-89` |
+| [`Deviations`](#interface-Deviations) | type | ×1 | ×1 | A thread's deviations from its places (contract thread-config), stored by the backend with the thread's role. | `pi-host/src/engine/roleDefinition.ts:54-61` |
+| [`grantedAgent`](#interface-grantedAgent) | function | ×1 | ×2 | `setup`'s definition with a fresh grant per server it lists, issued for `role`. | `pi-host/src/engine/roleDefinition.ts:144-156` |
+| [`PlaceSetup`](#interface-PlaceSetup) | type | ×0 | ×0 | A place's agent definition without server grants, and the tools it lists on pi-host's and agent-factory's servers. | `pi-host/src/engine/roleDefinition.ts:73` |
+| [`expandedSkills`](#interface-expandedSkills) | function | ×0 | ×0 | The skills with every listed skills folder (a folder without its own `SKILL.md`, as `~/.pi/agent/skills`) replaced by… | `pi-host/src/engine/roleDefinition.ts:162-175` |
 
 <a id="interface-PlaceOptions"></a>
 
-**`PlaceOptions`** · `pi-host/src/engine/roleDefinition.ts:63` · type · ×2 files · ×2 uses
+**`PlaceOptions`** · `pi-host/src/engine/roleDefinition.ts:70` · type · ×2 files · ×2 uses
 
 ```ts
 export type PlaceOptions
@@ -82,7 +76,7 @@ The repository's `roles/` folder.
 
 <a id="interface-ThreadConfig"></a>
 
-**`ThreadConfig`** · `pi-host/src/engine/roleDefinition.ts:57` · type · ×2 files · ×4 uses
+**`ThreadConfig`** · `pi-host/src/engine/roleDefinition.ts:64` · type · ×2 files · ×4 uses
 
 ```ts
 export type ThreadConfig
@@ -92,7 +86,7 @@ A thread's record in the backend: its role name and deviations.
 
 <a id="interface-parseDeviations"></a>
 
-**`parseDeviations`** · `pi-host/src/engine/roleDefinition.ts:85-96` · function · ×2 files · ×4 uses
+**`parseDeviations`** · `pi-host/src/engine/roleDefinition.ts:92-106` · function · ×2 files · ×4 uses
 
 ```ts
 export function parseDeviations(value: unknown): Deviations
@@ -102,7 +96,7 @@ export function parseDeviations(value: unknown): Deviations
 
 <a id="interface-placeSetup"></a>
 
-**`placeSetup`** · `pi-host/src/engine/roleDefinition.ts:115-127` · function · ×2 files · ×3 uses
+**`placeSetup`** · `pi-host/src/engine/roleDefinition.ts:129-141` · function · ×2 files · ×3 uses
 
 ```ts
 export async function placeSetup(place: ResolvedPlace, toolServer?: ToolServer): Promise<PlaceSetup>
@@ -112,7 +106,7 @@ The definition `place` stands for without grants, its server names checked again
 
 <a id="interface-resolveThreadPlace"></a>
 
-**`resolveThreadPlace`** · `pi-host/src/engine/roleDefinition.ts:69-82` · function · ×2 files · ×4 uses
+**`resolveThreadPlace`** · `pi-host/src/engine/roleDefinition.ts:76-89` · function · ×2 files · ×4 uses
 
 ```ts
 export async function resolveThreadPlace(
@@ -127,7 +121,7 @@ The place of a thread in `workspace` with role `roleName` and `deviations`.
 
 <a id="interface-Deviations"></a>
 
-**`Deviations`** · `pi-host/src/engine/roleDefinition.ts:54` · type · ×1 files · ×1 uses
+**`Deviations`** · `pi-host/src/engine/roleDefinition.ts:54-61` · type · ×1 files · ×1 uses
 
 ```ts
 export type Deviations
@@ -137,7 +131,7 @@ A thread's deviations from its places (contract thread-config), stored by the ba
 
 <a id="interface-grantedAgent"></a>
 
-**`grantedAgent`** · `pi-host/src/engine/roleDefinition.ts:130-142` · function · ×1 files · ×2 uses
+**`grantedAgent`** · `pi-host/src/engine/roleDefinition.ts:144-156` · function · ×1 files · ×2 uses
 
 ```ts
 export async function grantedAgent(
@@ -152,7 +146,7 @@ export async function grantedAgent(
 
 <a id="interface-PlaceSetup"></a>
 
-**`PlaceSetup`** · `pi-host/src/engine/roleDefinition.ts:66` · type · ×0 files · ×0 uses
+**`PlaceSetup`** · `pi-host/src/engine/roleDefinition.ts:73` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlaceSetup
@@ -162,7 +156,7 @@ A place's agent definition without server grants, and the tools it lists on pi-h
 
 <a id="interface-expandedSkills"></a>
 
-**`expandedSkills`** · `pi-host/src/engine/roleDefinition.ts:148-161` · function · ×0 files · ×0 uses
+**`expandedSkills`** · `pi-host/src/engine/roleDefinition.ts:162-175` · function · ×0 files · ×0 uses
 
 ```ts
 export async function expandedSkills(skills: readonly { name: string; path: string }[]): Promise<{ name: string; path: string }[]>

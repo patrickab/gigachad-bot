@@ -304,6 +304,15 @@ export type SendMode = Schemas["SendBody"]["mode"]
 /** An image the user attaches to a message, its bytes base64-encoded. */
 export type OutgoingImage = Schemas["OutgoingImage"]
 
+/** A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). */
+export type ThreadWorkspaceState = Schemas["ThreadWorkspaceState"]
+
+/** The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has. */
+export type ThreadWorkspace = Schemas["ThreadWorkspace"]
+
+/** A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the whole window. */
+export type WorkspacePreview = Schemas["WorkspacePreview"]
+
 export type ThreadClientFrame =
   | { type: "subscribe"; threadId: ThreadId; cursor?: Cursor }
   | { type: "unsubscribe"; threadId: ThreadId }

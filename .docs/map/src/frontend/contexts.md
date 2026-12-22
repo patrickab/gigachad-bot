@@ -59,7 +59,7 @@
 | --- | --- | --- | --- | --- | --- |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×20 | ×32 |  | `src/frontend/contexts/TabContext.tsx:18-33` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×16 | ×16 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:141-145` |
-| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×12 | ×13 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:148-150` |
+| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×13 | ×15 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:148-150` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×12 | ×12 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:99-101` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×10 | ×10 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:80-82` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:75-77` |
@@ -116,7 +116,7 @@ export function useTab(): TabContextValue
 
 The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`.
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:148-150` · function · ×12 files · ×13 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:148-150` · function · ×13 files · ×15 uses
 
 ```tsx
 export function useTabActive(): boolean

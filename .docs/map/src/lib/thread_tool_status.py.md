@@ -1,6 +1,23 @@
 # `src/lib/thread_tool_status.py`
 
-Tool-server status lines and notices of agent threads (contract thread-features-seams, "Backend HTTP").
+Stores tool-server status lines of threads and relays their notices live over Postgres NOTIFY, never storing notices.
+
+Status lines are rows (latest per thread, server, key) and survive reloads; a notice is only a NOTIFY on `thread_tool_notices` that every worker relays to sockets subscribed to the thread as `tool_notice`.
+
+Consumes:
+- Postgres pool (tables thread_tool_status, agent_threads)
+
+Provides:
+- ThreadToolStatus.set_line/lines/announce_notice/changes/notices
+- ToolNotice (thread_id, notice_id, level, text, action, at), NoticeLevel info|warning|error, StatusLine
+
+Invariants:
+- Notices are never stored: a browser not subscribed at that moment never sees one, a reload shows none
+- Notice text is cut to 1000 chars and the payload to 7900 bytes
+- ThreadNotOwned for a thread without an `agent_threads` row
+
+Facts:
+- Callable from backend code directly (no pi-host needed); the only current caller is `backend.routes.tool_server.post_thread_item`
 
 ## Directory
 

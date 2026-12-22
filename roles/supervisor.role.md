@@ -5,6 +5,8 @@
 # come only over MCP. The body stays empty. Relative paths resolve against this folder, `~` to home.
 name: supervisor
 include: coding.role.md
+# Runs in the main checkout, not in a workspace.
+worktree: false
 serverTools:
   factory: [factory, brainstorm]
 hide:

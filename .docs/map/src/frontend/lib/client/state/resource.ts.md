@@ -13,16 +13,17 @@ Shared store for backend values every mounted tab reads, e.g. the model catalog.
 - [`src/frontend/lib/client/state/sessionRows.ts`](sessionRows.ts.md)
 - [`src/frontend/lib/client/state/threadLists.ts`](threadLists.ts.md)
 - [`src/frontend/lib/client/state/threadUsage.ts`](threadUsage.ts.md)
+- [`src/frontend/lib/client/state/threadWorkspace.ts`](threadWorkspace.ts.md)
 - [`src/frontend/vitest.setup.ts`](../../../vitest.setup.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Resource`](#interface-Resource) | interface | ×6 | ×8 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
+| [`Resource`](#interface-Resource) | interface | ×7 | ×9 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
 | [`createResource`](#interface-createResource) | function | ×5 | ×15 | Share `read`'s result between every caller and subscriber. An answer `same` as the value keeps the value and notifies… | `src/frontend/lib/client/state/resource.ts:50-178` |
 | [`refresh`](#interface-refresh) | function | ×4 | ×6 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:202-206` |
-| [`resourceFamily`](#interface-resourceFamily) | function | ×3 | ×7 | One resource per key, created on first use, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:188-199` |
+| [`resourceFamily`](#interface-resourceFamily) | function | ×4 | ×8 | One resource per key, created on first use, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:188-199` |
 | [`ResourceFamily`](#interface-ResourceFamily) | interface | ×1 | ×2 | One resource per key, created on first use, and the members created so far. | `src/frontend/lib/client/state/resource.ts:181-185` |
 | [`resetResources`](#interface-resetResources) | function | ×1 | ×1 | Forget every resource's value and read in progress without notifying, so one test's values never reach the next. | `src/frontend/lib/client/state/resource.ts:222-225` |
 | [`retryWhenStale`](#interface-retryWhenStale) | function | ×1 | ×1 | Run `read` once at the next `revalidateStale`, unless `signal` aborted by then. | `src/frontend/lib/client/state/resource.ts:214-219` |
@@ -30,7 +31,7 @@ Shared store for backend values every mounted tab reads, e.g. the model catalog.
 
 <a id="interface-Resource"></a>
 
-**`Resource`** · `src/frontend/lib/client/state/resource.ts:7-20` · interface · ×6 files · ×8 uses
+**`Resource`** · `src/frontend/lib/client/state/resource.ts:7-20` · interface · ×7 files · ×9 uses
 
 ```ts
 export interface Resource<T>
@@ -63,7 +64,7 @@ export async function refresh<T>(resource: Resource<T>): Promise<void>
 
 <a id="interface-resourceFamily"></a>
 
-**`resourceFamily`** · `src/frontend/lib/client/state/resource.ts:188-199` · function · ×3 files · ×7 uses
+**`resourceFamily`** · `src/frontend/lib/client/state/resource.ts:188-199` · function · ×4 files · ×8 uses
 
 ```ts
 export function resourceFamily<T>(read: (key: string, signal: AbortSignal) => Promise<T>): ResourceFamily<T>

@@ -1,0 +1,76 @@
+# `packages/memory-store/ts/repo_map/module-map/test-support.ts`
+
+Shared test helpers of repo-map: temporary repositories and temporary directories (e.g. a memory-store root), removed…
+
+## Directory
+
+- [`packages/memory-store/ts/repo_map/module-map/`](../module-map.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`cleanUpTestWorld`](#interface-cleanUpTestWorld) | function | ×0 | ×0 | Remove every directory the helpers created. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:49-51` |
+| [`commitAll`](#interface-commitAll) | function | ×0 | ×0 | Stage everything, commit, answer the new HEAD sha. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:42-46` |
+| [`createRepository`](#interface-createRepository) | function | ×0 | ×0 | Create a git repository in a fresh temporary directory; answer its absolute root. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:27-33` |
+| [`createTemporaryDirectory`](#interface-createTemporaryDirectory) | function | ×0 | ×0 | A fresh empty temporary directory, e.g. the memory-store root of a test; answer its absolute path. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:15-17` |
+| [`git`](#interface-git) | function | ×0 | ×0 | Run git in `root`, throw on a non-zero exit, answer trimmed stdout. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:20-24` |
+| [`writeRepositoryFile`](#interface-writeRepositoryFile) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/module-map/test-support.ts:35-39` |
+
+<a id="interface-cleanUpTestWorld"></a>
+
+**`cleanUpTestWorld`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:49-51` · function · ×0 files · ×0 uses
+
+```ts
+export function cleanUpTestWorld(): void
+```
+
+Remove every directory the helpers created.
+
+<a id="interface-commitAll"></a>
+
+**`commitAll`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:42-46` · function · ×0 files · ×0 uses
+
+```ts
+export function commitAll(root: string, message: string): string
+```
+
+Stage everything, commit, answer the new HEAD sha.
+
+<a id="interface-createRepository"></a>
+
+**`createRepository`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:27-33` · function · ×0 files · ×0 uses
+
+```ts
+export function createRepository(): string
+```
+
+Create a git repository in a fresh temporary directory; answer its absolute root.
+
+<a id="interface-createTemporaryDirectory"></a>
+
+**`createTemporaryDirectory`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:15-17` · function · ×0 files · ×0 uses
+
+```ts
+export function createTemporaryDirectory(): string
+```
+
+A fresh empty temporary directory, e.g. the memory-store root of a test; answer its absolute path.
+
+<a id="interface-git"></a>
+
+**`git`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:20-24` · function · ×0 files · ×0 uses
+
+```ts
+export function git(root: string, ...args: string[]): string
+```
+
+Run git in `root`, throw on a non-zero exit, answer trimmed stdout.
+
+<a id="interface-writeRepositoryFile"></a>
+
+**`writeRepositoryFile`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:35-39` · function · ×0 files · ×0 uses
+
+```ts
+export function writeRepositoryFile(root: string, path: string, content: string): void
+```

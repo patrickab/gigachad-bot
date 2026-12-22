@@ -15,7 +15,10 @@
   State key `review-<task id>`, so it never meets the task's UI preview. A start blocks until it serves and leaves
   nothing behind when it fails
 - Placeholders in `argv`, `ready_url`, `env` and `url`: `{port.<process name or extra port>}`, `{repo_path}` (the
-  task's primary repository checkout, for its shared packages), `{database_url}` (with `database: true`) and `{data_dir}`
+  task's primary repository checkout, for its shared packages), `{database_url}` (with `database: true`), `{data_dir}`
+  and, in a workspace's live preview only, `{worktree_path}`
+- `lib.workspace_preview` runs live previews of factory workspaces on this module's internals (section, ports,
+  database, processes, state, lock): its state keys start with `live-` and share the state root, lock and port range
 - The section's optional `setup` commands run one after the other in the checkout before the processes start (the
   export has no installed packages); each must exit 0 within `SETUP_TIMEOUT_SECONDS`
 - State is one directory per task under `$XDG_STATE_HOME/gigachad-bot/factory-previews`: `state.json`, a log per
@@ -77,7 +80,7 @@ REVIEW_KEY_PREFIX = "review-"
 REVIEW_TEARDOWN_SECONDS = 15
 REVIEW_POLL_SECONDS = 0.5
 _TASK_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
-_PLACEHOLDER = re.compile(r"\{(port\.[^{}\s]+|repo_path|database_url|data_dir)\}")
+_PLACEHOLDER = re.compile(r"\{(port\.[^{}\s]+|repo_path|worktree_path|database_url|data_dir)\}")
 # Readiness requests go straight to loopback, whatever proxy the backend's environment names.
 _DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 # The preview processes this worker started, kept only to reap them when they end: their state is on disk.
@@ -118,10 +121,22 @@ class PreviewProcess(ConfigModel):
     ready_url: str
 
 
+class LivePreview(ConfigModel):
+    """What a workspace's live preview runs instead, in the worktree itself so edits reload.
+
+    `setup` replaces the section's `setup`, `argv` the argv of the processes it names.
+    """
+
+    setup: list[Argv] | None = None
+    argv: dict[PortName, Argv] = Field(default_factory=dict)
+
+
 class PreviewConfig(ConfigModel):
     """The `preview` section of `factory.yaml`.
 
-    `extra_ports` names ports a process listens on besides its own; `review_gate` runs only in a review preview.
+    - `extra_ports` names ports a process listens on besides its own; `review_gate` runs only in a review preview
+      and a workspace's live preview
+    - `app`: the repository offers a workspace's live preview as the whole window; `live` its variants
     """
 
     processes: Annotated[list[PreviewProcess], Field(min_length=1)]
@@ -132,14 +147,33 @@ class PreviewConfig(ConfigModel):
     database: bool = False
     url: str
     ready_timeout_s: Annotated[int, Field(gt=0)] = 180
+    app: bool = False
+    live: LivePreview = LivePreview()
 
     @model_validator(mode="after")
     def _unique_port_names(self) -> "PreviewConfig":
         gate = [self.review_gate.name] if self.review_gate else []
-        names = [process.name for process in self.processes] + self.extra_ports + gate
+        process_names = [process.name for process in self.processes] + gate
+        names = process_names + self.extra_ports
         if len(set(names)) != len(names):
             raise ValueError("preview process and port names must be unique")
+        unknown = sorted(set(self.live.argv) - set(process_names))
+        if unknown:
+            raise ValueError(f"live.argv names no preview process: {', '.join(unknown)}")
         return self
+
+    def live_variant(self) -> "PreviewConfig":
+        """This section as a workspace's live preview runs it: `live`'s setup and argv in place of those they replace."""
+
+        def live_process(process: PreviewProcess) -> PreviewProcess:
+            argv = self.live.argv.get(process.name)
+            return process if argv is None else process.model_copy(update={"argv": argv})
+
+        return self.model_copy(update={
+            "setup": self.setup if self.live.setup is None else self.live.setup,
+            "processes": [live_process(process) for process in self.processes],
+            "review_gate": self.review_gate and live_process(self.review_gate),
+        })
 
 
 class ProcessState(BaseModel):
@@ -158,7 +192,7 @@ class PreviewState(BaseModel):
 
     - `task_id` is the state key: the task's id, `review-<task id>` for its review preview
     - `ports` holds every process name and `extra_ports`, `processes` those started so far
-    - `review_url` is a review preview's URL on its own gate
+    - `review_url` is the URL on the preview's own gate, when it runs one (review and live previews)
     """
 
     task_id: str
@@ -267,49 +301,80 @@ def _launch(task: FactoryTaskRef, key: str, is_review: bool) -> PreviewState:
     directory = _task_directory(key)
     checkout = directory / "checkout"
     config = _exported_config(task, checkout, is_review)
-    review_gate = config.review_gate if is_review else None
-    processes = config.processes + ([review_gate] if review_gate else [])
+    paths = {"repo_path": task.repo}
     try:
-        data_dir = directory / "data"
-        ports = _allocate_ports([process.name for process in processes] + config.extra_ports)
-        values = {"repo_path": task.repo, "data_dir": str(data_dir)}
-        values.update({f"port.{name}": str(port) for name, port in ports.items()})
-        database = f"gigachad_preview_{key}" if config.database else None
-        if database is not None:
-            values["database_url"] = _preview_database_url(database)
-        environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
-        environment.update({name: _filled(value, values) for name, value in config.env.items()})
-        setup_commands = [[_filled(argument, values) for argument in argv] for argv in config.setup]
-        commands = [
-            (process.name, [_filled(argument, values) for argument in process.argv], _filled(process.ready_url, values))
-            for process in processes
-        ]
-        url = _filled(config.url, values)
-        review_url = _moved_onto(url, f"http://{LOOPBACK}:{ports[review_gate.name]}") if review_gate else None
-        state = PreviewState(
-            task_id=key, boot_id=_boot_id(), url=url, started_at=time.time(), ready_timeout_s=config.ready_timeout_s,
-            ports=ports, extra_ports=config.extra_ports, database=database, data_dir=str(data_dir), review_url=review_url,
-        )
-        if database is not None:
-            # Replaces a crashed start's database.
-            _admin(database, "created", "DROP DATABASE IF EXISTS {} WITH (FORCE)", "CREATE DATABASE {}")
+        state = _new_state(key, config, paths, with_review_gate=is_review)
     except Exception:
         shutil.rmtree(directory, ignore_errors=True)  # only the export so far
         raise
     try:
-        data_dir.mkdir(parents=True, exist_ok=True)
-        _write_state(state)
-        _run_setup(setup_commands, checkout, environment, directory / "setup.log")
-        for name, argv, ready_url in commands:
-            state.processes.append(_spawn(name, argv, ready_url, checkout, environment, directory / f"{name}.log"))
-            _write_state(state)
-    except OSError as exc:
-        _tear_down(state)
-        raise PreviewError(f"The preview did not start: {exc}") from exc
+        _start_processes(state, config, checkout, paths, with_review_gate=is_review)
     except PreviewError:
         _tear_down(state)
         raise
     return state
+
+
+def _preview_processes(config: PreviewConfig, with_review_gate: bool) -> list[PreviewProcess]:
+    gate = [config.review_gate] if with_review_gate and config.review_gate else []
+    return config.processes + gate
+
+
+def _new_state(key: str, config: PreviewConfig, paths: dict[str, str], with_review_gate: bool) -> PreviewState:
+    """The record of a preview under *key* that runs nothing yet: its ports taken, its URLs filled, an empty database
+    made. Hold the lock; the state is not written yet.
+
+    *paths* are the path placeholders (`repo_path`, `worktree_path`) and their values.
+    """
+    processes = _preview_processes(config, with_review_gate)
+    ports = _allocate_ports([process.name for process in processes] + config.extra_ports)
+    database = f"gigachad_preview_{key}" if config.database else None
+    state = PreviewState(
+        task_id=key, boot_id=_boot_id(), url=config.url, started_at=time.time(), ready_timeout_s=config.ready_timeout_s,
+        ports=ports, extra_ports=config.extra_ports, database=database, data_dir=str(_task_directory(key) / "data"),
+    )
+    state.url = _filled(config.url, _placeholder_values(state, paths))
+    if with_review_gate and config.review_gate:
+        state.review_url = _moved_onto(state.url, f"http://{LOOPBACK}:{ports[config.review_gate.name]}")
+    if database is not None:
+        # Replaces a crashed start's database.
+        _admin(database, "created", "DROP DATABASE IF EXISTS {} WITH (FORCE)", "CREATE DATABASE {}")
+    return state
+
+
+def _placeholder_values(state: PreviewState, paths: dict[str, str]) -> dict[str, str]:
+    values = {**paths, "data_dir": state.data_dir}
+    values.update({f"port.{name}": str(port) for name, port in state.ports.items()})
+    if state.database is not None:
+        values["database_url"] = _preview_database_url(state.database)
+    return values
+
+
+def _start_processes(
+    state: PreviewState, config: PreviewConfig, workdir: Path, paths: dict[str, str], with_review_gate: bool,
+) -> None:
+    """Run *config*'s setup in *workdir*, then start its processes there, each recorded in *state* as it starts.
+
+    `PreviewError` when a step fails; what started by then keeps running for the caller to end.
+    """
+    values = _placeholder_values(state, paths)
+    environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
+    environment.update({name: _filled(value, values) for name, value in config.env.items()})
+    setup_commands = [[_filled(argument, values) for argument in argv] for argv in config.setup]
+    commands = [
+        (process.name, [_filled(argument, values) for argument in process.argv], _filled(process.ready_url, values))
+        for process in _preview_processes(config, with_review_gate)
+    ]
+    directory = _task_directory(state.task_id)
+    try:
+        Path(state.data_dir).mkdir(parents=True, exist_ok=True)
+        _write_state(state)
+        _run_setup(setup_commands, workdir, environment, directory / "setup.log")
+        for name, argv, ready_url in commands:
+            state.processes.append(_spawn(name, argv, ready_url, workdir, environment, directory / f"{name}.log"))
+            _write_state(state)
+    except OSError as exc:
+        raise PreviewError(f"The preview did not start: {exc}") from exc
 
 
 def get_preview(task_id: str) -> Preview | None:
@@ -581,13 +646,18 @@ def _wait_until_gone(groups: list[int], seconds: float) -> bool:
         time.sleep(0.05)
 
 
-def _tear_down(state: PreviewState) -> None:
-    """End the processes of *state*, drop its database, then remove its directory and with it the state."""
+def _end_processes(state: PreviewState) -> None:
+    """End the process groups of *state*: SIGTERM, then SIGKILL to what is left."""
     groups = _own_groups(state)
     _signal_groups(groups, signal.SIGTERM)
     if not _wait_until_gone(groups, TERMINATE_WAIT_SECONDS):
         _signal_groups(groups, signal.SIGKILL)
         _wait_until_gone(groups, KILL_WAIT_SECONDS)
+
+
+def _tear_down(state: PreviewState) -> None:
+    """End the processes of *state*, drop its database, then remove its directory and with it the state."""
+    _end_processes(state)
     if state.database is not None:
         _admin(state.database, "dropped", "DROP DATABASE IF EXISTS {} WITH (FORCE)")
     shutil.rmtree(_task_directory(state.task_id), ignore_errors=True)
@@ -615,10 +685,19 @@ def _log_tail(log: str) -> str:
     return f":\n{tail}" if tail else ""
 
 
+def _ended_process(state: PreviewState) -> ProcessState | None:
+    """The first recorded process of *state* that no longer runs."""
+    return next((process for process in state.processes if not _runs(state, process)), None)
+
+
+def _ended_error(process: ProcessState) -> str:
+    return f"The preview process {process.name} is not running{_log_tail(process.log)}"
+
+
 def _status(state: PreviewState) -> Preview:
-    for process in state.processes:
-        if not _runs(state, process):
-            return Preview(state="failed", error=f"The preview process {process.name} is not running{_log_tail(process.log)}")
+    ended = _ended_process(state)
+    if ended is not None:
+        return Preview(state="failed", error=_ended_error(ended))
     started = {process.name for process in state.processes}
     # A name without a process: another worker is between two spawns, or died there.
     pending = [name for name in state.ports if name not in started and name not in state.extra_ports]

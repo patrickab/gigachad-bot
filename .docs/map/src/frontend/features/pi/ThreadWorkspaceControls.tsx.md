@@ -1,0 +1,36 @@
+# `src/frontend/features/pi/ThreadWorkspaceControls.tsx`
+
+A thread's workspace in the Pi tab's top bar (contract thread-workspaces): its state at a glance, the details in a…
+
+## Directory
+
+- [`src/frontend/features/pi/`](../pi.md)
+
+## Imports
+
+- [`src/frontend/components/ui/PillPopover.tsx`](../../components/ui/PillPopover.tsx.md)
+- [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
+- [`src/frontend/components/ui/TopBarFit.tsx`](../../components/ui/TopBarFit.tsx.md)
+- [`src/frontend/features/threads/threadWorkspace.ts`](../threads/threadWorkspace.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
+
+## Imported by
+
+- [`src/frontend/features/pi/useThreadWorkspace.tsx`](useThreadWorkspace.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`ThreadWorkspaceControls`](#interface-ThreadWorkspaceControls) | function | ×1 | ×1 | The thread's workspace state and actions; nothing while it has no workspace or before its first read. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:84-139` |
+
+<a id="interface-ThreadWorkspaceControls"></a>
+
+**`ThreadWorkspaceControls`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:84-139` · function · ×1 files · ×1 uses
+
+```tsx
+export function ThreadWorkspaceControls({ threadId }: { threadId: string })
+```
+
+The thread's workspace state and actions; nothing while it has no workspace or before its first read.

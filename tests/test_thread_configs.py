@@ -134,7 +134,7 @@ def test_a_new_thread_records_its_explicit_model_or_follows_the_defaults(fake, c
 
     assert client.post("/api/threads", json=body).status_code == 200
 
-    assert fake.calls == [("create_thread", ("/repo", deviations, "coding"))]
+    assert fake.calls == [("resolve", ("/repo", "coding", deviations)), ("create_thread", ("/repo", deviations, "coding"))]
     assert configs.get(CHILD) == ThreadConfig(role="coding", deviations=deviations)
 
 
@@ -195,6 +195,37 @@ def test_the_internal_create_stores_once_then_answers_409(internal, configs, use
 
     assert (created.status_code, refused.status_code) == (201, 409)
     assert (read.status_code, read.json()) == (200, first)
+
+
+CONTEXT_FILE = "/state/thread-workspaces/parent.md"
+
+
+@pytest.mark.parametrize(
+    ("deviations", "json"),
+    [
+        (Deviations(context_files=[CONTEXT_FILE]), {"contextFiles": [CONTEXT_FILE]}),
+        (Deviations(model="anthropic/opus"), {"model": "anthropic/opus"}),
+    ],
+    ids=["context-files", "unset"],
+)
+def test_context_files_are_stored_as_context_files_and_read_back(postgres_pool, internal, configs, user, deviations, json):
+    configs.create(PARENT, ThreadConfig(role="coding", deviations=deviations))
+
+    with postgres_pool.connection() as connection:
+        (stored,) = connection.execute("SELECT deviations FROM thread_configs WHERE thread_id = %s", (PARENT,)).fetchone()
+    read = internal.get(f"/api/internal/tools/threads/{PARENT}/config", headers=AUTHORIZED)
+
+    assert stored == json
+    assert read.json() == {"role": "coding", "deviations": json}
+    assert configs.get(PARENT) == ThreadConfig(role="coding", deviations=deviations)
+
+
+def test_context_files_from_pi_host_are_read_as_context_files(internal, configs, user):
+    body = {"role": "coding", "deviations": {"contextFiles": [CONTEXT_FILE]}}
+
+    assert internal.post(f"/api/internal/tools/threads/{PARENT}/config", json=body, headers=AUTHORIZED).status_code == 201
+
+    assert configs.get(PARENT) == ThreadConfig(role="coding", deviations=Deviations(context_files=[CONTEXT_FILE]))
 
 
 def test_the_internal_read_of_an_unknown_thread_answers_404(internal, configs):

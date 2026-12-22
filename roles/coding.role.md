@@ -5,6 +5,8 @@
 # place file (`~/.config/agents/place.md`), the repository's AGENTS.md from its project place file (`.agents/place.md`).
 # The body stays empty: no prompt of gigachad's own. Relative paths resolve against this folder, `~` to home.
 name: coding
+# Every coding thread in a factory-registered repository works in its own factory workspace (worktree + preview).
+worktree: true
 defaults:
   harness: pi-bare
   model: anthropic/claude-opus-5-5

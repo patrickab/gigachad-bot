@@ -14,6 +14,12 @@
   checkpoint (a new thread in its folder, of its role and deviations, when it has none) and records the fork as
   hidden; thread lists and search read `ThreadOwners.listed()`, so hidden forks never show there, and no
   `threads_changed` announces them. `GET /{id}/side-questions` lists them for their panel; each stays readable by id
+- Workspace threads (`lib.thread_workspaces`, contract thread-workspaces): `POST /api/threads` resolves the place
+  first and, when it sets `worktree`, starts the thread in a factory workspace's folder with its context file; a send
+  that starts a turn syncs the workspace and leads with a conflict not told yet; send, `!` and commands answer 409 in
+  an ended workspace; forks and side questions are bound to the parent's workspace; archive and delete of the opener
+  release it. Factory refusals answer as `routes.factory.factory_result` maps them. Threads without a workspace
+  make no factory call
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
 - Engine JSON (items, events, context usage) passes through unchanged; summaries are `lib.engine`'s camelCase models
@@ -73,6 +79,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
+from psycopg_pool import ConnectionPool
 from pydantic import Base64Bytes, JsonValue, SecretStr, TypeAdapter, ValidationError, model_validator
 from starlette import status
 from starlette.websockets import WebSocketState
@@ -82,9 +89,26 @@ from websockets.exceptions import ConnectionClosed
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from backend.routes import deps
-from backend.routes.deps import get_file_roots, get_project_store, get_thread_imports, get_thread_owners, owned_thread
+from backend.routes.deps import (
+    get_file_roots,
+    get_pool,
+    get_project_store,
+    get_thread_imports,
+    get_thread_owners,
+    owned_thread,
+)
+from backend.routes.factory import factory_result
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib import engine, pi_host, pi_session_files, repository_index, thread_imports, thread_shell, usage_report
+from lib import (
+    engine,
+    pi_host,
+    pi_session_files,
+    repository_index,
+    thread_imports,
+    thread_shell,
+    thread_workspaces,
+    usage_report,
+)
 from lib.file_roots import FileRoots
 from lib.pi_host import ContractModel
 from lib.postgres_pool import get_postgres_pool
@@ -95,6 +119,7 @@ from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound, ThreadSecrets
 from lib.thread_tool_status import NoticeLevel, StatusLine, ThreadToolStatus, ToolNotice
 from lib.thread_ui_parts import ThreadUiParts, UiPart
+from lib.thread_workspaces import OpenedWorkspace, ThreadWorkspace, WorkspaceConflict, WorkspaceEnded
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
 log = logging.getLogger(__name__)
@@ -114,11 +139,15 @@ THREAD_NOT_OWNED_CLOSE_CODE = 4404
 UNSENDABLE_CLOSE_CODES = frozenset({1005, 1006, 1015})
 # A close frame's reason holds at most 123 bytes.
 MAX_CLOSE_REASON_LENGTH = 123  # bytes
+# A send to a thread in these states starts a turn; one to a running or waiting thread steers or queues.
+TURN_STARTING_STATUSES: frozenset[engine.ThreadStatus] = frozenset({"idle", "failed"})
 
 Frame = dict[str, JsonValue]
 OwnedThread = Annotated[str, Depends(owned_thread)]
 Owners = Annotated[ThreadOwners, Depends(get_thread_owners)]
 Imports = Annotated[ThreadImports, Depends(get_thread_imports)]
+Pool = Annotated[ConnectionPool, Depends(get_pool)]
+Identity = Annotated[RequestIdentity, Depends(get_request_identity)]
 
 
 def engine_thread(thread_id: OwnedThread, imports: Imports) -> str:
@@ -706,13 +735,52 @@ async def get_threads(
 
 @http_router.post("")
 async def post_thread(
-    body: NewThreadBody, owners: Owners, configs: Configs, announce: AnnounceChanged
+    body: NewThreadBody, owners: Owners, configs: Configs, pool: Pool, identity: Identity, announce: AnnounceChanged
 ) -> engine.ThreadSummary:
+    """Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`.
+
+    - A folder in no repository registered with the factory starts as without `worktree`; any other refusal fails
+    """
     config = ThreadConfig(role=body.role or engine.CODING_ROLE, deviations=Deviations.of_model(body.model))
-    summary = await engine.create_thread(Path(body.cwd), config.deviations, role=config.role, title=body.title)
+    cwd = Path(body.cwd)
+    resolution = await engine.resolve(cwd, config.role, config.deviations)
+    opened = None
+    if resolution.worktree:
+        owner = str(identity.user_id)
+        opened = await factory_result(thread_workspaces.open_workspace(cwd, body.title or cwd.name, owner))
+    if opened is None:
+        summary = await _create_registered_thread(cwd, config, body.title, owners, configs)
+    else:
+        summary = await _start_in_workspace(opened, config, body.title, owners, configs, pool)
+    announce(summary.thread_id)
+    return summary
+
+
+async def _create_registered_thread(
+    cwd: Path, config: ThreadConfig, title: str | None, owners: ThreadOwners, configs: ThreadConfigs
+) -> engine.ThreadSummary:
+    summary = await engine.create_thread(cwd, config.deviations, role=config.role, title=title)
     await asyncio.to_thread(owners.register, summary.thread_id)
     await asyncio.to_thread(configs.create, summary.thread_id, config)
-    announce(summary.thread_id)
+    return summary
+
+
+async def _start_in_workspace(
+    opened: OpenedWorkspace,
+    config: ThreadConfig,
+    title: str | None,
+    owners: ThreadOwners,
+    configs: ThreadConfigs,
+    pool: ConnectionPool,
+) -> engine.ThreadSummary:
+    """A thread in the workspace's folder that reads its context file; a thread that does not start releases it."""
+    workspace_config = config.model_copy(update={"deviations": opened.with_context_file(config.deviations)})
+    try:
+        summary = await _create_registered_thread(opened.folder, workspace_config, title, owners, configs)
+        await thread_workspaces.bind_opener(pool, summary.thread_id, opened)
+    except BaseException:
+        await thread_workspaces.release_unbound(opened.workspace.id)
+        raise
     return summary
 
 
@@ -881,22 +949,51 @@ async def get_image(image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME
     return Response(content=content, media_type=mime, headers=headers)
 
 
+async def _running_workspace(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
+    """The thread's workspace, None when it has none; a landed or released one answers 409 with the reason."""
+    with http_errors((WorkspaceEnded, 409, None)):
+        return await factory_result(thread_workspaces.running_workspace_of(pool, thread_id))
+
+
+async def _conflict_to_tell(
+    pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace | None
+) -> WorkspaceConflict | None:
+    """Sync the workspace of a thread about to start a turn; the conflict its agent was not told yet.
+
+    No sync while the thread runs: a merge would change the folder under the running turn.
+    """
+    if workspace is None:
+        return None
+    summary = await engine.get_thread(thread_id)
+    if summary.status not in TURN_STARTING_STATUSES:
+        return None
+    return await factory_result(thread_workspaces.conflict_to_tell(pool, thread_id, workspace))
+
+
 @http_router.post("/{thread_id}/send", status_code=204)
-async def post_send(thread_id: EngineThread, body: SendBody, ui_parts: UiParts) -> None:
-    """Send the text after the output of every `!` run since the last send."""
+async def post_send(thread_id: EngineThread, body: SendBody, ui_parts: UiParts, pool: Pool) -> None:
+    """Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first."""
+    workspace = await _running_workspace(pool, thread_id)
+    conflict = await _conflict_to_tell(pool, thread_id, workspace)
     images = [engine.ImageRef(mime_type=image.mime_type, data=image.data) for image in body.images]
     shell_context = await asyncio.to_thread(ui_parts.take_pending_context, thread_id)
+    text = thread_shell.with_context(shell_context, body.text)
+    if conflict is not None:
+        text = f"{thread_workspaces.conflict_message(conflict)}\n\n{text}"
     try:
-        await engine.send(thread_id, thread_shell.with_context(shell_context, body.text), images, body.mode)
+        await engine.send(thread_id, text, images, body.mode)
     except Exception:
         taken_call_ids = [part.call_id for part in shell_context]
         await asyncio.to_thread(ui_parts.restore_pending_context, thread_id, taken_call_ids)
+        if conflict is not None:
+            await thread_workspaces.untell_conflict(pool, thread_id, conflict)
         raise
 
 
 @http_router.post("/{thread_id}/shell")
-async def post_shell(thread_id: EngineThread, body: ShellBody, ui_parts: UiParts) -> ShellAnswer:
+async def post_shell(thread_id: EngineThread, body: ShellBody, ui_parts: UiParts, pool: Pool) -> ShellAnswer:
     """Run the command in the thread's folder and record it; with `context` its output goes with the next send."""
+    await _running_workspace(pool, thread_id)
     summary = await engine.get_thread(thread_id)
     with http_errors((OSError, 422, None)):
         run = await thread_shell.run_shell(body.command, Path(summary.cwd))
@@ -935,8 +1032,15 @@ async def put_pin(thread_id: EngineThread, body: PinBody, announce: AnnounceChan
 
 
 @http_router.post("/{thread_id}/archive", status_code=204)
-async def post_archive(thread_id: OwnedThread, body: ArchiveBody, imports: Imports, announce: AnnounceChanged) -> None:
-    """A read-only import keeps its archived state in its record, every other thread in the engine."""
+async def post_archive(
+    thread_id: OwnedThread, body: ArchiveBody, imports: Imports, pool: Pool, announce: AnnounceChanged
+) -> None:
+    """A read-only import keeps its archived state in its record, every other thread in the engine.
+
+    - Archiving the thread a workspace was opened for releases it first; a refused release fails the archive
+    """
+    if body.archived:
+        await factory_result(thread_workspaces.release_opened(pool, thread_id))
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is not None and imported.is_read_only:
         await asyncio.to_thread(imports.set_archived, thread_id, body.archived)
@@ -946,8 +1050,14 @@ async def post_archive(thread_id: OwnedThread, body: ArchiveBody, imports: Impor
 
 
 @http_router.delete("/{thread_id}", status_code=204)
-async def delete_thread(thread_id: OwnedThread, owners: Owners, imports: Imports, announce: AnnounceChanged) -> None:
-    """Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete."""
+async def delete_thread(
+    thread_id: OwnedThread, owners: Owners, imports: Imports, pool: Pool, announce: AnnounceChanged
+) -> None:
+    """Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete.
+
+    - Deleting the thread a workspace was opened for releases it first; a refused release fails the delete
+    """
+    await factory_result(thread_workspaces.release_opened(pool, thread_id))
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is None or not imported.is_read_only:
         await engine.delete_thread(thread_id)
@@ -961,7 +1071,8 @@ async def get_commands(thread_id: EngineThread) -> list[engine.HarnessCommand]:
 
 
 @http_router.post("/{thread_id}/command", status_code=204)
-async def post_command(thread_id: EngineThread, body: CommandBody) -> None:
+async def post_command(thread_id: EngineThread, body: CommandBody, pool: Pool) -> None:
+    await _running_workspace(pool, thread_id)
     await engine.command(thread_id, body.name, body.args)
 
 
@@ -1050,12 +1161,16 @@ async def get_thread_usage(thread_id: OwnedThread) -> engine.TokenUsage:
 
 @http_router.post("/{thread_id}/fork")
 async def post_fork(
-    thread_id: OwnedThread, body: ForkBody, owners: Owners, configs: Configs, announce: AnnounceChanged
+    thread_id: OwnedThread, body: ForkBody, owners: Owners, configs: Configs, pool: Pool, announce: AnnounceChanged
 ) -> engine.ThreadSummary:
-    """A new thread from the checkpoint with a copy of the parent's record, registered to the user before it is answered."""
+    """A new thread from the checkpoint with a copy of the parent's record, registered to the user before it is answered.
+
+    - The fork works in its parent's workspace, if any, without releasing it
+    """
     parent_config = await asyncio.to_thread(configs.get, thread_id)
     summary = await engine.fork(thread_id, body.checkpoint_id)
     await asyncio.to_thread(owners.register, summary.thread_id)
+    await thread_workspaces.bind_to_parent(pool, summary.thread_id, thread_id)
     if parent_config is not None:
         await asyncio.to_thread(configs.create, summary.thread_id, parent_config)
     announce(summary.thread_id)
@@ -1072,12 +1187,14 @@ async def _latest_checkpoint(thread_id: str) -> engine.Checkpoint | None:
 
 
 @http_router.post("/{thread_id}/side-questions")
-async def post_side_question(thread_id: EngineThread, owners: Owners, configs: Configs) -> engine.ThreadSummary:
+async def post_side_question(
+    thread_id: EngineThread, owners: Owners, configs: Configs, pool: Pool
+) -> engine.ThreadSummary:
     """A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched.
 
     - Without a checkpoint it is a new thread of the parent's role and deviations; a parent without record (made
       before records existed) gives role `coding` on its current model
-    - The side question gets a copy of the parent's record, or of the one it was created with
+    - The side question gets a copy of the parent's record, or of the one it was created with, and its workspace
     """
     config = await asyncio.to_thread(configs.get, thread_id)
     checkpoint = await _latest_checkpoint(thread_id)
@@ -1088,6 +1205,7 @@ async def post_side_question(thread_id: EngineThread, owners: Owners, configs: C
     else:
         summary = await engine.fork(thread_id, checkpoint.id)
     await asyncio.to_thread(owners.register_side_question, summary.thread_id, thread_id)
+    await thread_workspaces.bind_to_parent(pool, summary.thread_id, thread_id)
     if config is not None:
         await asyncio.to_thread(configs.create, summary.thread_id, config)
     return summary

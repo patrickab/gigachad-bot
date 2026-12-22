@@ -4,6 +4,8 @@
 # The body stays empty. Relative paths resolve against this folder, `~` to home.
 name: workbench-pdf
 include: coding.role.md
+# Runs in the main checkout, not in a workspace.
+worktree: false
 contextFiles:
   - role:../templates/workbench/pdf.md
 hide:

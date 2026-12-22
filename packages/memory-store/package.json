@@ -1,0 +1,26 @@
+{
+  "name": "memory-store",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "memory-store": "ts/cli/main.ts",
+    "repo-map": "ts/repo_map/cli.ts"
+  },
+  "exports": {
+    ".": "./ts/index.ts",
+    "./user-memory": "./ts/user_memory/index.ts",
+    "./repo-map": "./ts/repo_map/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.8.0"
+  },
+  "dependencies": {
+    "tree-sitter-wasms": "0.1.13",
+    "web-tree-sitter": "0.25.10"
+  }
+}

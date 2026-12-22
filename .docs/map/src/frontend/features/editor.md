@@ -21,7 +21,7 @@
 | [`EditorShell.tsx`](editor/EditorShell.tsx.md)                     | ? |
 | [`EditorSidebar.tsx`](editor/EditorSidebar.tsx.md)                 | ? |
 | [`EditorViewSwitch.tsx`](editor/EditorViewSwitch.tsx.md)           | ? |
-| [`FilePanel.tsx`](editor/FilePanel.tsx.md)                         | ? |
+| [`FilePanel.tsx`](editor/FilePanel.tsx.md)                         | A tab's right-hand file panel: its provider, slot, owner panel and the pinned tabs other features plug in. |
 | [`FileViewer.tsx`](editor/FileViewer.tsx.md)                       | File finder with fuzzy search, folder drill-down and a preview of the highlighted file (image, PDF, Markdown, text). |
 | [`LazyDocumentEditor.ts`](editor/LazyDocumentEditor.ts.md)         | ? |
 | [`LazyOCRPanel.ts`](editor/LazyOCRPanel.ts.md)                     | ? |
@@ -70,10 +70,10 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×5 | ×10 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:289-318` |
+| [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×4 | ×8 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:327-358` |
 | [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:78-80` |
 | [`FilePatch`](editor/diff/useRootDiff.ts.md#interface-FilePatch) | type | ×3 | ×3 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
 | [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:310-323` |
-| [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×3 | ×6 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:327-358` |
 | [`LazyDocumentEditor`](editor/LazyDocumentEditor.ts.md#interface-LazyDocumentEditor) | constant | ×2 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's… | `src/frontend/features/editor/LazyDocumentEditor.ts:6-9` |
 | [`ReviewNote`](editor/diff/review.ts.md#interface-ReviewNote) | interface | ×2 | ×2 |  | `src/frontend/features/editor/diff/review.ts:20-23` |
 | [`useCanvasView`](editor/canvas/useCanvasView.ts.md#interface-useCanvasView) | function | ×2 | ×2 | Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other. | `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` |
@@ -135,6 +135,26 @@ Show `children` in the tab's file panel. The header holds the collapse toggle in
 - `width` px replaces the half-share open width
 - `bare` keeps only the toggle and `actions`, the toggle then closes through `onClose`, for owners with their own reopen control (PDF chat, workbench chat)
 
+**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:327-358` · function · ×4 files · ×8 uses
+
+```tsx
+export function PinnedPanel({ id, label, icon, order, onClose, revealKey = null, children }: {
+  id: string
+  label: string
+  icon: LucideIcon
+  order: number
+  onClose?: () => void
+  revealKey?: string | null
+  children: ReactNode
+})
+```
+
+Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the same card with only its tab.
+
+- Pinned tabs sort by `order`; with `onClose` the tab has a close button
+- Opening a file switches to the file's tab, the pinned tabs stay one click away
+- A new non-null `revealKey` (the newest `/btw` question) shows this tab and expands the panel
+
 **`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:78-80` · function · ×4 files · ×4 uses
 
 ```tsx
@@ -161,26 +181,6 @@ export function NeovimEditor({ terminal, status, onRestart, className }: {
 ```
 
 Show `terminal` here. Keys stop at this element, so app shortcuts never steal them.
-
-**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:327-358` · function · ×3 files · ×6 uses
-
-```tsx
-export function PinnedPanel({ id, label, icon, order, onClose, revealKey = null, children }: {
-  id: string
-  label: string
-  icon: LucideIcon
-  order: number
-  onClose?: () => void
-  revealKey?: string | null
-  children: ReactNode
-})
-```
-
-Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the same card with only its tab.
-
-- Pinned tabs sort by `order`; with `onClose` the tab has a close button
-- Opening a file switches to the file's tab, the pinned tabs stay one click away
-- A new non-null `revealKey` (the newest `/btw` question) shows this tab and expands the panel
 
 **`LazyDocumentEditor`** · `src/frontend/features/editor/LazyDocumentEditor.ts:6-9` · constant · ×2 files · ×2 uses
 

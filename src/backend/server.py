@@ -49,6 +49,7 @@ from backend.routes import (
     sync,
     terminal,
     theme,
+    thread_workspace,
     threads,
     tool_server,
     workbench,
@@ -202,6 +203,7 @@ for _router in (
     share_links.guest_router,
     pi.router,
     threads.router,
+    thread_workspace.router,
     # Internal: pi-host's bearer token instead of a Tailnet identity.
     tool_server.router,
     learn.router,

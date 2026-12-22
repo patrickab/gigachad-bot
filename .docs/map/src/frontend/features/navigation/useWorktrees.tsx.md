@@ -1,6 +1,19 @@
 # `src/frontend/features/navigation/useWorktrees.tsx`
 
-Git worktrees of the mounted roots: listing, switching, creating and removing them, with their questions.
+Lists, switches, creates and removes the git worktrees of each mounted clone for the sidebar's Worktrees folder.
+
+Concerns the file tree (which checkout a mount shows), not session grouping. A worktree row appears only for the clone, the shown checkout, the default branch and worktrees mounted on their own, so agent worktrees stay hidden.
+
+Consumes:
+- worktreesResource(mount) (`is_clone`, `worktrees`, `default_branch`), createWorktree, removeWorktree, deleteWorktreeBranch, openDefaultWorktree
+- stored `active_worktrees` (mount -> worktree path)
+
+Provides:
+- useWorktrees(mounts): activeWorktrees (paths the file tree shows in place of clones) and folder(mount)
+
+Invariants:
+- The mount keeps its registered clone path as id; only the shown tree switches to the worktree
+- Never maps threads to worktrees
 
 ## Directory
 

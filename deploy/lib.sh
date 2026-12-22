@@ -175,7 +175,7 @@ deploy_areas() {
         [[ -z $path ]] && continue
         if is_learn_path "$path"; then
             learn=true
-        elif [[ $path == pi-host/* ]]; then
+        elif [[ $path == pi-host/* || $path == packages/* || $path == package.json || $path == bun.lock ]]; then
             pi_host=true
         elif ! is_push_only_path "$path"; then
             backend=true

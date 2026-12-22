@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": [
+      "bun"
+    ],
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "ts/**/*.ts",
+    "scripts/**/*.ts",
+    "apps/repo-map-explorer/page/**/*.ts"
+  ],
+  "exclude": [
+    "ts/repo_map/analysis/languages/fixtures/**",
+    "ts/repo_map/analysis/fixtures/**"
+  ]
+}

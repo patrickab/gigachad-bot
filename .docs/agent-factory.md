@@ -432,6 +432,49 @@ settings once at `waves.start`.
 - **Logs**: the backend logs failed or slow (> 5 s) pi-host calls; pi-host logs its slow requests and event-loop stalls.
   A runner logs next to its record under `<agent dir>/factory/`.
 
+## Workspace threads
+
+A Pi thread can work in a factory workspace instead of the main checkout (contracts factory-workspaces,
+thread-workspaces).
+
+- **What turns it on**: the thread's place sets `worktree: true` (role file, project `.agents/place.md`, global place or
+  the thread's own deviation; the nearest layer wins), decided once at thread start
+- **What the thread gets**: its own worktree and branch from the factory, a live preview of that worktree, and Review,
+  Merge and the workspace's state in its top bar
+  - A folder in no repository registered with the factory starts the thread in the folder as without `worktree`
+  - Every other refusal of the factory (no free slot, an older release) fails the thread start, as does a preview that
+    cannot be selected; a workspace opened for a start that failed is released again
+  - Forks and side questions share their origin's workspace; only the thread it was opened for releases it
+  - The binding of thread to workspace lives in the backend's database, never in the factory
+- **Keeping up with the target**: a send that starts a turn on an idle thread first merges the target into the
+  workspace; no sync while a turn runs
+  - A conflict reaches the agent in that turn's prompt once; told again only when it comes back after being resolved
+- **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for, or the
+  factory's own release after the repo's `workspaceIdleDays` without activity
+- **An ended workspace's thread takes no further turns**: its folder is a factory slot other work may get; the thread
+  keeps one transcript notice of the landing or release
+  - Refused: sends, `!` commands and harness commands; not guarded: rewind, context reads and dialog answers
+  - The end is noticed when the thread's workspace is next read, not pushed by the factory
+- **Live preview**: settings in the repo's `factory.yaml` `preview` section; the processes run in the worktree itself, so
+  edits hot-reload
+  - `preview.app`: the repo offers the preview as the whole window ("open as app")
+  - `preview.live.setup`: replaces `setup` for a live preview
+  - `preview.live.argv`: per process name (an existing process or `review_gate`), the argv that replaces it in live mode
+  - A cold start builds the frontend from scratch: the main checkout's `.next` cannot be reused across worktrees (why:
+    the comment at `factory.yaml` `preview.live`)
+  - Pitfall: live pi-host needs the absolute `{worktree_path}/pi-host` as `--cwd`; `bun --watch` re-applies a relative
+    `--cwd` on reload
+  - Warm set: per repository the two most recently selected previews run; selecting a third stops the least recently
+    selected one; previews of different repositories never stop each other
+  - A stopped preview keeps its address, which the agent was told at thread start
+- **Needs a factory release with the `workspaces.*` actions**; an older one fails every affected thread start
+- **Switch: off for now** (owner's decision). No role or place file sets `worktree`, so no thread uses a workspace yet
+  - Where: at role level, `roles/coding.role.md` `worktree: true`, the supervisor role and every workbench role
+    `worktree: false`
+  - Not in the project's `.agents/place.md`: a project place file beats a role and would move supervisor threads out of
+    the main checkout
+  - When: only after a factory release with the `workspaces.*` actions is promoted and pi-host restarted
+
 ## New repo
 
 A repo needs a committed `factory.yaml` once, drafted in either of two ways from the same generator (the package's

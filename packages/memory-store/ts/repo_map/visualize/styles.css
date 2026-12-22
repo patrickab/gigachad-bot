@@ -1,0 +1,643 @@
+/* The viewer's look follows gigachad-bot's UI: warm near-black or warm paper surfaces, ink instead of a colour accent,
+   floating cards with a symmetric shadow and no outline, Outfit for text and JetBrains Mono for paths.
+   The values copy gigachad-bot's src/frontend/packages/chat-ui/src/palette.css; change them together.
+   The fonts' @font-face rules are prepended by assets.ts from ts/visualize/fonts/.
+   Variables the graph canvas reads (--graph-bg, --node-label, --imports-edge, --cluster-fill, --selected-ring) are plain
+   oklch() literals: the canvas cannot resolve var() or color-mix().
+   The state colours come from client-lib.ts STATE_COLORS through --state-<state>-color (set by client.ts).
+   This file holds the tokens and the regions' frame; what a panel draws inside its region lives in client/<panel>.css,
+   which assets.ts appends after this file in file-name order. */
+
+:root {
+  --font-sans: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-card: 16px;
+  --control-h: 32px;
+  --gap: 12px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --ink: oklch(94% 0.01 75);
+  --ink-muted: oklch(75% 0.013 70);
+  --ink-subtle: oklch(59% 0.012 65);
+  --ink-faint: oklch(48% 0.01 60);
+  --paper: oklch(9% 0.006 70);
+  --surface: oklch(17.4% 0.007 70);
+  --surface-elevated: oklch(21% 0.008 70);
+  --shadow-color: oklch(4% 0.004 70);
+
+  --bg: var(--paper);
+  --panel: var(--surface-elevated);
+  --elevated: var(--surface-elevated);
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --edge: color-mix(in oklab, var(--ink) 11%, transparent);
+  --edge-strong: color-mix(in oklab, var(--ink) 22%, transparent);
+  --text: var(--ink-muted);
+  --heading: var(--ink);
+  --muted: var(--ink-subtle);
+  --faint: var(--ink-faint);
+  --accent: var(--ink);
+  --accent-soft: color-mix(in oklab, var(--ink) 10%, transparent);
+  --on-accent: var(--paper);
+  --shadow-panel:
+    0 0 3px color-mix(in oklab, var(--shadow-color) 35%, transparent),
+    0 0 22px color-mix(in oklab, var(--shadow-color) 40%, transparent);
+  --shadow:
+    0 1px 3px color-mix(in oklab, var(--shadow-color) 40%, transparent),
+    0 4px 12px color-mix(in oklab, var(--shadow-color) 35%, transparent),
+    0 8px 20px color-mix(in oklab, var(--shadow-color) 25%, transparent);
+  --inner-highlight: inset 0 1px 0 0 oklch(100% 0 0 / 0.05);
+  --code-bg: color-mix(in oklab, var(--ink) 6%, transparent);
+  --tag-bg: color-mix(in oklab, var(--ink) 5%, transparent);
+
+  --graph-bg: oklch(9% 0.006 70);
+  --node-label: oklch(75% 0.013 70);
+  --cluster-fill: oklch(94% 0.01 75 / 0.035);
+  --imports-edge: oklch(75% 0.013 70 / 0.22);
+  --selected-ring: oklch(94% 0.01 75);
+
+  --parse-error-bg: color-mix(in oklab, oklch(68% 0.2 25) 12%, transparent);
+  --parse-error-text: oklch(68% 0.2 25);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --ink: oklch(30% 0.012 85);
+  --ink-muted: oklch(46% 0.012 85);
+  --ink-subtle: oklch(58% 0.01 85);
+  --ink-faint: oklch(72% 0.008 85);
+  --paper: oklch(96.5% 0.007 85);
+  --surface: oklch(98.5% 0.004 85);
+  --surface-elevated: oklch(99.8% 0.0025 85);
+  --shadow-color: oklch(55% 0.008 85);
+
+  --edge: color-mix(in oklab, var(--ink) 16%, transparent);
+  --edge-strong: color-mix(in oklab, var(--ink) 30%, transparent);
+  --shadow-panel:
+    0 1px 3px color-mix(in oklab, var(--shadow-color) 6%, transparent),
+    0 4px 14px color-mix(in oklab, var(--shadow-color) 5%, transparent);
+  --shadow:
+    0 1px 3px color-mix(in oklab, var(--shadow-color) 8%, transparent),
+    0 4px 12px color-mix(in oklab, var(--shadow-color) 6%, transparent);
+  --inner-highlight: inset 0 1px 0 0 oklch(100% 0 0 / 0.5);
+
+  --graph-bg: oklch(96.5% 0.007 85);
+  --node-label: oklch(46% 0.012 85);
+  --cluster-fill: oklch(30% 0.012 85 / 0.035);
+  --imports-edge: oklch(46% 0.012 85 / 0.22);
+  --selected-ring: oklch(30% 0.012 85);
+
+  --parse-error-bg: color-mix(in oklab, oklch(52% 0.22 25) 10%, transparent);
+  --parse-error-text: oklch(52% 0.22 25);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+button {
+  font: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--edge-strong);
+  outline-offset: 2px;
+}
+svg {
+  display: block;
+  flex: 0 0 auto;
+}
+
+/* Scrollbars: thin and quiet everywhere */
+.detail,
+.start {
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge-strong) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--edge-strong);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 10px;
+}
+
+/* --- Top bar ----------------------------------------------------------------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 56px;
+  padding: 0 var(--gap);
+  flex: 0 0 auto;
+  z-index: 10;
+}
+/* Controls keep their size; only the brand's repository line gives way on a narrow window */
+.topbar > * {
+  flex-shrink: 0;
+}
+.topbar > .brand,
+.topbar > .spacer {
+  flex-shrink: 1;
+}
+.history-buttons {
+  display: flex;
+  gap: 2px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 4px;
+}
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--shadow), var(--inner-highlight);
+  color: var(--ink-muted);
+}
+.brand .title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--heading);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.brand .title small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--muted);
+}
+.brand .title small:not(:empty)::before {
+  content: "/";
+  margin-right: 8px;
+  color: var(--faint);
+}
+.spacer {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Quiet chrome: icon buttons are bare glyphs until hovered */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background 0.12s var(--ease),
+    color 0.12s var(--ease);
+}
+.icon-btn:hover {
+  background: var(--hover);
+  color: var(--heading);
+}
+.icon-btn:active {
+  background: var(--active);
+}
+.icon-btn[aria-expanded="false"] {
+  color: var(--faint);
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.live-dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--state-current-color);
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px solid var(--state-current-color);
+  opacity: 0;
+  animation: live-ring 2.4s var(--ease) infinite;
+}
+.live-pill.stale .live-dot {
+  background: var(--state-stale-color);
+}
+.live-pill.stale .live-dot::after {
+  display: none;
+}
+@keyframes live-ring {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.parse-errors-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--parse-error-text);
+  background: var(--parse-error-bg);
+  border-radius: 999px;
+}
+.parse-errors-pill[hidden] {
+  display: none;
+}
+
+/* --- Main split ------------------------------------------------------------------ */
+
+/* A row of the sidebar card, the canvas and the page panel's frame (client/shell.ts sets the classes and
+   --wiki-width). The canvas takes what is left; the frame's width is limited here only, so the canvas keeps
+   --min-canvas-width at every window size and a drag reads the width back from the layout. */
+.main {
+  --sidebar-width: 264px;
+  --sidebar-space: calc(var(--sidebar-width) + var(--gap));
+  --min-canvas-width: 320px;
+  --min-wiki-width: 320px;
+  --panel-ease: 0.2s var(--ease);
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  padding: 0 var(--gap) var(--gap);
+}
+.main.sidebar-collapsed {
+  --sidebar-space: 0px;
+}
+.sidebar {
+  width: var(--sidebar-width);
+  flex: 0 0 auto;
+  margin-right: var(--gap);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 10px 8px 0;
+  transition:
+    width var(--panel-ease),
+    margin var(--panel-ease),
+    padding var(--panel-ease),
+    opacity var(--panel-ease);
+}
+.main.sidebar-collapsed .sidebar {
+  width: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+  opacity: 0;
+}
+#canvas {
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background-color: var(--graph-bg);
+}
+.wiki-frame {
+  flex: 0 0 auto;
+  width: max(var(--min-wiki-width), min(var(--wiki-width), 100% - var(--sidebar-space) - var(--gap) - var(--min-canvas-width)));
+  margin-left: var(--gap);
+  position: relative;
+  display: flex;
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+  transition:
+    width var(--panel-ease),
+    margin var(--panel-ease),
+    opacity var(--panel-ease);
+}
+.main.wiki-closed .wiki-frame {
+  width: 0;
+  margin-left: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+/* The drag handle covers the gap left of the frame; its ::after is the divider that shows on hover. */
+.splitter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * var(--gap));
+  width: var(--gap);
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 6;
+}
+.splitter::after {
+  content: "";
+  position: absolute;
+  top: 30%;
+  bottom: 30%;
+  left: calc(50% - 1px);
+  width: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 0.12s var(--ease);
+}
+.splitter:hover::after,
+.main.dragging .splitter::after {
+  background: var(--edge-strong);
+}
+.main.dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+/* A drag follows the pointer without easing, and the canvas never sees the pointer, not even the release. */
+.main.dragging .wiki-frame {
+  transition: none;
+}
+.main.dragging #canvas {
+  pointer-events: none;
+}
+.close-wiki {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  z-index: 3;
+  background: var(--panel);
+}
+.close-wiki svg {
+  width: 14px;
+  height: 14px;
+}
+.detail {
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: inherit;
+  overflow-y: auto;
+  padding: 36px 44px 56px;
+}
+.detail > * {
+  max-width: 760px;
+}
+
+/* Empty and error states */
+.empty {
+  max-width: none;
+  color: var(--faint);
+  text-align: center;
+  margin-top: 22vh;
+  font-size: 13px;
+}
+.empty.error {
+  color: var(--state-stale-color);
+}
+/* A repository's failed first load (client.ts), centred over the regions below the top bar */
+.load-error {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(720px, calc(100% - 48px));
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--elevated);
+  box-shadow: var(--shadow);
+  color: var(--state-stale-color);
+  font-size: 13px;
+  z-index: 40;
+}
+.load-error[hidden] {
+  display: none;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: var(--elevated);
+  color: var(--heading);
+  border: none;
+  font-weight: 400;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s var(--ease),
+    transform 0.2s var(--ease);
+  z-index: 50;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* State colours: client.ts defines --state-<state>-color from STATE_COLORS of client-lib.ts */
+.state-stale {
+  --state-color: var(--state-stale-color);
+}
+.state-check {
+  --state-color: var(--state-check-color);
+}
+.state-unexplored {
+  --state-color: var(--state-unexplored-color);
+}
+.state-current {
+  --state-color: var(--state-current-color);
+}
+.swatch,
+.dot {
+  background: var(--state-color);
+}
+
+/* --- Views: client.ts sets body[data-view] to "start" or "graph" ----------------- */
+
+body[data-view="start"] .main,
+body[data-view="start"] .graph-only,
+body[data-view="graph"] .start {
+  display: none !important;
+}
+
+/* Start page: one entry per known repository */
+.start {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 48px 24px 64px;
+}
+.repo-list {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 820px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 12px;
+}
+.repo-item {
+  display: flex;
+}
+.repo-entry {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 18px 20px;
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+  color: var(--text);
+  transition: background 0.15s var(--ease);
+}
+a.repo-entry:hover {
+  background: color-mix(in oklab, var(--panel), var(--ink) 4%);
+  text-decoration: none;
+}
+.repo-entry.unavailable {
+  opacity: 0.55;
+}
+.repo-name {
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--heading);
+}
+.repo-line {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.repo-line.muted {
+  color: var(--faint);
+}
+.repo-line.error {
+  color: var(--state-stale-color);
+}
+.repo-line code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.repo-bar {
+  display: flex;
+  height: 4px;
+  margin-top: auto;
+  margin-bottom: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--active);
+  gap: 2px;
+}
+.repo-bar span {
+  background: var(--state-color);
+}
+.repo-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.repo-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.repo-count.zero {
+  color: var(--faint);
+  opacity: 0.7;
+}
+.repo-count .swatch {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.start-head {
+  max-width: 820px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.start-head h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+.start-head span {
+  color: var(--faint);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
