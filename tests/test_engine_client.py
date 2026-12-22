@@ -3,6 +3,8 @@
 import asyncio
 import base64
 from collections.abc import Callable
+import contextlib
+from http import HTTPStatus
 import json
 
 import httpx
@@ -489,36 +491,81 @@ async def test_image_reads_the_bytes_with_their_mime_type_and_an_unknown_one_is_
         await engine.image("img-2", "image/png")
 
 
-async def _serve_events(monkeypatch, frames: list[dict], paths: list[str]):
-    async def handle(connection: ServerConnection) -> None:
-        assert connection.request.headers["Authorization"] == f"Bearer {TOKEN}"
-        paths.append(connection.request.path)
-        for frame in frames:
-            await connection.send(json.dumps(frame))
+class FakeEventSocket:
+    """pi-host's event socket: sends `frames`, then keeps every client frame until the client closes."""
 
-    server = await serve(handle, "127.0.0.1", 0)
+    def __init__(self, frames: list[dict]) -> None:
+        self.frames = frames
+        self.paths: list[str] = []
+        self.client_frames: list[dict] = []
+
+    async def handle(self, connection: ServerConnection) -> None:
+        assert connection.request.headers["Authorization"] == f"Bearer {TOKEN}"
+        self.paths.append(connection.request.path)
+        for frame in self.frames:
+            await connection.send(json.dumps(frame))
+        async for message in connection:
+            self.client_frames.append(json.loads(message))
+
+
+async def _serve_events(monkeypatch, handler, **options):
+    """A local socket server as pi-host; closing it waits until every connection's handler is done."""
+    server = await serve(handler, "127.0.0.1", 0, **options)
     port = next(iter(server.sockets)).getsockname()[1]
     monkeypatch.setenv("GIGACHAD_PI_HOST_URL", f"http://127.0.0.1:{port}")
     return server
 
 
-async def test_events_resume_from_a_cursor(monkeypatch):
-    frames = [
-        {"cursor": "c8", "session": THREAD_ID, "at": "2026-11-19T10:06:00Z", "type": "turn.started", "turn": "t2"},
-        {"cursor": "c9", "session": THREAD_ID, "at": "2026-11-19T10:07:00Z", "type": "session.deleted"},
-    ]
-    paths: list[str] = []
-    async with await _serve_events(monkeypatch, frames, paths):
-        received = [event async for event in engine.events(THREAD_ID, "c7")]
+EVENTS = [
+    {"cursor": "c8", "session": THREAD_ID, "at": "2026-11-19T10:06:00Z", "type": "turn.started", "turn": "t2"},
+    {"cursor": "c9", "session": THREAD_ID, "at": "2026-11-19T10:07:00Z", "type": "turn.ended", "turn": "t2"},
+]
+LONG_CURSOR = "c" * 20_000
 
-    assert received == frames
-    assert paths == [f"/engine/events?session={THREAD_ID}&from=c7"]
+
+async def _thread_events(cursor):
+    return engine.events(THREAD_ID, cursor)
+
+
+@pytest.mark.parametrize(
+    ("open_stream", "cursor", "path", "client_frames"),
+    [
+        (_thread_events, LONG_CURSOR, f"/engine/events?session={THREAD_ID}&resume=1", [{"type": "resume", "from": LONG_CURSOR}]),
+        (_thread_events, None, f"/engine/events?session={THREAD_ID}", []),
+        (engine.open_all_events, LONG_CURSOR, "/engine/events?all=1&resume=1", [{"type": "resume", "from": LONG_CURSOR}]),
+        (engine.open_all_events, None, "/engine/events?all=1", []),
+    ],
+)
+async def test_a_resume_sends_its_cursor_in_the_first_frame_never_in_the_url(monkeypatch, open_stream, cursor, path, client_frames):
+    pi_host_socket = FakeEventSocket(EVENTS)
+    async with (
+        await _serve_events(monkeypatch, pi_host_socket.handle),
+        contextlib.aclosing(await open_stream(cursor)) as stream,
+    ):
+        received = [await anext(stream) for _ in EVENTS]
+
+    assert received == EVENTS
+    assert pi_host_socket.paths == [path]
+    assert pi_host_socket.client_frames == client_frames
 
 
 async def test_an_error_frame_raises_its_exception(monkeypatch):
     frames = [{"type": "error", "error": {"code": "cursor_expired", "message": "too old"}}]
-    async with await _serve_events(monkeypatch, frames, []):
+    async with await _serve_events(monkeypatch, FakeEventSocket(frames).handle):
         with pytest.raises(engine.EngineRejected) as raised:
             [event async for event in engine.events(THREAD_ID, "c0")]
 
     assert (raised.value.status, raised.value.code) == (410, "cursor_expired")
+
+
+async def test_a_refused_connection_raises_without_url_or_cursor(monkeypatch):
+    def refuse(connection, request):
+        return connection.respond(HTTPStatus.REQUEST_HEADER_FIELDS_TOO_LARGE, "too large\n")
+
+    async with await _serve_events(monkeypatch, FakeEventSocket([]).handle, process_request=refuse):
+        with pytest.raises(engine.EngineUnavailable) as raised:
+            [event async for event in engine.events(THREAD_ID, LONG_CURSOR)]
+
+    message = str(raised.value)
+    assert "431" in message
+    assert "127.0.0.1" not in message and LONG_CURSOR not in message

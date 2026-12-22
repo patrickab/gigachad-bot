@@ -27,6 +27,16 @@
  * every `createSession`, every imported thread and every `setModel` naming a model reach the engine with the pinned
  * model, whatever the role or caller asks; harness and thinking stay as they would be.
  *
+ * Thread setup refresh: once `serveTools` also named the tool server's token state file, every `send`, `runCommand`
+ * and `commands` (each may start the thread's agent process; `commands` lists them from a short-lived one) first
+ * awaits `threadSetup.ts`'s refresh of a role thread's stored definition, also when the tool server calls them through
+ * `connection`. The refresh never fails the call.
+ *
+ * Events socket (contract engine-events-resume): the cursor never travels in the URL, a `from` query is refused 400.
+ * With `resume=1` the engine iteration starts only after the client's first frame `{type: "resume", from}`; an
+ * invalid first frame gets an `invalid_input` error frame and a close. Without it the iteration starts at once from
+ * now. Every other client frame is ignored. `server.ts` routes the engine sockets' frames to `websocket.message`.
+ *
  * Thread deletion (contract session-browser): each `deleteSession` that succeeded is told to the one listener
  * `onSessionDeleted` set (`server.ts` hands it the browser sessions' `close`), after the tokens were revoked.
  */
@@ -39,10 +49,20 @@ import { stateDir } from "../auth.ts";
 import { isRecord } from "../json.ts";
 import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
 import { createFactoryGrants, type FactoryGrants } from "./factoryGrants.ts";
+import { forkDefinitionStore, type ForkDefinitionStore } from "./forkDefinition.ts";
 import { ROLES_DIRECTORY, roleSession, type RoleSession } from "./roleDefinition.ts";
+import { createThreadSetup, type ThreadSetup } from "./threadSetup.ts";
 
 const ENGINE_URL = process.env.GIGACHAD_T3_URL ?? "http://127.0.0.1:8310";
 const ENGINE_TOKEN_PATH = process.env.GIGACHAD_T3_TOKEN_FILE ?? `${stateDir}/t3-engine.token`;
+/**
+ * Where the engine stores threads' agent definitions. Must follow run-t3-engine.sh's base dir
+ * (`${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/t3`): one engine serves development and production alike.
+ */
+const ENGINE_DEFINITIONS_DIRECTORY = `${stateDir}/t3/userdata/gigachad/agent-definitions`;
+
+/** Engine methods that may start a thread's agent process, which loads the thread's stored definition. */
+const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "runCommand", "commands"]);
 
 /**
  * Engine methods served by `POST /engine/call`: all but `events`, `image` and `close`, which have their own routes.
@@ -76,8 +96,13 @@ export const EVENTS_PATH = "/engine/events";
 type EventScope = Parameters<Engine["events"]>[0];
 type EventCursor = Parameters<Engine["events"]>[1];
 
-/** The data of one `/engine/events` socket; `stop` ends its engine iteration. */
-export type EngineSocketData = { engineEvents: { scope: EventScope; from: EventCursor; stop?: () => void; isClosed: boolean } };
+/**
+ * The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its
+ * engine iteration.
+ */
+export type EngineSocketData = {
+  engineEvents: { scope: EventScope; isAwaitingResume: boolean; stop?: () => void; isClosed: boolean };
+};
 
 type SocketUpgrader = Pick<Server<EngineSocketData>, "upgrade">;
 
@@ -86,14 +111,17 @@ export type EngineBridge = {
   handle(request: Request, url: URL): Promise<Response | undefined>;
   /** Upgrade an `/engine/events` request; undefined once upgraded. */
   upgrade(request: Request, url: URL, server: SocketUpgrader): Response | undefined;
-  websocket: Pick<WebSocketHandler<EngineSocketData>, "open" | "close">;
+  websocket: Pick<WebSocketHandler<EngineSocketData>, "open" | "message" | "close">;
   /**
    * The bridge's connection as an `Engine`: each call connects on first use and reconnects after `unavailable`.
    * Only the methods of `POST /engine/call` and `image`; `events`, `capabilities` and `close` are absent.
    */
   connection: Engine;
-  /** Issue, bind and revoke threads' tool grants on `server` from now on. */
-  serveTools(server: ToolServer): void;
+  /**
+   * Issue, bind and revoke threads' tool grants on `server` from now on; with `setup`, refresh role threads' setup
+   * before a call that may start their agent process (`definitions` defaults to the engine's own store).
+   */
+  serveTools(server: ToolServer, setup?: { tokenStatePath: string; definitions?: ForkDefinitionStore }): void;
   /** Learn each session `deleteSession` deleted, from now on; a later listener replaces the earlier one. */
   onSessionDeleted(listener: (session: SessionId) => void): void;
   close(): Promise<void>;
@@ -101,13 +129,15 @@ export type EngineBridge = {
 
 /** Connect to the t3 engine of the contract, reading the token file on each connect so a re-issued token is used. */
 export async function connectEngine(): Promise<Engine> {
-  let token: string;
+  return connectT3({ url: ENGINE_URL, token: await readEngineToken() });
+}
+
+async function readEngineToken(): Promise<string> {
   try {
-    token = (await readFile(ENGINE_TOKEN_PATH, "utf8")).trim();
+    return (await readFile(ENGINE_TOKEN_PATH, "utf8")).trim();
   } catch (error) {
     throw new EngineError("unavailable", `engine token file ${ENGINE_TOKEN_PATH} is unreadable: ${String(error)}`);
   }
-  return connectT3({ url: ENGINE_URL, token });
 }
 
 /**
@@ -123,6 +153,7 @@ export function createEngineBridge(
 ): EngineBridge {
   let connection: Promise<Engine> | undefined;
   let toolServer: ToolServer | undefined;
+  let threadSetup: ThreadSetup | undefined;
   let sessionDeleted: ((session: SessionId) => void) | undefined;
 
   function engine(): Promise<Engine> {
@@ -171,8 +202,17 @@ export function createEngineBridge(
     return isModelChange ? [args[0], withPinnedModel(change), ...args.slice(2)] : args;
   }
 
+  /** Refresh the setup of the thread a process-starting call names; any other call passes at once. */
+  async function refreshedBeforeStart(connected: Engine, method: string, args: unknown[]): Promise<void> {
+    const session = args[0];
+    if (!threadSetup || !PROCESS_STARTING_METHODS.has(method) || typeof session !== "string") return;
+    await threadSetup.refresh(connected, session as SessionId);
+  }
+
   async function callEngine(method: string, args: unknown[]): Promise<unknown> {
-    const result = await invoke(await engine(), method, decodeArguments(method, pinnedArguments(method, args)));
+    const connected = await engine();
+    await refreshedBeforeStart(connected, method, args);
+    const result = await invoke(connected, method, decodeArguments(method, pinnedArguments(method, args)));
     if (method === "deleteSession") {
       await toolServer?.revoke(args[0] as SessionId);
       await factoryGrants.revokeSession(args[0] as SessionId);
@@ -250,7 +290,9 @@ export function createEngineBridge(
       if (!isServed) return undefined;
       return async (...args: unknown[]) => {
         try {
-          return await invoke(await engine(), method, args);
+          const connected = await engine();
+          await refreshedBeforeStart(connected, method, args);
+          return await invoke(connected, method, args);
         } catch (error) {
           noteFailure(error);
           throw error;
@@ -265,10 +307,10 @@ export function createEngineBridge(
     return new Response(bytes.slice(), { headers: { "content-type": contentType } });
   }
 
-  async function relayEvents(ws: ServerWebSocket<EngineSocketData>): Promise<void> {
+  async function relayEvents(ws: ServerWebSocket<EngineSocketData>, from: EventCursor | undefined): Promise<void> {
     const stream = ws.data.engineEvents;
     try {
-      const iterator = (await engine()).events(stream.scope, stream.from)[Symbol.asyncIterator]();
+      const iterator = (await engine()).events(stream.scope, from)[Symbol.asyncIterator]();
       stream.stop = () => void iterator.return?.();
       if (stream.isClosed) stream.stop();
       while (!stream.isClosed) {
@@ -279,9 +321,23 @@ export function createEngineBridge(
     } catch (error) {
       noteFailure(error);
       const engineError = error instanceof EngineError ? error : new EngineError("unavailable", String(error));
-      if (!stream.isClosed) ws.send(JSON.stringify({ type: "error", error: { code: engineError.code, message: engineError.message } }));
+      if (!stream.isClosed) sendError(ws, engineError);
     }
     if (!stream.isClosed) ws.close();
+  }
+
+  /** Start relaying from the cursor of the socket's first frame; any later frame is ignored. */
+  function resumeEvents(ws: ServerWebSocket<EngineSocketData>, message: string | Buffer): void {
+    const stream = ws.data.engineEvents;
+    if (!stream.isAwaitingResume) return;
+    stream.isAwaitingResume = false;
+    const from = resumeCursor(message);
+    if (from instanceof EngineError) {
+      sendError(ws, from);
+      ws.close();
+      return;
+    }
+    void relayEvents(ws, from);
   }
 
   return {
@@ -299,13 +355,19 @@ export function createEngineBridge(
     upgrade(request, url, server) {
       const scope = eventScope(url);
       if (scope instanceof EngineError) return errorResponse(scope);
-      const from = (url.searchParams.get("from") ?? undefined) as EventCursor;
-      const data: EngineSocketData = { engineEvents: { scope, from, isClosed: false } };
+      if (url.searchParams.has("from")) {
+        return errorResponse(new EngineError("invalid_input", "the cursor goes in the resume frame, not in the URL"));
+      }
+      const isAwaitingResume = url.searchParams.get("resume") === "1";
+      const data: EngineSocketData = { engineEvents: { scope, isAwaitingResume, isClosed: false } };
       return server.upgrade(request, { data }) ? undefined : new Response("upgrade failed", { status: 400 });
     },
 
     websocket: {
-      open: (ws) => void relayEvents(ws),
+      open: (ws) => {
+        if (!ws.data.engineEvents.isAwaitingResume) void relayEvents(ws, undefined);
+      },
+      message: resumeEvents,
       close: (ws) => {
         const stream = ws.data.engineEvents;
         stream.isClosed = true;
@@ -315,8 +377,12 @@ export function createEngineBridge(
 
     connection: lazyEngine,
 
-    serveTools(server) {
+    serveTools(server, setup) {
       toolServer = server;
+      if (!setup) return;
+      const definitions =
+        setup.definitions ?? forkDefinitionStore({ url: ENGINE_URL, readToken: readEngineToken, directory: ENGINE_DEFINITIONS_DIRECTORY });
+      threadSetup = createThreadSetup({ toolServer: server, tokenStatePath: setup.tokenStatePath, definitions, rolesDirectory, factoryGrants });
     },
 
     onSessionDeleted(listener) {
@@ -331,6 +397,24 @@ export function createEngineBridge(
       await opened?.close();
     },
   };
+}
+
+function sendError(ws: ServerWebSocket<EngineSocketData>, error: EngineError): void {
+  ws.send(JSON.stringify({ type: "error", error: { code: error.code, message: error.message } }));
+}
+
+/** The cursor of a resume frame `{"type": "resume", "from": "<cursor>"}`; never echoes the frame, which holds it. */
+function resumeCursor(message: string | Buffer): EventCursor | EngineError {
+  if (typeof message !== "string") return new EngineError("invalid_input", "the resume frame must be a text frame");
+  let frame: unknown;
+  try {
+    frame = JSON.parse(message);
+  } catch {
+    return new EngineError("invalid_input", "the resume frame is not JSON");
+  }
+  const from = isRecord(frame) && frame.type === "resume" ? frame.from : undefined;
+  if (typeof from !== "string" || from === "") return new EngineError("invalid_input", 'expected {"type": "resume", "from": "<cursor>"}');
+  return from as EventCursor;
 }
 
 function errorResponse(error: EngineError): Response {

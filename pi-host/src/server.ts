@@ -11,15 +11,19 @@
  *   `startServer` got browser sessions
  *
  * One Bun websocket handler serves both socket kinds; a socket's data names its kind (`engineEvents` or
- * `browserStream`) and picks the handler.
+ * `browserStream`) and picks the handler, also for client frames (an engine socket's resume frame).
  *
  * The tool server (`tools/host.ts`) runs on its own port for pi-host's lifetime, over the engine bridge's connection;
- * the bridge issues threads' tool grants on it. Pi sessions run as threads in the t3 engine, not here. Factory actions
+ * the bridge issues threads' tool grants on it and reads threads' roles from its token state to refresh their setup;
+ * agent-factory's grants pi-host bound are recorded beside its token state, in the tool state dir of this pi-host
+ * (development and production each have their own). Pi sessions run as threads in the t3 engine, not here. Factory actions
  * run through the backend's factory CLI (`src/lib/factory_cli.py`); pi-host calls the CLI only for the grants of
  * agent-factory's tool server (`engine/factoryGrants.ts`).
  */
 import type { Server, ServerWebSocket } from "bun";
+import { dirname, join } from "node:path";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
+import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
 import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
 import { handleGateway } from "./gateway/index.ts";
 import { stopOmp } from "./gateway/omp.ts";
@@ -32,7 +36,7 @@ import {
 } from "./tools/browserStream.ts";
 import { childEnv } from "./tools/childEnv.ts";
 import { browserSessions } from "./tools/browserSessions.ts";
-import { startToolHost, type ToolHost } from "./tools/host.ts";
+import { startToolHost, TOOL_SERVER_STATE_PATH, type ToolHost } from "./tools/host.ts";
 
 /** What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. */
 export type Health = { ok: true; piVersion: string };
@@ -127,6 +131,7 @@ export function startServer({
       },
       message(ws, message) {
         if (isBrowserSocket(ws)) browser?.websocket.message(ws, message);
+        else engine.websocket.message?.(ws as ServerWebSocket<EngineSocketData>, message);
       },
       close(ws, code, reason) {
         if (isBrowserSocket(ws)) browser?.websocket.close(ws);
@@ -138,17 +143,19 @@ export function startServer({
 
 if (import.meta.main) {
   const tokens = { full: await loadToken(), gateway: await loadToken(gatewayTokenPath) };
-  const engine = createEngineBridge();
+  const toolsStatePath = TOOL_SERVER_STATE_PATH;
+  const factoryGrants = createFactoryGrants(callFactoryCli, join(dirname(toolsStatePath), FACTORY_GRANTS_FILE));
+  const engine = createEngineBridge(undefined, undefined, undefined, factoryGrants);
   let health: Health;
   let tools: ToolHost;
   try {
     health = { ok: true, piVersion: await piVersion(process.env.PI_HOST_PI_BIN || "pi") };
-    tools = await startToolHost({ engine: engine.connection, backendToken: tokens.full });
+    tools = await startToolHost({ engine: engine.connection, backendToken: tokens.full, statePath: toolsStatePath });
   } catch (error) {
     console.error(`pi-host: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
-  engine.serveTools(tools.server);
+  engine.serveTools(tools.server, { tokenStatePath: tools.statePath });
   setInterval(() => {
     browserSessions.releaseIdle().catch((error) => {
       console.error(`pi-host: releasing idle browsers failed: ${String(error)}`);

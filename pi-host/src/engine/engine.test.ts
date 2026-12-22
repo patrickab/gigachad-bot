@@ -130,7 +130,7 @@ function serve(bridge: EngineBridge): string {
       if (url.pathname === EVENTS_PATH) return bridge.upgrade(request, url, current);
       return (await bridge.handle(request, url)) ?? new Response("not found", { status: 404 });
     },
-    websocket: { ...bridge.websocket, message: () => undefined },
+    websocket: bridge.websocket,
   });
   return `127.0.0.1:${server.port}`;
 }
@@ -150,6 +150,14 @@ function collectFrames(socket: WebSocket): { frames: unknown[]; closed: Promise<
   const closed = new Promise<void>((resolve) => socket.addEventListener("close", () => resolve()));
   socket.addEventListener("message", (message) => frames.push(JSON.parse(String(message.data))));
   return { frames, closed };
+}
+
+async function opened(socket: WebSocket): Promise<void> {
+  await new Promise((resolve) => socket.addEventListener("open", resolve));
+}
+
+function eventsCalls(calls: Call[]): Call[] {
+  return calls.filter((recorded) => recorded.method === "events");
 }
 
 async function until(condition: () => boolean): Promise<void> {
@@ -321,12 +329,66 @@ test("the engine reconnects after it failed unavailable", async () => {
   expect(connects).toBe(2);
 });
 
+test("a resuming socket starts the events from its resume frame's cursor, not before it", async () => {
+  const { calls, address, call } = startBridge();
+  const socket = new WebSocket(`ws://${address}${EVENTS_PATH}?session=session-1&resume=1`);
+  await opened(socket);
+  // A full request round trip after the open: an iteration started on open would have reached the engine by now.
+  await call("interrupt", ["session-1"]);
+  expect(eventsCalls(calls)).toEqual([]);
+
+  socket.send(JSON.stringify({ type: "resume", from: "cursor-0" }));
+  socket.send(JSON.stringify({ type: "resume", from: "cursor-9" }));
+  await until(() => eventsCalls(calls).length > 0);
+  await call("interrupt", ["session-1"]);
+  socket.close();
+
+  expect(eventsCalls(calls).map((recorded) => recorded.args)).toEqual([[{ session: "session-1" }, "cursor-0"]]);
+});
+
+test("a socket without resume=1 starts the events at once from now and ignores client frames", async () => {
+  const { calls, address, call } = startBridge();
+  const socket = new WebSocket(`ws://${address}${EVENTS_PATH}?all=1`);
+  await opened(socket);
+  socket.send(JSON.stringify({ type: "resume", from: "cursor-0" }));
+  await until(() => eventsCalls(calls).length > 0);
+  await call("interrupt", ["session-1"]);
+  socket.close();
+
+  expect(eventsCalls(calls).map((recorded) => recorded.args)).toEqual([[{ all: true }, undefined]]);
+});
+
+test("a from query parameter is refused at upgrade with 400", async () => {
+  const { calls, address } = startBridge();
+  const response = await fetch(`http://${address}${EVENTS_PATH}?session=session-1&resume=1&from=cursor-0`);
+
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ error: { code: "invalid_input" } });
+  expect(calls).toEqual([]);
+});
+
+test("an invalid first frame gets an invalid_input error frame and the socket closes", async () => {
+  for (const firstFrame of ["not json", JSON.stringify({ type: "resume" }), JSON.stringify({ type: "resume", from: "" }), JSON.stringify({ type: "other", from: "c" })]) {
+    const { calls, address } = startBridge();
+    const socket = new WebSocket(`ws://${address}${EVENTS_PATH}?session=session-1&resume=1`);
+    const { frames, closed } = collectFrames(socket);
+    await opened(socket);
+    socket.send(firstFrame);
+    await closed;
+
+    expect(frames).toEqual([{ type: "error", error: { code: "invalid_input", message: expect.any(String) } }]);
+    expect(eventsCalls(calls)).toEqual([]);
+    server?.stop(true);
+  }
+});
+
 test("the events socket relays events in order and ends the iteration on close", async () => {
   const { calls, stream, address } = startBridge();
-  const socket = new WebSocket(`ws://${address}${EVENTS_PATH}?session=session-1&from=cursor-0`);
+  const socket = new WebSocket(`ws://${address}${EVENTS_PATH}?session=session-1&resume=1`);
   const { frames } = collectFrames(socket);
-  await new Promise((resolve) => socket.addEventListener("open", resolve));
-  await until(() => calls.some((recorded) => recorded.method === "events"));
+  await opened(socket);
+  socket.send(JSON.stringify({ type: "resume", from: "cursor-0" }));
+  await until(() => eventsCalls(calls).length > 0);
 
   stream.push(event("cursor-1"));
   stream.push(event("cursor-2"));
@@ -341,8 +403,10 @@ test("the events socket relays events in order and ends the iteration on close",
 test("the events socket sends the error frame on cursor_expired, then closes", async () => {
   const { stream, address } = startBridge();
   stream.fail(new EngineError("cursor_expired", "too old"));
-  const socket = new WebSocket(`ws://${address}${EVENTS_PATH}?all=1&from=cursor-0`);
+  const socket = new WebSocket(`ws://${address}${EVENTS_PATH}?all=1&resume=1`);
   const { frames, closed } = collectFrames(socket);
+  await opened(socket);
+  socket.send(JSON.stringify({ type: "resume", from: "cursor-0" }));
 
   await closed;
 

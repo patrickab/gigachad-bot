@@ -5,7 +5,8 @@
  * - Consumes: the engine bridge's lazy connection (`../engine/index.ts`, no second connection), the backend's internal
  *   routes (`backend.ts`), `GIGACHAD_TOOLS_PORT` (default 8320), `GIGACHAD_TOOLS_TOKEN` (terminal Pi's fixed token,
  *   role `supervisor`, every tool), role secret sidecars `roles/<role>.secrets`
- * - Provides: `startToolHost`, whose `server` the bridge issues thread grants on and whose `handle` serves
+ * - Provides: `startToolHost`, whose `server` the bridge issues thread grants on, whose `statePath` names the bound
+ *   tokens (the bridge's thread setup refresh reads a thread's role there) and whose `handle` serves
  *   `PUT /tools/secret-values/{requestId}`; the `ToolDeps` (`deps.ts`) every tool module gets
  *
  * Invariants:
@@ -30,6 +31,8 @@ import { TOOL_FACTORIES } from "./index.ts";
 import { toolsStateDir } from "./process.ts";
 
 export const TOOL_SERVER_NAME = "gigachad";
+/** The bound-token state file `startToolHost` uses by default. */
+export const TOOL_SERVER_STATE_PATH = `${toolsStateDir}/tool-server.json`;
 const DEFAULT_TOOLS_PORT = 8320;
 const SUPERVISOR_ROLE = "supervisor";
 const SECRET_NAME = /^[A-Z_][A-Z0-9_]*$/;
@@ -55,6 +58,8 @@ export type ToolHostOptions = {
 
 export type ToolHost = {
   server: ToolServer;
+  /** The bound-token state file: `{token, session, role, tools}` per bound token. */
+  statePath: string;
   /** Answer `PUT /tools/secret-values/{requestId}`, undefined for any other path. */
   handle(request: Request, url: URL): Promise<Response | undefined>;
   close(): Promise<void>;
@@ -66,7 +71,7 @@ export async function startToolHost({
   backendUrl,
   factories = TOOL_FACTORIES,
   port = Number(process.env.GIGACHAD_TOOLS_PORT || DEFAULT_TOOLS_PORT),
-  statePath = `${toolsStateDir}/tool-server.json`,
+  statePath = TOOL_SERVER_STATE_PATH,
   fixedToken = process.env.GIGACHAD_TOOLS_TOKEN,
   rolesDirectory = ROLES_DIRECTORY,
 }: ToolHostOptions): Promise<ToolHost> {
@@ -103,6 +108,7 @@ export async function startToolHost({
   const started = server;
   return {
     server: started,
+    statePath,
     handle: (request, url) => secretValues.handle(request, url),
     close: () => started.close(),
   };

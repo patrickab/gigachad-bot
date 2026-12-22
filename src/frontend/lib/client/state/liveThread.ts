@@ -20,7 +20,8 @@
 // - `notices` are toasts: engine `notice` items that arrive as `item.added` events and `tool_notice` frames, oldest first,
 //   each dropped `NOTICE_DURATION_MS` after it arrived; never filled from a read, so a reload shows none again
 // - `connection` is the layer's connection state of the socket, `reconnecting` while the socket retries this thread alone;
-//   a subscription's `error` frame shows in `error` until the next summary or reload read answers
+//   a subscription's `error` frame shows in `error` until the next summary or reload read answers; every `error` is cut to
+//   one short line
 // - Views hold it through `useThread`
 import {
   ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadContextUsage, fetchThreadHistory, fetchThreadItems, fetchThreadPending,
@@ -70,6 +71,8 @@ const CAPABILITY_UNSUPPORTED_STATUS = 409
 
 /** How long a live notice shows: the old Pi tab's toast time. */
 export const NOTICE_DURATION_MS = 6_000
+/** The longest `error` shown, in characters. */
+const MAX_ERROR_LENGTH = 160
 
 const liveThreads = new Map<string, LiveThread>()
 
@@ -136,8 +139,14 @@ function withHistory(state: ThreadState, shown: ThreadItem[], next: ThreadItem[]
   return { ...state, transcript: { ...state.transcript, items: [...next, ...liveItems] } }
 }
 
+/** A failure as one short line: the thread shows `error` in a single notice row, never a page of text. */
+function errorLine(message: string): string {
+  const singleLine = message.replace(/\s+/g, " ").trim()
+  return singleLine.length > MAX_ERROR_LENGTH ? `${singleLine.slice(0, MAX_ERROR_LENGTH - 1)}…` : singleLine
+}
+
 function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  return errorLine(error instanceof Error ? error.message : String(error))
 }
 
 function createLiveThread(threadId: string): LiveThread {
@@ -317,7 +326,7 @@ function createLiveThread(threadId: string): LiveThread {
     onToolNotice: (notice: ToolNotice) => showNotices([liveNoticeOf(notice)]),
     onError: (_status, message) => {
       hasStreamError = true
-      update({ error: message })
+      update({ error: errorLine(message) })
     },
     onConnection: (connection) => update({ connection }),
   })

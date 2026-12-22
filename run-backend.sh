@@ -114,11 +114,16 @@ export GIGACHAD_DATABASE_URL="postgresql://${POSTGRES_USER}@${pg_host}:${pg_port
 # Production sits behind Tailscale Serve, which injects the requesting login.
 # Development binds loopback only, so headerless requests are trusted as the
 # local user. Set explicitly so an inherited value can never relax production.
+# The session sweep (src/lib/factory_sessions.py) imports Pi sessions for the owner login, development only: the same
+# way, an inherited value never turns it on in production.
 if [[ "$profile" == production ]]; then
     export GIGACHAD_ENV=production
+    export GIGACHAD_SESSION_SWEEP=0
 else
     export GIGACHAD_ENV=development
     export GIGACHAD_DEV_USER="$(whoami)"
+    export GIGACHAD_SESSION_SWEEP=1
+    export GIGACHAD_SESSION_OWNER_LOGIN="${GIGACHAD_SESSION_OWNER_LOGIN:-$GIGACHAD_DEV_USER}"
 fi
 
 # PostgreSQL comes up in the background while the services below start, the backend waits for it.

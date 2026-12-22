@@ -1,7 +1,8 @@
 // The page's one WebSocket for agent threads (`WS /api/threads/ws`, contract threads-http-api), shared by every watched thread.
 // - The socket runs on the shared stream core (`connection.ts`): backoff, connection state, idle close after 2 s so a remount
 //   reuses it; a reopen after a drop is the core's `resync` for observers (frames sent while down are lost): lists re-read,
-//   threads are not reloaded, they resume from their cursors; only the server's `resync` frame reloads a thread
+//   threads are not reloaded, they resume from their cursors; only the server's `resync` frame (the engine refused the
+//   thread's cursor: expired or invalid) reloads a thread, so a refused cursor is never retried
 // - Per-thread resume lives here, not in the core (one cursor per stream there): each thread keeps its last event cursor and
 //   every open resubscribes with it, so the engine replays exactly what was missed
 // - A subscribe without a cursor (the first, after the server's `resync` frame, or a reopen before any event) asks the

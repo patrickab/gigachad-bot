@@ -11,7 +11,7 @@
         "@silvia-odwyer/photon-node": "0.3.4",
         "harness-bridge": "git+ssh://git@github.com/patrickab/harness-bridge.git#04832ebbaa67ffce3837eb5e4253b676347e15ab",
         "linkedom": "^0.16.0",
-        "memory-store": "git+ssh://git@github.com/patrickab/memory-store.git#6a2c5ce87f874ecf5a039f2c798e3d6792923e23",
+        "memory-store": "git+ssh://git@github.com/patrickab/memory-store.git#27fd5abf70048f30040876729cce35a87b94f637",
         "pi-usage-meters": "0.6.4",
         "turndown": "^7.2.0",
       },
@@ -337,7 +337,7 @@
 
     "media-typer": ["media-typer@1.1.1", "", {}, "sha512-yz3xRaG20c6/BOzvYoDaGtPmGscs7YivItZEEqe6GbwNfHuxu9YNmvnEkMzKldAGY4/80pRcQRZSEnhquk9XuQ=="],
 
-    "memory-store": ["memory-store@git+ssh://git@github.com/patrickab/memory-store.git#6a2c5ce87f874ecf5a039f2c798e3d6792923e23", { "bin": { "memory-store": "ts/cli/main.ts" } }, "6a2c5ce87f874ecf5a039f2c798e3d6792923e23"],
+    "memory-store": ["memory-store@git+ssh://git@github.com/patrickab/memory-store.git#27fd5abf70048f30040876729cce35a87b94f637", { "bin": { "memory-store": "ts/cli/main.ts" } }, "27fd5abf70048f30040876729cce35a87b94f637"],
 
     "merge-descriptors": ["merge-descriptors@2.0.0", "", {}, "sha512-Snk314V5ayFLhp3fkUREub6WtjBfPdCPY1Ln8/8munuLuiYhsABgBVWsozAG+MWMbVEvcdcpbi9R7ww22l9Q3g=="],
 
