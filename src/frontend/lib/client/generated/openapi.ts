@@ -3953,6 +3953,8 @@ export interface components {
             ok: true;
             /** Id */
             id?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** EditFailed */
         EditFailed: {
@@ -3965,11 +3967,15 @@ export interface components {
             code: string;
             /** Message */
             message: string;
+        } & {
+            [key: string]: unknown;
         };
         /** EditResults */
         EditResults: {
             /** Results */
             results: (components["schemas"]["EditApplied"] | components["schemas"]["EditFailed"])[];
+        } & {
+            [key: string]: unknown;
         };
         /**
          * EnabledTools
@@ -5638,6 +5644,8 @@ export interface components {
             descriptor: string;
             /** Facts */
             facts: components["schemas"]["TopicFact"][];
+        } & {
+            [key: string]: unknown;
         };
         /** TopicFact */
         TopicFact: {
@@ -5651,6 +5659,8 @@ export interface components {
             by: string;
             /** Why */
             why: string;
+        } & {
+            [key: string]: unknown;
         };
         /** TopicNode */
         TopicNode: {
@@ -5662,6 +5672,8 @@ export interface components {
             factCount: number;
             /** Children */
             children: components["schemas"]["TopicNode"][];
+        } & {
+            [key: string]: unknown;
         };
         /**
          * UiOnlyPartBody

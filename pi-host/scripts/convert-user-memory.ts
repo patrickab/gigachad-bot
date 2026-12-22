@@ -2,7 +2,7 @@
  * One-time conversion of the old user memories `<root>/user/<stem>.json` into user_memory topics.
  * Run once after landing and delete afterwards: `bun pi-host/scripts/convert-user-memory.ts [--root <dir>]`.
  *
- * - Root defaults like the library's: MEMORY_STORE_ROOT, else `~/.pi/memory_store`
+ * - Root defaults like the library's: MEMORY_STORE_ROOT (`~` expanded), else `~/.pi/memory_store`
  * - Writes only through memory-store's `editTopics` (actor `conversion`); the old .json files stay untouched
  * - `<stem>.json` becomes top-level topic `<stem>` (descriptor = description, facts in file order, retired ones skipped)
  * - Idempotent: a topic that exists already is skipped, so a second run changes nothing
@@ -21,8 +21,15 @@ type OldFact = { text: string; retired?: unknown };
 type OldMemory = { description: string; facts: OldFact[] };
 type Outcome = { line: string; isFailure: boolean };
 
+function expandHome(path: string): string {
+  if (path === "~") return homedir();
+  if (path.startsWith("~/")) return join(homedir(), path.slice(2));
+  return path;
+}
+
 function defaultRoot(): string {
-  return process.env.MEMORY_STORE_ROOT ?? join(homedir(), ".pi", "memory_store");
+  const configuredRoot = process.env.MEMORY_STORE_ROOT;
+  return configuredRoot ? expandHome(configuredRoot) : join(homedir(), ".pi", "memory_store");
 }
 
 function parseOldMemory(content: string): OldMemory {
@@ -70,7 +77,7 @@ async function oldMemoryStems(root: string): Promise<string[]> {
 
 async function main(): Promise<number> {
   const { values } = parseArgs({ options: { root: { type: "string" } } });
-  const root = values.root ?? defaultRoot();
+  const root = values.root !== undefined ? expandHome(values.root) : defaultRoot();
 
   const existingTopics = new Set((await topicTree(undefined, { root })).map((node) => node.path));
   const stems = await oldMemoryStems(root);

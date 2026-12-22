@@ -91,15 +91,23 @@ class Health(ContractModel):
     pi_version: str
 
 
-# The user memory's shapes (contract user-memory-plugin), mirrored only so the frontend's generated client is typed.
-class TopicNode(ContractModel):
+class MemoryModel(ContractModel):
+    """The user memory's shapes (contract user-memory-plugin), mirrored so the frontend's client is typed.
+
+    Fields the plugin adds later pass through to the browser unchanged.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+
+class TopicNode(MemoryModel):
     path: str
     descriptor: str
     fact_count: int
     children: list["TopicNode"]
 
 
-class TopicFact(ContractModel):
+class TopicFact(MemoryModel):
     id: str
     text: str
     at: str
@@ -107,24 +115,24 @@ class TopicFact(ContractModel):
     why: str
 
 
-class Topic(ContractModel):
+class Topic(MemoryModel):
     path: str
     descriptor: str
     facts: list[TopicFact]
 
 
-class EditApplied(ContractModel):
+class EditApplied(MemoryModel):
     ok: Literal[True]
     id: str | None = None
 
 
-class EditFailed(ContractModel):
+class EditFailed(MemoryModel):
     ok: Literal[False]
     code: str
     message: str
 
 
-class EditResults(ContractModel):
+class EditResults(MemoryModel):
     results: list[EditApplied | EditFailed]
 
 
