@@ -10,12 +10,14 @@
 //   Trap: a failure after the update (a synchronous setup script) shows only as that item on the resolved session,
 //   since the fork marks no successful end of a run-less `existing_worktree` preparation
 // - The agent definition is translated (and refused when the harness cannot apply it) before anything is sent, then
-//   PUT for the client-chosen thread id before the launch; `definitions` remembers it for a later `fork`
+//   PUT for the client-chosen thread id before the launch; `definitions` remembers it (with the session's tool gate)
+//   for a later `fork`, `contextBreakdown` and `setAgent`
 // - A turn is a fork run; `awaitTurn` follows the run named by the `TurnId`
 // - Operation groups live in modules of their own, each called with the wire and the operation's arguments:
 //   `turnControl.ts`, `events.ts`, `transcript.ts`, `sessionListing.ts`, `nativeImport.ts`, `checkpoints.ts`,
 //   `contextUsage.ts`, `modelSelection.ts`, `commands.ts`, `dialogs.ts`, `sessionDeletion.ts`, `usage.ts`, `browser.ts`,
-//   `statusItems.ts`, `contextEdits.ts`, `pendingMessages.ts`, `removeTurn.ts`, `contextBreakdown.ts`, `runHooks.ts`
+//   `statusItems.ts`, `contextEdits.ts`, `pendingMessages.ts`, `removeTurn.ts`, `contextBreakdown.ts`, `runHooks.ts`,
+//   `injectedContext.ts`; `setAgent` delegates to `sessionSetup.ts`, which declares no capability
 // - Run hooks are kept per engine (= per connection) in `runHooks.ts`'s registry: `createSession` checks them before
 //   anything is sent, launches a session with `beforeTool` gated (its agent and runtime mode from `runHooks.ts`) and
 //   registers them once the session exists, `deleteSession` and `close` end them
@@ -50,6 +52,8 @@ import {
   type HarnessCommand,
   type HarnessId,
   type ImageId,
+  type InjectedContext,
+  type InjectResult,
   type ModelId,
   type Page,
   type PendingMessage,
@@ -75,6 +79,7 @@ import * as contextUsageGroup from "./contextUsage";
 import * as dialogGroup from "./dialogs";
 import { translatingWireErrors, unsupported } from "./errors";
 import * as eventGroup from "./events";
+import * as injectedContextGroup from "./injectedContext";
 import { decodeTurnId, projectionSummary, toHarness, turnResultOf } from "./mapping";
 import * as modelSelectionGroup from "./modelSelection";
 import * as nativeImportGroup from "./nativeImport";
@@ -83,6 +88,7 @@ import * as removeTurnGroup from "./removeTurn";
 import * as runHookGroup from "./runHooks";
 import * as sessionDeletionGroup from "./sessionDeletion";
 import * as sessionListingGroup from "./sessionListing";
+import * as sessionSetup from "./sessionSetup";
 import * as statusItemGroup from "./statusItems";
 import { subscribeThread, watchThreadRuns } from "./threadRuns";
 import * as transcriptGroup from "./transcript";
@@ -140,6 +146,7 @@ const OPERATION_GROUPS: OperationGroup[] = [
   removeTurnGroup,
   contextBreakdownGroup,
   runHookGroup,
+  injectedContextGroup,
 ];
 const ENGINE_CAPABILITIES: ReadonlySet<Capability> = new Set(
   OPERATION_GROUPS.flatMap((group) => [...group.CAPABILITIES]),
@@ -197,7 +204,8 @@ export class T3Engine implements Engine {
     hooks?: RunHooks;
   }): Promise<SessionSummary> {
     runHookGroup.requireHookSupport(capabilitiesOfHarness, input.harness, input.hooks);
-    const agent = runHookGroup.gatedAgent(input.agent, input.harness, input.hooks);
+    const toolGate = runHookGroup.toolGateOf(input.hooks);
+    const agent = runHookGroup.gatedAgent(input.agent, input.harness, toolGate);
     const definition = await translateDefinition(input.harness, agent);
     if (!isAbsolute(input.workspace)) {
       throw new EngineError("invalid_input", `The workspace must be an absolute path, got ${input.workspace}`);
@@ -211,7 +219,7 @@ export class T3Engine implements Engine {
             input.thinking,
           ) };
     const threadId = crypto.randomUUID();
-    await this.definitions.put(threadId, definition);
+    await this.definitions.put(threadId, definition, toolGate);
     const launch = await translatingWireErrors(
       this.wire.call<{ projection: T3ThreadProjection }>("orchestration.launchThread", {
         commandId: crypto.randomUUID(),
@@ -380,6 +388,14 @@ export class T3Engine implements Engine {
 
   contextBreakdown(id: SessionId): Promise<ContextBreakdown> {
     return contextBreakdownGroup.contextBreakdown(this.wire, capabilitiesOfHarness, this.definitions, id);
+  }
+
+  setAgent(id: SessionId, agent: AgentDefinition): Promise<void> {
+    return sessionSetup.setAgent(this.wire, this.definitions, id, agent);
+  }
+
+  injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {
+    return injectedContextGroup.injectContext(this.wire, capabilitiesOfHarness, id, input);
   }
 
   /** The session's summary once the fork has recorded the workspace of its launch; see the header. */

@@ -17,7 +17,7 @@ import {
   type TurnId,
 } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceScenarios, type ConformanceSubject } from "./subject";
+import { readEvents, useEngine, useHarnessCapabilities, type ConformanceScenarios, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -68,34 +68,6 @@ const UNFITTING_ANSWERS: { dialog: AskedDialog; answer: DialogAnswer }[] = [
   { dialog: CONFIRM, answer: { value: "yes" } },
   { dialog: INPUT, answer: { confirmed: true } },
 ];
-
-/** A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. */
-type EventReader = {
-  seen: EngineEvent[];
-  until(isWanted: (event: EngineEvent) => boolean): Promise<EngineEvent>;
-  close(): Promise<void>;
-};
-
-function readEvents(stream: AsyncIterable<EngineEvent>): EventReader {
-  const iterator = stream[Symbol.asyncIterator]();
-  const seen: EngineEvent[] = [];
-  return {
-    seen,
-    async until(isWanted) {
-      const earlier = seen.find(isWanted);
-      if (earlier !== undefined) return earlier;
-      while (true) {
-        const step = await iterator.next();
-        if (step.done) throw new Error("The session's events ended before the awaited event");
-        seen.push(step.value);
-        if (isWanted(step.value)) return step.value;
-      }
-    },
-    async close() {
-      await iterator.return?.();
-    },
-  };
-}
 
 function isDialogEvent(event: EngineEvent): event is DialogEvent {
   return event.type === "dialog.requested" || event.type === "dialog.ended";

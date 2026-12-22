@@ -61,7 +61,11 @@ export type Capability =
   /** The harness prunes tool outputs from its context, each reported as a `context_pruned` item. */
   | "contextPrune"
   /** Every gated tool call of a hooked session reaches `RunHooks.beforeTool` before it runs. */
-  | "toolHooks";
+  | "toolHooks"
+  /** `injectContext` works on the harness's sessions. */
+  | "injectContext"
+  /** `injectContext` with `react: false` adds context to an idle session without starting a turn. */
+  | "idleContext";
 
 /** A top-level field of an agent definition that a harness cannot apply. */
 export type UnappliedDefinitionField = {
@@ -216,7 +220,9 @@ export type SessionSummary = {
   thinking: ThinkingLevel | null;
   /** The path given at creation, verbatim. */
   workspace: string;
+  /** Non-empty once the session has run a turn. */
   title: string;
+  /** `createdAt` / `updatedAt`: ISO 8601 in UTC, as `Date.prototype.toISOString` writes it. */
   createdAt: string;
   updatedAt: string;
   status: "idle" | "running" | "failed";
@@ -269,6 +275,36 @@ export type Notice = { origin: ItemOrigin; level: "info" | "warning" | "error"; 
 /** A message sent with delivery `steer` or `queue` that the harness has not read yet. `queue` = follow-up. */
 export type PendingMessage = { id: string; delivery: "steer" | "queue"; text: string; at: string };
 
+/** Who injected a context: a background process the consumer runs, a tool of a tool server, or the consumer itself. */
+export type InjectionSource =
+  | { kind: "process"; name: string }
+  | { kind: "toolServer"; server: string }
+  | { kind: "consumer"; name: string };
+
+/** How the user should read the injection's summary. */
+export type InjectionOutcome = "info" | "success" | "warning" | "error";
+
+/** A text for the session's agent that did not come from the user, with a one-line summary for the user. */
+export type InjectedContext = {
+  /** What the agent gets, verbatim. Non-empty. */
+  text: string;
+  /** One line for the user: non-empty, no line break. */
+  summary: string;
+  outcome: InjectionOutcome;
+  source: InjectionSource;
+  /** Whether the agent has to react: on an idle session `true` starts a turn, `false` never does. */
+  react: boolean;
+};
+
+/** Where an injection went. */
+export type InjectResult =
+  /** Added between the steps of the running turn `turn`. */
+  | { into: "running"; turn: TurnId }
+  /** The session was idle and `react` was true: `turn` started with it. */
+  | { into: "started"; turn: TurnId }
+  /** The session was idle and `react` was false: added to its conversation, no turn (capability `idleContext`). */
+  | { into: "idle" };
+
 export type TokenCount = { tokens: number; estimated: boolean };
 /** One named row inside a part (a tool, a skill). */
 export type NamedTokenCount = { name: string } & TokenCount;
@@ -284,7 +320,10 @@ export type ContextBreakdown = {
   systemPrompt: TokenCount;
   /** In `AgentDefinition.contextFiles` order. */
   contextFiles: ({ path: string } & TokenCount)[];
-  /** `tools`: one row per built-in tool, largest first; detail of this part's `tokens`. */
+  /**
+   * `tools`: one row per built-in tool, largest first; detail of this part's `tokens`. Rows the engine estimates are
+   * named by the definition's `BuiltinTool` ids; rows the harness reports carry the harness's own names.
+   */
   builtinTools: TokenCount & { tools?: NamedTokenCount[] };
   /**
    * One per server of the definition, its tools grouped under it. `tools`: one row per tool of the server (`name` as
@@ -339,6 +378,8 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | ({ type: "status" } & StatusLine)
   | ({ type: "notice" } & Notice)
   | ({ type: "context_folded" } & ContextFold)
+  /** One per accepted `injectContext` call, the input's fields verbatim; never a `user` item. */
+  | ({ type: "context_injected" } & InjectedContext)
   /**
    * `callIds`: the `tool_call` callIds whose outputs left the context; `freedTokensEstimated` as in `ContextFold`.
    */
@@ -384,6 +425,10 @@ export type DialogRequest = {
 /** `value`: one of a select's options, or an input's text; `confirmed`: a confirm's answer. */
 export type DialogAnswer = { value: string } | { confirmed: boolean } | { cancelled: true };
 
+/**
+ * An item the harness streams (an assistant text) arrives as `item.added`, then as `item.updated` of the same id while
+ * it grows; every item event carries the whole item.
+ */
 export type EngineEvent = { cursor: Cursor; session: SessionId; at: string } & (
   | { type: "session.updated"; summary: SessionSummary }
   | { type: "session.deleted" }
@@ -414,6 +459,7 @@ export type ToolCallRequest = {
    */
   writes: string[] | "unknown";
 };
+/** A denied call does not run: its `tool_result` is an error whose output holds `reason`. */
 export type ToolDecision = { allow: true } | { allow: false; reason: string };
 
 export type RunEnd = {
@@ -443,7 +489,7 @@ export type Awaitable<T> = T | Promise<T>;
  * Callbacks a client registers for a session on its Engine connection (`createSession`'s `hooks`, `attachHooks`).
  * - `beforeTool` (capability `toolHooks`): decides every gated tool call before it runs; a throwing `decide` denies
  * - `onRunEnd`: once per run end, after `turn.ended`; `continue` sends `message` as the next run, `stop` drops unread
- *   steer and queued messages; a throwing callback counts as `done`
+ *   steer and queued messages (a dropped queued turn awaits as `interrupted`); a throwing callback counts as `done`
  * - `onUsage`: after each usage update of an active run, never overlapping per session, coalesced to the latest;
  *   `stop` interrupts the run; a throwing callback counts as `continue`
  */
@@ -457,10 +503,16 @@ export type RunHooks = {
   onUsage?(usage: RunUsage): Awaitable<UsageDecision>;
 };
 
+/**
+ * - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another
+ * - An operation gated by a capability the session's harness lacks rejects `unsupported` with that capability before
+ *   any other validation
+ */
 export interface Engine {
   readonly capabilities: ReadonlySet<Capability>;
   harnesses(): Promise<Harness[]>;
   usage(harness: HarnessId): Promise<UsageMeter[]>;
+  /** A rejected call leaves no session. */
   createSession(input: {
     agent: AgentDefinition;
     harness: HarnessId;
@@ -478,6 +530,7 @@ export interface Engine {
    */
   attachHooks(id: SessionId, hooks: RunHooks): Promise<void>;
   getSession(id: SessionId): Promise<SessionSummary>;
+  /** Newest first by `updatedAt`, each entry as `getSession` answers it; a session that never ran is listed too. */
   list(opts?: {
     workspace?: string;
     archived?: boolean;
@@ -498,6 +551,14 @@ export interface Engine {
    * or the last resync, matched by the native entry id. Capability `resyncSessions`.
    */
   resyncNative(id: SessionId): Promise<ResyncResult>;
+  /**
+   * Answers the turn the message is part of. While a turn runs:
+   * - default delivery `send` rejects `conflict`
+   * - `steer` answers the running turn, and its text is a `user` item of that turn; accepted as soon as the `send` that
+   *   started the turn has resolved
+   * - `queue` answers a turn of its own that runs after the active one, also when that one fails
+   * On an idle session `steer` and `queue` start a turn of their own, as `send` does.
+   */
   send(
     id: SessionId,
     input: {
@@ -509,12 +570,19 @@ export interface Engine {
   ): Promise<TurnId>;
   interrupt(id: SessionId): Promise<void>;
   awaitTurn(turn: TurnId): Promise<TurnResult>;
+  /**
+   * `{ session }` carries every event of that session; `{ all: true }` carries `session.updated` and `session.deleted`
+   * only. A cursor resumes only the scope kind it came from: one of the other kind rejects `invalid_input`.
+   */
   events(scope: { session: SessionId } | { all: true }, from?: Cursor): AsyncIterable<EngineEvent>;
   transcript(id: SessionId, opts?: { cursor?: Cursor; limit?: number }): Promise<Page<TranscriptItem>>;
   image(id: ImageId): Promise<Uint8Array>;
   contextUsage(id: SessionId): Promise<ContextUsage>;
   checkpoints(id: SessionId): Promise<Checkpoint[]>;
-  /** `restoreFiles` (default `true`): `false` rewinds the conversation only and leaves the workspace files as they are. */
+  /**
+   * Afterwards the transcript, `checkpoints` and `contextUsage` are those the session had at the checkpoint's turn.
+   * `restoreFiles` (default `true`): `false` rewinds the conversation only and leaves the workspace files as they are.
+   */
   rewind(id: SessionId, checkpoint: CheckpointId, opts?: { restoreFiles?: boolean }): Promise<void>;
   fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary>;
   diff(id: SessionId, range?: { from?: CheckpointId; to?: CheckpointId }): Promise<FileDiff[]>;
@@ -537,11 +605,36 @@ export interface Engine {
   pendingMessages(id: SessionId): Promise<PendingMessage[]>;
   /**
    * Rewinds to the checkpoint before `turn` (for the first turn: the session's start) and answers the turns it drops:
-   * `turn` and every later one, oldest first. `dryRun: true` answers the same list and changes nothing.
+   * `turn` and every later one, oldest first; afterwards the transcript ends before `turn`. `dryRun: true` answers the
+   * same list and changes nothing.
    * `restoreFiles` as in `rewind` (default true). Capability `checkpoints`.
    */
   removeTurn(id: SessionId, turn: TurnId, opts?: { dryRun?: boolean; restoreFiles?: boolean }): Promise<TurnId[]>;
   /** Capability `contextUsage`. Works before any turn too (`usedTokens` 0, `conversation` 0). */
   contextBreakdown(id: SessionId): Promise<ContextBreakdown>;
+  /**
+   * Replaces the session's agent definition; harness, model, thinking, workspace, title and history stay.
+   * - Validated as `createSession` validates it for the session's harness, before anything changes; on any rejection
+   *   the previous definition stays. `not_found` for an unknown session
+   * - Every harness process started after it resolves uses the new definition; a running one keeps its setup until it
+   *   ends, never interrupted. `contextBreakdown` and `fork` read the new one at once; context files are read now
+   * - An equal definition changes nothing observable. No capability; no read-back: the consumer owns the definition
+   */
+  setAgent(id: SessionId, agent: AgentDefinition): Promise<void>;
+  /**
+   * Gives the session's agent `input.text` and the user one `context_injected` item. Capability `injectContext`.
+   * - Rejects before adding anything: `not_found`; `invalid_input` for an empty `text`, an empty `summary` or one with a
+   *   line break; `unsupported` / `idleContext` for `react: false` on an idle session of a harness without it
+   * - Running turn: added between the agent's steps (`into: "running"`). When the turn ends before the agent read it:
+   *   a user interrupt keeps it in the conversation without a turn, whatever `react` says (honoured with `idleContext`;
+   *   without it the agent may never get it, its item stays); any other end handles it as on an idle session
+   * - Idle session (`idle` or `failed`): `react: true` starts a turn whose first item is the injection
+   *   (`into: "started"`); `react: false` adds it to the conversation for the next turn, before that turn's message
+   *   (`into: "idle"`, the item's `turn` names no started turn)
+   * - Never a user message: no `user` item, no `PendingMessage`, no `pending.updated` change. Its item arrives as
+   *   `item.added` in the session scope of `events` and stays in `transcript`. The agent gets `text` verbatim,
+   *   possibly wrapped
+   */
+  injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult>;
   close(): Promise<void>;
 }

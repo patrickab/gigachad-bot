@@ -49,6 +49,7 @@ function describeItem(item: TranscriptItem): string {
     case "tool_result":
     case "subagent":
     case "native":
+    case "context_injected":
       return item.type;
     case "status":
       return describeStatusLine(item);

@@ -140,6 +140,8 @@ export class FakeEngine implements Engine {
   pendingMessages = unsupported<Engine["pendingMessages"]>("pendingMessages");
   removeTurn = unsupported<Engine["removeTurn"]>("removeTurn");
   contextBreakdown = unsupported<Engine["contextBreakdown"]>("contextBreakdown");
+  setAgent = unsupported<Engine["setAgent"]>("setAgent");
+  injectContext = unsupported<Engine["injectContext"]>("injectContext");
 
   events(): AsyncIterable<never> {
     throw new EngineError("unsupported", "The fake engine streams no events");

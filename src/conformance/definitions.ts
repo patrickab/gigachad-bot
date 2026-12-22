@@ -11,7 +11,8 @@
 //   `settings.json`, a key equal to an `agentDirEntries` entry of the same extras)
 // - With the harness's capability `fork`, a fork reports its source's definition
 // Skill and context files live in a temp directory of the suite's own. Uses the `Engine` contract only.
-// The marked definition and its check are exported for suites that start a session another way (session import).
+// The marked definition, its check, the loading turn and the refused parts are exported for suites that start or
+// change a session's definition another way (session import, setAgent).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -21,6 +22,7 @@ import {
   EngineError,
   type AgentDefinition,
   type BuiltinTool,
+  type Engine,
   type Json,
   type SessionId,
 } from "harness-bridge";
@@ -28,8 +30,8 @@ import {
 import { useEngine, useHarnessCapabilities, type ConformanceSubject, type LoadedDefinition } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
-const BUILTIN_TOOLS = Object.keys({
+export const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+export const BUILTIN_TOOLS = Object.keys({
   read: true,
   write: true,
   edit: true,
@@ -41,13 +43,13 @@ const BUILTIN_TOOLS = Object.keys({
   web_search: true,
   // `browser` is the engine's own tool, not the harness's: the browser suite checks it.
 } satisfies Record<Exclude<BuiltinTool, "browser">, true>) as BuiltinTool[];
-const INVALID_AGENT_DIR_ENTRIES = ["../x", "/abs", "settings.json"];
+export const INVALID_AGENT_DIR_ENTRIES = ["../x", "/abs", "settings.json"];
 /** Pi extras fields each holding one invalid `agentDirFiles` key; the last one's key equals its `agentDirEntries` entry. */
-const INVALID_AGENT_DIR_FILES_EXTRAS: { [key: string]: Json }[] = [
+export const INVALID_AGENT_DIR_FILES_EXTRAS: { [key: string]: Json }[] = [
   ...["../x", "/abs", "auth.json", "settings.json"].map((path) => ({ agentDirFiles: { [path]: "" } })),
   { agentDirEntries: ["prompts"], agentDirFiles: { prompts: "" } },
 ];
-const UNTAKEN_EXTRAS = { conformance: true };
+export const UNTAKEN_EXTRAS = { conformance: true };
 
 /** A definition whose every part carries a marker the harness must report back. */
 export type MarkedDefinition = {
@@ -80,16 +82,7 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
         workspace: workspace ?? (await subject.workspace()),
       });
 
-    /** Runs the subject's `loadedDefinition()` turn and parses its one assistant message. */
-    const loadedDefinitionOf = async (session: SessionId): Promise<LoadedDefinition> => {
-      const message = [{ type: "text" as const, text: subject.scenarios.loadedDefinition() }];
-      const turn = await engine().send(session, { message });
-      expect(await engine().awaitTurn(turn)).toMatchObject({ status: "completed" });
-      const { items } = await engine().transcript(session);
-      const replies = items.flatMap((item) => (item.turn === turn && item.type === "assistant" ? [item.text] : []));
-      expect(replies).toHaveLength(1);
-      return JSON.parse(replies[0]!) as LoadedDefinition;
-    };
+    const loadedDefinitionOf = (session: SessionId) => runLoadedDefinitionTurn(engine(), subject, session);
 
     const markedDefinition = () => writeMarkedDefinition(subject, definitionFiles);
 
@@ -165,6 +158,21 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
       expect((await engine().list({ workspace })).items).toEqual([]);
     }
   });
+}
+
+/** Runs the subject's `loadedDefinition()` turn on `session` and parses its one assistant message. */
+export async function runLoadedDefinitionTurn(
+  engine: Engine,
+  subject: ConformanceSubject,
+  session: SessionId,
+): Promise<LoadedDefinition> {
+  const message = [{ type: "text" as const, text: subject.scenarios.loadedDefinition() }];
+  const turn = await engine.send(session, { message });
+  expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+  const { items } = await engine.transcript(session);
+  const replies = items.flatMap((item) => (item.turn === turn && item.type === "assistant" ? [item.text] : []));
+  expect(replies).toHaveLength(1);
+  return JSON.parse(replies[0]!) as LoadedDefinition;
 }
 
 /** Expects the harness to report every marker and listed tool of `definition`, and not its unlisted tool. */

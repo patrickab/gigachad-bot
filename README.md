@@ -3,8 +3,10 @@
 The only seam between gigachad-bot / agent-factory and an agent engine (today the private t3code fork).
 
 - `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`), the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below, and the places API (`resolvePlace`, `piAgentDir`, `roleAgentDefinition`, `PlaceError`), which layers global, role, project and thread config into one definition, documented under "Places" below
-- `harness-bridge/t3`: the adapter answering that contract on the t3 fork (`connectT3`)
+- The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
+- `harness-bridge/t3`: the adapter answering that contract on the t3 fork (`connectT3`); what it does not offer of `setAgent` and `injectContext` is under "On t3" there
 - `harness-bridge/tools`: the tool server kit, documented below
+- `harness-bridge/conformance`: the suites every engine implementation runs (`runConformance`), documented under "Conformance suite" below
 - Consumers never import engine types: everything they need is in this package's contract
 
 Gates: `bun run types` and `bun test`.
@@ -328,7 +330,7 @@ for (const grant of grants) await grant.bind(session.id);
 ### Snapshot rule (the consumer's obligations)
 
 1. At thread start: call `resolvePlace`, create the session from it, store `version` with the thread
-2. Before each next turn, never during one: resolve again; only when `version !==` the stored one, apply the new definition and model and store the new version
+2. Before each next turn, never during one: resolve again; only when `version !==` the stored one, apply the new definition (`setAgent`, see "Session setup and injected context") and model (`setModel`) and store the new version
 3. Never re-resolve a running turn: harness-bridge does no live re-resolution
 
 ### `runRole` with places
@@ -352,6 +354,111 @@ const run = await runRole(engine, role, {
 
 - `piAgentDir(env?)`: the user's Pi agent dir: `PI_CODING_AGENT_DIR` when set and non-empty, else `~/.pi/agent`
 - `roleAgentDefinition(role, harness, workspace)`: the `AgentDefinition` `runRole` builds from a loaded role, without grants, in the context file order above; for callers that hold a `Role` and call `createSession` themselves
+
+## Session setup and injected context
+
+Two operations of the engine contract (`Engine`, from `harness-bridge`): `setAgent` replaces what an existing session runs with, `injectContext` gives its agent a text the user did not send and shows the user one line about it.
+
+### Replace a session's setup (`setAgent`)
+
+`engine.setAgent(session, agent)` replaces the session's `AgentDefinition`, the one `createSession`'s `agent` set. Harness, model, thinking, workspace, title and history stay. It is what gigachad's pi-host does today by writing the definition through the fork's `PUT /api/gigachad/threads/:threadId/agent-definition` route.
+
+```ts
+// Before the next turn (see "Snapshot rule"):
+const place = await resolvePlace(cwd, deviations);
+if (place.version !== thread.placeVersion) {
+  await engine.setAgent(session.id, {
+    ...place.definition,
+    mcpServers: [...place.definition.mcpServers, ...grants.map((g) => g.mcpServer)], // as at createSession
+  });
+  await engine.setModel(session.id, { model: place.model, thinking: place.thinking });
+  thread.placeVersion = place.version;
+}
+```
+
+- Input: an `AgentDefinition` exactly as `createSession` takes it: `resolvePlace(...).definition` with the tool server grants appended, or `roleAgentDefinition(...)`
+- Validated as `createSession` validates it for the session's harness, before anything changes; on any rejection the session keeps its previous definition
+
+  | Error | Case |
+  | --- | --- |
+  | `not_found` | no such session |
+  | `unsupported`, with `field` and `harness` | a field the harness cannot apply |
+  | `invalid_input` | a relative or unreadable context file, invalid Pi `extras` (`agentDirEntries`, `agentDirFiles`), anything else `createSession` refuses |
+
+- When it takes effect:
+  - Every start of the session's harness process after `setAgent` resolves loads the new definition
+  - A process running at the call (an idle one not yet closed too) keeps its setup, MCP tokens included, until it ends: never interrupted or restarted
+  - `contextBreakdown` and `fork`'s copy read the new definition at once
+  - Context files are read at the call, as at `createSession`
+- An equal definition changes nothing observable: no event, no restart, the harness's prompt unchanged
+- No capability: every engine answers it. No read-back: the consumer owns the definition it sets
+
+### Inject context (`injectContext`)
+
+For a text the agent must get that the user did not write: a background process finished, a tool's background work has a result.
+
+```ts
+const result = await engine.injectContext(session.id, {
+  text: "The build finished: 3 tests failed.\n<the failing tests>",
+  summary: "Build finished with 3 failures",
+  outcome: "warning",
+  source: { kind: "process", name: "build" },
+  react: true,
+});
+// result: { into: "running", turn } | { into: "started", turn } | { into: "idle" }
+```
+
+**Input (`InjectedContext`)**
+
+| Field | Meaning |
+| --- | --- |
+| `text` | What the agent gets, verbatim; non-empty. An engine may wrap it with the source and the summary, in its own format |
+| `summary` | One line for the user: non-empty, no `\n` or `\r` |
+| `outcome` (`InjectionOutcome`) | How the user reads the summary: `info`, `success`, `warning` or `error` |
+| `source` (`InjectionSource`) | `{ kind: "process", name }` a background process of the consumer, `{ kind: "toolServer", server }` a tool of a tool server, `{ kind: "consumer", name }` the consumer itself |
+| `react` | Whether the agent has to react: on an idle session `true` starts a turn, `false` never does |
+
+**Where it goes (`InjectResult`)**
+
+| Session | `react` | Answer | What happens |
+| --- | --- | --- | --- |
+| running (a turn is active) | either | `{ into: "running", turn }` | Added between the agent's steps of that turn; the turn is neither ended nor restarted; the item's `turn` is that turn |
+| idle or failed | `true` | `{ into: "started", turn }` | Starts a turn whose first item is the injection (no `user` item); a turn like any other: `turn.started` / `turn.ended`, `awaitTurn`, run hooks, `removeTurn` |
+| idle or failed | `false`, harness declares `idleContext` | `{ into: "idle" }` | Added to the conversation without a turn; the agent gets it at its next turn, before that turn's message; the item's `turn` names no started turn |
+| idle or failed | `false`, no `idleContext` | rejects `unsupported`, capability `idleContext` | Nothing added; retry with `react: true` |
+
+**A running turn that ends before the agent read it**
+- Ended by the user (`interrupt`): kept in the conversation without a turn, whatever `react` says; the agent reads it with the next turn. Never a turn right after a stop
+- Ended any other way (by itself, by an error, by a harness exit): handled as on an idle session at that moment, so `react: true` starts a turn; without `idleContext`, `react: false` starts one too rather than being dropped
+- An engine honours the interrupt case exactly when the harness declares `idleContext`. Without it an injection an interrupt or a harness exit overtakes may never reach the agent; its `context_injected` item stays in the transcript
+
+**Failures**, checked before anything is added
+- `not_found`: no such session
+- `unsupported`, capability `injectContext`: the session's harness does not declare it
+- `invalid_input`: empty `text`, empty `summary`, or a `summary` with a line break
+- `unsupported`, capability `idleContext`: see the table
+
+**The `context_injected` item**
+- Exactly one per accepted call: `{ type: "context_injected", text, summary, outcome, source, react }`, the input's fields verbatim
+- Live as `item.added` (and `item.updated` where an engine updates items) in the session scope, `events({ session })`; in `transcript` at its place in the conversation
+- The all scope (`events({ all: true })`) carries no item: it shows an injection only through the `session.updated` of a turn it starts
+- Never a user message: no `user` item, no `PendingMessage`, no `pending.updated` change for it
+- A consumer's exhaustive switches over `TranscriptItem["type"]` and `InjectResult["into"]` need the new cases
+
+**Capabilities** (per harness, from `harnesses()`)
+- `injectContext`: `injectContext` works on the harness's sessions
+- `idleContext`: `react: false` adds context to an idle session without a turn; it also keeps an injection an interrupt overtakes
+
+### On t3 (`harness-bridge/t3`)
+
+What the t3 adapter does not offer:
+
+- `injectContext` is declared on the bare harnesses (`pi-bare`, `claude-bare`, `codex-bare`) only; every other harness declares no capability, so `injectContext` rejects `unsupported` / `injectContext` there
+- No harness declares `idleContext`: `react: false` on an idle session rejects `unsupported` / `idleContext`
+- An injection steered into a turn that an interrupt or a harness exit ends before the agent read it never reaches the agent: the fork drops an unread steer on a stop or an exit. Its `context_injected` item stays in the transcript; nothing redelivers it
+- An injection travels as one fork message, and the agent gets it as `<injected_context>\n{"source":…,"outcome":…,"summary":…,"react":…}\n<text>\n</injected_context>`, `text` unchanged inside; a user message whose text is exactly such a block reads back as a `context_injected` item
+- A session whose runs are only queued (none in progress) rejects `injectContext` with `conflict`, as `send`'s steer does
+- `setAgent` writes the fork's stored definition, which the fork reads at every open of the thread's harness process. A session created with `beforeTool` stays gated; on `pi-bare` only the connection that created it can rebuild its tool gate, so another connection's `setAgent` rejects `unsupported` / `toolHooks`; on `claude-bare` (gated by its runtime mode) any connection's `setAgent` resolves
 
 ## Tool server kit (`harness-bridge/tools`)
 
@@ -479,6 +586,7 @@ async call(input, context) {
 - `line` is one line (no line break) of 1 to 500 characters; otherwise `wake` rejects `EngineError` `invalid_input` and nothing is sent
 - A session with a bound issued token: `engine.send(session, { message: [{ type: "text", text: line }], delivery: "steer" })`. A steer joins the running turn; on an idle session it starts one. An `EngineError` of that call rejects `wake` unchanged
 - Any other session id (a terminal client's): the line goes to that session's event stream, the engine is not called
+- A wake is a user message: the line is a `user` item of the steered turn and a pending steer until the agent reads it, never a `context_injected` item. It stays so until a consumer adopts `injectContext`: a tool's background result sent with `engine.injectContext(session, { ..., source: { kind: "toolServer", server: server.name } })` reaches the agent without a user message (see "Inject context")
 
 ### UI-only output (`uiOnly`, `onUiOnly`)
 
@@ -597,3 +705,47 @@ On `/mcp`:
 - No session end in the engine contract yet: the consumer must call `server.revoke(session)` itself
 - `toolCallId` is set only for clients that send their own id; Claude Code's key is unverified
 - Event stream entries live in memory only: after a restart of the consumer every cursor answers 410
+
+## Conformance suite (`harness-bridge/conformance`)
+
+`runConformance(subject)` registers the `bun:test` suites an engine implementation must pass. `harness-bridge/t3` runs them in `test/t3/conformance.test.ts` (`pi-bare`), `conformance.claude.test.ts` and `conformance.codex.test.ts`; a second engine (`harness-bridge/pi`) runs the same suites with its own `ConformanceSubject`.
+
+```ts
+import { runConformance } from "harness-bridge/conformance";
+
+runConformance({
+  name: "pi",                                   // prefixes the suites' names
+  connect: () => connectMyEngine(),             // one engine per suite, closed after it
+  harness: "pi-bare" as HarnessId,
+  model: "fake/model" as ModelId,
+  workspace: createWorkspace,                   // a fresh git repository with one commit, per call
+  scenarios: { slowReply, reasoning, toolCall, writeFile, fail, busy, reportUsage, reply, loadedDefinition /* , optional ones */ },
+  toolNames: { read: "read", write: "write" /* ... */ },
+  reportsTurnUsage: true,
+  closeIdleProcess: (session) => endIdleProcess(session), // optional, see below
+});
+```
+
+**What the suites assert**
+- Only what `src/contract.ts` states (its types and doc comments), through the `Engine` contract only
+- Each test is gated on the capabilities `harnesses()` lists for `subject.harness`; a test of a capability the harness does not declare passes by returning early
+- Behaviour only the t3 implementation has (the fork's error texts, its item kinds, its project and worktree handling) is tested under `test/t3/`, not by the suites
+- A limit the contract allows a harness is a declared subject field (like `toolHookLimits`), never a check of the implementation's name
+
+**What a subject provides** (the fields' meanings are the doc comments of `src/conformance/subject.ts`)
+- Always: `name`, `connect`, `harness`, `model`, `workspace`, `toolNames`, `reportsTurnUsage`, and the scenarios `slowReply`, `reasoning`, `toolCall`, `writeFile`, `fail`, `busy`, `reportUsage`, `reply`, `loadedDefinition`
+  - A scenario is the text of one user message that makes the subject's harness run a scripted turn
+- Optional, each needed by the suite or capability its doc comment names (e.g. `nativeSession` with `importSessions`, `readFile` with `toolHooks`); without one that suite's checks are skipped
+
+| Optional part | Used by | Without it |
+| --- | --- | --- |
+| `closeIdleProcess(session)` | `setAgent`: a session that already ran loads the new definition at its next process | That check is skipped; the check on a session that has not run yet (read with `loadedDefinition`) still runs. The three t3 subjects provide it through the rig's `endIdleHarnessProcess` (`test/support/t3Server.ts`, the fork's Force stop); a second engine provides its own |
+| `revealSteer` | `injectContext`: what the agent got of an injection into a running turn | The running turn is `holdSteer` or `busy`; only the answer, the item and the events are checked |
+| `revealPrompt` | `injectContext`: what the agent got of an injection that started a turn | The started turn is `slowReply`; only the answer, the item and the events are checked |
+| `revealInjectedContext` | `injectContext` with `idleContext`: the injected texts the harness holds at a later turn (JSON array, oldest first, each as received, wrapping included) | Every check runs but the reading of what the agent holds |
+
+- The `setAgent` suite also checks with the harness's capabilities: `fork` (a fork loads the new definition), `contextUsage` (`contextBreakdown` names the new context files), `toolHooks` (a session created with `beforeTool` stays gated)
+- Not asserted yet: an injection a turn's interrupt overtakes; that test comes with the first engine declaring `idleContext`
+- The suite's `idleContext` branch is written but has run on no engine yet: the first engine declaring `idleContext` is its first run, provides `revealInjectedContext` (the contract needs it with `idleContext`) and corrects the branch where it is wrong
+- Tests never reach a real model: a Pi subject runs `test/support/fakePi.ts`, a stand-in for the Pi CLI in its RPC mode, scripted by `<fake-pi>` directives. Changes to it are additive (new directives, argv or records handling), since the t3 rig and the Pi engine both run it
+  - Its directive for `revealInjectedContext` does not exist yet: it is built with the first engine that declares `idleContext`, whose delivery defines what the fake holds

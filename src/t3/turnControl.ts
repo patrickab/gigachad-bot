@@ -15,14 +15,17 @@
 //   the final message and records the value on the run (read by `mapping.ts`)
 // - Context blocks go out as `message.dispatch`'s `context` records, referenced from the text (see `mapping.ts`);
 //   the fork expands them at turn start and at a steer, for every driver alike
-// - Every message carries its text as `titleSeed`: the fork uses it only for a thread without messages whose title
-//   is still its placeholder, titles the thread with it and has the title generated (see `DEFAULT_SESSION_TITLE`)
+// - Every message `send` dispatches carries its text as `titleSeed`: the fork uses it only for a thread without
+//   messages whose title is still its placeholder, titles the thread with it and has the title generated (see
+//   `DEFAULT_SESSION_TITLE`); a message without one never titles the thread
+// - Starting a turn on an idle session and steering into the run in progress are shared with `injectedContext.ts`
+//   (`startIdleTurn`, `runInProgressOf`, `steerRun`, `dispatchMessage`)
 // - Declares the capabilities it supports in `CAPABILITIES`, and per bare harness those its conformance run has not
 //   proven in `UNPROVEN_CAPABILITIES_BY_HARNESS`; `engine.ts` assembles the engine's and each harness's set from them
 // - `send` rejects `unsupported` for each capability the input uses that the session's harness does not declare,
 //   as `engine.ts` answers them per harness (`HarnessCapabilities`)
 // Works with `engine.ts` (delegates here), `threadRuns.ts` (following runs), `mapping.ts` (run states, turn ids,
-// context references).
+// context references), `injectedContext.ts` (delivers through the same machinery).
 import {
   EngineError,
   type Capability,
@@ -66,6 +69,9 @@ type DispatchMode =
   | { type: "queue_after_active" }
   | { type: "steer_active"; targetRunId: string };
 
+/** Dispatches one message with `dispatchMode` under `messageId`. */
+export type Dispatch = (dispatchMode: DispatchMode, messageId: string) => Promise<unknown>;
+
 export async function send(
   wire: Wire,
   id: SessionId,
@@ -79,33 +85,65 @@ export async function send(
 
   const schemaFields = input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema };
   const message = messageOf(input);
+  const titleSeed = titleSeedOf(message.text);
   const activeRun = runs.find(isRunActive);
-  const dispatch = async (dispatchMode: DispatchMode, messageId: string) => {
+  const dispatch: Dispatch = async (dispatchMode, messageId) => {
     const attachments = await persistedImages(wire, id, messageId, input);
-    return dispatchMessage(wire, { ...schemaFields, ...message, attachments, threadId: id, messageId, dispatchMode });
+    const fields = { ...schemaFields, ...message, titleSeed, attachments, threadId: id, messageId, dispatchMode };
+    return dispatchMessage(wire, fields);
   };
 
-  if (activeRun === undefined) {
-    await cancelRuns(wire, id, runs.filter(isRunHeld));
-    return startTurn(wire, id, (messageId) => dispatch({ type: "start_immediately" }, messageId));
-  }
+  if (activeRun === undefined) return startIdleTurn(wire, id, runs, dispatch);
   switch (input.delivery ?? "send") {
     case "send":
       throw new EngineError("conflict", `Session ${id} is running turn ${activeRun.id}; steer or queue instead`);
     case "queue":
       return startTurn(wire, id, (messageId) => dispatch({ type: "queue_after_active" }, messageId));
     case "steer": {
-      const target = runs.find(isRunInProgress);
-      if (target === undefined) {
-        throw new EngineError("conflict", `Session ${id} has only queued turns, none in progress to steer`);
-      }
-      await dispatch({ type: "steer_active", targetRunId: target.id }, crypto.randomUUID()).catch(async (error) => {
-        if (await isRunStillActive(wire, id, target.id)) throw error;
+      const target = runInProgressOf(id, runs);
+      const turn = await steerRun(wire, id, target, dispatch);
+      if (turn === undefined) {
         throw new EngineError("conflict", `Turn ${target.id} of session ${id} ended before the steer reached it`);
-      });
-      return encodeTurnId({ threadId: id, runId: target.id });
+      }
+      return turn;
     }
   }
+}
+
+/** Starts a turn on a session without an active run, first cancelling its held runs. */
+export async function startIdleTurn(
+  wire: Wire,
+  id: SessionId,
+  runs: T3Run[],
+  dispatch: Dispatch,
+): Promise<TurnId> {
+  await cancelRuns(wire, id, runs.filter(isRunHeld));
+  return startTurn(wire, id, (messageId) => dispatch({ type: "start_immediately" }, messageId));
+}
+
+/** The run a steer joins; rejects `conflict` when the session has only queued runs. */
+export function runInProgressOf(id: SessionId, runs: T3Run[]): T3Run {
+  const target = runs.find(isRunInProgress);
+  if (target === undefined) {
+    throw new EngineError("conflict", `Session ${id} has only queued turns, none in progress to steer`);
+  }
+  return target;
+}
+
+/** Steers a message into the run in progress `target`; `undefined` when the run ended before the steer reached it. */
+export async function steerRun(
+  wire: Wire,
+  id: SessionId,
+  target: T3Run,
+  dispatch: Dispatch,
+): Promise<TurnId | undefined> {
+  try {
+    await dispatch({ type: "steer_active", targetRunId: target.id }, crypto.randomUUID());
+  } catch (error) {
+    if (await isRunStillActive(wire, id, target.id)) throw error;
+    return undefined;
+  }
+  return encodeTurnId({ threadId: id, runId: target.id });
 }
 
 export async function interrupt(wire: Wire, id: SessionId): Promise<void> {
@@ -147,24 +185,26 @@ async function startTurn(
   return encodeTurnId({ threadId, runId });
 }
 
-function dispatchMessage(
+/** Dispatches a message; without a non-empty `titleSeed` it never titles the thread. */
+export function dispatchMessage(
   wire: Wire,
-  message: {
+  { titleSeed, ...message }: {
     threadId: string;
     messageId: string;
     text: string;
     context?: T3MessageContext;
     attachments: readonly unknown[];
     dispatchMode: DispatchMode;
+    titleSeed?: string;
   },
 ): Promise<unknown> {
   const isQueued = message.dispatchMode.type === "queue_after_active";
-  const titleSeed = titleSeedOf(message.text);
+  const hasTitleSeed = titleSeed !== undefined && titleSeed !== "";
   return translatingWireErrors(
     wire.call("orchestration.dispatchCommand", {
       ...COMMAND_ORIGIN,
       ...message,
-      ...(titleSeed === "" ? {} : { titleSeed }),
+      ...(hasTitleSeed ? { titleSeed } : {}),
       type: "message.dispatch",
       commandId: crypto.randomUUID(),
       ...(isQueued ? { explicitQueue: true } : {}),

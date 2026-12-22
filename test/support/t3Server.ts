@@ -12,6 +12,7 @@
 // - Env `T3_CHECKOUT` overrides the pinned checkout for local experiments; the rig then prints its path and commit once
 // - `openServerPreviewTab` makes a browser run for a thread from the test side (works offline: the tab is listed even
 //   when its browser cannot start), for conformance subjects that cannot rely on the agent's download-needing tool
+// - `endIdleHarnessProcess` ends an idle thread's harness process over the wire, as the fork's idle close would
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -157,6 +158,20 @@ export async function openServerPreviewTab(server: T3Server, threadId: string): 
   const wire = await openWire(server);
   try {
     await wire.call("preview.open", { threadId, runtime: "server" });
+  } finally {
+    wire.close();
+  }
+}
+
+/**
+ * Ends the harness process of the idle thread `threadId` through the fork's Force stop (`orchestration.forceStopThread`),
+ * which releases the thread's provider session and so kills its process; the next run opens a new one.
+ */
+export async function endIdleHarnessProcess(server: T3Server, threadId: string): Promise<void> {
+  const wire = await openWire(server);
+  try {
+    const { outcome } = await wire.call<{ outcome: string }>("orchestration.forceStopThread", { threadId });
+    if (outcome !== "released") throw new Error(`Force stop of idle thread ${threadId} answered ${outcome}, not released`);
   } finally {
     wire.close();
   }

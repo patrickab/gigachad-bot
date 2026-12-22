@@ -19,7 +19,10 @@
 // - A field the harness cannot apply is refused here, before anything reaches the fork: the fork would report it
 //   only as the untyped failure text of the thread's first run
 // - The fork has no route to read a definition back and a forked thread does not inherit one, so each connection
-//   remembers the definitions it PUT and copies the source's to a fork (`ThreadDefinitions`)
+//   remembers the definitions it PUT and copies the source's to a fork (`ThreadDefinitions`); `setAgent`
+//   (`sessionSetup.ts`) PUTs a new one for an existing thread, which replaces the held one
+// - Beside a gated session's definition it keeps the session's tool gate (`ToolGate`), so a replaced definition can
+//   carry the gate again: the fork cannot give it back either
 // - Beside each body it keeps the parts it was made from (`HeldDefinition`: the body alone has lost the context file
 //   paths and skill names); a held body object must stay the one `translateDefinition` returned
 // Used by `engine.ts` (createSession, each harness's capabilities), `nativeImport.ts`, `checkpoints.ts` (fork) and
@@ -40,6 +43,7 @@ import {
 } from "harness-bridge";
 
 import { translatingWireErrors, unsupported } from "./errors";
+import type { ToolGate } from "./runHooks";
 import type { Wire } from "./wire";
 
 type DriverKind = "pi" | "claudeAgent" | "codex";
@@ -152,14 +156,15 @@ function escapedPathAttribute(path: string): string {
   return path.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 }
 
-/** The definitions this connection PUT to the fork, by thread id. */
+/** The definitions this connection PUT to the fork, by thread id, each with the tool gate it was built with. */
 export class ThreadDefinitions {
   private readonly byThreadId = new Map<string, T3AgentDefinition>();
+  private readonly toolGateByThreadId = new Map<string, ToolGate>();
 
   constructor(private readonly wire: Wire) {}
 
-  /** Stores `definition` on the fork for `threadId`, which need not exist yet. */
-  async put(threadId: string, definition: T3AgentDefinition): Promise<void> {
+  /** Stores `definition` on the fork for `threadId`, which need not exist yet; `toolGate` when the session is gated. */
+  async put(threadId: string, definition: T3AgentDefinition, toolGate?: ToolGate): Promise<void> {
     const response = await translatingWireErrors(
       this.wire.http(DEFINITION_ROUTE(threadId), {
         method: "PUT",
@@ -175,6 +180,13 @@ export class ThreadDefinitions {
       throw new EngineError("unavailable", `Storing the agent definition answered ${response.status}`);
     }
     this.byThreadId.set(threadId, definition);
+    if (toolGate === undefined) this.toolGateByThreadId.delete(threadId);
+    else this.toolGateByThreadId.set(threadId, toolGate);
+  }
+
+  /** The tool gate of the definition this connection PUT for `threadId`; `undefined` when ungated or not held. */
+  toolGateOf(threadId: string): ToolGate | undefined {
+    return this.toolGateByThreadId.get(threadId);
   }
 
   /** The parts of the definition this connection PUT for `threadId`; `undefined` when it holds none. */
@@ -189,7 +201,7 @@ export class ThreadDefinitions {
     if (definition === undefined) {
       throw unsupported("fork", `session ${sourceThreadId} was not created through this connection, so its agent definition is unknown`);
     }
-    await this.put(targetThreadId, definition);
+    await this.put(targetThreadId, definition, this.toolGateOf(sourceThreadId));
   }
 }
 

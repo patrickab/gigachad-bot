@@ -1,4 +1,4 @@
-// What a conformance suite is run against, and the per-suite engine connection every suite file shares.
+// What a conformance suite is run against, and the per-suite engine connection and event reader every suite file shares.
 // Suites use only the `Engine` contract, never anything of an adapter.
 // A suite gates on the capabilities of the subject's harness as `harnesses()` lists it, never on the engine's whole set.
 import { afterAll, beforeAll } from "bun:test";
@@ -6,6 +6,7 @@ import type {
   BuiltinTool,
   Capability,
   Engine,
+  EngineEvent,
   HarnessId,
   Json,
   ModelId,
@@ -70,6 +71,12 @@ export type ConformanceScenarios = {
    * the harness holds as the session's conversation before this turn, oldest first; needed with `resyncSessions`.
    */
   revealConversation?(): string;
+  /**
+   * Completes with one assistant message whose text is the JSON array of the injected context texts (`InjectedContext.text`)
+   * the harness holds in the session's conversation at this turn, oldest first, each as received (any wrapping the engine
+   * adds included, so a suite checks containment). Needed with `idleContext`.
+   */
+  revealInjectedContext?(): string;
   /** Completes with one assistant message holding the whole prompt the harness received; needed with `contextInjection`. */
   revealPrompt?(): string;
   /** Runs until a steer arrives, then completes with one assistant message holding the steer as the harness received it; needed with `contextInjection`. */
@@ -190,6 +197,12 @@ export type ConformanceSubject = {
   };
   /** Makes a browser run for `session`, as its agent would through the tool `browser`; needed with `browser`. */
   openBrowser?(session: SessionId): Promise<void>;
+  /**
+   * Ends the harness process of the idle `session` as the engine's own idle close does, so that its next turn starts a
+   * fresh process. Needed for the `setAgent` suite's check that a new process starts with the new definition; that check
+   * is skipped without it.
+   */
+  closeIdleProcess?(session: SessionId): Promise<void>;
 };
 
 /**
@@ -227,5 +240,34 @@ export function useHarnessCapabilities(
   return () => {
     if (capabilities === undefined) throw new Error(`${subject.name}: the harness's capabilities were not read`);
     return capabilities;
+  };
+}
+
+/** A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. */
+export type EventReader = {
+  seen: EngineEvent[];
+  until<Wanted extends EngineEvent>(isWanted: (event: EngineEvent) => event is Wanted): Promise<Wanted>;
+  until(isWanted: (event: EngineEvent) => boolean): Promise<EngineEvent>;
+  close(): Promise<void>;
+};
+
+export function readEvents(stream: AsyncIterable<EngineEvent>): EventReader {
+  const iterator = stream[Symbol.asyncIterator]();
+  const seen: EngineEvent[] = [];
+  return {
+    seen,
+    async until(isWanted: (event: EngineEvent) => boolean) {
+      const earlier = seen.find(isWanted);
+      if (earlier !== undefined) return earlier;
+      while (true) {
+        const step = await iterator.next();
+        if (step.done) throw new Error("The session's events ended before the awaited event");
+        seen.push(step.value);
+        if (isWanted(step.value)) return step.value;
+      }
+    },
+    async close() {
+      await iterator.return?.();
+    },
   };
 }

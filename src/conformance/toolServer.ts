@@ -2,7 +2,8 @@
 // whose `serverTools` names one of a tool server's two tools lists exactly that tool, its call reaches the tool with
 // the session's id and the role's name, the other tool is refused without running, a wake from the tool becomes a
 // `user` item of the session, and a tool's UI-only output reaches `onUiOnly` but no transcript item or session event.
-// - Runs only when the subject has both scenarios `listServerTools` and `callServerTool`
+// - Runs only when the subject has both scenarios `listServerTools` and `callServerTool`; the wake test only where the
+//   harness declares `steer`, since the server wakes a session by a `steer` send
 // - Asserts nothing harness-specific: a tool call's name differs per harness (`mcp__<server>__<tool>` on Pi)
 // Uses the `Engine` contract, `runRole` and `harness-bridge/tools` only; this is the one suite that loads the MCP SDK.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -20,7 +21,13 @@ import {
 } from "harness-bridge";
 import { createToolServer, type Tool, type ToolContext, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
 
-import { transcriptWhen, useEngine, type ConformanceScenarios, type ConformanceSubject } from "./subject";
+import {
+  transcriptWhen,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceScenarios,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const SERVER_NAME = "conformance-tools";
@@ -44,6 +51,7 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
 
   describe(`${subject.name}: tool server`, () => {
     const engine = useEngine(subject);
+    const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const receivedCalls: ReceivedCall[] = [];
     const uiOnlyParts: UiOnlyPart[] = [];
     let server: ToolServer | undefined;
@@ -116,6 +124,7 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
     }, TURN_TIMEOUT_MS);
 
     test("a wake from the tool becomes a user item with the line in the session's transcript", async () => {
+      if (!harnessCapabilities().has("steer")) return;
       const { session } = await startSession();
       const input: GrantedInput = { marker: uniqueMarker("wake"), wake: uniqueMarker("wake-line") };
       const events = engine().events({ session })[Symbol.asyncIterator]();

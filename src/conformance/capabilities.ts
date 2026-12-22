@@ -10,6 +10,7 @@ import {
   type CheckpointId,
   type Engine,
   type ImageId,
+  type InjectedContext,
   type SessionId,
   type TurnId,
   type UserContent,
@@ -25,6 +26,13 @@ const UNKNOWN_IMAGE = "unknown-image" as ImageId;
 const UNKNOWN_TURN = "unknown-turn" as TurnId;
 const UNKNOWN_SECRET_REQUEST = "unknown-secret-request";
 const UNKNOWN_COMMAND = "unknown-command";
+const INJECTED_CONTEXT: InjectedContext = {
+  text: "Injected context.",
+  summary: "Capability check",
+  outcome: "info",
+  source: { kind: "consumer", name: "conformance" },
+  react: true,
+};
 
 /** What a gated call runs on. */
 type GatedCallContext = { engine: Engine; session: SessionId; subject: ConformanceSubject; workspace: string };
@@ -32,7 +40,7 @@ type GatedCall = (context: GatedCallContext) => Promise<unknown>;
 
 /**
  * Every operation a capability gates; `subagents`, `statusItems`, `contextFold` and `contextPrune` gate transcript
- * item kinds, no operation. `pendingMessages` is gated by `steer` and `queue` together, so it is in no list.
+ * item kinds, no operation. `idleContext` gates one case of `injectContext`, no call of its own. `pendingMessages` is gated by `steer` and `queue` together, so it is in no list.
  */
 const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   steer: [({ engine, session }) => engine.send(session, { message: TEXT_MESSAGE, delivery: "steer" })],
@@ -92,6 +100,8 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
         hooks: { beforeTool: { decide: () => ({ allow: true }) } },
       }),
   ],
+  injectContext: [({ engine, session }) => engine.injectContext(session, INJECTED_CONTEXT)],
+  idleContext: [],
 };
 
 export function registerCapabilitySuite(subject: ConformanceSubject): void {

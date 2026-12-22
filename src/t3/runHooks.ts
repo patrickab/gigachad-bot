@@ -17,6 +17,9 @@
 //   `unsupported` on any other harness, and on Claude for `alsoTools` it cannot gate, before a thread exists. A gated
 //   session is launched with runtime mode `approval-required`, which the fork keeps on the thread: `attachHooks`
 //   reads it to require `beforeTool` exactly on gated sessions, also on a new connection. Sessions without `beforeTool` launch `full-access`, as ever
+// - A session's tool gate (`ToolGate`: its `beforeTool`'s `alsoTools`) is fixed for its lifetime: `createSession` and
+//   `setAgent` (`sessionSetup.ts`) build its definition with `gatedAgent`, which adds the Pi gate; Claude's definition
+//   carries none (`isToolGateInDefinition`)
 // - The approval path is the harness's own (Pi: `piToolHooks.ts`, Claude: `claudeToolHooks.ts`, whose request is
 //   completed from the call's tool item, remembered by tool use id); what any harness needs is here: `decide` is looked
 //   up in the follower's hooks at each request, so a request waits while no connection has one registered and is
@@ -79,7 +82,7 @@ import {
   type UnprovenCapabilitiesByHarness,
 } from "./turnControl";
 import type { Wire } from "./wire";
-import type { T3ThreadStreamItem } from "./wireTypes";
+import type { T3Thread, T3ThreadStreamItem } from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set(["toolHooks"]);
 export const UNPROVEN_CAPABILITIES_BY_HARNESS: UnprovenCapabilitiesByHarness = {
@@ -108,6 +111,9 @@ type SnapshotWithUsageRecords = Extract<T3ThreadStreamItem, { kind: "snapshot" }
  */
 export type WriteTarget = "none" | "unknown" | { path: Json | undefined };
 
+/** What gates a session's tool calls for its lifetime: the `alsoTools` of the `beforeTool` it was created with. */
+export type ToolGate = { alsoTools: string[] };
+
 /** Rejects `unsupported` / `toolHooks` when `hooks` gate tool calls the harness cannot gate. */
 export function requireHookSupport(
   capabilitiesOf: HarnessCapabilities,
@@ -120,12 +126,26 @@ export function requireHookSupport(
   if (isClaudeHarness(harness)) requireClaudeGateableTools(beforeTool.alsoTools ?? []);
 }
 
-/** `agent` as a session created with `hooks` loads it: with the harness's gate when they hold `beforeTool`. */
-export function gatedAgent(agent: AgentDefinition, harness: HarnessId, hooks: RunHooks | undefined): AgentDefinition {
+/** The tool gate a session created with `hooks` keeps for its lifetime; `undefined` without `beforeTool`. */
+export function toolGateOf(hooks: RunHooks | undefined): ToolGate | undefined {
   const beforeTool = hooks?.beforeTool;
-  // Claude's gate is its runtime mode alone (`runtimeModeFor`).
-  if (beforeTool === undefined || isClaudeHarness(harness)) return agent;
-  return withPiToolGate(agent, beforeTool.alsoTools ?? []);
+  return beforeTool === undefined ? undefined : { alsoTools: beforeTool.alsoTools ?? [] };
+}
+
+/** Whether a gated session's definition carries its gate; Claude's gate is its runtime mode alone (`runtimeModeFor`). */
+export function isToolGateInDefinition(harness: HarnessId): boolean {
+  return !isClaudeHarness(harness);
+}
+
+/** `agent` as a session gated by `toolGate` loads it: with the harness's gate where its definition carries one. */
+export function gatedAgent(agent: AgentDefinition, harness: HarnessId, toolGate: ToolGate | undefined): AgentDefinition {
+  if (toolGate === undefined || !isToolGateInDefinition(harness)) return agent;
+  return withPiToolGate(agent, toolGate.alsoTools);
+}
+
+/** Whether the session of `thread` was created with `beforeTool`, read from the runtime mode the fork keeps for it. */
+export function isGatedThread(thread: T3Thread): boolean {
+  return thread.runtimeMode === GATED_RUNTIME_MODE;
 }
 
 /** The runtime mode a session created with `hooks` is launched in; it marks the session gated for `attachHooks`. */
@@ -136,7 +156,7 @@ export function runtimeModeFor(hooks: RunHooks | undefined): string {
 /** Rejects `not_found` for an unknown session and `invalid_input` when `beforeTool` is given exactly where it must not be. */
 export async function attachHooks(wire: Wire, registry: RunHookRegistry, id: SessionId, hooks: RunHooks): Promise<void> {
   const { thread } = await projectionOf(wire, id);
-  const isGated = thread.runtimeMode === GATED_RUNTIME_MODE;
+  const isGated = isGatedThread(thread);
   const isBeforeToolGiven = hooks.beforeTool !== undefined;
   if (isGated && !isBeforeToolGiven) {
     throw new EngineError("invalid_input", `Session ${id} was created with beforeTool; attach it with one`);

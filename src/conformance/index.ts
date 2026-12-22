@@ -13,6 +13,7 @@ import { registerDefinitionSuite } from "./definitions";
 import { registerDialogSuite } from "./dialogs";
 import { registerEventSuite } from "./events";
 import { registerHarnessSuite } from "./harnesses";
+import { registerInjectedContextSuite } from "./injectedContext";
 import { registerModelSwitchSuite } from "./modelSwitch";
 import { registerNoticeSuite } from "./notices";
 import { registerPendingMessageSuite } from "./pendingMessages";
@@ -22,6 +23,7 @@ import { registerSessionDeletionSuite } from "./sessionDeletion";
 import { registerSessionImportSuite } from "./sessionImport";
 import { registerSessionListingSuite } from "./sessionListing";
 import { registerSessionResyncSuite } from "./sessionResync";
+import { registerSetAgentSuite } from "./setAgent";
 import { registerStatusItemSuite } from "./statusItems";
 import { registerStructuredOutputSuite } from "./structuredOutput";
 import { registerSubagentSuite } from "./subagents";
@@ -64,4 +66,6 @@ export function runConformance(subject: ConformanceSubject): void {
   registerRemoveTurnSuite(subject);
   registerContextBreakdownSuite(subject);
   registerRunHookSuite(subject);
+  registerSetAgentSuite(subject);
+  registerInjectedContextSuite(subject);
 }

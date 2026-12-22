@@ -20,13 +20,17 @@
 //   is an approval request of run hooks' `beforeTool` (Pi: `piToolHooks.ts`, Claude: `claudeToolHooks.ts`), which
 //   maps to nothing
 // - A `user` item shows the text as it was sent: the context references the adapter appended are stripped
+// - A user message whose text is an injection's wrapping (`injectedContext.ts`) becomes a `context_injected` item
+//   with the injection's fields verbatim instead, never a `user` item
 // - Declares by hand the fork fields it reads (fork: `packages/contracts/src/orchestrationV2.ts`, `turnItemSchema`)
-// Works with `mapping.ts` (encoding the `TurnId`, stripping context references) and `contextEdits.ts`.
+// Works with `mapping.ts` (encoding the `TurnId`, stripping context references), `contextEdits.ts` and
+// `injectedContext.ts` (reading an injection's wrapping).
 import type { HarnessId, ImageId, Json, SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
 import { contextEditItems, isContextEditRecord, type ContextEditRecord } from "./contextEdits";
 import { encodeTurnId, withoutContextReferences } from "./mapping";
 import { CLAUDE_DECLINE_LINE, isClaudeToolApprovalItem } from "./claudeToolHooks";
+import { injectedContextOf } from "./injectedContext";
 import { isPiToolApprovalItem } from "./piToolHooks";
 
 export const TOOL_RESULT_ID_SUFFIX = "#result";
@@ -114,6 +118,8 @@ export function toTranscriptItems(
   const header = headerOf(item);
   switch (item.type) {
     case "user_message": {
+      const injection = injectedContextOf((item as T3TextItem).text);
+      if (injection !== undefined) return [{ ...header, type: "context_injected", ...injection }];
       const sentText = withoutContextReferences((item as T3TextItem).text);
       const images = imageRefsOf(item as T3UserMessage);
       return [{ ...header, type: "user", content: [{ type: "text", text: sentText }, ...images] }];

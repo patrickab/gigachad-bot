@@ -44,7 +44,13 @@ import {
   writeFileToolCall,
   writeNativePiSession,
 } from "../support/fakePi";
-import { isProcessAlive, openServerPreviewTab, startT3Server, type T3Server } from "../support/t3Server";
+import {
+  endIdleHarnessProcess,
+  isProcessAlive,
+  openServerPreviewTab,
+  startT3Server,
+  type T3Server,
+} from "../support/t3Server";
 
 const SERVER_START_TIMEOUT_MS = 90_000;
 const UNREACHABLE_URL = "http://127.0.0.1:1";
@@ -129,6 +135,7 @@ runConformance({
   usageMeters: [],
   // The rig blocks the browser download, so the agent's own tool cannot open one: test/t3/browser.test.ts proves it.
   openBrowser: (session) => openServerPreviewTab(server, session),
+  closeIdleProcess: (session) => endIdleHarnessProcess(server, session),
 });
 
 /** The Pi session file of `session` in the server's home: the import names its copy by the session's id. */

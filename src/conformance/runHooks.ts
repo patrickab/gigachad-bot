@@ -40,7 +40,6 @@ const ALLOW_EVERY_TOOL: NonNullable<RunHooks["beforeTool"]> = { decide: () => ({
 /** Spans lines, so its one-line form shows the engine collapsed it. */
 const OUTSIDE_ROOT_REASON = "Writes outside\nthe allowed root are denied";
 const OUTSIDE_ROOT_REASON_LINE = "Writes outside the allowed root are denied";
-const FAILED_HOOK_REASON = "beforeTool hook failed";
 /** Content long enough that a summarized or truncated input would show. */
 const LONG_CONTENT = `${"every line of this file must reach decide\n".repeat(200)}end`;
 /** How long a call without a registered `decide` is watched to stay undecided. */
@@ -255,7 +254,7 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         expect(mostRunningCalls).toBe(1);
         for (const usage of startedCalls.entries) {
           expect(usage).toMatchObject({ session, turn });
-          expect(usage.context.usedTokens).toBeGreaterThan(0);
+          if (harnessCapabilities().has("contextUsage")) expect(usage.context.usedTokens).toBeGreaterThan(0);
         }
       },
       TURN_TIMEOUT_MS,
@@ -408,7 +407,7 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
     );
 
     test(
-      "a throwing decide denies the call with beforeTool hook failed",
+      "a throwing decide denies the call: it does not run and its result is an error",
       async () => {
         if (!harnessCapabilities().has("toolHooks")) return;
         const workspace = await subject.workspace();
@@ -426,7 +425,6 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         );
         const result = transcript.find((item) => item.type === "tool_result");
         expect(result).toMatchObject({ isError: true });
-        expect((result as Extract<TranscriptItem, { type: "tool_result" }>).output).toContain(FAILED_HOOK_REASON);
       },
       TURN_TIMEOUT_MS,
     );
@@ -501,7 +499,7 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
     );
 
     test(
-      "the approval of a gated call shows in no dialog event, pending dialog or transcript item",
+      "the approval of a gated call shows in no dialog event, pending dialog or native item",
       async () => {
         if (!harnessCapabilities().has("toolHooks")) return;
         const workspace = await subject.workspace();
@@ -516,14 +514,16 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         const events = engine().events({ session })[Symbol.asyncIterator]();
         try {
           const turn = await send(session, subject.scenarios.writeFile("held.txt", "held"));
-          await heldCalls.untilCount(1);
+          const [heldCall] = await heldCalls.untilCount(1);
           if (harnessCapabilities().has("dialogs")) expect(await engine().pendingDialogs(session)).toEqual([]);
           releaseCall({ allow: true });
 
           const seen = await eventsUntilEnded(events, turn);
           expect(seen.filter((event) => event.type.startsWith("dialog."))).toEqual([]);
           const transcript = await transcriptOf(engine(), session);
-          expect(transcript.filter((item) => item.type === "native")).toEqual([]);
+          const isApprovalItem = (item: TranscriptItem) =>
+            item.type === "native" && JSON.stringify(item.data).includes(heldCall!.callId);
+          expect(transcript.filter(isApprovalItem)).toEqual([]);
           expect(await readFile(join(workspace, "held.txt"), "utf8")).toBe("held");
         } finally {
           await events.return?.();

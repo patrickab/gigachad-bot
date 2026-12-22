@@ -18,6 +18,10 @@ import {
   type HarnessCommand,
   type HarnessId,
   type ImageId,
+  type InjectedContext,
+  type InjectionOutcome,
+  type InjectionSource,
+  type InjectResult,
   type ItemOrigin,
   type ModelId,
   type Notice,
@@ -76,8 +80,39 @@ function describeItem(item: TranscriptItem): string {
       return `${item.from}..${item.to} ${item.summary} ${item.freedTokens ?? "unknown"}`;
     case "context_pruned":
       return `${item.callIds.join()} ${item.summary} ${item.freedTokens ?? "unknown"}`;
+    case "context_injected":
+      return describeInjectedContext(item);
     default:
       return assertNever(item);
+  }
+}
+
+function describeInjectionSource(source: InjectionSource): string {
+  switch (source.kind) {
+    case "process":
+    case "consumer":
+      return `${source.kind} ${source.name}`;
+    case "toolServer":
+      return `toolServer ${source.server}`;
+    default:
+      return assertNever(source);
+  }
+}
+
+function describeInjectedContext(context: InjectedContext): string {
+  const outcome: InjectionOutcome = context.outcome;
+  return `${describeInjectionSource(context.source)} ${outcome} ${context.summary} ${context.react} ${context.text}`;
+}
+
+function describeInjectResult(result: InjectResult): string {
+  switch (result.into) {
+    case "running":
+    case "started":
+      return `${result.into} ${result.turn}`;
+    case "idle":
+      return "idle";
+    default:
+      return assertNever(result);
   }
 }
 
@@ -218,7 +253,6 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
     settingsKeys: ["theme"],
   };
   const piAgent: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [], extras: piExtras };
-  void piAgent;
   const agent: AgentDefinition = {
     systemPrompt: "You are a coder.",
     tools: ["read", "bash", "browser"],
@@ -326,6 +360,15 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
   await engine.removeTurn(session.id, turn);
   await engine.removeTurn(session.id, turn, { restoreFiles: false });
   describeBreakdown(await engine.contextBreakdown(session.id));
+  await engine.setAgent(session.id, piAgent);
+  const injection: InjectedContext = {
+    text: "The build finished.",
+    summary: "Build finished",
+    outcome: "success",
+    source: { kind: "process", name: "build" },
+    react: !harness.capabilities.has("idleContext"),
+  };
+  if (harness.capabilities.has("injectContext")) describeInjectResult(await engine.injectContext(session.id, injection));
   await engine.deleteSession(session.id);
   await engine.close();
 

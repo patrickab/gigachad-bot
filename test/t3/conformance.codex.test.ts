@@ -29,7 +29,7 @@ import {
   writeFakeCodexLauncher,
   writeFile,
 } from "../support/fakeCodex";
-import { isProcessAlive, startT3Server, type T3Server } from "../support/t3Server";
+import { endIdleHarnessProcess, isProcessAlive, startT3Server, type T3Server } from "../support/t3Server";
 
 const SERVER_START_TIMEOUT_MS = 90_000;
 const HARNESS = "codex-bare" as HarnessId;
@@ -85,6 +85,7 @@ runConformance({
   toolNames: {},
   reportsTurnUsage: true,
   usageMeters: FAKE_CODEX_USAGE_METERS,
+  closeIdleProcess: (session) => endIdleHarnessProcess(server, session),
 });
 
 test("after the server stops, no server or fake Codex process is left", async () => {

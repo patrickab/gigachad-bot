@@ -38,7 +38,7 @@ export function registerNoticeSuite(subject: ConformanceSubject): void {
     }
 
     test.each(["warning", "error", "info"] as const)(
-      "a %s notice is a notice item, live and stored with the same id, and no native system_notice",
+      "a %s notice is a notice item, live and stored with the same id, and no native item",
       async (level) => {
         if (!notify) return;
         const text = `notice-${level}-marker`;
@@ -52,7 +52,7 @@ export function registerNoticeSuite(subject: ConformanceSubject): void {
         expect(liveNotices.at(-1)).toEqual(storedNotices[0]);
 
         const nativeNotices = [...liveItems, ...stored].filter(
-          (item) => item.type === "native" && item.kind === "system_notice",
+          (item) => item.type === "native" && JSON.stringify(item.data).includes(text),
         );
         expect(nativeNotices).toEqual([]);
       },

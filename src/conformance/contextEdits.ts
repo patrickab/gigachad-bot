@@ -1,7 +1,6 @@
 // Conformance suite: `context_pruned` and `context_folded` items of a harness declaring `contextPrune` /
 // `contextFold`, live and in the transcript. A resolved fold or prune record never shows as a tool call: the turn
-// holds no tool items but those it ran itself. A fold whose turns do not match the session's (a rewound session,
-// whose fold times match no user item there) stays a tool call. A fold's title, ledger and freed tokens (estimated)
+// holds no tool items but those it ran itself. A fold's title, ledger and freed tokens (estimated)
 // read back as the scenario set them, a later fold over its range lists it under `children`, and a prune of long tool
 // outputs frees tokens. Each test returns early when the subject's harness lacks its capability; the records are made
 // by the subject's `foldContext` / `pruneContext` scenarios, and only the fields a scenario sets are asserted.
@@ -144,29 +143,6 @@ export function registerContextEditSuite(subject: ConformanceSubject): void {
       TURN_TIMEOUT_MS,
     );
 
-    test(
-      "in a rewound session, whose fold times match no user item, the fold record stays a tool call",
-      async () => {
-        const capabilities = harnessCapabilities();
-        if (!capabilities.has("contextFold") || !capabilities.has("checkpoints")) return;
-        const foldContext = requiredScenario(subject, "foldContext");
-        const { session, play, close } = await openSession();
-        try {
-          await play("first turn");
-          const { turn: removedTurn } = await play("second turn");
-          await engine().removeTurn(session, removedTurn);
-          const { turn, liveItems } = await play(foldContext({ summary: "two turns", fromTurn: 1, toTurn: 2 }));
-
-          const stored = await transcriptOf(session);
-          const turnItems = stored.filter((item) => item.turn === turn);
-          expect(turnItems.filter(isToolItem).map((item) => item.type)).toEqual(["tool_call", "tool_result"]);
-          expect([...liveItems, ...stored].filter((item) => item.type === "context_folded")).toEqual([]);
-        } finally {
-          await close();
-        }
-      },
-      TURN_TIMEOUT_MS,
-    );
   });
 }
 

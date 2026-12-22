@@ -36,7 +36,13 @@ import {
   writeFakeClaudeLauncher,
   writeFile,
 } from "../support/fakeClaude";
-import { isProcessAlive, openServerPreviewTab, startT3Server, type T3Server } from "../support/t3Server";
+import {
+  endIdleHarnessProcess,
+  isProcessAlive,
+  openServerPreviewTab,
+  startT3Server,
+  type T3Server,
+} from "../support/t3Server";
 
 const SERVER_START_TIMEOUT_MS = 90_000;
 const HARNESS = "claude-bare" as HarnessId;
@@ -107,6 +113,7 @@ runConformance({
   usageMeters: FAKE_CLAUDE_USAGE_METERS,
   // The rig blocks the browser download, so the agent's own tool cannot open one: test/t3/browser.test.ts proves it.
   openBrowser: (session) => openServerPreviewTab(server, session),
+  closeIdleProcess: (session) => endIdleHarnessProcess(server, session),
 });
 
 // The run hooks suite skips its beforeTool tests where `toolHooks` is not declared: this keeps them from passing silently.

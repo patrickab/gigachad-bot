@@ -22,6 +22,7 @@
 //     name; an empty row list is absent
 //   - `conversationParts`: the record's conversation categories (`summaries` + `other` as `other` when above 0),
 //     each missing one estimated; estimated from the session's transcript items when the record has none of the five
+//     (an injected context counts as user text: the harness gets it as a user message)
 //   - `compactionReserveTokens`: only from a record whose compaction is enabled
 // - The rules are pure (`breakdownOf`, `readPiContextUsage`); the fork is read only in `contextBreakdown`
 // Works with `engine.ts` (delegates here), `turnControl.ts` (the capability check), `contextUsage.ts` (the usage),
@@ -273,6 +274,8 @@ function conversationCharactersOf(item: TranscriptItem): { part: ConversationPar
       const texts = item.content.flatMap((part) => (part.type === "text" ? [part.text.length] : []));
       return { part: "user", characters: sum(texts) };
     }
+    case "context_injected":
+      return { part: "user", characters: item.text.length };
     case "assistant":
       return { part: "assistant", characters: item.text.length };
     case "reasoning":

@@ -6,16 +6,19 @@
 //     (`steerWhenReadyRunId`) is listed as a steer. A held run never starts for this engine (see `mapping.ts`)
 //   - a steer is a `user_message` turn item of a steer intent while it is `pending`: the provider marks it so until
 //     the harness reads it (`completed`) or an interrupt drops it (`cancelled`)
+// - An injected context (`injectedContext.ts`) is never listed, neither as a queued run the fork parked it as nor as
+//   an unread steer: its message text is recognised by its wrapping
 // - A message's id is the fork's message id; the list is oldest first. A queued run whose message text is not known
 //   yet is left out: its `message.updated` follows its `run.created`, and listing it textless would announce twice
 // - The event stream keeps, as its own state, the texts of the queued runs' messages and the unread steer items
 //   (`trackQueuedMessage`, `forgetDequeuedMessage`, `trackSteerItem`); both are JSON-safe for its cursor
 // - Declares no capability: it rides on `steer` / `queue` of `turnControl.ts`
 // Works with `engine.ts` (delegates here), `events.ts` (`pending.updated`), `mapping.ts` (held runs, context
-// references) and `transcriptItems.ts` (the turn item's fields).
+// references), `transcriptItems.ts` (the turn item's fields) and `injectedContext.ts` (recognising injections).
 import type { Capability, HarnessId, PendingMessage, SessionId } from "harness-bridge";
 
 import { translatingWireErrors, unsupported } from "./errors";
+import { injectedContextOf } from "./injectedContext";
 import { isRunHeld, withoutContextReferences } from "./mapping";
 import type { T3TurnItem } from "./transcriptItems";
 import type { HarnessCapabilities } from "./turnControl";
@@ -67,11 +70,11 @@ export async function pendingMessages(
 export function pendingMessagesOf({ runs, messageTexts, turnItems }: PendingSources): PendingMessage[] {
   const followUps = [...runs].filter(isWaitingInQueue).flatMap((run): PendingMessage[] => {
     const text = messageTexts.get(run.userMessageId);
-    if (text === undefined) return [];
+    if (text === undefined || isInjection(text)) return [];
     const delivery = run.steerWhenReadyRunId === undefined ? "queue" : "steer";
     return [{ id: run.userMessageId, delivery, text: withoutContextReferences(text), at: run.requestedAt }];
   });
-  const steers = [...turnItems].filter(isUnreadSteer).map(
+  const steers = [...turnItems].filter((item): item is T3UserMessageItem => isUnreadSteer(item) && !isInjection(item.text)).map(
     (item): PendingMessage => ({
       id: item.messageId,
       delivery: "steer",
@@ -112,6 +115,11 @@ export function queuedMessageTexts(runs: T3Run[], messages: T3ConversationMessag
   const messageTexts = new Map<string, string>();
   for (const message of messages) trackQueuedMessage(messageTexts, runs, message);
   return messageTexts;
+}
+
+/** An injected context (`injectedContext.ts`) travels as a message but is never a pending one. */
+function isInjection(messageText: string): boolean {
+  return injectedContextOf(messageText) !== undefined;
 }
 
 function isWaitingInQueue(run: T3Run): run is T3QueueRun {
