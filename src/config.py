@@ -27,6 +27,7 @@ def is_development() -> bool:
     """Whether this process runs as a local development checkout."""
     return os.environ.get("GIGACHAD_ENV") == "development"
 
+
 def is_session_sweep_enabled() -> bool:
     """Whether the backend runs the factory and terminal session sweep (`lib.factory_sessions`)."""
     return os.environ.get("GIGACHAD_SESSION_SWEEP") == "1"

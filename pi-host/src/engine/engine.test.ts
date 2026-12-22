@@ -138,7 +138,7 @@ function serve(bridge: EngineBridge): string {
 function startBridge(overrides?: Partial<Record<string, (...args: unknown[]) => unknown>>, rolesDirectory?: string) {
   const calls: Call[] = [];
   const stream = new FakeEventStream();
-  const address = serve(createEngineBridge(async () => fakeEngine(calls, stream, overrides), rolesDirectory));
+  const address = serve(createEngineBridge({ connect: async () => fakeEngine(calls, stream, overrides), rolesDirectory }));
   const call = (method: string, args: unknown[]) =>
     fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args }) });
   return { calls, stream, address, call };
@@ -321,7 +321,7 @@ test("the engine reconnects after it failed unavailable", async () => {
   const calls: Call[] = [];
   const failing = fakeEngine(calls, new FakeEventStream(), { interrupt: async () => Promise.reject(new EngineError("unavailable", "down")) });
   const healthy = fakeEngine(calls, new FakeEventStream());
-  const address = serve(createEngineBridge(async () => (++connects === 1 ? failing : healthy)));
+  const address = serve(createEngineBridge({ connect: async () => (++connects === 1 ? failing : healthy) }));
   const interrupt = () => fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method: "interrupt", args: ["s"] }) });
 
   expect((await interrupt()).status).toBe(503);

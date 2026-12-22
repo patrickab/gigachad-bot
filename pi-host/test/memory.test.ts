@@ -23,7 +23,7 @@ beforeAll(async () => {
   // The routes pass no root, as in production: the library's default follows MEMORY_STORE_ROOT.
   previousRoot = process.env.MEMORY_STORE_ROOT;
   process.env.MEMORY_STORE_ROOT = root;
-  const engine = createEngineBridge(async () => Promise.reject(new EngineError("unavailable", "no engine")));
+  const engine = createEngineBridge({ connect: async () => Promise.reject(new EngineError("unavailable", "no engine")) });
   server = startServer({ hostname: "127.0.0.1", port: 0, tokens: TOKENS, health: { ok: true, piVersion: "0" }, engine }) as Server<unknown>;
 });
 

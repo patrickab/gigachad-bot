@@ -145,7 +145,7 @@ if (import.meta.main) {
   const tokens = { full: await loadToken(), gateway: await loadToken(gatewayTokenPath) };
   const toolsStatePath = TOOL_SERVER_STATE_PATH;
   const factoryGrants = createFactoryGrants(callFactoryCli, join(dirname(toolsStatePath), FACTORY_GRANTS_FILE));
-  const engine = createEngineBridge(undefined, undefined, undefined, factoryGrants);
+  const engine = createEngineBridge({ factoryGrants });
   let health: Health;
   let tools: ToolHost;
   try {

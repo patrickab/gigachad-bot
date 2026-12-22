@@ -145,12 +145,19 @@ async function readEngineToken(): Promise<string> {
  * from `rolesDirectory`; `pinnedModel` replaces the model of every thread start and model change; `factoryGrants` holds
  * agent-factory's grants.
  */
-export function createEngineBridge(
-  connect: () => Promise<Engine> = connectEngine,
+export interface EngineBridgeOptions {
+  connect?: () => Promise<Engine>;
+  rolesDirectory?: string;
+  pinnedModel?: string;
+  factoryGrants?: FactoryGrants;
+}
+
+export function createEngineBridge({
+  connect = connectEngine,
   rolesDirectory = ROLES_DIRECTORY,
-  pinnedModel: string | undefined = PREVIEW_MODEL,
-  factoryGrants: FactoryGrants = createFactoryGrants(),
-): EngineBridge {
+  pinnedModel = PREVIEW_MODEL,
+  factoryGrants = createFactoryGrants(),
+}: EngineBridgeOptions = {}): EngineBridge {
   let connection: Promise<Engine> | undefined;
   let toolServer: ToolServer | undefined;
   let threadSetup: ThreadSetup | undefined;

@@ -117,7 +117,7 @@ function world(options: { role?: string; tokens?: { session: string; tools: stri
     getSession: async (id: string) => (engineCalls.push("getSession"), { id, harness: HARNESS, workspace }),
     send: async () => (engineCalls.push("send"), "turn-1"),
   } as unknown as Engine;
-  const bridge = createEngineBridge(async () => engine, rolesDirectory, undefined, factoryGrants);
+  const bridge = createEngineBridge({ connect: async () => engine, rolesDirectory, factoryGrants });
   bridge.serveTools(toolServer, { tokenStatePath, definitions });
 
   /** The definition `createSession` would have stored for the role as it is now, with `grantEntries`. */

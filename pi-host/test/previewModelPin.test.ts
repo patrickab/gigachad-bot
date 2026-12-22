@@ -61,7 +61,7 @@ function bridgeRecording(calls: Call[], pinnedModel: string | undefined) {
     return { id: "session-1", model: "whatever" };
   };
   const engine = { createSession: record("createSession"), setModel: record("setModel"), close: async () => undefined };
-  return createEngineBridge(async () => engine as unknown as Engine, undefined, pinnedModel);
+  return createEngineBridge({ connect: async () => engine as unknown as Engine, pinnedModel });
 }
 
 async function engineCall(bridge: ReturnType<typeof createEngineBridge>, method: string, args: unknown[]): Promise<void> {

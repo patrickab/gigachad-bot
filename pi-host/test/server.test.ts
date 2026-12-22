@@ -40,7 +40,7 @@ async function firstMessage(address: string, path: string, token: string): Promi
 }
 
 test("one websocket handler serves engine event sockets and browser stream sockets, both behind the full token", async () => {
-  const engine = createEngineBridge(async () => Promise.reject(new EngineError("unavailable", "no engine")));
+  const engine = createEngineBridge({ connect: async () => Promise.reject(new EngineError("unavailable", "no engine")) });
   const server = startServer({ hostname: "127.0.0.1", port: 0, tokens: TOKENS, health: { ok: true, piVersion: "0" }, engine, browserSessions: idleSessions });
   const address = `ws://127.0.0.1:${server.port}`;
   try {

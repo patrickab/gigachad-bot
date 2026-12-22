@@ -140,7 +140,7 @@ function withHistory(state: ThreadState, shown: ThreadItem[], next: ThreadItem[]
 }
 
 /** A failure as one short line: the thread shows `error` in a single notice row, never a page of text. */
-function errorLine(message: string): string {
+export function errorLine(message: string): string {
   const singleLine = message.replace(/\s+/g, " ").trim()
   return singleLine.length > MAX_ERROR_LENGTH ? `${singleLine.slice(0, MAX_ERROR_LENGTH - 1)}…` : singleLine
 }
