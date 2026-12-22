@@ -60,7 +60,7 @@ function preparationFailedItem(threadId: string) {
 }
 
 function snapshot(threadId: string, turnItems: unknown[] = []): StreamItem {
-  return { kind: "snapshot", snapshotSequence: 1, projection: { thread: threadOf(threadId, CREATED_AT), runs: [], turnItems } };
+  return { kind: "snapshot", snapshotSequence: 1, projection: { thread: threadOf(threadId, CREATED_AT), runs: [], providerThreads: [], turnItems } };
 }
 
 function event(type: string, payload: unknown): StreamItem {
@@ -81,10 +81,10 @@ function fakeForkWire(streamOf: (threadId: string) => StreamItem[]): Wire {
     async call<Result>(tag: string, payload: unknown): Promise<Result> {
       if (tag === "orchestration.launchThread") {
         launchedThreadId = (payload as { threadId: string }).threadId;
-        return { projection: { thread: threadOf(launchedThreadId, CREATED_AT), runs: [] } } as Result;
+        return { projection: { thread: threadOf(launchedThreadId, CREATED_AT), runs: [], providerThreads: [] } } as Result;
       }
       if (tag === "orchestration.getThreadProjection") {
-        return { thread: threadOf(launchedThreadId, RECORDED_AT), runs: [] } as Result;
+        return { thread: threadOf(launchedThreadId, RECORDED_AT), runs: [], providerThreads: [] } as Result;
       }
       throw new Error(`The fake fork wire has no RPC ${tag}`);
     },

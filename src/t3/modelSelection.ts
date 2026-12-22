@@ -22,7 +22,7 @@ import {
 } from "harness-bridge";
 
 import { translatingWireErrors } from "./errors";
-import { isReasoningOptionId, reasoningOptionOf, thinkingLevelOf, toModel, toSessionSummary } from "./mapping";
+import { isReasoningOptionId, projectionSummary, reasoningOptionOf, thinkingLevelOf, toModel } from "./mapping";
 import { projectionOf, requireSessionCapability, type HarnessCapabilities, UnprovenCapabilitiesByHarness } from "./turnControl";
 import type { Wire } from "./wire";
 import type { T3ModelSelection, T3Provider, T3ProviderModel } from "./wireTypes";
@@ -56,7 +56,7 @@ export async function setModel(
       modelSelection,
     }),
   );
-  return toSessionSummary(await projectionOf(wire, id));
+  return projectionSummary(await projectionOf(wire, id));
 }
 
 /** The harness's model `model` as the fork lists it; rejects `invalid_input` when the harness does not list it. */

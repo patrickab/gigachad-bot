@@ -48,11 +48,11 @@ import {
 
 import { translateDefinition, type ThreadDefinitions } from "./agentDefinition";
 import { translatingWireErrors, unsupported } from "./errors";
-import { toSessionSummary } from "./mapping";
+import { projectionSummary } from "./mapping";
 import { sessionSummary } from "./sessionListing";
 import type { HarnessCapabilities, UnprovenCapabilitiesByHarness } from "./turnControl";
 import type { Wire } from "./wire";
-import type { T3Project, T3ThreadProjection } from "./wireTypes";
+import { SUMMARY_FIELDS, type T3Project, type T3ThreadProjection } from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set(["importSessions", "resyncSessions"]);
 /** Only Pi session files are imported. */
@@ -286,12 +286,12 @@ async function firstLineOf(path: string): Promise<string> {
 /** The thread's session, or `undefined` when the fork answers it as unknown (also after its deletion). */
 async function existingSession(wire: Wire, threadId: string): Promise<SessionSummary | undefined> {
   const projection = await translatingWireErrors(
-    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId, fields: ["runs"] }),
+    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId, fields: SUMMARY_FIELDS }),
   ).catch((error: unknown) => {
     if (error instanceof EngineError && error.code === "not_found") return undefined;
     throw error;
   });
-  return projection === undefined ? undefined : toSessionSummary(projection);
+  return projection === undefined ? undefined : projectionSummary(projection);
 }
 
 async function ensureDirectoryExists(cwd: string): Promise<void> {

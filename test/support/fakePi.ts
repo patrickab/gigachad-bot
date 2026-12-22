@@ -97,6 +97,8 @@ export const FAKE_PI_COMMANDS = {
 /** Pause between two streamed text deltas unless a directive sets its own. */
 export const DEFAULT_STREAM_PAUSE_MS = 300;
 
+/** The id of a session no file was named for; as in real Pi, its file's name ends with it. */
+const FRESH_SESSION_ID = "00000000-0000-4000-8000-000000000001";
 const FAKE_PI_VERSION = "0.84.3";
 const FAKE_CONTEXT_WINDOW_TOKENS = 200_000;
 /** Context tokens `get_session_stats` reports before any turn, and what each played turn adds. */
@@ -936,7 +938,7 @@ function runFakePi(argv: string[]): void {
     return;
   }
   const namedSessionFile = valuesOf(argv, "--session").at(-1);
-  const sessionFile = resolve(namedSessionFile ?? join(process.cwd(), ".fake-pi-session.jsonl"));
+  const sessionFile = resolve(namedSessionFile ?? join(process.cwd(), `.fake-pi-session_${FRESH_SESSION_ID}.jsonl`));
   const session = { sessionFile, conversation: conversationIn(sessionFile) };
   let runningTurn: AbortController | null = null;
   let runningTurnSteers: SteerInbox | null = null;
@@ -957,7 +959,7 @@ function runFakePi(argv: string[]): void {
           ...response,
           data: {
             sessionFile: session.sessionFile,
-            sessionId: "00000000-0000-4000-8000-000000000001",
+            sessionId: FRESH_SESSION_ID,
             model: currentModel,
             thinkingLevel,
             isStreaming: runningTurn !== null,

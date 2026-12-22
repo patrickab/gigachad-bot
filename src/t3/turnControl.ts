@@ -36,7 +36,7 @@ import { translatingWireErrors, unsupported } from "./errors";
 import { encodeTurnId, isRunActive, isRunHeld, withContextReferences } from "./mapping";
 import { watchThreadRuns } from "./threadRuns";
 import type { Wire } from "./wire";
-import type { T3MessageContext, T3Run, T3Thread, T3ThreadProjection } from "./wireTypes";
+import { SUMMARY_FIELDS, type T3MessageContext, type T3Run, type T3Thread, type T3ThreadProjection } from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set([
   "steer",
@@ -200,7 +200,7 @@ async function runsOf(wire: Wire, threadId: SessionId): Promise<T3Run[]> {
 
 export function projectionOf(wire: Wire, threadId: SessionId): Promise<T3ThreadProjection> {
   return translatingWireErrors(
-    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId, fields: ["runs"] }),
+    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId, fields: SUMMARY_FIELDS }),
   );
 }
 

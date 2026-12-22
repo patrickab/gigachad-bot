@@ -133,6 +133,27 @@ export function registerEventSuite(subject: ConformanceSubject): void {
     );
 
     test(
+      "a session's first turn announces the harness's own session id in both scopes, as getSession answers it",
+      async () => {
+        const session = await newSession();
+        const announcesId = (events: EngineEvent[]) =>
+          events.some((event) => isSessionUpdated(event) && event.session === session.id && !!event.summary.harnessSessionId);
+        const inSession = collectUntil(engine().events({ session: session.id }), announcesId);
+        const inAll = collectUntil(engine().events({ all: true }), announcesId);
+
+        await engine().awaitTurn(await engine().send(session.id, message("hello")));
+
+        const { harnessSessionId } = await engine().getSession(session.id);
+        expect(harnessSessionId).toMatch(/^[^/]+$/);
+        for (const events of [await inSession, await inAll]) {
+          const own = events.filter(isSessionUpdated).filter((event) => event.session === session.id);
+          expect(own.at(-1)?.summary.harnessSessionId).toBe(harnessSessionId);
+        }
+      },
+      TURN_TIMEOUT_MS,
+    );
+
+    test(
       "resuming from a mid-turn cursor on a new connection yields the later events in order, items possibly merged",
       async () => {
         const session = await newSession();

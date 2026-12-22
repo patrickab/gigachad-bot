@@ -25,9 +25,9 @@ import {
 } from "harness-bridge";
 
 import { translatingWireErrors } from "./errors";
-import { toSessionSummary } from "./mapping";
+import { projectionSummary } from "./mapping";
 import type { Wire } from "./wire";
-import type { T3Thread, T3ThreadProjection } from "./wireTypes";
+import { SUMMARY_FIELDS, type T3Thread, type T3ThreadProjection } from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set(["search", "archive", "pin"]);
 
@@ -112,17 +112,17 @@ export async function pin(wire: Wire, id: SessionId, pinned: boolean): Promise<v
 /** The summary `getSession` answers; rejects `not_found` for an unknown thread. */
 export async function sessionSummary(wire: Wire, id: string): Promise<SessionSummary> {
   const projection = await translatingWireErrors(
-    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId: id, fields: ["runs"] }),
+    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId: id, fields: SUMMARY_FIELDS }),
   );
-  return toSessionSummary(projection);
+  return projectionSummary(projection);
 }
 
 /** The summary of a listed thread: its snapshot's fields, the status from its runs as `getSession` derives it. */
 async function listedSessionSummary(wire: Wire, thread: SessionThread): Promise<SessionSummary> {
-  const { runs } = await translatingWireErrors(
-    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId: thread.id, fields: ["runs"] }),
+  const { runs, providerThreads } = await translatingWireErrors(
+    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId: thread.id, fields: SUMMARY_FIELDS }),
   );
-  return toSessionSummary({ thread, runs });
+  return projectionSummary({ thread, runs, providerThreads });
 }
 
 async function dispatchThreadCommand(wire: Wire, threadId: string, type: string): Promise<void> {

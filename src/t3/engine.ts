@@ -75,7 +75,7 @@ import * as contextUsageGroup from "./contextUsage";
 import * as dialogGroup from "./dialogs";
 import { translatingWireErrors, unsupported } from "./errors";
 import * as eventGroup from "./events";
-import { decodeTurnId, toHarness, toSessionSummary, turnResultOf } from "./mapping";
+import { decodeTurnId, projectionSummary, toHarness, turnResultOf } from "./mapping";
 import * as modelSelectionGroup from "./modelSelection";
 import * as nativeImportGroup from "./nativeImport";
 import * as pendingMessageGroup from "./pendingMessages";
@@ -90,7 +90,7 @@ import * as turnControlGroup from "./turnControl";
 import type { UnprovenCapabilitiesByHarness } from "./turnControl";
 import * as usageGroup from "./usage";
 import type { Wire } from "./wire";
-import type { T3Project, T3Provider, T3ShellSnapshot, T3ThreadProjection, T3ThreadStreamItem } from "./wireTypes";
+import { SUMMARY_FIELDS, type T3Project, type T3Provider, type T3ShellSnapshot, type T3ThreadProjection, type T3ThreadStreamItem } from "./wireTypes";
 
 /** The fork's placeholder of an untitled thread: the first message's `titleSeed` replaces it and starts title generation. */
 const DEFAULT_SESSION_TITLE = "New thread";
@@ -245,9 +245,9 @@ export class T3Engine implements Engine {
 
   async getSession(id: SessionId): Promise<SessionSummary> {
     const projection = await translatingWireErrors(
-      this.wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId: id, fields: ["runs"] }),
+      this.wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId: id, fields: SUMMARY_FIELDS }),
     );
-    return toSessionSummary(projection);
+    return projectionSummary(projection);
   }
 
   send(id: SessionId, input: Parameters<Engine["send"]>[1]): Promise<TurnId> {

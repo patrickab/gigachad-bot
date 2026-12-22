@@ -93,7 +93,15 @@ import {
   toDialogRequest,
   type T3RuntimeRequest,
 } from "./dialogs";
-import { encodeTurnId, isRunEnded, mergeRunUpdate, toSessionSummary, turnResultOf } from "./mapping";
+import {
+  encodeTurnId,
+  harnessSessionIdOf,
+  isRunEnded,
+  mergeRunUpdate,
+  nativeSessionIdOf,
+  toSessionSummary,
+  turnResultOf,
+} from "./mapping";
 import { isPiToolApprovalItem } from "./piToolHooks";
 import {
   forgetDequeuedMessage,
@@ -115,7 +123,14 @@ import { withRunResultFacts } from "./threadRuns";
 import { mapStoredHistory, storedTranscript, type MappedHistory } from "./transcript";
 import { toTranscriptItems, type T3TurnItem } from "./transcriptItems";
 import type { Wire } from "./wire";
-import type { T3Run, T3RunOutputSubmitted, T3RunStatus, T3Thread, T3ThreadProjection } from "./wireTypes";
+import type {
+  T3ProviderThread,
+  T3Run,
+  T3RunOutputSubmitted,
+  T3RunStatus,
+  T3Thread,
+  T3ThreadProjection,
+} from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set();
 
@@ -125,6 +140,7 @@ const RUN_OUTPUT_EVENT_TYPE = "run.output-submitted";
 const RUN_ATTEMPT_EVENT_TYPES: ReadonlySet<string> = new Set(["run-attempt.created", "run-attempt.updated"]);
 const TURN_ITEM_EVENT_TYPE = "turn-item.updated";
 const PROVIDER_TURN_EVENT_TYPE = "provider-turn.updated";
+const PROVIDER_THREAD_EVENT_TYPE = "provider-thread.updated";
 const THREAD_DELETED_EVENT_TYPE = "thread.deleted";
 const MESSAGE_EVENT_TYPE = "message.updated";
 const RUNTIME_REQUEST_EVENT_TYPE = "runtime-request.updated";
@@ -225,6 +241,7 @@ export type ThreadState = {
   runs: Map<string, T3Run>;
   attempts: Map<string, T3RunAttempt>;
   providerTurns: Map<string, T3ProviderTurn>;
+  harnessSessionId: string | undefined;
   announcedItems: Set<string>;
   openDialogs: Set<string>;
   requestedDialogs: Set<string>;
@@ -241,6 +258,8 @@ type SessionCursor = {
   index: number;
   runStatuses: [runId: string, status: T3RunStatus][];
   providerTurns: T3ProviderTurn[];
+  /** Absent before the harness has started the session. */
+  harnessSessionId?: string;
   openDialogs: string[];
   requestedDialogs: string[];
   hiddenRequests: string[];
@@ -302,6 +321,14 @@ function valueEvents(state: ThreadState, value: SequencedThreadValue, history: M
       state.providerTurns.set(providerTurn.id, providerTurn);
       return [];
     });
+  }
+  if (type === PROVIDER_THREAD_EVENT_TYPE) {
+    const providerThread = payload as T3ProviderThread;
+    const harnessSessionId = nativeSessionIdOf(providerThread);
+    const isNews = providerThread.appThreadId === state.thread.id && harnessSessionId !== state.harnessSessionId;
+    if (!isNews || harnessSessionId === undefined) return [];
+    state.harnessSessionId = harnessSessionId;
+    return [{ type: "session.updated", summary: summaryOf(state) }];
   }
   if (type === MESSAGE_EVENT_TYPE) {
     trackQueuedMessage(state.queuedMessageTexts, state.runs.values(), payload as T3ConversationMessage);
@@ -467,7 +494,11 @@ async function historyBeforeContextEditRecord(
 }
 
 function summaryOf(state: ThreadState): SessionSummary {
-  return toSessionSummary({ thread: state.thread, runs: [...state.runs.values()] });
+  return toSessionSummary({
+    thread: state.thread,
+    runs: [...state.runs.values()],
+    harnessSessionId: state.harnessSessionId,
+  });
 }
 
 async function* followSession(
@@ -490,8 +521,8 @@ async function* followSession(
       if (value.kind === "synchronized") continue;
       if (value.kind === "snapshot") {
         if (state !== undefined) throw expiredCursor();
-        const { thread, runs, attempts, providerTurns, runtimeRequests, providerSessions, messages, turnItems } =
-          value.projection;
+        const { thread, runs, providerThreads, attempts, providerTurns, runtimeRequests } = value.projection;
+        const { providerSessions, messages, turnItems } = value.projection;
         const unreadSteers = new Map<string, T3TurnItem>();
         for (const item of turnItems) trackSteerItem(unreadSteers, item);
         const approvalRequestIds = new Set(turnItems.filter(isPiToolApprovalItem).map((item) => item.requestId));
@@ -502,6 +533,7 @@ async function* followSession(
           runs: byId(runs),
           attempts: byId(attempts),
           providerTurns: byId(providerTurns),
+          harnessSessionId: harnessSessionIdOf(thread, providerThreads),
           announcedItems: new Set(),
           openDialogs: new Set(pendingRequests.filter((request) => !isApproval(request)).map((request) => request.id)),
           requestedDialogs: new Set(),
@@ -563,6 +595,7 @@ async function resumeSession(wire: Wire, session: SessionId, from: Cursor) {
     announcedItems: new Set(),
     openDialogs: new Set(cursor.openDialogs),
     requestedDialogs: new Set(cursor.requestedDialogs),
+    harnessSessionId: cursor.harnessSessionId,
     hiddenRequests: new Set(cursor.hiddenRequests),
     statusLines: new Map(cursor.statusLines),
     queuedMessageTexts: new Map(cursor.queuedMessageTexts),
@@ -582,6 +615,7 @@ function cursorStateOf(
   return {
     runStatuses,
     providerTurns,
+    ...(state.harnessSessionId === undefined ? {} : { harnessSessionId: state.harnessSessionId }),
     openDialogs: [...state.openDialogs],
     requestedDialogs: [...state.requestedDialogs],
     hiddenRequests: [...state.hiddenRequests],
@@ -659,7 +693,7 @@ async function shellThreadEvent(
   value: ShellThreadValue,
 ): Promise<{ sequence: number; body: AllScopeEventBody } | null> {
   if (value.kind === "thread.updated") {
-    const summary = shellThreadSummary(value.thread);
+    const summary = shellThreadSummary(value.thread, await currentHarnessSessionId(wire, value.thread));
     const body: AllScopeEventBody = { type: "session.updated", summary, session: summary.id, at: summary.updatedAt };
     return { sequence: value.sequence, body };
   }
@@ -668,6 +702,23 @@ async function shellThreadEvent(
   if (deletion === null) return null;
   const body: AllScopeEventBody = { type: "session.deleted", session: value.threadId as SessionId, at: deletion.event.occurredAt };
   return { sequence: deletion.sequence, body };
+}
+
+/** Read anew for each value: the shell's record leaves it out, and a rewind may change it. A deleted thread has none. */
+async function currentHarnessSessionId(wire: Wire, thread: T3Thread): Promise<string | undefined> {
+  if ((thread.activeProviderThreadId ?? null) === null) return undefined;
+  try {
+    const { providerThreads } = await translatingWireErrors(
+      wire.call<T3ThreadProjection>("orchestration.getThreadProjection", {
+        threadId: thread.id,
+        fields: ["providerThreads"],
+      }),
+    );
+    return harnessSessionIdOf(thread, providerThreads);
+  } catch (error) {
+    if (error instanceof EngineError && error.code === "not_found") return undefined;
+    throw error;
+  }
 }
 
 async function isThreadGone(wire: Wire, threadId: string): Promise<boolean> {
@@ -719,12 +770,12 @@ async function replayedDeletionOf(
 }
 
 /** The shell's thread as `getSession` answers it: its latest run's status is the one run the status derives from. */
-function shellThreadSummary(thread: T3ShellThread): SessionSummary {
+function shellThreadSummary(thread: T3ShellThread, harnessSessionId: string | undefined): SessionSummary {
   const latestRuns: T3Run[] =
     thread.status === "idle"
       ? []
       : [{ id: thread.latestRunId ?? "", threadId: thread.id, ordinal: 0, userMessageId: "", status: thread.status }];
-  return toSessionSummary({ thread, runs: latestRuns });
+  return toSessionSummary({ thread, runs: latestRuns, harnessSessionId });
 }
 
 function allCursorSequence(from: Cursor): number {

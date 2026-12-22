@@ -58,10 +58,20 @@ export type T3Thread = {
   updatedAt: string;
   archivedAt: string | null;
   pinnedAt?: string | null;
+  activeProviderThreadId?: string | null;
 };
 
-/** `orchestration.getThreadProjection` with `fields: ["runs"]`, and the snapshot of `subscribeThread`. */
-export type T3ThreadProjection = { thread: T3Thread; runs: T3Run[] };
+/** The harness's side of a thread; `nativeId` is what the driver resumes by: Pi's session file, else a session id. */
+export type T3ProviderThread = {
+  id: string;
+  appThreadId: string | null;
+  nativeThreadRef: { driver: string; nativeId: string | null; strength: string } | null;
+};
+
+/** `orchestration.getThreadProjection` with `SUMMARY_FIELDS`, and the snapshot of `subscribeThread`. */
+export type T3ThreadProjection = { thread: T3Thread; runs: T3Run[]; providerThreads: T3ProviderThread[] };
+/** The projection's record fields a session summary is made of. */
+export const SUMMARY_FIELDS = ["runs", "providerThreads"] as const;
 
 /** One value of the `orchestration.subscribeThread` stream; kinds the adapter does not read are left open. */
 export type T3ThreadStreamItem =

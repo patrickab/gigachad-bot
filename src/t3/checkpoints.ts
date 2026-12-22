@@ -26,10 +26,10 @@ import {
 
 import type { ThreadDefinitions } from "./agentDefinition";
 import { translatingWireErrors } from "./errors";
-import { encodeTurnId, toSessionSummary } from "./mapping";
+import { encodeTurnId, projectionSummary } from "./mapping";
 import { subscribeThread, watchThreadRuns } from "./threadRuns";
 import type { Wire } from "./wire";
-import type { T3Run, T3Thread, T3ThreadProjection } from "./wireTypes";
+import { SUMMARY_FIELDS, type T3Run, type T3Thread, type T3ThreadProjection } from "./wireTypes";
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set(["checkpoints", "fork", "diffs"]);
 
@@ -122,9 +122,9 @@ export async function fork(
     }),
   );
   const projection = await translatingWireErrors(
-    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId: forkId, fields: ["runs"] }),
+    wire.call<T3ThreadProjection>("orchestration.getThreadProjection", { threadId: forkId, fields: SUMMARY_FIELDS }),
   );
-  return toSessionSummary(projection);
+  return projectionSummary(projection);
 }
 
 export async function diff(

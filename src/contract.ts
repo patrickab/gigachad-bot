@@ -224,6 +224,12 @@ export type SessionSummary = {
   pinned: boolean;
   /** Set for a subagent or a fork. */
   parent?: SessionId;
+  /**
+   * The harness's own id of the session, as its CLI and its tools name it (Pi: the session id, never the file path;
+   * Claude: the session id). It may differ from `id`. Absent until the harness has started the session; a
+   * `session.updated` announces it, and its change when the harness moves the session to a new id (a rewind may).
+   */
+  harnessSessionId?: string;
 };
 export type SearchMatch = { session: SessionId; snippet: string; item?: string };
 

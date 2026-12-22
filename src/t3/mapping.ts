@@ -46,8 +46,10 @@ import type {
   T3ModelSelection,
   T3Provider,
   T3ProviderModel,
+  T3ProviderThread,
   T3Run,
   T3RunStatus,
+  T3Thread,
   T3ThreadProjection,
 } from "./wireTypes";
 
@@ -58,6 +60,8 @@ const ACTIVE_RUN_STATUSES: ReadonlySet<T3RunStatus> = new Set([
   "running",
   "waiting",
 ]);
+const PI_DRIVER = "pi";
+const PI_SESSION_FILE_ID = /_([^/_]+)\.jsonl$/;
 /**
  * Option ids the fork uses for a model's reasoning level, one per agent (Pi `thinking`, Claude `effort`, Codex
  * `reasoningEffort`, ...). Mirrors the fork's `REASONING_EFFORT_OPTION_IDS` (client-runtime `threadExecution.ts`).
@@ -105,7 +109,28 @@ export function isRunHeld(run: T3Run): boolean {
   return run.status === "queued" && (run as T3QueuedRun).queueHeld === true;
 }
 
-export function toSessionSummary({ thread, runs }: T3ThreadProjection): SessionSummary {
+/** What a summary is made of; the harness's id is absent when unknown. */
+export type SummarySource = { thread: T3Thread; runs: T3Run[]; harnessSessionId: string | undefined };
+
+export function projectionSummary({ thread, runs, providerThreads }: T3ThreadProjection): SessionSummary {
+  return toSessionSummary({ thread, runs, harnessSessionId: harnessSessionIdOf(thread, providerThreads) });
+}
+
+/** The harness's own id of the thread's session, `undefined` before the harness has started it. */
+export function harnessSessionIdOf(thread: T3Thread, providerThreads: T3ProviderThread[]): string | undefined {
+  const own = providerThreads.filter((providerThread) => providerThread.appThreadId === thread.id);
+  const current = own.find((providerThread) => providerThread.id === thread.activeProviderThreadId) ?? own.at(-1);
+  return current === undefined ? undefined : nativeSessionIdOf(current);
+}
+
+/** Pi's driver names a session by its file, `<time>_<session id>.jsonl`; every other driver by its id. */
+export function nativeSessionIdOf({ nativeThreadRef }: T3ProviderThread): string | undefined {
+  const nativeId = nativeThreadRef?.nativeId ?? undefined;
+  if (nativeThreadRef?.driver !== PI_DRIVER) return nativeId;
+  return nativeId?.match(PI_SESSION_FILE_ID)?.[1];
+}
+
+export function toSessionSummary({ thread, runs, harnessSessionId }: SummarySource): SessionSummary {
   if (thread.worktreePath === null) {
     throw new EngineError("unavailable", `Thread ${thread.id} has no workspace path`);
   }
@@ -121,6 +146,7 @@ export function toSessionSummary({ thread, runs }: T3ThreadProjection): SessionS
     status: sessionStatusOf(runs),
     archived: thread.archivedAt !== null,
     pinned: (thread.pinnedAt ?? null) !== null,
+    ...(harnessSessionId === undefined ? {} : { harnessSessionId }),
   };
   const parent = thread.lineage.parentThreadId;
   return parent === null ? summary : { ...summary, parent: parent as SessionId };
