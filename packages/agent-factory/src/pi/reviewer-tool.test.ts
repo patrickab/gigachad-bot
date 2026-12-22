@@ -1,0 +1,248 @@
+/**
+ * The tools of a wave's reviewer (`reviewer-tool.ts`): `feedback` and `notify_supervisor` against a wave
+ * written into the core fixture. None ends the review.
+ */
+import { join } from "node:path";
+import { openBrainstorm } from "../plan/brainstorm.ts";
+import { FACTORY_TOOLS } from "../agents/agent-roles.ts";
+import { describe, expect, test } from "bun:test";
+import { callAction } from "../core.ts";
+import { noticeInputs } from "../views/tree-input.ts";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { approvedPlanStore, assignAgentValues, caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import type { PlanState, WaveView } from "../answers.ts";
+import { readStore, writeStore } from "../base/store-test-kit.ts";
+import { decisionsOfFact } from "../wave/contracts.ts";
+import { pendingNotices } from "../notify/notify.ts";
+import { lockFile, unlockFile } from "../base/lock.ts";
+import { waveLockPath, createWave, readWave } from "../wave/wave-store.ts";
+import defaultExtension, { NOTIFY_TOOL, registerReviewerTools, type ReviewerIds } from "./reviewer-tool.ts";
+
+useCoreFixture();
+
+type Result = { isError?: boolean; terminate?: boolean; content: { text: string }[]; details: unknown };
+type Execute = (id: string, params: unknown, signal: AbortSignal | undefined, onUpdate: undefined, ctx: ExtensionContext) => Promise<Result>;
+
+function tools(ids: ReviewerIds): Map<string, { execute: Execute; parameters: { properties: Record<string, unknown> } }> {
+  const registered = new Map();
+  const pi = { registerTool: (tool: { name: string }) => registered.set(tool.name, tool) };
+  registerReviewerTools(pi as unknown as ExtensionAPI, ids);
+  return registered;
+}
+
+const ctx = { cwd: "/reviews", sessionManager: { getSessionId: () => "reviewer-session" } } as unknown as ExtensionContext;
+const call = (tool: { execute: Execute } | undefined, params: unknown) => tool!.execute("call", params, undefined, undefined, ctx);
+
+const ORIGIN = "supervisor-of-reviewer-test";
+
+/** A wave declared by `ORIGIN` on a real repo, its runner's lock held as while its reviewer runs (no runner starts). */
+async function heldWave(): Promise<{ id: string; release: () => Promise<void> }> {
+  const id = crypto.randomUUID();
+  const repo = makeRepo();
+  await createWave({ id, repo, tag: "rt/w1", plan: null, title: "wave", request: "r", branch: "main-rt-w1", target: "main", base: "abc", origin: ORIGIN, createdAt: new Date().toISOString(), overrides: {} });
+  await lockFile(waveLockPath(id), "held by the test");
+  return { id, release: () => unlockFile(waveLockPath(id)) };
+}
+
+describe("reviewer tools", () => {
+  test("a user's own pi gets only submit_verdict, a factory pi the wave reviewer's tools too", () => {
+    const names = (values: Record<string, string> | null) => {
+      const unassign = values ? assignAgentValues(values) : () => {};
+      const registered: string[] = [];
+      try {
+        defaultExtension({ registerTool: (tool: { name: string }) => registered.push(tool.name), on: () => {} } as unknown as ExtensionAPI);
+      } finally {
+        unassign();
+      }
+      return registered;
+    };
+    expect(names(null)).toEqual(["submit_verdict"]);
+    expect(names({ FACTORY_REVIEW_WAVE: crypto.randomUUID(), FACTORY_REVIEW_TASK: "t" })).toEqual(expect.arrayContaining(["read_diff", "submit_verdict", "scout", "feedback", NOTIFY_TOOL]));
+  });
+
+  test("bash refuses a git command that changes the worktree, a branch or a remote, and lets reading pass", () => {
+    const handlers = new Map<string, (event: unknown) => unknown>();
+    defaultExtension({ registerTool: () => {}, on: (name: string, handler: (event: unknown) => unknown) => handlers.set(name, handler) } as unknown as ExtensionAPI);
+    const refused = (command: string) => (handlers.get("tool_call")!({ toolName: "bash", input: { command } }) as { block?: boolean } | undefined)?.block === true;
+    const table: [string, boolean][] = [
+      ["git commit -m x", true],
+      ["git -C . push", true],
+      ["cd x && git reset --hard", true],
+      ['bash -c "git stash"', true],
+      ["git show HEAD:a", false],
+      ["git log", false],
+      ["git diff", false],
+      ["git status", false],
+      ["bun test a.test.ts", false],
+    ];
+    expect(table.map(([command]) => [command, refused(command)])).toEqual(table);
+  });
+
+  test("feedback in the fit pass (no task) is the wave's: stored with task null and listed by waves.get", async () => {
+    const { plan } = await approvedPlanStore(makeRepo(true, "fit-feedback-repo"));
+    const id = crypto.randomUUID();
+    await createWave({ id, repo: plan.repo, tag: "rt/fb", plan: plan.plan, title: "wave", request: "r", branch: "main-rt-fb", target: "main", base: "abc", origin: null, createdAt: new Date().toISOString(), overrides: {} });
+    const feedback = tools({ wave: id, task: null, plan: plan.plan }).get("feedback")!;
+    const result = await call(feedback, { kind: "context", what: "the fit pass read every task's diff again" });
+    expect(result.isError).toBeUndefined();
+    const { wave } = (await callAction("waves.get", { id })) as { wave: WaveView };
+    expect(wave.feedback).toEqual([{ kind: "context", what: "the fit pass read every task's diff again", cost: null, suggestion: null, task: null, wave: id, role: "reviewer" }]);
+  });
+
+  /** Runs `body` with the orchestrator's tools of a new wave tagged `team/w@1` of the plan `plan-adv`, the store behind the fake `memory-store`. */
+  /** An orchestrated wave of `plan` (its store under the fixture's root), or of a bare store "plan-adv" without a plan record. */
+  async function withOrchestratedWave(body: (tools: Map<string, { execute: Execute }>, root: string, id: string) => Promise<void>, plan?: PlanState): Promise<void> {
+    const root = plan === undefined ? join(caseDir, "adv-stores") : process.env.MEMORY_STORE_ROOT!;
+    const store = plan?.plan ?? "plan-adv";
+    if (plan === undefined) writeStore(root, store, { memories: {}, docs: {}, dirs: ["run"] });
+    const id = crypto.randomUUID();
+    await createWave({ id, repo: plan?.repo ?? makeRepo(), tag: "team/w@1", plan: store, title: "wave", request: "r", branch: "main-adv", target: "main", base: "abc", origin: null, createdAt: new Date().toISOString(), overrides: {} });
+    const env = { MEMORY_STORE_ROOT: root, FACTORY_ORCHESTRATOR_PLAN: store, FACTORY_ORCHESTRATOR_WAVE: id, FACTORY_ORCHESTRATOR_WORKTREE: caseDir };
+    const saved = { ...process.env };
+    Object.assign(process.env, env);
+    const unassign = assignAgentValues(env);
+    try {
+      const registered = new Map<string, { execute: Execute }>();
+      defaultExtension({ registerTool: (tool: { name: string; execute: Execute }) => registered.set(tool.name, tool), on: () => {} } as unknown as ExtensionAPI);
+      await body(registered, root, id);
+    } finally {
+      unassign();
+      for (const key of Object.keys(env)) {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      }
+    }
+  }
+
+  const contractPaths = (root: string, name: string) => Object.keys(readStore(root, "plan-adv").memories).filter((path) => path.startsWith(`run/contract/${name}`));
+  const waveContracts = async (id: string) => (await readWave(id)).fold.contracts;
+
+  test("orchestration_done stores the decisions with their reasons in the wave's own contract before it ends the turn", async () => {
+    await withOrchestratedWave(async (registered, root, id) => {
+      const orchestrationDone = registered.get("orchestration_done");
+      const invalid = [{ summary: "s" }, { summary: "s", decisions: [] }, { summary: "s", decisions: [{ decision: "d", reason: "" }] }];
+      for (const params of invalid) {
+        const result = (await call(orchestrationDone, params)) as { isError?: boolean; terminate?: boolean };
+        expect([result.isError, result.terminate]).toEqual([true, undefined]);
+      }
+      expect(contractPaths(root, "wave-team-w-1")).toEqual([]);
+      const decisions = [
+        { decision: "parser owns tokens", reason: "one home per enum" },
+        { decision: "no cache", reason: "files change often" },
+      ];
+      const done = (await call(orchestrationDone, { summary: "s", decisions })) as { isError?: boolean; terminate?: boolean };
+      expect([done.isError, done.terminate]).toEqual([undefined, true]);
+      const stored = readStore(root, "plan-adv").memories["run/contract/wave-team-w-1/decisions"]!;
+      expect(stored).toHaveLength(1);
+      for (const text of ["parser owns tokens", "one home per enum", "no cache", "files change often"]) expect(stored[0]).toContain(text);
+      expect(await waveContracts(id)).toContain("wave-team-w-1");
+      await call(orchestrationDone, { summary: "s", decisions: [decisions[0]] });
+      expect(readStore(root, "plan-adv").memories["run/contract/wave-team-w-1/decisions"]).toHaveLength(2);
+    });
+  });
+
+  test("orchestration_done's closing holds every entry's text, its owner_notes only the owner entries with their sections; a bad audience is refused", async () => {
+    await withOrchestratedWave(async (registered) => {
+      const orchestrationDone = registered.get("orchestration_done");
+      const decisions = [{ decision: "d", reason: "r" }];
+      const owner = (text: string) => ({ text, audience: "owner" });
+      const internal = (text: string) => ({ text, audience: "internal" });
+      const refused = await call(orchestrationDone, { summary: "s", decisions, limits: [{ text: "l", audience: "user" }] });
+      expect(refused.isError).toBe(true);
+      const params = {
+        summary: "s",
+        decisions,
+        deviations: [internal("dev-internal"), owner("dev-owner")],
+        owner_changes: [owner("change-owner")],
+        breaking: ["field x removed"],
+        follow_ups: [internal("follow-internal")],
+        limits: [owner("limit-owner"), internal("limit-internal")],
+      };
+      const done = await call(orchestrationDone, params);
+      expect(done.details).toEqual({
+        summary: "s",
+        deviations: ["dev-internal", "dev-owner"],
+        owner_changes: ["change-owner"],
+        breaking: ["field x removed"],
+        follow_ups: ["follow-internal"],
+        limits: ["limit-owner", "limit-internal"],
+        owner_notes: [
+          { section: "can_do", text: "change-owner" },
+          { section: "differs", text: "dev-owner" },
+          { section: "limits", text: "limit-owner" },
+        ],
+      });
+    });
+  });
+
+  test("the orchestrator's feedback lands in the plan's brainstorm, from its plan record; orchestration_done's decisions only in the wave's contract", async () => {
+    const repo = makeRepo(true, "returns-repo");
+    const { plan, planId } = await approvedPlanStore(repo);
+    await withOrchestratedWave(async (registered, root) => {
+      await call(registered.get("feedback"), { kind: "context", what: "read much" });
+      const decisions = [
+        { decision: "parser owns tokens", reason: "one home per enum" },
+        { decision: "no cache", reason: "files change often" },
+      ];
+      expect((await call(registered.get("orchestration_done"), { summary: "s", decisions })).isError).toBeUndefined();
+      const brainstorm = await openBrainstorm(repo);
+      const fromOf = async (log: { state(): Promise<{ from: string[] }[]> }) => (await log.state()).map((item) => item.from);
+      expect(await fromOf(brainstorm.logs.feedback)).toEqual([[planId]]);
+      expect(await brainstorm.logs.decision.state()).toEqual([]);
+      const stored = readStore(root, plan.plan).memories["run/contract/wave-team-w-1/decisions"]!;
+      expect(decisionsOfFact(stored[0]!)).toEqual(decisions.map(({ decision }) => decision));
+    }, plan);
+  });
+
+  test("the orchestrator's contract_write creates a document contract with write_doc, replaces it, refuses add on it, and creates a directory contract with add that the wave lists", async () => {
+    await withOrchestratedWave(async (registered, root, id) => {
+      const contractWrite = registered.get("contract_write");
+      expect((await call(contractWrite, { name: "api-doc", op: { op: "write_doc", text: "first" } })).isError).toBeUndefined();
+      expect(Object.keys(readStore(root, "plan-adv").docs)).toEqual(["run/contract/api-doc.md"]);
+      expect((await call(contractWrite, { name: "api-doc", op: { op: "write_doc", text: "second" } })).isError).toBeUndefined();
+      expect(readStore(root, "plan-adv").docs["run/contract/api-doc.md"]).toBe("second");
+      expect((await call(contractWrite, { name: "api-doc.md", op: { op: "write_doc", text: "third" } })).isError).toBeUndefined();
+      expect(Object.keys(readStore(root, "plan-adv").docs)).toEqual(["run/contract/api-doc.md"]);
+      expect(readStore(root, "plan-adv").docs["run/contract/api-doc.md"]).toBe("third");
+      expect((await call(contractWrite, { name: "api-doc", op: { op: "add", path: "x", description: "d", text: "t" } })).isError).toBe(true);
+      const added = await call(contractWrite, { name: "shared", op: { op: "add", path: "shape", description: "the shape", text: "t" } });
+      expect(added.isError).toBeUndefined();
+      expect(contractPaths(root, "shared")).toEqual(["run/contract/shared/shape"]);
+      expect(await waveContracts(id)).toContain("shared");
+    });
+  });
+
+  test("a factory pi is offered every tool its extension registers by some role", () => {
+    const env = { FACTORY_ORCHESTRATOR_PLAN: "plan-adv", FACTORY_ORCHESTRATOR_WAVE: crypto.randomUUID(), FACTORY_ORCHESTRATOR_WORKTREE: caseDir };
+    const saved = { ...process.env };
+    Object.assign(process.env, env);
+    const unassign = assignAgentValues(env);
+    const registered: string[] = [];
+    try {
+      defaultExtension({ registerTool: (tool: { name: string }) => registered.push(tool.name), on: () => {} } as unknown as ExtensionAPI);
+    } finally {
+      unassign();
+      for (const key of Object.keys(env)) {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      }
+    }
+    expect(registered.filter((name) => !FACTORY_TOOLS.has(name))).toEqual([]);
+  });
+
+  test("notify_supervisor sends one quiet notice to the wave's origin and the review goes on", async () => {
+    const { id, release } = await heldWave();
+    try {
+      const notify = tools({ wave: id, task: "4ae7325b-task", plan: null }).get(NOTIFY_TOOL)!;
+      const result = await call(notify, { text: "contract api lacks the error case" });
+      expect([result.isError, result.terminate]).toEqual([undefined, undefined]);
+      const { tasks, waves } = await noticeInputs(ORIGIN);
+      // Only the note: the wave's other notice (interrupted: no runner drives it in this test) is not the reviewer's.
+      const notices = pendingNotices(tasks, waves).filter((notice) => notice.key.includes(":note:"));
+      expect(notices.map((notice) => [notice.origin, notice.card.tone])).toEqual([[ORIGIN, "quiet"]]);
+      expect((await call(notify, { text: " " })).isError).toBe(true);
+    } finally {
+      await release();
+    }
+  });
+});

@@ -178,7 +178,7 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 - Loads `~/.secrets` (gateway API-key providers) and `$ENV`; installs `pi-host/`'s locked dependencies when missing or older than its manifest or lockfile.
 - Serves the completion gateway, the engine bridge to the agent engine (`GIGACHAD_ENGINE`, below), the MCP tool server and auth; it runs no Pi session (threads run in the engines' own units) and no factory action (the backend runs the factory CLI).
 - Ordered after `gigachad-bot-pi-engine.service` (`Wants`, `After`), so the Pi engine's service answers before pi-host connects.
-- pi-host depends on harness-bridge via `git+ssh://git@github.com/patrickab/harness-bridge#815d5243`: the user running `run-pi-host.sh`'s `bun install` or the factory's `after_merge` install (the production service user included) needs a GitHub ssh key.
+- pi-host depends on harness-bridge and memory-store as `workspace:*` (`packages/`): their changes land and deploy as gigachad's own.
 - Runs whatever `pi` is installed (no pin, mise updates Pi): `run-pi-host.sh` installs the Pi SDK of `pi --version` at start, and `GET /health` answers `{ok, piVersion}`.
 - Development and production pi-hosts share the token file `~/.local/state/gigachad-bot/pi-host.token` (`PI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, models), like `$ENV` and `~/.secrets`. `src/lib/host_access.py` and the LearnHarness sandbox hide that path.
 
@@ -337,7 +337,7 @@ Required on every host that runs factory tasks, current for the service user:
 
 | Dependency | Source | Installed as | Without it |
 | --- | --- | --- | --- |
-| `agent-factory` (core, `factory` CLI, Pi extension) | [patrickab/agent-factory](https://github.com/patrickab/agent-factory) | The promoted release (`~/.pi/agent/factory/releases/current`, agent-factory `bun run promote`), with `~/.local/bin/factory` and `factory-mcp` linked into it; Pi loads the extension from the same path | No task starts; the board reports `factory_plugin_missing` with this link |
+| `agent-factory` (core, `factory` CLI, Pi extension) | `packages/agent-factory` of this repo | The promoted release (`~/.pi/agent/factory/releases/current`, `bun run promote` in the package; a gigachad landing that changes the package promotes it), with `~/.local/bin/factory` and `factory-mcp` linked into it; Pi loads the extension from the same path | No task starts; the board reports `factory_plugin_missing` with this link |
 | `agent-worktree` | [`.os`: `chezmoi/dot_local/bin/executable_agent-worktree`](https://github.com/patrickab/.os/blob/master/chezmoi/dot_local/bin/executable_agent-worktree) | `~/.local/bin/agent-worktree` (`chezmoi apply`, or copy the script to a directory on the service's `PATH`) | No worktree task starts (tasks in the checkout still do) |
 
 Factory CLI:

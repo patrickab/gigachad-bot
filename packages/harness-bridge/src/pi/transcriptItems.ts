@@ -1,0 +1,544 @@
+// The one mapping of a Pi conversation to turns and transcript items, shared by the stored path (a session file's
+// active branch, `readConversation`) and the live path (the service feeding the messages Pi streams to a
+// `Conversation`). Pure: no process, no socket, no clock; every `at` is an input.
+// - Feed order is branch order. A turn marker (`custom` entry `harness-bridge.turn`) starts the turn of its key and
+//   takes the first user message after it while that turn holds no message yet; a user message a steer mark
+//   (`harness-bridge.steer`, matched by the user message's `timestamp`, whether the mark lies before or after it)
+//   names belongs to the turn in progress; any other user message starts a turn keyed by its own entry id (a terminal
+//   Pi's). Every other message belongs to the turn in progress, an injected context to the turn its `details.turn`
+//   names. A message before any turn gives no item
+// - Ids (`ids.ts`): a message's position counts the user, assistant, toolResult and custom messages of its turn, so
+//   live and stored items are equal when both feed the same messages in the same order. Pi's `system` and
+//   `bashExecution` messages and other entries give no item and take no position
+// - Nested calls (calls a tool made while it ran, e.g. a codemode script's): read from the `nestedCalls` record of the
+//   calling call's tool result message, live and stored alike, as a `tool_call` item and, unless `unfinished`, a
+//   `tool_result` item (empty output, or the kept error text) each with `parentCallId`, placed before that message's
+//   `tool_result` item. They take no position: their ids name the nested call (`ids.ts`)
+// - `at` = the given time: the message's own `timestamp` for user, assistant and toolResult messages; for a custom
+//   message the time of its `custom_message` entry (Pi stamps the entry anew when it appends it, so the live path
+//   passes the stored entry's time, never the streamed message's)
+// - Custom messages: `harness-bridge.injected-context` gives a `context_injected` item from its details; folds and
+//   prunes give the items `contextEdits.ts` gives, none when a record does not resolve; any other kind gives none
+// - A turn's result is a function of its messages: its last assistant message ends it unless a tool call is still
+//   due (`toolUse`, or a tool result or steer came after); `undefined` while it has no end, which the service reads as
+//   running, or as `TURN_LEFT_WITHOUT_END` when no process runs it. A turn-handled record (`TURN_HANDLED_TYPE`: Pi
+//   handled the turn's message without a run) ends a turn without an assistant message `TURN_HANDLED_WITHOUT_RUN`
+// - Structured output (`structuredOutput.ts`): a user message carrying an output request gives its turn that schema
+//   and a user item without the request; a completed turn with a schema answers the output read from its last
+//   non-blank assistant text, or fails `output_invalid` / `output_missing`
+// - A turn's usage sums its assistant messages' usage and each tool result message's `usage` (what a script used)
+// - Context tokens: the last assistant usage that is no error or abort and counts tokens, as Pi computes them; 0
+//   before the first, and again after a compaction until the next
+// - Trap: the live path feeds a turn marker and a steer mark (`addEntry`, from `entry_appended`) before the user
+//   message they place; a user message that opens a terminal turn needs its entry id, which only the stored path has
+// Works with `sessionFile.ts` (entries and messages), `ids.ts` and `contextEdits.ts`.
+import {
+  EngineError,
+  type Cursor,
+  type ImageId,
+  type ImageRef,
+  type InjectedContext,
+  type InjectionOutcome,
+  type InjectionSource,
+  type Json,
+  type JsonSchema,
+  type Page,
+  type SessionId,
+  type TranscriptItem,
+  type TurnId,
+  type TurnResult,
+  type TurnUsage,
+} from "harness-bridge";
+
+import { contextEditItems, isContextEditRecord, isFoldRecord, type ContextEditRecord } from "./contextEdits";
+import {
+  blockItemId,
+  decodeImageId,
+  encodeImageId,
+  encodeTurnId,
+  messageItemId,
+  nestedCallItemId,
+  nestedResultItemId,
+} from "./ids";
+import {
+  customMessageOf,
+  type PiAssistantMessage,
+  type PiCustomEntry,
+  type PiCustomMessage,
+  type PiEntry,
+  type PiImageBlock,
+  type PiMessage,
+  type PiNestedCallRecord,
+  type PiTextBlock,
+  type PiUsage,
+} from "./sessionFile";
+import { splitOutputRequest, structuredResultOf } from "./structuredOutput";
+
+export const TURN_MARKER_TYPE = "harness-bridge.turn";
+export const STEER_MARK_TYPE = "harness-bridge.steer";
+export const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
+export const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
+
+/** The result of a turn whose message Pi handled without a run: nothing ran, so nothing was used. */
+export const TURN_HANDLED_WITHOUT_RUN: TurnResult = {
+  status: "completed",
+  usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null },
+};
+
+/** The result of a turn without an end that no process runs any more. */
+export const TURN_LEFT_WITHOUT_END: TurnResult = {
+  status: "failed",
+  reason: "error",
+  message: "The turn ended without a result: its Pi process is gone",
+};
+
+const OUTCOMES: ReadonlySet<string> = new Set<InjectionOutcome>(["info", "success", "warning", "error"]);
+
+/** `result`: `undefined` while the turn has no end in the conversation. */
+export type Turn = { id: TurnId; key: string; result: TurnResult | undefined };
+
+type TurnState = {
+  key: string;
+  id: TurnId;
+  isStarted: boolean;
+  messageCount: number;
+  /** The last assistant message, while nothing after it says the turn goes on. */
+  lastAssistant: PiAssistantMessage | undefined;
+  /** Pi handled the turn's message without a run (a turn-handled record). */
+  isHandledWithoutRun: boolean;
+  usage: TurnUsage;
+  /** The schema the turn's output must match; `undefined` for a turn sent without one. */
+  outputSchema: JsonSchema | undefined;
+  /** The text of the turn's last assistant message holding non-blank text. */
+  finalAssistantText: string | undefined;
+};
+
+/** Where a message goes: its turn, its position there, and whether it opens or steers that turn. */
+type Placement = { key: string; position: number; kind: "joins" | "opens" | "steers" };
+
+type Injection = { turnKey: string; context: InjectedContext };
+
+/** A session's conversation fed message by message: its turns, items, context tokens and images. */
+export class Conversation {
+  readonly #session: SessionId;
+  readonly #items: TranscriptItem[] = [];
+  readonly #foldRecords: ContextEditRecord[] = [];
+  readonly #turnsByKey = new Map<string, TurnState>();
+  readonly #startedTurns: TurnState[] = [];
+  /** Steer mark timestamps no user message has taken yet, with their counts. */
+  readonly #unmatchedSteers = new Map<number, number>();
+  readonly #imagesById = new Map<string, PiImageBlock>();
+  #contextTokens = 0;
+
+  constructor(session: SessionId) {
+    this.#session = session;
+  }
+
+  /** The items so far, oldest first. */
+  get items(): readonly TranscriptItem[] {
+    return this.#items;
+  }
+
+  /** The started turns, oldest first. */
+  turns(): Turn[] {
+    return this.#startedTurns.map((turn) => ({ id: turn.id, key: turn.key, result: resultOf(turn) }));
+  }
+
+  /** The turn new messages join; `undefined` before the first. */
+  turnInProgress(): TurnId | undefined {
+    return this.#startedTurns.at(-1)?.id;
+  }
+
+  contextTokens(): number {
+    return this.#contextTokens;
+  }
+
+  /** The bytes of an image of this conversation; `not_found` for an unknown one. */
+  image(id: ImageId): Uint8Array {
+    const reference = decodeImageId(id);
+    const block = reference.session === this.#session ? this.#imagesById.get(id) : undefined;
+    if (block === undefined) throw new EngineError("not_found", `Unknown image ${id}`);
+    return new Uint8Array(Buffer.from(block.data, "base64"));
+  }
+
+  /** Feeds one entry of the active branch; answers the items it adds. */
+  addEntry(entry: PiEntry): TranscriptItem[] {
+    switch (entry.type) {
+      case "message":
+        return this.addMessage(entry.message, messageAt(entry.message), entry.id);
+      case "custom_message": {
+        const message = customMessageOf(entry);
+        return this.addMessage(message, messageAt(message), entry.id);
+      }
+      case "custom":
+        this.#addCustomEntry(entry);
+        return [];
+      case "compaction":
+        this.#contextTokens = 0;
+        return [];
+      default:
+        return [];
+    }
+  }
+
+  /** Starts the turn of an engine-chosen key (what a turn marker records). */
+  startTurn(key: string): TurnId {
+    const turn = this.#turnState(key);
+    if (!turn.isStarted) {
+      turn.isStarted = true;
+      this.#startedTurns.push(turn);
+    }
+    return turn.id;
+  }
+
+  /** Records a steer mark: the user message with this `timestamp` (ms) belongs to the turn in progress. */
+  noteSteer(timestamp: number): void {
+    this.#unmatchedSteers.set(timestamp, (this.#unmatchedSteers.get(timestamp) ?? 0) + 1);
+  }
+
+  /**
+   * Feeds one finished message; answers its items. `at`: see the header. `entryId`: the message's entry id, needed
+   * only by a user message that opens a terminal turn.
+   */
+  addMessage(message: PiMessage, at: string, entryId: string | null): TranscriptItem[] {
+    const placement = this.#placementOf(message, entryId);
+    if (placement === undefined) return [];
+    const items = this.#itemsAt(message, placement, at);
+    this.#commit(message, placement, items, at);
+    return items;
+  }
+
+  /** The items a message still streaming would give if it ended as it is now; changes nothing. */
+  previewMessage(message: PiMessage, at: string): TranscriptItem[] {
+    const placement = this.#placementOf(message, null);
+    return placement === undefined ? [] : this.#itemsAt(message, placement, at);
+  }
+
+  #addCustomEntry(entry: PiCustomEntry): void {
+    const data = isRecord(entry.data) ? entry.data : {};
+    if (entry.customType === TURN_MARKER_TYPE && typeof data.turn === "string") this.startTurn(data.turn);
+    if (entry.customType === STEER_MARK_TYPE && typeof data.timestamp === "number") this.noteSteer(data.timestamp);
+    if (entry.customType === TURN_HANDLED_TYPE && typeof data.turn === "string") {
+      this.#turnState(data.turn).isHandledWithoutRun = true;
+    }
+  }
+
+  #turnState(key: string): TurnState {
+    const known = this.#turnsByKey.get(key);
+    if (known !== undefined) return known;
+    const turn: TurnState = {
+      key,
+      id: encodeTurnId(this.#session, key),
+      isStarted: false,
+      messageCount: 0,
+      lastAssistant: undefined,
+      isHandledWithoutRun: false,
+      usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null },
+      outputSchema: undefined,
+      finalAssistantText: undefined,
+    };
+    this.#turnsByKey.set(key, turn);
+    return turn;
+  }
+
+  #placementOf(message: PiMessage, entryId: string | null): Placement | undefined {
+    const inProgress = this.#startedTurns.at(-1);
+    const joining = (turn: TurnState, kind: Placement["kind"] = "joins"): Placement => ({
+      key: turn.key,
+      position: turn.messageCount,
+      kind,
+    });
+    switch (message.role) {
+      case "user": {
+        if (inProgress !== undefined && inProgress.messageCount === 0) return joining(inProgress);
+        const isSteered = inProgress !== undefined && this.#unmatchedSteers.has(message.timestamp);
+        if (isSteered) return joining(inProgress, "steers");
+        if (entryId === null) throw new Error("A user message that opens a terminal turn needs its entry id");
+        return { key: entryId, position: 0, kind: "opens" };
+      }
+      case "custom": {
+        const injection = injectionOf(message);
+        if (injection !== undefined) {
+          const position = this.#turnsByKey.get(injection.turnKey)?.messageCount ?? 0;
+          return { key: injection.turnKey, position, kind: "joins" };
+        }
+        return inProgress === undefined ? undefined : joining(inProgress);
+      }
+      case "assistant":
+      case "toolResult":
+        return inProgress === undefined ? undefined : joining(inProgress);
+      default:
+        return undefined;
+    }
+  }
+
+  #itemsAt(message: PiMessage, placement: Placement, at: string): TranscriptItem[] {
+    const turn = encodeTurnId(this.#session, placement.key);
+    const id = messageItemId(placement.key, placement.position);
+    const header = { id, turn, at };
+    switch (message.role) {
+      case "user": {
+        const blocks = typeof message.content === "string" ? [textBlock(message.content)] : message.content;
+        const imageRefs = this.#imageRefsOf(id, blocks);
+        let imageIndex = 0;
+        const content = blocks.map((block) =>
+          block.type === "text"
+            ? { type: "text" as const, text: splitOutputRequest(block.text).text }
+            : { type: "image" as const, image: imageRefs[imageIndex++]! },
+        );
+        return [{ ...header, type: "user", content }];
+      }
+      case "assistant":
+        return message.content.flatMap((block, index): TranscriptItem[] => {
+          const blockHeader = { ...header, id: blockItemId(placement.key, placement.position, index) };
+          if (block.type === "text") return [{ ...blockHeader, type: "assistant", text: block.text }];
+          if (block.type === "thinking") return [{ ...blockHeader, type: "reasoning", text: block.thinking }];
+          return [{ ...blockHeader, type: "tool_call", callId: block.id, name: block.name, input: block.arguments }];
+        });
+      case "toolResult": {
+        const output = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
+        const images = this.#imageRefsOf(id, message.content);
+        const imageField = images.length === 0 ? {} : { images };
+        const nestedCalls = message.nestedCalls?.calls ?? [];
+        const nestedItems = nestedCalls.flatMap((record) =>
+          nestedCallItems(placement.key, record, message.toolCallId, turn, at),
+        );
+        return [
+          ...nestedItems,
+          { ...header, type: "tool_result", callId: message.toolCallId, output, isError: message.isError, ...imageField },
+        ];
+      }
+      case "custom": {
+        const injection = injectionOf(message);
+        if (injection !== undefined) return [{ ...header, type: "context_injected", ...injection.context }];
+        if (!isContextEditRecord(message.customType)) return [];
+        return contextEditItems(contextEditRecordOf(message, header), this.#items, this.#foldRecords) ?? [];
+      }
+      default:
+        return [];
+    }
+  }
+
+  #imageRefsOf(itemId: string, blocks: readonly (PiTextBlock | PiImageBlock)[]): ImageRef[] {
+    return imageBlocksOf(blocks).map((block, index) => ({
+      id: encodeImageId(this.#session, itemId, index),
+      mimeType: block.mimeType,
+    }));
+  }
+
+  #commit(message: PiMessage, placement: Placement, items: readonly TranscriptItem[], at: string): void {
+    if (placement.kind === "opens") this.startTurn(placement.key);
+    if (placement.kind === "steers" && message.role === "user") this.#takeSteer(message.timestamp);
+    const turn = this.#turnState(placement.key);
+    turn.messageCount++;
+    this.#items.push(...items);
+
+    switch (message.role) {
+      case "user":
+        if (placement.kind === "steers") turn.lastAssistant = undefined;
+        turn.outputSchema = outputSchemaOf(message.content) ?? turn.outputSchema;
+        this.#keepImages(messageItemId(placement.key, placement.position), message.content);
+        return;
+      case "toolResult":
+        turn.lastAssistant = undefined;
+        if (message.usage !== undefined) addUsage(turn.usage, message.usage);
+        this.#keepImages(messageItemId(placement.key, placement.position), message.content);
+        return;
+      case "assistant":
+        turn.lastAssistant = message;
+        turn.finalAssistantText = nonBlankTextOf(message) ?? turn.finalAssistantText;
+        addUsage(turn.usage, message.usage);
+        if (isContextCounting(message)) this.#contextTokens = contextTokensOf(message.usage);
+        return;
+      case "custom":
+        if (isFoldRecord(message.customType)) {
+          const header = { id: messageItemId(placement.key, placement.position), turn: turn.id, at };
+          this.#foldRecords.push(contextEditRecordOf(message, header));
+        }
+        return;
+    }
+  }
+
+  #takeSteer(timestamp: number): void {
+    const count = this.#unmatchedSteers.get(timestamp) ?? 0;
+    if (count <= 1) this.#unmatchedSteers.delete(timestamp);
+    else this.#unmatchedSteers.set(timestamp, count - 1);
+  }
+
+  #keepImages(itemId: string, content: string | readonly (PiTextBlock | PiImageBlock)[]): void {
+    if (typeof content === "string") return;
+    for (const [index, block] of imageBlocksOf(content).entries()) {
+      this.#imagesById.set(encodeImageId(this.#session, itemId, index), block);
+    }
+  }
+}
+
+/** The conversation of a session file's active branch, root first. */
+export function readConversation(session: SessionId, branch: readonly PiEntry[]): Conversation {
+  const conversation = new Conversation(session);
+  // A steer mark may lie after the user message it names, so every mark is known before the first message.
+  for (const entry of branch) {
+    if (isSteerMark(entry)) conversation.addEntry(entry);
+  }
+  for (const entry of branch) {
+    if (!isSteerMark(entry)) conversation.addEntry(entry);
+  }
+  return conversation;
+}
+
+/** The `at` of a message's items: its own `timestamp` as ISO 8601. */
+export function messageAt(message: PiMessage): string {
+  return new Date(message.timestamp).toISOString();
+}
+
+/** One page of `items`; a `Cursor` is the decimal offset of the page's first item. */
+export function transcriptPage(
+  items: readonly TranscriptItem[],
+  opts: { cursor?: Cursor; limit?: number } = {},
+): Page<TranscriptItem> {
+  const start = offsetOf(opts.cursor);
+  const limit = validLimit(opts.limit);
+  const end = limit === undefined ? items.length : start + limit;
+  const nextCursor = end < items.length ? (String(end) as Cursor) : null;
+  return { items: items.slice(start, end), nextCursor };
+}
+
+function isSteerMark(entry: PiEntry): boolean {
+  return entry.type === "custom" && entry.customType === STEER_MARK_TYPE;
+}
+
+function resultOf(turn: TurnState): TurnResult | undefined {
+  const end = turn.lastAssistant;
+  if (end === undefined) return turn.isHandledWithoutRun ? TURN_HANDLED_WITHOUT_RUN : undefined;
+  switch (end.stopReason) {
+    case "toolUse":
+      return undefined;
+    case "aborted":
+      return { status: "interrupted" };
+    case "error":
+      return { status: "failed", reason: "error", message: end.errorMessage ?? "The model call failed" };
+    default: {
+      const usage = { ...turn.usage };
+      if (turn.outputSchema === undefined) return { status: "completed", usage };
+      return structuredResultOf(turn.id, turn.outputSchema, turn.finalAssistantText, usage);
+    }
+  }
+}
+
+/** The schema a user message's output request names; `undefined` when it carries none. */
+function outputSchemaOf(content: string | readonly (PiTextBlock | PiImageBlock)[]): JsonSchema | undefined {
+  const blocks = typeof content === "string" ? [textBlock(content)] : content;
+  const texts = blocks.flatMap((block) => (block.type === "text" ? [block.text] : []));
+  return texts.map((text) => splitOutputRequest(text).schema).find((schema) => schema !== undefined);
+}
+
+/** An assistant message's text blocks joined; `undefined` when they hold only whitespace. */
+function nonBlankTextOf(message: PiAssistantMessage): string | undefined {
+  const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+  return text.trim() === "" ? undefined : text;
+}
+
+/** The items of one nested call as Pi's record keeps it: its call, and its result unless it did not finish. */
+function nestedCallItems(
+  turnKey: string,
+  record: PiNestedCallRecord,
+  carryingCallId: string,
+  turn: TurnId,
+  at: string,
+): TranscriptItem[] {
+  const callId = record.id;
+  // Pi writes `<callerId>/<n>`; the carrying tool result's call is the fallback for an id without a `/`
+  const parentCallId = callId.includes("/") ? callId.slice(0, callId.lastIndexOf("/")) : carryingCallId;
+  const input = record.arguments ?? null;
+  const callItem: TranscriptItem = {
+    id: nestedCallItemId(turnKey, callId),
+    turn,
+    at,
+    type: "tool_call",
+    callId,
+    name: record.name,
+    input,
+    parentCallId,
+  };
+  if (record.status === "unfinished") return [callItem];
+  const isError = record.status === "error";
+  const output = isError ? (record.error ?? "") : "";
+  const resultId = nestedResultItemId(turnKey, callId);
+  return [callItem, { id: resultId, turn, at, type: "tool_result", callId, output, isError, parentCallId }];
+}
+
+/** Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it. */
+export function addUsage(sum: TurnUsage, usage: PiUsage): void {
+  sum.inputTokens += usage.input;
+  sum.outputTokens += usage.output;
+  sum.cacheReadTokens += usage.cacheRead;
+  sum.cacheWriteTokens += usage.cacheWrite;
+  const cost = usage.cost?.total;
+  if (typeof cost === "number") sum.costUsd = (sum.costUsd ?? 0) + cost;
+}
+
+/** Whether Pi counts the message's usage as the context's size. */
+function isContextCounting(message: PiAssistantMessage): boolean {
+  const isFailed = message.stopReason === "aborted" || message.stopReason === "error";
+  return !isFailed && contextTokensOf(message.usage) > 0;
+}
+
+/** The context size a message's usage stands for, as Pi computes it. */
+export function contextTokensOf(usage: PiUsage): number {
+  return usage.totalTokens || usage.input + usage.output + usage.cacheRead + usage.cacheWrite;
+}
+
+function contextEditRecordOf(message: PiCustomMessage, header: ContextEditRecord["header"]): ContextEditRecord {
+  return { header, customType: message.customType, content: message.content as Json, details: message.details };
+}
+
+/** The injected context a custom message carries, with the turn it belongs to; `undefined` for any other message. */
+function injectionOf(message: PiCustomMessage): Injection | undefined {
+  if (message.customType !== INJECTED_CONTEXT_TYPE || !isRecord(message.details)) return undefined;
+  const { turn, text, summary, outcome, react } = message.details;
+  const source = sourceOf(message.details.source);
+  const isInjection =
+    typeof turn === "string" &&
+    typeof text === "string" &&
+    typeof summary === "string" &&
+    typeof outcome === "string" &&
+    OUTCOMES.has(outcome) &&
+    typeof react === "boolean" &&
+    source !== undefined;
+  if (!isInjection) return undefined;
+  return { turnKey: turn, context: { text, summary, outcome: outcome as InjectionOutcome, source, react } };
+}
+
+function sourceOf(value: Json | undefined): InjectionSource | undefined {
+  if (!isRecord(value)) return undefined;
+  const isNamedSource = (value.kind === "process" || value.kind === "consumer") && typeof value.name === "string";
+  if (isNamedSource) return { kind: value.kind as "process" | "consumer", name: value.name as string };
+  if (value.kind === "toolServer" && typeof value.server === "string") return { kind: "toolServer", server: value.server };
+  return undefined;
+}
+
+function imageBlocksOf(blocks: readonly (PiTextBlock | PiImageBlock)[]): PiImageBlock[] {
+  return blocks.filter((block): block is PiImageBlock => block.type === "image");
+}
+
+function textBlock(text: string): PiTextBlock {
+  return { type: "text", text };
+}
+
+function offsetOf(cursor: Cursor | undefined): number {
+  if (cursor === undefined) return 0;
+  const isOffset = /^\d+$/.test(cursor);
+  if (!isOffset) throw new EngineError("invalid_input", `Not a transcript cursor: ${cursor}`);
+  return Number(cursor);
+}
+
+function validLimit(limit: number | undefined): number | undefined {
+  if (limit === undefined) return undefined;
+  const isPositiveInteger = Number.isInteger(limit) && limit > 0;
+  if (!isPositiveInteger) throw new EngineError("invalid_input", `The limit must be a positive integer, got ${limit}`);
+  return limit;
+}
+
+function isRecord(value: Json | undefined): value is { [key: string]: Json } {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}

@@ -84,7 +84,7 @@ const insightsShareString = {
   ...INSIGHTS, waiting: { ...INSIGHTS.waiting, coder: { ...INSIGHTS.waiting.coder, share: "0.1" } },
 }
 const FAILED_PROMOTION = {
-  repo: "/home/noob/git/agent-factory", from: CAPTURED_RELEASE_STATUS.current, to: CAPTURED_RELEASE_STATUS.master, state: "failed",
+  repo: "/home/noob/git/gigachad-bot", from: CAPTURED_RELEASE_STATUS.current, to: CAPTURED_RELEASE_STATUS.master, state: "failed",
   startedAt: "2026-12-15T21:00:00.000Z", endedAt: null, log: "/factory/promotions/last.log", error: "its runner stopped before it ended",
 }
 const releaseWithPromotion = { ...CAPTURED_RELEASE_STATUS, lastPromotion: FAILED_PROMOTION }

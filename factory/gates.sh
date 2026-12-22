@@ -428,6 +428,13 @@ step_packages() {
     for dir in "${package_dirs[@]}"; do
         [[ -f $dir/package.json ]] || continue
         printf -- '-- %s\n' "${dir%/}"
+        # A package with a `gates` script owns its checks (agent-factory: types, README size, tests without scenarios).
+        if grep -q '"gates":' "$dir/package.json"; then
+            # Its tests start the t3 server from a temp HOME: mise still has to find its tools and trust its config there.
+            (cd "$dir" && MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}" \
+                MISE_TRUSTED_CONFIG_PATHS="$HOME/.config/mise" slot_run bun run gates) || status=1
+            continue
+        fi
         [[ $dry_run -eq 1 ]] || (cd "$dir" && bun run types) || status=1
         # A failed test runs once more, as vitest's do in the frontend step.
         (cd "$dir" && slot_run bun test --retry=1) || status=1

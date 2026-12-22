@@ -1,0 +1,168 @@
+// `runRole`: starts a session from a `Role` on any `Engine` and answers it with the role's handoff (contract `role-files`).
+// - Harness and capabilities are checked through `engine.harnesses()` before `createSession`, so a refused run leaves
+//   no session behind
+// - The `AgentDefinition` comes from `resolveLayers` (src/places/merge.ts) over the one role layer plus the run's
+//   harness/model/thinking as the thread's deviations, so it is built from the role alone (prefix stays cacheable);
+//   task, briefing and context travel only in the first turn's `send`
+// - `resolveLayers` dedups by identity, so an item a role lists twice (a context file, tool or extras list item) is
+//   sent once, where the pre-places definition sent it twice
+// - With `run.places` the role sits between the global and project layers (`resolveRoleInPlaces`), the run's
+//   harness/model/thinking winning over `places.deviations`; without it no global or project file is read
+// - Tool servers (contract `tool-server`): one grant per server of the resolved `serverTools`, issued before
+//   `createSession` (its MCP entry joins the definition after the role's own), bound to the session before the first
+//   `send`, revoked when `createSession` rejects; a server is used only through its `ToolServer` type
+// - `handoff` is marked handled at creation: a rejection the caller awaits late raises no unhandled rejection
+// Works with `role.ts` (types, `RoleRunError`) and the engine contract; never validates the output again.
+import {
+  EngineError,
+  type AgentDefinition,
+  type Capability,
+  type Engine,
+  type Harness,
+  type HarnessId,
+  type SessionId,
+  type SessionSummary,
+  type TranscriptItem,
+  type TurnId,
+  type UserContent,
+} from "../contract";
+import type { PlaceLayer } from "../places/layer";
+import { emptyLayer, resolveLayers, roleLayer } from "../places/merge";
+import { resolveRoleInPlaces } from "../places/resolvePlace";
+import type { ResolvedPlace } from "../places/types";
+import type { ToolGrant, ToolServer } from "../tools/types";
+import { RoleRunError, type Role, type RoleRun, type RoleRunInput } from "./role";
+
+export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>> {
+  const place = await resolveRunPlace(role, run);
+  const { harness, model, thinking } = place;
+  const hasContext = (run.context?.length ?? 0) > 0;
+
+  await requireHarness(engine, harness, role.hasHandoff, hasContext);
+  const grants = issueGrants(role.name, place.serverTools, run.toolServers ?? []);
+  const agent: AgentDefinition = {
+    ...place.definition,
+    mcpServers: [...place.definition.mcpServers, ...grants.map((grant) => grant.mcpServer)],
+  };
+  const session = await createSessionOrRevoke(grants, () =>
+    engine.createSession({
+      agent,
+      harness,
+      model,
+      workspace: run.workspace,
+      ...(thinking === undefined ? {} : { thinking }),
+      ...(run.title === undefined ? {} : { title: run.title }),
+      ...(run.hooks === undefined ? {} : { hooks: run.hooks }),
+    }),
+  );
+  await Promise.all(grants.map((grant) => grant.bind(session.id)));
+  const turn = await engine.send(session.id, {
+    message: firstTurnMessage(run),
+    ...(run.context === undefined ? {} : { context: run.context }),
+    ...(role.handoffSchema === null ? {} : { outputSchema: role.handoffSchema }),
+  });
+
+  const handoff = settleHandoff<H>(engine, session.id, turn, role.hasHandoff);
+  handoff.catch(() => {});
+  return { session, handoff };
+}
+
+async function resolveRunPlace(role: Role, run: RoleRunInput): Promise<Omit<ResolvedPlace, "layers" | "version">> {
+  const { harness, model, thinking } = run;
+  if (run.places === undefined) {
+    const runDeviations: PlaceLayer = { ...emptyLayer({ place: "thread" }), harness, model, thinking };
+    return resolveLayers([roleLayer(role), runDeviations], run.workspace);
+  }
+  const { deviations, ...options } = run.places;
+  const runOverrides = {
+    ...(harness === undefined ? {} : { harness }),
+    ...(model === undefined ? {} : { model }),
+    ...(thinking === undefined ? {} : { thinking }),
+  };
+  return resolveRoleInPlaces(role, run.workspace, { ...deviations, ...runOverrides }, options);
+}
+
+async function requireHarness(
+  engine: Engine,
+  harnessId: HarnessId,
+  needsStructuredOutput: boolean,
+  needsContextInjection: boolean,
+): Promise<void> {
+  const harnesses = await engine.harnesses();
+  const harness = harnesses.find((candidate) => candidate.id === harnessId);
+  if (harness === undefined) {
+    throw new EngineError("invalid_input", `Unknown harness ${harnessId}`);
+  }
+  if (needsStructuredOutput) requireCapability(harness, "structuredOutput");
+  if (needsContextInjection) requireCapability(harness, "contextInjection");
+}
+
+function requireCapability(harness: Harness, capability: Capability): void {
+  if (!harness.capabilities.has(capability)) {
+    throw new EngineError("unsupported", `Harness ${harness.id} does not support ${capability}`, capability);
+  }
+}
+
+/** One grant per server of `serverTools`, in its order; a server missing from `toolServers` rejects. */
+function issueGrants(
+  roleName: string,
+  serverTools: { [serverName: string]: string[] },
+  toolServers: readonly ToolServer[],
+): ToolGrant[] {
+  const servedTools = Object.entries(serverTools).map(([serverName, tools]) => {
+    const server = toolServers.find((candidate) => candidate.name === serverName);
+    if (server === undefined) {
+      throw new EngineError("invalid_input", `Role ${roleName} names tool server ${serverName}, which is not running`);
+    }
+    return { server, tools };
+  });
+  return servedTools.map(({ server, tools }) => server.issue({ role: roleName, tools }));
+}
+
+/** Revoke every grant when `createSession` rejects, then pass its rejection on unchanged. */
+async function createSessionOrRevoke(
+  grants: readonly ToolGrant[],
+  createSession: () => Promise<SessionSummary>,
+): Promise<SessionSummary> {
+  try {
+    return await createSession();
+  } catch (error) {
+    await Promise.all(grants.map((grant) => grant.revoke()));
+    throw error;
+  }
+}
+
+function firstTurnMessage(run: RoleRunInput): UserContent[] {
+  const texts = run.briefing === undefined ? [run.task] : [run.briefing, run.task];
+  return texts.map((text) => ({ type: "text", text }));
+}
+
+async function settleHandoff<H>(engine: Engine, session: SessionId, turn: TurnId, hasHandoff: boolean): Promise<H> {
+  const result = await engine.awaitTurn(turn);
+  if (result.status === "interrupted") {
+    throw new RoleRunError("interrupted", session, `Turn ${turn} was interrupted`);
+  }
+  if (result.status === "failed") {
+    const code = result.reason === "error" ? "failed" : "handoff_invalid";
+    throw new RoleRunError(code, session, result.message);
+  }
+  // The handoff schema types the output as `H`; without a schema `H` is the role's text answer.
+  if (hasHandoff) return result.output as H;
+  return (await lastAssistantText(engine, session, turn)) as H;
+}
+
+async function lastAssistantText(engine: Engine, session: SessionId, turn: TurnId): Promise<string> {
+  let lastText = "";
+  let page = await engine.transcript(session);
+  while (true) {
+    for (const item of page.items) {
+      if (isAssistantItemOf(item, turn)) lastText = item.text;
+    }
+    if (page.nextCursor === null) return lastText;
+    page = await engine.transcript(session, { cursor: page.nextCursor });
+  }
+}
+
+function isAssistantItemOf(item: TranscriptItem, turn: TurnId): item is TranscriptItem & { type: "assistant" } {
+  return item.type === "assistant" && item.turn === turn;
+}

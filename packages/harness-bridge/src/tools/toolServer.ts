@@ -1,0 +1,193 @@
+// Creates the tool server (contract `tool-server`): one loopback HTTP server that is the MCP server of every thread.
+// - Every request authenticates with its bearer token (./tokenStore.ts) before anything else; a missing, unbound or
+//   revoked one is 401
+// - `/mcp` is answered by the SDK in ./mcp.ts (GET and DELETE are 405: the server is stateless and pushes nothing);
+//   `GET /sessions/<id>/events` streams a fixed-token client's wake lines, UI-only parts, status
+//   lines and notices (./sessionEvents.ts)
+// - `wake` of a session with a bound issued token: `injectContext` with a required reaction where the session's harness
+//   declares `injectContext` (kept through an interrupt, never a user message), else a `steer` send; any other
+//   session's line goes to its stream. The choice reads the harness's capabilities, never its name
+// - A result's `uiOnly` goes to `onUiOnly`, and to the event stream of a session without a bound issued token
+// - A status line or notice (from a tool's context or the server) goes to `onThreadItem` with this server as origin,
+//   for any session; for a session without a bound issued token also to its event stream as `thread-item`
+// - No idle or request timeout: a tool call may block as long as its tool waits
+// - `close` aborts the `signal` of running calls and ends open streams; bound tokens stay in `statePath`
+import { EngineError, type Engine, type Notice, type SessionId } from "../contract";
+import { handleMcpRequest, type FinishedCall, type McpServerSide } from "./mcp";
+import { SessionEvents } from "./sessionEvents";
+import { TokenStore, type ResolvedToken } from "./tokenStore";
+import type { ThreadItemPart, ToolGrant, ToolServer, ToolServerOptions, UiOnlyPart } from "./types";
+
+const LOOPBACK_HOST = "127.0.0.1";
+const MAX_WAKE_LINE_LENGTH = 500;
+const SESSION_HEADER = "Harness-Bridge-Session";
+const EVENT_STREAM_PATH = /^\/sessions\/([^/]+)\/events$/;
+
+export async function createToolServer(options: ToolServerOptions): Promise<ToolServer> {
+  assertValidOptions(options);
+  const tokens = await TokenStore.open(options.fixedTokens ?? [], options.statePath);
+  const sessionEvents = new SessionEvents();
+  const closing = new AbortController();
+  const toolNames = new Set(options.tools.map((tool) => tool.name));
+  let uiOnlyPartCount = 0;
+  /** This server as the origin of its status lines and notices and the source of its injected wakes. */
+  const origin = { kind: "toolServer", server: options.name } as const;
+
+  async function wake(session: SessionId, line: string): Promise<void> {
+    assertValidWakeLine(line);
+    if (!tokens.hasBoundToken(session)) {
+      sessionEvents.append(session, { event: "wake", data: { line } });
+      return;
+    }
+    if (await canInjectContext(options.engine, session)) {
+      const wakeContext = { text: line, summary: line, outcome: "info", source: origin, react: true } as const;
+      await options.engine.injectContext(session, wakeContext);
+      return;
+    }
+    await options.engine.send(session, { message: [{ type: "text", text: line }], delivery: "steer" });
+  }
+
+  function handOverUiOnly({ tool, session, role, toolCallId, result }: FinishedCall): void {
+    if (result.uiOnly === undefined) return;
+    uiOnlyPartCount += 1;
+    const part: UiOnlyPart = {
+      session,
+      role,
+      tool,
+      callId: `call-${uiOnlyPartCount}`,
+      ...(toolCallId === undefined ? {} : { toolCallId }),
+      at: new Date().toISOString(),
+      content: result.uiOnly,
+    };
+    options.onUiOnly?.(part);
+    if (!tokens.hasBoundToken(session)) sessionEvents.append(session, { event: "ui-only", data: part });
+  }
+
+  function handOverThreadItem(session: SessionId, item: ThreadItemPart["item"]): void {
+    const part: ThreadItemPart = { session, at: new Date().toISOString(), item };
+    options.onThreadItem?.(part);
+    if (!tokens.hasBoundToken(session)) sessionEvents.append(session, { event: "thread-item", data: part });
+  }
+
+  function status(session: SessionId, key: string, text: string | null): void {
+    if (key === "") throw new EngineError("invalid_input", "A status line needs a non-empty key");
+    handOverThreadItem(session, { type: "status", origin, key, text });
+  }
+
+  function notice(session: SessionId, notice: Omit<Notice, "origin">): void {
+    handOverThreadItem(session, { type: "notice", ...notice, origin });
+  }
+
+  const mcpServerSide: McpServerSide = {
+    name: options.name,
+    tools: options.tools,
+    wake,
+    status,
+    notice,
+    onCallFinished: handOverUiOnly,
+  };
+
+  async function handle(request: Request): Promise<Response> {
+    const token = authenticate(request, tokens);
+    if (token === undefined) return new Response("Unauthorized", { status: 401 });
+    const { pathname } = new URL(request.url);
+    if (pathname === "/mcp") return handleMcp(request, token);
+    const eventStreamSession = EVENT_STREAM_PATH.exec(pathname)?.[1];
+    if (eventStreamSession !== undefined) {
+      return handleEventStream(request, token, decodeURIComponent(eventStreamSession));
+    }
+    return new Response("Not found", { status: 404 });
+  }
+
+  function handleMcp(request: Request, token: ResolvedToken): Promise<Response> | Response {
+    if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+    const caller = {
+      token,
+      sessionHeader: request.headers.get(SESSION_HEADER),
+      signal: AbortSignal.any([request.signal, closing.signal]),
+    };
+    return handleMcpRequest(request, caller, mcpServerSide);
+  }
+
+  function handleEventStream(request: Request, token: ResolvedToken, session: string): Response {
+    if (token.kind !== "fixed") return new Response("Unauthorized", { status: 401 });
+    if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
+    const stream = sessionEvents.open(session, request.headers.get("Last-Event-ID"));
+    if (stream === undefined) return new Response("Cursor cannot be resumed", { status: 410 });
+    return new Response(stream, {
+      headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
+    });
+  }
+
+  const httpServer = Bun.serve({ hostname: LOOPBACK_HOST, port: options.port ?? 0, idleTimeout: 0, fetch: handle });
+  const url = `http://${LOOPBACK_HOST}:${httpServer.port}`;
+  let closed: Promise<void> | undefined;
+
+  return {
+    name: options.name,
+    url,
+    issue(grant): ToolGrant {
+      const unknownTools = grant.tools.filter((tool) => !toolNames.has(tool));
+      if (unknownTools.length > 0) {
+        throw new EngineError("invalid_input", `Tool server ${options.name} has no tool ${unknownTools.join(", ")}`);
+      }
+      const token = tokens.issue(grant);
+      return {
+        mcpServer: { name: options.name, url: `${url}/mcp`, headers: { Authorization: `Bearer ${token}` } },
+        bind: (session) => tokens.bind(token, session),
+        revoke: () => tokens.revokeToken(token),
+      };
+    },
+    revoke: (session) => tokens.revokeSession(session),
+    wake,
+    status,
+    notice,
+    close() {
+      closed ??= (async () => {
+        closing.abort();
+        sessionEvents.close();
+        await httpServer.stop(true);
+        await tokens.flush();
+      })();
+      return closed;
+    },
+  };
+}
+
+function assertValidOptions({ name, tools, fixedTokens = [] }: ToolServerOptions): void {
+  const toolNames = tools.map((tool) => tool.name);
+  const duplicateTool = toolNames.find((toolName, index) => toolNames.indexOf(toolName) !== index);
+  if (duplicateTool !== undefined) {
+    throw new EngineError("invalid_input", `Tool server ${name} has two tools named ${duplicateTool}`);
+  }
+  const fixedTokenValues = fixedTokens.map((fixed) => fixed.token);
+  const hasDuplicateFixedToken = new Set(fixedTokenValues).size !== fixedTokenValues.length;
+  if (hasDuplicateFixedToken) throw new EngineError("invalid_input", `Tool server ${name} has two equal fixed tokens`);
+  for (const fixed of fixedTokens) {
+    const unknownTool = fixed.tools.find((tool) => !toolNames.includes(tool));
+    if (unknownTool !== undefined) {
+      throw new EngineError("invalid_input", `A fixed token of tool server ${name} names unknown tool ${unknownTool}`);
+    }
+  }
+}
+
+/** Whether the harness of `session` declares `injectContext`; a harness the engine does not list declares nothing. */
+async function canInjectContext(engine: Engine, session: SessionId): Promise<boolean> {
+  const { harness } = await engine.getSession(session);
+  const harnesses = await engine.harnesses();
+  const capabilities = harnesses.find((listed) => listed.id === harness)?.capabilities;
+  return capabilities?.has("injectContext") ?? false;
+}
+
+function assertValidWakeLine(line: string): void {
+  const length = [...line].length;
+  const isOneLine = !/[\r\n]/.test(line);
+  if (isOneLine && length >= 1 && length <= MAX_WAKE_LINE_LENGTH) return;
+  throw new EngineError("invalid_input", `A wake line is one line of 1 to ${MAX_WAKE_LINE_LENGTH} characters`);
+}
+
+function authenticate(request: Request, tokens: TokenStore): ResolvedToken | undefined {
+  const authorization = request.headers.get("Authorization");
+  const bearer = authorization?.match(/^Bearer (\S+)$/)?.[1];
+  return bearer === undefined ? undefined : tokens.resolve(bearer);
+}

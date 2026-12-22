@@ -20,7 +20,7 @@ const CAPTURED = CAPTURED_RELEASE_STATUS as FactoryReleaseStatus
 const UP_TO_DATE: FactoryReleaseStatus = { ...CAPTURED, current: CAPTURED.master, behind: false, ahead: 0, commits: [], canPromote: false }
 const IDLE_BEHIND: FactoryReleaseStatus = { ...CAPTURED, running: { tasks: 0, waves: 0 }, canPromote: true }
 const PROMOTION = {
-  repo: "/home/noob/git/agent-factory", from: CAPTURED.current, to: CAPTURED.master, state: "running" as const,
+  repo: "/home/noob/git/gigachad-bot", from: CAPTURED.current, to: CAPTURED.master, state: "running" as const,
   startedAt: "2026-12-15T21:00:00.000Z", endedAt: null, log: "/factory/promotions/last.log", error: null,
 }
 
@@ -48,7 +48,7 @@ describe("FactoryReleaseRow", () => {
   it("shows neither tint nor button when the factory runs master's head", async () => {
     serveRelease([UP_TO_DATE])
     const { container } = renderRow()
-    await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("release.status", { repo: "/home/noob/git/agent-factory" }))
+    await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("release.status", { repo: "/home/noob/git/gigachad-bot" }))
     expect(screen.queryByRole("button", { name: "Promote the factory release" })).toBeNull()
     expect(container.querySelector("[data-release-behind]")).toBeNull()
   })
@@ -77,7 +77,7 @@ describe("FactoryReleaseRow", () => {
     serveRelease([IDLE_BEHIND, promoting, promoted])
     renderRow()
     fireEvent.click(await findPromoteButton())
-    await waitFor(() => expect(promoteCalls()).toEqual([["release.promote", { repo: "/home/noob/git/agent-factory" }]]))
+    await waitFor(() => expect(promoteCalls()).toEqual([["release.promote", { repo: "/home/noob/git/gigachad-bot" }]]))
     expect(await findPromoteButton()).toHaveAttribute("aria-disabled", "true")
   })
 

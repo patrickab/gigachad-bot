@@ -70,7 +70,7 @@ export interface FactoryActions {
 }
 
 /** The factory's own repository: `release.status` and `release.promote` compare and promote its master. */
-export const FACTORY_REPO = "/home/noob/git/agent-factory"
+export const FACTORY_REPO = "/home/noob/git/gigachad-bot"
 
 /** A promotion of the factory's release to its master's head (`release.promote`, `ReleaseStatus.lastPromotion`). */
 export interface FactoryPromotion {

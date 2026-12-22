@@ -20,7 +20,7 @@ GIGACHAD_FILES = {
     "deploy/run-production-learnharness.sh": "#!/usr/bin/env bash\n",
     "run-learnharness.sh": "#!/usr/bin/env bash\necho abc\n",
     "uv.lock": "locked\n",
-    "pi-host/package.json": '"harness-bridge": "git+ssh://git@github.com/patrickab/harness-bridge.git#' + "0" * 40 + '"\n',
+    "pi-host/package.json": '"harness-bridge": "workspace:*"\n',
     "bun.lock": "old\n",
 }
 
@@ -417,15 +417,24 @@ def upstream(deployment: Deployment, name: str, branch: str = "master") -> tuple
     return repository, commit(repository, "README.md", "landed\n")
 
 
-def test_agent_factory_landing_promotes_its_release(deployment: Deployment):
+def test_landed_agent_factory_change_promotes_the_factory_release(deployment: Deployment):
     fake_command(deployment.root / "bin", "bun", f'echo "$PWD $*" >>{deployment.root}/log/bun\n')
-    repository, landed = upstream(deployment, "agent-factory")
+    landed_commit = commit(deployment.landed, "packages/agent-factory/src/cli.ts", "factory 2\n")
 
-    done = deployment.run("landed", "agent-factory", str(repository), "master", landed)
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
 
     assert done.returncode == 0, done.stderr
-    assert deployment.calls("bun") == [f"{repository} src/release.ts promote . {landed}"]
-    assert has_line(report_lines(done), "ran agent-factory")
+    assert f"{deployment.landed} packages/agent-factory/src/release.ts promote . {landed_commit}" in deployment.calls("bun")
+    assert has_line(report_lines(done), "ran factory release")
+
+
+def test_landed_change_outside_the_factory_leaves_its_release(deployment: Deployment):
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 9\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    assert has_line(report_lines(done), "skipped factory release")
 
 
 def test_t3code_landing_restarts_the_engine(deployment: Deployment):
@@ -435,30 +444,6 @@ def test_t3code_landing_restarts_the_engine(deployment: Deployment):
 
     assert done.returncode == 0, done.stderr
     assert "--user restart gigachad-bot-t3-engine.service" in deployment.calls("systemctl")
-
-
-def test_harness_bridge_landing_pins_it_in_pi_host_and_deploys_pi_host_without_uv(deployment: Deployment):
-    fake_command(
-        deployment.root / "bin",
-        "bun",
-        f'echo "$PWD $*" >>{deployment.root}/log/bun\necho "harness-bridge new" >bun.lock\n',
-    )
-    (deployment.main / "untracked-work.txt").write_text("other session\n")
-    repository, landed = upstream(deployment, "harness-bridge")
-
-    done = deployment.run("landed", "harness-bridge", str(repository), "master", landed)
-
-    assert done.returncode == 0, done.stderr
-    pinned = git(deployment.gigachad_origin, "rev-parse", "master")
-    assert deployment.calls("bun") == [f"{deployment.main} install"]
-    assert deployment.calls("uv") == []
-    assert f"harness-bridge.git#{landed}" in git(deployment.gigachad_origin, "show", "master:pi-host/package.json")
-    assert git(deployment.gigachad_origin, "show", "master:bun.lock") == "harness-bridge new"
-    changed = git(deployment.gigachad_origin, "show", "--name-only", "--format=", "master").splitlines()
-    assert changed == ["bun.lock", "pi-host/package.json"]
-    assert git(deployment.prod, "rev-parse", "HEAD") == pinned
-    assert has_line(report_lines(done), "deferred pi-host")
-    assert has_line(report_lines(done), "ran pin")
 
 
 def test_upstream_landing_on_another_branch_deploys_nothing(deployment: Deployment):

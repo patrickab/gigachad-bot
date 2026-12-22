@@ -1,0 +1,261 @@
+// Turn control of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: a steer
+// read inside the running turn, a queued message run as a turn of its own, an interrupt that drops what is pending
+// and starts nothing after it, `send` refused on a running session, and no process left after the service stops.
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+
+import {
+  EngineError,
+  type AgentDefinition,
+  type Engine,
+  type EngineEvent,
+  type HarnessId,
+  type ModelId,
+  type PendingMessage,
+  type SessionId,
+  type TranscriptItem,
+  type TurnId,
+} from "harness-bridge";
+import { connectPi } from "harness-bridge/pi";
+
+import { stopService } from "../../src/pi/client";
+import {
+  busyUntilAborted,
+  FAKE_PI_MODEL,
+  fakePiNativeCommand,
+  fakePiPrompt,
+  holdSteer,
+  streamedText,
+} from "../support/fakePi";
+
+const execFileAsync = promisify(execFile);
+const PI_BARE = "pi-bare" as HarnessId;
+const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
+const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+const TURN_TIMEOUT_MS = 30_000;
+const STEER_TEXT = "steered in while the turn runs";
+const QUEUED_TEXT = "queued behind the running turn";
+
+let root: string;
+let agentDir: string;
+let stateDir: string;
+let workspace: string;
+let engine: Engine;
+
+beforeAll(async () => {
+  root = await mkdtemp(join(tmpdir(), "pi-turn-control-"));
+  agentDir = join(root, "agent");
+  stateDir = join(root, "state");
+  workspace = join(root, "workspace");
+  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
+  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+});
+
+afterAll(async () => {
+  await engine.close();
+  await stopService(stateDir);
+  await rm(root, { recursive: true, force: true });
+});
+
+async function newSession(): Promise<SessionId> {
+  return (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
+}
+
+function send(session: SessionId, text: string, delivery?: "steer" | "queue"): Promise<TurnId> {
+  return engine.send(session, { message: [{ type: "text", text }], ...(delivery === undefined ? {} : { delivery }) });
+}
+
+/** A reply streamed slowly enough for a message to be queued while it runs. */
+function slowReply(): string {
+  return fakePiPrompt(streamedText(["a slow", " reply", " that", " takes", " a while"], { pauseMs: 200 }));
+}
+
+/** A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. */
+function readEvents(session: SessionId) {
+  const iterator = engine.events({ session })[Symbol.asyncIterator]();
+  const seen: EngineEvent[] = [];
+  return {
+    seen,
+    async until(isWanted: (event: EngineEvent) => boolean): Promise<EngineEvent> {
+      const earlier = seen.find(isWanted);
+      if (earlier !== undefined) return earlier;
+      while (true) {
+        const step = await iterator.next();
+        if (step.done) throw new Error(`The events ended early: ${JSON.stringify(seen)}`);
+        seen.push(step.value);
+        if (isWanted(step.value)) return step.value;
+      }
+    },
+    close: async () => void (await iterator.return?.()),
+  };
+}
+
+function isPendingList(expected: Pick<PendingMessage, "delivery" | "text">[]): (event: EngineEvent) => boolean {
+  return (event) =>
+    event.type === "pending.updated" &&
+    event.pending.length === expected.length &&
+    event.pending.every((message, index) => message.delivery === expected[index]!.delivery && message.text === expected[index]!.text);
+}
+
+function userItemsHolding(items: readonly TranscriptItem[], text: string): TranscriptItem[] {
+  return items.filter((item) => item.type === "user" && item.content.some((part) => part.type === "text" && part.text.includes(text)));
+}
+
+function addedItems(events: EngineEvent[]): TranscriptItem[] {
+  return events.flatMap((event) => (event.type === "item.added" ? [event.item] : []));
+}
+
+test(
+  "a steer reaches the agent in the running turn and is a user item of that turn, live and stored",
+  async () => {
+    const session = await newSession();
+    const events = readEvents(session);
+    try {
+      // Sent once `send` resolved, without waiting for an item: `holdSteer` waits for a steer after its first message,
+      // so one that arrives earlier stays queued until then.
+      const turn = await send(session, holdSteer());
+      expect(await send(session, STEER_TEXT, "steer")).toBe(turn);
+
+      await events.until(isPendingList([{ delivery: "steer", text: STEER_TEXT }]));
+      expect((await engine.pendingMessages(session)).map((message) => message.text)).toEqual([STEER_TEXT]);
+      await events.until(isPendingList([]));
+      expect((await engine.awaitTurn(turn)).status).toBe("completed");
+      await events.until((event) => event.type === "turn.ended");
+
+      const { items: stored } = await engine.transcript(session);
+      expect(userItemsHolding(stored, STEER_TEXT).map((item) => item.turn)).toEqual([turn]);
+      expect(addedItems(events.seen)).toEqual(stored);
+      expect(stored.at(-1)).toMatchObject({ type: "assistant", turn, text: expect.stringContaining(STEER_TEXT) });
+      expect(await engine.pendingMessages(session)).toEqual([]);
+    } finally {
+      await events.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a queued message is pending until it runs as a turn of its own after the running one",
+  async () => {
+    const session = await newSession();
+    const events = readEvents(session);
+    try {
+      const runningTurn = await send(session, slowReply());
+      const queuedTurn = await send(session, QUEUED_TEXT, "queue");
+      expect(queuedTurn).not.toBe(runningTurn);
+
+      await events.until(isPendingList([{ delivery: "queue", text: QUEUED_TEXT }]));
+      expect((await engine.pendingMessages(session)).map((message) => message.text)).toEqual([QUEUED_TEXT]);
+      expect((await engine.awaitTurn(runningTurn)).status).toBe("completed");
+      expect((await engine.awaitTurn(queuedTurn)).status).toBe("completed");
+      await events.until((event) => event.type === "turn.ended" && event.turn === queuedTurn);
+
+      const turnEvents = events.seen.filter((event) => event.type === "turn.started" || event.type === "turn.ended");
+      expect(turnEvents.map((event) => [event.type, "turn" in event ? event.turn : null])).toEqual([
+        ["turn.started", runningTurn],
+        ["turn.ended", runningTurn],
+        ["turn.started", queuedTurn],
+        ["turn.ended", queuedTurn],
+      ]);
+      const pendingLists = events.seen.flatMap((event) => (event.type === "pending.updated" ? [event.pending.length] : []));
+      expect(pendingLists).toEqual([1, 0]);
+      const { items: stored } = await engine.transcript(session);
+      expect(userItemsHolding(stored, QUEUED_TEXT).map((item) => item.turn)).toEqual([queuedTurn]);
+      expect(await engine.pendingMessages(session)).toEqual([]);
+      expect((await engine.getSession(session)).status).toBe("idle");
+    } finally {
+      await events.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "an interrupt ends the turn interrupted, drops what is pending and starts no turn after it",
+  async () => {
+    const session = await newSession();
+    const events = readEvents(session);
+    try {
+      const busyTurn = await send(session, busyUntilAborted());
+      expect(await send(session, STEER_TEXT, "steer")).toBe(busyTurn);
+      const queuedTurn = await send(session, QUEUED_TEXT, "queue");
+      await events.until(
+        isPendingList([
+          { delivery: "steer", text: STEER_TEXT },
+          { delivery: "queue", text: QUEUED_TEXT },
+        ]),
+      );
+
+      await engine.interrupt(session);
+      await events.until(isPendingList([]));
+      expect(await engine.pendingMessages(session)).toEqual([]);
+      expect(await engine.awaitTurn(busyTurn)).toEqual({ status: "interrupted" });
+      expect(await engine.awaitTurn(queuedTurn)).toEqual({ status: "interrupted" });
+      expect((await engine.getSession(session)).status).toBe("idle");
+
+      const laterTurn = await send(session, "hello");
+      expect((await engine.awaitTurn(laterTurn)).status).toBe("completed");
+      await events.until((event) => event.type === "turn.ended" && event.turn === laterTurn);
+      const startedTurns = events.seen.flatMap((event) => (event.type === "turn.started" ? [event.turn] : []));
+      expect(startedTurns).toEqual([busyTurn, laterTurn]);
+      const { items: stored } = await engine.transcript(session);
+      expect(userItemsHolding(stored, STEER_TEXT)).toEqual([]);
+      expect(userItemsHolding(stored, QUEUED_TEXT)).toEqual([]);
+    } finally {
+      await events.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "an interrupt right as a queued turn starts stops that turn",
+  async () => {
+    const session = await newSession();
+    // Repeated: the interrupt lands at a different step of the queued turn's start each time.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const firstTurn = await send(session, slowReply());
+      const queuedTurn = await send(session, busyUntilAborted(), "queue");
+      expect((await engine.awaitTurn(firstTurn)).status).toBe("completed");
+
+      await engine.interrupt(session);
+      expect(await engine.awaitTurn(queuedTurn)).toEqual({ status: "interrupted" });
+      expect((await engine.getSession(session)).status).toBe("idle");
+      expect(await engine.pendingMessages(session)).toEqual([]);
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "send without a delivery on a running session rejects conflict / running",
+  async () => {
+    const session = await newSession();
+    const busyTurn = await send(session, busyUntilAborted());
+    try {
+      const error = await send(session, "hello").then(
+        () => undefined,
+        (rejection: unknown) => rejection,
+      );
+      expect(error).toBeInstanceOf(EngineError);
+      expect(error).toMatchObject({ code: "conflict", conflict: "running" });
+    } finally {
+      await engine.interrupt(session);
+    }
+    expect(await engine.awaitTurn(busyTurn)).toEqual({ status: "interrupted" });
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test("after stopService no process of the test is left", async () => {
+  await stopService(stateDir);
+  const { stdout } = await execFileAsync("pgrep", ["-f", root]).catch((error: { code?: number }) => {
+    if (error.code === 1) return { stdout: "" };
+    throw error;
+  });
+  expect(stdout.split("\n").filter((line) => line !== "")).toEqual([]);
+});
