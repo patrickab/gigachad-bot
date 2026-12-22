@@ -5,6 +5,7 @@ The only seam between gigachad-bot / agent-factory and an agent engine (today th
 - `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`), the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below, and the places API (`resolvePlace`, `piAgentDir`, `roleAgentDefinition`, `PlaceError`), which layers global, role, project and thread config into one definition, documented under "Places" below
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
 - `harness-bridge/t3`: the adapter answering that contract on the t3 fork (`connectT3`); what it does not offer of `setAgent` and `injectContext` is under "On t3" there
+- `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`), in place of `connectT3`: documented under "Pi engine" below
 - `harness-bridge/tools`: the tool server kit, documented below
 - `harness-bridge/conformance`: the suites every engine implementation runs (`runConformance`), documented under "Conformance suite" below
 - Consumers never import engine types: everything they need is in this package's contract
@@ -472,9 +473,155 @@ What the t3 adapter does not offer:
 - `injectContext` is declared on the bare harnesses (`pi-bare`, `claude-bare`, `codex-bare`) only; every other harness declares no capability, so `injectContext` rejects `unsupported` / `injectContext` there
 - No harness declares `idleContext`: `react: false` on an idle session rejects `unsupported` / `idleContext`
 - An injection steered into a turn that an interrupt or a harness exit ends before the agent read it never reaches the agent: the fork drops an unread steer on a stop or an exit. Its `context_injected` item stays in the transcript; nothing redelivers it
+- An injection into a turn whose harness has not begun yet (the fork parks such a steer) answers once it joined that turn; when the turn ends before that, also by an interrupt during the call, the injection runs as a turn of its own and answers `{ into: "started", turn }`, whatever `react` says
 - An injection travels as one fork message, and the agent gets it as `<injected_context>\n{"source":…,"outcome":…,"summary":…,"react":…}\n<text>\n</injected_context>`, `text` unchanged inside; a user message whose text is exactly such a block reads back as a `context_injected` item
 - A session whose runs are only queued (none in progress) rejects `injectContext` with `conflict`, as `send`'s steer does
 - `setAgent` writes the fork's stored definition, which the fork reads at every open of the thread's harness process. A session created with `beforeTool` stays gated; on `pi-bare` only the connection that created it can rebuild its tool gate, so another connection's `setAgent` rejects `unsupported` / `toolHooks`; on `claude-bare` (gated by its runtime mode) any connection's `setAgent` resolves
+
+### On Pi (`harness-bridge/pi`)
+
+- `pi-bare` declares `injectContext` and `idleContext`: `react: false` on an idle session answers `{ into: "idle" }`, and an injection an interrupt overtakes is kept without a turn and read with the next one
+- The agent gets `text` verbatim, unwrapped, as a Pi custom message (`harness-bridge.injected-context`) in the session file; a terminal Pi continuing the session shows it too
+- An injection added to an idle session (either `react`) writes the session file, so it is refused `conflict` / `open_elsewhere` while a terminal Pi holds the session (see "Pi engine"); one into a running turn is not
+- Which injections a running turn has not read yet is kept in the service's memory: a restart of the service forgets them
+- `setAgent` stores the definition in the service's state dir, never in the session file; it takes no lock, never waits for a running turn and is never refused `open_elsewhere`
+
+## Pi engine (`harness-bridge/pi`)
+
+The second implementation of the engine contract. It runs Pi itself on Pi's own session files: no t3 fork, no t3 server, no t3 database. A consumer switches by calling `connectPi` instead of `connectT3`; everything else goes through `Engine` as before.
+
+### Connect
+
+```ts
+import { connectPi } from "harness-bridge/pi";
+
+const engine = await connectPi({
+  agentDir: "/home/me/.pi/agent",                 // default: piAgentDir()
+  stateDir: "/home/me/.pi/agent/harness-bridge",  // default: <agentDir>/harness-bridge
+  piCommand: ["pi"],                              // default; tests pass the fake Pi
+});
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `agentDir` | `piAgentDir()` | Pi's agent dir; the session files below `<agentDir>/sessions` are the engine's sessions |
+| `stateDir` | `<agentDir>/harness-bridge` | The service's own state: event log, session setups, catalogue index, running turns, `service.log`. Never inside `<agentDir>/sessions` |
+| `piCommand` | `["pi"]` | The argv that runs Pi, without Pi's own arguments |
+
+- Rejects `invalid_input` for an agent dir that is no directory, a state dir inside `<agentDir>/sessions`, an empty `piCommand`, or a running service of that state dir that serves another agent dir
+- Rejects `unavailable` when the service cannot be reached or started
+
+**The service**
+- One long-lived process per state dir: it owns the Pi processes, one writer lock per session and the durable event log; clients talk to it over a unix socket (`<stateDir>/service.sock`, or `/tmp/harness-bridge-pi-<hash of the state dir>.sock` when that path is too long for a socket)
+- `connectPi` connects to the running service, or starts it detached with the client's own runtime (`process.execPath`); its output goes to `<stateDir>/service.log`
+- It outlives the client: `close()` closes this connection only; the service, its Pi processes and their turns keep running
+- It keeps the environment and `piCommand` of the client that started it: a later client's `piCommand` does not change a running service
+- Two consumers on one state dir see the same sessions and events
+- Replacement: a client that meets an older service (a lower protocol version, or a method missing that the client serves) asks it to stop and starts its own. A service with a running turn refuses and stays in use until it is idle (see "Limits")
+- Pi processes: one per session while it works; an idle one is closed 10 minutes after it started or its last turn ended. The next turn starts a new one from the session file, with the session's current setup, extensions, settings and context files
+
+**Durability**
+- Restarting a consumer never ends a running turn; `events(scope, from)` with an earlier cursor continues with the next event, without gap or duplicate
+- A crash of a Pi process or of the service ends the running turn `failed` / `error` with an `error` notice (at the latest when the service is up again); the session reads `failed`, and the next `send` continues it
+- Cursors stay valid across service restarts, or reject `cursor_expired`
+- `events()` called without a cursor holds a subscription on the service from the call ("from now" is the call's now) until the stream is iterated and ended or the connection closes: a stream never iterated is held until `close()`
+
+### Sessions are Pi's session files
+
+- Every `*.jsonl` below `<agentDir>/sessions` whose first line is a Pi session header is a session, also one a terminal Pi wrote. It is listed and continued in place, without import
+  - `importNative` / `resyncNative` reject `unsupported`; `importSessions` / `resyncSessions` are never declared
+- `SessionId` is the header's `id`, `harnessSessionId` the same; `workspace` is the header's `cwd`
+- `createSession` writes a new file where Pi would: a folder per workspace below `<agentDir>/sessions`
+- A file is only appended to, as Pi does; never rewritten or moved
+- A session the engine ran continues in the terminal with `pi --session <file>` or Pi's resume picker (see "Limits" for a session open in both)
+- What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`), a steer mark per steer Pi read (`harness-bridge.steer`), and each injected context as a custom message (`harness-bridge.injected-context`)
+- A session's setup (the `AgentDefinition` of `createSession` or `setAgent`) is stored in `<stateDir>/setups/<id>.json`, never in the session file. A session without one (started in a terminal) runs with what a terminal Pi would load for it
+- Listing keeps an index in `<stateDir>/catalogue-index.json` and reads only files changed since its last look
+- `list` answers `archived: false` and `pinned: false` for every session
+
+### Capabilities
+
+One harness, `pi-bare` (label `Pi`), so role files and configs naming `pi-bare` keep working when switching from t3. Its models are those Pi's `get_available_models` lists, as `<provider>/<id>` like the t3 implementation's `pi-bare`.
+
+Declared by `pi-bare`, one operation group each under `src/pi/service/`; each passes the conformance suite on the fake Pi (`test/pi/conformance.test.ts`):
+
+| Capability | Group | Operations |
+| --- | --- | --- |
+| `steer`, `queue` | `turnControl.ts` | `send` with `delivery: "steer"` / `"queue"`, `pendingMessages` (and the ungated `send`, `interrupt`, `awaitTurn`) |
+| `images` | `images.ts` | images in `send`, `image` |
+| `dialogs`, `statusItems` | `dialogs.ts` | `pendingDialogs`, `answerDialog`; extensions' status lines and notices as `status` / `notice` items |
+| `commands` | `commands.ts` | `commands`, `runCommand`: Pi's extension commands, prompt templates and skills |
+| `modelSwitch` | `modelSwitch.ts` | `setModel` |
+| `contextUsage` | `contextUsage.ts` | `contextUsage`, `contextBreakdown` |
+| `contextFold`, `contextPrune` | `contextEdits.ts` | `context_folded` / `context_pruned` items, live and stored |
+| `injectContext`, `idleContext` | `injectedContext.ts` | `injectContext` (see "On Pi" under "Session setup and injected context") |
+
+Gated by no capability and built: `setAgent` (`setAgent.ts`), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).
+
+Not declared: each operation rejects `EngineError` `unsupported` with the capability.
+
+| Capability | Rejected | Status |
+| --- | --- | --- |
+| `checkpoints` | `checkpoints`, `rewind`, `removeTurn` | owned by specification-140 |
+| `fork` | `fork` | owned by specification-140 |
+| `search`, `archive`, `pin`, `delete` | `search`, `archive`, `pin`, `deleteSession` | owned by specification-140 |
+| `usage` | `usage` (the usage meters) | owned by specification-140 |
+| `secrets` | `answerSecret` | owned by specification-140 |
+| `browser` | `browser` | owned by specification-140 |
+| `toolHooks` | `createSession` with `beforeTool` (`attachHooks` with it rejects `invalid_input`) | owned by specification-140 |
+| `structuredOutput` | `send` with `outputSchema` | owned by specification-140 |
+| `contextInjection` | `send` with `context` blocks | not planned so far |
+| `diffs` | `diff` | not planned so far |
+| `importSessions`, `resyncSessions` | `importNative`, `resyncNative` | never: the files are read in place |
+
+### Differences to the t3 engine
+
+| Topic | t3 (`connectT3`) | Pi (`connectPi`) |
+| --- | --- | --- |
+| Runs on | the t3 fork's server and database | a service the client starts itself, on Pi's session files |
+| Harnesses | `pi-bare`, `claude-bare`, `codex-bare` and others | `pi-bare` only |
+| Sessions | the fork's threads; Pi files only through `importNative` | every session file below `<agentDir>/sessions`, terminal ones included |
+| `SessionId` | the fork's thread id | the Pi session id |
+| `pi-bare` capabilities | also `checkpoints`, `fork`, `search`, `archive`, `pin`, `delete`, `usage`, `browser`, `toolHooks`, `structuredOutput`, `contextInjection`, `diffs`, `importSessions`, `resyncSessions` | the table above; adds `idleContext` |
+| Injected context | wrapped in `<injected_context>`; dropped when a stop overtakes it | `text` verbatim as a Pi custom message; kept when a stop overtakes it |
+| A session open in a terminal Pi | never refused `open_elsewhere` | writes refused `conflict` / `open_elsewhere` (see "Limits") |
+
+### Limits
+
+**A session open in a terminal Pi**
+- Pi leaves no lock on a session file, so the service estimates from the process list (Linux `/proc`, read anew at every write) which Pi process outside its own holds a session
+- While one does, every operation that writes the session file rejects `conflict` with `conflict: "open_elsewhere"`; reading (`getSession`, `transcript`, `events`, `list`) works
+- The refusal names the process id and working directory of that Pi, so the user can find and quit it; the next call after it ended is accepted, without a restart
+- Missed: a terminal Pi that opened the session through its picker (`--resume`, `/resume`, `--continue`) and has not written to it yet
+- Refused although the terminal is idle: a session last written by a terminal Pi still open in the session's directory
+- When another writer appends during a running turn, the session gets a `warning` notice; no entry of either writer is lost. Before each turn the service reloads a file another writer changed
+
+**Held in the service's memory; a service restart forgets them**
+- Queued follow-up messages (`pendingMessages`)
+- Open dialogs, status lines and notices (also the `error` notice of a crashed turn)
+- Injected context a running turn has not read yet
+- The latest context-usage report of Pi's context-usage extension: `contextBreakdown` is estimated until it reports again
+
+**Context usage**
+- Reported (not estimated) parts of `contextBreakdown` show only after Pi's context-usage extension sent its widget in the conversation's current turn. The widget is kept in the service's memory: after a new turn (by the service or a terminal Pi) or a service restart the parts are estimated until the extension sends one again
+- A `setAgent` or a compaction inside the same turn does not drop the widget: until the next turn, reported parts may describe the previous setup or the context before the compaction
+- A session without a stored setup (started in a terminal) has its parts named by the widget alone; without one, all its tokens count as `conversation`
+- A compaction (also one in a running Pi process) drops `contextUsage` to 0 used tokens until the next assistant message reports usage
+- The model list, asked of Pi once per service: a model added to Pi later shows once the service was restarted or replaced
+
+**After an update of harness-bridge**
+- A client meeting the older running service replaces it only once it runs no turn; until then the operations the old service lacks reject `unavailable`, and `harnesses()` may answer that service's older capabilities
+
+**Streaming**
+- A streaming message grows in steps: at most one `item.updated` per 250 ms (a new item shows at once; the final items always)
+- A streamed part that an interrupt cuts away from the final message stays visible in the live events until the transcript is read again
+
+**Reading a large session**
+- Measured on a generated session file of 43.3 MB (26,004 entries, 32,505 items): opening it takes about 150 to 170 ms warm (read 21 ms, parse 106 ms); that one open yields the first transcript page, the last page and the context usage
+- There is no index or cache of a conversation: every `transcript` page, `contextUsage`, `contextBreakdown` and `image` call on a session without a running turn reads and parses its file again (during a turn they are answered from the running Pi's conversation)
+
+**Tests**
+- Every test runs on the fake Pi (`test/support/fakePi.ts`, Pi's RPC mode scripted by directives); none runs a real Pi or model
 
 ## Tool server kit (`harness-bridge/tools`)
 
@@ -724,7 +871,7 @@ On `/mcp`:
 
 ## Conformance suite (`harness-bridge/conformance`)
 
-`runConformance(subject)` registers the `bun:test` suites an engine implementation must pass. `harness-bridge/t3` runs them in `test/t3/conformance.test.ts` (`pi-bare`), `conformance.claude.test.ts` and `conformance.codex.test.ts`; a second engine (`harness-bridge/pi`) runs the same suites with its own `ConformanceSubject`.
+`runConformance(subject)` registers the `bun:test` suites an engine implementation must pass. `harness-bridge/t3` runs them in `test/t3/conformance.test.ts` (`pi-bare`), `conformance.claude.test.ts` and `conformance.codex.test.ts`; `harness-bridge/pi` runs the same suites in `test/pi/conformance.test.ts` with its own `ConformanceSubject`.
 
 ```ts
 import { runConformance } from "harness-bridge/conformance";
@@ -755,13 +902,12 @@ runConformance({
 
 | Optional part | Used by | Without it |
 | --- | --- | --- |
-| `closeIdleProcess(session)` | `setAgent`: a session that already ran loads the new definition at its next process | That check is skipped; the check on a session that has not run yet (read with `loadedDefinition`) still runs. The three t3 subjects provide it through the rig's `endIdleHarnessProcess` (`test/support/t3Server.ts`, the fork's Force stop); a second engine provides its own |
+| `closeIdleProcess(session)` | `setAgent`: a session that already ran loads the new definition at its next process | That check is skipped; the check on a session that has not run yet (read with `loadedDefinition`) still runs. The three t3 subjects provide it through the rig's `endIdleHarnessProcess` (`test/support/t3Server.ts`, the fork's Force stop); the Pi subject through the service's own idle close |
 | `revealSteer` | `injectContext`: what the agent got of an injection into a running turn | The running turn is `holdSteer` or `busy`; only the answer, the item and the events are checked |
 | `revealPrompt` | `injectContext`: what the agent got of an injection that started a turn | The started turn is `slowReply`; only the answer, the item and the events are checked |
 | `revealInjectedContext` | `injectContext` with `idleContext`: the injected texts the harness holds at a later turn (JSON array, oldest first, each as received, wrapping included) | Every check runs but the reading of what the agent holds |
 
 - The `setAgent` suite also checks with the harness's capabilities: `fork` (a fork loads the new definition), `contextUsage` (`contextBreakdown` names the new context files), `toolHooks` (a session created with `beforeTool` stays gated)
-- Not asserted yet: an injection a turn's interrupt overtakes; that test comes with the first engine declaring `idleContext`
-- The suite's `idleContext` branch is written but has run on no engine yet: the first engine declaring `idleContext` is its first run, provides `revealInjectedContext` (the contract needs it with `idleContext`) and corrects the branch where it is wrong
+- An injection a turn's interrupt overtakes is asserted only for a harness declaring `idleContext` (today the Pi engine's `pi-bare`): it starts no turn and reaches the next turn once
 - Tests never reach a real model: a Pi subject runs `test/support/fakePi.ts`, a stand-in for the Pi CLI in its RPC mode, scripted by `<fake-pi>` directives. Changes to it are additive (new directives, argv or records handling), since the t3 rig and the Pi engine both run it
-  - Its directive for `revealInjectedContext` does not exist yet: it is built with the first engine that declares `idleContext`, whose delivery defines what the fake holds
+  - Its `revealInjectedContext` directive answers the texts of the active branch's `harness-bridge.injected-context` custom messages (the Pi engine's stored injected context); in the mode the t3 rig runs it holds none

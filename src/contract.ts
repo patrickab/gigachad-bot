@@ -147,8 +147,11 @@ export function overlappingAgentDirEntry(path: string, entries: string[]): strin
   return entries.find(overlaps) ?? null;
 }
 
-/** Why an operation refused with `conflict`, where the operation names one. */
-export type ConflictReason = "running" | "diverged";
+/**
+ * Why an operation refused with `conflict`, where the operation names one. `open_elsewhere`: the session has a writer
+ * outside the engine (a terminal Pi holds its file).
+ */
+export type ConflictReason = "running" | "diverged" | "open_elsewhere";
 
 /**
  * The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation

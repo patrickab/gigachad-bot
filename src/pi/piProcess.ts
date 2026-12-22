@@ -1,0 +1,141 @@
+// One Pi process in RPC mode (`pi --mode rpc`): LF-delimited JSON commands on its stdin, responses and events on its
+// stdout (contract `pi-facts`, "RPC").
+// - `request` sends a command with an id and resolves with the response's `data`; a response with `success: false`
+//   rejects with Pi's error text. A process that exits rejects every open request
+// - `send` writes one record as it is, for records Pi answers with none (`extension_ui_response`)
+// - Every record without a matching response id is an event, handed to the listeners in stdout order
+// - The process runs in its own process group: `close` ends stdin (Pi's orderly shutdown), then after a grace period
+//   SIGTERM and SIGKILL to the whole group, so tools Pi started go with it
+// - stderr goes to the service's own stderr (its log)
+// Started by the service's live sessions (`service/liveSession.ts`) and the model lister (`service/models.ts`) from a
+// launch of `launch.ts`.
+import { spawn, type ChildProcess } from "node:child_process";
+
+import type { PiLaunch } from "./launch";
+import { LineSplitter } from "./service/protocol";
+
+/** A record Pi writes on stdout: an event, or a response to a command. */
+export type PiRecord = { type: string; [field: string]: unknown };
+
+const SHUTDOWN_GRACE_MS = 1000;
+
+type PendingRequest = { resolve(data: unknown): void; reject(error: Error): void };
+
+export class PiProcess {
+  /** Resolves with the exit code (`null` when a signal ended it) once the process is gone. */
+  readonly exited: Promise<number | null>;
+  private readonly child: ChildProcess;
+  private readonly pendingRequests = new Map<string, PendingRequest>();
+  private readonly eventListeners: ((event: PiRecord) => void)[] = [];
+  private nextRequestId = 1;
+  private hasExited = false;
+
+  private constructor(launch: PiLaunch) {
+    this.child = spawn(launch.command, launch.args, {
+      cwd: launch.cwd,
+      env: launch.env,
+      detached: true,
+      stdio: ["pipe", "pipe", "inherit"],
+    });
+    const lines = new LineSplitter();
+    this.child.stdout!.setEncoding("utf8");
+    this.child.stdout!.on("data", (chunk: string) => {
+      for (const line of lines.push(chunk)) this.receive(line);
+    });
+    // A failed write to a gone process shows as its exit.
+    this.child.stdin!.on("error", () => {});
+    this.exited = new Promise((resolve) => {
+      this.child.once("error", (error) => {
+        console.error(`Pi process ${launch.command} could not start: ${error.message}`);
+        this.finish();
+        resolve(null);
+      });
+      this.child.once("exit", (code) => {
+        this.finish();
+        resolve(code);
+      });
+    });
+  }
+
+  static start(launch: PiLaunch): PiProcess {
+    return new PiProcess(launch);
+  }
+
+  get pid(): number | undefined {
+    return this.child.pid;
+  }
+
+  get isRunning(): boolean {
+    return !this.hasExited;
+  }
+
+  /** Sends `command` (its `type` and fields) and answers the response's `data`. */
+  request<Data = unknown>(command: PiRecord): Promise<Data> {
+    if (this.hasExited) return Promise.reject(new Error(`The Pi process has exited; ${command.type} was not sent`));
+    const id = `harness-bridge-${this.nextRequestId++}`;
+    return new Promise((resolve, reject) => {
+      this.pendingRequests.set(id, { resolve: resolve as (data: unknown) => void, reject });
+      this.child.stdin!.write(`${JSON.stringify({ ...command, id })}\n`);
+    });
+  }
+
+  /** Writes `record` as it is, without an id and without awaiting a response; dropped once the process exited. */
+  send(record: PiRecord): void {
+    if (this.hasExited) return;
+    this.child.stdin!.write(`${JSON.stringify(record)}\n`);
+  }
+
+  /** Hands every later event to `listener`, in the order Pi wrote them. */
+  onEvent(listener: (event: PiRecord) => void): void {
+    this.eventListeners.push(listener);
+  }
+
+  /** Ends the process and its group: stdin EOF first, then SIGTERM after a grace period, then SIGKILL. */
+  async close(): Promise<void> {
+    if (this.hasExited) return;
+    this.child.stdin!.end();
+    if (await this.exitsWithin(SHUTDOWN_GRACE_MS)) return;
+    this.signalGroup("SIGTERM");
+    if (await this.exitsWithin(SHUTDOWN_GRACE_MS)) return;
+    this.signalGroup("SIGKILL");
+    await this.exited;
+  }
+
+  private receive(line: string): void {
+    let record: PiRecord;
+    try {
+      record = JSON.parse(line) as PiRecord;
+    } catch {
+      console.error(`Pi process ${this.pid} wrote a line that is no JSON: ${line.slice(0, 200)}`);
+      return;
+    }
+    const pending = record.type === "response" ? this.pendingRequests.get(String(record.id)) : undefined;
+    if (pending === undefined) {
+      for (const listener of this.eventListeners) listener(record);
+      return;
+    }
+    this.pendingRequests.delete(String(record.id));
+    if (record.success === false) pending.reject(new Error(`Pi refused ${record.command}: ${String(record.error)}`));
+    else pending.resolve(record.data);
+  }
+
+  private finish(): void {
+    this.hasExited = true;
+    for (const pending of this.pendingRequests.values()) pending.reject(new Error("The Pi process exited"));
+    this.pendingRequests.clear();
+  }
+
+  private exitsWithin(milliseconds: number): Promise<boolean> {
+    const timeout = Bun.sleep(milliseconds).then(() => false);
+    return Promise.race([this.exited.then(() => true), timeout]);
+  }
+
+  private signalGroup(signal: NodeJS.Signals): void {
+    if (this.child.pid === undefined) return;
+    try {
+      process.kill(-this.child.pid, signal);
+    } catch {
+      // The group is already gone.
+    }
+  }
+}

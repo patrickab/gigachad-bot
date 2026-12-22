@@ -6,7 +6,8 @@
 //   running turn is `holdSteer` (steered once its first message shows) or `busy` (interrupted at the end), and the
 //   started turn is `slowReply`; the checks of the answer, the item and the events run either way
 // - Each injection is followed live in scope `{ session }` up to the end of its turn; the all scope carries no items
-// - Not asserted here: an injection a turn's interrupt overtakes before the agent read it
+// - An injection a turn's interrupt overtakes before the agent read it is asserted only where the harness declares
+//   `idleContext` (keeping context without a turn is that capability): it starts no turn and reaches the next turn once
 // Uses the `Engine` contract only.
 import { describe, expect, test } from "bun:test";
 import {
@@ -119,10 +120,12 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
 
           const result = await engine().injectContext(session, RUNNING_INJECTION);
           expect(result).toEqual({ into: "running", turn });
-          await events.until(isInjectedItemAdded);
-          expect((await engine().getSession(session)).status).toBe("running");
-
+          // A `revealSteer` turn may end as soon as its agent read the injection, so the session may read idle already.
+          if (revealSteer === undefined) expect((await engine().getSession(session)).status).toBe("running");
+          // An engine may announce the item only once the agent read it: a `busy` turn reads it only after the stop.
           if (!isEndingByItself) await engine().interrupt(session);
+          const injectedAdded = await events.until(isInjectedItemAdded);
+          expect(injectedAdded.item.turn).toBe(turn);
           const turnResult = await engine().awaitTurn(turn);
           expect(turnResult.status).toBe(isEndingByItself ? "completed" : "interrupted");
           await events.until((event) => event.type === "turn.ended" && event.turn === turn);
@@ -218,6 +221,44 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
             const [revealed] = await assistantTextsOf(session, laterTurn);
             const heldTexts = JSON.parse(revealed ?? "[]") as string[];
             expect(heldTexts.some((held) => held.includes(IDLE_INJECTION.text))).toBe(true);
+          }
+        } finally {
+          await events.close();
+        }
+      },
+      TURN_TIMEOUT_MS,
+    );
+    test(
+      "an injection an interrupt overtakes starts no turn and reaches the agent with the next turn once",
+      async () => {
+        if (!isIdleContextDeclared()) return;
+        // `react: true`: even so no turn starts right after the stop.
+        const injection: InjectedContext = { ...RUNNING_INJECTION, react: true };
+        const session = await newSession();
+        const events = readEvents(engine().events({ session }));
+        try {
+          const turn = await send(session, subject.scenarios.busy());
+          await events.until((event) => isTurnStarted(event) && event.turn === turn);
+          expect(await engine().injectContext(session, injection)).toEqual({ into: "running", turn });
+
+          await engine().interrupt(session);
+          expect((await engine().awaitTurn(turn)).status).toBe("interrupted");
+          await events.until(isInjectedItemAdded);
+          expect((await engine().getSession(session)).status).toBe("idle");
+
+          const reveal = subject.scenarios.revealInjectedContext;
+          const laterTurn = await send(session, reveal?.() ?? LATER_TEXT);
+          expect((await engine().awaitTurn(laterTurn)).status).toBe("completed");
+          await events.until((event) => event.type === "turn.ended" && event.turn === laterTurn);
+
+          const items = await transcriptWhen(engine(), session, (stored) => stored.some(isInjectedItem));
+          expectOneInjectedItem(items, events.seen, injection, turn);
+          expect(events.seen.filter(isTurnStarted).map((event) => event.turn)).toEqual([turn, laterTurn]);
+          await expectNeverPending(session, events.seen, injection);
+          if (reveal !== undefined) {
+            const [revealed] = await assistantTextsOf(session, laterTurn);
+            const heldTexts = JSON.parse(revealed ?? "[]") as string[];
+            expect(heldTexts.filter((held) => held.includes(injection.text))).toHaveLength(1);
           }
         } finally {
           await events.close();

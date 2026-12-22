@@ -1,0 +1,385 @@
+// Reading Pi session files into turns and transcript items (`src/pi/sessionFile.ts`, `transcriptItems.ts`, `ids.ts`):
+// files written here in Pi's format, read through the stored path, and the same messages fed through the live path.
+// Folds and prunes are checked against the t3 mapping of the same records.
+import { afterAll, expect, test } from "bun:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { ImageId, Json, SessionId, TranscriptItem } from "harness-bridge";
+
+import { contextEditItems as t3ContextEditItems } from "../../src/t3/contextEdits";
+import { decodeImageId, encodeTurnId } from "../../src/pi/ids";
+import { activeBranch, parseSessionFile, type PiEntry, type PiMessage } from "../../src/pi/sessionFile";
+import {
+  Conversation,
+  INJECTED_CONTEXT_TYPE,
+  STEER_MARK_TYPE,
+  TURN_MARKER_TYPE,
+  messageAt,
+  readConversation,
+  transcriptPage,
+} from "../../src/pi/transcriptItems";
+
+const SESSION_START_MS = Date.parse("2026-01-01T00:00:00.000Z");
+const ENTRY_SPACING_MS = 1_000;
+const PNG_BYTES = new Uint8Array([137, 80, 78, 71, 1, 2, 3]);
+
+const temporaryDirectory = await mkdtemp(join(tmpdir(), "pi-session-reader-"));
+afterAll(() => rm(temporaryDirectory, { recursive: true, force: true }));
+
+type Fields = { [key: string]: Json };
+
+/** Writes a session file as Pi does: one entry per line, each chained to the leaf, the leaf moved by `branchFrom`. */
+class PiSessionWriter {
+  readonly sessionId = crypto.randomUUID() as SessionId;
+  readonly lines: Fields[] = [
+    { type: "session", version: 3, id: this.sessionId, timestamp: new Date(SESSION_START_MS).toISOString(), cwd: "/work" },
+  ];
+  #leafId: string | null = null;
+  #entryCount = 0;
+  #clockMs = SESSION_START_MS;
+
+  /** Appends an entry of `type`; answers its id. */
+  append(type: string, fields: Fields, timestampMs = this.tick()): string {
+    const id = (++this.#entryCount).toString(16).padStart(8, "0");
+    this.lines.push({ type, id, parentId: this.#leafId, timestamp: new Date(timestampMs).toISOString(), ...fields });
+    this.#leafId = id;
+    return id;
+  }
+
+  tick(): number {
+    this.#clockMs += ENTRY_SPACING_MS;
+    return this.#clockMs;
+  }
+
+  message(message: Fields): string {
+    const timestamp = this.tick();
+    return this.append("message", { message: { ...message, timestamp } }, timestamp);
+  }
+
+  user(content: Json): string {
+    return this.message({ role: "user", content });
+  }
+
+  assistant(content: Json, stopReason = "stop", usage: Fields = usageOf(10, 5, 0.01), errorMessage?: string): string {
+    const fields: Fields = { role: "assistant", content, stopReason, usage, provider: "fake", model: "fake-model" };
+    return this.message(errorMessage === undefined ? fields : { ...fields, errorMessage });
+  }
+
+  toolResult(toolCallId: string, content: Json, isError = false): string {
+    return this.message({ role: "toolResult", toolCallId, toolName: "bash", content, isError });
+  }
+
+  marker(turnKey: string): string {
+    return this.append("custom", { customType: TURN_MARKER_TYPE, data: { turn: turnKey } });
+  }
+
+  steerMark(userTimestampMs: number): string {
+    return this.append("custom", { customType: STEER_MARK_TYPE, data: { timestamp: userTimestampMs } });
+  }
+
+  customMessage(customType: string, content: Json, details: Json): string {
+    return this.append("custom_message", { customType, content, display: true, details });
+  }
+
+  injection(turnKey: string, text: string): string {
+    const details = { turn: turnKey, text, summary: `${text} done`, outcome: "success", source: { kind: "process", name: "build" }, react: true };
+    return this.customMessage(INJECTED_CONTEXT_TYPE, `<injected>${text}</injected>`, details);
+  }
+
+  /** Moves the leaf: the next entry continues from `entryId`. */
+  branchFrom(entryId: string): void {
+    this.#leafId = entryId;
+  }
+
+  /** The `timestamp` of the message of entry `entryId`. */
+  messageTimestampOf(entryId: string): number {
+    const entry = this.lines.find((line) => line.id === entryId) as { message: { timestamp: number } };
+    return entry.message.timestamp;
+  }
+
+  async write(): Promise<string> {
+    const path = join(temporaryDirectory, `${this.sessionId}.jsonl`);
+    await writeFile(path, this.lines.map((line) => `${JSON.stringify(line)}\n`).join(""));
+    return path;
+  }
+}
+
+function usageOf(input: number, output: number, cost: number): Fields {
+  return { input, output, cacheRead: 0, cacheWrite: 0, totalTokens: input + output, cost: { total: cost } };
+}
+
+const text = (value: string) => ({ type: "text", text: value });
+
+async function branchOf(writer: PiSessionWriter): Promise<PiEntry[]> {
+  const file = parseSessionFile(await Bun.file(await writer.write()).bytes());
+  return activeBranch(file.entries);
+}
+
+async function read(writer: PiSessionWriter): Promise<Conversation> {
+  return readConversation(writer.sessionId, await branchOf(writer));
+}
+
+function userTexts(items: readonly TranscriptItem[]): string[] {
+  return items.flatMap((item) =>
+    item.type === "user" ? item.content.flatMap((part) => (part.type === "text" ? [part.text] : [])) : [],
+  );
+}
+
+test("only the active branch gives items, Pi's system message none", async () => {
+  const writer = new PiSessionWriter();
+  writer.message({ role: "system", content: "You are Pi." });
+  writer.user("one");
+  const firstReply = writer.assistant([text("1")]);
+  writer.user("abandoned");
+  writer.assistant([text("left behind")]);
+  writer.branchFrom(firstReply);
+  writer.user("kept");
+  writer.assistant([text("2")]);
+
+  const { items } = await read(writer);
+
+  expect(userTexts(items)).toEqual(["one", "kept"]);
+  expect(items.flatMap((item) => (item.type === "assistant" ? [item.text] : []))).toEqual(["1", "2"]);
+});
+
+/** A marker-started turn with a tool call and a steer, a terminal turn, and injections running, started and idle. */
+function turnsSession() {
+  const writer = new PiSessionWriter();
+  writer.marker("engine-turn");
+  writer.user("start");
+  writer.assistant([{ type: "toolCall", id: "call-1", name: "bash", arguments: { command: "ls" } }], "toolUse");
+  writer.injection("engine-turn", "tests passed");
+  writer.toolResult("call-1", [text("a.txt")]);
+  const steer = writer.user("also this");
+  // Pi runs the extension's message handler before it appends the user entry, so a mark may lie on either side.
+  writer.steerMark(writer.messageTimestampOf(steer));
+  writer.assistant([text("done")]);
+  const terminalUser = writer.user("from the terminal");
+  writer.assistant([text("terminal reply")]);
+  writer.marker("injected-turn");
+  writer.injection("injected-turn", "build failed");
+  writer.assistant([text("fixing")]);
+  writer.injection("idle-key", "later");
+  return { writer, terminalUser };
+}
+
+test("turns: a marker's, a steer in its turn, a terminal one by its user entry, injections by their turn", async () => {
+  const { writer, terminalUser } = turnsSession();
+  const turnOf = (key: string) => encodeTurnId(writer.sessionId, key);
+
+  const conversation = await read(writer);
+  const itemTurns = conversation.items.map((item) => [item.type, item.turn]);
+
+  expect(conversation.turns().map((turn) => turn.key)).toEqual(["engine-turn", terminalUser, "injected-turn"]);
+  expect(itemTurns).toEqual([
+    ["user", turnOf("engine-turn")],
+    ["tool_call", turnOf("engine-turn")],
+    ["context_injected", turnOf("engine-turn")],
+    ["tool_result", turnOf("engine-turn")],
+    ["user", turnOf("engine-turn")],
+    ["assistant", turnOf("engine-turn")],
+    ["user", turnOf(terminalUser)],
+    ["assistant", turnOf(terminalUser)],
+    ["context_injected", turnOf("injected-turn")],
+    ["assistant", turnOf("injected-turn")],
+    ["context_injected", turnOf("idle-key")],
+  ]);
+  const injected = conversation.items.find((item) => item.type === "context_injected");
+  expect(injected).toMatchObject({
+    text: "tests passed",
+    summary: "tests passed done",
+    outcome: "success",
+    source: { kind: "process", name: "build" },
+    react: true,
+  });
+});
+
+test("user text and images, assistant text, reasoning, tool call and its result by callId", async () => {
+  const writer = new PiSessionWriter();
+  const image = { type: "image", data: Buffer.from(PNG_BYTES).toString("base64"), mimeType: "image/png" };
+  writer.user([text("look"), image]);
+  writer.assistant(
+    [
+      { type: "thinking", thinking: "hmm" },
+      text("I see"),
+      { type: "toolCall", id: "call-9", name: "read", arguments: { path: "x" } },
+    ],
+    "toolUse",
+  );
+  writer.toolResult("call-9", [text("no such file")], true);
+
+  const { items } = await read(writer);
+  const shapes = items.map(({ id: _id, turn: _turn, at: _at, ...shape }) => shape);
+
+  expect(shapes).toEqual([
+    { type: "user", content: [{ type: "text", text: "look" }, { type: "image", image: { id: expect.any(String), mimeType: "image/png" } }] },
+    { type: "reasoning", text: "hmm" },
+    { type: "assistant", text: "I see" },
+    { type: "tool_call", callId: "call-9", name: "read", input: { path: "x" } },
+    { type: "tool_result", callId: "call-9", output: "no such file", isError: true },
+  ]);
+});
+
+test("an image is found by its ImageId alone", async () => {
+  const writer = new PiSessionWriter();
+  writer.user([text("see"), { type: "image", data: Buffer.from(PNG_BYTES).toString("base64"), mimeType: "image/png" }]);
+  const sessionFiles = new Map([[writer.sessionId as string, await writer.write()]]);
+  const firstRead = await read(writer);
+  const userItem = firstRead.items[0]!;
+  const imageId = (userItem.type === "user" && userItem.content[1]?.type === "image" ? userItem.content[1].image.id : "") as ImageId;
+
+  const session = decodeImageId(imageId).session;
+  const file = parseSessionFile(await Bun.file(sessionFiles.get(session)!).bytes());
+  const conversation = readConversation(file.header.id as SessionId, activeBranch(file.entries));
+
+  expect(conversation.image(imageId)).toEqual(PNG_BYTES);
+  expect(() => conversation.image(`${imageId}x` as ImageId)).toThrow();
+});
+
+test("item ids are unique and equal on a second read", async () => {
+  const { writer } = turnsSession();
+
+  const firstIds = (await read(writer)).items.map((item) => item.id);
+  const secondIds = (await read(writer)).items.map((item) => item.id);
+
+  expect(new Set(firstIds).size).toBe(firstIds.length);
+  expect(secondIds).toEqual(firstIds);
+});
+
+/** The prefixes of an assistant message as Pi streams it: each block growing, then the next one appearing. */
+function growingVersions(message: PiMessage): PiMessage[] {
+  if (message.role !== "assistant") return [];
+  return message.content.flatMap((block, index) => {
+    const earlier = message.content.slice(0, index);
+    const partial = block.type === "text" ? { ...block, text: block.text.slice(0, 1) } : block;
+    return [{ ...message, content: [...earlier, partial] }];
+  });
+}
+
+test("messages fed live as growing stream messages give the stored items", async () => {
+  const writer = new PiSessionWriter();
+  writer.marker("first");
+  writer.user("go");
+  writer.assistant([{ type: "thinking", thinking: "plan" }, text("calling"), { type: "toolCall", id: "c1", name: "ls", arguments: {} }], "toolUse");
+  writer.toolResult("c1", [text("listing")]);
+  const steer = writer.user("steered");
+  writer.steerMark(writer.messageTimestampOf(steer));
+  writer.assistant([text("finished")]);
+  writer.marker("second");
+  writer.injection("second", "background result");
+  writer.assistant([text("noted")]);
+  const branch = await branchOf(writer);
+  const storedItems = readConversation(writer.sessionId, branch).items;
+
+  const live = new Conversation(writer.sessionId);
+  const announced = new Map<string, TranscriptItem>();
+  const steerMarks = branch.filter((entry) => entry.type === "custom" && entry.customType === STEER_MARK_TYPE);
+  for (const entry of branch) {
+    if (entry.type === "custom" && entry.customType === TURN_MARKER_TYPE) live.addEntry(entry);
+    if (entry.type === "message") {
+      // On the wire the steer mark's `entry_appended` comes before the steered message.
+      const mark = steerMarks.find((candidate) => candidate.type === "custom" && (candidate.data as Fields).timestamp === entry.message.timestamp);
+      if (mark !== undefined) live.addEntry(mark);
+      const at = messageAt(entry.message);
+      for (const version of growingVersions(entry.message)) {
+        for (const item of live.previewMessage(version, at)) announced.set(item.id, item);
+      }
+      for (const item of live.addMessage(entry.message, at, null)) announced.set(item.id, item);
+    }
+    if (entry.type === "custom_message") {
+      // The service gives a custom message the time of its stored entry.
+      const message = { role: "custom" as const, customType: entry.customType, content: entry.content, display: entry.display, details: entry.details, timestamp: 0 };
+      for (const item of live.addMessage(message, entry.timestamp, null)) announced.set(item.id, item);
+    }
+  }
+
+  expect(live.items).toEqual(storedItems);
+  expect([...announced.values()]).toEqual([...storedItems]);
+});
+
+test("turn results for stop, aborted, error and a turn without an end; context usage from the last counted usage", async () => {
+  const writer = new PiSessionWriter();
+  writer.user("one");
+  writer.assistant([{ type: "toolCall", id: "c1", name: "ls", arguments: {} }], "toolUse", usageOf(100, 10, 0.5));
+  writer.toolResult("c1", [text("ok")]);
+  writer.assistant([text("done")], "stop", usageOf(120, 20, 0.25));
+  writer.user("two");
+  writer.assistant([text("cut")], "aborted", usageOf(900, 1, 0));
+  writer.user("three");
+  writer.assistant([], "error", usageOf(0, 0, 0), "rate limited");
+  writer.user("four");
+  writer.assistant([{ type: "toolCall", id: "c2", name: "ls", arguments: {} }], "toolUse", usageOf(300, 30, 0));
+  writer.toolResult("c2", [text("ok")]);
+
+  const conversation = await read(writer);
+
+  expect(conversation.turns().map((turn) => turn.result)).toEqual([
+    { status: "completed", usage: { inputTokens: 220, outputTokens: 30, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.75 } },
+    { status: "interrupted" },
+    { status: "failed", reason: "error", message: "rate limited" },
+    undefined,
+  ]);
+  expect(conversation.contextTokens()).toBe(330);
+});
+
+test("a fold with children and ledger and a prune give the items the t3 mapping gives", async () => {
+  const writer = new PiSessionWriter();
+  const firstUser = writer.user("one");
+  writer.assistant([text("1")]);
+  const secondUser = writer.user("two");
+  writer.assistant([{ type: "toolCall", id: "c1", name: "bash", arguments: {} }], "toolUse");
+  writer.toolResult("c1", [text("x".repeat(400))]);
+  writer.assistant([text("2")]);
+  const firstFold = {
+    id: "f1", summary: "turn one", title: "First", fromTurn: 1, toTurn: 1,
+    fromTs: writer.messageTimestampOf(firstUser), toTs: writer.messageTimestampOf(firstUser),
+    ledger: [{ id: "l1", text: "keep A" }, { id: "l2", text: "drop B" }], beforeChars: 400, afterChars: 40,
+  };
+  writer.customMessage("context-fold", "[folded]", { folds: [firstFold] });
+  writer.customMessage("context-prune-summary", "pruned c1", { toolCallRefs: [{ shortId: "a", toolCallId: "c1" }] });
+  writer.user("three");
+  writer.assistant([text("3")]);
+  const epoch = {
+    id: "f2", summary: "epoch", fromTurn: 1, toTurn: 2, fromTs: writer.messageTimestampOf(firstUser),
+    toTs: writer.messageTimestampOf(secondUser), children: ["f1"], supersedes: ["l2"], ledger: [{ id: "l3", text: "keep C" }],
+  };
+  writer.customMessage("context-fold", [text("[epoch]")], { folds: [epoch] });
+
+  const { items } = await read(writer);
+  const editItems: TranscriptItem[] = items.filter((item) => item.type === "context_folded" || item.type === "context_pruned");
+  const t3Record = (item: TranscriptItem, toolName: string, content: Json, details: Json) => ({
+    header: { id: item.id, turn: item.turn, at: item.at },
+    toolName,
+    content,
+    details,
+  });
+  const precedingOf = (item: TranscriptItem) => items.slice(0, items.indexOf(item));
+  const firstRecord = t3Record(editItems[0]!, "pi.custom/context-fold", "[folded]", { folds: [firstFold] });
+  const pruneRecord = t3Record(editItems[1]!, "pi.custom/context-prune-summary", "pruned c1", {
+    toolCallRefs: [{ shortId: "a", toolCallId: "c1" }],
+  });
+  const epochRecord = t3Record(editItems[2]!, "pi.custom/context-fold", [text("[epoch]")], { folds: [epoch] });
+
+  expect(editItems).toEqual([
+    ...t3ContextEditItems(firstRecord, precedingOf(editItems[0]!), [])!,
+    ...t3ContextEditItems(pruneRecord, precedingOf(editItems[1]!), [firstRecord])!,
+    ...t3ContextEditItems(epochRecord, precedingOf(editItems[2]!), [firstRecord])!,
+  ]);
+  expect(editItems[2]).toMatchObject({ ledger: ["keep C"], children: [{ summary: "turn one", ledger: ["keep A"] }] });
+});
+
+test("paging by limit and cursor yields every item once, in order", async () => {
+  const { writer } = turnsSession();
+  const { items } = await read(writer);
+
+  const paged: TranscriptItem[] = [];
+  let page = transcriptPage(items, { limit: 3 });
+  paged.push(...page.items);
+  while (page.nextCursor !== null) {
+    page = transcriptPage(items, { cursor: page.nextCursor, limit: 3 });
+    paged.push(...page.items);
+  }
+
+  expect(paged).toEqual([...items]);
+});

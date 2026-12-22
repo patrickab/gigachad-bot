@@ -1,0 +1,461 @@
+// A session whose Pi process the service runs: the process, the session's parsed conversation kept while it lives,
+// and the turn it is running.
+// - Started from the session's file and stored setup through `launch.ts`, with the engine's extension
+//   (`piExtension.ts`) loaded; its conversation is read from the file's active branch once, then fed live
+// - A turn: the turn marker command, then the prompt, its images inline as Pi takes them (contract `pi-engine-seams`,
+//   "Identity"). Pi's events are taken
+//   one after another in stdout order: `entry_appended` and every `message_end` feed the conversation and announce
+//   its items, equal to the stored items of the same ids; a custom message is fed as its stored entry (read with
+//   `get_entries`), so its `at` is the entry's timestamp
+// - A compaction reaches no `entry_appended`: its `compaction_end` with a result feeds the stored `compaction` entry
+//   (read with `get_entries`), so context tokens drop as the file's reading gives them
+// - Live previews: every `message_update` of an assistant message announces the items its message so far gives
+//   (`Conversation.previewMessage`, which commits nothing, so a partial's `stopReason` and `usage` never reach the
+//   turn): an id's first announcement is `item.added`, every change after it `item.updated`, its `message_end` too.
+//   A text or thinking block still empty is not announced yet. Trap: a block a partial showed and the final message
+//   lacks stays announced
+// - Previews are coalesced, since the event log keeps every step of a growing item (one per token would grow it
+//   quadratically): a preview with a new item is announced at once, else at most one per `PREVIEW_INTERVAL_MS`, the
+//   latest held back and announced when the interval is over; `message_end` drops a held preview and always
+//   announces the final items
+// - The turn ends at `agent_settled` once `get_state` shows Pi idle with nothing pending, with the result the
+//   conversation gives; a process that exits during a turn ends it `TURN_LEFT_WITHOUT_END`
+// - Operation groups: `observe` hands them every Pi event after this session took it, `inEventOrder` runs a step of
+//   theirs between two events (a steer is sent there, so it never races the settle check), `request` sends Pi a
+//   command, `activeTurnKey` names the running turn, `abortTurn` stops it (also one whose prompt is still on its way)
+// - `send` writes Pi a record it answers with none (a dialog's `extension_ui_response`); `exited` resolves once the
+//   process is gone, for whatever reason, once per process: a closed or crashed session's next process is a new
+//   `LiveSession`. `onExit` listeners run in event order when the process is gone, before its active turn ends
+//   `TURN_LEFT_WITHOUT_END`, so they still read `activeTurnKey`
+// - Outside entries (`takeOutsideEntries`): entries appended to the file since the last look that this Pi does not
+//   hold (Pi's `get_entries`), so another writer's. Only the bytes appended since are read, up to their last complete
+//   line; a file that shrank or had outside entries leaves the session `isBehindFile`: its Pi must be restarted
+// Created and held by `sessions.ts`, which owns the writer lock, the running-turn bookkeeping and `session.updated`;
+// `lifecycle.ts` closes idle processes and handles crashes through `onExit`.
+import { open, readFile, stat } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+
+import type { AgentDefinition, SessionId, TranscriptItem, TurnId, TurnResult } from "harness-bridge";
+
+import type { CatalogueEntry } from "../catalogue";
+import { encodeTurnId } from "../ids";
+import { buildPiLaunch } from "../launch";
+import { TURN_MARKER_COMMAND } from "../piExtension";
+import { PiProcess, type PiRecord } from "../piProcess";
+import { activeBranch, parseSessionFile, type PiEntry, type PiImageBlock, type PiMessage } from "../sessionFile";
+import { Conversation, messageAt, readConversation, TURN_LEFT_WITHOUT_END, TURN_MARKER_TYPE } from "../transcriptItems";
+import type { ServiceApi } from "./server";
+
+const PI_EXTENSION = fileURLToPath(new URL("../piExtension.ts", import.meta.url));
+
+const TURN_SETTLED_WITHOUT_RESULT: TurnResult = {
+  status: "failed",
+  reason: "error",
+  message: "The turn settled without a result",
+};
+
+/** What a user message gives Pi: its text and its images. */
+export type TurnPrompt = { text: string; images: PiImageBlock[] };
+
+/** Pi's `prompt` command for `prompt`; a prompt without images carries no `images` field. */
+export function piPromptCommand(prompt: TurnPrompt): PiRecord {
+  const images = prompt.images.length === 0 ? {} : { images: prompt.images };
+  return { type: "prompt", message: prompt.text, ...images };
+}
+
+/** What the owner of a running turn hears of it. */
+export type TurnListener = {
+  /** The turn's marker is in the file and `turn.started` is announced. */
+  started(): Promise<void>;
+  /** `turn.ended` is announced; called once. */
+  ended(result: TurnResult): Promise<void>;
+};
+
+type ActiveTurn = {
+  key: string;
+  listener: TurnListener;
+  ended: ReturnType<typeof Promise.withResolvers<TurnResult>>;
+  isPromptAccepted: boolean;
+  isAbortRequested: boolean;
+};
+
+type PiState = { isStreaming: boolean; isCompacting: boolean; pendingMessageCount: number };
+
+/** The shortest time between two previews of a streaming message that only change items already announced. */
+export const PREVIEW_INTERVAL_MS = 250;
+
+/** The latest preview of the streaming message not announced yet, with the timer that announces it. */
+type HeldPreview = { items: TranscriptItem[]; timer: ReturnType<typeof setTimeout> };
+
+/** What an operation group hears of Pi's events; taken in order, the next event waits for it. */
+export type PiEventObserver = (event: PiRecord) => void | Promise<void>;
+
+const NEWLINE = 0x0a;
+
+export class LiveSession {
+  private activeTurn: ActiveTurn | null = null;
+  /** Pi's events in stdout order, each taken once the one before is done. */
+  private eventsTaken: Promise<void> = Promise.resolve();
+  private readonly observers: PiEventObserver[] = [];
+  /** The items announced of the message streaming now, by id, as last announced. */
+  private readonly streamingItems = new Map<string, TranscriptItem>();
+  /** When the streaming message's last preview was announced, in ms since the epoch; 0 before its first. */
+  private lastPreviewAt = 0;
+  private heldPreview: HeldPreview | null = null;
+  private readonly exitListeners: (() => void | Promise<void>)[] = [];
+  /** Whether the file holds what this Pi does not: it must be restarted to continue the session. */
+  private hasOutsideEntries = false;
+
+  private constructor(
+    readonly id: SessionId,
+    readonly file: string,
+    private readonly api: ServiceApi,
+    private readonly piProcess: PiProcess,
+    readonly conversation: Conversation,
+    /** The newest entry id the service knows of; `get_entries` reads what came after it. */
+    private lastEntryId: string | null,
+    /** The file's bytes looked at so far: whole lines only. */
+    private fileBytesTaken: number,
+    /** The newest entry this Pi holds as of the last look, in Pi's order; `null` for none. */
+    private newestPiEntryId: string | null,
+  ) {
+    piProcess.onEvent((event) => this.queueEvent(() => this.takeEvent(event)));
+    void piProcess.exited.then(() => this.queueEvent(() => this.takeExit()));
+  }
+
+  /** Reads the session's conversation and starts its Pi process; rejects what `buildPiLaunch` rejects. */
+  static async start(api: ServiceApi, session: CatalogueEntry, setup: AgentDefinition | undefined): Promise<LiveSession> {
+    const content = await readFile(session.file);
+    const { entries } = parseSessionFile(content);
+    const branch = activeBranch(entries);
+    const launch = await buildPiLaunch({
+      sessionId: session.id,
+      sessionFile: session.file,
+      workspace: session.workspace,
+      setup,
+      userAgentDir: api.agentDir,
+      stateDir: api.stateDir,
+      piCommand: api.piCommand,
+      extensions: [PI_EXTENSION],
+    });
+    const piProcess = PiProcess.start(launch);
+    const conversation = readConversation(session.id, branch);
+    const wholeLineBytes = content.lastIndexOf(NEWLINE) + 1;
+    const newestEntryId = entries.at(-1)?.id ?? null;
+    return new LiveSession(
+      session.id,
+      session.file,
+      api,
+      piProcess,
+      conversation,
+      branch.at(-1)?.id ?? null,
+      wholeLineBytes,
+      newestEntryId,
+    );
+  }
+
+  get isAlive(): boolean {
+    return this.piProcess.isRunning;
+  }
+
+  /** The Pi process's id, the leader of its process group; `undefined` when it could not start. */
+  get pid(): number | undefined {
+    return this.piProcess.pid;
+  }
+
+  /** Whether the file holds entries this Pi does not, as of the last `takeOutsideEntries`. */
+  get isBehindFile(): boolean {
+    return this.hasOutsideEntries;
+  }
+
+  /** Calls `listener` once the process is gone, in event order, before its active turn ends. */
+  onExit(listener: () => void | Promise<void>): void {
+    this.exitListeners.push(listener);
+  }
+
+  /**
+   * The entries appended to the file since the last look that this Pi does not hold: another writer's. Call it while
+   * Pi writes nothing (no turn running, or right after one ended) and the process runs.
+   */
+  async takeOutsideEntries(): Promise<PiEntry[]> {
+    const { size } = await stat(this.file);
+    if (size === this.fileBytesTaken) return [];
+    if (size < this.fileBytesTaken) {
+      this.hasOutsideEntries = true;
+      return [];
+    }
+    // The file first, then Pi: every entry of Pi's in the bytes read is in Pi's answer.
+    const appended = await readBytes(this.file, this.fileBytesTaken, size);
+    const wholeLineBytes = appended.lastIndexOf(NEWLINE) + 1;
+    const since = this.newestPiEntryId === null ? {} : { since: this.newestPiEntryId };
+    const { entries: piEntries } = await this.request<{ entries: PiEntry[] }>({ type: "get_entries", ...since });
+    this.fileBytesTaken += wholeLineBytes;
+    this.newestPiEntryId = piEntries.at(-1)?.id ?? this.newestPiEntryId;
+    const piEntryIds = new Set(piEntries.map((entry) => entry.id));
+    const outsideEntries = entriesOfLines(appended.subarray(0, wholeLineBytes)).filter((entry) => !piEntryIds.has(entry.id));
+    if (outsideEntries.length > 0) this.hasOutsideEntries = true;
+    return outsideEntries;
+  }
+
+  /** Resolves once the Pi process is gone. */
+  get exited(): Promise<void> {
+    return this.piProcess.exited.then(() => undefined);
+  }
+
+  /** Writes Pi one record it answers with no response; dropped once the process exited. */
+  send(record: PiRecord): void {
+    this.piProcess.send(record);
+  }
+
+  /** The key of the turn running in this process, `null` once it ended. */
+  get activeTurnKey(): string | null {
+    return this.activeTurn?.key ?? null;
+  }
+
+  /** Hands `observer` every later Pi event, in stdout order, after this session took it. */
+  observe(observer: PiEventObserver): void {
+    this.observers.push(observer);
+  }
+
+  /**
+   * Runs `task` between two of Pi's events: no event is taken while it runs, so what it reads of the active turn
+   * holds until it is done. A task must not wait for a later event.
+   */
+  inEventOrder<Result>(task: () => Promise<Result>): Promise<Result> {
+    const done = Promise.withResolvers<Result>();
+    this.queueEvent(() => task().then(done.resolve, done.reject));
+    return done.promise;
+  }
+
+  /** Sends Pi one RPC command and answers its response's data. */
+  request<Data = unknown>(command: PiRecord): Promise<Data> {
+    return this.piProcess.request<Data>(command);
+  }
+
+  /**
+   * Starts the turn of `key` with `prompt`; resolves once Pi accepted the prompt, with the turn's result to come.
+   * A prompt Pi refuses after the marker ends the turn failed and rejects.
+   */
+  async startTurn(key: string, prompt: TurnPrompt, listener: TurnListener): Promise<{ result: Promise<TurnResult> }> {
+    const turn: ActiveTurn = {
+      key,
+      listener,
+      ended: Promise.withResolvers<TurnResult>(),
+      isPromptAccepted: false,
+      isAbortRequested: false,
+    };
+    this.activeTurn = turn;
+    try {
+      await this.request({ type: "prompt", message: `/${TURN_MARKER_COMMAND} ${key}` });
+      await this.request(piPromptCommand(prompt));
+      turn.isPromptAccepted = true;
+      if (turn.isAbortRequested) await this.request({ type: "abort" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.queueEvent(() => this.endTurn({ status: "failed", reason: "error", message }));
+      throw error;
+    }
+    return { result: turn.ended.promise };
+  }
+
+  /**
+   * Aborts the active turn; answers once Pi is idle. A turn whose prompt Pi has not accepted yet is aborted right
+   * after it does, since an abort before it would reach an idle Pi and the prompt would still run.
+   */
+  async abortTurn(): Promise<void> {
+    const turn = this.activeTurn;
+    if (turn === null) return;
+    turn.isAbortRequested = true;
+    if (turn.isPromptAccepted) await this.request({ type: "abort" });
+  }
+
+  close(): Promise<void> {
+    this.dropHeldPreview();
+    return this.piProcess.close();
+  }
+
+  private queueEvent(take: () => Promise<void>): void {
+    this.eventsTaken = this.eventsTaken
+      .then(take)
+      .catch((error: unknown) => console.error(`Pi session ${this.id}: an event could not be taken:`, error));
+  }
+
+  private async takeExit(): Promise<void> {
+    for (const listener of this.exitListeners) await listener();
+    await this.endTurn(TURN_LEFT_WITHOUT_END);
+  }
+
+  private async takeEvent(event: PiRecord): Promise<void> {
+    await this.takeOwnEvent(event);
+    for (const observer of this.observers) await observer(event);
+  }
+
+  private async takeOwnEvent(event: PiRecord): Promise<void> {
+    switch (event.type) {
+      case "entry_appended":
+        return this.takeEntry(event.entry as PiEntry);
+      case "message_end":
+        return this.takeMessage(event.message as PiMessage);
+      case "message_update":
+        return this.previewMessage(event.message as PiMessage | undefined);
+      case "compaction_end":
+        return this.takeCompaction(event.result !== undefined);
+      case "agent_settled":
+        return this.settle();
+    }
+  }
+
+  private async takeEntry(entry: PiEntry): Promise<void> {
+    this.lastEntryId = entry.id;
+    this.announceItems(this.conversation.addEntry(entry));
+    const turn = this.activeTurn;
+    const isActiveTurnMarker =
+      entry.type === "custom" &&
+      entry.customType === TURN_MARKER_TYPE &&
+      (entry.data as { turn?: unknown } | undefined)?.turn === turn?.key;
+    if (!isActiveTurnMarker || turn === null) return;
+    this.appendEvent({ type: "turn.started", turn: encodeTurnId(this.id, turn.key) });
+    await turn.listener.started();
+  }
+
+  private async takeMessage(message: PiMessage): Promise<void> {
+    this.dropHeldPreview();
+    this.announceItems(await this.feedEndedMessage(message));
+    this.streamingItems.clear();
+    this.lastPreviewAt = 0;
+  }
+
+  /** Feeds a message that ended to the conversation; answers its items. */
+  private async feedEndedMessage(message: PiMessage): Promise<TranscriptItem[]> {
+    if (message.role === "custom") {
+      const { customType } = message;
+      const isThisMessage = (entry: PiEntry) => entry.type === "custom_message" && entry.customType === customType;
+      const entry = await this.nextStoredEntry(isThisMessage, `custom message ${customType}`);
+      return this.conversation.addEntry(entry);
+    }
+    if (message.role === "system" || message.role === "bashExecution") return [];
+    return this.conversation.addMessage(message, messageAt(message), null);
+  }
+
+  /** Announces the items of an assistant message still streaming; Pi's `message_update` may carry no message. */
+  private previewMessage(message: PiMessage | undefined): void {
+    if (message?.role !== "assistant") return;
+    const preview = this.conversation.previewMessage(message, messageAt(message));
+    const items = preview.filter((item) => !isEmptyTextItem(item));
+    const hasNewItem = items.some((item) => !this.streamingItems.has(item.id));
+    const sinceLastPreviewMs = Date.now() - this.lastPreviewAt;
+    if (hasNewItem || sinceLastPreviewMs >= PREVIEW_INTERVAL_MS) return this.announcePreview(items);
+    this.holdPreview(items, PREVIEW_INTERVAL_MS - sinceLastPreviewMs);
+  }
+
+  private announcePreview(items: readonly TranscriptItem[]): void {
+    this.dropHeldPreview();
+    this.lastPreviewAt = Date.now();
+    this.announceItems(items);
+  }
+
+  /** Keeps `items` as the latest preview, announced in event order after `delayMs` unless a later one comes first. */
+  private holdPreview(items: TranscriptItem[], delayMs: number): void {
+    const timer = this.heldPreview?.timer ?? setTimeout(() => this.queueEvent(async () => this.announceHeldPreview()), delayMs);
+    this.heldPreview = { items, timer };
+  }
+
+  private announceHeldPreview(): void {
+    const held = this.heldPreview;
+    if (held === null) return;
+    this.announcePreview(held.items);
+  }
+
+  private dropHeldPreview(): void {
+    if (this.heldPreview === null) return;
+    clearTimeout(this.heldPreview.timer);
+    this.heldPreview = null;
+  }
+
+  /** Feeds the entry of a compaction that ended; a failed or aborted one (no result) appended none. */
+  private async takeCompaction(hasResult: boolean): Promise<void> {
+    if (!hasResult) return;
+    const entry = await this.nextStoredEntry((candidate) => candidate.type === "compaction", "compaction");
+    this.announceItems(this.conversation.addEntry(entry));
+  }
+
+  /** The first entry Pi appended since the last one taken that `isWanted` accepts; it becomes the last taken. */
+  private async nextStoredEntry(isWanted: (entry: PiEntry) => boolean, description: string): Promise<PiEntry> {
+    const since = this.lastEntryId === null ? {} : { since: this.lastEntryId };
+    const { entries } = await this.request<{ entries: PiEntry[] }>({ type: "get_entries", ...since });
+    const entry = entries.find(isWanted);
+    if (entry === undefined) throw new Error(`Pi stored no ${description} after entry ${this.lastEntryId}`);
+    this.lastEntryId = entry.id;
+    return entry;
+  }
+
+  private async settle(): Promise<void> {
+    const turn = this.activeTurn;
+    if (turn === null) return;
+    const state = await this.request<PiState>({ type: "get_state" });
+    const isPiIdle = !state.isStreaming && !state.isCompacting && state.pendingMessageCount === 0;
+    if (!isPiIdle) return;
+    const result = this.conversation.turns().find((candidate) => candidate.key === turn.key)?.result;
+    await this.endTurn(result ?? TURN_SETTLED_WITHOUT_RESULT);
+  }
+
+  private async endTurn(result: TurnResult): Promise<void> {
+    const turn = this.activeTurn;
+    if (turn === null) return;
+    this.activeTurn = null;
+    this.appendEvent({ type: "turn.ended", turn: encodeTurnId(this.id, turn.key), result });
+    await turn.listener.ended(result);
+    turn.ended.resolve(result);
+  }
+
+  /** Announces each item: `item.added` when its id is new, `item.updated` when it changed since its preview. */
+  private announceItems(items: readonly TranscriptItem[]): void {
+    for (const item of items) {
+      const announced = this.streamingItems.get(item.id);
+      if (announced !== undefined && isDeepStrictEqual(announced, item)) continue;
+      this.streamingItems.set(item.id, item);
+      this.appendEvent({ type: announced === undefined ? "item.added" : "item.updated", item });
+    }
+  }
+
+  private appendEvent(
+    event:
+      | { type: "item.added" | "item.updated"; item: TranscriptItem }
+      | { type: "turn.started"; turn: TurnId }
+      | { type: "turn.ended"; turn: TurnId; result: TurnResult },
+  ): void {
+    this.api.appendEvent({ ...event, session: this.id, at: new Date().toISOString() });
+  }
+}
+
+async function readBytes(file: string, start: number, end: number): Promise<Buffer> {
+  const handle = await open(file, "r");
+  try {
+    const bytes = Buffer.alloc(end - start);
+    const { bytesRead } = await handle.read(bytes, 0, bytes.length, start);
+    return bytes.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+}
+
+/** The entries of whole session file lines; a line that is no entry (torn, blank) is skipped. */
+function entriesOfLines(lines: Buffer): PiEntry[] {
+  return lines
+    .toString("utf8")
+    .split("\n")
+    .flatMap((line) => {
+      try {
+        const entry = JSON.parse(line) as Partial<PiEntry> | null;
+        return typeof entry?.id === "string" && typeof entry.type === "string" ? [entry as PiEntry] : [];
+      } catch {
+        return [];
+      }
+    });
+}
+
+/** A text or thinking block a streaming message opened before its first delta. */
+function isEmptyTextItem(item: TranscriptItem): boolean {
+  return (item.type === "assistant" || item.type === "reasoning") && item.text === "";
+}

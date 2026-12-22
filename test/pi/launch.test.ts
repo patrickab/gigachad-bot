@@ -1,0 +1,269 @@
+// Checks how the Pi engine validates an agent definition and describes a session's Pi process, on throwaway dirs.
+// - Validation: the rejections `createSession` and `setAgent` share for `pi-bare`
+// - Launch with a setup: argv as the fake Pi's `loadedDefinition` reads it, the session's agent dir, a rebuild after
+//   the definition changed; launch without a setup: the user's agent dir and no definition flags
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { lstat, mkdir, mkdtemp, readFile, readlink, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { EngineError, type AgentDefinition, type Json, type ModelId, type SessionId } from "harness-bridge";
+
+import { validatePiDefinition } from "../../src/pi/definition";
+import { buildPiLaunch, sessionLaunchPaths, type PiLaunchInput } from "../../src/pi/launch";
+
+const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+const SESSION_ID = "0198c1f0-7a2b-7c3d-8e4f-001122334455" as SessionId;
+const ENGINE_EXTENSION = "/engine/piExtension.ts";
+const PI_COMMAND = ["bun", "fakePi.ts"];
+
+let root: string;
+
+beforeAll(async () => {
+  root = await mkdtemp(join(tmpdir(), "pi-launch-"));
+});
+
+afterAll(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+function withExtras(extras: { [key: string]: Json }): AgentDefinition {
+  return { ...EMPTY_AGENT, extras: { extensions: [], ...extras } };
+}
+
+async function rejectionOf(agent: AgentDefinition): Promise<unknown> {
+  return validatePiDefinition(agent).then(
+    () => undefined,
+    (rejection: unknown) => rejection,
+  );
+}
+
+describe("validation", () => {
+  test("each built-in tool Pi lacks rejects unsupported with field tools and harness pi-bare", async () => {
+    for (const tool of ["web_fetch", "web_search", "browser"] as const) {
+      const rejection = await rejectionOf({ ...EMPTY_AGENT, tools: ["read", tool] });
+      expect(rejection, tool).toBeInstanceOf(EngineError);
+      expect(rejection, tool).toMatchObject({ code: "unsupported", field: "tools", harness: "pi-bare" });
+    }
+  });
+
+  test("what Pi cannot apply otherwise rejects invalid_input", async () => {
+    const invalidAgents: [label: string, agent: AgentDefinition][] = [
+      ["relative context file", { ...EMPTY_AGENT, contextFiles: [{ path: "relative/context.md" }] }],
+      ["unreadable context file", { ...EMPTY_AGENT, contextFiles: [{ path: join(root, "missing.md") }] }],
+      ["agentDirEntries no list", withExtras({ agentDirEntries: "prompts" })],
+      ...["../x", "/abs", "settings.json", "auth.json", "mcp.json", "settings.json/x"].map((entry): [string, AgentDefinition] => [
+        `agentDirEntries ${entry}`,
+        withExtras({ agentDirEntries: [entry] }),
+      ]),
+      ...["../x", "/abs", "auth.json", "settings.json", "mcp.json/x"].map((path): [string, AgentDefinition] => [
+        `agentDirFiles ${path}`,
+        withExtras({ agentDirFiles: { [path]: "" } }),
+      ]),
+      ["agentDirFiles overlapping an entry", withExtras({ agentDirEntries: ["prompts"], agentDirFiles: { "prompts/a.md": "" } })],
+      ["agentDirFiles non-string content", withExtras({ agentDirFiles: { "notes.md": 1 } })],
+      ...["packages", "extensions", "skills", "prompts", "themes"].map((key): [string, AgentDefinition] => [
+        `settingsKeys ${key}`,
+        withExtras({ settingsKeys: ["theme", key] }),
+      ]),
+    ];
+    for (const [label, agent] of invalidAgents) {
+      const rejection = await rejectionOf(agent);
+      expect(rejection, label).toBeInstanceOf(EngineError);
+      expect(rejection, label).toMatchObject({ code: "invalid_input" });
+    }
+  });
+
+  test("a definition Pi can apply is accepted", async () => {
+    const contextFile = join(root, "accepted.md");
+    await writeFile(contextFile, "accepted");
+    const agent = withExtras({ agentDirEntries: ["prompts"], agentDirFiles: { "notes.md": "" }, settingsKeys: ["theme"] });
+    expect(await rejectionOf({ ...agent, tools: ["read", "bash"], contextFiles: [{ path: contextFile }] })).toBeUndefined();
+  });
+});
+
+/** Every value that follows `flag` in `args`, in order, as the fake Pi reads them. */
+function valuesOf(args: string[], flag: string): string[] {
+  return args.flatMap((argument, index) => (argument === flag && index + 1 < args.length ? [args[index + 1]!] : []));
+}
+
+/** The tools as the fake Pi's `loadedDefinition` reads them: the last `--tools`, each without its `+`. */
+function loadedTools(args: string[]): string[] {
+  const toolSelection = valuesOf(args, "--tools").at(-1);
+  return toolSelection === undefined ? [] : toolSelection.split(",").map((tool) => tool.replace(/^\+/, ""));
+}
+
+type LaunchWorld = { userAgentDir: string; stateDir: string; workspace: string; sessionFile: string; files: string };
+
+async function launchWorld(name: string): Promise<LaunchWorld> {
+  const directory = join(root, name);
+  const world = {
+    userAgentDir: join(directory, "user-agent"),
+    stateDir: join(directory, "state"),
+    workspace: join(directory, "workspace"),
+    sessionFile: join(directory, "user-agent", "sessions", "--workspace--", `${SESSION_ID}.jsonl`),
+    files: join(directory, "files"),
+  };
+  await Promise.all([world.userAgentDir, world.workspace, world.files].map((path) => mkdir(path, { recursive: true })));
+  return world;
+}
+
+function launchInput(world: LaunchWorld, setup: AgentDefinition | undefined): PiLaunchInput {
+  return {
+    sessionId: SESSION_ID,
+    sessionFile: world.sessionFile,
+    workspace: world.workspace,
+    model: "anthropic/claude-opus" as ModelId,
+    thinking: "high",
+    setup,
+    userAgentDir: world.userAgentDir,
+    stateDir: world.stateDir,
+    piCommand: PI_COMMAND,
+    extensions: [ENGINE_EXTENSION],
+    environment: { PATH: "/usr/bin", UNSET: undefined },
+  };
+}
+
+async function jsonOf(path: string): Promise<unknown> {
+  return JSON.parse(await readFile(path, "utf8"));
+}
+
+describe("launch with a setup", () => {
+  let world: LaunchWorld;
+  let setup: AgentDefinition;
+
+  beforeAll(async () => {
+    world = await launchWorld("with-setup");
+    await writeFile(join(world.userAgentDir, "auth.json"), "{}");
+    await writeFile(join(world.userAgentDir, "settings.json"), JSON.stringify({ theme: "dark", defaultModel: "x" }));
+    await mkdir(join(world.userAgentDir, "prompts"));
+    await writeFile(join(world.userAgentDir, "prompts", "review.md"), "review");
+    await writeFile(join(world.files, "first.md"), "first context");
+    await writeFile(join(world.files, 'second "&<.md'), "second context");
+    setup = {
+      systemPrompt: "You are a test agent.",
+      tools: ["read", "bash"],
+      skills: [
+        { name: "alpha", path: join(world.files, "skills", "alpha") },
+        { name: "beta", path: join(world.files, "skills", "beta") },
+      ],
+      contextFiles: [{ path: join(world.files, "first.md") }, { path: join(world.files, 'second "&<.md') }],
+      mcpServers: [
+        { name: "local", command: "/bin/server", args: ["--port", "1"], env: { TOKEN: "$HOME!x" } },
+        { name: "remote", url: "http://127.0.0.1:9/mcp", headers: { Authorization: "Bearer $abc!" } },
+      ],
+      extras: {
+        extensions: ["/extensions/prune.ts"],
+        agentDirEntries: ["prompts", "prompts/review.md", "absent"],
+        agentDirFiles: { "context-prune/settings.json": '{"enabled":true}' },
+        settingsKeys: ["theme", "notInUserSettings"],
+      },
+    };
+  });
+
+  test("argv carries the session, model, thinking, tools, prompt file, skills and extensions", async () => {
+    const launch = await buildPiLaunch(launchInput(world, setup));
+    const paths = sessionLaunchPaths(world.stateDir, SESSION_ID);
+
+    expect(launch.command).toBe("bun");
+    expect(launch.args[0]).toBe("fakePi.ts");
+    expect(launch.cwd).toBe(world.workspace);
+    expect(launch.env).toEqual({ PATH: "/usr/bin" });
+    expect(valuesOf(launch.args, "--mode")).toEqual(["rpc"]);
+    expect(valuesOf(launch.args, "--session")).toEqual([world.sessionFile]);
+    expect(valuesOf(launch.args, "--provider")).toEqual(["anthropic"]);
+    expect(valuesOf(launch.args, "--model")).toEqual(["claude-opus"]);
+    expect(valuesOf(launch.args, "--thinking")).toEqual(["high"]);
+    expect(valuesOf(launch.args, "--agent-dir")).toEqual([paths.agentDir]);
+    expect(launch.args).toContain("--no-builtin-tools");
+    expect(loadedTools(launch.args)).toEqual(["read", "bash"]);
+    expect(valuesOf(launch.args, "--skill")).toEqual(setup.skills.map((skill) => skill.path));
+    expect(valuesOf(launch.args, "--extension")).toEqual(["/extensions/prune.ts", "builtin:mcp", ENGINE_EXTENSION]);
+    expect(launch.args).toContain("--no-extensions");
+    expect(launch.args).not.toContain("--session-dir");
+
+    expect(valuesOf(launch.args, "--system-prompt")).toEqual([paths.systemPromptFile]);
+    expect(await readFile(paths.systemPromptFile, "utf8")).toBe(
+      [
+        "You are a test agent.",
+        `<project_instructions path="${join(world.files, "first.md")}">\nfirst context\n</project_instructions>`,
+        `<project_instructions path="${join(world.files, "second &quot;&amp;&lt;.md")}">\nsecond context\n</project_instructions>`,
+      ].join("\n\n"),
+    );
+  });
+
+  test("the agent dir holds mcp.json, the linked entries, the written files and exactly the settingsKeys", async () => {
+    await buildPiLaunch(launchInput(world, setup));
+    const { agentDir } = sessionLaunchPaths(world.stateDir, SESSION_ID);
+
+    expect(await jsonOf(join(agentDir, "mcp.json"))).toEqual({
+      mcpServers: {
+        local: { command: "/bin/server", args: ["--port", "1"], env: { TOKEN: "$$HOME$!x" }, exposure: "direct" },
+        remote: { url: "http://127.0.0.1:9/mcp", headers: { Authorization: "Bearer $$abc$!" }, exposure: "direct" },
+      },
+    });
+    for (const linked of ["auth.json", "prompts"]) {
+      expect((await lstat(join(agentDir, linked))).isSymbolicLink(), linked).toBe(true);
+      expect(await readlink(join(agentDir, linked)), linked).toBe(join(world.userAgentDir, linked));
+    }
+    expect(existsSync(join(agentDir, "absent"))).toBe(false);
+    const writtenFile = join(agentDir, "context-prune", "settings.json");
+    expect((await lstat(writtenFile)).isFile()).toBe(true);
+    expect(await readFile(writtenFile, "utf8")).toBe('{"enabled":true}');
+    expect(await jsonOf(join(agentDir, "settings.json"))).toEqual({ theme: "dark" });
+  });
+
+  test("a second build after the definition changed leaves nothing of the first", async () => {
+    await buildPiLaunch(launchInput(world, setup));
+    const changed: AgentDefinition = { ...EMPTY_AGENT, systemPrompt: "Changed.", extras: { extensions: [] } };
+
+    const launch = await buildPiLaunch(launchInput(world, changed));
+    const paths = sessionLaunchPaths(world.stateDir, SESSION_ID);
+
+    expect(await readFile(paths.systemPromptFile, "utf8")).toBe("Changed.");
+    expect(await jsonOf(join(paths.agentDir, "mcp.json"))).toEqual({ mcpServers: {} });
+    for (const removed of ["prompts", "context-prune", "settings.json"]) {
+      expect(existsSync(join(paths.agentDir, removed)), removed).toBe(false);
+    }
+    expect(await readFile(join(world.userAgentDir, "prompts", "review.md"), "utf8")).toBe("review");
+    expect(launch.args).toContain("--no-tools");
+    expect(launch.args).not.toContain("--tools");
+    expect(valuesOf(launch.args, "--skill")).toEqual([]);
+    expect(valuesOf(launch.args, "--extension")).toEqual([ENGINE_EXTENSION]);
+  });
+
+  test("a definition Pi cannot apply rejects the launch", async () => {
+    const rejection = await buildPiLaunch(launchInput(world, { ...EMPTY_AGENT, tools: ["web_fetch"] })).catch(
+      (error: unknown) => error,
+    );
+    expect(rejection).toMatchObject({ code: "unsupported", field: "tools" });
+  });
+});
+
+describe("launch without a setup", () => {
+  test("runs with the user's agent dir, no definition flags and the caller's extensions", async () => {
+    const world = await launchWorld("without-setup");
+
+    const launch = await buildPiLaunch(launchInput(world, undefined));
+
+    expect(launch.args).toEqual([
+      "fakePi.ts",
+      "--mode",
+      "rpc",
+      "--session",
+      world.sessionFile,
+      "--provider",
+      "anthropic",
+      "--model",
+      "claude-opus",
+      "--thinking",
+      "high",
+      "--agent-dir",
+      world.userAgentDir,
+      "--extension",
+      ENGINE_EXTENSION,
+    ]);
+    expect(existsSync(world.stateDir)).toBe(false);
+  });
+});

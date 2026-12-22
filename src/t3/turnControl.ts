@@ -136,9 +136,10 @@ export async function steerRun(
   id: SessionId,
   target: T3Run,
   dispatch: Dispatch,
+  messageId: string = crypto.randomUUID(),
 ): Promise<TurnId | undefined> {
   try {
-    await dispatch({ type: "steer_active", targetRunId: target.id }, crypto.randomUUID());
+    await dispatch({ type: "steer_active", targetRunId: target.id }, messageId);
   } catch (error) {
     if (await isRunStillActive(wire, id, target.id)) throw error;
     return undefined;

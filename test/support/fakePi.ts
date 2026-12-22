@@ -62,9 +62,35 @@
 // - A fold covers every earlier fold of this process that is not yet covered and lies within its turns: their ids are
 //   its `children` (kind `epoch`) and their ledgers come first in its own, as pi-context-prune copies them forward.
 //   Only a fold given `freedTokens` carries `beforeChars` / `afterChars`, `freedTokens * 4` apart
+// Native mode (`--fake-pi-native` in argv, `fakePiNativeCommand()` gives the command): a Pi 1.11 whose session file is
+// the only copy of the conversation, for the Pi engine (`src/pi`). Everything above holds unless said here:
+// - The file is `--session <path>` (a missing or empty one is new), else Pi's default under `--agent-dir` /
+//   `PI_CODING_AGENT_DIR` / `~/.pi/agent`; written lazily at the first user or assistant message, then one line per
+//   entry with Pi's key order; `--no-session` writes nothing. A new session first records `model_change` and
+//   `thinking_level_change`, as Pi does
+// - Every finished message is an entry (`message`, or `custom_message` for a custom one), appended after the
+//   extensions' `message_end` handlers ran and its `message_end` was emitted; the conversation is the active branch
+// - `steer` / `follow_up` / a busy prompt's `streamingBehavior` queue user messages (`queue_update`); a turn reads one
+//   steer after each tool result, `revealSteer` reads the oldest, and when the script ends every queued steer, then
+//   follow-up, is read and plays its own directives. `abort` answers once settled and leaves the queues as they are
+// - An assistant message streams as Pi does: `message_start` and every `message_update` carry `message` (the message
+//   so far, content growing to the final one, tool calls via `toolcall_start` / `toolcall_end`) and one `timestamp`,
+//   the final message's and its entry's too; fork mode sends none of this
+// - A run's answer always ends with an assistant message: a script whose steps end otherwise (on a tool result, a
+//   read or custom message such as a fold, or `reply("")`) is closed with one assistant message without content, as
+//   Pi's next model call would close it. Fork mode adds none
+// - Extension host: each `--extension` module gets `on` (handlers by event name; `tool_call` and `message_end` run),
+//   `registerCommand` (a `/name args` prompt, also during a run, answers `handled`), `appendEntry`, `sendMessage`
+//   (Pi's delivery by `deliverAs` / `triggerTurn`); handlers get `cwd`, `isIdle`, `ui` and a `sessionManager` subset
+// - `revealInjectedContext` answers the texts of the branch's `harness-bridge.injected-context` custom messages as
+//   the run starts (the Pi engine's stored injected context); fork mode holds none
+// - `compactContext` is Pi's threshold compaction after the assistant message so far: the message ends, then
+//   `compaction_start`, the `compaction` entry (keeping only the entry before it) and `compaction_end` with its result;
+//   the agent's context stays uncompacted (`revealConversation` still answers every text). Fork mode plays nothing
+// - Not played: `turn_start` / `turn_end`, retries; `compact`, `new_session`, `fork`, `clone` answer plain success
 // Imported by tests for `writeFakePiLauncher`, whose launcher the rig sets as `pi-bare`'s `binaryPath`, and for the
 // directive builders. Must stay free of dependencies: the fork's server runs it as its own process.
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -145,6 +171,8 @@ const FAKE_MCP_TOOL = "tool";
 /** pi-context-prune's custom message types. */
 const CONTEXT_FOLD_TYPE = "context-fold";
 const CONTEXT_PRUNE_SUMMARY_TYPE = "context-prune-summary";
+/** The custom message type the Pi engine stores an injected context as (`src/pi/transcriptItems.ts`). */
+const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
 
 type PiRecord = Record<string, unknown>;
 type PiModel = (typeof FAKE_PI_MODELS)[number];
@@ -172,12 +200,14 @@ type FakePiStep =
   | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } }
   | { kind: "revealPrompt" }
   | { kind: "revealConversation" }
+  | { kind: "revealInjectedContext" }
   | { kind: "revealSteer"; unreadMs: number }
   | { kind: "dialog"; request: PiRecord }
   | { kind: "extensionUi"; request: PiRecord }
   | { kind: "customMessage"; customType: string; content: string; display: boolean; details?: Json }
   | ({ kind: "fold" } & ScenarioFold)
-  | { kind: "prune"; summary: string };
+  | { kind: "prune"; summary: string }
+  | { kind: "compact"; summary: string };
 
 /** pi-context-prune's `FoldDetails`, as the fake writes it. */
 type PiFold = {
@@ -280,6 +310,15 @@ export function revealConversation(): string {
 }
 
 /**
+ * The conformance scenario `revealInjectedContext`: one assistant message holding the JSON array of the injected
+ * context texts (custom messages `harness-bridge.injected-context`) the conversation holds at this turn's start.
+ * Native mode only; fork mode answers `[]`.
+ */
+export function revealInjectedContext(): string {
+  return directive({ kind: "revealInjectedContext" });
+}
+
+/**
  * Keeps the turn running until a steer arrives, leaves it unread for `unreadMs`, then reads it and answers one
  * assistant message holding the steer's text.
  */
@@ -349,6 +388,11 @@ export function foldContext(fold: ScenarioFold): string {
 /** pi-context-prune's summary pruning every tool call played earlier in the turn. */
 export function pruneToolCalls(summary: string): string {
   return directive({ kind: "prune", summary });
+}
+
+/** Pi's threshold compaction with `summary`, after the assistant message so far; native mode only, see the header. */
+export function compactContext(summary: string): string {
+  return directive({ kind: "compact", summary });
 }
 
 const EXTENSION_OUTPUT_REPLY = "done";
@@ -636,49 +680,81 @@ function untilAborted(signal: AbortSignal): Promise<void> {
   });
 }
 
-class TurnPlayer {
-  private content: PiRecord[] | null = null;
-  private readonly answerTexts: string[] = [];
-  private readonly toolCallIds: string[] = [];
+/** What one turn plays against: its process's state, and where its records go. */
+type TurnSetup = {
+  emit: (record: PiRecord) => void;
+  signal: AbortSignal;
+  launchArguments: string[];
+  /** The text of the message that started the turn, as received. */
+  promptText: string;
+  dialogs: DialogAnswers;
+  /** The model whose `provider` / `model` each assistant message reports. */
+  currentModel: () => PiModel;
+  /** When each turn this process played got its prompt, in ms, this one last. */
+  turnStartTimes: readonly number[];
+  /** Every fold this process made, oldest first; a fold this turn makes is appended. */
+  madeFolds: PiFold[];
+  /** The loaded extensions' `tool_call` handlers, in load order. */
+  toolCallHandlers: ToolCallHandler[];
+  /** The conversation's texts before this turn, oldest first. */
+  conversation: readonly string[];
+  /** The texts of the injected contexts the conversation holds as this turn starts, oldest first (native mode). */
+  injectedContexts?: readonly string[];
+};
 
-  constructor(
-    private readonly emit: (record: PiRecord) => void,
-    /** Called with the turn's assistant text just before it settles. */
-    private readonly onSettling: (answer: string) => void,
-    private readonly signal: AbortSignal,
-    private readonly launchArguments: string[],
-    private readonly promptText: string,
-    private readonly steers: SteerInbox,
-    private readonly dialogs: DialogAnswers,
-    /** The model whose `provider` / `model` each assistant message reports. */
-    private readonly currentModel: () => PiModel,
-    /** When each turn this process played got its prompt, in ms, this one last. */
-    private readonly turnStartTimes: readonly number[],
-    /** Every fold this process made, oldest first; a fold this turn makes is appended. */
-    private readonly madeFolds: PiFold[],
-    /** The loaded extensions' `tool_call` handlers, in load order. */
-    private readonly toolCallHandlers: ToolCallHandler[],
-    /** The conversation's texts before this turn, oldest first. */
-    private readonly conversation: readonly string[],
-  ) {}
+/** How a list of steps ended. */
+type StepsEnding = { kind: "completed" } | { kind: "failed"; message: string } | { kind: "aborted" };
+
+/** Plays steps in the records Pi emits; its subclasses decide what a finished message, a steer and the end do. */
+abstract class TurnPlayer {
+  private content: PiRecord[] | null = null;
+  /** Whether `message_start` and `message_update` carry the assistant message so far, as Pi's do. */
+  protected readonly streamsPartialMessages: boolean = false;
+  /** When the open assistant message began: the `timestamp` of all its records. */
+  protected openedAt = 0;
+  private readonly toolCallIds: string[] = [];
+  protected readonly answerTexts: string[] = [];
+  protected readonly emit: (record: PiRecord) => void;
+  protected readonly signal: AbortSignal;
+
+  constructor(protected readonly setup: TurnSetup) {
+    this.emit = setup.emit;
+    this.signal = setup.signal;
+  }
 
   /** Plays the steps as one turn; ends it as settled, failed or aborted. */
-  async play(steps: FakePiStep[]): Promise<void> {
-    this.emit({ type: "agent_start" });
+  abstract play(steps: FakePiStep[]): Promise<void>;
+
+  /** Emits the `message_end` of `message`, and whatever else Pi does with a finished message. */
+  protected abstract finishMessage(message: PiRecord): Promise<void>;
+
+  /** Reads the steer a `revealSteer` step waits for; its text, `undefined` when the turn aborts first. */
+  protected abstract readRevealedSteer(unreadMs: number): Promise<string | undefined>;
+
+  /** Runs once a tool's result message ended, before the next model call. */
+  protected abstract afterToolResult(): Promise<void>;
+
+  /** Emits the records that end the turn. */
+  protected abstract settle(extra?: PiRecord): Promise<void>;
+
+  /** Compacts the context with `summary` as Pi's threshold compaction does. */
+  protected abstract compact(summary: string): Promise<void>;
+
+  protected async playSteps(steps: FakePiStep[]): Promise<StepsEnding> {
     for (const step of steps) {
       if (this.signal.aborted) break;
-      if (step.kind === "fail") return this.endFailed(step.message);
+      if (step.kind === "fail") return { kind: "failed", message: step.message };
       try {
         await this.playStep(step);
       } catch (error) {
-        return this.endFailed(error instanceof Error ? error.message : String(error));
+        return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
       }
     }
-    if (this.signal.aborted) return this.endAborted();
-    this.endMessage({ stopReason: "stop" });
-    // Pi reads every queued steer before it settles.
-    for (const steerText of this.steers.takeAll()) this.readSteer(steerText);
-    this.settle();
+    return this.signal.aborted ? { kind: "aborted" } : { kind: "completed" };
+  }
+
+  protected endUnfinished(ending: Exclude<StepsEnding, { kind: "completed" }>): Promise<void> {
+    return ending.kind === "failed" ? this.endFailed(ending.message) : this.endAborted();
   }
 
   private async playStep(step: Exclude<FakePiStep, { kind: "fail" }>): Promise<void> {
@@ -703,14 +779,14 @@ class TurnPlayer {
           return { text: await readFile(target, "utf8"), isError: false };
         });
       case "listServerTools": {
-        const entry = await mcpEntryOf(this.launchArguments, step.server);
+        const entry = await mcpEntryOf(this.setup.launchArguments, step.server);
         await initializeMcp(entry);
         const toolNames = (await listMcpTools(entry)).map((tool) => tool.name);
         return this.streamText([JSON.stringify(toolNames)], 0);
       }
       case "callServerTool":
         return this.executeTool(`mcp__${step.server}__${step.tool}`, step.input, () =>
-          runMcpToolCall(this.launchArguments, step.server, step.tool, step.input),
+          runMcpToolCall(this.setup.launchArguments, step.server, step.tool, step.input),
         );
       case "busy":
         return untilAborted(this.signal);
@@ -720,25 +796,24 @@ class TurnPlayer {
         if (step.text === "") return;
         return this.streamText([step.text], 0);
       case "loadedDefinition": {
-        const loaded = await readLoadedDefinition(this.launchArguments);
+        const loaded = await readLoadedDefinition(this.setup.launchArguments);
         return this.streamText([JSON.stringify(loaded)], 0);
       }
       case "revealPrompt":
-        return this.streamText([this.promptText], 0);
+        return this.streamText([this.setup.promptText], 0);
       case "revealConversation":
-        return this.streamText([JSON.stringify(this.conversation)], 0);
+        return this.streamText([JSON.stringify(this.setup.conversation)], 0);
+      case "revealInjectedContext":
+        return this.streamText([JSON.stringify(this.setup.injectedContexts ?? [])], 0);
       case "revealSteer": {
-        if (!(await this.steers.arrival(this.signal))) return;
-        if (step.unreadMs > 0) await pause(step.unreadMs, this.signal);
-        const steerText = this.steers.takeOldest();
-        if (this.signal.aborted || steerText === undefined) return;
-        this.readSteer(steerText);
+        const steerText = await this.readRevealedSteer(step.unreadMs);
+        if (steerText === undefined) return;
         return this.streamText([steerText], 0);
       }
       case "dialog": {
         const id = `fake-dialog-${crypto.randomUUID()}`;
         this.emit({ type: "extension_ui_request", id, ...step.request });
-        const response = await this.dialogs.awaitAnswer(id, this.signal);
+        const response = await this.setup.dialogs.awaitAnswer(id, this.signal);
         if (response === undefined) return;
         return this.streamText([dialogAnswerText(response)], 0);
       }
@@ -751,34 +826,33 @@ class TurnPlayer {
         return this.sendFold(step);
       case "prune": {
         const toolCallRefs = this.toolCallIds.map((toolCallId, index) => ({ shortId: `t${index + 1}`, toolCallId }));
-        const details = { toolCallRefs, turnIndex: this.turnStartTimes.length, timestamp: Date.now() };
+        const details = { toolCallRefs, turnIndex: this.setup.turnStartTimes.length, timestamp: Date.now() };
         return this.sendCustomMessage(CONTEXT_PRUNE_SUMMARY_TYPE, step.summary, false, details);
       }
+      case "compact":
+        return this.compact(step.summary);
     }
   }
 
-  /** As Pi reads a queued steer: between messages, as a user message of its own. */
-  private readSteer(text: string): void {
-    this.endMessage({ stopReason: "stop" });
-    const message = { role: "user", content: [{ type: "text", text }], timestamp: Date.now() };
+  /** As Pi reads a queued message: between messages, so an open assistant message ends first. */
+  protected async readMessage(message: PiRecord): Promise<void> {
+    await this.endMessage({ stopReason: "stop" });
     this.emit({ type: "message_start", message });
-    this.emit({ type: "message_end", message });
+    await this.finishMessage(message);
   }
 
-  /** As Pi's `sendMessage`: delivered between messages, so an open assistant message ends first. */
-  private sendCustomMessage(customType: string, content: string, display: boolean, details?: unknown): void {
-    this.endMessage({ stopReason: "stop" });
-    const message = { role: "custom", customType, content, display, details, timestamp: Date.now() };
-    this.emit({ type: "message_start", message });
-    this.emit({ type: "message_end", message });
+  /** As Pi's `sendMessage`: delivered between messages. */
+  private sendCustomMessage(customType: string, content: string, display: boolean, details?: unknown): Promise<void> {
+    return this.readMessage({ role: "custom", customType, content, display, details, timestamp: Date.now() });
   }
 
-  private sendFold(request: ScenarioFold): void {
+  private sendFold(request: ScenarioFold): Promise<void> {
     const { summary, fromTurn, toTurn } = request;
-    const fromTs = this.turnStartTimes[fromTurn - 1];
-    const toTs = this.turnStartTimes[toTurn - 1];
+    const turnStartTimes = this.setup.turnStartTimes;
+    const fromTs = turnStartTimes[fromTurn - 1];
+    const toTs = turnStartTimes[toTurn - 1];
     if (fromTs === undefined || toTs === undefined || fromTurn > toTurn) {
-      throw new Error(`No turns ${fromTurn}..${toTurn} to fold: this process played ${this.turnStartTimes.length}`);
+      throw new Error(`No turns ${fromTurn}..${toTurn} to fold: this process played ${turnStartTimes.length}`);
     }
     const id = `fold-${crypto.randomUUID().slice(0, 8)}`;
     const children = this.uncoveredFoldsWithin(fromTurn, toTurn);
@@ -797,28 +871,29 @@ class TurnPlayer {
       children: children.map((child) => child.id),
       ...freedCharsOf(request),
     };
-    this.madeFolds.push(fold);
-    this.sendCustomMessage(CONTEXT_FOLD_TYPE, `[folded ${id}]`, false, { folds: [fold] });
+    this.setup.madeFolds.push(fold);
+    return this.sendCustomMessage(CONTEXT_FOLD_TYPE, `[folded ${id}]`, false, { folds: [fold] });
   }
 
   /** The folds made so far that no other fold covers and whose turns lie within `fromTurn`..`toTurn`. */
   private uncoveredFoldsWithin(fromTurn: number, toTurn: number): PiFold[] {
-    const coveredIds = new Set(this.madeFolds.flatMap((fold) => fold.children));
+    const madeFolds = this.setup.madeFolds;
+    const coveredIds = new Set(madeFolds.flatMap((fold) => fold.children));
     const isWithin = (fold: PiFold) => fold.fromTurn >= fromTurn && fold.toTurn <= toTurn;
-    return this.madeFolds.filter((fold) => !coveredIds.has(fold.id) && isWithin(fold));
+    return madeFolds.filter((fold) => !coveredIds.has(fold.id) && isWithin(fold));
   }
 
   private async streamText(chunks: string[], pauseMs: number): Promise<void> {
     const contentIndex = this.openMessage().length;
-    this.emitDelta({ type: "text_start", contentIndex });
+    this.emitDelta({ type: "text_start", contentIndex }, { type: "text", text: "" });
     let text = "";
     for (const chunk of chunks) {
       if (pauseMs > 0) await pause(pauseMs, this.signal);
       if (this.signal.aborted) break;
       text += chunk;
-      this.emitDelta({ type: "text_delta", contentIndex, delta: chunk });
+      this.emitDelta({ type: "text_delta", contentIndex, delta: chunk }, { type: "text", text });
     }
-    this.emitDelta({ type: "text_end", contentIndex, content: text });
+    this.emitDelta({ type: "text_end", contentIndex, content: text }, { type: "text", text });
     this.openMessage().push({ type: "text", text });
     this.answerTexts.push(text);
   }
@@ -826,7 +901,7 @@ class TurnPlayer {
   /** One text delta per total, each carrying the message's cumulative `usage` as Pi 0.84.2+ attaches it. */
   private async streamUsage(totals: number[], pauseMs: number): Promise<void> {
     const contentIndex = this.openMessage().length;
-    this.emitDelta({ type: "text_start", contentIndex });
+    this.emitDelta({ type: "text_start", contentIndex }, { type: "text", text: "" });
     let text = "";
     for (const [index, totalTokens] of totals.entries()) {
       if (pauseMs > 0) await pause(pauseMs, this.signal);
@@ -835,18 +910,18 @@ class TurnPlayer {
       text += delta;
       const outputTokens = index + 1;
       const usage = { input: totalTokens - outputTokens, output: outputTokens, cacheRead: 0, cacheWrite: 0, totalTokens };
-      this.emit({ type: "message_update", assistantMessageEvent: { type: "text_delta", contentIndex, delta }, usage });
+      this.emitDelta({ type: "text_delta", contentIndex, delta }, { type: "text", text }, { usage });
     }
-    this.emitDelta({ type: "text_end", contentIndex, content: text });
+    this.emitDelta({ type: "text_end", contentIndex, content: text }, { type: "text", text });
     this.openMessage().push({ type: "text", text });
     this.answerTexts.push(text);
   }
 
   private streamReasoning(text: string): void {
     const contentIndex = this.openMessage().length;
-    this.emitDelta({ type: "thinking_start", contentIndex });
-    this.emitDelta({ type: "thinking_delta", contentIndex, delta: text });
-    this.emitDelta({ type: "thinking_end", contentIndex, content: text });
+    this.emitDelta({ type: "thinking_start", contentIndex }, { type: "thinking", thinking: "" });
+    this.emitDelta({ type: "thinking_delta", contentIndex, delta: text }, { type: "thinking", thinking: text });
+    this.emitDelta({ type: "thinking_end", contentIndex, content: text }, { type: "thinking", thinking: text });
     this.openMessage().push({ type: "thinking", thinking: text });
   }
 
@@ -859,8 +934,14 @@ class TurnPlayer {
     // Unique as Pi's are: the fork keys its tool items by this id across all threads.
     const toolCallId = `fake-tool-call-${crypto.randomUUID()}`;
     this.toolCallIds.push(toolCallId);
-    this.openMessage().push({ type: "toolCall", id: toolCallId, name: toolName, arguments: args });
-    this.endMessage({ stopReason: "toolUse" });
+    const contentIndex = this.openMessage().length;
+    const toolCall = { type: "toolCall", id: toolCallId, name: toolName, arguments: args };
+    if (this.streamsPartialMessages) {
+      this.emitDelta({ type: "toolcall_start", contentIndex }, { ...toolCall, arguments: {} });
+      this.emitDelta({ type: "toolcall_end", contentIndex, toolCall }, toolCall);
+    }
+    this.openMessage().push(toolCall);
+    await this.endMessage({ stopReason: "toolUse" });
     this.emit({ type: "tool_execution_start", toolCallId, toolName, args });
     const blockReason = await this.toolCallBlockReason(toolCallId, toolName, args);
     const { text, isError } = blockReason === undefined ? await run() : { text: blockReason, isError: true };
@@ -868,7 +949,8 @@ class TurnPlayer {
     this.emit({ type: "tool_execution_end", toolCallId, toolName, isError, result });
     const toolResult = { role: "toolResult", toolCallId, toolName, content: result.content, isError };
     this.emit({ type: "message_start", message: toolResult });
-    this.emit({ type: "message_end", message: toolResult });
+    await this.finishMessage(toolResult);
+    await this.afterToolResult();
   }
 
   /** As Pi: each `tool_call` handler in turn; the first block's reason, `undefined` when none blocks. */
@@ -877,59 +959,135 @@ class TurnPlayer {
     toolName: string,
     input: Record<string, unknown>,
   ): Promise<string | undefined> {
-    const context = { ui: { input: (title: string, placeholder?: string) => this.askInput(title, placeholder) } };
-    for (const handler of this.toolCallHandlers) {
+    const askForInput = (title: string, placeholder?: string) =>
+      askInput(this.emit, this.setup.dialogs, this.signal, title, placeholder);
+    const context = { ui: { input: askForInput } };
+    for (const handler of this.setup.toolCallHandlers) {
       const outcome = await handler({ toolCallId, toolName, input }, context);
       if (outcome?.block) return outcome.reason;
     }
     return undefined;
   }
 
-  /** Pi's `ui.input` in RPC mode: the value answered, `undefined` when cancelled or the turn aborts. */
-  private async askInput(title: string, placeholder: string | undefined): Promise<string | undefined> {
-    const id = `fake-dialog-${crypto.randomUUID()}`;
-    this.emit({ type: "extension_ui_request", id, method: "input", title, placeholder });
-    const response = await this.dialogs.awaitAnswer(id, this.signal);
-    return typeof response?.value === "string" ? response.value : undefined;
-  }
-
-  private endFailed(errorMessage: string): void {
+  private async endFailed(errorMessage: string): Promise<void> {
     this.openMessage();
-    this.endMessage({ stopReason: "error", errorMessage });
-    this.settle();
+    await this.endMessage({ stopReason: "error", errorMessage });
+    await this.settle();
   }
 
-  private endAborted(): void {
+  private async endAborted(): Promise<void> {
     this.openMessage();
-    this.endMessage({ stopReason: "aborted", errorMessage: ABORTED_ERROR_MESSAGE });
-    this.settle({ aborted: true });
-  }
-
-  private settle(extra: PiRecord = {}): void {
-    this.onSettling(this.answerTexts.join("\n"));
-    this.emit({ type: "agent_end", messages: [], willRetry: false });
-    this.emit({ type: "agent_settled", ...extra });
+    await this.endMessage({ stopReason: "aborted", errorMessage: ABORTED_ERROR_MESSAGE });
+    await this.settle({ aborted: true });
   }
 
   private openMessage(): PiRecord[] {
     if (this.content === null) {
       this.content = [];
-      this.emit({ type: "message_start", message: { role: "assistant", content: [] } });
+      this.openedAt = Date.now();
+      const message = this.streamsPartialMessages ? this.partialMessageOf([]) : { role: "assistant", content: [] };
+      this.emit({ type: "message_start", message });
     }
     return this.content;
   }
 
-  private endMessage(ending: { stopReason: string; errorMessage?: string }): void {
-    if (this.content === null) return;
-    const { provider, id: model } = this.currentModel();
-    const message = { role: "assistant", content: this.content, provider, model, usage: FAKE_PI_MESSAGE_USAGE };
-    this.emit({ type: "message_end", message: { ...message, ...ending } });
-    this.content = null;
+  /** An assistant message without content: a model call that answered nothing. */
+  protected async answerNothing(): Promise<void> {
+    this.openMessage();
+    await this.endMessage({ stopReason: "stop" });
   }
 
-  private emitDelta(assistantMessageEvent: PiRecord): void {
-    this.emit({ type: "message_update", assistantMessageEvent });
+  protected async endMessage(ending: AssistantEnding): Promise<void> {
+    if (this.content === null) return;
+    const content = this.content;
+    this.content = null;
+    await this.finishMessage(this.assistantMessageOf(content, ending));
   }
+
+  protected assistantMessageOf(content: PiRecord[], ending: AssistantEnding): PiRecord {
+    const { provider, id: model } = this.setup.currentModel();
+    return { role: "assistant", content, provider, model, usage: FAKE_PI_MESSAGE_USAGE, ...ending };
+  }
+
+  /** `inProgressBlock` is the content block `assistantMessageEvent` is about, as it stands after the event. */
+  private emitDelta(assistantMessageEvent: PiRecord, inProgressBlock: PiRecord, extra: PiRecord = {}): void {
+    if (!this.streamsPartialMessages) return this.emit({ type: "message_update", assistantMessageEvent, ...extra });
+    const { contentIndex } = assistantMessageEvent as { contentIndex: number };
+    const content = [...this.openMessage().slice(0, contentIndex), inProgressBlock];
+    const message = this.partialMessageOf(content);
+    this.emit({ type: "message_update", message, assistantMessageEvent, ...extra });
+  }
+
+  private partialMessageOf(content: PiRecord[]): PiRecord {
+    return this.assistantMessageOf(content, { stopReason: "stop" });
+  }
+}
+
+type AssistantEnding = { stopReason: string; errorMessage?: string };
+
+/** The turn the fork drives: records only on stdout, its exchange appended to the session file as it settles. */
+class ForkTurnPlayer extends TurnPlayer {
+  constructor(
+    setup: TurnSetup,
+    private readonly steers: SteerInbox,
+    /** Called with the turn's assistant text just before it settles. */
+    private readonly onSettling: (answer: string) => void,
+  ) {
+    super(setup);
+  }
+
+  async play(steps: FakePiStep[]): Promise<void> {
+    this.emit({ type: "agent_start" });
+    const ending = await this.playSteps(steps);
+    if (ending.kind !== "completed") return this.endUnfinished(ending);
+    await this.endMessage({ stopReason: "stop" });
+    // Pi reads every queued steer before it settles.
+    for (const steerText of this.steers.takeAll()) await this.readSteer(steerText);
+    await this.settle();
+  }
+
+  protected async finishMessage(message: PiRecord): Promise<void> {
+    this.emit({ type: "message_end", message });
+  }
+
+  protected async readRevealedSteer(unreadMs: number): Promise<string | undefined> {
+    if (!(await this.steers.arrival(this.signal))) return undefined;
+    if (unreadMs > 0) await pause(unreadMs, this.signal);
+    const steerText = this.steers.takeOldest();
+    if (this.signal.aborted || steerText === undefined) return undefined;
+    await this.readSteer(steerText);
+    return steerText;
+  }
+
+  protected async afterToolResult(): Promise<void> {}
+
+  /** Fork mode plays no compaction. */
+  protected async compact(): Promise<void> {}
+
+  protected async settle(extra: PiRecord = {}): Promise<void> {
+    this.onSettling(this.answerTexts.join("\n"));
+    this.emit({ type: "agent_end", messages: [], willRetry: false });
+    this.emit({ type: "agent_settled", ...extra });
+  }
+
+  /** As Pi reads a queued steer: a user message of its own. */
+  private readSteer(text: string): Promise<void> {
+    return this.readMessage({ role: "user", content: [{ type: "text", text }], timestamp: Date.now() });
+  }
+}
+
+/** Pi's `ui.input` in RPC mode: the value answered, `undefined` when cancelled or `signal` aborts. */
+async function askInput(
+  emit: (record: PiRecord) => void,
+  dialogs: DialogAnswers,
+  signal: AbortSignal,
+  title: string,
+  placeholder: string | undefined,
+): Promise<string | undefined> {
+  const id = `fake-dialog-${crypto.randomUUID()}`;
+  emit({ type: "extension_ui_request", id, method: "input", title, placeholder });
+  const response = await dialogs.awaitAnswer(id, signal);
+  return typeof response?.value === "string" ? response.value : undefined;
 }
 
 function runFakePi(argv: string[]): void {
@@ -937,6 +1095,7 @@ function runFakePi(argv: string[]): void {
     console.log(FAKE_PI_VERSION);
     return;
   }
+  if (argv.includes(FAKE_PI_NATIVE_FLAG)) return void runNativeFakePi(argv);
   const namedSessionFile = valuesOf(argv, "--session").at(-1);
   const sessionFile = resolve(namedSessionFile ?? join(process.cwd(), `.fake-pi-session_${FRESH_SESSION_ID}.jsonl`));
   const session = { sessionFile, conversation: conversationIn(sessionFile) };
@@ -1033,21 +1192,19 @@ function runFakePi(argv: string[]): void {
       appendPlayedTurn(session.sessionFile, { user: promptText, assistant: answer });
       session.conversation.push(...[promptText, answer].filter((text) => text !== ""));
     };
-    const player = new TurnPlayer(
-      emitWhileRunning,
-      recordTurn,
-      turn.signal,
-      argv,
+    const setup: TurnSetup = {
+      emit: emitWhileRunning,
+      signal: turn.signal,
+      launchArguments: argv,
       promptText,
-      steers,
       dialogs,
-      () => currentModel,
+      currentModel: () => currentModel,
       turnStartTimes,
       madeFolds,
-      await toolCallHandlers,
-      conversationBefore,
-    );
-    await player.play(stepsOf(promptText));
+      toolCallHandlers: await toolCallHandlers,
+      conversation: conversationBefore,
+    };
+    await new ForkTurnPlayer(setup, steers, recordTurn).play(stepsOf(promptText));
   };
 
   const input = createInterface({ input: process.stdin });
@@ -1153,6 +1310,778 @@ async function runMcpToolCall(
   } catch (error) {
     return { text: error instanceof Error ? error.message : String(error), isError: true };
   }
+}
+
+// Native mode: a Pi whose session file is the only copy of the conversation (see the header).
+
+/** The argv flag that selects native mode. */
+export const FAKE_PI_NATIVE_FLAG = "--fake-pi-native";
+
+/** The command running the fake in native mode, without Pi's own arguments: the Pi engine's `piCommand`. */
+export function fakePiNativeCommand(): string[] {
+  return [process.execPath, import.meta.path, FAKE_PI_NATIVE_FLAG];
+}
+
+/** Pi's `usage.cost` on every native assistant message, in USD. */
+export const FAKE_PI_MESSAGE_COST = { input: 0.0006, output: 0.0009, cacheRead: 0.00003, cacheWrite: 0.00004, total: 0.00157 };
+const FAKE_PI_API = "fake-messages";
+const FAKE_PI_START_THINKING_LEVEL = "off";
+const SESSION_FORMAT_VERSION = 3;
+const ENTRY_ID_LENGTH = 8;
+const UNKNOWN_EXTENSION_PATH = "<fake-pi>";
+/** Entry types whose own fields Pi writes before `id`, `parentId` and `timestamp`. */
+const PAYLOAD_FIRST_ENTRY_TYPES = new Set(["custom", "custom_message"]);
+const EXTENSION_COMMAND_PATTERN = /^\/(\S+)(?:\s+([\s\S]*))?$/;
+
+type SessionHeader = { type: "session"; version: number; id: string; timestamp: string; cwd: string };
+type SessionEntry = PiRecord & { type: string; id: string; parentId: string | null; timestamp: string };
+
+/** Pi's session manager: the file's entries in memory, the file written lazily and then appended line by line. */
+class NativeSession {
+  private readonly entryById = new Map<string, SessionEntry>();
+  leafId: string | null = null;
+
+  private constructor(
+    readonly path: string,
+    readonly header: SessionHeader,
+    readonly entries: SessionEntry[],
+    /** False under `--no-session`: nothing reaches a file. */
+    private readonly isPersisted: boolean,
+    /** Whether the file holds the header and every entry so far. */
+    private isFlushed: boolean,
+  ) {
+    for (const entry of entries) this.entryById.set(entry.id, entry);
+    this.leafId = entries.at(-1)?.id ?? null;
+  }
+
+  /** The session the launch names: `--session <path>` (loaded when it has content), else a new one. */
+  static open(argv: string[]): NativeSession {
+    const isPersisted = !argv.includes("--no-session");
+    const newSessionId = valuesOf(argv, "--session-id").at(-1);
+    const namedSession = valuesOf(argv, "--session").at(-1);
+    if (namedSession === undefined) {
+      const header = newSessionHeader(newSessionId);
+      return new NativeSession(defaultSessionPath(argv, header), header, [], isPersisted, false);
+    }
+    if (!isSessionPath(namedSession)) throw new Error(`The fake Pi opens sessions by path only, got '${namedSession}'`);
+    return NativeSession.load(resolve(namedSession), isPersisted, newSessionId);
+  }
+
+  /** The session file at `path`; a missing or empty one is a new session bound to it. */
+  static load(path: string, isPersisted: boolean, newSessionId?: string): NativeSession {
+    const lines = existsSync(path) ? readFileSync(path, "utf8").split("\n").filter((line) => line.trim() !== "") : [];
+    const [headerLine, ...entryLines] = lines;
+    if (headerLine === undefined) return new NativeSession(path, newSessionHeader(newSessionId), [], isPersisted, false);
+    const header = parsedLine(headerLine);
+    if (header?.type !== "session") throw new Error(`${path} does not start with a session header`);
+    const entries = entryLines.flatMap((line) => parsedLine(line) ?? []) as SessionEntry[];
+    return new NativeSession(path, header as SessionHeader, entries, isPersisted, true);
+  }
+
+  get name(): string | undefined {
+    const latest = this.entries.findLast((entry) => entry.type === "session_info");
+    return latest === undefined ? undefined : String(latest.name);
+  }
+
+  /** Appends an entry of `type` holding `fields`, chained to the leaf, with Pi's key order. */
+  append(type: string, fields: PiRecord): SessionEntry {
+    const base = { id: this.newEntryId(), parentId: this.leafId, timestamp: new Date().toISOString() };
+    const ordered = PAYLOAD_FIRST_ENTRY_TYPES.has(type) ? { type, ...fields, ...base } : { type, ...base, ...fields };
+    const entry = ordered as SessionEntry;
+    this.entries.push(entry);
+    this.entryById.set(entry.id, entry);
+    this.leafId = entry.id;
+    this.persist(entry);
+    return entry;
+  }
+
+  /** Appends a finished message: a `custom_message` entry for a custom one, else a `message` entry. */
+  appendMessage(message: PiRecord): SessionEntry {
+    if (message.role !== "custom") return this.append("message", { message });
+    const { customType, content, display, details } = message;
+    return this.append("custom_message", { customType, content, display, details });
+  }
+
+  /** The active branch: the walk from the leaf to the root, oldest first. */
+  branch(): SessionEntry[] {
+    const path: SessionEntry[] = [];
+    for (let entry = this.entryAt(this.leafId); entry !== undefined; entry = this.entryAt(entry.parentId)) {
+      path.push(entry);
+    }
+    return path.reverse();
+  }
+
+  /** The active branch's messages as Pi's agent holds them. */
+  messages(): PiRecord[] {
+    return this.branch().flatMap((entry) => {
+      if (entry.type === "message") return [entry.message as PiRecord];
+      if (entry.type !== "custom_message") return [];
+      const { customType, content, display, details } = entry;
+      return [{ role: "custom", customType, content, display, details, timestamp: Date.parse(entry.timestamp) }];
+    });
+  }
+
+  /** The entries appended after entry `since` (all without it); `undefined` for an unknown id. */
+  entriesAfter(since: string | undefined): SessionEntry[] | undefined {
+    if (since === undefined) return [...this.entries];
+    const index = this.entries.findIndex((entry) => entry.id === since);
+    return index === -1 ? undefined : this.entries.slice(index + 1);
+  }
+
+  private entryAt(id: string | null): SessionEntry | undefined {
+    return id === null ? undefined : this.entryById.get(id);
+  }
+
+  /** As Pi: nothing is written before the first user or assistant message, then the whole file at once. */
+  private persist(entry: SessionEntry): void {
+    if (!this.isPersisted) return;
+    if (this.isFlushed) return appendFileSync(this.path, `${JSON.stringify(entry)}\n`);
+    if (!this.hasConversation()) return;
+    mkdirSync(dirname(this.path), { recursive: true });
+    writeFileSync(this.path, [this.header, ...this.entries].map((line) => `${JSON.stringify(line)}\n`).join(""));
+    this.isFlushed = true;
+  }
+
+  private hasConversation(): boolean {
+    return this.entries.some((entry) => {
+      const role = (entry.message as PiRecord | undefined)?.role;
+      return entry.type === "message" && (role === "user" || role === "assistant");
+    });
+  }
+
+  private newEntryId(): string {
+    while (true) {
+      const id = crypto.randomUUID().slice(0, ENTRY_ID_LENGTH);
+      if (!this.entryById.has(id)) return id;
+    }
+  }
+}
+
+function newSessionHeader(sessionId: string | undefined): SessionHeader {
+  const id = sessionId ?? Bun.randomUUIDv7();
+  return { type: "session", version: SESSION_FORMAT_VERSION, id, timestamp: new Date().toISOString(), cwd: process.cwd() };
+}
+
+/** As Pi reads `--session`: a value with `/` or ending `.jsonl` is a path, anything else a session id. */
+function isSessionPath(value: string): boolean {
+  return value.includes("/") || value.endsWith(".jsonl");
+}
+
+/** Pi's default location: `<agentDir>/sessions/--<cwd>--/<timestamp>_<id>.jsonl`. */
+function defaultSessionPath(argv: string[], header: SessionHeader): string {
+  const agentDirectory = agentDirectoryOf(argv);
+  const cwdFolder = `--${header.cwd.replace(/^\//, "").replace(/[/\\:]/g, "-")}--`;
+  const fileName = `${header.timestamp.replace(/[:.]/g, "-")}_${header.id}.jsonl`;
+  return join(agentDirectory, "sessions", cwdFolder, fileName);
+}
+
+/** As Pi: `--agent-dir` beats `PI_CODING_AGENT_DIR` beats `~/.pi/agent`. */
+function agentDirectoryOf(argv: string[]): string {
+  const named = valuesOf(argv, "--agent-dir").at(-1) ?? process.env.PI_CODING_AGENT_DIR;
+  return resolve(named ?? join(process.env.HOME ?? "", ".pi", "agent"));
+}
+
+/** A JSON line of a session file; `undefined` for a line cut off mid-write, which Pi skips. */
+function parsedLine(line: string): PiRecord | undefined {
+  try {
+    return JSON.parse(line) as PiRecord;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A message Pi holds for a running turn: a user's steer or follow-up, or an extension's custom message. */
+type QueuedMessage = { message: PiRecord; isUserInput: boolean };
+type QueueBehavior = "steer" | "followUp";
+
+/** Pi's steering and follow-up queues; as in Pi only user input shows in `queue_update` and counts as pending. */
+class MessageQueues {
+  private readonly steering: QueuedMessage[] = [];
+  private readonly followUp: QueuedMessage[] = [];
+  private onSteer: (() => void) | null = null;
+
+  queue(behavior: QueueBehavior, queued: QueuedMessage): void {
+    (behavior === "steer" ? this.steering : this.followUp).push(queued);
+    if (queued.isUserInput) this.emitUpdate();
+    if (behavior !== "steer") return;
+    const onSteer = this.onSteer;
+    this.onSteer = null;
+    onSteer?.();
+  }
+
+  get pendingCount(): number {
+    const { steering, followUp } = this.userTexts();
+    return steering.length + followUp.length;
+  }
+
+  userTexts(): { steering: string[]; followUp: string[] } {
+    const textsOf = (queue: QueuedMessage[]) =>
+      queue.filter((queued) => queued.isUserInput).map((queued) => contentText(queued.message.content));
+    return { steering: textsOf(this.steering), followUp: textsOf(this.followUp) };
+  }
+
+  /** Empties both queues, custom messages too; answers the user texts that were queued. */
+  clear(): { steering: string[]; followUp: string[] } {
+    const cleared = this.userTexts();
+    this.steering.splice(0);
+    this.followUp.splice(0);
+    this.emitUpdate();
+    return cleared;
+  }
+
+  takeSteer(): QueuedMessage | undefined {
+    return this.take(this.steering);
+  }
+
+  /** What Pi reads when the model stops: the oldest steer, else the oldest follow-up. */
+  takeNext(): QueuedMessage | undefined {
+    return this.take(this.steering) ?? this.take(this.followUp);
+  }
+
+  /** Resolves once a steer is queued (`true`), or `false` when `signal` aborts first. */
+  steerArrival(signal: AbortSignal): Promise<boolean> {
+    if (this.steering.length > 0) return Promise.resolve(true);
+    return new Promise((resolveArrival) => {
+      this.onSteer = () => resolveArrival(true);
+      void untilAborted(signal).then(() => {
+        this.onSteer = null;
+        resolveArrival(false);
+      });
+    });
+  }
+
+  private take(queue: QueuedMessage[]): QueuedMessage | undefined {
+    const queued = queue.shift();
+    if (queued?.isUserInput) this.emitUpdate();
+    return queued;
+  }
+
+  private emitUpdate(): void {
+    emitRecord({ type: "queue_update", ...this.userTexts() });
+  }
+}
+
+/** What a native turn needs of its process beyond the shared setup. */
+type NativeTurnHost = {
+  queues: MessageQueues;
+  /** The messages the turn starts with: its prompt or custom message, then the ones held for the next turn. */
+  firstMessages: PiRecord[];
+  /** Runs the `message_end` handlers, emits the message's end and appends its entry. */
+  finishMessage(message: PiRecord): Promise<void>;
+  settle(isAborted: boolean): void;
+  compact(summary: string): void;
+};
+
+/** A turn of the native Pi: every finished message becomes an entry, queued messages are read as Pi reads them. */
+class NativeTurnPlayer extends TurnPlayer {
+  protected override readonly streamsPartialMessages = true;
+  private lastFinishedMessage: PiRecord | null = null;
+
+  constructor(
+    setup: TurnSetup,
+    private readonly host: NativeTurnHost,
+  ) {
+    super(setup);
+  }
+
+  async play(steps: FakePiStep[]): Promise<void> {
+    this.emit({ type: "agent_start" });
+    for (const message of this.host.firstMessages) await this.readMessage(message);
+    let ending = await this.playSteps(steps);
+    while (ending.kind === "completed") {
+      await this.endMessage({ stopReason: "stop" });
+      if (!this.isAnswered()) await this.answerNothing();
+      // Pi calls the model again for every steer or follow-up still queued, one at a time.
+      const queued = this.host.queues.takeNext();
+      if (queued === undefined) return this.settle();
+      await this.readMessage(queued.message);
+      ending = await this.playSteps(stepsOf(contentText(queued.message.content)));
+    }
+    return this.endUnfinished(ending);
+  }
+
+  protected finishMessage(message: PiRecord): Promise<void> {
+    this.lastFinishedMessage = message;
+    return this.host.finishMessage(message);
+  }
+
+  /**
+   * Whether the last message ends a model answer. As Pi: a tool result, a read message or an extension's custom
+   * message is followed by one more model call, so the script's steps stand for an answer that may say nothing.
+   */
+  private isAnswered(): boolean {
+    const message = this.lastFinishedMessage;
+    return message?.role === "assistant" && message.stopReason !== "toolUse";
+  }
+
+  protected async readRevealedSteer(unreadMs: number): Promise<string | undefined> {
+    if (!(await this.host.queues.steerArrival(this.signal))) return undefined;
+    if (unreadMs > 0) await pause(unreadMs, this.signal);
+    if (this.signal.aborted) return undefined;
+    await this.endMessage({ stopReason: "stop" });
+    const queued = this.host.queues.takeSteer();
+    if (queued === undefined) return undefined;
+    await this.readMessage(queued.message);
+    return contentText(queued.message.content);
+  }
+
+  /** Pi reads one steer after a tool's result, before the next model call. */
+  protected async afterToolResult(): Promise<void> {
+    const queued = this.host.queues.takeSteer();
+    if (queued !== undefined) await this.readMessage(queued.message);
+  }
+
+  protected async settle(extra: PiRecord = {}): Promise<void> {
+    this.host.settle(extra.aborted === true);
+  }
+
+  /** As Pi: a threshold compaction runs once an assistant message ended. */
+  protected async compact(summary: string): Promise<void> {
+    await this.endMessage({ stopReason: "stop" });
+    this.host.compact(summary);
+  }
+
+  protected assistantMessageOf(content: PiRecord[], ending: AssistantEnding): PiRecord {
+    const usage = { ...FAKE_PI_MESSAGE_USAGE, cost: FAKE_PI_MESSAGE_COST };
+    return { ...super.assistantMessageOf(content, ending), api: FAKE_PI_API, usage, timestamp: this.openedAt };
+  }
+}
+
+/** The context Pi hands an extension's handlers and commands; the subset the fake offers. */
+type ExtensionContext = {
+  cwd: string;
+  hasUI: boolean;
+  isIdle(): boolean;
+  sessionManager: {
+    getCwd(): string;
+    getSessionId(): string;
+    getSessionFile(): string;
+    getSessionName(): string | undefined;
+    getHeader(): SessionHeader;
+    getEntries(): SessionEntry[];
+    getBranch(): SessionEntry[];
+    getLeafId(): string | null;
+  };
+  ui: {
+    input(title: string, placeholder?: string): Promise<string | undefined>;
+    notify(message: string, notifyType?: string): void;
+    setStatus(statusKey: string, statusText?: string): void;
+  };
+};
+type ExtensionHandler = (event: PiRecord, context: ExtensionContext) => unknown;
+type ExtensionCommand = { description?: string; handler: (args: string, context: ExtensionContext) => unknown };
+type CustomMessageInput = { customType: string; content?: unknown; display?: boolean; details?: unknown };
+type SendMessageOptions = { triggerTurn?: boolean; deliverAs?: QueueBehavior | "nextTurn" };
+/** Pi's extension API; the subset the fake offers. */
+type ExtensionApi = {
+  on(event: string, handler: ExtensionHandler): void;
+  registerCommand(name: string, command: ExtensionCommand): void;
+  appendEntry(customType: string, data?: unknown): void;
+  sendMessage(message: CustomMessageInput, options?: SendMessageOptions): void;
+};
+type ToolCallOutcome = Awaited<ReturnType<ToolCallHandler>>;
+
+/** One run of the native Pi: from a prompt (or a custom message) to `agent_settled`. */
+type NativeRun = { controller: AbortController; settled: ReturnType<typeof Promise.withResolvers<void>> };
+/** Answers one RPC request. */
+type Reply = { answer(data?: unknown): void; refuse(error: string): void };
+
+function emitRecord(record: PiRecord): void {
+  process.stdout.write(`${JSON.stringify(record)}\n`);
+}
+
+async function runNativeFakePi(argv: string[]): Promise<void> {
+  try {
+    await new NativeFakePi(argv).start();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
+}
+
+/** The fake Pi in native mode: its RPC commands, its runs and its extension host. */
+class NativeFakePi {
+  private session: NativeSession;
+  private run: NativeRun | null = null;
+  private model: PiModel;
+  private thinkingLevel: string;
+  private readonly queues = new MessageQueues();
+  private readonly dialogs = new DialogAnswers();
+  private readonly handlersByEvent = new Map<string, ExtensionHandler[]>();
+  private readonly commands = new Map<string, ExtensionCommand>();
+  private readonly turnStartTimes: number[] = [];
+  private readonly madeFolds: PiFold[] = [];
+  /** `sendMessage` with `deliverAs: "nextTurn"`: in memory only, read after the next run's first message. */
+  private readonly nextTurnMessages: PiRecord[] = [];
+  /** `sendMessage` with `triggerTurn: false` during a run: appended once the run ends. */
+  private readonly pendingCustomMessages: PiRecord[] = [];
+
+  constructor(private readonly argv: string[]) {
+    this.session = NativeSession.open(argv);
+    const branch = this.session.branch();
+    this.model = startModelOf(argv, branch);
+    const recordedLevel = branch.findLast((entry) => entry.type === "thinking_level_change")?.thinkingLevel;
+    this.thinkingLevel = valuesOf(argv, "--thinking").at(-1) ?? String(recordedLevel ?? FAKE_PI_START_THINKING_LEVEL);
+    this.recordStartSelection();
+  }
+
+  /** Loads the extensions, then answers stdin's records until it closes. */
+  async start(): Promise<void> {
+    await this.loadExtensions();
+    const input = createInterface({ input: process.stdin });
+    input.on("line", (line) => {
+      if (line.trim().length === 0) return;
+      const record = JSON.parse(line) as PiRecord;
+      if (record.type === "extension_ui_response") return this.dialogs.deliver(record);
+      const reply = replyTo(record);
+      void this.handle(record, reply).catch((error) => reply.refuse(errorText(error)));
+    });
+    input.on("close", () => process.exit(0));
+  }
+
+  /** As Pi at startup: a new session records its model and thinking level, a loaded one a missing level. */
+  private recordStartSelection(): void {
+    const hasThinkingEntry = this.session.entries.some((entry) => entry.type === "thinking_level_change");
+    const isExistingSession = this.session.entries.length > 0;
+    if (!isExistingSession) this.session.append("model_change", { provider: this.model.provider, modelId: this.model.id });
+    if (!hasThinkingEntry) this.session.append("thinking_level_change", { thinkingLevel: this.thinkingLevel });
+  }
+
+  private async handle(request: PiRecord, reply: Reply): Promise<void> {
+    switch (request.type) {
+      case "get_state":
+        return reply.answer(this.state());
+      case "get_available_models":
+        return reply.answer({ models: FAKE_PI_MODELS });
+      case "set_model":
+        return this.setModel(request, reply);
+      case "set_thinking_level":
+        this.setThinkingLevel(String(request.level));
+        return reply.answer();
+      case "set_session_name":
+        return this.setSessionName(String(request.name ?? ""), reply);
+      case "get_commands":
+        return reply.answer({ commands: [...LISTED_COMMANDS, ...this.listedExtensionCommands()] });
+      case "get_entries": {
+        const entries = this.session.entriesAfter(request.since as string | undefined);
+        if (entries === undefined) return reply.refuse(`Entry not found: ${request.since}`);
+        return reply.answer({ entries, leafId: this.session.leafId });
+      }
+      case "get_messages":
+        return reply.answer({ messages: this.session.messages() });
+      case "get_session_stats": {
+        const tokens = FAKE_BASE_CONTEXT_TOKENS + this.turnStartTimes.length * FAKE_CONTEXT_TOKENS_PER_TURN;
+        return reply.answer({ contextUsage: { tokens, contextWindow: FAKE_CONTEXT_WINDOW_TOKENS } });
+      }
+      case "switch_session":
+        this.session = NativeSession.load(resolve(String(request.sessionPath)), !this.argv.includes("--no-session"));
+        return reply.answer({ cancelled: false });
+      case "clear_queue":
+        return reply.answer(this.queues.clear());
+      case "steer":
+        return this.queueUserInput(request, "steer", reply);
+      case "follow_up":
+        return this.queueUserInput(request, "followUp", reply);
+      case "prompt":
+        return this.prompt(request, reply);
+      case "abort":
+        await this.abort();
+        return reply.answer();
+      default:
+        return reply.answer();
+    }
+  }
+
+  private state(): PiRecord {
+    return {
+      model: this.model,
+      thinkingLevel: this.thinkingLevel,
+      isStreaming: this.run !== null,
+      isCompacting: false,
+      steeringMode: "one-at-a-time",
+      followUpMode: "one-at-a-time",
+      sessionFile: this.session.path,
+      sessionId: this.session.header.id,
+      sessionName: this.session.name,
+      autoCompactionEnabled: true,
+      messageCount: this.session.messages().length,
+      pendingMessageCount: this.queues.pendingCount,
+    };
+  }
+
+  /** As Pi: a `model_change` entry every time; the thinking level stays, as no settings name a default. */
+  private setModel(request: PiRecord, reply: Reply): void {
+    const model = FAKE_PI_MODELS.find((candidate) => isModelNamed(candidate, request));
+    if (model === undefined) return reply.refuse(`Model not found: ${request.provider}/${request.modelId}`);
+    this.model = model;
+    this.session.append("model_change", { provider: model.provider, modelId: model.id });
+    reply.answer(model);
+  }
+
+  private setThinkingLevel(level: string): void {
+    if (level === this.thinkingLevel) return;
+    this.thinkingLevel = level;
+    this.session.append("thinking_level_change", { thinkingLevel: level });
+    emitRecord({ type: "thinking_level_changed", level });
+  }
+
+  private setSessionName(requestedName: string, reply: Reply): void {
+    const name = requestedName.replace(/[\r\n]+/g, " ").trim();
+    this.session.append("session_info", { name });
+    emitRecord({ type: "session_info_changed", name });
+    reply.answer();
+  }
+
+  private listedExtensionCommands(): PiRecord[] {
+    return [...this.commands].map(([name, command]) => ({ name, description: command.description, source: "extension" }));
+  }
+
+  private async prompt(request: PiRecord, reply: Reply): Promise<void> {
+    const text = String(request.message ?? "");
+    if (await this.ranExtensionCommand(text)) return reply.answer({ disposition: "handled" });
+    if (isTurnlessCommand(request)) return reply.answer({ disposition: "handled" });
+    const message = userMessageOf(text, request.images);
+    if (this.run === null) {
+      reply.answer({ disposition: "started" });
+      return this.startRun(message);
+    }
+    const behavior = request.streamingBehavior;
+    if (behavior !== "steer" && behavior !== "followUp") return reply.refuse(BUSY_PROMPT_ERROR);
+    this.queues.queue(behavior, { message, isUserInput: true });
+    reply.answer({ disposition: "queued" });
+  }
+
+  /** As Pi's `steer` / `follow_up`: queued whether a run is going or not, never an extension command. */
+  private queueUserInput(request: PiRecord, behavior: QueueBehavior, reply: Reply): void {
+    const text = String(request.message ?? "");
+    if (this.extensionCommandOf(text) !== undefined) {
+      return reply.refuse(`Extension commands are not allowed in ${request.type}; use prompt`);
+    }
+    this.queues.queue(behavior, { message: userMessageOf(text, request.images), isUserInput: true });
+    reply.answer({ disposition: "queued" });
+  }
+
+  /** Runs the registered command `text` invokes, at once also during a run; `false` when it invokes none. */
+  private async ranExtensionCommand(text: string): Promise<boolean> {
+    const invocation = this.extensionCommandOf(text);
+    if (invocation === undefined) return false;
+    await invocation.command.handler(invocation.args, this.extensionContext());
+    return true;
+  }
+
+  private extensionCommandOf(text: string): { command: ExtensionCommand; args: string } | undefined {
+    const match = EXTENSION_COMMAND_PATTERN.exec(text);
+    const command = match === null ? undefined : this.commands.get(match[1]!);
+    if (command === undefined) return undefined;
+    return { command, args: match?.[2]?.trim() ?? "" };
+  }
+
+  /** As Pi: answers once the run settled; queued messages stay queued for the next run. */
+  private async abort(): Promise<void> {
+    const run = this.run;
+    if (run === null) return;
+    run.controller.abort();
+    await run.settled.promise;
+  }
+
+  private startRun(firstMessage: PiRecord): void {
+    const run: NativeRun = { controller: new AbortController(), settled: Promise.withResolvers<void>() };
+    const conversation = this.conversationTexts();
+    this.run = run;
+    this.turnStartTimes.push(Date.now());
+    const promptText = contentText(firstMessage.content);
+    const setup: TurnSetup = {
+      emit: emitRecord,
+      signal: run.controller.signal,
+      launchArguments: this.argv,
+      promptText,
+      dialogs: this.dialogs,
+      currentModel: () => this.model,
+      turnStartTimes: this.turnStartTimes,
+      madeFolds: this.madeFolds,
+      toolCallHandlers: this.toolCallHandlers(),
+      conversation,
+      injectedContexts: this.injectedContextTexts(),
+    };
+    const host: NativeTurnHost = {
+      queues: this.queues,
+      firstMessages: [firstMessage, ...this.nextTurnMessages.splice(0)],
+      finishMessage: (message) => this.finishMessage(message),
+      settle: (isAborted) => this.settle(run, isAborted),
+      compact: (summary) => this.compact(summary),
+    };
+    const player = new NativeTurnPlayer(setup, host);
+    void player.play(stepsOf(promptText)).finally(() => run.settled.resolve());
+  }
+
+  /** As Pi's agent loop: the `message_end` handlers run, then the event, then the entry is appended. */
+  private async finishMessage(message: PiRecord): Promise<void> {
+    const stamped = message.timestamp === undefined ? { ...message, timestamp: Date.now() } : message;
+    await this.runHandlers("message_end", { type: "message_end", message: stamped });
+    emitRecord({ type: "message_end", message: stamped });
+    this.session.appendMessage(stamped);
+  }
+
+  private settle(run: NativeRun, isAborted: boolean): void {
+    emitRecord({ type: "agent_end", messages: [], willRetry: false });
+    for (const message of this.pendingCustomMessages.splice(0)) this.appendCustomMessage(message);
+    if (this.run === run) this.run = null;
+    emitRecord({ type: "agent_settled", aborted: isAborted });
+  }
+
+  /** As Pi's threshold compaction: its entry is appended between `compaction_start` and `compaction_end`. */
+  private compact(summary: string): void {
+    const reason = "threshold";
+    emitRecord({ type: "compaction_start", reason });
+    const firstKeptEntryId = this.session.leafId;
+    const tokensBefore = FAKE_PI_MESSAGE_USAGE.totalTokens;
+    const details = {};
+    this.session.append("compaction", { summary, firstKeptEntryId, tokensBefore, details, fromHook: false });
+    const estimatedTokensAfter = Math.ceil(summary.length / CHARS_PER_TOKEN);
+    const result = { summary, firstKeptEntryId, tokensBefore, estimatedTokensAfter, details };
+    emitRecord({ type: "compaction_end", reason, result, aborted: false, willRetry: false });
+  }
+
+  /** The user and assistant texts of the active branch, oldest first. */
+  private conversationTexts(): string[] {
+    const messages = this.session.messages().filter((message) => message.role === "user" || message.role === "assistant");
+    return messages.map((message) => contentText(message.content)).filter((text) => text !== "");
+  }
+
+  /** The texts of the active branch's injected contexts, oldest first. */
+  private injectedContextTexts(): string[] {
+    const isInjectedContext = (message: PiRecord) =>
+      message.role === "custom" && message.customType === INJECTED_CONTEXT_TYPE;
+    return this.session.messages().filter(isInjectedContext).map((message) => contentText(message.content));
+  }
+
+  /** As Pi's `sendMessage`: by `deliverAs`, `triggerTurn` and whether a run is going. */
+  private sendMessage(input: CustomMessageInput, options: SendMessageOptions = {}): void {
+    const { customType, content, display, details } = input;
+    const message = { role: "custom", customType, content: content ?? [], display, details, timestamp: Date.now() };
+    const isStreaming = this.run !== null;
+    if (options.deliverAs === "nextTurn") return void this.nextTurnMessages.push(message);
+    if (isStreaming && options.triggerTurn !== false) {
+      const behavior = options.deliverAs === "followUp" ? "followUp" : "steer";
+      return this.queues.queue(behavior, { message, isUserInput: false });
+    }
+    if (options.triggerTurn === true) return this.startRun(message);
+    if (isStreaming) return void this.pendingCustomMessages.push(message);
+    this.appendCustomMessage(message);
+  }
+
+  /** As Pi outside a run: appended first, then emitted, without `message_end` handlers. */
+  private appendCustomMessage(message: PiRecord): void {
+    this.session.appendMessage(message);
+    emitRecord({ type: "message_start", message });
+    emitRecord({ type: "message_end", message });
+  }
+
+  private async loadExtensions(): Promise<void> {
+    const agentDirectory = valuesOf(this.argv, "--agent-dir").at(-1);
+    if (agentDirectory !== undefined) process.env.PI_CODING_AGENT_DIR = agentDirectory;
+    const modulePaths = valuesOf(this.argv, "--extension").filter((path) => !path.startsWith("builtin:"));
+    const api = this.extensionApi();
+    for (const modulePath of modulePaths) {
+      const extension = (await import(resolve(modulePath))) as { default: (pi: ExtensionApi) => unknown };
+      await extension.default(api);
+    }
+  }
+
+  private extensionApi(): ExtensionApi {
+    return {
+      on: (event, handler) => this.handlersByEvent.set(event, [...(this.handlersByEvent.get(event) ?? []), handler]),
+      registerCommand: (name, command) => this.commands.set(name, command),
+      appendEntry: (customType, data) => {
+        const entry = this.session.append("custom", { customType, data });
+        emitRecord({ type: "entry_appended", entry });
+      },
+      sendMessage: (message, options) => this.sendMessage(message, options),
+    };
+  }
+
+  /** Runs the handlers of `eventName` in load order; a throwing handler is reported as Pi's `extension_error`. */
+  private async runHandlers(eventName: string, event: PiRecord): Promise<void> {
+    for (const handler of this.handlersByEvent.get(eventName) ?? []) {
+      try {
+        await handler(event, this.extensionContext());
+      } catch (error) {
+        emitRecord({ type: "extension_error", extensionPath: UNKNOWN_EXTENSION_PATH, event: eventName, error: errorText(error) });
+      }
+    }
+  }
+
+  /** The `tool_call` handlers as the turn player runs them, each given the full context with the turn's `ui.input`. */
+  private toolCallHandlers(): ToolCallHandler[] {
+    return (this.handlersByEvent.get("tool_call") ?? []).map((handler) => async (event, turnContext) => {
+      const context = this.extensionContext();
+      const outcome = await handler(event, { ...context, ui: { ...context.ui, ...turnContext.ui } });
+      return outcome as ToolCallOutcome;
+    });
+  }
+
+  private extensionContext(): ExtensionContext {
+    const signal = this.run?.controller.signal ?? new AbortController().signal;
+    const uiRequest = (fields: PiRecord) => emitRecord({ type: "extension_ui_request", id: crypto.randomUUID(), ...fields });
+    return {
+      cwd: process.cwd(),
+      hasUI: true,
+      isIdle: () => this.run === null,
+      sessionManager: {
+        getCwd: () => this.session.header.cwd,
+        getSessionId: () => this.session.header.id,
+        getSessionFile: () => this.session.path,
+        getSessionName: () => this.session.name,
+        getHeader: () => this.session.header,
+        getEntries: () => [...this.session.entries],
+        getBranch: () => this.session.branch(),
+        getLeafId: () => this.session.leafId,
+      },
+      ui: {
+        input: (title, placeholder) => askInput(emitRecord, this.dialogs, signal, title, placeholder),
+        notify: (message, notifyType = "info") => uiRequest({ method: "notify", message, notifyType }),
+        setStatus: (statusKey, statusText) => uiRequest({ method: "setStatus", statusKey, statusText }),
+      },
+    };
+  }
+}
+
+function replyTo(request: PiRecord): Reply {
+  const response: PiRecord = { type: "response", id: request.id, command: request.type, success: true };
+  return {
+    answer: (data) => emitRecord(data === undefined ? response : { ...response, data }),
+    refuse: (error) => emitRecord({ ...response, success: false, error }),
+  };
+}
+
+/** The model a launch starts on: `--model` (`<provider>/<id>`, or an id with `--provider`), else the branch's. */
+function startModelOf(argv: string[], branch: SessionEntry[]): PiModel {
+  const modelArgument = valuesOf(argv, "--model").at(-1);
+  if (modelArgument === undefined) {
+    const recorded = branch.findLast((entry) => entry.type === "model_change");
+    const recordedModel = recorded && FAKE_PI_MODELS.find((model) => isModelNamed(model, recorded));
+    return recordedModel ?? FAKE_PI_MODELS[0]!;
+  }
+  const slashIndex = modelArgument.indexOf("/");
+  const provider = slashIndex === -1 ? (valuesOf(argv, "--provider").at(-1) ?? FAKE_PI_MODEL.provider) : modelArgument.slice(0, slashIndex);
+  const modelId = modelArgument.slice(slashIndex + 1);
+  const model = FAKE_PI_MODELS.find((candidate) => isModelNamed(candidate, { provider, modelId }));
+  if (model === undefined) throw new Error(`Model not found: ${provider}/${modelId}`);
+  return model;
+}
+
+function userMessageOf(text: string, images: unknown): PiRecord {
+  const imageBlocks = Array.isArray(images) ? images : [];
+  return { role: "user", content: [{ type: "text", text }, ...imageBlocks], timestamp: Date.now() };
+}
+
+/** The text parts of a message's content, joined; a string content is its own text. */
+function contentText(content: unknown): string {
+  return textOf((content ?? "") as PiMessageContent);
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 if (import.meta.main) runFakePi(process.argv.slice(2));

@@ -1,0 +1,216 @@
+// The Pi service's durable event log: every `EngineEvent` the service's session code appends, readable by scope from a
+// cursor or from now. Lives in `<stateDir>/events/`:
+// - `log-id`: a random id made with the log; a cursor of another log (or of a log since deleted) is `cursor_expired`
+// - `sequence`: the highest sequence number reserved so far. Numbers are reserved in blocks before they are handed
+//   out, so a crash leaves a gap, never a reused number; a cursor past the reserved range is `cursor_expired`
+// - `sessions/<session id>.jsonl`: every event of that session; `all.jsonl`: `session.updated` / `session.deleted`
+//   of every session. One `{ sequence, event }` record per line, appended in sequence order
+// Traps: a record torn by a crash is skipped on read, and the next append to its file starts on a fresh line. Replay
+// and the switch to live delivery happen in one synchronous step, so no event falls between them or comes twice.
+// Cursors are opaque JSON naming their scope kind (and session), so the other kind is refused `invalid_input`.
+// Items that grow are replayed step by step, not merged.
+import { randomUUID } from "node:crypto";
+import {
+  appendFileSync,
+  closeSync,
+  existsSync,
+  fstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+
+import { EngineError, type Cursor, type EngineEvent, type SessionId } from "harness-bridge";
+
+export type EventScope = { session: SessionId } | { all: true };
+
+type WithoutCursor<Event> = Event extends unknown ? Omit<Event, "cursor"> : never;
+/** An event as session code appends it: the log gives it its cursor. */
+export type LoggedEvent = WithoutCursor<EngineEvent>;
+
+type EventRecord = { sequence: number; event: LoggedEvent };
+type DecodedCursor =
+  | { scope: "session"; log: string; session: SessionId; sequence: number }
+  | { scope: "all"; log: string; sequence: number };
+type Subscriber = { scope: EventScope; deliver(event: EngineEvent): void };
+
+const SEQUENCE_BLOCK_SIZE = 1000;
+const NEWLINE = 0x0a;
+
+export class EventLog {
+  private readonly subscribers = new Set<Subscriber>();
+  private readonly filesWithCheckedEnding = new Set<string>();
+  private lastSequence: number;
+  private reservedSequence: number;
+
+  private constructor(
+    private readonly directory: string,
+    private readonly logId: string,
+    reservedSequence: number,
+  ) {
+    this.lastSequence = reservedSequence;
+    this.reservedSequence = reservedSequence;
+  }
+
+  /** Opens the log in `directory`, creating it when absent. */
+  static open(directory: string): EventLog {
+    mkdirSync(join(directory, "sessions"), { recursive: true });
+    const logIdFile = join(directory, "log-id");
+    if (!existsSync(logIdFile)) writeFileSync(logIdFile, randomUUID(), { flag: "wx" });
+    const logId = readFileSync(logIdFile, "utf8").trim();
+    return new EventLog(directory, logId, readReservedSequence(join(directory, "sequence")));
+  }
+
+  /** Stores `event` and hands it to every subscriber of a scope it belongs to. */
+  append(event: LoggedEvent): void {
+    const record: EventRecord = { sequence: this.nextSequence(), event };
+    const line = `${JSON.stringify(record)}\n`;
+    this.appendLine(this.sessionFile(event.session), line);
+    if (isAllScopeEvent(event)) this.appendLine(this.allFile(), line);
+    for (const subscriber of this.subscribers) {
+      if (isInScope(event, subscriber.scope)) subscriber.deliver(this.withCursor(record, subscriber.scope));
+    }
+  }
+
+  /**
+   * Delivers the scope's events after `from` (none without it), then every new one as it is appended, until the
+   * returned function ends the subscription. Throws `invalid_input` / `cursor_expired` for a cursor it cannot resume.
+   */
+  subscribe(scope: EventScope, from: Cursor | undefined, deliver: (event: EngineEvent) => void): () => void {
+    if (from !== undefined) {
+      const after = this.sequenceToResume(scope, from);
+      for (const record of this.readRecords(scope)) {
+        if (record.sequence > after) deliver(this.withCursor(record, scope));
+      }
+    }
+    const subscriber: Subscriber = { scope, deliver };
+    this.subscribers.add(subscriber);
+    return () => this.subscribers.delete(subscriber);
+  }
+
+  private nextSequence(): number {
+    this.lastSequence += 1;
+    if (this.lastSequence > this.reservedSequence) {
+      this.reservedSequence += SEQUENCE_BLOCK_SIZE;
+      writeReservedSequence(join(this.directory, "sequence"), this.reservedSequence);
+    }
+    return this.lastSequence;
+  }
+
+  private sequenceToResume(scope: EventScope, from: Cursor): number {
+    const cursor = decodeCursor(from);
+    if (cursor === null) throw new EngineError("invalid_input", `${from} is no event cursor of the Pi engine`);
+    if (cursor.scope !== scopeKind(scope)) {
+      throw new EngineError("invalid_input", `Cursor ${from} resumes the ${cursor.scope} scope, not this one`);
+    }
+    if (cursor.scope === "session" && "session" in scope && cursor.session !== scope.session) {
+      throw new EngineError("invalid_input", `Cursor ${from} resumes the events of session ${cursor.session}`);
+    }
+    const isFromThisLog = cursor.log === this.logId && cursor.sequence <= this.lastSequence;
+    if (!isFromThisLog) throw new EngineError("cursor_expired", `Cursor ${from} is no longer in the event log`);
+    return cursor.sequence;
+  }
+
+  private readRecords(scope: EventScope): EventRecord[] {
+    const file = "session" in scope ? this.sessionFile(scope.session) : this.allFile();
+    if (!existsSync(file)) return [];
+    const lines = readFileSync(file, "utf8").split("\n");
+    return lines.flatMap((line) => {
+      const record = parseRecord(line);
+      return record === null ? [] : [record];
+    });
+  }
+
+  private withCursor(record: EventRecord, scope: EventScope): EngineEvent {
+    const cursor: DecodedCursor =
+      "session" in scope
+        ? { scope: "session", log: this.logId, session: scope.session, sequence: record.sequence }
+        : { scope: "all", log: this.logId, sequence: record.sequence };
+    return { ...record.event, cursor: JSON.stringify(cursor) as Cursor } as EngineEvent;
+  }
+
+  private appendLine(file: string, line: string): void {
+    if (!this.filesWithCheckedEnding.has(file)) {
+      if (endsInTornLine(file)) appendFileSync(file, "\n");
+      this.filesWithCheckedEnding.add(file);
+    }
+    appendFileSync(file, line);
+  }
+
+  private sessionFile(session: SessionId): string {
+    return join(this.directory, "sessions", `${encodeURIComponent(session)}.jsonl`);
+  }
+
+  private allFile(): string {
+    return join(this.directory, "all.jsonl");
+  }
+}
+
+function isAllScopeEvent(event: LoggedEvent): boolean {
+  return event.type === "session.updated" || event.type === "session.deleted";
+}
+
+function isInScope(event: LoggedEvent, scope: EventScope): boolean {
+  return "session" in scope ? event.session === scope.session : isAllScopeEvent(event);
+}
+
+function scopeKind(scope: EventScope): DecodedCursor["scope"] {
+  return "session" in scope ? "session" : "all";
+}
+
+function decodeCursor(cursor: Cursor): DecodedCursor | null {
+  try {
+    const decoded = JSON.parse(cursor) as Partial<DecodedCursor> | null;
+    const hasCommonFields = typeof decoded?.log === "string" && Number.isInteger(decoded.sequence);
+    if (!hasCommonFields) return null;
+    if (decoded?.scope === "all") return decoded as DecodedCursor;
+    if (decoded?.scope === "session" && typeof decoded.session === "string") return decoded as DecodedCursor;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** A record, or `null` for an empty line or one a crash tore. */
+function parseRecord(line: string): EventRecord | null {
+  if (line === "") return null;
+  try {
+    return JSON.parse(line) as EventRecord;
+  } catch {
+    return null;
+  }
+}
+
+function endsInTornLine(file: string): boolean {
+  if (!existsSync(file)) return false;
+  const descriptor = openSync(file, "r");
+  try {
+    const size = fstatSync(descriptor).size;
+    if (size === 0) return false;
+    const lastByte = Buffer.alloc(1);
+    readSync(descriptor, lastByte, 0, 1, size - 1);
+    return lastByte[0] !== NEWLINE;
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
+function readReservedSequence(file: string): number {
+  if (!existsSync(file)) return 0;
+  const reserved = Number(readFileSync(file, "utf8"));
+  if (!Number.isInteger(reserved) || reserved < 0) {
+    throw new Error(`The event log's sequence file ${file} holds no sequence number`);
+  }
+  return reserved;
+}
+
+/** Written beside and renamed over, so a crash never leaves a half-written number. */
+function writeReservedSequence(file: string, reserved: number): void {
+  const partialFile = `${file}.partial`;
+  writeFileSync(partialFile, String(reserved));
+  renameSync(partialFile, file);
+}

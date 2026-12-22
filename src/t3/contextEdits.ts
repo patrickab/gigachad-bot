@@ -22,7 +22,7 @@
 //     with their own detail; one whose own item did not resolve (or is unknown) is left out. The covering record's
 //     superseded entries are left out of the children's ledgers too
 //   - Earlier items are never changed: each item is mapped once from the records before it
-// - Freed tokens counted from characters are `ceil(characters / 4)` (`CHARACTERS_PER_TOKEN`, also used by `contextBreakdown.ts`) and marked
+// - Freed tokens counted from characters are `ceil(characters / 4)` (`CHARACTERS_PER_TOKEN`) and marked
 //   `freedTokensEstimated`
 // Works with `transcriptItems.ts` (calls `contextEditItems`), `transcript.ts` and `events.ts` (gather the earlier
 // items and fold records), and `engine.ts`, which assembles the engine's and each harness's capabilities from

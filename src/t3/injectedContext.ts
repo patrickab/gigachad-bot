@@ -9,6 +9,10 @@
 //   nothing. A session with only queued runs rejects `conflict`, as `send`'s steer does
 // - A run that ends between reading the session and the steer reaching the fork: the injection is delivered anew to
 //   the session as it is then (usually idle), never rejected `conflict`
+// - A steer the fork parked (the run's provider turn was not running yet) is answered only once the fork moved it into
+//   the run, so the item's turn is the answered one and a later interrupt cannot split it off. A run that ends while
+//   it is parked (by itself or by an interrupt during the call) leaves it to start as its own turn: answered `started`,
+//   whatever `react` says
 // - Dispatched without `titleSeed`: the fork titles an untitled thread only from a seed, so the wrapping never titles it
 // - Limit (decided): the fork drops an unread steer on a stop or a harness exit (its item ends `cancelled`), so an
 //   injection a turn's interrupt or exit overtakes never reaches the agent; its `context_injected` item stays. No
@@ -24,10 +28,12 @@ import {
   type InjectionSource,
   type InjectResult,
   type SessionId,
+  type TurnId,
 } from "harness-bridge";
 
 import { unsupported } from "./errors";
-import { isRunActive } from "./mapping";
+import { encodeTurnId, isRunActive } from "./mapping";
+import { watchThreadRuns } from "./threadRuns";
 import {
   dispatchMessage,
   projectionOf,
@@ -72,10 +78,35 @@ async function deliver(wire: Wire, id: SessionId, runs: T3Run[], input: Injected
     if (!input.react) throw unsupported("idleContext");
     return { into: "started", turn: await startIdleTurn(wire, id, runs, dispatch) };
   }
-  const turn = await steerRun(wire, id, runInProgressOf(id, runs), dispatch);
-  if (turn !== undefined) return { into: "running", turn };
+  const target = runInProgressOf(id, runs);
+  const messageId = crypto.randomUUID();
+  const turn = await steerRun(wire, id, target, dispatch, messageId);
+  if (turn !== undefined) return placeOfSteer(wire, id, target.id, turn, messageId);
   const { runs: runsNow } = await projectionOf(wire, id);
   return deliver(wire, id, runsNow, input);
+}
+
+/**
+ * Where the steer `messageId` into run `targetRunId` landed, once it did. The fork parks a steer that arrives before
+ * the run's provider turn runs as a queued run (its own `userMessageId`), and moves it into the target once that turn
+ * runs, cancelling the parked run; a target that ends first leaves the parked run to start as a turn of its own.
+ */
+function placeOfSteer(
+  wire: Wire,
+  id: SessionId,
+  targetRunId: string,
+  targetTurn: TurnId,
+  messageId: string,
+): Promise<InjectResult> {
+  return watchThreadRuns<InjectResult>(wire, id, (runs) => {
+    const parkedRun = [...runs.values()].find((run) => run.userMessageId === messageId);
+    const isInTarget = parkedRun === undefined || parkedRun.status === "cancelled";
+    if (isInTarget) return { into: "running", turn: targetTurn };
+    const target = runs.get(targetRunId);
+    const hasTargetEnded = target === undefined || !isRunActive(target);
+    if (hasTargetEnded) return { into: "started", turn: encodeTurnId({ threadId: id, runId: parkedRun.id }) };
+    return undefined;
+  });
 }
 
 function requireValidInjection(input: InjectedContext): void {

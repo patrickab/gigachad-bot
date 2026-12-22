@@ -1,0 +1,346 @@
+// The Pi service core on throwaway directories: one detached service per state dir, the request protocol with
+// `EngineError` carried whole, the protocol version's replacement rule and the durable event log with scoped cursors.
+// Methods and events come from `serviceCoreModule.ts`, loaded into the service as an extra module.
+import { afterAll, afterEach, describe, expect, test } from "bun:test";
+import { execFile } from "node:child_process";
+import { existsSync, statSync } from "node:fs";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { createConnection } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+
+import { EngineError, type Cursor, type EngineEvent, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
+
+import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
+import type { EventScope, LoggedEvent } from "../../src/pi/service/eventLog";
+import { servicePaths } from "../../src/pi/service/paths";
+import { PROTOCOL_VERSION } from "../../src/pi/service/protocol";
+import type { ServiceLaunch } from "../../src/pi/service/server";
+import { SessionWriterLocks } from "../../src/pi/service/writerLock";
+import { FAILURE } from "./serviceCoreModule";
+
+const execFileAsync = promisify(execFile);
+const TEST_MODULE = join(import.meta.dir, "serviceCoreModule.ts");
+const NEWER_TEST_MODULE = join(import.meta.dir, "serviceCoreNewerModule.ts");
+const LONG_STATE_DIR_LENGTH = 200;
+const SOCKET_PATH_LIMIT_BYTES = 108;
+
+const root = await mkdtemp(join(tmpdir(), "pi-service-core-"));
+const launchedStateDirs: string[] = [];
+const openConnections: ServiceClient[] = [];
+let caseCount = 0;
+
+async function throwawayLaunch(stateDir?: string): Promise<ServiceLaunch> {
+  const caseDirectory = join(root, `case-${++caseCount}`);
+  const agentDir = join(caseDirectory, "agent");
+  await mkdir(agentDir, { recursive: true });
+  const launch = { agentDir, stateDir: stateDir ?? join(caseDirectory, "state"), piCommand: ["true"], extraModules: [TEST_MODULE] };
+  launchedStateDirs.push(launch.stateDir);
+  return launch;
+}
+
+async function connect(launch: ServiceLaunch): Promise<ServiceClient> {
+  const connection = await connectService(launch);
+  openConnections.push(connection);
+  return connection;
+}
+
+async function serviceProcessesOf(directory: string): Promise<string[]> {
+  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
+    if (error.code === 1) return { stdout: "" };
+    throw error;
+  });
+  return stdout.split("\n").filter((line) => line !== "");
+}
+
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const sessionA = "session-a" as SessionId;
+const sessionB = "session-b" as SessionId;
+const AT = "2026-01-01T00:00:00.000Z";
+
+function turnStarted(session: SessionId, turn: string): LoggedEvent {
+  return { type: "turn.started", session, at: AT, turn: turn as TurnId };
+}
+
+function sessionUpdated(session: SessionId): LoggedEvent {
+  return { type: "session.updated", session, at: AT, summary: { id: session } as SessionSummary };
+}
+
+function sessionDeleted(session: SessionId): LoggedEvent {
+  return { type: "session.deleted", session, at: AT };
+}
+
+function append(connection: ServiceClient, ...events: LoggedEvent[]): Promise<null> {
+  return connection.call("test.append", { events });
+}
+
+function iterate(connection: ServiceClient, scope: EventScope, from?: Cursor): AsyncIterator<EngineEvent> {
+  return connection.events(scope, from)[Symbol.asyncIterator]();
+}
+
+async function take(iterator: AsyncIterator<EngineEvent>, count: number): Promise<EngineEvent[]> {
+  const events: EngineEvent[] = [];
+  while (events.length < count) {
+    const next = await iterator.next();
+    if (next.done) throw new Error(`The iteration ended after ${events.length} of ${count} events`);
+    events.push(next.value);
+  }
+  return events;
+}
+
+/** What identifies a logged event: its type, session and turn. */
+function identify(event: EngineEvent): string {
+  return `${event.type} ${event.session}${"turn" in event ? ` ${event.turn}` : ""}`;
+}
+
+async function rejection(promise: Promise<unknown>): Promise<EngineError> {
+  const error = await promise.then(
+    () => null,
+    (reason: unknown) => reason,
+  );
+  if (!(error instanceof EngineError)) throw new Error(`Expected an EngineError, got ${String(error)}`);
+  return error;
+}
+
+afterEach(async () => {
+  await Promise.all(openConnections.splice(0).map((connection) => connection.close()));
+  await Promise.all(launchedStateDirs.splice(0).map((stateDir) => stopService(stateDir)));
+});
+
+afterAll(async () => {
+  expect(await serviceProcessesOf(root)).toEqual([]);
+  await rm(root, { recursive: true, force: true });
+});
+
+describe("session writer lock", () => {
+  test("writers of one session run one after another, other sessions alongside, a failure releases", async () => {
+    const locks = new SessionWriterLocks(["pi"], join(root, "own-writes.json"));
+    const log: string[] = [];
+    let finishFirst!: () => void;
+    const firstMayFinish = new Promise<void>((resolve) => (finishFirst = resolve));
+
+    const first = locks.withWriter(sessionA, async () => {
+      log.push("a1 start");
+      await firstMayFinish;
+      log.push("a1 end");
+      throw new Error("a1 failed");
+    });
+    const second = locks.withWriter(sessionA, () => log.push("a2 start"));
+    const other = locks.withWriter(sessionB, () => log.push("b1 start"));
+    await other;
+    finishFirst();
+
+    expect(await first.catch((error: Error) => error.message)).toBe("a1 failed");
+    await second;
+    expect(log).toEqual(["a1 start", "b1 start", "a1 end", "a2 start"]);
+  });
+});
+
+describe("Pi service core", () => {
+  test("two connections reach one service and the second starts none", async () => {
+    const launch = await throwawayLaunch();
+    const first = await connect(launch);
+    const second = await connect(launch);
+
+    expect(second.service.pid).toBe(first.service.pid);
+    expect(await serviceProcessesOf(launch.stateDir)).toEqual([String(first.service.pid)]);
+  });
+
+  test("connections started at once reach one service", async () => {
+    const launch = await throwawayLaunch();
+    const [first, second] = await Promise.all([connect(launch), connect(launch)]);
+
+    expect(second.service.pid).toBe(first.service.pid);
+  });
+
+  test("a method's EngineError arrives with every field", async () => {
+    const connection = await connect(await throwawayLaunch());
+
+    const error = await rejection(connection.call("test.fail"));
+
+    expect({ ...error, message: error.message }).toEqual({ ...FAILURE, message: FAILURE.message });
+  });
+
+  test("a Uint8Array round-trips", async () => {
+    const connection = await connect(await throwawayLaunch());
+    const value = { image: new Uint8Array([0, 1, 127, 128, 255]), nested: [{ data: new Uint8Array([]) }] };
+
+    expect(await connection.call("test.echo", value)).toEqual(value);
+  });
+
+  test("events appended while a client is gone are read from its earlier cursor, in order, each once", async () => {
+    const launch = await throwawayLaunch();
+    const before = await connect(launch);
+    const live = iterate(before, { session: sessionA });
+    await append(before, turnStarted(sessionA, "1"));
+    const [first] = await take(live, 1);
+    await before.close();
+
+    const meanwhile = await connect(launch);
+    await append(meanwhile, turnStarted(sessionA, "2"), turnStarted(sessionA, "3"), turnStarted(sessionA, "4"));
+    await meanwhile.close();
+
+    const resumer = await connect(launch);
+    const resumed = iterate(resumer, { session: sessionA }, first!.cursor);
+    const missed = await take(resumed, 3);
+    const appender = await connect(launch);
+    await append(appender, turnStarted(sessionA, "5"));
+    const [next] = await take(resumed, 1);
+
+    expect([...missed, next!].map(identify)).toEqual([2, 3, 4, 5].map((turn) => `turn.started session-a ${turn}`));
+  });
+
+  test("a session cursor resumes only its session; the all scope carries session.updated / deleted only", async () => {
+    const connection = await connect(await throwawayLaunch());
+    const allScope = iterate(connection, { all: true });
+    const sessionScope = iterate(connection, { session: sessionA });
+    await append(connection, turnStarted(sessionA, "1"), sessionUpdated(sessionA));
+    await append(connection, turnStarted(sessionB, "2"), sessionDeleted(sessionB));
+
+    const allEvents = await take(allScope, 2);
+    const [firstOfA] = await take(sessionScope, 2);
+    const resumedA = await take(iterate(connection, { session: sessionA }, firstOfA!.cursor), 1);
+
+    expect(allEvents.map(identify)).toEqual(["session.updated session-a", "session.deleted session-b"]);
+    expect(resumedA.map(identify)).toEqual(["session.updated session-a"]);
+  });
+
+  test("a cursor of the other scope kind or another session rejects invalid_input", async () => {
+    const connection = await connect(await throwawayLaunch());
+    const allScope = iterate(connection, { all: true });
+    const sessionScope = iterate(connection, { session: sessionA });
+    await append(connection, sessionUpdated(sessionA));
+    const [allEvent] = await take(allScope, 1);
+    const [sessionEvent] = await take(sessionScope, 1);
+
+    const misusedCursors = [
+      iterate(connection, { session: sessionA }, allEvent!.cursor).next(),
+      iterate(connection, { all: true }, sessionEvent!.cursor).next(),
+      iterate(connection, { session: sessionB }, sessionEvent!.cursor).next(),
+      iterate(connection, { all: true }, "not a cursor" as Cursor).next(),
+    ];
+
+    const codes = await Promise.all(misusedCursors.map(async (next) => (await rejection(next)).code));
+    expect(codes).toEqual(["invalid_input", "invalid_input", "invalid_input", "invalid_input"]);
+  });
+
+  test("a cursor survives a service restart; one of another event log rejects cursor_expired", async () => {
+    const launch = await throwawayLaunch();
+    const beforeRestart = await connect(launch);
+    const live = iterate(beforeRestart, { session: sessionA });
+    await append(beforeRestart, turnStarted(sessionA, "1"));
+    const [first] = await take(live, 1);
+    await stopService(launch.stateDir);
+
+    const afterRestart = await connect(launch);
+    const resumed = iterate(afterRestart, { session: sessionA }, first!.cursor);
+    await append(afterRestart, turnStarted(sessionA, "2"));
+    const [next] = await take(resumed, 1);
+    const otherService = await connect(await throwawayLaunch());
+    const foreignCursor = await rejection(iterate(otherService, { session: sessionA }, first!.cursor).next());
+
+    expect(afterRestart.service.pid).not.toBe(beforeRestart.service.pid);
+    expect(identify(next!)).toBe("turn.started session-a 2");
+    expect(foreignCursor.code).toBe("cursor_expired");
+  });
+
+  test("closing a connection ends its open iteration and leaves the service running", async () => {
+    const launch = await throwawayLaunch();
+    const connection = await connect(launch);
+    const pendingEvent = iterate(connection, { all: true }).next();
+
+    await connection.close();
+
+    expect(await pendingEvent).toEqual({ done: true, value: undefined });
+    const other = await connect(launch);
+    expect(other.service.pid).toBe(connection.service.pid);
+  });
+
+  test("a newer client replaces an older idle service", async () => {
+    const launch = await throwawayLaunch();
+    const older = await connect({ ...launch, protocolVersion: PROTOCOL_VERSION - 1 });
+
+    const newer = await connect(launch);
+
+    expect(older.service.protocolVersion).toBe(PROTOCOL_VERSION - 1);
+    expect(newer.service.protocolVersion).toBe(PROTOCOL_VERSION);
+    expect(newer.service.pid).not.toBe(older.service.pid);
+    expect(isProcessAlive(older.service.pid)).toBe(false);
+  });
+
+  test("a client on an older busy service moves to a newer one once it is idle", async () => {
+    const launch = await throwawayLaunch();
+    const older = await connect({ ...launch, protocolVersion: PROTOCOL_VERSION - 1 });
+    await older.call("test.setBusy", { busy: true });
+    const newer = await connect({ ...launch, extraModules: [TEST_MODULE, NEWER_TEST_MODULE] });
+    const alsoWaiting = await connect({ ...launch, extraModules: [TEST_MODULE, NEWER_TEST_MODULE] });
+    const openIterationEnd = rejection(iterate(newer, { all: true }).next());
+
+    const whileBusy = await rejection(newer.call("test.newer"));
+    const serviceWhileBusy = newer.service.pid;
+    await older.call("test.setBusy", { busy: false });
+    const onceIdle = await newer.call("test.newer");
+    const alsoWaitingAnswers = [await alsoWaiting.call("test.newer"), await alsoWaiting.call("test.echo", "echo")];
+
+    expect(whileBusy.code).toBe("unavailable");
+    expect(serviceWhileBusy).toBe(older.service.pid);
+    expect(onceIdle).toBe("answered by the newer service");
+    expect(alsoWaitingAnswers).toEqual(["answered by the newer service", "echo"]);
+    expect(alsoWaiting.service.pid).toBe(newer.service.pid);
+    expect(newer.service.protocolVersion).toBe(PROTOCOL_VERSION);
+    expect(isProcessAlive(older.service.pid)).toBe(false);
+    expect((await openIterationEnd).code).toBe("unavailable");
+  });
+
+  test("a frame that is no JSON closes only its connection", async () => {
+    const launch = await throwawayLaunch();
+    const connection = await connect(launch);
+    const badClient = createConnection(servicePaths(launch.stateDir).socket);
+    const badClientClosed = new Promise((resolve) => badClient.once("close", resolve));
+
+    badClient.write("not json\n");
+    await badClientClosed;
+
+    expect(await connection.call("test.echo", "still serving")).toBe("still serving");
+  });
+
+  test("the socket is private to the user and the service keeps the inherited umask", async () => {
+    const launch = await throwawayLaunch();
+    const connection = await connect(launch);
+
+    expect(await connection.call("test.umask")).toBe(process.umask());
+    expect(statSync(servicePaths(launch.stateDir).socket).mode & 0o777).toBe(0o600);
+    expect(statSync(launch.stateDir).mode & 0o777).toBe(0o700);
+  });
+
+  test("the socket path stays below 108 bytes for a 200-character state dir", async () => {
+    const longStateDir = join(root, "long-").padEnd(LONG_STATE_DIR_LENGTH, "x");
+    const launch = await throwawayLaunch(longStateDir);
+
+    const connection = await connect(launch);
+
+    expect(longStateDir.length).toBe(LONG_STATE_DIR_LENGTH);
+    expect(Buffer.byteLength(servicePaths(longStateDir).socket)).toBeLessThan(SOCKET_PATH_LIMIT_BYTES);
+    expect(connection.service.pid).toBeGreaterThan(0);
+  });
+
+  test("after a stop no service process and no socket is left", async () => {
+    const launch = await throwawayLaunch();
+    const connection = await connect(launch);
+
+    await stopService(launch.stateDir);
+
+    expect(await serviceProcessesOf(launch.stateDir)).toEqual([]);
+    expect(isProcessAlive(connection.service.pid)).toBe(false);
+    expect(existsSync(servicePaths(launch.stateDir).socket)).toBe(false);
+  });
+});
