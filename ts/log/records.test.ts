@@ -537,6 +537,90 @@ test("appendWith writes nothing when a change is invalid or decide throws", asyn
   expect({ log: await readFile(file, "utf8"), fold: await readFile(foldPath(), "utf8") }).toEqual(before);
 });
 
+test("appendWith edits an item and a later change of the same batch sees the edit", async () => {
+  const log = newFoldedLog();
+  const item = await log.add({ title: "a", size: 1 }, "user");
+  const edits: Change<typeof idea.fields>[] = [
+    { op: "edit", id: item.id, data: { title: "b" }, reason: "rename" },
+    { op: "edit", id: item.id, data: { size: 2 } },
+  ];
+  const written = await log.appendWith(() => edits, "planner");
+  expect(written).toMatchObject([{ seq: 2, op: "edit", id: item.id, data: { title: "b" }, reason: "rename" }, { seq: 3, op: "edit", data: { size: 2 } }]);
+  expect((await lines()).slice(1)).toEqual(JSON.parse(JSON.stringify(written)));
+  expect((await lines()).every((action) => action.based_on_seq === undefined)).toBe(true);
+  expect(await log.get(item.id)).toMatchObject({ title: "b", size: 2, seq: 3 });
+  expect(await newFoldedLog(throwingFold).folded()).toEqual(await fullFold());
+
+  const editAfterRemove: Change<typeof idea.fields>[] = [{ op: "remove", id: item.id }, { op: "edit", id: item.id, data: { size: 3 } }];
+  expect(await log.appendWith(() => editAfterRemove, "planner").catch((error: MemoryStoreError) => error.code)).toBe("not_found");
+});
+
+test("appendWith with a purge leaves no line of the item but its purge line and keeps the batch's other changes", async () => {
+  const log = newFoldedLog();
+  const purged = await log.add({ title: "secret", size: 1 }, "user");
+  const kept = await log.add({ title: "kept", size: 1 }, "user");
+  await log.edit(purged.id, { body: "more secret" }, "user", purged.seq);
+  const changes: Change<typeof idea.fields>[] = [
+    { op: "edit", id: purged.id, data: { title: "secret too" } },
+    { op: "add", data: { title: "new", size: 2 } },
+    { op: "purge", id: purged.id, reason: "asked" },
+    { op: "edit", id: kept.id, data: { title: "renamed" } },
+    { op: "event", data: { note: "x" } },
+  ];
+  const written = await log.appendWith(() => changes, "planner");
+  expect(written?.map((action) => [action.seq, action.op, action.id])).toEqual([
+    [5, "add", "idea-3"],
+    [6, "purge", purged.id],
+    [7, "edit", kept.id],
+    [8, "event", undefined],
+  ]);
+  const fileLines = await lines();
+  expect(fileLines.map((action) => action.seq)).toEqual([2, 5, 6, 7, 8]);
+  expect(fileLines.slice(1)).toEqual(JSON.parse(JSON.stringify(written)));
+  expect(Object.keys(fileLines[2])).toEqual(["seq", "at", "by", "op", "id", "reason"]);
+  expect(await readFile(file, "utf8")).not.toContain("secret");
+  expect((await log.state()).map((item) => [item.id, item.title])).toEqual([[kept.id, "renamed"], ["idea-3", "new"]]);
+  expect(await newFoldedLog(throwingFold).folded()).toEqual(await fullFold());
+  expect(await readFile(foldPath(), "utf8")).not.toContain("secret");
+});
+
+test("appendWith purges a removed item and an item the batch itself added", async () => {
+  const log = newFoldedLog();
+  const removed = await log.add({ title: "gone", size: 1 }, "user");
+  await log.remove(removed.id, "user");
+  const changes: Change<typeof idea.fields>[] = [
+    { op: "purge", id: removed.id },
+    { op: "add", data: { title: "brief", size: 1 } },
+    { op: "purge", id: "idea-2" },
+  ];
+  const written = await log.appendWith(() => changes, "user");
+  expect(written?.map((action) => [action.seq, action.op, action.id])).toEqual([[3, "purge", removed.id], [5, "purge", "idea-2"]]);
+  expect((await lines()).map((action) => [action.seq, action.op, action.id])).toEqual([[3, "purge", removed.id], [5, "purge", "idea-2"]]);
+  expect((await log.add({ title: "next", size: 1 }, "user")).id).toBe("idea-3");
+  expect(await newFoldedLog(throwingFold).folded()).toEqual(await fullFold());
+});
+
+test("appendWith leaves the file and the kept fold unchanged when an edit or purge is refused", async () => {
+  const log = newFoldedLog();
+  const item = await log.add({ title: "a", size: 1 }, "user");
+  const before = { log: await readFile(file, "utf8"), fold: await readFile(foldPath(), "utf8") };
+  const purge: Change<typeof idea.fields> = { op: "purge", id: item.id };
+  const refusals: [Change<typeof idea.fields>[], ErrorCode][] = [
+    [[purge, { op: "edit", id: "idea-99", data: { title: "b" } }], "not_found"],
+    [[purge, { op: "edit", id: item.id, data: { title: "b" } }], "not_found"],
+    [[{ op: "edit", id: item.id, data: { colour: "red" } as never }, purge], "invalid"],
+    [[{ op: "edit", id: item.id, data: {} }, purge], "invalid"],
+    [[{ op: "edit", id: item.id, data: { size: "2" as unknown as number } }, purge], "invalid"],
+    [[purge, { op: "purge", id: item.id }], "not_found"],
+    [[{ op: "purge", id: "idea-99" }], "not_found"],
+  ];
+  for (const [changes, code] of refusals) {
+    expect(await log.appendWith(() => changes, "user").catch((error: MemoryStoreError) => error.code)).toBe(code);
+  }
+  await expect(newFoldedLog(throwingFold).appendWith(() => [purge], "user")).rejects.toThrow("step failed");
+  expect({ log: await readFile(file, "utf8"), fold: await readFile(foldPath(), "utf8") }).toEqual(before);
+});
+
 test("concurrent appendWith calls through separate Logs that add a key only when missing end with one item", async () => {
   const addKeyIfMissing = (view: LogView<typeof idea.fields>): Change<typeof idea.fields>[] =>
     view.items.some((item) => item.title === "key") ? [] : [{ op: "add", data: { title: "key", size: 1 } }];

@@ -6,6 +6,9 @@
  * narrowed by field values, and add and edit answer one line `<op> <id> seq <n>`. A Log given a `Fold` keeps the
  * folded state of its actions in `<base>.fold`, written under the append's lock; it is only a cache of the log, and
  * `folded()` rebuilds it whenever it is missing, stale or of another version.
+ * `appendWith` lands a batch of add, edit, remove, purge and event changes all or nothing, each checked against the
+ * items as the earlier ones leave them. A purge, alone or in a batch, erases the item: the file is replaced in one
+ * atomic write without any line of it but one id-only purge line, which keeps seqs and ids unique.
  * Reading is strict: every non-blank line ending in a newline must be an action (a JSON object with seq number, at and
  * by strings and a known op; id, based_on_seq, data and reason typed when present), else the read throws `corrupt`
  * naming the file and its 1-based line number; blank committed lines are skipped. Only the unterminated last line is ignored: an append writes its lines, each ending in "\n", in one
@@ -324,17 +327,9 @@ export class Log<F extends Fields = Fields, S = unknown> {
 
   /** Deletes the item entirely: the file is rewritten without its lines, one id-only purge line keeps seq and ids unique. */
   async purge(id: string, by: string, reason?: string): Promise<void> {
-    const fold = this.fold;
     await this.locked(async () => {
       const actions = await this.readActions();
-      if (!actions.some((action) => action.id === id && action.op === "add")) throw new MemoryStoreError("not_found", `no item ${id} in ${this.file}`);
-      const kept = actions.filter((action) => action.id !== id);
-      const purgeLine: Action = { seq: lastSeq(actions) + 1, at: new Date().toISOString(), by, op: "purge", id, reason };
-      const remaining = [...kept, purgeLine];
-      // Folded before the rewrite, so a throwing step leaves the log as it was.
-      const foldedAfterPurge = fold ? { seq: purgeLine.seq, state: foldActions(fold, remaining) } : undefined;
-      await writeAtomic(this.file, remaining.map((action) => `${JSON.stringify(action)}\n`).join(""));
-      if (fold && foldedAfterPurge) await this.writeKeptFold(fold, foldedAfterPurge);
+      await this.writeLocked(actions, this.draftChanges(actions, [{ op: "purge", id, reason }], by));
     });
   }
 
@@ -345,7 +340,9 @@ export class Log<F extends Fields = Fields, S = unknown> {
 
   /**
    * Compare-and-append: `decide` sees the log under its lock and returns the changes to append, or null for none.
-   * - All changes are checked before any is written, then written in one append; resolves them, or null for null
+   * - All changes are checked before any is written, then written in one append, or with a purge in one atomic rewrite
+   * - Resolves the batch's lines as they stand in the file (none of a purged item but its purge line), or null for null
+   * - An edit carries no based_on_seq: `decide` sees the items under the lock and checks conflicts itself
    * - `decide` must not call a write method of this Log: it runs inside the lock they wait for
    */
   async appendWith(decide: (view: LogView<F, S>) => Change<F>[] | null | Promise<Change<F>[] | null>, by: string): Promise<Action[] | null> {
@@ -356,7 +353,7 @@ export class Log<F extends Fields = Fields, S = unknown> {
       const changes = await decide(view);
       if (changes === null) return null;
       if (changes.length === 0) return [];
-      return this.appendLocked(actions, this.draftChanges(actions, changes, by));
+      return this.writeLocked(actions, this.draftChanges(actions, changes, by));
     });
   }
 
@@ -506,12 +503,11 @@ export class Log<F extends Fields = Fields, S = unknown> {
   }
 
   /**
-   * The one write path of add, edit, remove, event and appendWith. Holding the lock, `drafts` follow `actions` (the
+   * The append path of add, edit, remove, event and of a batch without purge. Holding the lock, `drafts` follow `actions` (the
    * lines read under it) in one append, after the kept fold is stepped over them, so a throwing step writes nothing.
    */
   private async appendLocked(actions: Action[], drafts: Omit<Action, "at">[]): Promise<Action[]> {
-    const at = new Date().toISOString();
-    const appended = drafts.map((draft): Action => ({ seq: draft.seq, at, by: draft.by, op: draft.op, id: draft.id, based_on_seq: draft.based_on_seq, data: draft.data, reason: draft.reason }));
+    const appended = stamped(drafts);
     const fold = this.fold;
     const foldedAfterAppend = fold ? await this.foldAfter(fold, actions, appended) : undefined;
     const fileText = await ifMissing(readText(this.file, "utf8"), "");
@@ -522,6 +518,25 @@ export class Log<F extends Fields = Fields, S = unknown> {
     await appendText(this.file, appendedLines);
     if (fold && foldedAfterAppend) await this.writeKeptFold(fold, foldedAfterAppend);
     return appended;
+  }
+
+  /**
+   * The write path of purge and appendWith: `drafts` follow `actions` in one append or, when they purge items, the file
+   * is replaced in one atomic write holding no line of a purged item but its purge line. Resolves the drafts' lines as
+   * written.
+   */
+  private async writeLocked(actions: Action[], drafts: Omit<Action, "at">[]): Promise<Action[]> {
+    const purgedIds = new Set(drafts.filter((draft) => draft.op === "purge").map((draft) => draft.id));
+    if (purgedIds.size === 0) return this.appendLocked(actions, drafts);
+    const isKept = (action: Action): boolean => action.op === "purge" || !purgedIds.has(action.id);
+    const written = stamped(drafts).filter(isKept);
+    const remaining = [...actions.filter(isKept), ...written];
+    const fold = this.fold;
+    // Folded before the rewrite, so a throwing step leaves the log as it was.
+    const foldedAfterRewrite = fold ? { seq: lastSeq(remaining), state: foldActions(fold, remaining) } : undefined;
+    await writeAtomic(this.file, remaining.map((action) => `${JSON.stringify(action)}\n`).join(""));
+    if (fold && foldedAfterRewrite) await this.writeKeptFold(fold, foldedAfterRewrite);
+    return written;
   }
 
   /** The fold once `appended` follow `actions`. */
@@ -539,6 +554,8 @@ export class Log<F extends Fields = Fields, S = unknown> {
   /** The actions `changes` stand for after `actions`, checked in order against the items as the earlier changes leave them. */
   private draftChanges(actions: Action[], changes: Change<F>[], by: string): Omit<Action, "at">[] {
     const liveIds = new Set(replay(actions).map((item) => item.id));
+    const addedIds = new Set(actions.filter((action) => action.op === "add").map((action) => action.id as string));
+    const notFound = (id: string): MemoryStoreError => new MemoryStoreError("not_found", `no item ${id} in ${this.file}`);
     let seq = lastSeq(actions);
     let nextId = nextIdNumber(actions);
     return changes.map((change): Omit<Action, "at"> => {
@@ -549,11 +566,23 @@ export class Log<F extends Fields = Fields, S = unknown> {
           this.record.check(filled);
           const id = `${this.record.name}-${nextId++}`;
           liveIds.add(id);
+          addedIds.add(id);
           return { op: "add", id, data: filled, seq, by, reason: change.reason };
         }
+        case "edit": {
+          if (!liveIds.has(change.id)) throw notFound(change.id);
+          const data = change.data as Record<string, unknown>;
+          if (Object.keys(data).length === 0) throw new MemoryStoreError("invalid", `edit of ${change.id} changes no field`);
+          checkKnown(this.record.fields, data);
+          return { op: "edit", id: change.id, data, seq, by, reason: change.reason };
+        }
         case "remove":
-          if (!liveIds.delete(change.id)) throw new MemoryStoreError("not_found", `no item ${change.id} in ${this.file}`);
+          if (!liveIds.delete(change.id)) throw notFound(change.id);
           return { op: "remove", id: change.id, seq, by, reason: change.reason };
+        case "purge":
+          if (!addedIds.delete(change.id)) throw notFound(change.id);
+          liveIds.delete(change.id);
+          return { op: "purge", id: change.id, seq, by, reason: change.reason };
         case "event":
           return { op: "event", data: change.data, seq, by };
       }
@@ -576,7 +605,9 @@ export class Log<F extends Fields = Fields, S = unknown> {
 /** One change `appendWith`'s decide asks for. */
 export type Change<F extends Fields = Fields> =
   | { op: "add"; data: Partial<Values<F>>; reason?: string }
+  | { op: "edit"; id: string; data: Partial<Values<F>>; reason?: string }
   | { op: "remove"; id: string; reason?: string }
+  | { op: "purge"; id: string; reason?: string }
   | { op: "event"; data: Record<string, unknown> };
 
 /** The log as `appendWith`'s decide sees it under the lock. */
@@ -591,6 +622,12 @@ export type LogView<F extends Fields = Fields, S = unknown> = {
 
 /** The content of `<base>.fold`. */
 type KeptFold<S> = { version: string } & Folded<S>;
+
+/** `drafts` as written lines, all stamped with this moment and with the keys in file order. */
+const stamped = (drafts: Omit<Action, "at">[]): Action[] => {
+  const at = new Date().toISOString();
+  return drafts.map((draft) => ({ seq: draft.seq, at, by: draft.by, op: draft.op, id: draft.id, based_on_seq: draft.based_on_seq, data: draft.data, reason: draft.reason }));
+};
 
 const nextIdNumber = (actions: Action[]): number => Math.max(0, ...actions.map((action) => idNumber(action.id))) + 1;
 

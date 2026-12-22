@@ -95,7 +95,7 @@ Another Bun repository depends on it in its `package.json`, by git or by local p
 - `record`: a record type with named fields
 - `line`, `text`, `number`, `lines`, `priority`, `choice`, `boolean`, `json`: field builders; `boolean` holds `true`/`false` (default `false`), `json<T>()` any JSON-round-trippable value (no default unless `initial` or `nullable`, `T` is not checked)
 - `schema`: the operations an agent may run on a record
-- `Log`: one `.jsonl` log; append actions, `state()` gives the current items; a read throws `corrupt` naming the file and 1-based line number when a newline-terminated line is no action (a JSON object with `seq` number, `at` and `by` strings, `op` one of `add`, `edit`, `remove`, `purge`, `event`; `id`, `based_on_seq`, `data` object and `reason` typed when present), skips blank newline-terminated lines, never writes the file, and ignores only an unterminated last line (a torn or in-progress append), which the next append truncates; optional fourth constructor argument `{ fold }` and `folded()` give the folded state with its seq, kept in `<base>.fold` beside the log, written under the append's lock, rebuilt from the log when missing, of another version or behind; deleting the file is safe; `appendWith(decide, by)` calls `decide({ items, seq, fold })` once under the log's lock and appends the returned `Change[]` (`add`, `remove`, `event`) all or nothing: `null` or `[]` writes nothing, an invalid change or a throwing `decide` writes nothing and throws; `decide` must not write to the same log
+- `Log`: one `.jsonl` log; append actions, `state()` gives the current items; a read throws `corrupt` naming the file and 1-based line number when a newline-terminated line is no action (a JSON object with `seq` number, `at` and `by` strings, `op` one of `add`, `edit`, `remove`, `purge`, `event`; `id`, `based_on_seq`, `data` object and `reason` typed when present), skips blank newline-terminated lines, never writes the file, and ignores only an unterminated last line (a torn or in-progress append), which the next append truncates; optional fourth constructor argument `{ fold }` and `folded()` give the folded state with its seq, kept in `<base>.fold` beside the log, written under the append's lock, rebuilt from the log when missing, of another version or behind; deleting the file is safe; `appendWith(decide, by)` calls `decide({ items, seq, fold })` once under the log's lock and writes the returned `Change[]` (`add`, `edit`, `remove`, `purge`, `event`) all or nothing, each checked against the items as the earlier changes leave them: `null` or `[]` writes nothing, an invalid change or a throwing `decide` writes nothing and throws; `edit` carries no `based_on_seq` (`decide` checks conflicts itself); a batch with a `purge` replaces the file in one atomic write that keeps no line of the purged item but its id-only purge line, a batch without one is one append; resolves the batch's lines as written; `decide` must not write to the same log
 - `Role`: an agent role over logs, described by its generated tool (`Role.tool(name)`); its list answers the index (one line per item: id, seq and the line, number, choice and boolean fields), with `id` that item in full, with `data` field values the index narrowed to the matching items (`id` and `data` together are refused); add and edit answer one line `<op> <id> seq <n>`, remove and purge `removed <id>` / `purged <id>`
 - `StaleEdit`: the conflict error of an outdated edit
 - Types: `Field`, `Item`, `RecordType`, `Op`, `Action`, `Fold`, `Change`, `LogView`, `SchemaOp`, `Schema`, `RecordTool`
@@ -115,6 +115,66 @@ import { applyMemoryOps, readMemories } from "memory-store";
 const options = { root: "/tmp/mem" };
 await applyMemoryOps("my-project", [{ op: "add", path: "map/auth", text: "Auth: JWT" }], options);
 console.log(await readMemories("my-project", ["map/auth"], { ...options, ids: false }));
+```
+
+## User memory
+
+A user's memory as a tree of topics, each topic an append-only log of facts, so every change keeps who made it (`by`) and why. It has its own entry beside the library's: `import { ... } from "memory-store/user-memory"` (`ts/user_memory/index.ts`); nothing of it is exported from `memory-store`.
+
+**Where it lives**
+- The memory_store `user` of the root (`UserMemoryOptions`: `{ root? }`, same meaning and default as `StoreOptions`); the first write creates it, reads of a missing store answer an empty tree
+- Topic `work/people/anna` is the log `user/work/people/anna.jsonl`, its subtopics lie in the folder `user/work/people/anna/`; every ancestor of a topic is a topic
+- A log line is a fact `add`/`edit`/`remove`/`purge` of `fact-<n>` (ids unique within their topic), or an `event` that sets the topic's descriptor or `pinned` flag or records a topic move
+- Everything else under `user/` (the `.json` memories, documents, other files) is ignored, never an error
+- `inbox` is the top-level topic for facts without one; the first fact added to it creates it
+
+**Functions**
+- `topicTree(path?, options)`: the topics below `path` (the whole tree without it) as `TopicNode` (`path`, `descriptor`, `factCount`, `pinned`, `children`)
+- `readTopic(path, options)`: one `Topic` (`path`, `descriptor`, `pinned`, `facts`), each `TopicFact` with `id`, `text` and the `at`, `by`, `why` of its last change
+- `editTopics(edits, { ...options, actor })`: a batch of `TopicEdit` (`create`, `describe`, `add`, `update` with optional `expect`, `remove`, `purge`, `move` of a fact or a whole subtree), one `EditResult` per edit
+  - Edits on one topic are all-or-nothing: the failing edit reports its cause, the topic's others `aborted`; other topics still apply
+  - One writer per root at a time; rejects only with `busy` or `corrupt`, never for a bad edit
+  - Fact moves in opposite directions between two topics (one `a` to `b`, another `b` to `a`) cannot share a call: the later one answers `invalid`, send it in a second call
+- Failures: `UserMemoryError` with a `UserMemoryErrorCode` (`invalid`, `not_found`, `exists`, `conflict`, `aborted`, `busy`, `corrupt`)
+
+**Agent tools**
+- `USER_MEMORY_TOOLS`: the four tool definitions (`name`, `description`, JSON Schema `inputSchema`) for an MCP server
+
+| Tool | Input | Answer |
+|---|---|---|
+| `memory_tree` | `path?` | the topic tree, whole or under `path` |
+| `memory_read` | `topics` | each topic in full |
+| `memory_remember` | `fact`, `why`, `topic?` | `ok add ...`, then the topic in full; without `topic` the fact goes to `inbox` |
+| `memory_edit` | `ops` (`add`, `update`, `remove`, `purge`, `move`, `describe`, `create_topic`) | one result line per op |
+
+- `callUserMemoryTool(name, args, { ...options, actor })`: validates `args`, answers `{ text, isError }`; a bad call, unknown topic, conflict or busy store is a `failed` line with `isError: true`, it rejects only for a corrupt file
+- `USER_MEMORY_RULES`: the memory rules for the agent (an MCP server's `instructions`); `userMemoryPromptBlock(options)`: the rules, the pinned topics in full and the topic tree, for a thread's prompt
+- Every text uses one line format: items are `renderTree` lines, a fact line is `- <id> — <text>` below its topic, write results are `ok <op> <topic> [<id>]` or `failed <op> <topic>: <code>: <message>`
+
+```
+- work — Work at ACME (1)
+  - people — Colleagues (2, pinned)
+- work/people — Colleagues (2, pinned)
+  - fact-1 — Anna leads the platform team
+  - fact-4 — Prefers written proposals
+    before a meeting
+ok add work/people fact-4
+failed update work/people fact-2: conflict: ...
+```
+
+**Pages**
+- `renderTopicPages(path?, options)`: one markdown page per topic (`<topic path>.md`), with every fact, its last change and links to the subtopics' pages
+- `syncTopicPages(dir, options)`: makes the folder `dir` hold exactly the pages of the whole tree, through `syncPages`; an unchanged store writes nothing
+- Pages render only when one of the two is called, no write renders them
+- Unknown `path` rejects with `not_found`; so does a topic moved or removed during the render, a second run converges
+
+```ts
+import { callUserMemoryTool, editTopics, userMemoryPromptBlock } from "memory-store/user-memory";
+
+const options = { root: "/tmp/mem" };
+await editTopics([{ op: "create", topic: "work", descriptor: "Work at ACME" }], { ...options, actor: "user" });
+await callUserMemoryTool("memory_remember", { topic: "work", fact: "Deploys on Tuesdays", why: "user asked" }, { ...options, actor: "agent" });
+console.log(await userMemoryPromptBlock(options));
 ```
 
 ## Suggested system prompt

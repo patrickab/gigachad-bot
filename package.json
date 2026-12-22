@@ -6,7 +6,8 @@
     "memory-store": "ts/cli/main.ts"
   },
   "exports": {
-    ".": "./ts/index.ts"
+    ".": "./ts/index.ts",
+    "./user-memory": "./ts/user_memory/index.ts"
   },
   "scripts": {
     "test": "bun test",
