@@ -1,6 +1,18 @@
 # `src/conformance/toolServer.ts`
 
-Conformance suite: the tool server kit end to end through an engine. A session started with `runRole` from a role whose…
+Conformance suite for the tool server kit end to end: role-granted MCP tools, refusal, wake and UI-only output.
+
+Consumes:
+- runRole and createToolServer from harness-bridge and harness-bridge/tools
+- scenarios listServerTools and callServerTool
+- the harness's capabilities (useHarnessCapabilities)
+
+Provides:
+- registerToolServerSuite(subject): registers nothing unless both tool scenarios exist
+
+Invariants:
+- Only the wake test is gated: it runs only with capability steer, since the tool server wakes a session by a steer send
+- A wake is read from the transcript as a user item and from events until the turns it started ended
 
 ## Directory
 

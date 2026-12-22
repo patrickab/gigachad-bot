@@ -1,6 +1,16 @@
 # `src/conformance/notices.ts`
 
-Conformance suite: a notice a harness raises in a turn is a `notice` item, live and in the transcript, never a `native`…
+Conformance suite: a harness notice is a notice item, live and stored, never a native item.
+
+Consumes:
+- scenario notify (optional)
+
+Provides:
+- registerNoticeSuite(subject)
+
+Invariants:
+- Gated on the scenario notify existing, not on the statusItems capability
+- Asserts no native item whose data holds the notice text, live or stored; the fork's system_notice kind is checked in test/t3/forkBehaviour.test.ts
 
 ## Directory
 

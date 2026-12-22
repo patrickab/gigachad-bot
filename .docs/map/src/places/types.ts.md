@@ -25,20 +25,20 @@ Public types and `PlaceError` of contract `places`: place layers, thread deviati
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlaceError`](#interface-PlaceError) | class | ×4 | ×6 | A place file or role file a place needs that is missing, invalid or unreadable; `issues` lists every problem, each… | `src/places/types.ts:88-97` |
+| [`PlaceError`](#interface-PlaceError) | class | ×4 | ×6 | A place file or role file a place needs that is missing, invalid or unreadable; `issues` lists every problem, each… | `src/places/types.ts:93-102` |
 | [`PlaceHide`](#interface-PlaceHide) | type | ×4 | ×8 | `contextFiles`: absolute paths (the `item` of a provenance entry), or `workspace:&lt;path>`. | `src/places/types.ts:14-21` |
 | [`PlaceSource`](#interface-PlaceSource) | type | ×3 | ×8 |  | `src/places/types.ts:6-11` |
-| [`ResolvedPlace`](#interface-ResolvedPlace) | type | ×3 | ×4 |  | `src/places/types.ts:63-76` |
-| [`ResolveOptions`](#interface-ResolveOptions) | type | ×2 | ×3 |  | `src/places/types.ts:78-83` |
-| [`ThreadDeviations`](#interface-ThreadDeviations) | type | ×2 | ×5 | A thread's own deviations; paths absolute, same merge rules as a file layer. | `src/places/types.ts:24-38` |
-| [`ConfigVersion`](#interface-ConfigVersion) | type | ×1 | ×2 | Opaque; compare with === only. Deterministic hash of the committed layers. | `src/places/types.ts:41` |
-| [`ProvenanceEntry`](#interface-ProvenanceEntry) | type | ×1 | ×7 |  | `src/places/types.ts:43-61` |
-| [`PlaceErrorCode`](#interface-PlaceErrorCode) | type | ×0 | ×0 |  | `src/places/types.ts:85` |
+| [`ResolvedPlace`](#interface-ResolvedPlace) | type | ×3 | ×4 |  | `src/places/types.ts:66-81` |
+| [`ResolveOptions`](#interface-ResolveOptions) | type | ×2 | ×3 |  | `src/places/types.ts:83-88` |
+| [`ThreadDeviations`](#interface-ThreadDeviations) | type | ×2 | ×5 | A thread's own deviations; paths absolute, same merge rules as a file layer. | `src/places/types.ts:24-40` |
+| [`ConfigVersion`](#interface-ConfigVersion) | type | ×1 | ×2 | Opaque; compare with === only. Deterministic hash of the committed layers. | `src/places/types.ts:43` |
+| [`ProvenanceEntry`](#interface-ProvenanceEntry) | type | ×1 | ×7 |  | `src/places/types.ts:45-64` |
+| [`PlaceErrorCode`](#interface-PlaceErrorCode) | type | ×0 | ×0 |  | `src/places/types.ts:90` |
 | [`PlaceName`](#interface-PlaceName) | type | ×0 | ×0 |  | `src/places/types.ts:5` |
 
 <a id="interface-PlaceError"></a>
 
-**`PlaceError`** · `src/places/types.ts:88-97` · class · ×4 files · ×6 uses
+**`PlaceError`** · `src/places/types.ts:93-102` · class · ×4 files · ×6 uses
 
 ```ts
 export class PlaceError extends Error
@@ -66,7 +66,7 @@ export type PlaceSource
 
 <a id="interface-ResolvedPlace"></a>
 
-**`ResolvedPlace`** · `src/places/types.ts:63-76` · type · ×3 files · ×4 uses
+**`ResolvedPlace`** · `src/places/types.ts:66-81` · type · ×3 files · ×4 uses
 
 ```ts
 export type ResolvedPlace
@@ -74,7 +74,7 @@ export type ResolvedPlace
 
 <a id="interface-ResolveOptions"></a>
 
-**`ResolveOptions`** · `src/places/types.ts:78-83` · type · ×2 files · ×3 uses
+**`ResolveOptions`** · `src/places/types.ts:83-88` · type · ×2 files · ×3 uses
 
 ```ts
 export type ResolveOptions
@@ -82,7 +82,7 @@ export type ResolveOptions
 
 <a id="interface-ThreadDeviations"></a>
 
-**`ThreadDeviations`** · `src/places/types.ts:24-38` · type · ×2 files · ×5 uses
+**`ThreadDeviations`** · `src/places/types.ts:24-40` · type · ×2 files · ×5 uses
 
 ```ts
 export type ThreadDeviations
@@ -92,7 +92,7 @@ A thread's own deviations; paths absolute, same merge rules as a file layer.
 
 <a id="interface-ConfigVersion"></a>
 
-**`ConfigVersion`** · `src/places/types.ts:41` · type · ×1 files · ×2 uses
+**`ConfigVersion`** · `src/places/types.ts:43` · type · ×1 files · ×2 uses
 
 ```ts
 export type ConfigVersion
@@ -102,7 +102,7 @@ Opaque; compare with === only. Deterministic hash of the committed layers.
 
 <a id="interface-ProvenanceEntry"></a>
 
-**`ProvenanceEntry`** · `src/places/types.ts:43-61` · type · ×1 files · ×7 uses
+**`ProvenanceEntry`** · `src/places/types.ts:45-64` · type · ×1 files · ×7 uses
 
 ```ts
 export type ProvenanceEntry
@@ -110,7 +110,7 @@ export type ProvenanceEntry
 
 <a id="interface-PlaceErrorCode"></a>
 
-**`PlaceErrorCode`** · `src/places/types.ts:85` · type · ×0 files · ×0 uses
+**`PlaceErrorCode`** · `src/places/types.ts:90` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlaceErrorCode

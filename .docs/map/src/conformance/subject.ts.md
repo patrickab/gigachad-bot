@@ -1,6 +1,6 @@
 # `src/conformance/subject.ts`
 
-Describes what a conformance suite runs against and shares the per-suite engine connection.
+Describes what a conformance suite runs against and shares the per-suite engine connection and event reader.
 
 The subject gives harness, model, a workspace factory, scenario texts, tool names and, per capability, the extra facts or hooks its suite needs.
 
@@ -9,16 +9,19 @@ Consumes:
 
 Provides:
 - ConformanceSubject, ConformanceScenarios, LoadedDefinition, ReportedContextUsage, ReportedRow, ScenarioFold, useEngine, useHarnessCapabilities
+- readEvents(stream) / EventReader: reads a session's events on demand, `until` pulls only as far as the wanted event (a type guard narrows the result), `seen` holds everything pulled, `close` ends the stream; shared by the dialogs, statusItems, pendingMessages and injectedContext suites; `until` throws if the stream ends first
 - transcriptWhen(engine, session, isComplete): polls the transcript every 100 ms until `isComplete` holds, throws after 15 s; for suites reading items or outputs that land after the turn ends
 - Required scenarios: slowReply, reasoning, toolCall, writeFile, fail, busy, reportUsage, reply, loadedDefinition
 - reportUsage: reports token usage at least once while running (several times where the harness streams it), then runs until interrupted; used by the run hooks suite's onUsage tests
 - Optional scenarios: readFile (one built-in read tool call; needed with toolHooks), holdSteer (steer tests of the pending messages suite), revealPrompt, revealSteer (needed with contextInjection), listServerTools, callServerTool (tool server suite), askDialog (dialogs), spawnSubagent (subagents)
 - Optional scenario revealConversation (needed with resyncSessions): one assistant message holding the JSON array of the user/assistant message texts the harness holds as conversation before this turn, oldest first
+- Optional scenario revealInjectedContext (needed with idleContext): one assistant message holding the JSON array of the injected context texts the harness holds at this turn, oldest first, as received (engine wrapping included, so suites check containment)
 - Optional thread-feature scenarios: setStatus, notify (statusItems), reportContextUsage (contextUsage where the harness reports numbers), foldContext (contextFold), pruneContext (contextPrune)
 - ScenarioFold: summary and 1-based turn range, plus optional title, ledger texts and freedTokens the harness records for the fold
 - ReportedContextUsage: harness-reported token counts per ContextBreakdown part (systemPrompt incl. skills, contextFiles by path, builtinTools, mcpServers by name), plus optional detail: per-server tool rows, builtinToolRows, skill rows, conversation category counts (user, assistant, thinking, toolCalls, toolResults, other) and compactionReserveTokens
 - Optional toolHookLimits: isFileCallSeenAsItem (a write's name and input are its tool_call item's: path, no content), isReadToolUngateable (alsoTools naming the read tool fails unsupported / toolHooks); the run hooks suite checks the limited behaviour instead
 - Optional: extras, nativeSession, readsPiExtras, commands, usageMeters, openBrowser; required reportsTurnUsage
+- Optional closeIdleProcess(session): ends the idle session's harness process as the engine's idle close does; the setAgent suite's new-process check is skipped without it
 - nativeSession: write (a native session file with one finished exchange), continuedFile (the file the engine continues an imported session on), optional appendExchange(path, { user, assistant }) appending one finished exchange as the harness does outside the engine (needed with resyncSessions)
 
 Invariants:
@@ -30,7 +33,7 @@ Invariants:
 - pruneContext's tool outputs are long enough that pruning them frees tokens for a short summary
 - Every detail member of ScenarioFold and ReportedContextUsage is optional, so subjects that omit them compile unchanged
 - holdSteer answers one assistant message before it waits for a steer, so a steer sent after that message reaches the running harness turn instead of being parked as a queued run
-- appendExchange and revealConversation are optional, so subjects without resyncSessions compile unchanged
+- appendExchange, revealConversation, revealInjectedContext and closeIdleProcess are optional, so subjects without them compile unchanged
 
 ## Directory
 

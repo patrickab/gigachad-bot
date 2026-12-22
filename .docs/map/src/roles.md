@@ -29,16 +29,16 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Role`](roles/role.ts.md#interface-Role) | type | ×3 | ×6 |  | `src/roles/role.ts:24-53` |
-| [`RoleError`](roles/role.ts.md#interface-RoleError) | class | ×2 | ×5 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `src/roles/role.ts:77-86` |
+| [`Role`](roles/role.ts.md#interface-Role) | type | ×3 | ×6 |  | `src/roles/role.ts:24-55` |
+| [`RoleError`](roles/role.ts.md#interface-RoleError) | class | ×2 | ×5 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `src/roles/role.ts:79-88` |
 
-**`Role`** · `src/roles/role.ts:24-53` · type · ×3 files · ×6 uses
+**`Role`** · `src/roles/role.ts:24-55` · type · ×3 files · ×6 uses
 
 ```ts
 export type Role<H = unknown>
 ```
 
-**`RoleError`** · `src/roles/role.ts:77-86` · class · ×2 files · ×5 uses
+**`RoleError`** · `src/roles/role.ts:79-88` · class · ×2 files · ×5 uses
 
 ```ts
 export class RoleError extends Error

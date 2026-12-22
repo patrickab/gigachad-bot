@@ -26,6 +26,8 @@ export type Role<H = unknown> = {
   /** Absolute path of the role file. */
   readonly path: string;
   readonly defaults: { harness: HarnessId; model: ModelId; thinking?: ThinkingLevel };
+  /** The chain's nearest `worktree`; absent when no file of the chain sets it. */
+  readonly worktree?: boolean;
   /** `handoffSchema !== null`. */
   readonly hasHandoff: boolean;
   /** Type-only: never present at runtime. */

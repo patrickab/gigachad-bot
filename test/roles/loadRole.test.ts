@@ -275,6 +275,38 @@ describe("a role with include loads as its merged chain", () => {
   });
 });
 
+describe("the worktree setting of a chain", () => {
+  const baseWith = (name: string, worktree: string) =>
+    `---\nname: ${name}\n${worktree}${VALID_DEFAULTS}---\n`;
+  const including = (name: string, base: string, worktree: string) =>
+    `---\nname: ${name}\ninclude: ${base}.role.md\n${worktree}---\n`;
+
+  const chains: { case: string; base: string; top: string; expected: boolean | undefined }[] = [
+    { case: "the including file's false wins over the base's true", base: "worktree: true\n", top: "worktree: false\n", expected: false },
+    { case: "only the base sets it", base: "worktree: true\n", top: "", expected: true },
+    { case: "no file sets it", base: "", top: "", expected: undefined },
+  ];
+
+  test.each(chains.map((chain, index) => ({ ...chain, index })))("$case", async ({ base, top, expected, index }) => {
+    await writeRole(`worktree-base-${index}.role.md`, baseWith(`worktree-base-${index}`, base));
+    const path = await writeRole(`worktree-top-${index}.role.md`, including(`worktree-top-${index}`, `worktree-base-${index}`, top));
+
+    const role = await loadRole(path);
+
+    expect(role.worktree).toBe(expected);
+    expect(Object.hasOwn(role, "worktree")).toBe(expected !== undefined);
+  });
+
+  test("a non-boolean value rejects invalid with a worktree issue beside the file's other issues", async () => {
+    const path = await writeRole("worktree-bad.role.md", baseWith("worktree-bad", "worktree: 1\ntools: [teleport]\n"));
+    const error = await loadError(path);
+
+    expect([error.code, error.path]).toEqual(["invalid", path]);
+    const issueFields = error.issues.map((issue) => issue.slice(0, issue.indexOf(":")));
+    expect(issueFields.toSorted()).toEqual(["tools[0]", "worktree"]);
+  });
+});
+
 describe("broken role files reject RoleError", () => {
   type BrokenRole = { case: string; fileName: string; content: string };
   const frontmatter = (name: string, fields: string) => `---\nname: ${name}\n${fields}---\nBody\n`;

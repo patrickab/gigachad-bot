@@ -1,6 +1,18 @@
 # `src/conformance/index.ts`
 
-Entry `harness-bridge/conformance`: registers the `bun:test` suites an engine adapter must pass to be compatible. Each…
+Public entry that registers every conformance suite against one ConformanceSubject.
+
+Consumes:
+- ConformanceSubject from subject.ts
+- one register*Suite function per suite file
+
+Provides:
+- runConformance(subject): registers 31 suites unconditionally, in this order: harnesses, turns, capabilities, turnControl, events, transcript, sessionListing, sessionImport, sessionResync, checkpoints, contextUsage, definitions, structuredOutput, contextInjection, toolServer, modelSwitch, commands, dialogs, sessionDeletion, usage, subagents, browser, statusItems, notices, contextEdits, pendingMessages, removeTurn, contextBreakdown, runHooks, setAgent, injectedContext
+- type re-exports ConformanceScenarios, ConformanceSubject, LoadedDefinition
+
+Invariants:
+- No suite is skipped at registration here; capability gating happens inside each suite's tests
+- toolServer registers nothing for subjects without scenarios listServerTools and callServerTool; setAgent and injectedContext register no test yet
 
 ## Directory
 

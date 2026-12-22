@@ -3,6 +3,7 @@
 // of `workspace:` context files.
 // - Layers arrive lowest first; nearest wins for scalars, lists are additive by identity (a repeated item keeps its
 //   first position and takes the highest layer's value), and a layer's `hide` removes items of lower layers only
+// - `worktree` resolves `false` when no layer sets it
 // - `resolveLayers` builds the definition for one harness with provenance; `flattenLayers` merges a role chain into one
 //   layer whose `hide` still applies to the places below it; both share `mergeList` and `mergeHarnessExtras`
 // - Context file positions follow the place order (adjacent role layers are one place: their global lists, then
@@ -35,6 +36,7 @@ type MergedLayers = {
   harness?: SetValue<HarnessId>;
   model?: SetValue<ModelId>;
   thinking?: SetValue<ThinkingLevel>;
+  worktree?: SetValue<boolean>;
   systemPrompt?: SetValue<string>;
   tools: MergedList<BuiltinTool>;
   mcpServers: MergedList<McpServer>;
@@ -52,7 +54,7 @@ export async function resolveLayers(
   workspace: string,
 ): Promise<Omit<ResolvedPlace, "layers" | "version">> {
   const merged = mergeLayers(layers);
-  const { harness, model, thinking, systemPrompt } = merged;
+  const { harness, model, thinking, worktree, systemPrompt } = merged;
   if (harness === undefined || model === undefined) {
     const issues = [
       ...(harness === undefined ? ["defaults.harness: no place sets a harness"] : []),
@@ -75,6 +77,7 @@ export async function resolveLayers(
     ...valueProvenance("harness", harness),
     ...valueProvenance("model", model),
     ...valueProvenance("thinking", thinking),
+    ...valueProvenance("worktree", worktree),
     ...valueProvenance("systemPrompt", systemPrompt),
     ...listProvenance("tools", merged.tools),
     ...listProvenance("mcpServers", merged.mcpServers),
@@ -87,6 +90,7 @@ export async function resolveLayers(
     harness: harness.value,
     model: model.value,
     ...(thinking === undefined ? {} : { thinking: thinking.value }),
+    worktree: worktree?.value ?? false,
     definition,
     serverTools: groupServerTools(valuesOf(merged.serverTools)),
     provenance,
@@ -117,6 +121,7 @@ export function flattenLayers(layers: PlaceLayer[]): PlaceLayer {
     ...(merged.harness === undefined ? {} : { harness: merged.harness.value }),
     ...(merged.model === undefined ? {} : { model: merged.model.value }),
     ...(merged.thinking === undefined ? {} : { thinking: merged.thinking.value }),
+    ...(merged.worktree === undefined ? {} : { worktree: merged.worktree.value }),
     ...(merged.systemPrompt === undefined ? {} : { systemPrompt: merged.systemPrompt.value }),
     tools: valuesOf(merged.tools),
     mcpServers: valuesOf(merged.mcpServers),
@@ -137,6 +142,7 @@ export function roleLayer(role: Role): PlaceLayer {
     harness,
     model,
     ...(thinking === undefined ? {} : { thinking }),
+    ...(role.worktree === undefined ? {} : { worktree: role.worktree }),
     ...(role.systemPrompt === "" ? {} : { systemPrompt: role.systemPrompt }),
     tools: [...role.tools],
     mcpServers: [...role.mcpServers],
@@ -180,6 +186,7 @@ function mergeLayers(layers: PlaceLayer[]): MergedLayers {
     harness: nearest(layers, (layer) => layer.harness),
     model: nearest(layers, (layer) => layer.model),
     thinking: nearest(layers, (layer) => layer.thinking),
+    worktree: nearest(layers, (layer) => layer.worktree),
     systemPrompt: nearest(layers, (layer) => layer.systemPrompt),
     tools: mergeList(layers.map((layer) => contribution(layer, layer.hide.tools, layer.tools, (tool) => tool))),
     mcpServers: mergeList(

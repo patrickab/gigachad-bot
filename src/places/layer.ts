@@ -14,6 +14,8 @@ export type PlaceLayer = {
   harness?: HarnessId;
   model?: ModelId;
   thinking?: ThinkingLevel;
+  /** Top-level `worktree`, not under `defaults`; absent: not set. */
+  worktree?: boolean;
   /** Absent: not set (an empty body). */
   systemPrompt?: string;
   tools: BuiltinTool[];

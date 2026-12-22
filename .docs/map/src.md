@@ -10,7 +10,7 @@
 
 | Name                                 | Description |
 | ------------------------------------ | --- |
-| [`conformance/`](src/conformance.md) | ? |
+| [`conformance/`](src/conformance.md) | The bun:test suites an engine adapter must pass, run against a ConformanceSubject through the Engine contract only. |
 | [`places/`](src/places.md)           | ? |
 | [`roles/`](src/roles.md)             | ? |
 | [`t3/`](src/t3.md)                   | Adapter that answers the harness-bridge Engine contract on the t3 fork over its WebSocket RPC and HTTP wire. |

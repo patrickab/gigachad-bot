@@ -27,6 +27,8 @@ export type ThreadDeviations = {
   harness?: HarnessId;
   model?: ModelId;
   thinking?: ThinkingLevel;
+  /** True: the caller should start the thread in a workspace of its own. */
+  worktree?: boolean;
   systemPrompt?: string;
   tools?: BuiltinTool[];
   mcpServers?: McpServer[];
@@ -45,6 +47,7 @@ export type ProvenanceEntry = {
     | "harness"
     | "model"
     | "thinking"
+    | "worktree"
     | "systemPrompt"
     | "tools"
     | "mcpServers"
@@ -64,11 +67,13 @@ export type ResolvedPlace = {
   harness: HarnessId;
   model: ModelId;
   thinking?: ThinkingLevel;
+  /** Nearest wins, `false` when no layer sets it: whether the caller should start the thread in a workspace of its own. */
+  worktree: boolean;
   /** Without tool server grants: `mcpServers` holds the layers' own only. */
   definition: AgentDefinition;
   /** Tool names per tool server, merged; the caller issues grants and appends `grant.mcpServer` after `definition.mcpServers`. */
   serverTools: { [server: string]: string[] };
-  /** Every value of `definition`, harness, model, thinking and every hidden item, with its place. */
+  /** Every value of `definition`, harness, model, thinking, worktree and every hidden item, with its place. */
   provenance: ProvenanceEntry[];
   /** The layers read, in precedence order. */
   layers: PlaceSource[];

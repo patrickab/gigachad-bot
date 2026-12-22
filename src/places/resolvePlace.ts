@@ -138,7 +138,7 @@ async function readTextFromDisk(path: string, unreadable: (issue: string) => Err
 }
 
 function deviationsLayer(deviations: ThreadDeviations): PlaceLayer {
-  const { role, harness, model, thinking, systemPrompt } = deviations;
+  const { role, harness, model, thinking, worktree, systemPrompt } = deviations;
   const harnessBlocks = Object.entries(deviations.harnessBlocks ?? {});
   const harnessContextFiles = harnessBlocks.flatMap(([harnessId, block]) =>
     block.contextFiles === undefined ? [] : [[harnessId, block.contextFiles.map(contextFileRef)] as const],
@@ -152,6 +152,7 @@ function deviationsLayer(deviations: ThreadDeviations): PlaceLayer {
     ...(harness === undefined ? {} : { harness }),
     ...(model === undefined ? {} : { model }),
     ...(thinking === undefined ? {} : { thinking }),
+    ...(worktree === undefined ? {} : { worktree }),
     ...(systemPrompt === undefined || systemPrompt === "" ? {} : { systemPrompt }),
     tools: deviations.tools ?? [],
     mcpServers: deviations.mcpServers ?? [],

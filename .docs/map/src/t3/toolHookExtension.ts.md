@@ -1,6 +1,19 @@
 # `src/t3/toolHookExtension.ts`
 
-Pi extension shipped with harness-bridge: asks the t3 adapter to decide each gated tool call of a bare Pi session.
+Self-contained Pi extension that asks the adapter, by one input dialog per gated tool call, whether it may run.
+
+Registers one tool_call handler. The request is an `input` dialog titled TOOL_APPROVAL_TITLE whose placeholder is the JSON ToolApprovalRequest; the answer is the JSON ToolDecision. No answer, an unreadable one or a denial returns {block:true, reason}. Read-only built-ins ask only when named in harness-bridge-tool-hooks.json in Pi's agent dir.
+
+Consumes:
+- PI_CODING_AGENT_DIR for the alsoTools file
+- Pi ctx.ui.input with signal
+
+Provides:
+- default extension function, TOOL_APPROVAL_TITLE, ALSO_TOOLS_FILE, request and answer types
+
+Invariants:
+- imports Node built-ins only: Pi loads it outside this package's module graph
+- the handler sets no time limit of its own
 
 ## Directory
 

@@ -22,12 +22,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlaceLayer`](#interface-PlaceLayer) | type | ×4 | ×35 |  | `src/places/layer.ts:10-31` |
+| [`PlaceLayer`](#interface-PlaceLayer) | type | ×4 | ×36 |  | `src/places/layer.ts:10-33` |
 | [`ContextFileRef`](#interface-ContextFileRef) | type | ×3 | ×11 | The element type of `Role["contextFiles"]`. | `src/places/layer.ts:8` |
 
 <a id="interface-PlaceLayer"></a>
 
-**`PlaceLayer`** · `src/places/layer.ts:10-31` · type · ×4 files · ×35 uses
+**`PlaceLayer`** · `src/places/layer.ts:10-33` · type · ×4 files · ×36 uses
 
 ```ts
 export type PlaceLayer

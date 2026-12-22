@@ -1,6 +1,19 @@
 # `src/conformance/checkpoints.ts`
 
-Conformance suite: `checkpoints`, `rewind`, `fork` and `diff` on sessions whose turns write files to the workspace. One…
+Conformance suite for checkpoints, rewind, fork and diff over file-writing turns.
+
+Consumes:
+- scenario writeFile
+- workspace files on disk
+
+Provides:
+- registerCheckpointSuite(subject)
+
+Invariants:
+- Per-test gating on checkpoints, diffs and fork
+- Checkpoints answer one per turn, in turn order, with the same TurnIds as send
+- diff against session start marks a file created in the session as added; a range from a checkpoint marks a changed file modified
+- Rewind restores files and removes the later turns' items and checkpoints; restoreFiles false keeps the files
 
 ## Directory
 
