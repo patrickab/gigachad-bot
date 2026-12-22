@@ -10,8 +10,11 @@ Provides:
 - registerRemoveTurnSuite(subject)
 
 Invariants:
-- Removing the first turn must leave the transcript with no items at all (toEqual []) and delete the file the turn created
-- Restores files to the session's start state, so the subject workspace must have a baseline the engine can restore to
+- Tests share one three-turn session and run in order, each removal changing it
+- Removing the first turn must leave the transcript with no items at all (toEqual [])
+- With fileRestore: removals omit restoreFiles and must restore files to the session's start state, so the workspace needs a baseline the engine can restore to
+- Without fileRestore: a non-dry-run removal with restoreFiles omitted or true rejects unsupported / fileRestore and removes nothing; removals then run with restoreFiles false and leave the files as they are
+- A dry run is called without restoreFiles on every harness
 
 ## Directory
 
@@ -29,11 +32,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerRemoveTurnSuite`](#interface-registerRemoveTurnSuite) | function | ×1 | ×1 |  | `src/conformance/removeTurn.ts:31-121` |
+| [`registerRemoveTurnSuite`](#interface-registerRemoveTurnSuite) | function | ×1 | ×1 |  | `src/conformance/removeTurn.ts:33-149` |
 
 <a id="interface-registerRemoveTurnSuite"></a>
 
-**`registerRemoveTurnSuite`** · `src/conformance/removeTurn.ts:31-121` · function · ×1 files · ×1 uses
+**`registerRemoveTurnSuite`** · `src/conformance/removeTurn.ts:33-149` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerRemoveTurnSuite(subject: ConformanceSubject): void

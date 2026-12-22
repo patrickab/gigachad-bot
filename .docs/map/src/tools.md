@@ -2,7 +2,7 @@
 
 Tool server kit: serves a consumer's tools as one MCP server over loopback HTTP to every thread of every harness
 
-Consumers (gigachad-bot, agent-factory) hand their tools to one server; each thread reaches it through its own bearer token, which resolves to a session, a role and the tools that role may list and call. The MCP side is the official `@modelcontextprotocol/sdk`, stateless. The server wakes engine sessions by steering them, hands a tool's UI-only output and its status lines and notices to the consumer instead of the model (the kit never writes into engine transcripts), and serves these to clients outside harness-bridge (fixed tokens) as a resumable event stream. `runRole` issues and binds the tokens for a role's `serverTools`.
+Consumers (gigachad-bot, agent-factory) hand their tools to one server; each thread reaches it through its own bearer token, which resolves to a session, a role and the tools that role may list and call. The MCP side is the official `@modelcontextprotocol/sdk`, stateless. The server wakes engine sessions through the engine contract (injected context where the session's harness declares `injectContext`, else a steer), hands a tool's UI-only output and its status lines and notices to the consumer instead of the model, and serves these to clients outside harness-bridge (fixed tokens) as a resumable event stream. `runRole` issues and binds the tokens for a role's `serverTools`; a separate helper lists the tools any HTTP MCP server offers with their definition sizes.
 
 ## Boundaries
 
@@ -32,6 +32,7 @@ Consumers (gigachad-bot, agent-factory) hand their tools to one server; each thr
 
 ## Imported by
 
+- [`src/`](../src.md)
 - [`src/roles/`](roles.md)
 - [`src/t3/`](t3.md)
 
@@ -39,23 +40,23 @@ Consumers (gigachad-bot, agent-factory) hand their tools to one server; each thr
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`McpToolSize`](tools/listTools.ts.md#interface-McpToolSize) | type | ×2 | ×2 | A tool's name as the server lists it and the characters of its definition (name, description, input schema). | `src/tools/listTools.ts:10` |
 | [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `src/tools/types.ts:91-105` |
-| [`McpToolSize`](tools/listTools.ts.md#interface-McpToolSize) | type | ×1 | ×2 | A tool's name as the server lists it and the characters of its definition (name, description, input schema). | `src/tools/listTools.ts:10` |
 | [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×2 |  | `src/tools/types.ts:107-114` |
 
-**`ToolServer`** · `src/tools/types.ts:91-105` · interface · ×2 files · ×2 uses
-
-```ts
-export interface ToolServer
-```
-
-**`McpToolSize`** · `src/tools/listTools.ts:10` · type · ×1 files · ×2 uses
+**`McpToolSize`** · `src/tools/listTools.ts:10` · type · ×2 files · ×2 uses
 
 ```ts
 export type McpToolSize
 ```
 
 A tool's name as the server lists it and the characters of its definition (name, description, input schema).
+
+**`ToolServer`** · `src/tools/types.ts:91-105` · interface · ×2 files · ×2 uses
+
+```ts
+export interface ToolServer
+```
 
 **`ToolGrant`** · `src/tools/types.ts:107-114` · type · ×1 files · ×2 uses
 

@@ -26,6 +26,7 @@
 ## Imported by
 
 - [`src/`](../src.md)
+- [`src/pi/`](pi.md)
 - [`src/roles/`](roles.md)
 
 ## Interfaces
@@ -42,6 +43,7 @@
 | [`emptyLayer`](places/merge.ts.md#interface-emptyLayer) | function | ×1 | ×1 | A layer that sets nothing, hides nothing and lists nothing. | `src/places/merge.ts:168-180` |
 | [`findProjectPlaceFile`](places/projectFile.ts.md#interface-findProjectPlaceFile) | function | ×1 | ×0 | The nearest `.agents/place.md` from `cwd` upward (at most the repo root) on the default branch's tree; `null` when… | `src/places/projectFile.ts:36-53` |
 | [`flattenLayers`](places/merge.ts.md#interface-flattenLayers) | function | ×1 | ×1 | Merge a role's chain (base first) into one layer with the last layer's `source`: `hide` is what the chain hides of… | `src/places/merge.ts:101-135` |
+| [`piAgentDir`](places/piAgentDir.ts.md#interface-piAgentDir) | function | ×1 | ×1 | `PI_CODING_AGENT_DIR` when set and non-empty, else `~/.pi/agent`. | `src/places/piAgentDir.ts:7-10` |
 | [`readCommittedFile`](places/projectFile.ts.md#interface-readCommittedFile) | function | ×1 | ×0 | The text of `absolutePath` (a file under `repoRoot`) as committed at `commit`; `null` when it is absent there. | `src/places/projectFile.ts:56-65` |
 | [`readRoleChain`](places/layerFile.ts.md#interface-readRoleChain) | function | ×1 | ×1 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `src/places/layerFile.ts:129-161` |
 | [`resolveLayers`](places/merge.ts.md#interface-resolveLayers) | function | ×1 | ×1 | Merge layers given in precedence order (lowest first) and build the definition for the resolved harness. Layers of… | `src/places/merge.ts:52-98` |
@@ -124,6 +126,14 @@ export function flattenLayers(layers: PlaceLayer[]): PlaceLayer
 ```
 
 Merge a role's chain (base first) into one layer with the last layer's `source`: `hide` is what the chain hides of lower places. No workspace is known: `workspace` context files compare by their relative path.
+
+**`piAgentDir`** · `src/places/piAgentDir.ts:7-10` · function · ×1 files · ×1 uses
+
+```ts
+export function piAgentDir(env: Record<string, string | undefined> = process.env): string
+```
+
+`PI_CODING_AGENT_DIR` when set and non-empty, else `~/.pi/agent`.
 
 **`readCommittedFile`** · `src/places/projectFile.ts:56-65` · function · ×1 files · ×0 uses
 

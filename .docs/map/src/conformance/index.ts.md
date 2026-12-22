@@ -32,6 +32,7 @@ Invariants:
 - [`src/conformance/dialogs.ts`](dialogs.ts.md)
 - [`src/conformance/events.ts`](events.ts.md)
 - [`src/conformance/harnesses.ts`](harnesses.ts.md)
+- [`src/conformance/injectedContext.ts`](injectedContext.ts.md)
 - [`src/conformance/modelSwitch.ts`](modelSwitch.ts.md)
 - [`src/conformance/notices.ts`](notices.ts.md)
 - [`src/conformance/pendingMessages.ts`](pendingMessages.ts.md)
@@ -41,6 +42,7 @@ Invariants:
 - [`src/conformance/sessionImport.ts`](sessionImport.ts.md)
 - [`src/conformance/sessionListing.ts`](sessionListing.ts.md)
 - [`src/conformance/sessionResync.ts`](sessionResync.ts.md)
+- [`src/conformance/setAgent.ts`](setAgent.ts.md)
 - [`src/conformance/statusItems.ts`](statusItems.ts.md)
 - [`src/conformance/structuredOutput.ts`](structuredOutput.ts.md)
 - [`src/conformance/subagents.ts`](subagents.ts.md)
@@ -55,32 +57,32 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConformanceScenarios`](subject.ts.md#interface-ConformanceScenarios) | re-export | ×0 | ×0 | from src/conformance/subject.ts | `src/conformance/index.ts:35` |
-| [`ConformanceSubject`](subject.ts.md#interface-ConformanceSubject) | re-export | ×0 | ×0 | from src/conformance/subject.ts | `src/conformance/index.ts:35` |
-| [`LoadedDefinition`](subject.ts.md#interface-LoadedDefinition) | re-export | ×0 | ×0 | from src/conformance/subject.ts | `src/conformance/index.ts:35` |
-| [`runConformance`](#interface-runConformance) | function | ×0 | ×0 |  | `src/conformance/index.ts:37-67` |
+| [`ConformanceScenarios`](subject.ts.md#interface-ConformanceScenarios) | re-export | ×0 | ×0 | from src/conformance/subject.ts | `src/conformance/index.ts:37` |
+| [`ConformanceSubject`](subject.ts.md#interface-ConformanceSubject) | re-export | ×0 | ×0 | from src/conformance/subject.ts | `src/conformance/index.ts:37` |
+| [`LoadedDefinition`](subject.ts.md#interface-LoadedDefinition) | re-export | ×0 | ×0 | from src/conformance/subject.ts | `src/conformance/index.ts:37` |
+| [`runConformance`](#interface-runConformance) | function | ×0 | ×0 |  | `src/conformance/index.ts:39-71` |
 
 <a id="interface-ConformanceScenarios"></a>
 
-**`ConformanceScenarios`** · `src/conformance/index.ts:35` · re-export · ×0 files · ×0 uses
+**`ConformanceScenarios`** · `src/conformance/index.ts:37` · re-export · ×0 files · ×0 uses
 
 Defined in [`src/conformance/subject.ts`](subject.ts.md#interface-ConformanceScenarios)
 
 <a id="interface-ConformanceSubject"></a>
 
-**`ConformanceSubject`** · `src/conformance/index.ts:35` · re-export · ×0 files · ×0 uses
+**`ConformanceSubject`** · `src/conformance/index.ts:37` · re-export · ×0 files · ×0 uses
 
 Defined in [`src/conformance/subject.ts`](subject.ts.md#interface-ConformanceSubject)
 
 <a id="interface-LoadedDefinition"></a>
 
-**`LoadedDefinition`** · `src/conformance/index.ts:35` · re-export · ×0 files · ×0 uses
+**`LoadedDefinition`** · `src/conformance/index.ts:37` · re-export · ×0 files · ×0 uses
 
 Defined in [`src/conformance/subject.ts`](subject.ts.md#interface-LoadedDefinition)
 
 <a id="interface-runConformance"></a>
 
-**`runConformance`** · `src/conformance/index.ts:37-67` · function · ×0 files · ×0 uses
+**`runConformance`** · `src/conformance/index.ts:39-71` · function · ×0 files · ×0 uses
 
 ```ts
 export function runConformance(subject: ConformanceSubject): void

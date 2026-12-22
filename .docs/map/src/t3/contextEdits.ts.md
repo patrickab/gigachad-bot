@@ -12,7 +12,6 @@ Context folds and prunes on the t3 fork (capabilities `contextFold`, `contextPru
 
 ## Imported by
 
-- [`src/t3/contextBreakdown.ts`](contextBreakdown.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
 - [`src/t3/events.ts`](events.ts.md)
 - [`src/t3/transcript.ts`](transcript.ts.md)
@@ -24,10 +23,10 @@ Context folds and prunes on the t3 fork (capabilities `contextFold`, `contextPru
 | --- | --- | --- | --- | --- | --- |
 | [`ContextEditRecord`](#interface-ContextEditRecord) | type | ×2 | ×5 | A fold or prune record as the fork stores it: the custom message's content and details. | `src/t3/contextEdits.ts:50-55` |
 | [`isContextEditRecord`](#interface-isContextEditRecord) | function | ×2 | ×3 |  | `src/t3/contextEdits.ts:88-90` |
-| [`CHARACTERS_PER_TOKEN`](#interface-CHARACTERS_PER_TOKEN) | constant | ×1 | ×1 | Rule of thumb converting characters to estimated tokens; here, not in `contextBreakdown.ts`, to keep the modules… | `src/t3/contextEdits.ts:35` |
 | [`contextEditItems`](#interface-contextEditItems) | function | ×1 | ×1 | The record's `context_folded` / `context_pruned` items; `undefined` when it does not resolve. `precedingItems`: the… | `src/t3/contextEdits.ts:102-116` |
 | [`isFoldRecord`](#interface-isFoldRecord) | function | ×1 | ×1 | Whether the record is a fold record, which later fold records read (`earlierFoldRecords`). | `src/t3/contextEdits.ts:93-95` |
 | [`CAPABILITIES`](#interface-CAPABILITIES) | constant | ×0 | ×0 |  | `src/t3/contextEdits.ts:37` |
+| [`CHARACTERS_PER_TOKEN`](#interface-CHARACTERS_PER_TOKEN) | constant | ×0 | ×0 | Rule of thumb converting characters to estimated tokens; here, not in `contextBreakdown.ts`, to keep the modules… | `src/t3/contextEdits.ts:35` |
 | [`FoldSpan`](#interface-FoldSpan) | type | ×0 | ×0 | One fold of a fold record: Pi's turn numbers and, where recorded, the times (ms) of their user messages. | `src/t3/contextEdits.ts:58` |
 | [`UNPROVEN_CAPABILITIES_BY_HARNESS`](#interface-UNPROVEN_CAPABILITIES_BY_HARNESS) | constant | ×0 | ×0 | Only Pi has pi-context-prune. | `src/t3/contextEdits.ts:40-43` |
 | [`resolveFoldRange`](#interface-resolveFoldRange) | function | ×0 | ×0 | The transcript item ids a fold spans, counted by user items; `undefined` when the turns are not among them or a fold… | `src/t3/contextEdits.ts:224-248` |
@@ -49,16 +48,6 @@ A fold or prune record as the fork stores it: the custom message's content and d
 ```ts
 export function isContextEditRecord(toolName: string | null): boolean
 ```
-
-<a id="interface-CHARACTERS_PER_TOKEN"></a>
-
-**`CHARACTERS_PER_TOKEN`** · `src/t3/contextEdits.ts:35` · constant · ×1 files · ×1 uses
-
-```ts
-export const CHARACTERS_PER_TOKEN
-```
-
-Rule of thumb converting characters to estimated tokens; here, not in `contextBreakdown.ts`, to keep the modules acyclic.
 
 <a id="interface-contextEditItems"></a>
 
@@ -93,6 +82,16 @@ Whether the record is a fold record, which later fold records read (`earlierFold
 ```ts
 export const CAPABILITIES: ReadonlySet<Capability>
 ```
+
+<a id="interface-CHARACTERS_PER_TOKEN"></a>
+
+**`CHARACTERS_PER_TOKEN`** · `src/t3/contextEdits.ts:35` · constant · ×0 files · ×0 uses
+
+```ts
+export const CHARACTERS_PER_TOKEN
+```
+
+Rule of thumb converting characters to estimated tokens; here, not in `contextBreakdown.ts`, to keep the modules acyclic.
 
 <a id="interface-FoldSpan"></a>
 

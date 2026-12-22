@@ -29,6 +29,7 @@ Invariants:
 - [`src/t3/checkpoints.ts`](checkpoints.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
 - [`src/t3/events.ts`](events.ts.md)
+- [`src/t3/injectedContext.ts`](injectedContext.ts.md)
 - [`src/t3/modelSelection.ts`](modelSelection.ts.md)
 - [`src/t3/nativeImport.ts`](nativeImport.ts.md)
 - [`src/t3/pendingMessages.ts`](pendingMessages.ts.md)
@@ -44,9 +45,9 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`encodeTurnId`](#interface-encodeTurnId) | function | ×7 | ×11 |  | `src/t3/mapping.ts:89-91` |
+| [`encodeTurnId`](#interface-encodeTurnId) | function | ×8 | ×12 |  | `src/t3/mapping.ts:89-91` |
 | [`projectionSummary`](#interface-projectionSummary) | function | ×5 | ×6 |  | `src/t3/mapping.ts:115-117` |
-| [`isRunActive`](#interface-isRunActive) | function | ×3 | ×8 | A run that holds the session: running, or queued to run by itself. | `src/t3/mapping.ts:103-105` |
+| [`isRunActive`](#interface-isRunActive) | function | ×4 | ×10 | A run that holds the session: running, or queued to run by itself. | `src/t3/mapping.ts:103-105` |
 | [`turnResultOf`](#interface-turnResultOf) | function | ×3 | ×3 | The result of a run that has ended, or `undefined` while it is still active. Throws for a run that… | `src/t3/mapping.ts:260-275` |
 | [`T3RunWithFacts`](#interface-T3RunWithFacts) | type | ×2 | ×8 | A run with the facts its result depends on, each set where `isAssistantTextNeeded` / `isUsageNeeded` asked. | `src/t3/mapping.ts:84` |
 | [`decodeTurnId`](#interface-decodeTurnId) | function | ×2 | ×2 | Rejects `not_found` for a string no `encodeTurnId` made. | `src/t3/mapping.ts:94-100` |
@@ -72,7 +73,7 @@ Invariants:
 
 <a id="interface-encodeTurnId"></a>
 
-**`encodeTurnId`** · `src/t3/mapping.ts:89-91` · function · ×7 files · ×11 uses
+**`encodeTurnId`** · `src/t3/mapping.ts:89-91` · function · ×8 files · ×12 uses
 
 ```ts
 export function encodeTurnId(run: RunReference): TurnId
@@ -88,7 +89,7 @@ export function projectionSummary({ thread, runs, providerThreads }: T3ThreadPro
 
 <a id="interface-isRunActive"></a>
 
-**`isRunActive`** · `src/t3/mapping.ts:103-105` · function · ×3 files · ×8 uses
+**`isRunActive`** · `src/t3/mapping.ts:103-105` · function · ×4 files · ×10 uses
 
 ```ts
 export function isRunActive(run: T3Run): boolean

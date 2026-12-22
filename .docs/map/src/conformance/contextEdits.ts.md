@@ -31,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerContextEditSuite`](#interface-registerContextEditSuite) | function | ×1 | ×1 |  | `src/conformance/contextEdits.ts:21-171` |
+| [`registerContextEditSuite`](#interface-registerContextEditSuite) | function | ×1 | ×1 |  | `src/conformance/contextEdits.ts:20-146` |
 
 <a id="interface-registerContextEditSuite"></a>
 
-**`registerContextEditSuite`** · `src/conformance/contextEdits.ts:21-171` · function · ×1 files · ×1 uses
+**`registerContextEditSuite`** · `src/conformance/contextEdits.ts:20-146` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerContextEditSuite(subject: ConformanceSubject): void

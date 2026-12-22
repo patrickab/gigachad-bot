@@ -39,6 +39,7 @@ Facts:
 
 - [`src/t3/claudeToolHooks.ts`](claudeToolHooks.ts.md)
 - [`src/t3/contextEdits.ts`](contextEdits.ts.md)
+- [`src/t3/injectedContext.ts`](injectedContext.ts.md)
 - [`src/t3/mapping.ts`](mapping.ts.md)
 - [`src/t3/piToolHooks.ts`](piToolHooks.ts.md)
 
@@ -57,14 +58,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`T3TurnItem`](#interface-T3TurnItem) | type | ×8 | ×41 | The fields every fork turn item has, as far as the mapping reads them. | `src/t3/transcriptItems.ts:50-60` |
-| [`toTranscriptItems`](#interface-toTranscriptItems) | function | ×3 | ×3 | The contract's items for one fork turn item, in transcript order; `harness` is the session's. `precedingItems` /… | `src/t3/transcriptItems.ts:107-138` |
-| [`completedContextEditRecordOf`](#interface-completedContextEditRecordOf) | function | ×1 | ×1 | A completed fold or prune record as `contextEdits.ts` reads it; `undefined` for any other item. | `src/t3/transcriptItems.ts:153-164` |
-| [`TOOL_RESULT_ID_SUFFIX`](#interface-TOOL_RESULT_ID_SUFFIX) | constant | ×0 | ×0 |  | `src/t3/transcriptItems.ts:32` |
+| [`T3TurnItem`](#interface-T3TurnItem) | type | ×8 | ×42 | The fields every fork turn item has, as far as the mapping reads them. | `src/t3/transcriptItems.ts:54-64` |
+| [`toTranscriptItems`](#interface-toTranscriptItems) | function | ×3 | ×3 | The contract's items for one fork turn item, in transcript order; `harness` is the session's. `precedingItems` /… | `src/t3/transcriptItems.ts:111-144` |
+| [`completedContextEditRecordOf`](#interface-completedContextEditRecordOf) | function | ×1 | ×1 | A completed fold or prune record as `contextEdits.ts` reads it; `undefined` for any other item. | `src/t3/transcriptItems.ts:159-170` |
+| [`TOOL_RESULT_ID_SUFFIX`](#interface-TOOL_RESULT_ID_SUFFIX) | constant | ×0 | ×0 |  | `src/t3/transcriptItems.ts:36` |
 
 <a id="interface-T3TurnItem"></a>
 
-**`T3TurnItem`** · `src/t3/transcriptItems.ts:50-60` · type · ×8 files · ×41 uses
+**`T3TurnItem`** · `src/t3/transcriptItems.ts:54-64` · type · ×8 files · ×42 uses
 
 ```ts
 export type T3TurnItem
@@ -74,7 +75,7 @@ The fields every fork turn item has, as far as the mapping reads them.
 
 <a id="interface-toTranscriptItems"></a>
 
-**`toTranscriptItems`** · `src/t3/transcriptItems.ts:107-138` · function · ×3 files · ×3 uses
+**`toTranscriptItems`** · `src/t3/transcriptItems.ts:111-144` · function · ×3 files · ×3 uses
 
 ```ts
 export function toTranscriptItems(
@@ -91,7 +92,7 @@ The contract's items for one fork turn item, in transcript order; `harness` is t
 
 <a id="interface-completedContextEditRecordOf"></a>
 
-**`completedContextEditRecordOf`** · `src/t3/transcriptItems.ts:153-164` · function · ×1 files · ×1 uses
+**`completedContextEditRecordOf`** · `src/t3/transcriptItems.ts:159-170` · function · ×1 files · ×1 uses
 
 ```ts
 export function completedContextEditRecordOf(item: T3TurnItem): ContextEditRecord | undefined
@@ -101,7 +102,7 @@ A completed fold or prune record as `contextEdits.ts` reads it; `undefined` for 
 
 <a id="interface-TOOL_RESULT_ID_SUFFIX"></a>
 
-**`TOOL_RESULT_ID_SUFFIX`** · `src/t3/transcriptItems.ts:32` · constant · ×0 files · ×0 uses
+**`TOOL_RESULT_ID_SUFFIX`** · `src/t3/transcriptItems.ts:36` · constant · ×0 files · ×0 uses
 
 ```ts
 export const TOOL_RESULT_ID_SUFFIX

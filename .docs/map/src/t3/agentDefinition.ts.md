@@ -13,7 +13,7 @@ Consumes:
 Provides:
 - isBareHarness, driverKindOf
 - translateDefinition (async)
-- ThreadDefinitions (put with optional tool gate, toolGateOf, copy, held)
+- ThreadDefinitions (put with optional tool gate, heldToolGateOf, copy, held); heldToolGateOf is the gate this connection PUT, distinct from runHooks.toolGateOf, which derives a gate from hooks
 - T3AgentDefinition
 - HeldDefinition: the consumer's system prompt, tools, skills, MCP servers and each context file's path with its labelled block
 
@@ -24,7 +24,7 @@ Invariants:
 - The body's systemPrompt is the definition's prompt then one <project_instructions path=...> block per context file, joined by a blank line; the body's contextFiles is always empty
 - A relative or unreadable context file path rejects invalid_input before anything reaches the fork
 - Invalid Pi extras.agentDirEntries or agentDirFiles fail invalid_input before anything reaches the fork
-- held() finds the parts only for the body object translateDefinition returned (WeakMap keyed by that object); a copied body is the same object, a rebuilt one has none
+- held() finds the parts only for the body object translateDefinition returned (WeakMap keyed by that object)
 - Held state changes only after the fork answered 204
 
 State:
@@ -32,7 +32,7 @@ State:
 - Module-level WeakMap from each translated body to its HeldDefinition
 
 Facts:
-- The fork has only the PUT route; there is no GET to read a definition back, so a session not created through this connection has no known definition and copy() rejects unsupported
+- The fork has only the PUT route; a session not created through this connection has no known definition and copy() rejects unsupported
 - copy() gives the target the source's tool gate too
 - A consumer MCP server named browser collides with the reserved entry; the fork refuses the PUT (400 -> invalid_input)
 - Context files are read once at translation; a later edit reaches new sessions (or a later setAgent) only
@@ -44,6 +44,7 @@ Facts:
 ## Imports
 
 - [`src/t3/errors.ts`](errors.ts.md)
+- [`src/t3/runHooks.ts`](runHooks.ts.md)
 - [`src/t3/wire.ts`](wire.ts.md)
 
 ## Imported by
@@ -52,31 +53,32 @@ Facts:
 - [`src/t3/contextBreakdown.ts`](contextBreakdown.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
 - [`src/t3/nativeImport.ts`](nativeImport.ts.md)
+- [`src/t3/sessionSetup.ts`](sessionSetup.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadDefinitions`](#interface-ThreadDefinitions) | class | ×4 | ×5 | The definitions this connection PUT to the fork, by thread id. | `src/t3/agentDefinition.ts:156-194` |
-| [`translateDefinition`](#interface-translateDefinition) | function | ×2 | ×2 | The fork's body for `agent` on `harness`; rejects what that harness cannot load exactly. | `src/t3/agentDefinition.ts:112-138` |
-| [`HeldDefinition`](#interface-HeldDefinition) | type | ×1 | ×3 | The definition parts a body was made from, each context file as the labelled block the harness gets. | `src/t3/agentDefinition.ts:94-96` |
-| [`driverKindOf`](#interface-driverKindOf) | function | ×1 | ×1 | The driver that runs `harness` bare; `undefined` for a harness the fork does not launch bare. | `src/t3/agentDefinition.ts:102-104` |
-| [`isBareHarness`](#interface-isBareHarness) | function | ×1 | ×1 | Whether the fork launches `harness` bare, so a session can be created on it. | `src/t3/agentDefinition.ts:107-109` |
-| [`T3AgentDefinition`](#interface-T3AgentDefinition) | type | ×0 | ×0 | The body of the fork's agent-definition PUT. | `src/t3/agentDefinition.ts:84-91` |
+| [`ThreadDefinitions`](#interface-ThreadDefinitions) | class | ×5 | ×7 | The definitions this connection PUT to the fork, by thread id, each with the tool gate it was built with. | `src/t3/agentDefinition.ts:160-206` |
+| [`translateDefinition`](#interface-translateDefinition) | function | ×3 | ×3 | The fork's body for `agent` on `harness`; rejects what that harness cannot load exactly. | `src/t3/agentDefinition.ts:116-142` |
+| [`HeldDefinition`](#interface-HeldDefinition) | type | ×1 | ×1 | The definition parts a body was made from, each context file as the labelled block the harness gets. | `src/t3/agentDefinition.ts:98-100` |
+| [`driverKindOf`](#interface-driverKindOf) | function | ×1 | ×1 | The driver that runs `harness` bare; `undefined` for a harness the fork does not launch bare. | `src/t3/agentDefinition.ts:106-108` |
+| [`isBareHarness`](#interface-isBareHarness) | function | ×1 | ×1 | Whether the fork launches `harness` bare, so a session can be created on it. | `src/t3/agentDefinition.ts:111-113` |
+| [`T3AgentDefinition`](#interface-T3AgentDefinition) | type | ×0 | ×0 | The body of the fork's agent-definition PUT. | `src/t3/agentDefinition.ts:88-95` |
 
 <a id="interface-ThreadDefinitions"></a>
 
-**`ThreadDefinitions`** · `src/t3/agentDefinition.ts:156-194` · class · ×4 files · ×5 uses
+**`ThreadDefinitions`** · `src/t3/agentDefinition.ts:160-206` · class · ×5 files · ×7 uses
 
 ```ts
 export class ThreadDefinitions
 ```
 
-The definitions this connection PUT to the fork, by thread id.
+The definitions this connection PUT to the fork, by thread id, each with the tool gate it was built with.
 
 <a id="interface-translateDefinition"></a>
 
-**`translateDefinition`** · `src/t3/agentDefinition.ts:112-138` · function · ×2 files · ×2 uses
+**`translateDefinition`** · `src/t3/agentDefinition.ts:116-142` · function · ×3 files · ×3 uses
 
 ```ts
 export async function translateDefinition(harness: HarnessId, agent: AgentDefinition): Promise<T3AgentDefinition>
@@ -86,7 +88,7 @@ The fork's body for `agent` on `harness`; rejects what that harness cannot load 
 
 <a id="interface-HeldDefinition"></a>
 
-**`HeldDefinition`** · `src/t3/agentDefinition.ts:94-96` · type · ×1 files · ×3 uses
+**`HeldDefinition`** · `src/t3/agentDefinition.ts:98-100` · type · ×1 files · ×1 uses
 
 ```ts
 export type HeldDefinition
@@ -96,7 +98,7 @@ The definition parts a body was made from, each context file as the labelled blo
 
 <a id="interface-driverKindOf"></a>
 
-**`driverKindOf`** · `src/t3/agentDefinition.ts:102-104` · function · ×1 files · ×1 uses
+**`driverKindOf`** · `src/t3/agentDefinition.ts:106-108` · function · ×1 files · ×1 uses
 
 ```ts
 export function driverKindOf(harness: HarnessId): DriverKind | undefined
@@ -106,7 +108,7 @@ The driver that runs `harness` bare; `undefined` for a harness the fork does not
 
 <a id="interface-isBareHarness"></a>
 
-**`isBareHarness`** · `src/t3/agentDefinition.ts:107-109` · function · ×1 files · ×1 uses
+**`isBareHarness`** · `src/t3/agentDefinition.ts:111-113` · function · ×1 files · ×1 uses
 
 ```ts
 export function isBareHarness(harness: HarnessId): boolean
@@ -116,7 +118,7 @@ Whether the fork launches `harness` bare, so a session can be created on it.
 
 <a id="interface-T3AgentDefinition"></a>
 
-**`T3AgentDefinition`** · `src/t3/agentDefinition.ts:84-91` · type · ×0 files · ×0 uses
+**`T3AgentDefinition`** · `src/t3/agentDefinition.ts:88-95` · type · ×0 files · ×0 uses
 
 ```ts
 export type T3AgentDefinition

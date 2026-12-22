@@ -11,8 +11,12 @@ Provides:
 - registerToolServerSuite(subject): registers nothing unless both tool scenarios exist
 
 Invariants:
-- Only the wake test is gated: it runs only with capability steer, since the tool server wakes a session by a steer send
-- A wake is read from the transcript as a user item and from events until the turns it started ended
+- Only the wake tests are gated, by the capability the server wakes through: the injected-context test with injectContext, the user-item test with steer and without injectContext
+- A wake item is matched by its exact line (context_injected text, or user text equal to the line), since the scenario's own user message also contains the line
+- A wake is awaited on the session's events until its item arrived and every turn has ended, then read from the transcript
+
+Facts:
+- The Pi and t3 rigs both declare injectContext, so the steer wake test runs on neither
 
 ## Directory
 
@@ -30,11 +34,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerToolServerSuite`](#interface-registerToolServerSuite) | function | ×1 | ×1 |  | `src/conformance/toolServer.ts:41-156` |
+| [`registerToolServerSuite`](#interface-registerToolServerSuite) | function | ×1 | ×1 |  | `src/conformance/toolServer.ts:49-185` |
 
 <a id="interface-registerToolServerSuite"></a>
 
-**`registerToolServerSuite`** · `src/conformance/toolServer.ts:41-156` · function · ×1 files · ×1 uses
+**`registerToolServerSuite`** · `src/conformance/toolServer.ts:49-185` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerToolServerSuite(subject: ConformanceSubject): void

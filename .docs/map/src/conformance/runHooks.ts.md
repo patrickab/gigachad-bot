@@ -36,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerRunHookSuite`](#interface-registerRunHookSuite) | function | ×1 | ×1 |  | `src/conformance/runHooks.ts:125-535` |
+| [`registerRunHookSuite`](#interface-registerRunHookSuite) | function | ×1 | ×1 |  | `src/conformance/runHooks.ts:124-535` |
 
 <a id="interface-registerRunHookSuite"></a>
 
-**`registerRunHookSuite`** · `src/conformance/runHooks.ts:125-535` · function · ×1 files · ×1 uses
+**`registerRunHookSuite`** · `src/conformance/runHooks.ts:124-535` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerRunHookSuite(subject: ConformanceSubject): void

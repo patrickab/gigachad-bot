@@ -12,7 +12,8 @@ Invariants:
 - One test per Capability; it returns when the harness declares it
 - The gated call must reject unsupported before any other validation: importNative on a missing path, rewind and removeTurn with unknown ids, send with a 1-byte image, answerSecret and image with unknown ids, injectContext with react true on the idle suite session
 - Gated calls run on a single session created in beforeAll
-- subagents, statusItems, contextFold, contextPrune and idleContext gate no call of their own (empty lists)
+- subagents, statusItems, contextFold, contextPrune, idleContext and fileRestore gate no call of their own (empty lists)
+- The checkpoints rewind call passes restoreFiles false, so only checkpoints gates it
 
 ## Directory
 
@@ -30,11 +31,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerCapabilitySuite`](#interface-registerCapabilitySuite) | function | ×1 | ×1 |  | `src/conformance/capabilities.ts:97-125` |
+| [`registerCapabilitySuite`](#interface-registerCapabilitySuite) | function | ×1 | ×1 |  | `src/conformance/capabilities.ts:112-140` |
 
 <a id="interface-registerCapabilitySuite"></a>
 
-**`registerCapabilitySuite`** · `src/conformance/capabilities.ts:97-125` · function · ×1 files · ×1 uses
+**`registerCapabilitySuite`** · `src/conformance/capabilities.ts:112-140` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerCapabilitySuite(subject: ConformanceSubject): void

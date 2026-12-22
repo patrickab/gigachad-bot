@@ -20,6 +20,7 @@ Follows one thread's runs over the fork's `orchestration.subscribeThread` stream
 - [`src/t3/checkpoints.ts`](checkpoints.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
 - [`src/t3/events.ts`](events.ts.md)
+- [`src/t3/injectedContext.ts`](injectedContext.ts.md)
 - [`src/t3/runHooks.ts`](runHooks.ts.md)
 - [`src/t3/turnControl.ts`](turnControl.ts.md)
 
@@ -27,27 +28,16 @@ Follows one thread's runs over the fork's `orchestration.subscribeThread` stream
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`watchThreadRuns`](#interface-watchThreadRuns) | function | ×4 | ×5 | Resolves with the first value `answer` returns for the thread's runs as they change. `answer` sees the runs after the… | `src/t3/threadRuns.ts:30-36` |
 | [`subscribeThread`](#interface-subscribeThread) | function | ×3 | ×3 | The thread's `orchestration.subscribeThread` stream: a snapshot first, then events, text deltas and more. Fails with… | `src/t3/threadRuns.ts:58-60` |
-| [`watchThreadRuns`](#interface-watchThreadRuns) | function | ×3 | ×4 | Resolves with the first value `answer` returns for the thread's runs as they change. `answer` sees the runs after the… | `src/t3/threadRuns.ts:30-36` |
 | [`withRunResultFacts`](#interface-withRunResultFacts) | function | ×2 | ×2 | `run` with `hasAssistantText` and `usage` read from the fork where its result needs them. | `src/t3/threadRuns.ts:86-89` |
 | [`applyToRuns`](#interface-applyToRuns) | function | ×1 | ×2 | Applies a stream value to `runs` (a snapshot replaces them all); answers whether it changed them. | `src/t3/threadRuns.ts:63-83` |
 | [`isAssistantTextItemOf`](#interface-isAssistantTextItemOf) | function | ×1 | ×1 | An assistant item with text; the fork reads no output from blank text either (its bareRunOutput.ts). | `src/t3/threadRuns.ts:118-120` |
 | [`ThreadRuns`](#interface-ThreadRuns) | type | ×0 | ×0 | Runs of one thread by run id, as they stand. | `src/t3/threadRuns.ts:24` |
 
-<a id="interface-subscribeThread"></a>
-
-**`subscribeThread`** · `src/t3/threadRuns.ts:58-60` · function · ×3 files · ×3 uses
-
-```ts
-export function subscribeThread(wire: Wire, threadId: string): AsyncIterable<T3ThreadStreamItem>
-```
-
-The thread's `orchestration.subscribeThread` stream: a snapshot first, then events, text deltas and more.
-Fails with `WireError`; ending the iteration ends the subscription on the server.
-
 <a id="interface-watchThreadRuns"></a>
 
-**`watchThreadRuns`** · `src/t3/threadRuns.ts:30-36` · function · ×3 files · ×4 uses
+**`watchThreadRuns`** · `src/t3/threadRuns.ts:30-36` · function · ×4 files · ×5 uses
 
 ```ts
 export function watchThreadRuns<Answer>(
@@ -59,6 +49,17 @@ export function watchThreadRuns<Answer>(
 
 Resolves with the first value `answer` returns for the thread's runs as they change.
 `answer` sees the runs after the snapshot and after every run event; `undefined` keeps waiting.
+
+<a id="interface-subscribeThread"></a>
+
+**`subscribeThread`** · `src/t3/threadRuns.ts:58-60` · function · ×3 files · ×3 uses
+
+```ts
+export function subscribeThread(wire: Wire, threadId: string): AsyncIterable<T3ThreadStreamItem>
+```
+
+The thread's `orchestration.subscribeThread` stream: a snapshot first, then events, text deltas and more.
+Fails with `WireError`; ending the iteration ends the subscription on the server.
 
 <a id="interface-withRunResultFacts"></a>
 

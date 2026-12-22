@@ -53,6 +53,7 @@ Facts:
 - [`src/t3/dialogs.ts`](dialogs.ts.md)
 - [`src/t3/errors.ts`](errors.ts.md)
 - [`src/t3/events.ts`](events.ts.md)
+- [`src/t3/injectedContext.ts`](injectedContext.ts.md)
 - [`src/t3/mapping.ts`](mapping.ts.md)
 - [`src/t3/modelSelection.ts`](modelSelection.ts.md)
 - [`src/t3/nativeImport.ts`](nativeImport.ts.md)
@@ -61,6 +62,7 @@ Facts:
 - [`src/t3/runHooks.ts`](runHooks.ts.md)
 - [`src/t3/sessionDeletion.ts`](sessionDeletion.ts.md)
 - [`src/t3/sessionListing.ts`](sessionListing.ts.md)
+- [`src/t3/sessionSetup.ts`](sessionSetup.ts.md)
 - [`src/t3/statusItems.ts`](statusItems.ts.md)
 - [`src/t3/threadRuns.ts`](threadRuns.ts.md)
 - [`src/t3/transcript.ts`](transcript.ts.md)
@@ -77,11 +79,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`T3Engine`](#interface-T3Engine) | class | ×1 | ×1 |  | `src/t3/engine.ts:160-430` |
+| [`T3Engine`](#interface-T3Engine) | class | ×1 | ×1 |  | `src/t3/engine.ts:167-446` |
 
 <a id="interface-T3Engine"></a>
 
-**`T3Engine`** · `src/t3/engine.ts:160-430` · class · ×1 files · ×1 uses
+**`T3Engine`** · `src/t3/engine.ts:167-446` · class · ×1 files · ×1 uses
 
 ```ts
 export class T3Engine implements Engine

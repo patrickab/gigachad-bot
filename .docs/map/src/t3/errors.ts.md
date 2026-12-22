@@ -34,12 +34,14 @@ Invariants:
 - [`src/t3/engine.ts`](engine.ts.md)
 - [`src/t3/events.ts`](events.ts.md)
 - [`src/t3/index.ts`](index.ts.md)
+- [`src/t3/injectedContext.ts`](injectedContext.ts.md)
 - [`src/t3/modelSelection.ts`](modelSelection.ts.md)
 - [`src/t3/nativeImport.ts`](nativeImport.ts.md)
 - [`src/t3/pendingMessages.ts`](pendingMessages.ts.md)
 - [`src/t3/runHooks.ts`](runHooks.ts.md)
 - [`src/t3/sessionDeletion.ts`](sessionDeletion.ts.md)
 - [`src/t3/sessionListing.ts`](sessionListing.ts.md)
+- [`src/t3/sessionSetup.ts`](sessionSetup.ts.md)
 - [`src/t3/threadRuns.ts`](threadRuns.ts.md)
 - [`src/t3/transcript.ts`](transcript.ts.md)
 - [`src/t3/turnControl.ts`](turnControl.ts.md)
@@ -50,7 +52,7 @@ Invariants:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`translatingWireErrors`](#interface-translatingWireErrors) | function | ×20 | ×53 | Resolves as `operation` does, rejecting a `WireError` as the matching `EngineError`. | `src/t3/errors.ts:16-22` |
-| [`unsupported`](#interface-unsupported) | function | ×11 | ×13 |  | `src/t3/errors.ts:24-26` |
+| [`unsupported`](#interface-unsupported) | function | ×13 | ×16 |  | `src/t3/errors.ts:24-26` |
 
 <a id="interface-translatingWireErrors"></a>
 
@@ -64,7 +66,7 @@ Resolves as `operation` does, rejecting a `WireError` as the matching `EngineErr
 
 <a id="interface-unsupported"></a>
 
-**`unsupported`** · `src/t3/errors.ts:24-26` · function · ×11 files · ×13 uses
+**`unsupported`** · `src/t3/errors.ts:24-26` · function · ×13 files · ×16 uses
 
 ```ts
 export function unsupported(capability: Capability, detail = `requires capability "${capability}"`): EngineError

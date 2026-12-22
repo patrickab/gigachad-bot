@@ -34,11 +34,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerSessionImportSuite`](#interface-registerSessionImportSuite) | function | ×1 | ×1 |  | `src/conformance/sessionImport.ts:20-175` |
+| [`registerSessionImportSuite`](#interface-registerSessionImportSuite) | function | ×1 | ×1 |  | `src/conformance/sessionImport.ts:20-174` |
 
 <a id="interface-registerSessionImportSuite"></a>
 
-**`registerSessionImportSuite`** · `src/conformance/sessionImport.ts:20-175` · function · ×1 files · ×1 uses
+**`registerSessionImportSuite`** · `src/conformance/sessionImport.ts:20-174` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerSessionImportSuite(subject: ConformanceSubject): void

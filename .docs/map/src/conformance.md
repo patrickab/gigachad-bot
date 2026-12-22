@@ -30,6 +30,7 @@ Each file registers one suite (turns, events, transcript, checkpoints, run hooks
 | [`events.ts`](conformance/events.ts.md)                     | Conformance suite for live and resumable event streams in session and all scopes. |
 | [`harnesses.ts`](conformance/harnesses.ts.md)               | Conformance suite: the engine lists the subject's harness with the subject's model, and no listed harness declares a… |
 | [`index.ts`](conformance/index.ts.md)                       | Public entry that registers every conformance suite against one ConformanceSubject. |
+| [`injectedContext.ts`](conformance/injectedContext.ts.md)   | Conformance suite: injecting context for a session's agent (`injectContext`, `idleContext`). Not to be confused with… |
 | [`modelSwitch.ts`](conformance/modelSwitch.ts.md)           | Conformance suite: changing a session's model and thinking level with `setModel`; runs only when the subject's harness… |
 | [`notices.ts`](conformance/notices.ts.md)                   | Conformance suite: a harness notice is a notice item, live and stored, never a native item. |
 | [`pendingMessages.ts`](conformance/pendingMessages.ts.md)   | Conformance suite for pendingMessages and pending.updated events of queued follow-ups and held steers. |
@@ -39,6 +40,7 @@ Each file registers one suite (turns, events, transcript, checkpoints, run hooks
 | [`sessionImport.ts`](conformance/sessionImport.ts.md)       | Conformance suite for importNative: idle session on a copy, turns continue on it, given file unchanged. |
 | [`sessionListing.ts`](conformance/sessionListing.ts.md)     | Conformance suite: `list` (order, paging, filters), `archive` and `pin` (flags in `getSession` and `list`) and `search`… |
 | [`sessionResync.ts`](conformance/sessionResync.ts.md)       | Conformance suite for resyncNative on imported sessions. |
+| [`setAgent.ts`](conformance/setAgent.ts.md)                 | Conformance suite: replacing a session's agent definition (`setAgent`). |
 | [`statusItems.ts`](conformance/statusItems.ts.md)           | Conformance suite: `status` items a harness declaring `statusItems` emits, live and in the transcript. A key's first… |
 | [`structuredOutput.ts`](conformance/structuredOutput.ts.md) | Conformance suite: a turn sent with an output schema ends with the typed value, or fails `output_invalid` /… |
 | [`subagents.ts`](conformance/subagents.ts.md)               | Conformance suite: a harness's own subagent shows in the spawning session as a `subagent` item, in the stored… |

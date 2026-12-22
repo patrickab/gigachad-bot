@@ -18,11 +18,11 @@ Conformance suite: extension dialogs. A dialog the harness asks arrives as `dial
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerDialogSuite`](#interface-registerDialogSuite) | function | ×1 | ×1 |  | `src/conformance/dialogs.ts:112-269` |
+| [`registerDialogSuite`](#interface-registerDialogSuite) | function | ×1 | ×1 |  | `src/conformance/dialogs.ts:84-241` |
 
 <a id="interface-registerDialogSuite"></a>
 
-**`registerDialogSuite`** · `src/conformance/dialogs.ts:112-269` · function · ×1 files · ×1 uses
+**`registerDialogSuite`** · `src/conformance/dialogs.ts:84-241` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerDialogSuite(subject: ConformanceSubject): void

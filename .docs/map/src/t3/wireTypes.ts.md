@@ -27,6 +27,7 @@ Invariants:
 - [`src/t3/dialogs.ts`](dialogs.ts.md)
 - [`src/t3/engine.ts`](engine.ts.md)
 - [`src/t3/events.ts`](events.ts.md)
+- [`src/t3/injectedContext.ts`](injectedContext.ts.md)
 - [`src/t3/mapping.ts`](mapping.ts.md)
 - [`src/t3/modelSelection.ts`](modelSelection.ts.md)
 - [`src/t3/nativeImport.ts`](nativeImport.ts.md)
@@ -34,6 +35,7 @@ Invariants:
 - [`src/t3/removeTurn.ts`](removeTurn.ts.md)
 - [`src/t3/runHooks.ts`](runHooks.ts.md)
 - [`src/t3/sessionListing.ts`](sessionListing.ts.md)
+- [`src/t3/sessionSetup.ts`](sessionSetup.ts.md)
 - [`src/t3/statusItems.ts`](statusItems.ts.md)
 - [`src/t3/threadRuns.ts`](threadRuns.ts.md)
 - [`src/t3/transcript.ts`](transcript.ts.md)
@@ -44,9 +46,9 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`T3Run`](#interface-T3Run) | type | ×10 | ×38 |  | `src/t3/wireTypes.ts:18-31` |
+| [`T3Run`](#interface-T3Run) | type | ×11 | ×43 |  | `src/t3/wireTypes.ts:18-31` |
+| [`T3Thread`](#interface-T3Thread) | type | ×9 | ×13 |  | `src/t3/wireTypes.ts:47-62` |
 | [`T3ThreadProjection`](#interface-T3ThreadProjection) | type | ×8 | ×13 | `orchestration.getThreadProjection` with `SUMMARY_FIELDS`, and the snapshot of `subscribeThread`. | `src/t3/wireTypes.ts:72` |
-| [`T3Thread`](#interface-T3Thread) | type | ×7 | ×11 |  | `src/t3/wireTypes.ts:47-62` |
 | [`SUMMARY_FIELDS`](#interface-SUMMARY_FIELDS) | constant | ×5 | ×6 | The projection's record fields a session summary is made of. | `src/t3/wireTypes.ts:74` |
 | [`T3Provider`](#interface-T3Provider) | type | ×4 | ×4 | One entry of `server.getConfig`'s `providers`: a provider instance. | `src/t3/wireTypes.ts:97-103` |
 | [`T3RunStatus`](#interface-T3RunStatus) | type | ×3 | ×6 |  | `src/t3/wireTypes.ts:6-16` |
@@ -64,10 +66,18 @@ Invariants:
 
 <a id="interface-T3Run"></a>
 
-**`T3Run`** · `src/t3/wireTypes.ts:18-31` · type · ×10 files · ×38 uses
+**`T3Run`** · `src/t3/wireTypes.ts:18-31` · type · ×11 files · ×43 uses
 
 ```ts
 export type T3Run
+```
+
+<a id="interface-T3Thread"></a>
+
+**`T3Thread`** · `src/t3/wireTypes.ts:47-62` · type · ×9 files · ×13 uses
+
+```ts
+export type T3Thread
 ```
 
 <a id="interface-T3ThreadProjection"></a>
@@ -79,14 +89,6 @@ export type T3ThreadProjection
 ```
 
 `orchestration.getThreadProjection` with `SUMMARY_FIELDS`, and the snapshot of `subscribeThread`.
-
-<a id="interface-T3Thread"></a>
-
-**`T3Thread`** · `src/t3/wireTypes.ts:47-62` · type · ×7 files · ×11 uses
-
-```ts
-export type T3Thread
-```
 
 <a id="interface-SUMMARY_FIELDS"></a>
 
