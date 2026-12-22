@@ -33,12 +33,13 @@ Facts:
 - [`ts/index.ts`](index.ts.md)
 - [`ts/log/records.ts`](log/records.ts.md)
 - [`ts/store/write.ts`](store/write.ts.md)
+- [`ts/user_memory/edit.ts`](user_memory/edit.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`withLock`](#interface-withLock) | function | ×3 | ×2 | Runs `act` holding the lock file `path`, retrying while busy up to `waitMs`, then rethrows busy; an aborted `signal`… | `ts/lock.ts:102-124` |
+| [`withLock`](#interface-withLock) | function | ×4 | ×3 | Runs `act` holding the lock file `path`, retrying while busy up to `waitMs`, then rethrows busy; an aborted `signal`… | `ts/lock.ts:102-124` |
 | [`lockFile`](#interface-lockFile) | function | ×1 | ×0 | Takes the lock file `path` for this process; throws MemoryStoreError("busy", busy) while a live process holds it. | `ts/lock.ts:74-93` |
 | [`lockHeld`](#interface-lockHeld) | function | ×1 | ×0 | Whether the lock file's holder still runs; false for a missing, empty or unreadable file. | `ts/lock.ts:36-39` |
 | [`procStart`](#interface-procStart) | function | ×1 | ×0 | Start time of the running process `pid` (field 22 of /proc/&lt;pid>/stat), null when it does not run. | `ts/lock.ts:18-26` |
@@ -46,7 +47,7 @@ Facts:
 
 <a id="interface-withLock"></a>
 
-**`withLock`** · `ts/lock.ts:102-124` · function · ×3 files · ×2 uses
+**`withLock`** · `ts/lock.ts:102-124` · function · ×4 files · ×3 uses
 
 ```ts
 export async function withLock<T>(

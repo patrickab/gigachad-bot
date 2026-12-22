@@ -39,16 +39,33 @@ State:
 ## Imported by
 
 - [`ts/store/index.ts`](index.ts.md)
+- [`ts/user_memory/edit.ts`](../user_memory/edit.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`createMemoryStore`](#interface-createMemoryStore) | function | ×3 | ×2 | Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones. | `ts/store/write.ts:98-113` |
 | [`MemoryOpResult`](#interface-MemoryOpResult) | type | ×2 | ×1 |  | `ts/store/write.ts:41-43` |
 | [`applyMemoryOps`](#interface-applyMemoryOps) | function | ×2 | ×1 | One result per op, in the order of `ops`; `ops` is unvalidated input. | `ts/store/write.ts:281-289` |
-| [`createMemoryStore`](#interface-createMemoryStore) | function | ×2 | ×1 | Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones. | `ts/store/write.ts:98-113` |
 | [`CreatedMemoryStore`](#interface-CreatedMemoryStore) | interface | ×1 | ×0 |  | `ts/store/write.ts:32` |
 | [`MemoryOp`](#interface-MemoryOp) | type | ×1 | ×0 |  | `ts/store/write.ts:34-39` |
+
+<a id="interface-createMemoryStore"></a>
+
+**`createMemoryStore`** · `ts/store/write.ts:98-113` · function · ×3 files · ×2 uses
+
+```ts
+export async function createMemoryStore(
+  memoryStore: string,
+  directories: readonly string[] = [],
+  options: StoreOptions & { brainstorm?: true } = {},
+): Promise<CreatedMemoryStore>
+```
+
+Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones.
+
+- `brainstorm: true` marks the store in its marker; the mark is sticky, a later create without it keeps it
 
 <a id="interface-MemoryOpResult"></a>
 
@@ -71,22 +88,6 @@ export async function applyMemoryOps(
 ```
 
 One result per op, in the order of `ops`; `ops` is unvalidated input.
-
-<a id="interface-createMemoryStore"></a>
-
-**`createMemoryStore`** · `ts/store/write.ts:98-113` · function · ×2 files · ×1 uses
-
-```ts
-export async function createMemoryStore(
-  memoryStore: string,
-  directories: readonly string[] = [],
-  options: StoreOptions & { brainstorm?: true } = {},
-): Promise<CreatedMemoryStore>
-```
-
-Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones.
-
-- `brainstorm: true` marks the store in its marker; the mark is sticky, a later create without it keeps it
 
 <a id="interface-CreatedMemoryStore"></a>
 

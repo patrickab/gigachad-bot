@@ -26,25 +26,29 @@ Invariants:
 - [`ts/index.ts`](index.ts.md)
 - [`ts/lock.ts`](lock.ts.md)
 - [`ts/log/records.ts`](log/records.ts.md)
+- [`ts/render/sync.ts`](render/sync.ts.md)
+- [`ts/render/tree.ts`](render/tree.ts.md)
 - [`ts/store/memory.ts`](store/memory.ts.md)
 - [`ts/store/paths.ts`](store/paths.ts.md)
 - [`ts/store/read.ts`](store/read.ts.md)
 - [`ts/store/write.ts`](store/write.ts.md)
+- [`ts/user_memory/edit.ts`](user_memory/edit.ts.md)
+- [`ts/user_memory/topics.ts`](user_memory/topics.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemoryStoreError`](#interface-MemoryStoreError) | class | ×8 | ×75 | The library's only error: one sentence with a code. | `ts/util.ts:12-19` |
-| [`ifMissing`](#interface-ifMissing) | function | ×3 | ×5 | `promise`'s value, `missing` when it rejects with ENOENT; every other error is rethrown. | `ts/util.ts:27-32` |
-| [`writeAtomic`](#interface-writeAtomic) | function | ×3 | ×4 | Writes `text` to `path` through a temp file and a rename; `mode` sets the exact permission bits. | `ts/util.ts:51-62` |
+| [`MemoryStoreError`](#interface-MemoryStoreError) | class | ×11 | ×87 | The library's only error: one sentence with a code. | `ts/util.ts:12-19` |
+| [`ifMissing`](#interface-ifMissing) | function | ×6 | ×11 | `promise`'s value, `missing` when it rejects with ENOENT; every other error is rethrown. | `ts/util.ts:27-32` |
+| [`writeAtomic`](#interface-writeAtomic) | function | ×4 | ×5 | Writes `text` to `path` through a temp file and a rename; `mode` sets the exact permission bits. | `ts/util.ts:51-62` |
+| [`isBusy`](#interface-isBusy) | function | ×3 | ×2 | Whether `error` is the `busy` MemoryStoreError: another holds the lock. | `ts/util.ts:22-24` |
 | [`ErrorCode`](#interface-ErrorCode) | type | ×2 | ×1 | Store codes, log codes and the codes of both. | `ts/util.ts:6-9` |
-| [`isBusy`](#interface-isBusy) | function | ×2 | ×1 | Whether `error` is the `busy` MemoryStoreError: another holds the lock. | `ts/util.ts:22-24` |
 | [`jsonLines`](#interface-jsonLines) | function | ×2 | ×2 | The JSON objects of `text`, one per line; blank, torn and non-object lines are skipped. | `ts/util.ts:39-48` |
 
 <a id="interface-MemoryStoreError"></a>
 
-**`MemoryStoreError`** · `ts/util.ts:12-19` · class · ×8 files · ×75 uses
+**`MemoryStoreError`** · `ts/util.ts:12-19` · class · ×11 files · ×87 uses
 
 ```ts
 export class MemoryStoreError extends Error
@@ -54,7 +58,7 @@ The library's only error: one sentence with a code.
 
 <a id="interface-ifMissing"></a>
 
-**`ifMissing`** · `ts/util.ts:27-32` · function · ×3 files · ×5 uses
+**`ifMissing`** · `ts/util.ts:27-32` · function · ×6 files · ×11 uses
 
 ```ts
 export function ifMissing<T, M>(promise: Promise<T>, missing: M): Promise<T | M>
@@ -64,13 +68,23 @@ export function ifMissing<T, M>(promise: Promise<T>, missing: M): Promise<T | M>
 
 <a id="interface-writeAtomic"></a>
 
-**`writeAtomic`** · `ts/util.ts:51-62` · function · ×3 files · ×4 uses
+**`writeAtomic`** · `ts/util.ts:51-62` · function · ×4 files · ×5 uses
 
 ```ts
 export async function writeAtomic(path: string, text: string, mode?: number): Promise<void>
 ```
 
 Writes `text` to `path` through a temp file and a rename; `mode` sets the exact permission bits.
+
+<a id="interface-isBusy"></a>
+
+**`isBusy`** · `ts/util.ts:22-24` · function · ×3 files · ×2 uses
+
+```ts
+export function isBusy(error: unknown): boolean
+```
+
+Whether `error` is the `busy` MemoryStoreError: another holds the lock.
 
 <a id="interface-ErrorCode"></a>
 
@@ -81,16 +95,6 @@ export type ErrorCode
 ```
 
 Store codes, log codes and the codes of both.
-
-<a id="interface-isBusy"></a>
-
-**`isBusy`** · `ts/util.ts:22-24` · function · ×2 files · ×1 uses
-
-```ts
-export function isBusy(error: unknown): boolean
-```
-
-Whether `error` is the `busy` MemoryStoreError: another holds the lock.
 
 <a id="interface-jsonLines"></a>
 
