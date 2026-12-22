@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Brain, FolderPlus } from "lucide-react"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
+import { ConnectionStatus } from "@/components/ui/ConnectionStatus"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FileTree } from "@/components/ui/file-tree/FileTree"
 import { useFileTree, usePathTree } from "@/components/ui/file-tree/useFileTree"
@@ -176,6 +177,7 @@ export function Sidebar(props: SidebarProps) {
           </>}
         </SidePanelScroll>
       </nav>
+      <ConnectionStatus className="mx-2 shrink-0 truncate border-t border-divider/50 px-2 py-2" />
       <ProviderUsage />
       {renderSettings && <div className="shrink-0 p-2">{renderSettings()}</div>}
     </SidePanel>
