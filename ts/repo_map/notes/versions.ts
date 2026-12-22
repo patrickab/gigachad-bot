@@ -19,7 +19,7 @@
  */
 import { readdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import { Log, ifMissing, line, lines, record, text, type Action, type Item } from "memory-store";
+import { Log, ifMissing, line, lines, record, text, type Action, type Item } from "../../index.ts";
 import { prepareStoreForAppend, readStoreLog, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author } from "../types.ts";
 import type { ContentHash, FileNote } from "./types.ts";

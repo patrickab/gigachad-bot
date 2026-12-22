@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { Log, line, record, text } from "memory-store";
+import { Log, line, record, text } from "../../index.ts";
 import {
   cleanUpTestWorld,
   commitAll,

@@ -18,7 +18,7 @@
  * - Provides `latestOverviews` and `appendOverview` to ts/pages/page.ts and ts/notes/snapshot.ts, `Baseline` to ts/pages/staleness.ts
  */
 import { join } from "node:path";
-import { Log, json, line, record, text, type Action, type Item } from "memory-store";
+import { Log, json, line, record, text, type Action, type Item } from "../../index.ts";
 import { prepareStoreForAppend, readStoreLog, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author, type DirectoryPath, type OverviewParts, type OverviewVersion } from "../types.ts";
 

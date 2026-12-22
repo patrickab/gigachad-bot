@@ -16,7 +16,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { ifMissing } from "memory-store";
+import { ifMissing } from "../../index.ts";
 import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError, type StoreOptions } from "../types.ts";

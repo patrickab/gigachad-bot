@@ -19,7 +19,7 @@
  */
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createMemoryStore, defaultRoot, ifMissing, MemoryStoreError, writeAtomic, type Field, type Item, type Log } from "memory-store";
+import { createMemoryStore, defaultRoot, ifMissing, MemoryStoreError, writeAtomic, type Field, type Item, type Log } from "../index.ts";
 import { primaryCheckoutDir, repoStoreName } from "./git.ts";
 import { RepoMapError, type StoreOptions } from "./types.ts";
 

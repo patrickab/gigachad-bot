@@ -6,7 +6,7 @@
 
 [Unit]
 Description=repo-map explorer server (127.0.0.1:4350, behind Tailscale Serve)
-ConditionPathExists=%h/git/repo-map/ts/cli.ts
+ConditionPathExists=%h/git/memory-store/ts/repo_map/cli.ts
 
 [Service]
 Type=exec
@@ -14,7 +14,7 @@ WorkingDirectory=%h/git/repo-map
 # The user manager has a bare PATH: the server runs git.
 Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 EnvironmentFile=%h/.config/repo-map-explorer.env
-ExecStart=%h/.local/share/mise/installs/bun/latest/bin/bun %h/git/repo-map/ts/cli.ts --no-open --host 127.0.0.1 --port 4350 --allow-host ${REPO_MAP_ALLOW_HOST}
+ExecStart=%h/.local/share/mise/installs/bun/latest/bin/bun %h/git/memory-store/ts/repo_map/cli.ts --no-open --host 127.0.0.1 --port 4350 --allow-host ${REPO_MAP_ALLOW_HOST}
 Restart=on-failure
 RestartSec=5s
 

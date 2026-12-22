@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { Log, line, record, text } from "memory-store";
+import { Log, line, record, text } from "../../index.ts";
 import type { ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author } from "../types.ts";
 import { cleanUpTestWorld, createTemporaryDirectory } from "../module-map/test-support.ts";

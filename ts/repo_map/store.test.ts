@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { Log, line, record } from "memory-store";
+import { Log, line, record } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "./module-map/test-support.ts";
 import { appendOverview, latestOverviews, type Baseline } from "./pages/overviews.ts";
 import { listRepositories, readStoreLog, resolveStore, type ResolvedStore } from "./store.ts";

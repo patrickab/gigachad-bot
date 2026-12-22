@@ -685,7 +685,7 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 
 ### Explorer service on the tailnet
 
-`deploy/repo-map-explorer.service` is a systemd user unit that serves the explorer of the checkout `~/git/repo-map` on `127.0.0.1:4350` and restarts it on failure and after a reboot. Tailscale Serve publishes it over HTTPS to the tailnet only; the server never binds a non-loopback address.
+`deploy/repo-map-explorer.service` is a systemd user unit that serves the explorer of the checkout `~/git/memory-store` on `127.0.0.1:4350` and restarts it on failure and after a reboot. Tailscale Serve publishes it over HTTPS to the tailnet only; the server never binds a non-loopback address.
 
 - The unit runs `bun ts/cli.ts --no-open --host 127.0.0.1 --port 4350 --allow-host <tailnet name>` directly: an installed `repo-map` wrapper may add a `--host` of its own
 - Port 4350 lies outside 4321–4341, the range an ad hoc `repo-map` takes; the Serve target's port must be the unit's port
@@ -696,7 +696,7 @@ Install on the backend machine, once:
 
 ```sh
 mkdir -p ~/.config/systemd/user
-ln -s ~/git/repo-map/deploy/repo-map-explorer.service ~/.config/systemd/user/
+ln -s ~/git/memory-store/ts/repo_map/deploy/repo-map-explorer.service ~/.config/systemd/user/
 # the machine's tailnet name, as `tailscale status --self --json | jq -r .Self.DNSName` prints it without the trailing dot
 echo 'REPO_MAP_ALLOW_HOST=<machine>.<tailnet>.ts.net' > ~/.config/repo-map-explorer.env
 systemctl --user daemon-reload
@@ -705,7 +705,7 @@ loginctl enable-linger "$USER"   # start at boot, without a login
 ```
 
 - Status and log: `systemctl --user status repo-map-explorer`, `journalctl --user -u repo-map-explorer -f`
-- Update after `git pull` in `~/git/repo-map`: `systemctl --user restart repo-map-explorer` (after `systemctl --user daemon-reload` when the unit file changed)
+- Update after `git pull` in `~/git/memory-store`: `systemctl --user restart repo-map-explorer` (after `systemctl --user daemon-reload` when the unit file changed)
 - A changed tailnet name: edit `~/.config/repo-map-explorer.env`, then restart
 
 Tailscale Serve, on an HTTPS port of its own that no other Serve entry uses (`tailscale serve status` lists them), here 8448:
@@ -719,18 +719,18 @@ The Serve configuration persists across reboots. The laptop opens `https://<mach
 
 ### Desktop app
 
-`app/` is a Tauri 2 app for Linux, `repo-map-explorer`: one native window that loads the explorer page of a running `repo-map` server by its URL. It holds no explorer code, runs no server and listens on nothing.
+`apps/repo-map-explorer/` is a Tauri 2 app for Linux, `repo-map-explorer`: one native window that loads the explorer page of a running `repo-map` server by its URL. It holds no explorer code, runs no server and listens on nothing.
 
-**Build and install** (on the build machine, in `app/`):
+**Build and install** (on the build machine, in `apps/repo-map-explorer/`):
 
 ```sh
-mise trust && mise install   # once per checkout: rust 1.100.1 and tauri-cli 2.13.1, pinned in app/mise.toml
+mise trust && mise install   # once per checkout: rust 1.100.1 and tauri-cli 2.13.1, pinned in apps/repo-map-explorer/mise.toml
 mise run install             # builds and installs; running it again is the update
 ```
 
-- Needs `bun` on `PATH` (it bundles `app/page/` into `app/dist/`) and WebKitGTK 4.1, GTK 3 and libsoup 3 as system libraries
+- Needs `bun` on `PATH` (it bundles `apps/repo-map-explorer/page/` into `apps/repo-map-explorer/dist/`) and WebKitGTK 4.1, GTK 3 and libsoup 3 as system libraries
 - Last line: `installed /home/<user>/.local/bin/repo-map-explorer /home/<user>/.local/bin/repo-map-explorer.AppImage`
-- Outputs: the binary (about 9 MB) and the AppImage (about 106 MB), also under `app/target/release/`
+- Outputs: the binary (about 9 MB) and the AppImage (about 106 MB), also under `apps/repo-map-explorer/target/release/`
 - Duration on the build machine: cold about 2 min with crates and AppImage tools cached (about 4 min when they are downloaded first), warm about 45 s, mostly the AppImage
 
 **Install on another Linux machine**
@@ -760,7 +760,7 @@ mise run install             # builds and installs; running it again is the upda
 - A link to another site opens in the system browser; the window stays on the explorer
 - Settings live in `~/.local/share/dev.repo-map.explorer/` as plain text files (`server-address`, `page-zoom`, `window-size`, `window-position`) and survive restarts, updates and an address change
 
-**Update**: `git pull`, then `mise run install` in `app/` again; copy the files anew to another machine.
+**Update**: `git pull`, then `mise run install` in `apps/repo-map-explorer/` again; copy the files anew to another machine.
 
 **Known limitations**
 
