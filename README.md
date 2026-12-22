@@ -11,15 +11,34 @@ Gates: `bun run types` and `bun test`.
 
 ## Principle: a versatile adapter
 
-harness-bridge is glued to nothing: no harness, no engine, no consumer. Any of them can be replaced without changing the others.
+**In one sentence:** harness-bridge says what a consumer can do with an agent; each adapter decides how its harness does it.
 
-- The external API (`harness-bridge` and everything a consumer calls or receives) speaks in general terms: sessions, turns, items, capabilities. No type, field, id, error or behaviour in it exists only because one harness works that way
-- An adapter uses what its harness offers as fully as it can (for Pi: its RPC, SDK and extensions), but behind its own entry: harness types, file formats and process details never leave it
-- What only some harnesses can do is a declared capability with a harness-neutral name and meaning; a consumer asks for the capability, never for the harness's name
-- What a harness must be given as is travels as opaque `extras`, which the external API passes on without interpreting
-- Test for a change to the external API: could an adapter for a different harness implement it, or decline it through a capability, without imitating the first one?
+**The layers**
 
-Not there yet: the main entry still exports `PiExtras` with its path validators, and `piAgentDir`. Do not add to them; they belong behind a Pi entry.
+| Layer | Owns | Must not know |
+|---|---|---|
+| Consumer (gigachad-bot, agent-factory) | Why and when it calls | Which harness runs, or how |
+| External API (the contract) | What an operation means and guarantees | How any harness does it |
+| Adapter (`src/pi`, `src/t3`, ...) | How its harness fulfils the contract | Which consumer calls |
+| Harness (Pi, Claude, Codex, ...) | Its own mechanisms | harness-bridge |
+
+**Example: `injectContext`**
+- The contract says what: the agent gets the context in its current session, not posing as the user and without interrupting work; an idle agent starts a turn only when a reaction is needed.
+- The Pi adapter says how: through Pi's own extension functions. Another adapter may do it in a completely different way.
+- Wrong: a parameter, result, error or guarantee of `injectContext` that only makes sense to someone who knows Pi.
+
+**Rules**
+1. Define an operation by what the consumer needs, then implement it. Never derive it from a function a harness happens to have.
+2. Inside an adapter, use what the harness offers as fully as possible (for Pi: its RPC, SDK and extensions) instead of rebuilding it. The rule limits what leaves the adapter, not what it uses.
+3. Harness types, names, ids, file formats and process details stay inside the adapter.
+4. What not every harness can do is a capability with a neutral name. Consumers ask for the capability, never for the harness's name.
+5. Settings only one harness understands travel as opaque `extras`; the external API does not interpret them.
+
+**Check before you change the external API**
+- Could an adapter for a different harness implement this, or decline it through a capability, without imitating the first one?
+- Does the description still make sense with every harness name removed?
+
+**Not there yet:** the main entry still exports `PiExtras` with its path validators, and `piAgentDir`. Do not add to them; they belong behind a Pi entry.
 
 ## Role files: context files and Pi extras per harness
 
