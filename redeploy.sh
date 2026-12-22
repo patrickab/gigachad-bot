@@ -410,7 +410,7 @@ start_pi_engine() {
         report failed "pi engine" "$pi_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
         return
     fi
-    # Returns once the service answers (the unit's ExecStartPost).
+    # Returns once the service answers: the unit is Type=notify, ready when the keeper sends `systemd-notify --ready`.
     if ! systemctl --user start "$pi_engine_unit"; then
         journalctl --user -u "$pi_engine_unit" -n 30 --no-pager -o cat >&2 || true
         report failed "pi engine" "$pi_engine_unit did not start"

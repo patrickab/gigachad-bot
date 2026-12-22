@@ -5,24 +5,27 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { resetResources } from "@/lib/client"
 import type { Capability } from "@/lib/domain/threads"
 import type { ThreadTurnActions, UserItem } from "../ThreadTranscript"
+import { useThreadCapabilities } from "@/features/threads/useThread"
 import { useThreadTurnActions } from "../useThreadTurnActions"
 import { assistantItem, backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
 
 const FIRST_PROMPT: UserItem = { kind: "user", itemId: "u1", turnId: "turn-1", text: "first", images: [], contextLabels: [] }
 const SECOND_PROMPT: UserItem = { kind: "user", itemId: "u2", turnId: "turn-2", text: "second", images: [], contextLabels: [] }
 
-/** The turn actions of thread `t1` (two settled turns) once its harness, having `capabilities`, is read. */
+/** The turn actions of thread `t1` (two settled turns) once its harness, having `capabilities` (not empty), is read. */
 async function turnActionsWith(capabilities: Capability[]) {
   backend.harnesses = [{ id: "pi-bare", label: "Pi", capabilities, available: true, models: [] }]
   backend.threads.set("t1", {
     summary: threadSummary("t1"),
     items: [userItem("u1", "turn-1", "first"), assistantItem("a1", "turn-1", "one"), userItem("u2", "turn-2", "second"), assistantItem("a2", "turn-2", "two")],
   })
-  const { result } = renderHook(() => useThreadTurnActions("t1", vi.fn()))
+  const { result } = renderHook(() => ({ actions: useThreadTurnActions("t1", vi.fn()), capabilities: useThreadCapabilities("t1") }))
   socket()
   await waitFor(() => expect(bodiesOf("GET", "/threads/harnesses")).toHaveLength(1))
   await waitFor(() => expect(bodiesOf("GET", "/threads/t1/items")).toHaveLength(1))
-  return () => result.current
+  // Before the catalog is applied the hook already answers as for a harness without capabilities
+  await waitFor(() => expect(result.current.capabilities.size).toBe(capabilities.length))
+  return () => result.current.actions
 }
 
 async function edit(actions: ThreadTurnActions) {

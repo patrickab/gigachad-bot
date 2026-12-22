@@ -1,8 +1,8 @@
 /**
  * gigachad's role files (`roles/*.role.md`, harness-bridge's place format, contract places), read through harness-bridge
  * only: each loads; `coding` reaches pi-host's gateway and alone remembers; `supervisor` and every `workbench-<kind>`
- * include `coding` and differ from it exactly by their stated differences (so inherit its Pi codemode switch), resolved over a fixture global place file
- * (never the user's) that lists agent-factory's Pi extension, as the real one does.
+ * include `coding` and differ from it exactly by their stated differences (so inherit its Pi codemode switch), resolved
+ * over a fixture global place file (never the user's) that lists agent-factory's Pi extension, as the real one does.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { access, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";

@@ -19,8 +19,8 @@ if [[ -n ${GIGACHAD_ENV_FILE+x} ]]; then
 fi
 
 if ! command -v bun >/dev/null 2>&1; then
-    printf 'bun not on PATH; skipping the Pi engine\n' >&2
-    exit 0
+    printf 'bun not on PATH: the Pi engine cannot start\n' >&2
+    exit 1
 fi
 
 install_workspace_deps

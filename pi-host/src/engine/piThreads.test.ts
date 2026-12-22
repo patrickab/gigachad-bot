@@ -111,6 +111,10 @@ class FakeEngine {
     this.openDialogs.delete(requestId);
   }
 
+  op_answerSecret(requestId: string) {
+    throw new EngineError("not_found", `${this.name} has no secret request ${requestId}`);
+  }
+
   op_setModel(id: string) {
     return this.session(id);
   }
@@ -269,6 +273,7 @@ test("a t3 thread Pi does not serve is listed and readable, and each changing ca
     ["archive", (thread) => engine.archive(thread, true)],
     ["pin", (thread) => engine.pin(thread, true)],
     ["deleteSession", (thread) => engine.deleteSession(thread)],
+    ["answerSecret", () => engine.answerSecret(JSON.stringify(["t3-claude", "request"]), { declined: true })],
   ];
 
   const thread = await engine.getSession(id("t3-claude"));

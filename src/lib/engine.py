@@ -20,7 +20,8 @@
 - `list_sessions` pages through every session the engine lists, for adoption (`lib.factory_sessions`)
 - Session handling (contract engine-choice): the backend never knows which engine runs, only what the harness catalog
   declares. `read_session_handling` reads it (`importSessions`, `resyncSessions`) and keeps the answer in this process,
-  None while it cannot be read; `lists_sessions_itself` answers from that, False while unknown, so paths act as before
+  the last one read stays while a read fails; `lists_sessions_itself` answers from that, False until a first read, so
+  paths act as before
 - `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
 - `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
   is fetched once and kept current by the all-threads event stream; without it (tests, scripts) it asks per thread
@@ -469,14 +470,14 @@ class SessionHandling:
     resyncs_sessions: bool
 
 
-# The last catalog read's answer; None before the first read and after a failed one.
+# The last catalog read's answer; None before the first read. A failed read keeps it: the engine's kind does not
+# change across a pi-host restart, and routes must not flip between listing modes while a sweep reads.
 _session_handling: SessionHandling | None = None
 
 
 async def read_session_handling() -> SessionHandling:
-    """Read the catalog's session handling and keep it; a failed read forgets the kept one, then escapes."""
+    """Read the catalog's session handling and keep it; a failed read escapes and leaves the kept one."""
     global _session_handling
-    _session_handling = None
     capabilities = {capability for harness in await harnesses() for capability in harness.capabilities}
     _session_handling = SessionHandling(
         imports_sessions="importSessions" in capabilities, resyncs_sessions="resyncSessions" in capabilities

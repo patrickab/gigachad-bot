@@ -503,6 +503,13 @@ export function nestedCallState(call: NestedToolCall): NestedCallState {
   return call.result.isError ? "failed" : "succeeded"
 }
 
+/** Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. */
+export function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, number> {
+  const depths = new Map<string, number>()
+  for (const call of calls) depths.set(call.callId, (depths.get(call.parentCallId) ?? -1) + 1)
+  return depths
+}
+
 /** The text of a Pi custom message's `content`: a string, or the text blocks of a block list. */
 export function piCustomText(content: unknown): string {
   if (typeof content === "string") return content

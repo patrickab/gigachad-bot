@@ -269,7 +269,7 @@ export class PiThreadsEngine implements Engine {
   }
 
   answerSecret(requestId: string, answer: Parameters<Engine["answerSecret"]>[1]): Promise<void> {
-    return this.pi.answerSecret(requestId, answer);
+    return this.answerOnPi(requestId, () => this.pi.answerSecret(requestId, answer));
   }
 
   setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary> {
@@ -292,9 +292,14 @@ export class PiThreadsEngine implements Engine {
     );
   }
 
-  async answerDialog(requestId: string, answer: DialogAnswer): Promise<void> {
+  answerDialog(requestId: string, answer: DialogAnswer): Promise<void> {
+    return this.answerOnPi(requestId, () => this.pi.answerDialog(requestId, answer));
+  }
+
+  /** Pi's answer to a request; Pi not knowing it because a t3-only thread asked is the read-only refusal. */
+  private async answerOnPi(requestId: string, answer: () => Promise<void>): Promise<void> {
     try {
-      await this.pi.answerDialog(requestId, answer);
+      await answer();
     } catch (error) {
       if (!hasCode(error, "not_found")) throw error;
       const t3Thread = (await this.directory()).t3OnlyThreads.get(t3DialogThread(requestId) ?? "");

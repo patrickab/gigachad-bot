@@ -5,7 +5,7 @@
 // - Desktop renderer registrations (`features/threads/renderers`) are not consulted: their renderers live in desktop features
 // - An injected context (e.g. an ended background process) is one fold row worded as on the desktop (`injectedContextLabel`),
 //   opening to the process's output or the injected text; an ended process without a paired output part does not open
-// - A tool call's nested calls (contract codemode-calls) list inside its one row, below its output; a codemode call shows
+// - A tool call's nested calls (contract codemode-calls) list inside its one row, below its output, indented by depth as on the desktop; a codemode call shows
 //   its script as its input
 // - Touch targets are at least 44 px (`min-h-11`); every fold opens on tap, nothing waits on hover
 "use client"
@@ -16,7 +16,7 @@ import { ArrowDownToLine, ChevronRight, Loader2, TerminalSquare } from "lucide-r
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { Json, NestedToolCall, ThreadImage, ThreadItem } from "@/lib/client"
 import {
-  codemodeScriptOf, injectedContextLabel, nestedCallState, piCustomText, SHELL_UI_PART_TOOL, shellRunOf, type NestedCallState,
+  codemodeScriptOf, injectedContextLabel, nestedCallDepths, nestedCallState, piCustomText, SHELL_UI_PART_TOOL, shellRunOf, type NestedCallState,
 } from "@/lib/domain/threads"
 import { cn, isRecord } from "@/lib/utils"
 import { threadHref } from "../routes"
@@ -136,8 +136,11 @@ function formattedInput(input: Json): string {
 
 const NESTED_CALL_LABELS: Record<NestedCallState, string> = { succeeded: "succeeded", failed: "failed", unfinished: "not finished" }
 
-/** The calls a tool made: each one's tool, how it ended, its arguments when kept and a failure's error text. */
+const NESTED_CALL_INDENT_PX = 12
+
+/** The calls a tool made, indented by depth: each one's tool, how it ended, its arguments when kept and a failure's error text. */
 function NestedCallList({ calls }: { calls: readonly NestedToolCall[] }) {
+  const depths = nestedCallDepths(calls)
   return (
     <section aria-label="Calls" className="flex flex-col gap-1.5 text-xs">
       <span className="text-ink-subtle">Calls · {calls.length}</span>
@@ -145,7 +148,7 @@ function NestedCallList({ calls }: { calls: readonly NestedToolCall[] }) {
         {calls.map((call) => {
           const state = nestedCallState(call)
           return (
-            <li key={call.callId} data-nested-call={call.callId} className="flex min-w-0 flex-col gap-0.5">
+            <li key={call.callId} data-nested-call={call.callId} className="flex min-w-0 flex-col gap-0.5" style={{ paddingLeft: `${depths.get(call.callId)! * NESTED_CALL_INDENT_PX}px` }}>
               <div className="flex min-w-0 items-baseline gap-2">
                 <span className={cn("shrink-0 font-medium", state === "failed" ? "text-danger" : "text-ink-muted")}>{call.toolName}</span>
                 <span className="shrink-0 text-ink-faint">{NESTED_CALL_LABELS[state]}</span>

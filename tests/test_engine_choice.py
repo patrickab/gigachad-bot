@@ -91,6 +91,7 @@ class FakeEngine:
         self.capabilities: list[str] | None = LISTING_CATALOG
         self.sessions: list[engine.ThreadSummary] = []
         self.calls: list[str] = []
+        self.searched_thread_ids: list[str] = []
 
     async def harnesses(self) -> list[engine.Harness]:
         if self.capabilities is None:
@@ -103,6 +104,10 @@ class FakeEngine:
 
     async def list_threads(self, thread_ids) -> list[engine.ThreadSummary]:
         return [_summary(thread_id) for thread_id in thread_ids]
+
+    async def search_threads(self, thread_ids, query: str) -> list[engine.ThreadSearchResult]:
+        self.searched_thread_ids = list(thread_ids)
+        return []
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         return _summary(thread_id)
@@ -122,7 +127,16 @@ class FakeEngine:
 @pytest.fixture
 def fake(monkeypatch: pytest.MonkeyPatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("harnesses", "list_sessions", "list_threads", "get_thread", "items", "import_session", "resync_thread"):
+    for name in (
+        "harnesses",
+        "list_sessions",
+        "list_threads",
+        "search_threads",
+        "get_thread",
+        "items",
+        "import_session",
+        "resync_thread",
+    ):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     monkeypatch.setattr(engine, "_session_handling", None)
     return fake
@@ -297,7 +311,8 @@ def test_an_adopted_sessions_file_is_offered_for_import_where_the_engine_imports
     assert ([listing.path for listing in offered] == [session_file]) is is_offered
 
 
-def test_an_import_original_is_hidden_unless_continued_after_the_last_sync(postgres_pool, owners, fake, client, tmp_path):
+def _record_synced_and_continued_imports(postgres_pool, owners: ThreadOwners, fake: FakeEngine, tmp_path: Path) -> None:
+    """Two continuable imports of a listing engine, only the second's original got an entry after its sync."""
     _read_catalog(fake, LISTING_CATALOG)
     synced = _session_file(tmp_path / "synced.jsonl", "synced-original", LONG_AGO)
     continued = _session_file(tmp_path / "continued.jsonl", "continued-original", LONG_AGO, LATER)
@@ -306,9 +321,21 @@ def test_an_import_original_is_hidden_unless_continued_after_the_last_sync(postg
     owners.adopt("synced-original")
     owners.adopt("continued-original")
 
+
+def test_an_import_original_is_hidden_unless_continued_after_the_last_sync(postgres_pool, owners, fake, client, tmp_path):
+    _record_synced_and_continued_imports(postgres_pool, owners, fake, tmp_path)
+
     listed = [summary["threadId"] for summary in client.get("/api/threads").json()]
 
     assert sorted(listed) == ["continued-copy", "continued-original", "synced-copy"]
+
+
+def test_search_leaves_out_the_same_import_originals_as_the_list(postgres_pool, owners, fake, client, tmp_path):
+    _record_synced_and_continued_imports(postgres_pool, owners, fake, tmp_path)
+
+    client.get("/api/threads/search", params={"q": "hi"})
+
+    assert sorted(fake.searched_thread_ids) == ["continued-copy", "continued-original", "synced-copy"]
 
 
 @pytest.mark.parametrize(

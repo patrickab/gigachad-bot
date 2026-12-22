@@ -25,7 +25,7 @@ import {
 } from "./format"
 import { Collapse } from "@/components/ui/Collapse"
 import { useThemeName } from "@/hooks/useThemeName"
-import { nestedCallState, type NestedCallState, type NestedToolCall } from "@/lib/domain/threads"
+import { nestedCallDepths, nestedCallState, type NestedCallState, type NestedToolCall } from "@/lib/domain/threads"
 import "@gigachad/chat-ui/code.css"
 import "./tools.css"
 
@@ -100,13 +100,6 @@ function NestedCallIndicator({ state }: { state: NestedCallState }) {
     case "failed": return <CircleAlert size={12} strokeWidth={1.8} />
     case "unfinished": return <CircleSlash size={12} strokeWidth={1.8} className="pi-activity-row-idle" />
   }
-}
-
-/** Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. */
-function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, number> {
-  const depths = new Map<string, number>()
-  for (const call of calls) depths.set(call.callId, (depths.get(call.parentCallId) ?? -1) + 1)
-  return depths
 }
 
 /** The calls the tool made, in start order: how each ended, its tool, its arguments when kept, a failure's error text. */
