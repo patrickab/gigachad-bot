@@ -87,6 +87,7 @@
 │   ├── run-production-learnharness.sh            Production learn mode, picked by the argument:
 │   ├── run-production-pi-host.sh                 Production pi-host (run-pi-host.sh): the completion gateway, usage service and engine bridge of the production backend,…
 │   └── tailscale-serve.sh                        Configures Tailnet-only HTTPS ingress; it never makes the backend public.
+├── e2e-check.txt                                 ?
 ├── factory.yaml                                  What the agent factory needs to know about this repo: hooks, gates, protected paths and the preview. Per-repo settings…
 ├── factory/                                      ?
 │   ├── gates.sh                                  The test pipeline: one entry for local runs, the factory's gates (factory.yaml) and checks before a redeploy.
@@ -1531,6 +1532,7 @@
 - [`compose.yaml`](map/compose.yaml.md)
 - [`db/`](map/db.md)
 - [`deploy/`](map/deploy.md)
+- [`e2e-check.txt`](map/e2e-check.txt.md)
 - [`factory/`](map/factory.md)
 - [`factory.yaml`](map/factory.yaml.md)
 - [`learnharness-overlay/`](map/learnharness-overlay.md)
