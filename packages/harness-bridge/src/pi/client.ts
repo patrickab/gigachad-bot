@@ -1,0 +1,437 @@
+// The client side of the Pi service: reaches the service of a `stateDir` (starting it detached when none runs), calls
+// its methods and iterates its events over one unix socket connection.
+// - A started service outlives this process: it runs in its own process group, its output goes to `service.log`
+//   in the state dir, and it keeps the environment and `piCommand` of the client that started it
+// - Replacement rule (contract `pi-engine-internals`): a service is older when its protocol version is lower or it
+//   lacks a method this client serves (the session methods and every operation group's, the launch's extra groups
+//   included: `servedMethods` of `service/sessionMethods.ts`). A client meeting an older service asks it to stop and
+//   starts its own; a busy service refuses and is used as it is. `ServiceClient` asks again at every call of a method
+//   that service lacks: once it is idle the call goes to the new service (the old connection's open iterations end
+//   `unavailable`, to be resumed from their cursor), until then the call rejects `unavailable`.
+//   A service serving another agent dir is refused `invalid_input`
+// - `events` without a cursor subscribes at the call, not at the first `next()`: "from now" is the call's now. Such a
+//   subscription stays open on the service until it is iterated and ended or the connection closes
+// - A frame that is no JSON closes the connection, as a lost connection does
+// - Failures arrive as the service's `EngineError`, rebuilt whole; a lost connection rejects its calls and open
+//   iterations `unavailable`, while `close` ends the iterations as done
+// Works with `service/protocol.ts` (frames), `service/paths.ts` (socket path) and `service/main.ts` (what it spawns).
+import { spawn } from "node:child_process";
+import { closeSync, mkdirSync, openSync } from "node:fs";
+import { createConnection, type Socket } from "node:net";
+import { fileURLToPath } from "node:url";
+
+import { EngineError, type Cursor, type EngineEvent } from "harness-bridge";
+
+import type { EventScope } from "./service/eventLog";
+import { servicePaths } from "./service/paths";
+import {
+  CORE_METHODS,
+  decodeEngineError,
+  decodeFrameOrNull,
+  encodeFrame,
+  LineSplitter,
+  PROTOCOL_VERSION,
+  type ClientFrame,
+  type ServiceFrame,
+  type ServiceInfo,
+} from "./service/protocol";
+import type { ServiceLaunch } from "./service/server";
+import { loadExtraModules, servedMethods } from "./service/sessionMethods";
+
+const SERVICE_MAIN = fileURLToPath(new URL("./service/main.ts", import.meta.url));
+const SERVICE_START_TIMEOUT_MS = 15_000;
+const SERVICE_EXIT_TIMEOUT_MS = 15_000;
+const POLL_INTERVAL_MS = 25;
+const NO_SERVICE_ERROR_CODES = new Set(["ENOENT", "ECONNREFUSED"]);
+const STATE_DIR_MODE = 0o700;
+
+/** Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed. */
+export async function connectService(launch: ServiceLaunch): Promise<ServiceClient> {
+  const extras = await loadExtraModules(launch.extraModules ?? []);
+  const target: ServiceTarget = { launch, servedMethods: servedMethods(extras.groups) };
+  return new ServiceClient(target, await reachCurrentService(target));
+}
+
+/** The service a client wants: how to start it, and the methods it must answer to count as current. */
+type ServiceTarget = { launch: ServiceLaunch; servedMethods: readonly string[] };
+
+/** A client's connection to the service of its state dir, moved to a newer service once the older one is idle. */
+export class ServiceClient {
+  private replacement: Promise<void> | null = null;
+  private isClosed = false;
+
+  constructor(
+    private readonly target: ServiceTarget,
+    private connection: ServiceConnection,
+  ) {}
+
+  /** What the service of the current connection reported. */
+  get service(): ServiceInfo {
+    return this.connection.service;
+  }
+
+  /**
+   * Calls a method of the service, first reconnecting a connection the service closed (it stopped or was replaced by
+   * another client). One an older busy service lacks rejects `unavailable`.
+   */
+  async call<Output>(method: string, input: unknown = null): Promise<Output> {
+    const isMethodMissing = !this.connection.service.methods.includes(method);
+    if (!this.connection.isOpen || isMethodMissing) await this.refreshConnection();
+    return this.connection.call<Output>(method, input);
+  }
+
+  /**
+   * The scope's events after `from`, on the connection current when iteration starts; without `from` from this call
+   * on, on the connection current now.
+   */
+  events(scope: EventScope, from?: Cursor): AsyncIterable<EngineEvent> {
+    if (from === undefined) return this.connection.events(scope);
+    return { [Symbol.asyncIterator]: () => this.connection.events(scope, from)[Symbol.asyncIterator]() };
+  }
+
+  /** Closes this connection only: its open iterations end, the service keeps running. */
+  close(): Promise<void> {
+    this.isClosed = true;
+    return this.connection.close();
+  }
+
+  /** One attempt at a time, shared by the calls that wait for it. */
+  private refreshConnection(): Promise<void> {
+    this.replacement ??= this.tryRefresh().finally(() => (this.replacement = null));
+    return this.replacement;
+  }
+
+  private async tryRefresh(): Promise<void> {
+    if (this.isClosed) return;
+    const newerConnection = this.connection.isOpen
+      ? await this.replaceIfOlder(this.connection)
+      : await reachCurrentService(this.target);
+    if (newerConnection === null) return;
+    if (this.isClosed) await newerConnection.close();
+    else this.connection = newerConnection;
+  }
+
+  private async replaceIfOlder(connection: ServiceConnection): Promise<ServiceConnection | null> {
+    if (!isOlderService(connection, this.target)) return null;
+    return replaceIdleService(connection, this.target);
+  }
+}
+
+async function reachCurrentService(target: ServiceTarget): Promise<ServiceConnection> {
+  const { launch } = target;
+  const connection = await reachService(launch);
+  if (connection.service.agentDir !== launch.agentDir) {
+    await connection.close();
+    throw new EngineError(
+      "invalid_input",
+      `The Pi service of ${launch.stateDir} serves agent dir ${connection.service.agentDir}, not ${launch.agentDir}`,
+    );
+  }
+  if (!isOlderService(connection, target)) return connection;
+  return (await replaceIdleService(connection, target)) ?? connection;
+}
+
+/** Asks the service of `connection` to stop and reaches the one started instead; `null` while it runs a turn. */
+async function replaceIdleService(
+  connection: ServiceConnection,
+  target: ServiceTarget,
+): Promise<ServiceConnection | null> {
+  const { replaced } = await connection.call<{ replaced: boolean }>(CORE_METHODS.replace);
+  if (!replaced) return null;
+  await connection.closed;
+  await waitForExit(connection.service.pid);
+  return reachCurrentService(target);
+}
+
+function isOlderService(connection: ServiceConnection, target: ServiceTarget): boolean {
+  const isOlderVersion = connection.service.protocolVersion < (target.launch.protocolVersion ?? PROTOCOL_VERSION);
+  const lacksServedMethod = target.servedMethods.some((method) => !connection.service.methods.includes(method));
+  return isOlderVersion || lacksServedMethod;
+}
+
+/** Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. */
+export async function stopService(stateDir: string): Promise<void> {
+  let connection: ServiceConnection;
+  try {
+    connection = await ServiceConnection.open(servicePaths(stateDir).socket);
+  } catch (error) {
+    if (isNoServiceError(error)) return;
+    throw error;
+  }
+  await connection.call(CORE_METHODS.stop);
+  await connection.closed;
+  await waitForExit(connection.service.pid);
+}
+
+/** One connection to a running service. */
+export class ServiceConnection {
+  /** Resolves once the connection is closed, by either side. */
+  readonly closed: Promise<void>;
+  private serviceInfo: ServiceInfo | null = null;
+  private nextRequestId = 1;
+  private isClosedByClient = false;
+  private readonly pendingCalls = new Map<number, PendingCall>();
+  private readonly openIterations = new Map<number, EventQueue>();
+
+  private constructor(private readonly socket: Socket) {
+    const lines = new LineSplitter();
+    socket.setEncoding("utf8");
+    socket.on("data", (chunk: string) => {
+      for (const line of lines.push(chunk)) {
+        const frame = decodeFrameOrNull<ServiceFrame>(line);
+        if (frame === null) return void socket.destroy();
+        this.receive(frame);
+      }
+    });
+    // A socket error is always followed by `close`, which rejects what is pending `unavailable`.
+    socket.on("error", () => {});
+    this.closed = new Promise((resolve) =>
+      socket.once("close", () => {
+        this.finish();
+        resolve();
+      }),
+    );
+  }
+
+  /** Connects to the socket and greets the service; rejects with the socket's error when nothing listens. */
+  static async open(socketPath: string): Promise<ServiceConnection> {
+    const socket = await connectSocket(socketPath);
+    const connection = new ServiceConnection(socket);
+    connection.serviceInfo = await connection.request<ServiceInfo>(CORE_METHODS.hello, null);
+    return connection;
+  }
+
+  /** What the service reported when this connection greeted it. */
+  get service(): ServiceInfo {
+    if (this.serviceInfo === null) throw new Error("The Pi service connection has not greeted its service yet");
+    return this.serviceInfo;
+  }
+
+  /** False once either side has closed or begun closing the connection. */
+  get isOpen(): boolean {
+    return !this.socket.destroyed && !this.socket.readableEnded && !this.socket.writableEnded;
+  }
+
+  /** Calls a method of the service; rejects `unavailable` for one the running service lacks. */
+  call<Output>(method: string, input: unknown = null): Promise<Output> {
+    if (!this.service.methods.includes(method)) {
+      const reason = `The running Pi service (protocol ${this.service.protocolVersion}) has no method ${method}`;
+      return Promise.reject(new EngineError("unavailable", `${reason}; it is replaced once it runs no turn`));
+    }
+    return this.request<Output>(method, input);
+  }
+
+  /**
+   * The scope's events after `from`; each iteration is a subscription of its own. Without `from` the first one
+   * subscribes at this call, so the events between the call and the first `next()` are not missed.
+   */
+  events(scope: EventScope, from?: Cursor): AsyncIterable<EngineEvent> {
+    let subscribedAtCall = from === undefined ? this.subscribe(scope, from) : undefined;
+    return {
+      [Symbol.asyncIterator]: () => {
+        const iterator = subscribedAtCall ?? this.subscribe(scope, from);
+        subscribedAtCall = undefined;
+        return iterator;
+      },
+    };
+  }
+
+  /** Closes this connection only: its open iterations end, the service keeps running. */
+  async close(): Promise<void> {
+    this.isClosedByClient = true;
+    this.socket.end();
+    await this.closed;
+  }
+
+  private request<Output>(method: string, input: unknown): Promise<Output> {
+    const id = this.nextRequestId++;
+    return new Promise((resolve, reject) => {
+      this.pendingCalls.set(id, { resolve: resolve as (output: unknown) => void, reject });
+      this.sendOrFail({ kind: "call", id, method, input }, id);
+    });
+  }
+
+  private subscribe(scope: EventScope, from: Cursor | undefined): AsyncIterator<EngineEvent> {
+    const id = this.nextRequestId++;
+    const queue = new EventQueue();
+    this.openIterations.set(id, queue);
+    this.sendOrFail({ kind: "subscribe", id, scope, from }, id);
+    return {
+      next: () => queue.next(),
+      return: async () => {
+        if (this.openIterations.delete(id)) this.sendOrFail({ kind: "unsubscribe", id }, id);
+        queue.finish();
+        return { done: true, value: undefined };
+      },
+    };
+  }
+
+  private sendOrFail(frame: ClientFrame, id: number): void {
+    if (this.socket.destroyed || this.socket.writableEnded) {
+      this.fail(id, connectionClosed());
+      return;
+    }
+    try {
+      this.socket.write(encodeFrame(frame));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.fail(id, new EngineError("invalid_input", message));
+    }
+  }
+
+  private receive(frame: ServiceFrame): void {
+    if (frame.kind === "event") {
+      this.openIterations.get(frame.id)?.push(frame.event as EngineEvent);
+      return;
+    }
+    if (frame.kind === "failure") {
+      this.fail(frame.id, decodeEngineError(frame.error));
+      return;
+    }
+    this.pendingCalls.get(frame.id)?.resolve(frame.output);
+    this.pendingCalls.delete(frame.id);
+  }
+
+  private fail(id: number, error: EngineError): void {
+    this.pendingCalls.get(id)?.reject(error);
+    this.pendingCalls.delete(id);
+    this.openIterations.get(id)?.finish(error);
+    this.openIterations.delete(id);
+  }
+
+  private finish(): void {
+    for (const pendingCall of this.pendingCalls.values()) pendingCall.reject(connectionClosed());
+    this.pendingCalls.clear();
+    for (const queue of this.openIterations.values()) queue.finish(this.isClosedByClient ? undefined : connectionClosed());
+    this.openIterations.clear();
+  }
+}
+
+type PendingCall = { resolve(output: unknown): void; reject(error: EngineError): void };
+
+/** The events of one iteration, buffered until the consumer asks for them. */
+class EventQueue {
+  private readonly buffered: EngineEvent[] = [];
+  private waiting: PendingCall | null = null;
+  private end: { error?: EngineError } | null = null;
+
+  push(event: EngineEvent): void {
+    if (this.end !== null) return;
+    if (this.waiting === null) {
+      this.buffered.push(event);
+      return;
+    }
+    this.waiting.resolve({ done: false, value: event });
+    this.waiting = null;
+  }
+
+  /** Ends the iteration once the buffered events are read: as done, or with `error`. */
+  finish(error?: EngineError): void {
+    if (this.end !== null) return;
+    this.end = { error };
+    if (this.waiting === null) return;
+    if (error === undefined) this.waiting.resolve({ done: true, value: undefined });
+    else this.waiting.reject(error);
+    this.waiting = null;
+  }
+
+  next(): Promise<IteratorResult<EngineEvent>> {
+    const event = this.buffered.shift();
+    if (event !== undefined) return Promise.resolve({ done: false, value: event });
+    if (this.end?.error !== undefined) return Promise.reject(this.end.error);
+    if (this.end !== null) return Promise.resolve({ done: true, value: undefined });
+    return new Promise((resolve, reject) => (this.waiting = { resolve: resolve as (output: unknown) => void, reject }));
+  }
+}
+
+async function reachService(launch: ServiceLaunch): Promise<ServiceConnection> {
+  try {
+    return await ServiceConnection.open(servicePaths(launch.stateDir).socket);
+  } catch (error) {
+    if (!isNoServiceError(error)) throw asUnavailable(error);
+    return startService(launch);
+  }
+}
+
+/** Spawns the service detached, then connects once it listens (to it, or to the one that won a start race). */
+async function startService(launch: ServiceLaunch): Promise<ServiceConnection> {
+  const paths = servicePaths(launch.stateDir);
+  const logDescriptor = openServiceLog(paths.stateDir, paths.log);
+  const child = spawn(process.execPath, [SERVICE_MAIN, JSON.stringify(launch)], {
+    cwd: paths.stateDir,
+    detached: true,
+    stdio: ["ignore", logDescriptor, logDescriptor],
+  });
+  closeSync(logDescriptor);
+  let hasFailed = false;
+  child.once("error", () => (hasFailed = true));
+  child.once("exit", (code) => (hasFailed = code !== 0));
+  child.unref();
+
+  const deadline = Date.now() + SERVICE_START_TIMEOUT_MS;
+  while (!hasFailed && Date.now() < deadline) {
+    try {
+      return await ServiceConnection.open(paths.socket);
+    } catch (error) {
+      if (!isNoServiceError(error)) throw asUnavailable(error);
+    }
+    await Bun.sleep(POLL_INTERVAL_MS);
+  }
+  const reason = hasFailed ? "failed to start" : `did not listen within ${SERVICE_START_TIMEOUT_MS} ms`;
+  throw new EngineError("unavailable", `The Pi service of ${paths.stateDir} ${reason}; see ${paths.log}`);
+}
+
+/** Creates the state dir and opens the service's log for appending; rejects `unavailable` when either fails. */
+function openServiceLog(stateDir: string, log: string): number {
+  try {
+    mkdirSync(stateDir, { recursive: true, mode: STATE_DIR_MODE });
+    return openSync(log, "a");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new EngineError("unavailable", `The Pi service cannot start in state dir ${stateDir}: ${message}`);
+  }
+}
+
+function connectSocket(socketPath: string): Promise<Socket> {
+  return new Promise((resolve, reject) => {
+    const socket = createConnection(socketPath);
+    socket.once("connect", () => {
+      socket.off("error", reject);
+      resolve(socket);
+    });
+    socket.once("error", reject);
+  });
+}
+
+async function waitForExit(pid: number): Promise<void> {
+  const deadline = Date.now() + SERVICE_EXIT_TIMEOUT_MS;
+  while (isProcessAlive(pid)) {
+    if (Date.now() > deadline) {
+      throw new EngineError("unavailable", `The Pi service ${pid} did not exit within ${SERVICE_EXIT_TIMEOUT_MS} ms`);
+    }
+    await Bun.sleep(POLL_INTERVAL_MS);
+  }
+}
+
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+function isNoServiceError(error: unknown): boolean {
+  return NO_SERVICE_ERROR_CODES.has((error as NodeJS.ErrnoException | null)?.code ?? "");
+}
+
+function asUnavailable(error: unknown): EngineError {
+  if (error instanceof EngineError) return error;
+  const message = error instanceof Error ? error.message : String(error);
+  return new EngineError("unavailable", `The Pi service cannot be reached: ${message}`);
+}
+
+function connectionClosed(): EngineError {
+  return new EngineError("unavailable", "The connection to the Pi service is closed");
+}

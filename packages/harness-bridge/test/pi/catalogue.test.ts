@@ -1,0 +1,288 @@
+// The session catalogue on throwaway sessions trees: the facts it lists per file, what it sees change between two
+// looks, what it reads again (by its read counts), its persisted index and its refusals. Never `~/.pi/agent`.
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { appendFile, mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+import { EngineError, type SessionId } from "../../src/contract";
+import { SessionCatalogue, type CatalogueEntry } from "../../src/pi/catalogue";
+
+let root: string;
+let agentDir: string;
+let stateDir: string;
+let entryCount = 0;
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "pi-catalogue-"));
+  agentDir = join(root, "agent");
+  stateDir = join(root, "state");
+  await mkdir(join(agentDir, "sessions"), { recursive: true });
+});
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+type Line = Record<string, unknown>;
+
+function header(id: string, extra: Line = {}): Line {
+  return { type: "session", version: 3, id, timestamp: "2026-01-01T10:00:00.000Z", cwd: `/work/${id}`, ...extra };
+}
+
+/** An entry as Pi writes it: `type`, `id`, `parentId`, `timestamp` first. */
+function entry(type: string, minute: number, fields: Line): Line {
+  entryCount += 1;
+  const id = entryCount.toString(16).padStart(8, "0");
+  return { type, id, parentId: null, timestamp: `2026-01-01T10:${String(minute).padStart(2, "0")}:00.000Z`, ...fields };
+}
+
+function user(minute: number, text: string): Line {
+  return entry("message", minute, { message: { role: "user", content: [{ type: "text", text }], timestamp: 0 } });
+}
+
+function assistant(minute: number, stopReason: string): Line {
+  const message = { role: "assistant", content: [{ type: "text", text: "ok" }], provider: "p", model: "m", stopReason };
+  return entry("message", minute, { message });
+}
+
+/** A custom entry as Pi writes it: `customType` and `data` before the entry's own fields. */
+function turnMarker(minute: number): Line {
+  const { type, ...rest } = entry("custom", minute, {});
+  return { type, customType: "harness-bridge.turn", data: { turn: "turn-key" }, ...rest };
+}
+
+function turnHandledRecord(minute: number): Line {
+  const { type, ...rest } = entry("custom", minute, {});
+  return { type, customType: "harness-bridge.turn-handled", data: { turn: "turn-key" }, ...rest };
+}
+
+function lines(...records: Line[]): string {
+  return records.map((record) => JSON.stringify(record) + "\n").join("");
+}
+
+async function writeSession(relativePath: string, content: string): Promise<string> {
+  const path = join(agentDir, "sessions", relativePath);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, content);
+  return path;
+}
+
+async function openCatalogue(): Promise<SessionCatalogue> {
+  return SessionCatalogue.open({ agentDir, stateDir });
+}
+
+function byId(entries: CatalogueEntry[]): Map<string, CatalogueEntry> {
+  return new Map(entries.map((listed) => [listed.id, listed]));
+}
+
+/** Every path below the sessions directory with its size and modification time. */
+async function sessionsTreeSnapshot(): Promise<string[]> {
+  const sessionsDirectory = join(agentDir, "sessions");
+  const names = await readdir(sessionsDirectory, { recursive: true });
+  const described = await Promise.all(
+    names.map(async (name) => {
+      const stats = await stat(join(sessionsDirectory, name));
+      return `${name} ${stats.size} ${stats.mtimeMs}`;
+    }),
+  );
+  return described.sort();
+}
+
+test("every session file is listed with the facts it alone tells; other files are skipped", async () => {
+  const named = await writeSession(
+    "--work-named--/a.jsonl",
+    lines(
+      header("named"),
+      entry("model_change", 1, { provider: "anthropic", modelId: "old" }),
+      entry("thinking_level_change", 1, { thinkingLevel: "low" }),
+      user(2, "first question"),
+      assistant(3, "stop"),
+      entry("session_info", 4, { name: "Chosen name" }),
+      entry("model_change", 5, { provider: "openai", modelId: "new" }),
+      entry("thinking_level_change", 5, { thinkingLevel: "high" }),
+    ),
+  );
+  await writeSession(
+    "--work-child--/b.jsonl",
+    lines(header("child", { parentSession: named }), user(2, "  Fix the login\nmore lines"), assistant(6, "error")),
+  );
+  await writeSession(
+    "--work-tools--/c.jsonl",
+    lines(
+      header("tools", { parentSession: "/elsewhere/unknown.jsonl" }),
+      user(2, "x".repeat(300)),
+      assistant(3, "toolUse"),
+      entry("message", 4, { message: { role: "toolResult", toolCallId: "t", content: [] } }),
+    ),
+  );
+  await writeSession("--work-marked--/d.jsonl", lines(header("marked"), user(1, "hi"), assistant(2, "stop"), turnMarker(3)));
+  await writeSession("--work-aborted--/e.jsonl", lines(header("aborted"), user(1, "hi"), assistant(2, "aborted")));
+  await writeSession("--work-empty--/f.jsonl", lines(header("empty")));
+  await writeSession("--work-junk--/not-json.jsonl", "not json at all\n");
+  await writeSession("--work-junk--/no-header.jsonl", lines(user(1, "no header")));
+  await writeSession("--work-junk--/empty.jsonl", "");
+  await writeSession("--work-junk--/notes.txt", lines(header("text-file")));
+  const treeBefore = await sessionsTreeSnapshot();
+
+  const catalogue = await openCatalogue();
+  const listed = byId(await catalogue.list());
+
+  expect([...listed.keys()].sort()).toEqual(["aborted", "child", "empty", "marked", "named", "tools"]);
+  expect(listed.get("named")).toEqual({
+    id: "named" as SessionId,
+    file: named,
+    workspace: "/work/named",
+    createdAt: "2026-01-01T10:00:00.000Z",
+    updatedAt: "2026-01-01T10:05:00.000Z",
+    title: "Chosen name",
+    model: "openai/new",
+    thinking: "high",
+    lastTurn: "ended",
+  } as CatalogueEntry);
+  expect(listed.get("child")).toMatchObject({ title: "Fix the login", parent: "named", lastTurn: "failed", model: null });
+  expect(listed.get("tools")?.title).toBe("x".repeat(100));
+  expect(listed.get("tools")?.lastTurn).toBe("unended");
+  expect(listed.get("tools")?.parent).toBeUndefined();
+  expect(listed.get("marked")?.lastTurn).toBe("unended");
+  expect(listed.get("aborted")?.lastTurn).toBe("ended");
+  expect(listed.get("empty")).toMatchObject({
+    title: "",
+    model: null,
+    thinking: null,
+    lastTurn: null,
+    updatedAt: "2026-01-01T10:00:00.000Z",
+  });
+  expect(await sessionsTreeSnapshot()).toEqual(treeBefore);
+});
+
+test("a turn whose message Pi handled without a run reads as ended", async () => {
+  await writeSession(
+    "--work-handled--/h.jsonl",
+    lines(header("handled"), user(1, "hi"), assistant(2, "toolUse"), turnMarker(3), turnHandledRecord(4)),
+  );
+
+  const listed = byId(await (await openCatalogue()).list());
+
+  expect(listed.get("handled")?.lastTurn).toBe("ended");
+});
+
+test("a blank latest session_info name clears the name: the title is the first user message's", async () => {
+  await writeSession(
+    "--work-cleared--/a.jsonl",
+    lines(
+      header("cleared"),
+      user(1, "first question"),
+      entry("session_info", 2, { name: "Chosen name" }),
+      entry("session_info", 3, { name: "  " }),
+    ),
+  );
+
+  const listed = byId(await (await openCatalogue()).list());
+
+  expect(listed.get("cleared")?.title).toBe("first question");
+});
+
+test("a file that appears, grows or vanishes is seen; an unchanged file is not read again", async () => {
+  const growing = await writeSession("--work--/growing.jsonl", lines(header("growing"), user(1, "hi"), assistant(2, "stop")));
+  const vanishing = await writeSession("--work--/vanishing.jsonl", lines(header("vanishing")));
+  await writeSession("--other--/steady.jsonl", lines(header("steady"), user(1, "steady"), assistant(2, "stop")));
+  const catalogue = await openCatalogue();
+  await catalogue.list();
+  expect(catalogue.reads.files).toBe(3);
+
+  const unchangedList = await catalogue.list();
+  expect(catalogue.reads.files).toBe(3);
+  expect(unchangedList.map((listed): string => listed.id).sort()).toEqual(["growing", "steady", "vanishing"]);
+
+  const appended = lines(user(7, "again"), entry("session_info", 8, { name: "Renamed" }), assistant(9, "error"));
+  const cutAt = appended.length - 10;
+  await appendFile(growing, appended.slice(0, cutAt));
+  await rm(vanishing);
+  await writeSession("--new--/appeared.jsonl", lines(header("appeared"), user(3, "new one")));
+  const bytesBefore = catalogue.reads.bytes;
+  const afterChanges = byId(await catalogue.list());
+
+  expect([...afterChanges.keys()].sort()).toEqual(["appeared", "growing", "steady"]);
+  expect(afterChanges.get("appeared")?.title).toBe("new one");
+  expect(afterChanges.get("growing")).toMatchObject({ title: "Renamed", lastTurn: "unended" });
+  expect(catalogue.reads.files).toBe(5);
+  const appearedSize = (await stat(join(agentDir, "sessions", "--new--/appeared.jsonl"))).size;
+  expect(catalogue.reads.bytes - bytesBefore).toBe(appearedSize + cutAt + 1);
+
+  await appendFile(growing, appended.slice(cutAt));
+  const afterCompletedLine = byId(await catalogue.list());
+  expect(afterCompletedLine.get("growing")).toMatchObject({ lastTurn: "failed", updatedAt: "2026-01-01T10:09:00.000Z" });
+  expect(catalogue.reads.files).toBe(6);
+});
+
+test("upkeep usage entries do not move updatedAt, read whole or appended", async () => {
+  const usage = (minute: number): Line =>
+    entry("usage", minute, { kind: "cache_warm", provider: "p", model: "m", usage: { input: 1, output: 0 } });
+  const path = await writeSession(
+    "--work--/warmed.jsonl",
+    lines(header("warmed"), user(1, "hi"), assistant(2, "stop"), usage(7)),
+  );
+  const catalogue = await openCatalogue();
+  expect((await catalogue.list())[0]?.updatedAt).toBe("2026-01-01T10:02:00.000Z");
+
+  const appended = lines(usage(12), usage(17));
+  await appendFile(path, appended);
+  const bytesBefore = catalogue.reads.bytes;
+  const afterAppend = await catalogue.list();
+
+  expect(catalogue.reads.bytes - bytesBefore).toBe(appended.length + 1);
+  expect(afterAppend[0]?.updatedAt).toBe("2026-01-01T10:02:00.000Z");
+});
+
+test("a file rewritten in place is read whole again", async () => {
+  const path = await writeSession("--work--/rewritten.jsonl", lines(header("first"), user(1, "first")));
+  const catalogue = await openCatalogue();
+  await catalogue.list();
+  await writeFile(path, lines(header("second"), user(1, "second title"), assistant(2, "stop")));
+
+  const listed = await catalogue.list();
+  expect(listed.map((listed) => [listed.id, listed.title])).toEqual([["second", "second title"]]);
+});
+
+test("a new catalogue on the same state dir reads only files changed since", async () => {
+  await writeSession("--work--/kept.jsonl", lines(header("kept"), user(1, "kept")));
+  const changed = await writeSession("--work--/changed.jsonl", lines(header("changed"), user(1, "changed")));
+  const first = await openCatalogue();
+  const firstList = await first.list();
+  await appendFile(changed, lines(assistant(2, "stop")));
+
+  const second = await openCatalogue();
+  const secondList = byId(await second.list());
+
+  expect(second.reads.files).toBe(1);
+  expect(secondList.get("kept")).toEqual(firstList.find((listed) => listed.id === "kept"));
+  expect(secondList.get("changed")?.lastTurn).toBe("ended");
+  expect(await readdir(stateDir)).toEqual(["catalogue-index.json"]);
+});
+
+test("get answers a session's entry, also one that appeared since the last look, and not_found for an unknown id", async () => {
+  const catalogue = await openCatalogue();
+  await catalogue.list();
+  const path = await writeSession("--work--/later.jsonl", lines(header("later"), user(1, "later")));
+
+  expect((await catalogue.get("later" as SessionId)).file).toBe(path);
+  const unknown = catalogue.get("unknown" as SessionId);
+  await expect(unknown).rejects.toBeInstanceOf(EngineError);
+  await expect(unknown).rejects.toMatchObject({ code: "not_found" });
+});
+
+test("files the engine adds and removes are taken in by one call each", async () => {
+  const catalogue = await openCatalogue();
+  await catalogue.list();
+  const path = await writeSession("--work--/added.jsonl", lines(header("added"), user(1, "added")));
+
+  expect((await catalogue.fileAdded(path))?.id).toBe("added" as SessionId);
+  await rm(path);
+  await catalogue.fileRemoved(path);
+  await expect(catalogue.get("added" as SessionId)).rejects.toMatchObject({ code: "not_found" });
+});
+
+test("a state dir inside the sessions directory is refused", async () => {
+  const opening = SessionCatalogue.open({ agentDir, stateDir: join(agentDir, "sessions", "state") });
+  await expect(opening).rejects.toMatchObject({ code: "invalid_input" });
+});

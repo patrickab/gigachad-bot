@@ -1,0 +1,114 @@
+// Types of the tool server kit (`harness-bridge/tools`): one MCP server over HTTP that serves a consumer's tools to
+// every thread of every harness, each thread through its own bearer token.
+// Built on the engine contract (`src/contract.ts`) alone: nothing of the t3 adapter is imported here or by the kit.
+// `createToolServer` (src/tools/toolServer.ts) produces a `ToolServer`; `runRole` (src/roles/runRole.ts) issues and
+// binds its grants for a role's `serverTools`.
+// Status lines and notices of a tool (contract `thread-features`) never reach an engine transcript: the kit hands them
+// to the consumer as the same neutral items, with origin `{ kind: "toolServer", server: <name> }`.
+import type { Engine, Json, JsonSchema, McpServer, Notice, SessionId, StatusLine } from "../contract";
+
+export type ToolServerOptions = {
+  /** Name of the MCP entry in a thread's definition, and the server name a role file's `serverTools` uses. */
+  name: string;
+  /** Wakes the sessions this server holds bound tokens for. */
+  engine: Engine;
+  /** Every tool the server can serve; a token sees only the ones it names. */
+  tools: readonly Tool[];
+  /** Loopback port to listen on; left out: a free one. */
+  port?: number;
+  /** Tokens of clients harness-bridge did not start (a terminal Pi), from the consumer's configuration. */
+  fixedTokens?: readonly FixedToken[];
+  /** JSON file keeping the bound tokens across restarts of the consumer; left out: memory only. */
+  statePath?: string;
+  /** Gets every UI-only part a tool returns, of every session. */
+  onUiOnly?(part: UiOnlyPart): void;
+  /** Gets every status line and notice a tool sets or raises, of every session. */
+  onThreadItem?(part: ThreadItemPart): void;
+};
+
+export type FixedToken = { token: string; role: string; tools: readonly string[] };
+
+export type Tool = {
+  /** Unique in the server. */
+  name: string;
+  description: string;
+  /** A JSON Schema of type `object`; listed to the harness, not checked by the kit. */
+  inputSchema: JsonSchema;
+  call(input: { [key: string]: Json }, context: ToolContext): Promise<ToolResult>;
+};
+
+export type ToolContext = {
+  /** Issued token: the engine session it is bound to. Fixed token: the id the caller named. */
+  session: SessionId;
+  role: string;
+  /** Aborts when the caller's HTTP request ends before the result. */
+  signal: AbortSignal;
+  /** `server.wake(session, line)`; stays usable after `call` returned (a tool that waits for something in the background). */
+  wake(line: string): Promise<void>;
+  /** `server.status(session, key, text)`; `text: null` clears the line. */
+  status(key: string, text: string | null): void;
+  /** `server.notice(session, notice)`. */
+  notice(notice: Omit<Notice, "origin">): void;
+};
+
+export type ToolResult = {
+  /** All the model gets. */
+  text: string;
+  isError?: boolean;
+  /** Images the model gets after `text`, as MCP image content. */
+  images?: ToolImage[];
+  /** Long output for the consumer's UI only; never part of the MCP result. */
+  uiOnly?: Json;
+};
+
+export type ToolImage = {
+  /** Base64 without a data: prefix. */
+  data: string;
+  mimeType: string;
+};
+
+export type ThreadItemPart = {
+  session: SessionId;
+  /** When the tool set or raised it, ISO 8601. */
+  at: string;
+  item: ({ type: "status" } & StatusLine) | ({ type: "notice" } & Notice);
+};
+
+export type UiOnlyPart = {
+  session: SessionId;
+  role: string;
+  /** The tool's name. */
+  tool: string;
+  /** The kit's own id of this call, unique in the server's lifetime. */
+  callId: string;
+  /** The harness's id of the tool call, where its MCP client sends one with the request. */
+  toolCallId?: string;
+  /** When the tool returned, ISO 8601. */
+  at: string;
+  content: Json;
+};
+
+export interface ToolServer {
+  readonly name: string;
+  /** `http://127.0.0.1:<port>` */
+  readonly url: string;
+  /** A new token for one thread, naming the tools it may list and call; it resolves nothing until bound. */
+  issue(grant: { role: string; tools: readonly string[] }): ToolGrant;
+  /** Drops every token bound to `session`; a session without one: no-op. */
+  revoke(session: SessionId): Promise<void>;
+  wake(session: SessionId, line: string): Promise<void>;
+  /** Sets (`text` a string) or clears (`null`) a status line of `session`, e.g. for background work after a call. */
+  status(session: SessionId, key: string, text: string | null): void;
+  notice(session: SessionId, notice: Omit<Notice, "origin">): void;
+  /** Stops listening, ends open event streams and running calls (their `signal` aborts); idempotent. Bound tokens stay in `statePath`. */
+  close(): Promise<void>;
+}
+
+export type ToolGrant = {
+  /** The thread's one MCP entry: `{ name: <server.name>, url: "<server.url>/mcp", headers: { Authorization: "Bearer <token>" } }`. */
+  readonly mcpServer: McpServer;
+  /** From now on the token resolves to `session` and the grant's role and tools. */
+  bind(session: SessionId): Promise<void>;
+  /** Drops the token, bound or not; idempotent. */
+  revoke(): Promise<void>;
+};

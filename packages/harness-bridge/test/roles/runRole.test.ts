@@ -1,0 +1,432 @@
+// Tests `runRole` (contracts `role-files`, `tool-server`) against the in-memory fake engine, with `Role` values written
+// as literals (or loaded from a fixture for per-harness blocks) and tool servers faked as object literals of the
+// `ToolServer` type.
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  EngineError,
+  RoleRunError,
+  runRole,
+  type HarnessId,
+  type ModelId,
+  type Role,
+  type SessionId,
+  type TurnResult,
+} from "../../src/index";
+import { loadRole } from "../../src/roles/loadRole";
+import type { ToolGrant, ToolServer } from "../../src/tools/types";
+import { FakeEngine, fakeHarness } from "../support/fakeEngine";
+
+const PI = "pi" as HarnessId;
+const CODEX = "codex" as HarnessId;
+const HANDOFF_SCHEMA = { type: "object", properties: { summary: { type: "string" } }, required: ["summary"] };
+
+const plainRole: Role<string> = {
+  name: "coder",
+  path: "/roles/coder.role.md",
+  defaults: { harness: PI, model: "pi-model" as ModelId, thinking: "high" },
+  hasHandoff: false,
+  systemPrompt: "You write code.",
+  tools: ["read", "edit"],
+  mcpServers: [{ name: "memory", command: "memory-store", args: ["serve"] }],
+  skills: [{ name: "review", path: "/skills/review" }],
+  contextFiles: [{ root: "role", path: "/roles/guide.md" }],
+  handoffSchema: null,
+  harnessExtras: { [PI]: { extensions: ["factory"] } },
+  serverTools: {},
+};
+
+// The cast only retypes the type-only handoff member the spread carries over from `plainRole`.
+const handoffRole = {
+  ...plainRole,
+  name: "reviewer",
+  hasHandoff: true,
+  handoffSchema: HANDOFF_SCHEMA,
+} as Role<{ summary: string }>;
+
+function engineWithAllCapabilities(): FakeEngine {
+  return new FakeEngine([
+    fakeHarness(PI, ["structuredOutput", "contextInjection"]),
+    fakeHarness(CODEX, ["structuredOutput", "contextInjection"]),
+  ]);
+}
+
+let workspace: string;
+beforeEach(async () => {
+  workspace = await mkdtemp(join(tmpdir(), "run-role-"));
+});
+afterEach(async () => {
+  await rm(workspace, { recursive: true, force: true });
+});
+
+describe("the agent definition", () => {
+  test("is identical across runs; per-run data travels only in the first turn", async () => {
+    const engine = engineWithAllCapabilities();
+    await runRole(engine, plainRole, { workspace, task: "first task" });
+    await runRole(engine, plainRole, {
+      workspace,
+      task: "second task",
+      briefing: "the briefing",
+      context: [{ label: "notes", text: "per-run context" }],
+    });
+
+    const [first, second] = engine.createSessionCalls;
+    expect(second!.agent).toEqual(first!.agent);
+    expect(JSON.stringify(first!.agent)).not.toContain("task");
+    expect(first!.agent).toEqual({
+      systemPrompt: "You write code.",
+      tools: ["read", "edit"],
+      mcpServers: [{ name: "memory", command: "memory-store", args: ["serve"] }],
+      skills: [{ name: "review", path: "/skills/review" }],
+      contextFiles: [{ path: "/roles/guide.md" }],
+      extras: { extensions: ["factory"] },
+    });
+    expect(engine.sendCalls.map((call) => call.input)).toEqual([
+      { message: [{ type: "text", text: "first task" }] },
+      {
+        message: [
+          { type: "text", text: "the briefing" },
+          { type: "text", text: "second task" },
+        ],
+        context: [{ label: "notes", text: "per-run context" }],
+      },
+    ]);
+  });
+
+  test("run input overrides the role's harness, model and thinking", async () => {
+    const engine = engineWithAllCapabilities();
+    await runRole(engine, plainRole, { workspace, task: "t" });
+    await runRole(engine, plainRole, {
+      workspace,
+      task: "t",
+      harness: CODEX,
+      model: "codex-model" as ModelId,
+      thinking: "low",
+      title: "a title",
+    });
+
+    const [defaults, overridden] = engine.createSessionCalls;
+    expect(defaults).toMatchObject({ harness: PI, model: "pi-model", thinking: "high", workspace });
+    expect(overridden).toMatchObject({ harness: CODEX, model: "codex-model", thinking: "low", title: "a title" });
+  });
+
+  test("run hooks reach createSession, and none are passed when left out", async () => {
+    const engine = engineWithAllCapabilities();
+    const hooks = { onRunEnd: () => ({ action: "done" as const }) };
+    await runRole(engine, plainRole, { workspace, task: "t" });
+    await runRole(engine, plainRole, { workspace, task: "t", hooks });
+
+    const [without, withHooks] = engine.createSessionCalls;
+    expect(without).not.toHaveProperty("hooks");
+    expect(withHooks!.hooks).toBe(hooks);
+  });
+
+  test("a workspace context file becomes its absolute path and is left out when missing", async () => {
+    await writeFile(join(workspace, "AGENTS.md"), "rules");
+    const role: Role<string> = {
+      ...plainRole,
+      contextFiles: [
+        { root: "workspace", path: "AGENTS.md" },
+        { root: "role", path: "/roles/guide.md" },
+        { root: "workspace", path: "missing.md" },
+      ],
+    };
+    const engine = engineWithAllCapabilities();
+    await runRole(engine, role, { workspace, task: "t" });
+
+    expect(engine.createSessionCalls[0]!.agent.contextFiles).toEqual([
+      { path: join(workspace, "AGENTS.md") },
+      { path: "/roles/guide.md" },
+    ]);
+  });
+
+  test("extras reach only the harness they are keyed by", async () => {
+    const engine = engineWithAllCapabilities();
+    await runRole(engine, plainRole, { workspace, task: "t", harness: CODEX });
+
+    expect(engine.createSessionCalls[0]!.agent).not.toHaveProperty("extras");
+  });
+
+  describe("per-harness blocks of the fixture role", () => {
+    const fixtureContext = join(import.meta.dir, "fixtures", "gigachad", "context");
+    const PI_BARE = "pi-bare" as HarnessId;
+    const CLAUDE_BARE = "claude-bare" as HarnessId;
+
+    async function definitionFor(harness: HarnessId) {
+      await writeFile(join(workspace, "AGENTS.md"), "rules");
+      await writeFile(join(workspace, "PI.md"), "pi rules");
+      const role = await loadRole(join(import.meta.dir, "fixtures", "gigachad", "coding.role.md"));
+      const engine = new FakeEngine([fakeHarness(PI_BARE), fakeHarness(CLAUDE_BARE), fakeHarness(CODEX)]);
+      await runRole(engine, role, { workspace, task: "t", harness });
+      return engine.createSessionCalls[0]!.agent;
+    }
+
+    test("pi-bare gets the global files, then its own, and its extras without contextFiles", async () => {
+      const agent = await definitionFor(PI_BARE);
+
+      expect(agent.contextFiles).toEqual([
+        { path: join(fixtureContext, "shared.md") },
+        { path: join(workspace, "AGENTS.md") },
+        { path: join(fixtureContext, "pi.md") },
+        { path: join(workspace, "PI.md") },
+      ]);
+      expect(agent.extras).toEqual({
+        extensions: ["/opt/pi/extensions/workbench.ts"],
+        agentDirEntries: ["prompts", "themes/dark.json"],
+        settingsKeys: ["theme", "compaction"],
+      });
+    });
+
+    test("claude-bare gets the global files, then its own present ones, and no extras", async () => {
+      const agent = await definitionFor(CLAUDE_BARE);
+
+      expect(agent.contextFiles).toEqual([
+        { path: join(fixtureContext, "shared.md") },
+        { path: join(workspace, "AGENTS.md") },
+        { path: join(fixtureContext, "claude.md") },
+      ]);
+      expect(agent).not.toHaveProperty("extras");
+    });
+
+    test("a harness without a block gets the global files only", async () => {
+      const agent = await definitionFor(CODEX);
+
+      expect(agent.contextFiles).toEqual([
+        { path: join(fixtureContext, "shared.md") },
+        { path: join(workspace, "AGENTS.md") },
+      ]);
+      expect(agent).not.toHaveProperty("extras");
+    });
+  });
+
+  test("a role with a handoff sends its schema as the turn's output schema", async () => {
+    const engine = engineWithAllCapabilities();
+    engine.scriptTurn({ result: { status: "completed", output: { summary: "ok" }, usage: null } });
+    await runRole(engine, handoffRole, { workspace, task: "t" });
+
+    expect(engine.sendCalls[0]!.input.outputSchema).toEqual(HANDOFF_SCHEMA);
+  });
+});
+
+describe("the handoff", () => {
+  test("is the turn's output for a role with a handoff schema", async () => {
+    const engine = engineWithAllCapabilities();
+    engine.scriptTurn({ result: { status: "completed", output: { summary: "done" }, usage: null } });
+    const run = await runRole(engine, handoffRole, { workspace, task: "t" });
+
+    expect(run.session.id).toBe(engine.sendCalls[0]!.session);
+    expect(await run.handoff).toEqual({ summary: "done" });
+  });
+
+  test("is the turn's last assistant text for a role without a handoff, across transcript pages", async () => {
+    const engine = engineWithAllCapabilities();
+    engine.transcriptPageSize = 1;
+    engine.scriptTurn({ result: { status: "completed", usage: null }, assistantTexts: ["draft", "middle", "final"] });
+    const run = await runRole(engine, plainRole, { workspace, task: "t" });
+
+    expect(await run.handoff).toBe("final");
+  });
+
+  test("is empty text when the turn has no assistant item", async () => {
+    const engine = engineWithAllCapabilities();
+    const run = await runRole(engine, plainRole, { workspace, task: "t" });
+
+    expect(await run.handoff).toBe("");
+  });
+
+  const failingTurns: { result: TurnResult; code: RoleRunError["code"] }[] = [
+    { result: { status: "interrupted" }, code: "interrupted" },
+    { result: { status: "failed", reason: "error", message: "boom" }, code: "failed" },
+    { result: { status: "failed", reason: "output_invalid", message: "bad output" }, code: "handoff_invalid" },
+    { result: { status: "failed", reason: "output_missing", message: "no output" }, code: "handoff_invalid" },
+  ];
+  test.each(failingTurns)("a turn ending $result.status rejects RoleRunError $code", async ({ result, code }) => {
+    const engine = engineWithAllCapabilities();
+    engine.scriptTurn({ result });
+    const run = await runRole(engine, handoffRole, { workspace, task: "t" });
+
+    const error = await run.handoff.catch((rejection: unknown) => rejection);
+    expect(error).toBeInstanceOf(RoleRunError);
+    expect(error).toMatchObject({ code, session: run.session.id });
+    if (result.status === "failed") expect((error as RoleRunError).message).toBe(result.message);
+  });
+
+  test("an engine error while waiting rejects the handoff unchanged", async () => {
+    const engine = engineWithAllCapabilities();
+    const unavailable = new EngineError("unavailable", "connection closed");
+    engine.scriptTurn({ result: { status: "completed", usage: null }, awaitError: unavailable });
+    const run = await runRole(engine, plainRole, { workspace, task: "t" });
+
+    await expect(run.handoff).rejects.toBe(unavailable);
+  });
+
+  test("a handoff rejected before the caller awaits it raises no unhandled rejection", async () => {
+    const unhandled: unknown[] = [];
+    const recordUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", recordUnhandled);
+    try {
+      const engine = engineWithAllCapabilities();
+      engine.scriptTurn({ result: { status: "interrupted" } });
+      const run = await runRole(engine, plainRole, { workspace, task: "t" });
+      await Bun.sleep(20);
+
+      expect(unhandled).toEqual([]);
+      await expect(run.handoff).rejects.toBeInstanceOf(RoleRunError);
+    } finally {
+      process.off("unhandledRejection", recordUnhandled);
+    }
+  });
+});
+
+type FakeGrant = {
+  server: string;
+  tools: readonly string[];
+  /** The session it was bound to and how many turns had been sent then. */
+  binding: { session: SessionId; sendCountAtBind: number } | null;
+  isRevoked: boolean;
+};
+
+/** A `ToolServer` that records every grant it issues; `sendCount` reads the engine's sends at bind time. */
+function fakeToolServer(name: string, sendCount: () => number, issueError?: Error): ToolServer & { grants: FakeGrant[] } {
+  const grants: FakeGrant[] = [];
+  return {
+    name,
+    url: `http://127.0.0.1:1/${name}`,
+    grants,
+    issue({ tools }): ToolGrant {
+      if (issueError !== undefined) throw issueError;
+      const grant: FakeGrant = { server: name, tools, binding: null, isRevoked: false };
+      grants.push(grant);
+      return {
+        mcpServer: { name, url: `http://127.0.0.1:1/${name}/mcp`, headers: { Authorization: `Bearer ${name}-token` } },
+        bind: async (session) => {
+          grant.binding = { session, sendCountAtBind: sendCount() };
+        },
+        revoke: async () => {
+          grant.isRevoked = true;
+        },
+      };
+    },
+    revoke: async () => {},
+    wake: async () => {},
+    status: () => {},
+    notice: () => {},
+    close: async () => {},
+  };
+}
+
+describe("tool servers", () => {
+  const toolRole: Role<string> = { ...plainRole, serverTools: { factory: ["await_review"], memory: ["recall", "store"] } };
+
+  function setUp(issueError?: Error) {
+    const engine = engineWithAllCapabilities();
+    const sendCount = () => engine.sendCalls.length;
+    const memory = fakeToolServer("memory", sendCount);
+    const factory = fakeToolServer("factory", sendCount, issueError);
+    const unused = fakeToolServer("unused", sendCount);
+    return { engine, memory, factory, unused, toolServers: [memory, unused, factory] };
+  }
+
+  test("the definition holds the role's MCP servers, then one grant entry per server in the order of the file", async () => {
+    const { engine, memory, factory, unused, toolServers } = setUp();
+    await runRole(engine, toolRole, { workspace, task: "t", toolServers });
+
+    expect(engine.createSessionCalls[0]!.agent.mcpServers.map((server) => server.name)).toEqual(["memory", "factory", "memory"]);
+    expect(engine.createSessionCalls[0]!.agent.mcpServers[1]).toEqual({
+      name: "factory",
+      url: "http://127.0.0.1:1/factory/mcp",
+      headers: { Authorization: "Bearer factory-token" },
+    });
+    expect([...factory.grants, ...memory.grants].map(({ server, tools }) => ({ server, tools }))).toEqual([
+      { server: "factory", tools: ["await_review"] },
+      { server: "memory", tools: ["recall", "store"] },
+    ]);
+    expect(unused.grants).toEqual([]);
+  });
+
+  test("every grant is bound to the created session before the first send", async () => {
+    const { engine, memory, factory, toolServers } = setUp();
+    const run = await runRole(engine, toolRole, { workspace, task: "t", toolServers });
+
+    const bindings = [...factory.grants, ...memory.grants].map((grant) => grant.binding);
+    expect(bindings).toEqual([
+      { session: run.session.id, sendCountAtBind: 0 },
+      { session: run.session.id, sendCountAtBind: 0 },
+    ]);
+    expect(engine.sendCalls).toHaveLength(1);
+  });
+
+  test("a server missing from toolServers rejects invalid_input before any session", async () => {
+    const { engine, memory } = setUp();
+    const error = await runRole(engine, toolRole, { workspace, task: "t", toolServers: [memory] }).catch(
+      (rejection: unknown) => rejection,
+    );
+
+    expect(error).toBeInstanceOf(EngineError);
+    expect(error).toMatchObject({ code: "invalid_input" });
+    expect((error as EngineError).message).toContain("factory");
+    expect(engine.createSessionCalls).toEqual([]);
+  });
+
+  test("an issue that throws rejects runRole unchanged before any session", async () => {
+    const unknownTool = new EngineError("invalid_input", "unknown tool await_review");
+    const { engine, toolServers } = setUp(unknownTool);
+
+    await expect(runRole(engine, toolRole, { workspace, task: "t", toolServers })).rejects.toBe(unknownTool);
+    expect(engine.createSessionCalls).toEqual([]);
+  });
+
+  test("a rejecting createSession revokes every grant and passes its rejection on", async () => {
+    const { engine, memory, factory, toolServers } = setUp();
+    const unavailable = new EngineError("unavailable", "connection closed");
+    engine.createSession = async () => {
+      throw unavailable;
+    };
+
+    await expect(runRole(engine, toolRole, { workspace, task: "t", toolServers })).rejects.toBe(unavailable);
+    const grants = [...factory.grants, ...memory.grants];
+    expect(grants.map((grant) => grant.isRevoked)).toEqual([true, true]);
+    expect(grants.map((grant) => grant.binding)).toEqual([null, null]);
+  });
+
+  test("a role without serverTools issues nothing", async () => {
+    const { engine, memory, factory, unused, toolServers } = setUp();
+    await runRole(engine, plainRole, { workspace, task: "t", toolServers });
+
+    expect([...memory.grants, ...factory.grants, ...unused.grants]).toEqual([]);
+    expect(engine.createSessionCalls[0]!.agent.mcpServers).toEqual([...plainRole.mcpServers]);
+  });
+});
+
+describe("rejections before any session", () => {
+  const refusedRuns: { name: string; role: Role<unknown>; context: boolean; code: string; capability?: string }[] = [
+    { name: "an unknown harness", role: { ...plainRole, defaults: { ...plainRole.defaults, harness: "nope" as HarnessId } }, context: false, code: "invalid_input" },
+    { name: "a handoff without structuredOutput", role: handoffRole, context: false, code: "unsupported", capability: "structuredOutput" },
+    { name: "context without contextInjection", role: plainRole, context: true, code: "unsupported", capability: "contextInjection" },
+  ];
+  test.each(refusedRuns)("$name rejects $code", async ({ role, context, code, capability }) => {
+    const engine = new FakeEngine([fakeHarness(PI)]);
+    const run = runRole(engine, role, {
+      workspace,
+      task: "t",
+      ...(context ? { context: [{ label: "notes", text: "x" }] } : {}),
+    });
+
+    const error = await run.catch((rejection: unknown) => rejection);
+    expect(error).toBeInstanceOf(EngineError);
+    expect(error).toMatchObject({ code, capability });
+    expect(engine.createSessionCalls).toEqual([]);
+  });
+
+  test("a rejected send rejects runRole with the engine's error", async () => {
+    const engine = engineWithAllCapabilities();
+    const conflict = new EngineError("conflict", "busy");
+    engine.send = async () => {
+      throw conflict;
+    };
+
+    await expect(runRole(engine, plainRole, { workspace, task: "t" })).rejects.toBe(conflict);
+  });
+});

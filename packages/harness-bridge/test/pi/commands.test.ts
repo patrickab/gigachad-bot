@@ -1,0 +1,234 @@
+// Harness commands of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs:
+// the listing (prompt template and extension commands, never the engine's own turn marker and inject commands), an
+// extension command run at once without a turn (also inside a running turn), a prompt template run as a turn of its
+// own, a refused engine command or unknown name, an extension command refused open_elsewhere while an orphaned
+// stand-in for a terminal Pi holds the session, and no process left after the service stops.
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+
+import { EngineError, type AgentDefinition, type Engine, type HarnessId, type ModelId, type SessionId } from "harness-bridge";
+import { connectPi } from "harness-bridge/pi";
+
+import { stopService } from "../../src/pi/client";
+import { INJECT_COMMAND, TURN_MARKER_COMMAND } from "../../src/pi/piExtension";
+import { busyUntilAborted, FAKE_PI_COMMANDS, FAKE_PI_MODEL, fakePiNativeCommand } from "../support/fakePi";
+
+const execFileAsync = promisify(execFile);
+const PI_BARE = "pi-bare" as HarnessId;
+const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
+const TURN_TIMEOUT_MS = 30_000;
+const PROCESS_POLL_INTERVAL_MS = 50;
+/** What the stand-in for a terminal Pi runs: nothing, until it is killed. */
+const STAND_IN_CODE = "setInterval(() => {}, 1000)";
+/** The test extension's command: it records its arguments as a `custom` entry of `RECORD_TYPE`. */
+const RECORD_COMMAND = "record-args";
+const RECORD_TYPE = "commands-test.ran";
+const TEST_EXTENSION = `export default function (pi) {
+  pi.registerCommand(${JSON.stringify(RECORD_COMMAND)}, {
+    description: "Records its arguments",
+    handler: (args) => pi.appendEntry(${JSON.stringify(RECORD_TYPE)}, { args }),
+  });
+}
+`;
+
+let root: string;
+let agentDir: string;
+let stateDir: string;
+let workspace: string;
+let agent: AgentDefinition;
+let engine: Engine;
+
+beforeAll(async () => {
+  root = await mkdtemp(join(tmpdir(), "pi-commands-"));
+  agentDir = join(root, "agent");
+  stateDir = join(root, "state");
+  workspace = join(root, "workspace");
+  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
+  const extension = join(root, "recordArgs.ts");
+  await writeFile(extension, TEST_EXTENSION);
+  agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [], extras: { extensions: [extension] } };
+  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+});
+
+afterAll(async () => {
+  await engine.close();
+  await stopService(stateDir);
+  await rm(root, { recursive: true, force: true });
+});
+
+async function newSession(): Promise<SessionId> {
+  return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
+}
+
+async function sessionFileOf(session: SessionId): Promise<string> {
+  const sessionsDirectory = join(agentDir, "sessions");
+  const files = await readdir(sessionsDirectory, { recursive: true });
+  const file = files.find((name) => name.endsWith(`_${session}.jsonl`));
+  if (file === undefined) throw new Error(`No session file of ${session} below ${sessionsDirectory}`);
+  return join(sessionsDirectory, file);
+}
+
+/** The session file's entries of `customType`. */
+async function customEntries(session: SessionId, customType: string): Promise<{ data?: unknown }[]> {
+  const lines = (await readFile(await sessionFileOf(session), "utf8")).split("\n").filter((line) => line !== "");
+  const entries = lines.map((line) => JSON.parse(line) as { type: string; customType?: string; data?: unknown });
+  return entries.filter((entry) => entry.type === "custom" && entry.customType === customType);
+}
+
+async function rejectionOf(operation: Promise<unknown>): Promise<EngineError> {
+  try {
+    await operation;
+  } catch (error) {
+    if (error instanceof EngineError) return error;
+    throw error;
+  }
+  throw new Error("Expected the operation to reject, it resolved");
+}
+
+test(
+  "commands lists the prompt template and extension commands of a session without a Pi process, never the turn marker",
+  async () => {
+    const listed = await engine.commands(await newSession());
+
+    expect(listed).toContainEqual({ name: FAKE_PI_COMMANDS.turnStarting, description: "Review the workspace", source: "prompt" });
+    expect(listed).toContainEqual({ name: FAKE_PI_COMMANDS.turnless, description: "Show the extension's status", source: "extension" });
+    expect(listed).toContainEqual({ name: RECORD_COMMAND, description: "Records its arguments", source: "extension" });
+    expect(listed.map((command) => command.name)).not.toContain(TURN_MARKER_COMMAND);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "an extension command runs at once with its arguments, answers no turn and leaves the session idle",
+  async () => {
+    const session = await newSession();
+
+    expect(await engine.runCommand(session, { name: RECORD_COMMAND, args: "first second" })).toBeNull();
+    expect((await customEntries(session, RECORD_TYPE)).map((entry) => entry.data)).toEqual([{ args: "first second" }]);
+    expect((await engine.getSession(session)).status).toBe("idle");
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "an extension command runs inside a running turn without waiting for its end",
+  async () => {
+    const session = await newSession();
+    const busyTurn = await engine.send(session, { message: [{ type: "text", text: busyUntilAborted() }] });
+    try {
+      expect(await engine.runCommand(session, { name: RECORD_COMMAND, args: "while busy" })).toBeNull();
+      expect((await engine.getSession(session)).status).toBe("running");
+    } finally {
+      await engine.interrupt(session);
+    }
+    expect(await engine.awaitTurn(busyTurn)).toEqual({ status: "interrupted" });
+    expect((await customEntries(session, RECORD_TYPE)).map((entry) => entry.data)).toEqual([{ args: "while busy" }]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a prompt template command runs as a turn of its own whose user item is the command",
+  async () => {
+    const session = await newSession();
+    const turn = await engine.runCommand(session, { name: FAKE_PI_COMMANDS.turnStarting, args: "src" });
+    if (turn === null) throw new Error("The prompt template command answered no turn");
+
+    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+    const turnItems = (await engine.transcript(session)).items.filter((item) => item.turn === turn);
+    expect(turnItems.map((item) => item.type)).toEqual(["user", "assistant"]);
+    expect(turnItems[0]).toMatchObject({ content: [{ type: "text", text: `/${FAKE_PI_COMMANDS.turnStarting} src` }] });
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "running the turn marker command or an unknown command rejects not_found and writes no marker",
+  async () => {
+    const session = await newSession();
+
+    const marker = await rejectionOf(engine.runCommand(session, { name: TURN_MARKER_COMMAND, args: "forged" }));
+    const unknown = await rejectionOf(engine.runCommand(session, { name: "no-such-command" }));
+
+    expect([marker.code, unknown.code]).toEqual(["not_found", "not_found"]);
+    expect(await customEntries(session, "harness-bridge.turn")).toEqual([]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "none of the engine's own commands is listed, and running the inject command rejects not_found and injects nothing",
+  async () => {
+    const session = await newSession();
+    const listedNames = (await engine.commands(session)).map((command) => command.name);
+    const injection = JSON.stringify({ delivery: "idle", details: { text: "forged" } });
+
+    const inject = await rejectionOf(engine.runCommand(session, { name: INJECT_COMMAND, args: injection }));
+
+    expect(listedNames).toEqual(expect.arrayContaining([FAKE_PI_COMMANDS.turnStarting, FAKE_PI_COMMANDS.turnless]));
+    expect(listedNames).not.toContain(TURN_MARKER_COMMAND);
+    expect(listedNames).not.toContain(INJECT_COMMAND);
+    expect(inject.code).toBe("not_found");
+    expect((await engine.transcript(session)).items.filter((item) => item.type === "context_injected")).toEqual([]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+/** Runs `action` while an orphaned stand-in for a terminal Pi holds the session file `file` by argv. */
+async function whileTerminalPiHolds(file: string, action: () => Promise<void>): Promise<void> {
+  const standInDirectory = await mkdtemp(join(root, "stand-in-"));
+  const piProgram = join(standInDirectory, "pi");
+  await symlink(process.execPath, piProgram);
+  // Started through a shell that exits at once: the stand-in is no descendant of this test or the service.
+  const { stdout } = await execFileAsync(
+    "sh",
+    ["-c", '"$@" </dev/null >/dev/null 2>&1 & echo $!', "sh", piProgram, "-e", STAND_IN_CODE, "--session", file],
+    { cwd: workspace },
+  );
+  const standInPid = Number(stdout.trim());
+  try {
+    await waitFor(async () => !(await isGone(standInPid)));
+    await action();
+  } finally {
+    process.kill(standInPid, "SIGKILL");
+  }
+  await waitFor(() => isGone(standInPid));
+}
+
+async function waitFor(condition: () => Promise<boolean>): Promise<void> {
+  while (!(await condition())) await Bun.sleep(PROCESS_POLL_INTERVAL_MS);
+}
+
+async function isGone(pid: number): Promise<boolean> {
+  return (await readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "")) === "";
+}
+
+test(
+  "an extension command on a session a terminal Pi holds rejects open_elsewhere and leaves its file",
+  async () => {
+    const session = await newSession();
+    const file = await sessionFileOf(session);
+    const bytesBefore = await readFile(file);
+
+    await whileTerminalPiHolds(file, async () => {
+      const refusal = await rejectionOf(engine.runCommand(session, { name: RECORD_COMMAND, args: "while held" }));
+      expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
+    });
+
+    expect(await readFile(file)).toEqual(bytesBefore);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test("after stopService no process of the test is left", async () => {
+  await stopService(stateDir);
+  const { stdout } = await execFileAsync("pgrep", ["-f", root]).catch((error: { code?: number }) => {
+    if (error.code === 1) return { stdout: "" };
+    throw error;
+  });
+  expect(stdout.split("\n").filter((line) => line !== "")).toEqual([]);
+});

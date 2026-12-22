@@ -1,0 +1,13 @@
+hooks:
+  after_create:
+    - [bun, install, --frozen-lockfile]
+  after_merge:
+    - [bun, install, --frozen-lockfile]
+  # Makes the landing live in production (gigachad-bot redeploy.sh deploy_upstream).
+  after_land:
+    - [bash, -c, 'exec "$HOME/git/gigachad-bot/redeploy.sh" landed harness-bridge "$FACTORY_REPO" "$FACTORY_BRANCH" "$FACTORY_COMMIT"']
+gates:
+  - [bun, run, types]
+merge_gates:
+  - [bun, run, types]
+  - [bun, test]

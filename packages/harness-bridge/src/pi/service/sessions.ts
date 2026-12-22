@@ -1,0 +1,580 @@
+// The Pi service's sessions: what the session methods (`sessionMethods.ts`) answer, and the state every session
+// operation group shares inside the service.
+// - Summaries come from the catalogue (the session file alone) with the service's facts laid over: `running` while a
+//   turn of the session runs here, the marks of `marks.ts`, harness `pi-bare`, `harnessSessionId` = the session id.
+//   A file whose last turn failed, or was left without an end, reads `failed`
+// - A session's setup (its agent definition) lives in `<stateDir>/setups/<id>.json` (written by rename), never in the
+//   session file; a session without one (started in a terminal) launches as a terminal Pi would
+// - `createSession` writes a header-only session file plus Pi's own `model_change` (and `thinking_level_change`,
+//   `session_info` where given) at Pi's default location, then tells the catalogue (`fileAdded`). A `toolGate`
+//   (`beforeTool`) is stored with the setup under the same writer lock, so the session is gated before anyone sees it
+// - Writer lock (contract `pi-engine-internals`, "The service"): every write runs inside `withSessionWriter`; a turn
+//   holds its session's lock from before its marker until it ended. `send` refuses `conflict` / `running` before it
+//   waits for the lock, in the same synchronous step that records the new turn as running (`runTurn`); a turn that
+//   cannot start ends failed, so its waiters and the turn-ended listeners always hear of it. A turn cancelled
+//   (`cancelTurnStart`) before it reached its Pi process ends `interrupted` there and leaves nothing in the file
+// - Turn end order, on every path (settled, failed, refused, cancelled, process exit): the turn stops running and the
+//   turn-ended listeners are told synchronously, then the session is announced, and only then the turn's result
+//   resolves; so every event of a turn, its closing `session.updated` included, is logged before `awaitTurn` answers.
+//   A refused start waits for the live session to end the turn in event order before it fails the turn here
+// - `createSession` and every turn start hand the lock the session on disk, so a Pi outside the service holding the
+//   session refuses them `conflict` / `open_elsewhere` (contract `pi-open-elsewhere`); the refusal reaches `send`'s
+//   caller. So does `writeThroughPi`, the way another group writes an idle session through its Pi process.
+//   `withWriter` passes the bare id: what runs through it is not checked
+// - Outside writes: before each turn, a live session whose file holds entries its Pi does not (another writer
+//   appended them) is closed, so the turn starts a new Pi process that loads the file. As each turn ends, before it
+//   stops running, entries another writer appended while it ran give a `warning` notice (`addNotice`); a look that
+//   fails (Pi gone) goes to stderr and never holds the turn's end. Nothing is ever rewritten, so no entry of either
+//   writer is lost
+// - A session's `LiveSession` (Pi process, kept conversation, active turn) lives while its process does; the
+//   transcript and turn results are read from it while a turn runs, from the file otherwise (so another writer's
+//   entries show at once)
+// - Hooks for operation groups: `runTurn` (a turn with a key the group chose), `cancelTurnStart`, `runningTurnOf`,
+//   `onTurnStarting` (called synchronously as a turn is handed to its Pi process),
+//   `liveSessionOf` (the running Pi process, if any), `liveSessionStarted` (starting one, under the writer lock),
+//   `onTurnEnded` (called synchronously as a turn stops running, so a group can start the next one before the session
+//   reads idle), `onLiveSessionStarted` (to `observe` a new Pi process's events), `withWriter`, `writeThroughPi`,
+//   `announce` / `announceSession`, `sessionFileAdded` (a session file a group wrote), `conversationOf` (live or
+//   stored), `setupOf` / `storeSetup` (the stored setup), `sessionOnDisk` (one session's catalogue entry by id,
+//   `not_found` when unknown), `sessionsOnDisk` (every session's catalogue entry, after one look for changed files)
+// - `addTranscriptItems`: a group's items that are no entries of the session file (status lines, notices), appended
+//   after the conversation's items before `transcript` pages, so one cursor pages over both. They are what the group
+//   holds in the service's memory now: a service restart forgets them. `addNotice` is such an item kept here
+// - `removeSession` (deleting a session, `sessionDeletion.ts`): ends its Pi process, removes its file (told to the
+//   catalogue through `sessionFileRemoved`), its setup and launch directory, forgets its notices and tells the
+//   `onSessionDeleted` listeners, so each group forgets what it keeps in memory for the session. The file goes
+//   first, so a crash midway leaves unused state behind, never a session without its setup
+// Idle close and crash recovery of the Pi processes are `lifecycle.ts`'s, built on these hooks.
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, join } from "node:path";
+
+import {
+  EngineError,
+  type AgentDefinition,
+  type Cursor,
+  type HarnessId,
+  type ModelId,
+  type Page,
+  type SessionId,
+  type SessionSummary,
+  type ThinkingLevel,
+  type TranscriptItem,
+  type TurnId,
+  type TurnResult,
+} from "harness-bridge";
+
+import type { CatalogueEntry, SessionCatalogue } from "../catalogue";
+import { PI_BARE_HARNESS, validatePiDefinition } from "../definition";
+import { readFileUnlessMissing, writeFileByRename } from "../files";
+import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
+import { sessionLaunchPaths, type ToolGate } from "../launch";
+import { readMarks } from "../marks";
+import { activeBranch, parseSessionFile } from "../sessionFile";
+import { readConversation, TURN_LEFT_WITHOUT_END, transcriptPage, type Conversation } from "../transcriptItems";
+import { LiveSession, type TurnPrompt } from "./liveSession";
+import type { ModelList } from "./models";
+import type { ServiceApi } from "./server";
+import { writeToolGate } from "./toolHooks";
+
+/** The header `version` of the session files Pi 1.11 writes. */
+export const SESSION_FORMAT_VERSION = 3;
+const ENTRY_ID_LENGTH = 8;
+/** What a summary names as model for a session file without any `model_change` (Pi writes one at every start). */
+const NO_RECORDED_MODEL = "" as ModelId;
+const TURN_CANCELLED: TurnResult = { status: "interrupted" };
+
+export type CreateSessionInput = {
+  agent: AgentDefinition;
+  harness: HarnessId;
+  model: ModelId;
+  thinking?: ThinkingLevel;
+  workspace: string;
+  title?: string;
+  /** The gate of a session created with `beforeTool`; absent for an ungated one. */
+  toolGate?: ToolGate;
+};
+
+export type ListOptions = { workspace?: string; archived?: boolean; pinned?: boolean; cursor?: Cursor; limit?: number };
+
+/** A turn running in this service, from its `send` until it ended. */
+export type RunningTurn = { key: string; id: TurnId; result: Promise<TurnResult> };
+
+type NoticeItem = Extract<TranscriptItem, { type: "notice" }>;
+
+type RunningTurnState = RunningTurn & {
+  /** Ends the turn (`endRunningTurn`); later calls answer the first call's promise. */
+  end(result: TurnResult): Promise<void>;
+  /** Set once the turn is handed to its Pi process; before that a cancel ends it without reaching Pi. */
+  hasReachedPi: boolean;
+  isCancelled: boolean;
+};
+
+export class Sessions {
+  private readonly runningTurns = new Map<SessionId, RunningTurnState>();
+  private readonly liveSessions = new Map<SessionId, LiveSession>();
+  private readonly turnEndedListeners: ((id: SessionId) => void)[] = [];
+  private readonly liveSessionListeners: ((live: LiveSession) => void)[] = [];
+  private readonly transcriptItemProviders: ((id: SessionId) => readonly TranscriptItem[])[] = [];
+  private readonly turnStartingListeners: ((id: SessionId, turn: RunningTurn, live: LiveSession) => void)[] = [];
+  private readonly noticesBySession = new Map<SessionId, NoticeItem[]>();
+  private readonly sessionDeletedListeners: ((id: SessionId) => void)[] = [];
+
+  constructor(
+    private readonly api: ServiceApi,
+    private readonly catalogue: SessionCatalogue,
+    private readonly models: ModelList,
+  ) {
+    api.addBusyCheck(() => this.runningTurns.size > 0);
+    api.onStop(() => this.closeAll());
+    this.addTranscriptItems((id) => this.noticesBySession.get(id) ?? []);
+  }
+
+  async createSession(input: CreateSessionInput): Promise<SessionSummary> {
+    if (input.harness !== PI_BARE_HARNESS) {
+      throw new EngineError("invalid_input", `The Pi engine has no harness ${input.harness}; it offers ${PI_BARE_HARNESS}`);
+    }
+    await requireWorkspace(input.workspace);
+    await validatePiDefinition(input.agent);
+    const model = await this.models.find(input.model);
+    if (input.thinking !== undefined && !model.thinkingLevels.includes(input.thinking)) {
+      throw new EngineError("invalid_input", `Model ${model.id} has no thinking level ${input.thinking}`);
+    }
+
+    const id = crypto.randomUUID() as SessionId;
+    const createdAt = new Date().toISOString();
+    const file = defaultSessionFile(this.catalogue.sessionsDirectory, input.workspace, createdAt, id);
+    await this.api.withSessionWriter({ id, file, workspace: input.workspace, createdAt }, async () => {
+      await writeSetup(this.api.stateDir, id, input.agent);
+      if (input.toolGate !== undefined) await writeToolGate(this.api.stateDir, id, input.toolGate);
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, newSessionFileContent(id, createdAt, input), { flag: "wx" });
+    });
+    return this.sessionFileAdded(file);
+  }
+
+  /** Tells the catalogue of the session file the service just wrote and announces its session; answers its summary. */
+  async sessionFileAdded(file: string): Promise<SessionSummary> {
+    const entry = await this.catalogue.fileAdded(file);
+    if (entry === null) throw new Error(`The catalogue does not take the new session file ${file}`);
+    return this.announce(entry);
+  }
+
+  async getSession(id: SessionId): Promise<SessionSummary> {
+    const [entry, marksOf] = await Promise.all([this.catalogue.get(id), readMarks(this.api.stateDir)]);
+    return this.summaryOf(entry, marksOf);
+  }
+
+  /** Tells the catalogue that the service removed the session file `file`. */
+  sessionFileRemoved(file: string): Promise<void> {
+    return this.catalogue.fileRemoved(file);
+  }
+
+  async list(options: ListOptions = {}): Promise<Page<SessionSummary>> {
+    const [entries, marksOf] = await Promise.all([this.catalogue.list(), readMarks(this.api.stateDir)]);
+    const summaries = entries.map((entry) => this.summaryOf(entry, marksOf));
+    const matching = summaries.filter((summary) => isListed(summary, options));
+    const newestFirst = matching.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+    return page(newestFirst, options);
+  }
+
+  async transcript(id: SessionId, options: { cursor?: Cursor; limit?: number }): Promise<Page<TranscriptItem>> {
+    const conversation = await this.conversationOf(id);
+    const providedItems = this.transcriptItemProviders.flatMap((provider) => provider(id));
+    return transcriptPage([...conversation.items, ...providedItems], options);
+  }
+
+  /** Starts a turn of `prompt` on the idle session `id`; answers once Pi accepted it. */
+  async send(id: SessionId, prompt: TurnPrompt): Promise<TurnId> {
+    await this.catalogue.get(id);
+    return this.runTurn(id, newTurnKey(), prompt);
+  }
+
+  /**
+   * Starts the turn `key` of `prompt` on the idle session `id`; answers once Pi accepted it. Refuses `conflict` /
+   * `running` in the synchronous step that records the turn as running. A turn that cannot start ends failed.
+   */
+  runTurn(id: SessionId, key: string, prompt: TurnPrompt): Promise<TurnId> {
+    if (this.runningTurns.has(id)) {
+      const refusal = new EngineError("conflict", `Session ${id} is running a turn`, undefined, undefined, "running");
+      return Promise.reject(refusal);
+    }
+    const turn = this.recordRunningTurn(id, key);
+    const accepted = Promise.withResolvers<void>();
+    this.runTurnInPi(id, turn, prompt, accepted).catch(async (error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      await turn.end({ status: "failed", reason: "error", message });
+      accepted.reject(error);
+    });
+    return accepted.promise.then(
+      () => turn.id,
+      (error: unknown) => {
+        if (error instanceof EngineError) throw error;
+        const reason = error instanceof Error ? error.message : String(error);
+        throw new EngineError("unavailable", `The turn of session ${id} could not start: ${reason}`);
+      },
+    );
+  }
+
+  /** Runs `turn` in the session's Pi process under the writer lock; `accepted` settles once Pi took its prompt. */
+  private async runTurnInPi(
+    id: SessionId,
+    turn: RunningTurnState,
+    prompt: TurnPrompt,
+    accepted: ReturnType<typeof Promise.withResolvers<void>>,
+  ): Promise<void> {
+    const session = await this.catalogue.get(id);
+    await this.api.withSessionWriter(session, async () => {
+      const live = await this.liveSessionHoldingFile(id);
+      if (turn.isCancelled) {
+        await turn.end(TURN_CANCELLED);
+        accepted.resolve();
+        return;
+      }
+      turn.hasReachedPi = true;
+      for (const listener of this.turnStartingListeners) listener(id, turn, live);
+      const { result } = await this.startTurnInPi(live, turn, prompt);
+      accepted.resolve();
+      await result;
+    });
+  }
+
+  /** Hands `turn` to its Pi process; a start Pi refuses rejects once the live session ended the turn failed. */
+  private async startTurnInPi(
+    live: LiveSession,
+    turn: RunningTurnState,
+    prompt: TurnPrompt,
+  ): Promise<{ result: Promise<TurnResult> }> {
+    try {
+      return await live.startTurn(turn.key, prompt, {
+        started: async () => void (await this.announceSession(live.id)),
+        // Throws nothing: the live session resolves the turn's end, which frees the writer lock, only after it.
+        ended: async (turnResult) => {
+          await this.noticeOutsideEntries(live, turn.id).catch((error: unknown) => {
+            console.error(`Pi session ${live.id}: outside entries after turn ${turn.id} could not be read:`, error);
+          });
+          await turn.end(turnResult);
+        },
+      });
+    } catch (error) {
+      // The live session ends the refused turn in event order; ending it here first would log its end after it.
+      await live.inEventOrder(async () => {});
+      throw error;
+    }
+  }
+
+  /** The session's live session, restarted first when another writer appended to its file since its Pi loaded it. */
+  private async liveSessionHoldingFile(id: SessionId): Promise<LiveSession> {
+    const live = this.liveSessionOf(id);
+    if (live !== undefined) {
+      await live.takeOutsideEntries();
+      if (live.isBehindFile) await live.close();
+    }
+    return this.liveSessionStarted(id);
+  }
+
+  /** Raises a notice when another writer appended to the file while the turn `turn` ran. */
+  private async noticeOutsideEntries(live: LiveSession, turn: TurnId): Promise<void> {
+    if (!live.isAlive) return;
+    const outsideEntries = await live.takeOutsideEntries();
+    if (outsideEntries.length === 0) return;
+    const text =
+      `Another writer appended ${outsideEntries.length} entries to this session's file while the turn ran; ` +
+      "both writers' entries are kept, and the next turn starts from the file";
+    this.addNotice(live.id, turn, "warning", text);
+  }
+
+  /** Adds a `notice` item of the service to the session: announced now, in `transcript` for the service's life. */
+  addNotice(id: SessionId, turn: TurnId, level: NoticeItem["level"], text: string): void {
+    const item: NoticeItem = {
+      id: `notice:${crypto.randomUUID()}`,
+      turn,
+      at: new Date().toISOString(),
+      type: "notice",
+      origin: { kind: "harness" },
+      level,
+      text,
+    };
+    this.noticesBySession.set(id, [...(this.noticesBySession.get(id) ?? []), item]);
+    this.api.appendEvent({ type: "item.added", session: id, at: item.at, item });
+  }
+
+  /** Calls `listener` synchronously as each turn is handed to its Pi process `live`, before its marker is sent. */
+  onTurnStarting(listener: (id: SessionId, turn: RunningTurn, live: LiveSession) => void): void {
+    this.turnStartingListeners.push(listener);
+  }
+
+  /**
+   * Cancels the running turn of `id` when it has not reached its Pi process yet: it ends `interrupted` without a
+   * marker or prompt. Answers whether it did; `false` means the turn is Pi's to stop.
+   */
+  cancelTurnStart(id: SessionId): boolean {
+    const turn = this.runningTurns.get(id);
+    if (turn === undefined || turn.hasReachedPi) return false;
+    turn.isCancelled = true;
+    return true;
+  }
+
+  /** Calls `listener` with the session of every turn that ended, right after it stopped running. */
+  onTurnEnded(listener: (id: SessionId) => void): void {
+    this.turnEndedListeners.push(listener);
+  }
+
+  /** Appends the items `provider` gives for a session after its conversation's items in every `transcript`. */
+  addTranscriptItems(provider: (id: SessionId) => readonly TranscriptItem[]): void {
+    this.transcriptItemProviders.push(provider);
+  }
+
+  /** Calls `listener` with every live session started from now on, before its first turn. */
+  onLiveSessionStarted(listener: (live: LiveSession) => void): void {
+    this.liveSessionListeners.push(listener);
+  }
+
+  async awaitTurn(turnId: TurnId): Promise<TurnResult> {
+    const { session, key } = decodeTurnId(turnId);
+    const running = this.runningTurns.get(session);
+    if (running?.key === key) return running.result;
+    const turn = (await this.conversationOf(session)).turns().find((candidate) => candidate.key === key);
+    if (turn === undefined) throw new EngineError("not_found", `Unknown turn ${turnId}`);
+    return turn.result ?? TURN_LEFT_WITHOUT_END;
+  }
+
+  /** The turn running in this service for `id`, if any. */
+  runningTurnOf(id: SessionId): RunningTurn | undefined {
+    return this.runningTurns.get(id);
+  }
+
+  /** The session's live Pi process and conversation, while its process runs. */
+  liveSessionOf(id: SessionId): LiveSession | undefined {
+    const live = this.liveSessions.get(id);
+    return live?.isAlive === true ? live : undefined;
+  }
+
+  /** Runs `write` holding the session's writer lock: the one way an operation writes a session file. */
+  withWriter<Result>(id: SessionId, write: () => Result | Promise<Result>): Promise<Result> {
+    return this.api.withSessionWriter(id, write);
+  }
+
+  /**
+   * Runs `write` on the idle session's Pi process as a turn start gets it: under the writer lock of the session on
+   * disk (refused `conflict` / `open_elsewhere` while a Pi outside the service holds it, counted as the service's own
+   * write after), the process restarted first when another writer appended to the file.
+   */
+  async writeThroughPi<Result>(id: SessionId, write: (live: LiveSession) => Promise<Result>): Promise<Result> {
+    const session = await this.catalogue.get(id);
+    return this.api.withSessionWriter(session, async () => write(await this.liveSessionHoldingFile(id)));
+  }
+
+  /** Appends `session.updated` with the session's summary as its file now reads; answers that summary. */
+  async announce(entry: CatalogueEntry): Promise<SessionSummary> {
+    const summary = this.summaryOf(entry, await readMarks(this.api.stateDir));
+    this.api.appendEvent({ type: "session.updated", session: entry.id, at: new Date().toISOString(), summary });
+    return summary;
+  }
+
+  /** Appends `session.updated` for `id` as its file now reads; answers its summary. */
+  announceSession(id: SessionId): Promise<SessionSummary> {
+    return this.catalogue.get(id).then((entry) => this.announce(entry));
+  }
+
+  /** The session's live session, starting its Pi process when none runs; call it holding the writer lock. */
+  async liveSessionStarted(id: SessionId): Promise<LiveSession> {
+    const live = this.liveSessionOf(id);
+    if (live !== undefined) return live;
+    const session = await this.catalogue.get(id);
+    const started = await LiveSession.start(this.api, session, await this.setupOf(id));
+    this.liveSessions.set(id, started);
+    for (const listener of this.liveSessionListeners) listener(started);
+    return started;
+  }
+
+  /** The session's conversation: its live one while a turn runs in its Pi process, else read from its file. */
+  async conversationOf(id: SessionId): Promise<Conversation> {
+    const live = this.liveSessionOf(id);
+    if (live !== undefined && this.runningTurns.has(id)) return live.conversation;
+    const session = await this.catalogue.get(id);
+    const { entries } = parseSessionFile(await readFile(session.file));
+    return readConversation(id, activeBranch(entries));
+  }
+
+  /** The session's stored setup; `undefined` for a session never given one (started in a terminal). */
+  setupOf(id: SessionId): Promise<AgentDefinition | undefined> {
+    return readSetup(this.api.stateDir, id);
+  }
+
+  /** Stores `agent` as the session's setup, read at its next Pi process start. */
+  storeSetup(id: SessionId, agent: AgentDefinition): Promise<void> {
+    return writeSetup(this.api.stateDir, id, agent);
+  }
+
+  /** The session's facts on disk, as `ServiceApi.withSessionWriter` takes them; `not_found` when there is none. */
+  sessionOnDisk(id: SessionId): Promise<CatalogueEntry> {
+    return this.catalogue.get(id);
+  }
+
+  /** Every session's facts on disk (its file included), after one look for changed files. */
+  sessionsOnDisk(): Promise<CatalogueEntry[]> {
+    return this.catalogue.list();
+  }
+
+  /** Calls `listener` with every session `removeSession` removed, so a group forgets what it keeps for it. */
+  onSessionDeleted(listener: (id: SessionId) => void): void {
+    this.sessionDeletedListeners.push(listener);
+  }
+
+  /**
+   * Removes the session and everything the service keeps for it but its marks and event log: ends its Pi process
+   * (its exit taken), removes its file, setup and launch directory, then tells the `onSessionDeleted` listeners.
+   * Call it holding the session's writer lock with no turn running.
+   */
+  async removeSession(session: CatalogueEntry): Promise<void> {
+    const live = this.liveSessions.get(session.id);
+    this.liveSessions.delete(session.id);
+    if (live?.isAlive === true) {
+      await live.close();
+      await live.inEventOrder(async () => {});
+    }
+    await rm(session.file, { force: true });
+    await this.sessionFileRemoved(session.file);
+    await this.removeSetup(session.id);
+    this.noticesBySession.delete(session.id);
+    for (const listener of this.sessionDeletedListeners) listener(session.id);
+  }
+
+  /** Removes the stored setup and the launch directory built from it; a session without a setup has neither. */
+  private async removeSetup(id: SessionId): Promise<void> {
+    if ((await this.setupOf(id)) === undefined) return;
+    const launchDirectory = dirname(sessionLaunchPaths(this.api.stateDir, id).agentDir);
+    await rm(launchDirectory, { recursive: true, force: true });
+    await rm(setupFile(this.api.stateDir, id), { force: true });
+  }
+
+  /** Records the turn `key` of `id` as running, in the step that checked none runs. */
+  private recordRunningTurn(id: SessionId, key: string): RunningTurnState {
+    const ended = Promise.withResolvers<TurnResult>();
+    let ending: Promise<void> | undefined;
+    const turn: RunningTurnState = {
+      key,
+      id: encodeTurnId(id, key),
+      result: ended.promise,
+      hasReachedPi: false,
+      isCancelled: false,
+      end: (result) => (ending ??= this.endRunningTurn(id, turn, () => ended.resolve(result))),
+    };
+    this.runningTurns.set(id, turn);
+    return turn;
+  }
+
+  /**
+   * Stops `turn` running, telling the turn-ended listeners synchronously, announces the session, then calls
+   * `resolveResult`: whoever awaits the turn hears of its end after its last event is logged.
+   */
+  private async endRunningTurn(id: SessionId, turn: RunningTurnState, resolveResult: () => void): Promise<void> {
+    if (this.runningTurns.get(id) === turn) this.runningTurns.delete(id);
+    for (const listener of this.turnEndedListeners) listener(id);
+    try {
+      await this.announceSession(id);
+    } catch (error) {
+      // The turn's waiters hear of its end all the same; only the summary is missing from the event log.
+      console.error(`Pi session ${id}: the session after turn ${turn.id} could not be announced:`, error);
+    } finally {
+      resolveResult();
+    }
+  }
+
+  private summaryOf(entry: CatalogueEntry, marksOf: Awaited<ReturnType<typeof readMarks>>): SessionSummary {
+    const isRunning = this.runningTurns.has(entry.id);
+    const hasFailed = entry.lastTurn === "failed" || entry.lastTurn === "unended";
+    const parent = entry.parent === undefined ? {} : { parent: entry.parent };
+    return {
+      id: entry.id,
+      harness: PI_BARE_HARNESS,
+      model: entry.model ?? NO_RECORDED_MODEL,
+      thinking: entry.thinking,
+      workspace: entry.workspace,
+      title: entry.title,
+      createdAt: entry.createdAt,
+      updatedAt: entry.updatedAt,
+      status: isRunning ? "running" : hasFailed ? "failed" : "idle",
+      ...marksOf(entry.id),
+      ...parent,
+      harnessSessionId: entry.id,
+    };
+  }
+
+  private async closeAll(): Promise<void> {
+    await Promise.all([...this.liveSessions.values()].map((live) => live.close()));
+  }
+}
+
+function isListed(summary: SessionSummary, options: ListOptions): boolean {
+  const isInWorkspace = options.workspace === undefined || summary.workspace === options.workspace;
+  const isArchiveMatch = options.archived === undefined || summary.archived === options.archived;
+  const isPinMatch = options.pinned === undefined || summary.pinned === options.pinned;
+  return isInWorkspace && isArchiveMatch && isPinMatch;
+}
+
+/** One page of `summaries`; a cursor is the decimal offset of the page's first summary. */
+function page(summaries: SessionSummary[], options: ListOptions): Page<SessionSummary> {
+  const isOffset = options.cursor === undefined || /^\d+$/.test(options.cursor);
+  if (!isOffset) throw new EngineError("invalid_input", `Not a session list cursor: ${options.cursor}`);
+  const isValidLimit = options.limit === undefined || (Number.isInteger(options.limit) && options.limit > 0);
+  if (!isValidLimit) throw new EngineError("invalid_input", `The limit must be a positive integer, got ${options.limit}`);
+  const start = Number(options.cursor ?? 0);
+  const end = options.limit === undefined ? summaries.length : start + options.limit;
+  const nextCursor = end < summaries.length ? (String(end) as Cursor) : null;
+  return { items: summaries.slice(start, end), nextCursor };
+}
+
+async function requireWorkspace(workspace: string): Promise<void> {
+  const isDirectory = isAbsolute(workspace) && (await stat(workspace).then((stats) => stats.isDirectory(), () => false));
+  if (!isDirectory) throw new EngineError("invalid_input", `The workspace ${workspace} is no absolute path of a directory`);
+}
+
+/** Pi's default location: `<sessions>/--<cwd, / \ : as ->--/<timestamp, : . as ->_<id>.jsonl`. */
+function defaultSessionFile(sessionsDirectory: string, workspace: string, createdAt: string, id: SessionId): string {
+  const workspaceFolder = `--${workspace.replace(/^\//, "").replace(/[/\\:]/g, "-")}--`;
+  return join(sessionsDirectory, workspaceFolder, sessionFileName(createdAt, id));
+}
+
+/** Pi's name of a session file: `<timestamp, : . as ->_<id>.jsonl`. */
+export function sessionFileName(createdAt: string, id: SessionId): string {
+  return `${createdAt.replace(/[:.]/g, "-")}_${id}.jsonl`;
+}
+
+/** Pi's header and the change entries Pi itself writes when it starts a session, chained by `parentId`. */
+function newSessionFileContent(id: SessionId, createdAt: string, input: CreateSessionInput): string {
+  const separatorIndex = input.model.indexOf("/");
+  const payloads: Record<string, unknown>[] = [
+    { type: "model_change", provider: input.model.slice(0, separatorIndex), modelId: input.model.slice(separatorIndex + 1) },
+    ...(input.thinking === undefined ? [] : [{ type: "thinking_level_change", thinkingLevel: input.thinking }]),
+    ...(input.title === undefined ? [] : [{ type: "session_info", name: input.title }]),
+  ];
+  const header = { type: "session", version: SESSION_FORMAT_VERSION, id, timestamp: createdAt, cwd: input.workspace };
+  const lines = [JSON.stringify(header)];
+  let parentId: string | null = null;
+  for (const { type, ...fields } of payloads) {
+    const entryId = newEntryId();
+    lines.push(JSON.stringify({ type, id: entryId, parentId, timestamp: createdAt, ...fields }));
+    parentId = entryId;
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+function newEntryId(): string {
+  return crypto.randomUUID().replaceAll("-", "").slice(0, ENTRY_ID_LENGTH);
+}
+
+function setupFile(stateDir: string, id: SessionId): string {
+  return join(stateDir, "setups", `${encodeURIComponent(id)}.json`);
+}
+
+/** Writes the setup by rename, so a Pi process start reads the old or the new one whole, never half of one. */
+async function writeSetup(stateDir: string, id: SessionId, agent: AgentDefinition): Promise<void> {
+  await writeFileByRename(setupFile(stateDir, id), JSON.stringify(agent));
+}
+
+/** The session's stored setup; `undefined` for a session never given one. */
+async function readSetup(stateDir: string, id: SessionId): Promise<AgentDefinition | undefined> {
+  const content = await readFileUnlessMissing(setupFile(stateDir, id));
+  return content === undefined ? undefined : (JSON.parse(content) as AgentDefinition);
+}
