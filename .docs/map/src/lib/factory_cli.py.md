@@ -23,6 +23,7 @@ Provides:
 - [`src/backend/routes/factory.py`](../backend/routes/factory.py.md)
 - [`src/lib/decision_asks.py`](decision_asks.py.md)
 - [`src/lib/thread_shell.py`](thread_shell.py.md)
+- [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
 
 ## Interfaces
 

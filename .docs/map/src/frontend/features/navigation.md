@@ -1,6 +1,8 @@
 # `src/frontend/features/navigation`
 
-?
+The app's navigation chrome: sidebar with project and code trees, tab strip and pickers, top bar and usage dashboard.
+
+The Code section of the sidebar joins file mounts, git worktrees and the Pi sessions of each repository: `useCodeMounts` gathers them, `useWorktrees` lists a mount's git worktrees, and `workspaceTree` turns them into rows. Which repository a session belongs to is decided in `features/pi/usePiSidebar`, not here.
 
 ## Parent
 
@@ -20,18 +22,18 @@
 | [`TabManager.tsx`](navigation/TabManager.tsx.md)                       | The tab manager: open tabs (restored from sessionStorage), the active tab and the tab switcher's previews. |
 | [`TabPicker.tsx`](navigation/TabPicker.tsx.md)                         | The tab picker (Space): every open tab most recently active first (`useMarkTabActivity`), drawn like the agent session… |
 | [`TopBar.tsx`](navigation/TopBar.tsx.md)                               | The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`). |
-| [`TopBarSlots.tsx`](navigation/TopBarSlots.tsx.md)                     | ? |
+| [`TopBarSlots.tsx`](navigation/TopBarSlots.tsx.md)                     | Named places in a tab's top bar that surfaces render their controls into by portal. |
 | [`UsageDashboard.tsx`](navigation/UsageDashboard.tsx.md)               | ? |
 | [`tabs.ts`](navigation/tabs.ts.md)                                     | Pure tab logic of the tab manager: new tabs, follow-ups to project moves and file renames, which open tab already shows… |
 | [`useArchivedDirectories.ts`](navigation/useArchivedDirectories.ts.md) | ? |
-| [`useCodeMounts.ts`](navigation/useCodeMounts.ts.md)                   | The Code section's data: the file mounts' tree, worktrees, git status and archive state, and each workspace's Pi… |
+| [`useCodeMounts.ts`](navigation/useCodeMounts.ts.md)                   | Data hook of the sidebar's Code section: mounts, worktrees, git status, archive state and each workspace's Pi sessions. |
 | [`useDeleteChat.ts`](navigation/useDeleteChat.ts.md)                   | ? |
 | [`useFileRename.ts`](navigation/useFileRename.ts.md)                   | ? |
 | [`useGitStatus.ts`](navigation/useGitStatus.ts.md)                     | Git marks of changed files and their folders under the mounted roots, read when the sidebar opens and on focus. |
 | [`useProjectActions.ts`](navigation/useProjectActions.ts.md)           | ? |
 | [`useWorkspaceDocuments.ts`](navigation/useWorkspaceDocuments.ts.md)   | The sidebar's loose notes and project documents, with the actions that create, move, upload and delete them. |
 | [`useWorkspaceSwitch.ts`](navigation/useWorkspaceSwitch.ts.md)         | ? |
-| [`useWorktrees.tsx`](navigation/useWorktrees.tsx.md)                   | Git worktrees of the mounted roots: listing, switching, creating and removing them, with their questions. |
+| [`useWorktrees.tsx`](navigation/useWorktrees.tsx.md)                   | Lists, switches, creates and removes the git worktrees of each mounted clone for the sidebar's Worktrees folder. |
 | [`workspaceTree.ts`](navigation/workspaceTree.ts.md)                   | Builds the sidebar's project/code tree rows: per project Chats, Canvases and Files, plus mounts. |
 
 ## Imports from
@@ -67,7 +69,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`InTopBar`](navigation/TopBarSlots.tsx.md#interface-InTopBar) | function | ×8 | ×24 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:49-52` |
-| [`TopBarPill`](navigation/TopBar.tsx.md#interface-TopBarPill) | function | ×3 | ×30 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/features/navigation/TopBar.tsx:191-195` |
+| [`TopBarPill`](navigation/TopBar.tsx.md#interface-TopBarPill) | function | ×3 | ×32 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/features/navigation/TopBar.tsx:191-195` |
 | [`TopBarSlotProvider`](navigation/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×3 | ×8 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/features/navigation/TopBarSlots.tsx:20-28` |
 | [`useHasTopBarSlot`](navigation/TopBarSlots.tsx.md#interface-useHasTopBarSlot) | function | ×3 | ×3 | Whether every one of `names` has a mounted slot, for layouts that differ when their controls live in the top bar. | `src/frontend/features/navigation/TopBarSlots.tsx:43-46` |
 | [`TopBarSlot`](navigation/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×2 | ×28 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/features/navigation/TopBarSlots.tsx:31-35` |
@@ -94,7 +96,7 @@ export function InTopBar({ name, children }: { name: TopBarSlotName; children: R
 
 Renders `children` into the `name` slot, or nothing while that slot is not mounted.
 
-**`TopBarPill`** · `src/frontend/features/navigation/TopBar.tsx:191-195` · function · ×3 files · ×30 uses
+**`TopBarPill`** · `src/frontend/features/navigation/TopBar.tsx:191-195` · function · ×3 files · ×32 uses
 
 ```tsx
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean })

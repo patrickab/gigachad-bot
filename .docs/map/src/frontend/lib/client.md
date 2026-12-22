@@ -13,7 +13,7 @@
 | [`api/`](client/api.md)             | ? |
 | [`generated/`](client/generated.md) | ? |
 | [`http/`](client/http.md)           | ? |
-| [`state/`](client/state.md)         | ? |
+| [`state/`](client/state.md)         | Shared client-side resources and live state: thread lists, session rows, live transcripts, files, usage, workspaces. |
 | [`streams/`](client/streams.md)     | ? |
 | [`index.ts`](client/index.ts.md)    | The frontend's UI-free data layer (contract client-data-layer): every feature reads and writes backend data only… |
 | [`setup.ts`](client/setup.ts.md)    | What the data layer needs from the platform it runs on (contract client-data-layer, "Setup"): the app installs one… |
@@ -80,7 +80,7 @@
 | [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×12 | ×31 |  | `src/frontend/lib/client/state/liveThread.ts:48-59` |
 | [`ApiError`](client/http/request.ts.md#interface-ApiError) | class | ×11 | ×12 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`ApiError`](client/http/request.ts.md#interface-ApiError) | re-export | ×11 | ×12 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
-| [`components`](client/generated/openapi.ts.md#interface-components) | interface | ×11 | ×11 |  | `src/frontend/lib/client/generated/openapi.ts:3310-6020` |
+| [`components`](client/generated/openapi.ts.md#interface-components) | interface | ×11 | ×11 |  | `src/frontend/lib/client/generated/openapi.ts:3389-6204` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | re-export | ×10 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | function | ×10 | ×15 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src. | `src/frontend/lib/client/urls.ts:52-54` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | re-export | ×9 | ×46 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
@@ -149,6 +149,8 @@
 | [`refresh`](client/state/resource.ts.md#interface-refresh) | function | ×3 | ×3 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:202-206` |
 | [`rewriteImages`](client/urls.ts.md#interface-rewriteImages) | re-export | ×3 | ×3 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`rewriteImages`](client/urls.ts.md#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/client/urls.ts:42-45` |
+| [`threadWorkspaceResource`](client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/threadWorkspace.ts | `src/frontend/lib/client/index.ts:28` |
+| [`threadWorkspaceResource`](client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/threadWorkspace.ts:15-17` |
 | [`uploadFile`](client/api/uploads.ts.md#interface-uploadFile) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/uploads.ts:81-88` |
 | [`uploadFile`](client/api/uploads.ts.md#interface-uploadFile) | re-export | ×3 | ×4 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`watchDocumentLists`](client/state/resources.ts.md#interface-watchDocumentLists) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:23` |
@@ -455,6 +457,8 @@
 | [`isBackendReachable`](client/api/system.ts.md#interface-isBackendReachable) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`keepLocalFile`](client/api/uploads.ts.md#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:43-52` |
 | [`keepLocalFile`](client/api/uploads.ts.md#interface-keepLocalFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`landThreadWorkspace`](client/api/threadWorkspace.ts.md#interface-landThreadWorkspace) | function | ×1 | ×1 | Land the thread's workspace on its target branch. | `src/frontend/lib/client/api/threadWorkspace.ts:18-20` |
+| [`landThreadWorkspace`](client/api/threadWorkspace.ts.md#interface-landThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`latexPreviewUrl`](client/urls.ts.md#interface-latexPreviewUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`latexPreviewUrl`](client/urls.ts.md#interface-latexPreviewUrl) | function | ×1 | ×1 | URL of the preview image of slide primitive `id` (`&lt;group>/&lt;name>`) of template set `theme`, `version` changes whenever… | `src/frontend/lib/client/urls.ts:57-59` |
 | [`listDecided`](client/api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/client/api/decisions.ts:29-33` |
@@ -467,7 +471,7 @@
 | [`loadLatexTemplates`](client/api/latex.ts.md#interface-loadLatexTemplates) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadProject`](client/api/projects.ts.md#interface-loadProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:20-22` |
 | [`loadProject`](client/api/projects.ts.md#interface-loadProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
-| [`loadThreadState`](client/state/transcript.ts.md#interface-loadThreadState) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/transcript.ts | `src/frontend/lib/client/index.ts:28` |
+| [`loadThreadState`](client/state/transcript.ts.md#interface-loadThreadState) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/transcript.ts | `src/frontend/lib/client/index.ts:29` |
 | [`loadThreadState`](client/state/transcript.ts.md#interface-loadThreadState) | function | ×1 | ×1 | The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before any event, behind an imported thread's… | `src/frontend/lib/client/state/transcript.ts:46-55` |
 | [`localFile`](client/api/uploads.ts.md#interface-localFile) | function | ×1 | ×1 | The file this page uploaded as the attachment at `url`, none when it is not kept. | `src/frontend/lib/client/api/uploads.ts:55-57` |
 | [`localFile`](client/api/uploads.ts.md#interface-localFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
@@ -568,6 +572,8 @@
 | [`revalidateMounts`](client/state/resources.ts.md#interface-revalidateMounts) | function | ×1 | ×1 | Read every loaded mount tree and every mount's loaded worktrees again, which change without a change event. | `src/frontend/lib/client/state/resources.ts:144-146` |
 | [`revalidateOnActivation`](client/state/resources.ts.md#interface-revalidateOnActivation) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:23` |
 | [`revalidateOnActivation`](client/state/resources.ts.md#interface-revalidateOnActivation) | function | ×1 | ×1 | Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one… | `src/frontend/lib/client/state/resources.ts:137-141` |
+| [`reviewThreadWorkspace`](client/api/threadWorkspace.ts.md#interface-reviewThreadWorkspace) | function | ×1 | ×1 | Start the review of the thread's workspace. | `src/frontend/lib/client/api/threadWorkspace.ts:13-15` |
+| [`reviewThreadWorkspace`](client/api/threadWorkspace.ts.md#interface-reviewThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`revokeShare`](client/api/shareLinks.ts.md#interface-revokeShare) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:33-36` |
 | [`revokeShare`](client/api/shareLinks.ts.md#interface-revokeShare) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`rewindThread`](client/api/threads.ts.md#interface-rewindThread) | function | ×1 | ×1 | Drop every turn after the checkpoint's turn, with `restoreFiles` the workspace changes too. Answers once done; the… | `src/frontend/lib/client/api/threads.ts:189-191` |
@@ -592,6 +598,8 @@
 | [`searchSessionThreads`](client/state/sessionRows.ts.md#interface-searchSessionThreads) | function | ×1 | ×1 | Threads whose transcripts match `query`, none for a blank query. | `src/frontend/lib/client/state/sessionRows.ts:334-337` |
 | [`searchThreads`](client/api/threads.ts.md#interface-searchThreads) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:66-68` |
 | [`searchThreads`](client/api/threads.ts.md#interface-searchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`selectThreadPreview`](client/api/threadWorkspace.ts.md#interface-selectThreadPreview) | function | ×1 | ×1 | Start the preview of the thread's open workspace, as a tab coming to the front does. | `src/frontend/lib/client/api/threadWorkspace.ts:23-25` |
+| [`selectThreadPreview`](client/api/threadWorkspace.ts.md#interface-selectThreadPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`sessionForest`](client/state/sessionRows.ts.md#interface-sessionForest) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:24` |
 | [`sessionForest`](client/state/sessionRows.ts.md#interface-sessionForest) | function | ×1 | ×1 | Forks nested under the thread they branched from, newest first; a fork whose parent is not in `rows` is a root. | `src/frontend/lib/client/state/sessionRows.ts:94-105` |
 | [`sessionRowList`](client/state/sessionRows.ts.md#interface-sessionRowList) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:24` |
@@ -652,6 +660,8 @@
 | [`watchSessionRows`](client/state/sessionRows.ts.md#interface-watchSessionRows) | function | ×1 | ×1 | Keep every session row list live while anything watches; returns the stop. | `src/frontend/lib/client/state/sessionRows.ts:242-251` |
 | [`watchThreadLists`](client/state/threadLists.ts.md#interface-watchThreadLists) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/threadLists.ts | `src/frontend/lib/client/index.ts:25` |
 | [`watchThreadLists`](client/state/threadLists.ts.md#interface-watchThreadLists) | function | ×1 | ×1 | Keep every thread list live; returns the stop. | `src/frontend/lib/client/state/threadLists.ts:33-35` |
+| [`watchThreadWorkspace`](client/state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/threadWorkspace.ts | `src/frontend/lib/client/index.ts:28` |
+| [`watchThreadWorkspace`](client/state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | function | ×1 | ×1 | Poll the thread's workspace while at least one caller watches it; the returned function ends this caller's watch. | `src/frontend/lib/client/state/threadWorkspace.ts:48-61` |
 | [`worktreesResource`](client/state/resources.ts.md#interface-worktreesResource) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:23` |
 | [`worktreesResource`](client/state/resources.ts.md#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by mount path. | `src/frontend/lib/client/state/resources.ts:93` |
 | [`writeReference`](client/api/references.ts.md#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`). | `src/frontend/lib/client/api/references.ts:35-53` |
@@ -699,7 +709,7 @@ Carries the HTTP status so callers can tell a stale-revision rejection from a re
 
 Defined in [`src/frontend/lib/client/http/request.ts`](client/http/request.ts.md#interface-ApiError)
 
-**`components`** · `src/frontend/lib/client/generated/openapi.ts:3310-6020` · interface · ×11 files · ×11 uses
+**`components`** · `src/frontend/lib/client/generated/openapi.ts:3389-6204` · interface · ×11 files · ×11 uses
 
 ```ts
 export interface components
@@ -1087,6 +1097,16 @@ export function rewriteImages(content: string, pdfName: string): string
 ```
 
 Point MinerU's relative `images/<name>` markdown refs at the per-user library cache, keyed by the PDF's stem.
+
+**`threadWorkspaceResource`** · `src/frontend/lib/client/index.ts:28` · re-export · ×3 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/state/threadWorkspace.ts`](client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource)
+
+**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:15-17` · function · ×3 files · ×3 uses
+
+```ts
+export function threadWorkspaceResource(threadId: string): Resource<ThreadWorkspaceState>
+```
 
 **`uploadFile`** · `src/frontend/lib/client/api/uploads.ts:81-88` · function · ×3 files · ×4 uses
 
@@ -2836,6 +2856,18 @@ Show and read the attachment at `url` from `file` from now on.
 
 Defined in [`src/frontend/lib/client/api/uploads.ts`](client/api/uploads.ts.md#interface-keepLocalFile)
 
+**`landThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:18-20` · function · ×1 files · ×1 uses
+
+```ts
+export function landThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState>
+```
+
+Land the thread's workspace on its target branch.
+
+**`landThreadWorkspace`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](client/api/threadWorkspace.ts.md#interface-landThreadWorkspace)
+
 **`latexPreviewUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/urls.ts`](client/urls.ts.md#interface-latexPreviewUrl)
@@ -2904,7 +2936,7 @@ export async function loadProject(name: string): Promise<ProjectData>
 
 Defined in [`src/frontend/lib/client/api/projects.ts`](client/api/projects.ts.md#interface-loadProject)
 
-**`loadThreadState`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×1 uses
+**`loadThreadState`** · `src/frontend/lib/client/index.ts:29` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/state/transcript.ts`](client/state/transcript.ts.md#interface-loadThreadState)
 
@@ -3493,6 +3525,18 @@ Read again what changes without a change event, once a tab comes to the front. T
 - Every project list holding a folder entry, whose disk tree it embeds, or architecture sources, which a file mount keeps on disk
 - Every value whose latest re-read failed
 
+**`reviewThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:13-15` · function · ×1 files · ×1 uses
+
+```ts
+export function reviewThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState>
+```
+
+Start the review of the thread's workspace.
+
+**`reviewThreadWorkspace`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](client/api/threadWorkspace.ts.md#interface-reviewThreadWorkspace)
+
 **`revokeShare`** · `src/frontend/lib/client/api/shareLinks.ts:33-36` · function · ×1 files · ×1 uses
 
 ```ts
@@ -3619,6 +3663,18 @@ export function searchThreads(query: string, signal?: AbortSignal): Promise<Thre
 **`searchThreads`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-searchThreads)
+
+**`selectThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:23-25` · function · ×1 files · ×1 uses
+
+```ts
+export function selectThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>
+```
+
+Start the preview of the thread's open workspace, as a tab coming to the front does.
+
+**`selectThreadPreview`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](client/api/threadWorkspace.ts.md#interface-selectThreadPreview)
 
 **`sessionForest`** · `src/frontend/lib/client/index.ts:24` · re-export · ×1 files · ×1 uses
 
@@ -3975,6 +4031,18 @@ export function watchThreadLists(): () => void
 ```
 
 Keep every thread list live; returns the stop.
+
+**`watchThreadWorkspace`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/state/threadWorkspace.ts`](client/state/threadWorkspace.ts.md#interface-watchThreadWorkspace)
+
+**`watchThreadWorkspace`** · `src/frontend/lib/client/state/threadWorkspace.ts:48-61` · function · ×1 files · ×1 uses
+
+```ts
+export function watchThreadWorkspace(threadId: string): () => void
+```
+
+Poll the thread's workspace while at least one caller watches it; the returned function ends this caller's watch.
 
 **`worktreesResource`** · `src/frontend/lib/client/index.ts:23` · re-export · ×1 files · ×2 uses
 

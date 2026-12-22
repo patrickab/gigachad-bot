@@ -1,6 +1,21 @@
 # `src/frontend/lib/client/state/threadLists.ts`
 
-The user's thread lists and the harness catalog as shared resources; React binds them in…
+Shared resource of the user's thread summaries by filter, plus thread creation and forking that re-read it.
+
+The plain thread list (no importable files) behind `useThreads`; create and fork seed the live summary before the first subscription read.
+
+Consumes:
+- fetchThreads, postThread, forkThread, fetchHarnesses
+- threadSocket `threads_changed`/resync
+
+Provides:
+- threadListResource(filter)
+- watchThreadLists
+- createThread (`POST /api/threads {cwd, model?}`), forkListedThread
+- harnessesResource
+
+Invariants:
+- createThread sends `cwd` verbatim; a new thread's cwd is whatever the caller passes (PiTab sends the tab's `repo`)
 
 ## Directory
 

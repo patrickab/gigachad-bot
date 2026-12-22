@@ -8,30 +8,31 @@
 
 ## Contents
 
-| Name                                        | Description |
-| ------------------------------------------- | --- |
-| [`architecture.ts`](api/architecture.ts.md) | Architecture model routes under /api/architecture, typed by the backend's schema through `apiClient`. |
-| [`canvases.ts`](api/canvases.ts.md)         | Canvas snapshot and mutation routes, typed by the backend's schema through `apiClient`. |
-| [`chat.ts`](api/chat.ts.md)                 | Chat stream and chat history routes. |
-| [`decisions.ts`](api/decisions.ts.md)       | Decision asks and "Decided for you" routes (`/api/decisions`, contract decision-asks-api): one function per route. |
-| [`documents.ts`](api/documents.ts.md)       | Project document routes under /api/documents, typed by the backend's schema through `apiClient`. |
-| [`factory.ts`](api/factory.ts.md)           | Factory routes: every factory action through the core (`POST /api/factory/call`), and the task previews and task diffs… |
-| [`fileroots.ts`](api/fileroots.ts.md)       | File root routes under /api/fileroots (and the file viewer's text read), typed by the backend's schema through… |
-| [`git.ts`](api/git.ts.md)                   | Git worktree and diff routes of mounted file roots, typed by the backend's schema through `apiClient`. |
-| [`index.ts`](api/index.ts.md)               | The HTTP API of the backend, one module per route family: an `export` in a domain file is public, request helpers live… |
-| [`jupyter.ts`](api/jupyter.ts.md)           | Jupyter notebook kernel routes. |
-| [`latex.ts`](api/latex.ts.md)               | LaTeX build, SyncTeX and template routes, typed by the backend's schema through `apiClient`. |
-| [`learn.ts`](api/learn.ts.md)               | Learn session routes (`backend/routes/learn.py`). |
-| [`memory.ts`](api/memory.ts.md)             | The host's user memory through the backend relay `/api/pi/memory/*` (contract user-memory-wiring); typed by the… |
-| [`models.ts`](api/models.ts.md)             | Model catalog, model settings and prompt routes. |
-| [`pi.ts`](api/pi.ts.md)                     | Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi-host settings (`backend/routes/pi.py`). |
-| [`projects.ts`](api/projects.ts.md)         | Project, kanban card and project tab routes under /api/projects, typed by the backend's schema through `apiClient`. |
-| [`references.ts`](api/references.ts.md)     | Live chat references: attach any app or disk file by path, re-read on every send, and write a text reference back to… |
-| [`shareLinks.ts`](api/shareLinks.ts.md)     | Share links (`backend/routes/share_links.py`): the owner's `/shares` routes and a secret's `/shared/&lt;secret>` routes,… |
-| [`system.ts`](api/system.ts.md)             | Backend config, user settings, provider usage, OCR stream, dictation and redeploy routes. |
-| [`threads.ts`](api/threads.ts.md)           | Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their… |
-| [`uploads.ts`](api/uploads.ts.md)           | Chat upload routes under /files. |
-| [`workbench.ts`](api/workbench.ts.md)       | Workbench preparation, chat and image routes (`backend/routes/workbench.py`, contract workbench-chat). |
+| Name                                              | Description |
+| ------------------------------------------------- | --- |
+| [`architecture.ts`](api/architecture.ts.md)       | Architecture model routes under /api/architecture, typed by the backend's schema through `apiClient`. |
+| [`canvases.ts`](api/canvases.ts.md)               | Canvas snapshot and mutation routes, typed by the backend's schema through `apiClient`. |
+| [`chat.ts`](api/chat.ts.md)                       | Chat stream and chat history routes. |
+| [`decisions.ts`](api/decisions.ts.md)             | Decision asks and "Decided for you" routes (`/api/decisions`, contract decision-asks-api): one function per route. |
+| [`documents.ts`](api/documents.ts.md)             | Project document routes under /api/documents, typed by the backend's schema through `apiClient`. |
+| [`factory.ts`](api/factory.ts.md)                 | Factory routes: every factory action through the core (`POST /api/factory/call`), and the task previews and task diffs… |
+| [`fileroots.ts`](api/fileroots.ts.md)             | File root routes under /api/fileroots (and the file viewer's text read), typed by the backend's schema through… |
+| [`git.ts`](api/git.ts.md)                         | Git worktree and diff routes of mounted file roots, typed by the backend's schema through `apiClient`. |
+| [`index.ts`](api/index.ts.md)                     | The HTTP API of the backend, one module per route family: an `export` in a domain file is public, request helpers live… |
+| [`jupyter.ts`](api/jupyter.ts.md)                 | Jupyter notebook kernel routes. |
+| [`latex.ts`](api/latex.ts.md)                     | LaTeX build, SyncTeX and template routes, typed by the backend's schema through `apiClient`. |
+| [`learn.ts`](api/learn.ts.md)                     | Learn session routes (`backend/routes/learn.py`). |
+| [`memory.ts`](api/memory.ts.md)                   | The host's user memory through the backend relay `/api/pi/memory/*` (contract user-memory-wiring); typed by the… |
+| [`models.ts`](api/models.ts.md)                   | Model catalog, model settings and prompt routes. |
+| [`pi.ts`](api/pi.ts.md)                           | Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi-host settings (`backend/routes/pi.py`). |
+| [`projects.ts`](api/projects.ts.md)               | Project, kanban card and project tab routes under /api/projects, typed by the backend's schema through `apiClient`. |
+| [`references.ts`](api/references.ts.md)           | Live chat references: attach any app or disk file by path, re-read on every send, and write a text reference back to… |
+| [`shareLinks.ts`](api/shareLinks.ts.md)           | Share links (`backend/routes/share_links.py`): the owner's `/shares` routes and a secret's `/shared/&lt;secret>` routes,… |
+| [`system.ts`](api/system.ts.md)                   | Backend config, user settings, provider usage, OCR stream, dictation and redeploy routes. |
+| [`threadWorkspace.ts`](api/threadWorkspace.ts.md) | A thread's factory workspace and its live preview (`backend/routes/thread_workspace.py`, contract thread-workspaces). |
+| [`threads.ts`](api/threads.ts.md)                 | Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their… |
+| [`uploads.ts`](api/uploads.ts.md)                 | Chat upload routes under /files. |
+| [`workbench.ts`](api/workbench.ts.md)             | Workbench preparation, chat and image routes (`backend/routes/workbench.py`, contract workbench-chat). |
 
 ## Imports from
 
@@ -212,6 +213,7 @@
 | [`injectThreadContext`](api/threads.ts.md#interface-injectThreadContext) | function | ×1 | ×1 | Context the next turn sees, not a user message. | `src/frontend/lib/client/api/threads.ts:176-178` |
 | [`isBackendReachable`](api/system.ts.md#interface-isBackendReachable) | function | ×1 | ×1 | Whether the backend answers requests right now; never rejects. | `src/frontend/lib/client/api/system.ts:25-32` |
 | [`keepLocalFile`](api/uploads.ts.md#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:43-52` |
+| [`landThreadWorkspace`](api/threadWorkspace.ts.md#interface-landThreadWorkspace) | function | ×1 | ×1 | Land the thread's workspace on its target branch. | `src/frontend/lib/client/api/threadWorkspace.ts:18-20` |
 | [`listAllDocuments`](api/documents.ts.md#interface-listAllDocuments) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:25-27` |
 | [`listAllDocuments`](api/documents.ts.md#interface-listAllDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`listChatHistories`](api/chat.ts.md#interface-listChatHistories) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:40-42` |
@@ -227,7 +229,7 @@
 | [`listRootFiles`](api/fileroots.ts.md#interface-listRootFiles) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`loadLatexTemplates`](api/latex.ts.md#interface-loadLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX root at absolute *root*, `theme` null when it is not a presentation. | `src/frontend/lib/client/api/latex.ts:52-54` |
 | [`loadProject`](api/projects.ts.md#interface-loadProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:20-22` |
-| [`loadTemplateSets`](api/latex.ts.md#interface-loadTemplateSets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/api/index.ts:18` |
+| [`loadTemplateSets`](api/latex.ts.md#interface-loadTemplateSets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/api/index.ts:19` |
 | [`loadTemplateSets`](api/latex.ts.md#interface-loadTemplateSets) | function | ×1 | ×1 | The template sets a new presentation can start from. | `src/frontend/lib/client/api/latex.ts:57-59` |
 | [`localFile`](api/uploads.ts.md#interface-localFile) | function | ×1 | ×1 | The file this page uploaded as the attachment at `url`, none when it is not kept. | `src/frontend/lib/client/api/uploads.ts:55-57` |
 | [`markWorkbenchChatInformed`](api/workbench.ts.md#interface-markWorkbenchChatInformed) | function | ×1 | ×1 | Thread *threadId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link. | `src/frontend/lib/client/api/workbench.ts:107-110` |
@@ -253,6 +255,8 @@
 | [`readFileRootRendered`](api/fileroots.ts.md#interface-readFileRootRendered) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:43-46` |
 | [`readShareAccess`](api/shareLinks.ts.md#interface-readShareAccess) | function | ×1 | ×1 | What the target's live link allows, null without one. | `src/frontend/lib/client/api/shareLinks.ts:23-26` |
 | [`readSharedResource`](api/shareLinks.ts.md#interface-readSharedResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:38-40` |
+| [`readThreadWorkspace`](api/threadWorkspace.ts.md#interface-readThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`readThreadWorkspace`](api/threadWorkspace.ts.md#interface-readThreadWorkspace) | function | ×1 | ×1 | The thread's workspace and its preview's status; never starts a preview. | `src/frontend/lib/client/api/threadWorkspace.ts:8-10` |
 | [`readTopic`](api/memory.ts.md#interface-readTopic) | function | ×1 | ×1 | A topic with its facts. | `src/frontend/lib/client/api/memory.ts:30-32` |
 | [`releaseObjectUrl`](api/uploads.ts.md#interface-releaseObjectUrl) | function | ×1 | ×1 | Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`). | `src/frontend/lib/client/api/uploads.ts:35-40` |
 | [`removeFileRoot`](api/fileroots.ts.md#interface-removeFileRoot) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:33-36` |
@@ -261,6 +265,7 @@
 | [`renameDocument`](api/documents.ts.md#interface-renameDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:57-60` |
 | [`renameLearnSession`](api/learn.ts.md#interface-renameLearnSession) | function | ×1 | ×1 | Rename a learn session in LearnHarness, resolving to the title it stored. | `src/frontend/lib/client/api/learn.ts:18-21` |
 | [`renameProject`](api/projects.ts.md#interface-renameProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:37-39` |
+| [`reviewThreadWorkspace`](api/threadWorkspace.ts.md#interface-reviewThreadWorkspace) | function | ×1 | ×1 | Start the review of the thread's workspace. | `src/frontend/lib/client/api/threadWorkspace.ts:13-15` |
 | [`revokeShare`](api/shareLinks.ts.md#interface-revokeShare) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:33-36` |
 | [`rewindThread`](api/threads.ts.md#interface-rewindThread) | function | ×1 | ×1 | Drop every turn after the checkpoint's turn, with `restoreFiles` the workspace changes too. Answers once done; the… | `src/frontend/lib/client/api/threads.ts:189-191` |
 | [`runThreadCommand`](api/threads.ts.md#interface-runThreadCommand) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:167-169` |
@@ -271,6 +276,7 @@
 | [`savePrompt`](api/models.ts.md#interface-savePrompt) | function | ×1 | ×2 |  | `src/frontend/lib/client/api/models.ts:50-52` |
 | [`savePromptOrder`](api/models.ts.md#interface-savePromptOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:59-61` |
 | [`searchThreads`](api/threads.ts.md#interface-searchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
+| [`selectThreadPreview`](api/threadWorkspace.ts.md#interface-selectThreadPreview) | function | ×1 | ×1 | Start the preview of the thread's open workspace, as a tab coming to the front does. | `src/frontend/lib/client/api/threadWorkspace.ts:23-25` |
 | [`setProjectArchived`](api/projects.ts.md#interface-setProjectArchived) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:33-35` |
 | [`shareLinkUrl`](api/shareLinks.ts.md#interface-shareLinkUrl) | function | ×1 | ×1 | The page opening a link. The secret rides in the fragment, which browsers never send to the page's host. | `src/frontend/lib/client/api/shareLinks.ts:51-53` |
 | [`sharedCanvasEndpoint`](api/shareLinks.ts.md#interface-sharedCanvasEndpoint) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:46-48` |
@@ -1381,6 +1387,14 @@ export function keepLocalFile(url: string, file: File): void
 
 Show and read the attachment at `url` from `file` from now on.
 
+**`landThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:18-20` · function · ×1 files · ×1 uses
+
+```ts
+export function landThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState>
+```
+
+Land the thread's workspace on its target branch.
+
 **`listAllDocuments`** · `src/frontend/lib/client/api/documents.ts:25-27` · function · ×1 files · ×1 uses
 
 ```ts
@@ -1467,7 +1481,7 @@ The template set of the LaTeX root at absolute *root*, `theme` null when it is n
 export async function loadProject(name: string): Promise<ProjectData>
 ```
 
-**`loadTemplateSets`** · `src/frontend/lib/client/api/index.ts:18` · re-export · ×1 files · ×1 uses
+**`loadTemplateSets`** · `src/frontend/lib/client/api/index.ts:19` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/latex.ts`](api/latex.ts.md#interface-loadTemplateSets)
 
@@ -1646,6 +1660,18 @@ What the target's live link allows, null without one.
 export async function readSharedResource(secret: string): Promise<SharedResource>
 ```
 
+**`readThreadWorkspace`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](api/threadWorkspace.ts.md#interface-readThreadWorkspace)
+
+**`readThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:8-10` · function · ×1 files · ×1 uses
+
+```ts
+export function readThreadWorkspace(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadWorkspaceState>
+```
+
+The thread's workspace and its preview's status; never starts a preview.
+
 **`readTopic`** · `src/frontend/lib/client/api/memory.ts:30-32` · function · ×1 files · ×1 uses
 
 ```ts
@@ -1704,6 +1730,14 @@ Rename a learn session in LearnHarness, resolving to the title it stored.
 ```ts
 export function renameProject(slug: string, name: string): Promise<{ name: string; slug: string; archived: boolean }>
 ```
+
+**`reviewThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:13-15` · function · ×1 files · ×1 uses
+
+```ts
+export function reviewThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState>
+```
+
+Start the review of the thread's workspace.
 
 **`revokeShare`** · `src/frontend/lib/client/api/shareLinks.ts:33-36` · function · ×1 files · ×1 uses
 
@@ -1767,6 +1801,14 @@ export async function savePromptOrder(order: string[]): Promise<void>
 **`searchThreads`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-searchThreads)
+
+**`selectThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:23-25` · function · ×1 files · ×1 uses
+
+```ts
+export function selectThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>
+```
+
+Start the preview of the thread's open workspace, as a tab coming to the front does.
 
 **`setProjectArchived`** · `src/frontend/lib/client/api/projects.ts:33-35` · function · ×1 files · ×1 uses
 

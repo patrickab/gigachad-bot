@@ -1,0 +1,187 @@
+# `packages/memory-store/ts/repo_map/notes/read.ts`
+
+Reads of file notes: each file of the module tree with its note, state and import edges, on the working tree or at a…
+
+## Directory
+
+- [`packages/memory-store/ts/repo_map/notes/`](../notes.md)
+
+## Imports
+
+- [`packages/memory-store/ts/repo_map/analysis/index.ts`](../analysis/index.ts.md)
+- [`packages/memory-store/ts/repo_map/git.ts`](../git.ts.md)
+- [`packages/memory-store/ts/repo_map/module-map/module-lines.ts`](../module-map/module-lines.ts.md)
+- [`packages/memory-store/ts/repo_map/module-map/tree.ts`](../module-map/tree.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/interfaces.ts`](interfaces.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/status.ts`](status.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/types.ts`](types.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/versions.ts`](versions.ts.md)
+- [`packages/memory-store/ts/repo_map/store.ts`](../store.ts.md)
+- [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)
+
+## Imported by
+
+- [`packages/memory-store/ts/repo_map/affected-tests.ts`](../affected-tests.ts.md)
+- [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
+- [`packages/memory-store/ts/repo_map/module-map/index.ts`](../module-map/index.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](snapshot.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/write.ts`](write.ts.md)
+- [`packages/memory-store/ts/repo_map/pages/page.ts`](../pages/page.ts.md)
+- [`packages/memory-store/ts/repo_map/views/views.ts`](../views/views.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`readEntries`](#interface-readEntries) | function | ×3 | ×3 | The entries of those `paths` that are files of the tree, sorted by path, each once; reads only those files and what… | `packages/memory-store/ts/repo_map/notes/read.ts:140-145` |
+| [`carriedNotes`](#interface-carriedNotes) | function | ×1 | ×1 | The note each of `contentHashes`' paths carries (paths without own note -> their content hash now), from the orphans of… | `packages/memory-store/ts/repo_map/notes/read.ts:211-219` |
+| [`noteStates`](#interface-noteStates) | function | ×1 | ×0 | The entries of those `paths` that are files of the read's tree, sorted by path, each once; other paths are left out. | `packages/memory-store/ts/repo_map/notes/read.ts:127-129` |
+| [`readCurrentBaselines`](#interface-readCurrentBaselines) | function | ×1 | ×2 | The baseline of each of `paths` that is a file of the working tree, as it is now; null when the file has no content. | `packages/memory-store/ts/repo_map/notes/read.ts:194-208` |
+| [`readFileViewsWithHeaders`](#interface-readFileViewsWithHeaders) | function | ×1 | ×1 | `readFileViews` plus each file's whole header comment (null without one or without content), every interface row and… | `packages/memory-store/ts/repo_map/notes/read.ts:158-168` |
+| [`readNote`](#interface-readNote) | function | ×1 | ×0 | One file whole, with `importedBy` and its content hash; `no_such_file` when `path` is no file of the read's tree. | `packages/memory-store/ts/repo_map/notes/read.ts:83-88` |
+| [`readNoteVersions`](#interface-readNoteVersions) | function | ×1 | ×0 | Every stored version of the note of `path`, oldest first; reads the store only, so it answers for a file that is gone. | `packages/memory-store/ts/repo_map/notes/read.ts:132-137` |
+| [`readNotesWithInterfaces`](#interface-readNotesWithInterfaces) | function | ×1 | ×1 | `readNotes` plus the interface rows of the files in `notes` only. | `packages/memory-store/ts/repo_map/notes/read.ts:99-107` |
+| [`readTreeAnalyses`](#interface-readTreeAnalyses) | function | ×1 | ×1 | The analysis of every file of the tree with a grammar and content, and the files of the tree that have content. | `packages/memory-store/ts/repo_map/notes/read.ts:176-187` |
+| [`TreeReadOptions`](#interface-TreeReadOptions) | type | ×0 | ×0 | `tree`: the module tree of the read's tree (working tree, or `commit`) when the caller already read it. | `packages/memory-store/ts/repo_map/notes/read.ts:62` |
+| [`readFileViews`](#interface-readFileViews) | function | ×0 | ×0 | Every file of the tree with its entry and `importedBy`, sorted by path; analyses every source file. | `packages/memory-store/ts/repo_map/notes/read.ts:148-152` |
+| [`readNotes`](#interface-readNotes) | function | ×0 | ×0 | Those of `paths` that are files of the read's tree, each read whole as by `readNote`, keyed by path; other paths are… | `packages/memory-store/ts/repo_map/notes/read.ts:91-94` |
+
+<a id="interface-readEntries"></a>
+
+**`readEntries`** · `packages/memory-store/ts/repo_map/notes/read.ts:140-145` · function · ×3 files · ×3 uses
+
+```ts
+export async function readEntries(repositoryDir: string, paths: readonly string[], options: TreeReadOptions = {}): Promise<FileEntry[]>
+```
+
+The entries of those `paths` that are files of the tree, sorted by path, each once; reads only those files and what their state needs.
+
+<a id="interface-carriedNotes"></a>
+
+**`carriedNotes`** · `packages/memory-store/ts/repo_map/notes/read.ts:211-219` · function · ×1 files · ×1 uses
+
+```ts
+export async function carriedNotes(
+  repositoryDir: string,
+  store: ResolvedStore,
+  contentHashes: ReadonlyMap<string, ContentHash>,
+): Promise<Map<string, StoredNote>>
+```
+
+The note each of `contentHashes`' paths carries (paths without own note -> their content hash now), from the orphans of the working tree.
+
+<a id="interface-noteStates"></a>
+
+**`noteStates`** · `packages/memory-store/ts/repo_map/notes/read.ts:127-129` · function · ×1 files · ×0 uses
+
+```ts
+export async function noteStates(repositoryDir: string, paths: readonly string[], options: NotesReadOptions = {}): Promise<FileEntry[]>
+```
+
+The entries of those `paths` that are files of the read's tree, sorted by path, each once; other paths are left out.
+
+<a id="interface-readCurrentBaselines"></a>
+
+**`readCurrentBaselines`** · `packages/memory-store/ts/repo_map/notes/read.ts:194-208` · function · ×1 files · ×2 uses
+
+```ts
+export async function readCurrentBaselines(repositoryDir: string, paths: readonly string[]): Promise<Map<string, NoteBaseline | null>>
+```
+
+The baseline of each of `paths` that is a file of the working tree, as it is now; null when the file has no content.
+
+- An import without content has no hash to store and is left out, so the file stays `check` until it has content again
+
+<a id="interface-readFileViewsWithHeaders"></a>
+
+**`readFileViewsWithHeaders`** · `packages/memory-store/ts/repo_map/notes/read.ts:158-168` · function · ×1 files · ×1 uses
+
+```ts
+export async function readFileViewsWithHeaders(
+  repositoryDir: string,
+  options: TreeReadOptions = {},
+): Promise<{ views: FileView[]; headers: Map<string, string | null>; interfaces: FileInterface[]; diagnostics: SnapshotDiagnostics }>
+```
+
+`readFileViews` plus each file's whole header comment (null without one or without content), every interface row
+and the files that did not parse cleanly; reads each file once.
+
+<a id="interface-readNote"></a>
+
+**`readNote`** · `packages/memory-store/ts/repo_map/notes/read.ts:83-88` · function · ×1 files · ×0 uses
+
+```ts
+export async function readNote(repositoryDir: string, path: string, options: NotesReadOptions = {}): Promise<NoteRead>
+```
+
+One file whole, with `importedBy` and its content hash; `no_such_file` when `path` is no file of the read's tree.
+
+<a id="interface-readNoteVersions"></a>
+
+**`readNoteVersions`** · `packages/memory-store/ts/repo_map/notes/read.ts:132-137` · function · ×1 files · ×0 uses
+
+```ts
+export async function readNoteVersions(repositoryDir: string, path: string, options: Partial<StoreOptions> = {}): Promise<FileNote[]>
+```
+
+Every stored version of the note of `path`, oldest first; reads the store only, so it answers for a file that is gone.
+
+<a id="interface-readNotesWithInterfaces"></a>
+
+**`readNotesWithInterfaces`** · `packages/memory-store/ts/repo_map/notes/read.ts:99-107` · function · ×1 files · ×1 uses
+
+```ts
+export async function readNotesWithInterfaces(
+  repositoryDir: string,
+  paths: readonly string[],
+  options: NotesReadOptions = {},
+): Promise<{ notes: Map<string, NoteRead>; interfaces: FileInterface[] }>
+```
+
+`readNotes` plus the interface rows of the files in `notes` only.
+
+<a id="interface-readTreeAnalyses"></a>
+
+**`readTreeAnalyses`** · `packages/memory-store/ts/repo_map/notes/read.ts:176-187` · function · ×1 files · ×1 uses
+
+```ts
+export async function readTreeAnalyses(
+  repositoryDir: string,
+  options: TreeReadOptions = {},
+): Promise<{ analyses: Map<string, FileAnalysis>; filesWithContent: Set<string> }>
+```
+
+The analysis of every file of the tree with a grammar and content, and the files of the tree that have content.
+
+- Reads no note; the store's directory holds the parse cache
+- A file without grammar is read up to HEADER_READ_BYTES only, enough to tell whether it has content
+
+<a id="interface-TreeReadOptions"></a>
+
+**`TreeReadOptions`** · `packages/memory-store/ts/repo_map/notes/read.ts:62` · type · ×0 files · ×0 uses
+
+```ts
+export type TreeReadOptions
+```
+
+`tree`: the module tree of the read's tree (working tree, or `commit`) when the caller already read it.
+
+<a id="interface-readFileViews"></a>
+
+**`readFileViews`** · `packages/memory-store/ts/repo_map/notes/read.ts:148-152` · function · ×0 files · ×0 uses
+
+```ts
+export async function readFileViews(repositoryDir: string, options: TreeReadOptions = {}): Promise<FileView[]>
+```
+
+Every file of the tree with its entry and `importedBy`, sorted by path; analyses every source file.
+
+<a id="interface-readNotes"></a>
+
+**`readNotes`** · `packages/memory-store/ts/repo_map/notes/read.ts:91-94` · function · ×0 files · ×0 uses
+
+```ts
+export async function readNotes(repositoryDir: string, paths: readonly string[], options: NotesReadOptions = {}): Promise<Map<string, NoteRead>>
+```
+
+Those of `paths` that are files of the read's tree, each read whole as by `readNote`, keyed by path; other paths are left out.

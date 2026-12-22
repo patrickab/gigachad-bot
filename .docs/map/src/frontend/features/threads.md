@@ -15,10 +15,11 @@
 | [`threadLists.ts`](threads/threadLists.ts.md)                     | React bindings of the user's thread lists and the harness catalog (`@/lib/client`'s `state/threadLists.ts`). |
 | [`threadSessions.ts`](threads/threadSessions.ts.md)               | React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the merged rows of a filter, kept… |
 | [`threadUsage.ts`](threads/threadUsage.ts.md)                     | React bindings of the usage readouts (`@/lib/client`'s `state/threadUsage.ts`): a thread's token sums, every harness's… |
+| [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)             | React binding of a thread's workspace and preview (`@/lib/client`'s `state/threadWorkspace.ts`, contract… |
 | [`useResource.ts`](threads/useResource.ts.md)                     | Subscribes a component to a `@/lib/client` resource and loads it while mounted. |
 | [`useThread.ts`](threads/useThread.ts.md)                         | A view's hold on one agent thread: its live summary and transcript (`@/lib/client`'s `state/liveThread.ts`) plus the… |
 | [`useThreadFollowUps.ts`](threads/useThreadFollowUps.ts.md)       | Follow-ups held while an agent thread runs (contract pi-tab-threads, "Queued (follow-up) messages"): the browser holds… |
-| [`useThreadReviewTarget.ts`](threads/useThreadReviewTarget.ts.md) | A diff review's delivery to an agent thread: the candidates are the user's threads working in the diff's folder or… |
+| [`useThreadReviewTarget.ts`](threads/useThreadReviewTarget.ts.md) | Offers the user's threads working in a diff's folder as targets to send a review to, newest created first. |
 | [`useThreadSecrets.ts`](threads/useThreadSecrets.ts.md)           | The open secret requests of one agent thread (contract thread-view, "Secret requests"), for `SecretRequestCard`. |
 | [`useThreadShell.ts`](threads/useThreadShell.ts.md)               | A thread's `!`/`!!` shell commands (contract pi-tab-threads, "Shell commands"): run in the thread's folder by the… |
 
@@ -56,6 +57,7 @@
 | [`useThreadCapabilities`](threads/useThread.ts.md#interface-useThreadCapabilities) | function | ×2 | ×2 | The capabilities of the thread's harness; empty until both the harness catalog and the thread's summary are read. | `src/frontend/features/threads/useThread.ts:80-87` |
 | [`useThreadFollowUps`](threads/useThreadFollowUps.ts.md#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups for `ThreadView`, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:104-109` |
 | [`useThreadSecrets`](threads/useThreadSecrets.ts.md#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:22-75` |
+| [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×2 | ×2 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:17-27` |
 | [`SecretRequestCard`](threads/SecretRequestCard.tsx.md#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:21-79` |
 | [`SessionStatusMark`](threads/threadSessions.ts.md#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot: its tone, whether only its ring shows, and its accessible name. | `src/frontend/features/threads/threadSessions.ts:34-38` |
 | [`ThreadActions`](threads/useThread.ts.md#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:17-33` |
@@ -167,6 +169,14 @@ The thread's held follow-ups for `ThreadView`, shared by every view of the threa
 ```ts
 export function useThreadSecrets(threadId: ThreadId): ThreadSecrets
 ```
+
+**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:17-27` · function · ×2 files · ×2 uses
+
+```ts
+export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null }
+```
+
+The thread's workspace and preview, null until read (`error` says why when the first read failed).
 
 **`SecretRequestCard`** · `src/frontend/features/threads/SecretRequestCard.tsx:21-79` · function · ×1 files · ×1 uses
 

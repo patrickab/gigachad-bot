@@ -24,7 +24,7 @@
 | [`eslint.config.mjs`](frontend/eslint.config.mjs.md)   | Next's recommended React, hooks, a11y and TypeScript rules, plus folder boundaries: features own their domain, shared… |
 | [`mathjax.d.ts`](frontend/mathjax.d.ts.md)             | ? |
 | [`next-env.d.ts`](frontend/next-env.d.ts.md)           | / &lt;reference types="next" /> / &lt;reference types="next/image-types/global" /> |
-| [`next.config.mjs`](frontend/next.config.mjs.md)       | Next.js config of the frontend: a build is a static export to `out/` (browser deployment and desktop app alike), `next… |
+| [`next.config.mjs`](frontend/next.config.mjs.md)       | Next.js config: static export build, dev server on :2999 with the Jupyter seams for Turbopack and webpack. |
 | [`package-lock.json`](frontend/package-lock.json.md)   | ? |
 | [`package.json`](frontend/package.json.md)             | ? |
 | [`postcss.config.mjs`](frontend/postcss.config.mjs.md) | ? |

@@ -1,0 +1,58 @@
+# `packages/memory-store/ts/repo_map/views/render.ts`
+
+Renders the repository index and the map views as compact markdown for agents and people; pure, no I/O, never parsed.
+
+## Directory
+
+- [`packages/memory-store/ts/repo_map/views/`](../views.md)
+
+## Imports
+
+- [`packages/memory-store/ts/index.ts`](../../index.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/render.ts`](../notes/render.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/types.ts`](../notes/types.ts.md)
+- [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)
+- [`packages/memory-store/ts/repo_map/views/types.ts`](types.ts.md)
+
+## Imported by
+
+- [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
+- [`packages/memory-store/ts/repo_map/render/pages.ts`](../render/pages.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`interfaceLocation`](#interface-interfaceLocation) | function | ×1 | ×2 | Where a row is defined: `&lt;path>:&lt;start>-&lt;end>` across lines, `&lt;path>:&lt;line>` on one, `&lt;path>` without a line; also the… | `packages/memory-store/ts/repo_map/views/render.ts:124-128` |
+| [`renderMapViews`](#interface-renderMapViews) | function | ×1 | ×0 | Each entry in order, separated by a blank line; each shows exactly what its detail level holds. | `packages/memory-store/ts/repo_map/views/render.ts:209-211` |
+| [`renderRepositoryIndex`](#interface-renderRepositoryIndex) | function | ×1 | ×0 | The index as a tree: the root first, each directory under its parent, its own files right below it. | `packages/memory-store/ts/repo_map/views/render.ts:115-118` |
+
+<a id="interface-interfaceLocation"></a>
+
+**`interfaceLocation`** · `packages/memory-store/ts/repo_map/views/render.ts:124-128` · function · ×1 files · ×2 uses
+
+```ts
+export function interfaceLocation(row: Pick<FileInterface, "path" | "line" | "endLine">): string
+```
+
+Where a row is defined: `<path>:<start>-<end>` across lines, `<path>:<line>` on one, `<path>` without a line; also the location of ts/render/pages.ts.
+
+<a id="interface-renderMapViews"></a>
+
+**`renderMapViews`** · `packages/memory-store/ts/repo_map/views/render.ts:209-211` · function · ×1 files · ×0 uses
+
+```ts
+export function renderMapViews(entries: MapViewEntry[]): string
+```
+
+Each entry in order, separated by a blank line; each shows exactly what its detail level holds.
+
+<a id="interface-renderRepositoryIndex"></a>
+
+**`renderRepositoryIndex`** · `packages/memory-store/ts/repo_map/views/render.ts:115-118` · function · ×1 files · ×0 uses
+
+```ts
+export function renderRepositoryIndex(index: RepositoryIndex): string
+```
+
+The index as a tree: the root first, each directory under its parent, its own files right below it.

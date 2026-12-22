@@ -1,6 +1,26 @@
 # `src/frontend/lib/client/state/sessionRows.ts`
 
-The rows of the Pi session lists (sidebar, session picker, workspace picker, tab dots, notifications): the user's…
+Builds the merged rows (threads plus importable files) of every Pi session list, with read marks and list resources.
+
+Rows carry the thread's own `cwd`, copied verbatim from the summary; nothing here resolves a worktree to a repository. Grouping by checkout happens later in `features/pi/usePiSidebar`.
+
+Consumes:
+- fetchThreads and fetchImportableSessions (`GET /api/threads`, `/api/threads/importable`) with an optional `{cwd, archived}` filter
+- threadSocket `threads_changed` and resync frames
+- platform storage for read marks (`thread-read-marks`)
+
+Provides:
+- sessionRows, sessionForest (forks nested under their parent), sessionStatus, isUnread
+- sessionRowList(filter), watchSessionRows, observeSessionThreads
+- threadOfRow, threadOfSession, pin/archive/deleteSessionRow, readSessionTranscript, searchSessionThreads
+
+Invariants:
+- A row's `cwd` is `thread.cwd` or the importable file's cwd, unchanged
+- An importable row whose session id an imported thread carries is dropped
+- Every list is keyed by the filter's JSON (`cwd`, `archived`) and re-read on `threads_changed`
+
+Facts:
+- No caller in the frontend passes a `cwd` filter today: every list is read with `{}`
 
 ## Directory
 

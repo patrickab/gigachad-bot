@@ -23,13 +23,15 @@
 
 - [`src/backend/routes/decisions.py`](decisions.py.md)
 - [`src/backend/routes/factory_preview.py`](factory_preview.py.md)
+- [`src/backend/routes/thread_workspace.py`](thread_workspace.py.md)
+- [`src/backend/routes/threads.py`](threads.py.md)
 - [`src/backend/server.py`](../server.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factory_result`](#interface-factory_result) | function | ×1 | ×2 | Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, other failures escape to… | `src/backend/routes/factory.py:95-103` |
+| [`factory_result`](#interface-factory_result) | function | ×3 | ×11 | Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, other failures escape to… | `src/backend/routes/factory.py:95-103` |
 | [`factory_task_ref`](#interface-factory_task_ref) | function | ×1 | ×3 | The task *task_id* (id or unique prefix) as the core and its timeline know it. | `src/backend/routes/factory.py:221-230` |
 | [`FACTORY_ERROR_STATUS`](#interface-FACTORY_ERROR_STATUS) | constant | ×0 | ×0 |  | `src/backend/routes/factory.py:49-55` |
 | [`FactoryActionSpec`](#interface-FactoryActionSpec) | class | ×0 | ×0 | One core action; the core's other keys (`help`, `repair`, ...) pass through unchanged. | `src/backend/routes/factory.py:68-75` |
@@ -48,7 +50,7 @@
 
 <a id="interface-factory_result"></a>
 
-**`factory_result`** · `src/backend/routes/factory.py:95-103` · function · ×1 files · ×2 uses
+**`factory_result`** · `src/backend/routes/factory.py:95-103` · function · ×3 files · ×11 uses
 
 ```python
 async def factory_result[Result](request: Awaitable[Result]) -> Result

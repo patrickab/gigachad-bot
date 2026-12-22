@@ -1,6 +1,20 @@
 # `src/backend/routes/pi.py`
 
-`/api/pi/*`: what the thread-based Pi tab needs besides threads, for logins with host access…
+Pi-tab support routes: start-folder list (`/repos`), packages, file completion, pastes and memory editing.
+
+`GET /api/pi/repos` returns repositories from the stored index minus anything under `~/git/worktrees`, ordered by the newest `updated_at` of a thread whose cwd equals the repository path exactly.
+
+Consumes:
+- lib.repository_index.list_repositories
+- backend.routes.threads.list_user_threads
+- lib.pi_host.REPOSITORIES_ROOT
+
+Provides:
+- GET /api/pi/repos -> RepositoryOut {name, path}
+
+Invariants:
+- Repository recency counts only threads whose cwd equals the repository path: a thread in a worktree does not raise its clone's rank
+- No engine (EngineUnavailable/BadResponse) keeps the discovery order
 
 ## Directory
 

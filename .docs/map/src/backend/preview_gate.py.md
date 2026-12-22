@@ -1,6 +1,22 @@
 # `src/backend/preview_gate.py`
 
-Identity gate in front of every factory preview: one port for all of them, picked by the URL path.
+Identity gate proxying every factory preview through one loopback port, admitting only host-capable logins.
+
+Routes `/preview/<port>/...` (path kept) and `/preview-api/<port>/...` (prefix stripped) to loopback previews in `PREVIEW_PORTS`, HTTP and WebSocket. Upstream sees its own Host/Origin and no Tailnet identity headers.
+
+Consumes:
+- lib.factory_preview.PREVIEW_PORTS
+- backend.identity (development_login, has_host_access, CAPABILITIES_HEADER)
+- backend.reverse_proxy (LOGIN_HEADER `tailscale-user-login`)
+
+Provides:
+- is_allowed(connection): `login = Tailscale-User-Login header or development_login()`; allowed when login is non-empty and (login == development_login() or the `Tailscale-App-Capabilities` JSON grants `gigachad.local/cap/host`)
+- app (Starlette) started as `uvicorn backend.preview_gate:app --port 30185`
+
+Invariants:
+- Development (`GIGACHAD_ENV=development`, `GIGACHAD_DEV_USER` set): a request with no login header passes as the dev login
+- Production: `development_login()` is None, so a request without both the login header and the host capability gets 403 (websocket: close 1008)
+- The gate trusts the headers it receives; it binds 127.0.0.1 and relies on Tailscale Serve to inject them
 
 ## Directory
 

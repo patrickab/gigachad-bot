@@ -1,6 +1,21 @@
 # `src/frontend/features/threads/useThreadReviewTarget.ts`
 
-A diff review's delivery to an agent thread: the candidates are the user's threads working in the diff's folder or…
+Offers the user's threads working in a diff's folder as targets to send a review to, newest created first.
+
+Candidates are filtered by path prefix of `thread.cwd` against the diff's folder; no worktree or repository resolution, so a thread in a linked worktree outside the folder is not offered.
+
+Consumes:
+- useThreads() (all the user's threads)
+- sendToThread (`POST /api/threads/{id}/send`, steer while running, else prompt)
+
+Provides:
+- useThreadReviewTarget(folder), isWithinFolder(cwd, folder)
+
+Invariants:
+- No candidate yields undefined and the diff viewer keeps its clipboard copy
+
+Facts:
+- A turn entry point: the review goes straight to a thread via send
 
 ## Directory
 

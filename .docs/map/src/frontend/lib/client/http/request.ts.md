@@ -33,6 +33,7 @@ The layer's one HTTP client: `openapi-fetch` typed by the backend's schema (`gen
 - [`src/frontend/lib/client/api/projects.ts`](../api/projects.ts.md)
 - [`src/frontend/lib/client/api/shareLinks.ts`](../api/shareLinks.ts.md)
 - [`src/frontend/lib/client/api/system.ts`](../api/system.ts.md)
+- [`src/frontend/lib/client/api/threadWorkspace.ts`](../api/threadWorkspace.ts.md)
 - [`src/frontend/lib/client/api/threads.ts`](../api/threads.ts.md)
 - [`src/frontend/lib/client/api/uploads.ts`](../api/uploads.ts.md)
 - [`src/frontend/lib/client/api/workbench.ts`](../api/workbench.ts.md)
@@ -42,8 +43,8 @@ The layer's one HTTP client: `openapi-fetch` typed by the backend's schema (`gen
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`dataOf`](#interface-dataOf) | function | ×20 | ×150 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
-| [`apiClient`](#interface-apiClient) | constant | ×19 | ×151 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`dataOf`](#interface-dataOf) | function | ×21 | ×154 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
+| [`apiClient`](#interface-apiClient) | constant | ×20 | ×155 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
 | [`ApiError`](#interface-ApiError) | class | ×17 | ×17 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×7 |  | `src/frontend/lib/client/http/request.ts:220-225` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
@@ -61,7 +62,7 @@ The layer's one HTTP client: `openapi-fetch` typed by the backend's schema (`gen
 
 <a id="interface-dataOf"></a>
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×20 files · ×150 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×21 files · ×154 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
@@ -71,7 +72,7 @@ The body of a 2xx answer; any other status rejects with ApiError.
 
 <a id="interface-apiClient"></a>
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×19 files · ×151 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×155 uses
 
 ```ts
 export const apiClient

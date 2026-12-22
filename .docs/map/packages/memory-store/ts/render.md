@@ -1,0 +1,74 @@
+# `packages/memory-store/ts/render`
+
+?
+
+## Parent
+
+- [`packages/memory-store/ts/`](../ts.md)
+
+## Contents
+
+| Name                           | Description |
+| ------------------------------ | --- |
+| [`sync.ts`](render/sync.ts.md) | Make a folder hold exactly a set of rendered pages (contract markdown-sync): the one page sync of the user_memory… |
+| [`tree.ts`](render/tree.ts.md) | Renders a nested-bullet tree of nodes with one-line descriptors (contract tree-render); pure, no I/O. |
+
+## Imports from
+
+- [`packages/memory-store/ts/`](../ts.md)
+
+## Imported by
+
+- [`packages/memory-store/ts/`](../ts.md)
+- [`packages/memory-store/ts/user_memory/`](user_memory.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`TreeNode`](render/tree.ts.md#interface-TreeNode) | interface | ×5 | ×5 |  | `packages/memory-store/ts/render/tree.ts:12-19` |
+| [`renderTree`](render/tree.ts.md#interface-renderTree) | function | ×5 | ×4 | One line per shown node, in the order of `nodes`; "" when no node is shown. | `packages/memory-store/ts/render/tree.ts:88-95` |
+| [`SyncResult`](render/sync.ts.md#interface-SyncResult) | interface | ×4 | ×2 |  | `packages/memory-store/ts/render/sync.ts:15-22` |
+| [`syncPages`](render/sync.ts.md#interface-syncPages) | function | ×3 | ×2 | `pages`: path relative to `dir` (POSIX) -> the file's whole UTF-8 text. `dir` absolute. | `packages/memory-store/ts/render/sync.ts:38-54` |
+| [`SyncOptions`](render/sync.ts.md#interface-SyncOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/sync.ts:24-27` |
+| [`TreeRenderOptions`](render/tree.ts.md#interface-TreeRenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/tree.ts:21-26` |
+
+**`TreeNode`** · `packages/memory-store/ts/render/tree.ts:12-19` · interface · ×5 files · ×5 uses
+
+```ts
+export interface TreeNode
+```
+
+**`renderTree`** · `packages/memory-store/ts/render/tree.ts:88-95` · function · ×5 files · ×4 uses
+
+```ts
+export function renderTree(nodes: readonly TreeNode[], options: TreeRenderOptions = {}): string
+```
+
+One line per shown node, in the order of `nodes`; "" when no node is shown.
+
+**`SyncResult`** · `packages/memory-store/ts/render/sync.ts:15-22` · interface · ×4 files · ×2 uses
+
+```ts
+export interface SyncResult
+```
+
+**`syncPages`** · `packages/memory-store/ts/render/sync.ts:38-54` · function · ×3 files · ×2 uses
+
+```ts
+export async function syncPages(dir: string, pages: ReadonlyMap<string, string>, options: SyncOptions = {}): Promise<SyncResult>
+```
+
+`pages`: path relative to `dir` (POSIX) -> the file's whole UTF-8 text. `dir` absolute.
+
+**`SyncOptions`** · `packages/memory-store/ts/render/sync.ts:24-27` · interface · ×1 files · ×0 uses
+
+```ts
+export interface SyncOptions
+```
+
+**`TreeRenderOptions`** · `packages/memory-store/ts/render/tree.ts:21-26` · interface · ×1 files · ×0 uses
+
+```ts
+export interface TreeRenderOptions
+```

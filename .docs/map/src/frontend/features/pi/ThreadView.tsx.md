@@ -2,40 +2,23 @@
 
 One agent thread's view (docked in a side panel or filling a Pi tab): header, transcript and composer on any harness.
 
-Used by the workbench drawer (docked) and the Pi tab (layout "tab", composer lifted while empty). Reads the thread through the thread hooks of features/threads over the data layer and draws it with the Pi tab's components; later features plug into optional seam props.
+Used by the workbench drawer (docked) and the Pi tab (layout tab). Reads the thread through features/threads and plugs optional seam props (renderHeader, aside, lead, firstSubmit and others) in; it never renders the top bar itself, the owner passes renderHeader.
 
 Consumes:
-- useThreadSelector, useThreadActions (features/threads/useThread), useHarnesses (features/threads/threadLists), useThreadSecrets
-- modelRefFor, selectableHarnesses from @/lib/domain/threads
+- useThreadSelector, useThreadActions (features/threads/useThread), useHarnesses, useThreadSecrets
 - withLead, sendModeOf from @/lib/workbenchLead
-- fetchThreadCommands, LiveThreadState (statusLines, pending, notices) and the thread types from @/lib/client
-- ThreadTranscript, PiComposer (and its Notice type), PiTopBar types, SecretRequestCard, isBtwCommand
-- useComposerDraft, piDraftKey (refill the draft after a failed edit)
-- useLiveOpenFileRequests (openFile.tsx) with the tab's useOpenFile
+- useMarkTabActivity (contexts/TabContext)
+- ThreadTranscript, PiComposer, PiTopBar types, SecretRequestCard
 
 Provides:
-- ThreadView, ThreadViewProps, ThreadHeaderProps (PiTopBarHeader + summary), ThreadFollowUps
+- ThreadView, ThreadViewProps (renderHeader, composerLeading/Trailing, lead/onLeadSent, firstSubmit, aside, ...), ThreadHeaderProps (PiTopBarHeader + summary)
 - threadModelControls, piModelOf, fixedHarness, PendingPrompt
 
 Invariants:
 - The chrome reads only selected fields; only LiveThreadTranscript reads the transcript, so a streamed delta re-renders neither header nor composer
-- Selectors must return stable values (fields or primitives), never new objects
-- threadModelControls finds a picked model by provider and id
-- Send mode: prompt while idle, else steer, or followUp with Alt+Enter (held by `followUps` when given)
-- `lead` leads the next non-command prompt once
-- A listed /command runs through actions.command; /compact with Alt+Enter while running waits for the turn to end
-- Without `onShell`, `!` commands are refused with a notice
-- A rejected fork, edit or delete shows as the view's error notice; a rejected edit also refills the composer draft, only when the draft is empty
-- No harness-name check: the composer's status lines, notices and queue come from the thread's live state on every harness
-
-Facts:
-- Composer statusLines are thread.statusLines (engine status items merged with tool-server lines); the `agent-proc` key renders as PiComposer's inline running control
-- Composer queue: pending `steer` messages as steering; followUp is the view-held followUps.texts, then pending `queue` messages
-- Composer notices: the view's own (offline, read error, send/edit/delete failure) first, then LiveThreadState.notices (6 s toasts from the data layer)
-- A notice's `command` action runs actions.command(name, args ?? "") (failure shown as a notice); a `url` action opens a new tab with noopener
-- editorText stays null: harness-bridge exposes no neutral set-editor-text item
-- The context readout takes `contextBreakdown` as a prop from PiTab; no charsPerToken reaches the transcript, so pruned/folded estimates use 4 characters per token on every harness
-- Seams: followUps, turnActions (fork, edit, delete), search, onSideQuestion, onShell, contextBreakdown, composerRoster, aside; DocumentChat passes none of turnActions/search/contextBreakdown/followUps
+- `lead` leads the next non-command prompt once (withLead)
+- The view marks the tab active when a running turn ends (isRunning true to false) and when a message is submitted
+- renderHeader receives the thread's summary, tone, model controls and the transcript column; aside renders beside the column
 
 ## Directory
 

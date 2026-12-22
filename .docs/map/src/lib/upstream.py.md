@@ -27,6 +27,7 @@ Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory
 - [`src/lib/pi_host.py`](pi_host.py.md)
 - [`src/lib/pi_models.py`](pi_models.py.md)
 - [`src/lib/provider_usage.py`](provider_usage.py.md)
+- [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
 - [`src/lib/tools.py`](tools.py.md)
 - [`src/lib/web_search.py`](web_search.py.md)
 
@@ -34,9 +35,9 @@ Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×11 | ×17 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×11 | ×24 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×11 | ×20 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
-| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×10 | ×15 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`tls_context`](#interface-tls_context) | function | ×4 | ×4 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/upstream.py:42-44` |
 | [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/upstream.py:93-156` |
 | [`forwardable_headers`](#interface-forwardable_headers) | function | ×3 | ×4 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
@@ -47,6 +48,16 @@ Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory
 | [`unreachable`](#interface-unreachable) | function | ×2 | ×4 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/upstream.py:70-75` |
 | [`HOP_BY_HOP_HEADERS`](#interface-HOP_BY_HOP_HEADERS) | constant | ×0 | ×0 |  | `src/lib/upstream.py:18-20` |
 | [`close_clients`](#interface-close_clients) | function | ×0 | ×0 | Close the pooled connections of every `UpstreamClient` (the app's shutdown). | `src/lib/upstream.py:159-164` |
+
+<a id="interface-UpstreamContractError"></a>
+
+**`UpstreamContractError`** · `src/lib/upstream.py:29-30` · class · ×11 files · ×17 uses
+
+```python
+class UpstreamContractError(Exception)
+```
+
+The upstream service answered with a shape the adapter does not know.
 
 <a id="interface-UpstreamRequestFailed"></a>
 
@@ -67,16 +78,6 @@ class UpstreamUnavailable(Exception)
 ```
 
 The upstream service does not answer.
-
-<a id="interface-UpstreamContractError"></a>
-
-**`UpstreamContractError`** · `src/lib/upstream.py:29-30` · class · ×10 files · ×15 uses
-
-```python
-class UpstreamContractError(Exception)
-```
-
-The upstream service answered with a shape the adapter does not know.
 
 <a id="interface-tls_context"></a>
 

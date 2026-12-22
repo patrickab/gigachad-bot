@@ -32,31 +32,31 @@ The engine bridge exposes harness-bridge's Engine over HTTP and a websocket; a c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EVENTS_PATH`](engine/index.ts.md#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `pi-host/src/engine/index.ts:110` |
-| [`EngineBridge`](engine/index.ts.md#interface-EngineBridge) | type | ×1 | ×1 |  | `pi-host/src/engine/index.ts:125-145` |
-| [`EngineSocketData`](engine/index.ts.md#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `pi-host/src/engine/index.ts:119-121` |
+| [`EVENTS_PATH`](engine/index.ts.md#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `pi-host/src/engine/index.ts:111` |
+| [`EngineBridge`](engine/index.ts.md#interface-EngineBridge) | type | ×1 | ×1 |  | `pi-host/src/engine/index.ts:126-146` |
+| [`EngineSocketData`](engine/index.ts.md#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `pi-host/src/engine/index.ts:120-122` |
 | [`FACTORY_GRANTS_FILE`](engine/factoryGrants.ts.md#interface-FACTORY_GRANTS_FILE) | constant | ×1 | ×1 | The file name of pi-host's record of the factory grants it bound, kept in the tool server's state dir. | `pi-host/src/engine/factoryGrants.ts:33` |
 | [`ROLES_DIRECTORY`](engine/roleDefinition.ts.md#interface-ROLES_DIRECTORY) | constant | ×1 | ×1 | The repository's `roles/` folder. | `pi-host/src/engine/roleDefinition.ts:44` |
-| [`ThreadConfig`](engine/roleDefinition.ts.md#interface-ThreadConfig) | type | ×1 | ×1 | A thread's record in the backend: its role name and deviations. | `pi-host/src/engine/roleDefinition.ts:57` |
+| [`ThreadConfig`](engine/roleDefinition.ts.md#interface-ThreadConfig) | type | ×1 | ×1 | A thread's record in the backend: its role name and deviations. | `pi-host/src/engine/roleDefinition.ts:64` |
 | [`ThreadRecords`](engine/threadSetup.ts.md#interface-ThreadRecords) | type | ×1 | ×1 | The backend's thread records (contract thread-config, internal routes). | `pi-host/src/engine/threadSetup.ts:42-47` |
 | [`callFactoryCli`](engine/factoryGrants.ts.md#interface-callFactoryCli) | function | ×1 | ×1 | Run `factory &lt;action> '&lt;params>' --call` and answer its `result`. | `pi-host/src/engine/factoryGrants.ts:158-183` |
 | [`configVersionStore`](engine/threadSetup.ts.md#interface-configVersionStore) | function | ×1 | ×1 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `pi-host/src/engine/threadSetup.ts:220-240` |
-| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 |  | `pi-host/src/engine/index.ts:175-495` |
+| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 |  | `pi-host/src/engine/index.ts:176-496` |
 | [`createFactoryGrants`](engine/factoryGrants.ts.md#interface-createFactoryGrants) | function | ×1 | ×1 | Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one). | `pi-host/src/engine/factoryGrants.ts:60-94` |
 
-**`EVENTS_PATH`** · `pi-host/src/engine/index.ts:110` · constant · ×1 files · ×1 uses
+**`EVENTS_PATH`** · `pi-host/src/engine/index.ts:111` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EVENTS_PATH
 ```
 
-**`EngineBridge`** · `pi-host/src/engine/index.ts:125-145` · type · ×1 files · ×1 uses
+**`EngineBridge`** · `pi-host/src/engine/index.ts:126-146` · type · ×1 files · ×1 uses
 
 ```ts
 export type EngineBridge
 ```
 
-**`EngineSocketData`** · `pi-host/src/engine/index.ts:119-121` · type · ×1 files · ×4 uses
+**`EngineSocketData`** · `pi-host/src/engine/index.ts:120-122` · type · ×1 files · ×4 uses
 
 ```ts
 export type EngineSocketData
@@ -81,7 +81,7 @@ export const ROLES_DIRECTORY
 
 The repository's `roles/` folder.
 
-**`ThreadConfig`** · `pi-host/src/engine/roleDefinition.ts:57` · type · ×1 files · ×1 uses
+**`ThreadConfig`** · `pi-host/src/engine/roleDefinition.ts:64` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadConfig
@@ -113,7 +113,7 @@ export function configVersionStore(statePath?: string): ConfigVersions
 
 Versions kept in `statePath`, read on first use and written whole after each change; in memory without one.
 
-**`createEngineBridge`** · `pi-host/src/engine/index.ts:175-495` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `pi-host/src/engine/index.ts:176-496` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({

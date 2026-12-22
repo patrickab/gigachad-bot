@@ -25,6 +25,7 @@ The HTTP API of the backend, one module per route family: an `export` in a domai
 - [`src/frontend/lib/client/api/projects.ts`](projects.ts.md)
 - [`src/frontend/lib/client/api/shareLinks.ts`](shareLinks.ts.md)
 - [`src/frontend/lib/client/api/system.ts`](system.ts.md)
+- [`src/frontend/lib/client/api/threadWorkspace.ts`](threadWorkspace.ts.md)
 - [`src/frontend/lib/client/api/threads.ts`](threads.ts.md)
 - [`src/frontend/lib/client/api/uploads.ts`](uploads.ts.md)
 - [`src/frontend/lib/client/api/workbench.ts`](workbench.ts.md)
@@ -38,6 +39,7 @@ The HTTP API of the backend, one module per route family: an `export` in a domai
 - [`src/frontend/lib/client/state/sessionRows.ts`](../state/sessionRows.ts.md)
 - [`src/frontend/lib/client/state/threadLists.ts`](../state/threadLists.ts.md)
 - [`src/frontend/lib/client/state/threadUsage.ts`](../state/threadUsage.ts.md)
+- [`src/frontend/lib/client/state/threadWorkspace.ts`](../state/threadWorkspace.ts.md)
 - [`src/frontend/lib/client/state/transcript.ts`](../state/transcript.ts.md)
 
 ## Interfaces
@@ -80,10 +82,11 @@ The HTTP API of the backend, one module per route family: an `export` in a domai
 | [`listNotes`](documents.ts.md#interface-listNotes) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`listProjectDocuments`](documents.ts.md#interface-listProjectDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`listProjects`](projects.ts.md#interface-listProjects) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/api/index.ts:13` |
-| [`loadTemplateSets`](latex.ts.md#interface-loadTemplateSets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/api/index.ts:18` |
+| [`loadTemplateSets`](latex.ts.md#interface-loadTemplateSets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/api/index.ts:19` |
 | [`pinThread`](threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`postThread`](threads.ts.md#interface-postThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`readArchitecture`](architecture.ts.md#interface-readArchitecture) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/api/index.ts:12` |
+| [`readThreadWorkspace`](threadWorkspace.ts.md#interface-readThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`searchThreads`](threads.ts.md#interface-searchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`threadImageUrl`](threads.ts.md#interface-threadImageUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`currentConnectionPool`](../http/request.ts.md#interface-currentConnectionPool) | re-export | ×0 | ×0 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
@@ -307,7 +310,7 @@ Defined in [`src/frontend/lib/client/api/projects.ts`](projects.ts.md#interface-
 
 <a id="interface-loadTemplateSets"></a>
 
-**`loadTemplateSets`** · `src/frontend/lib/client/api/index.ts:18` · re-export · ×1 files · ×1 uses
+**`loadTemplateSets`** · `src/frontend/lib/client/api/index.ts:19` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/latex.ts`](latex.ts.md#interface-loadTemplateSets)
 
@@ -328,6 +331,12 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-po
 **`readArchitecture`** · `src/frontend/lib/client/api/index.ts:12` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/architecture.ts`](architecture.ts.md#interface-readArchitecture)
+
+<a id="interface-readThreadWorkspace"></a>
+
+**`readThreadWorkspace`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](threadWorkspace.ts.md#interface-readThreadWorkspace)
 
 <a id="interface-searchThreads"></a>
 
