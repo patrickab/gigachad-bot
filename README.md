@@ -99,6 +99,7 @@ You are the coder.
   - `agentDirEntries`: large or live directories that must be shared (e.g. `factory`)
   - `agentDirFiles`: config an extension must own as regular files; symlinked config breaks extensions that refuse symlinked paths or replace files atomically
 - `settingsKeys`: keys copied from the user's Pi `settings.json` into the thread's settings; a missing one is skipped
+- `codemode` (role file key `harness.pi-bare.codemode: true`): turns Pi's built-in codemode tool on for the session; off when absent, `invalid_input` when not a boolean. The Pi engine only, the t3 adapter passes it on and the fork ignores it (see "Codemode" under the Pi engine's "Limits")
 - `agentDirEntries` and `settingsKeys` are validated in every `harness.<id>` block that holds them; files need not exist at load time
 - `agentDirFiles` is not validated by `loadRole`; the adapter validates it at `createSession`
 
@@ -673,6 +674,13 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - `usage("pi-bare")` answers no meters (`[]`): Pi exposes no subscription usage, and the t3 fork has no limits for its Pi provider either. No credential is read and no provider is called
 - `send` with an `outputSchema` asks the agent to end the turn with the JSON value as its final message; that text is validated against the schema once, with no retry, as the t3 fork's bare Pi run does. Invalid or missing JSON ends the turn `failed` (`output_invalid` / `output_missing`)
 - The schema travels in the turn's user message, so the result is read from the session file alone and stays the same after a service restart
+
+**Codemode (`extras.codemode`)**
+- On: Pi starts with its built-in `codemode` extension and the `codemode` tool; a script reaches the setup's built-in tools, its MCP servers' tools and its extensions' tools, never a built-in the setup leaves out. Off: the extension is never loaded
+- A call a script makes (a nested call) shows as a `tool_call` and, once it finished, a `tool_result` item whose `parentCallId` is the script call's `callId`, between the script's `tool_call` and `tool_result` items. The agent's own calls carry no `parentCallId`
+- Read from the record Pi keeps on the script's tool result, live too: nested items appear when the script ends, not while it runs. Kept: name, arguments (`input` is `null` when Pi kept only their size), ok or error and the error text (`output` is empty for a success). Lost: the nested results' output; calls beyond Pi's 256 per script
+- Usage: what a script used (its nested calls and `models.*`) counts once, in the turn's usage and in the live `onUsage` run usage; never in the context usage
+- `beforeTool` sees the script call itself (`name: "codemode"`, `input: { code }`, `writes: []`) and each nested call by the usual rule, with its own `writes` and `parentCallId`; a denied nested call does not run
 
 **Context usage**
 - Reported (not estimated) parts of `contextBreakdown` show only after Pi's context-usage extension sent its widget in the conversation's current turn. The widget is kept in the service's memory: after a new turn (by the service or a terminal Pi) or a service restart the parts are estimated until the extension sends one again

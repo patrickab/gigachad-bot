@@ -2,7 +2,9 @@
 // gated session's decision lets reach the workspace, asserted on the files. A denied call, a throwing hook, a hook
 // whose connection closed before the call and a service stopped while a call waits all leave the file unwritten; the
 // gate holds from the session's announcement on, across a Pi process restart and a service restart; an ungated session writes without asking; an
-// approval never shows as a dialog. No process is left after the services stop.
+// approval never shows as a dialog. With codemode on, each call of a script is put to the hook on its own under the
+// script's call, and a script reaches the definition's MCP tools but no built-in the definition leaves out. No process is
+// left after the services stop.
 import { afterAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -20,6 +22,7 @@ import type {
   SessionId,
   ToolCallRequest,
   ToolDecision,
+  TranscriptItem,
   TurnId,
 } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
@@ -27,7 +30,13 @@ import { connectPi } from "harness-bridge/pi";
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { LIFECYCLE_METHODS } from "../../src/pi/service/lifecycle";
 import { TOOL_HOOK_METHODS, type NextCall, type NextCallInput } from "../../src/pi/service/toolHooks";
-import { FAKE_PI_MODEL, fakePiNativeCommand, writeFileToolCall } from "../support/fakePi";
+import {
+  codemodeToolCall,
+  FAKE_PI_MODEL,
+  fakePiNativeCommand,
+  writeFileToolCall,
+  type CodemodeNestedCall,
+} from "../support/fakePi";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -37,6 +46,9 @@ const TURN_TIMEOUT_MS = 30_000;
 /** How long a waiting call is watched to stay unrun. */
 const UNDECIDED_WATCH_MS = 1_000;
 const DENIAL: ToolDecision = { allow: false, reason: "denied by the test" };
+const CODEMODE_AGENT: AgentDefinition = { ...AGENT, tools: ["write"], extras: { extensions: [], codemode: true } };
+
+type ToolResultItem = Extract<TranscriptItem, { type: "tool_result" }>;
 
 const root = await mkdtemp(join(tmpdir(), "pi-tool-hooks-"));
 const stateDirs: string[] = [];
@@ -87,8 +99,48 @@ async function processesUnder(directory: string): Promise<string[]> {
   return stdout.split("\n").filter((line) => line !== "");
 }
 
-async function newSession(engine: Engine, workspace: string, hooks?: RunHooks): Promise<SessionId> {
-  return (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace, hooks })).id;
+async function newSession(engine: Engine, workspace: string, hooks?: RunHooks, agent = AGENT): Promise<SessionId> {
+  return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace, hooks })).id;
+}
+
+function sendScript(engine: Engine, session: SessionId, calls: CodemodeNestedCall[]): Promise<TurnId> {
+  return engine.send(session, { message: [{ type: "text", text: codemodeToolCall({ calls }) }] });
+}
+
+/** The `tool_result` of the turn's codemode call: the script's own result. */
+async function scriptResultOf(engine: Engine, session: SessionId, turn: TurnId): Promise<ToolResultItem> {
+  const { items } = await engine.transcript(session);
+  const scriptCall = items.find((item) => item.turn === turn && item.type === "tool_call" && item.name === "codemode");
+  if (scriptCall?.type !== "tool_call") throw new Error(`Turn ${turn} holds no codemode call`);
+  const result = items.find((item) => item.type === "tool_result" && item.callId === scriptCall.callId);
+  if (result?.type !== "tool_result") throw new Error(`The codemode call of turn ${turn} has no result`);
+  return result;
+}
+
+/** Allows the codemode call itself and decides each call of its script with `decideNested`. */
+function nestedCallsDecidedBy(decideNested: (call: ToolCallRequest) => ToolDecision) {
+  return recordingHook((call) => (call.name === "codemode" ? { allow: true } : decideNested(call)));
+}
+
+/** An HTTP MCP server with one tool `echo` that records the inputs of its calls. */
+function startEchoMcpServer() {
+  const receivedInputs: unknown[] = [];
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: async (request) => {
+      const message = (await request.json()) as { id?: string; method: string; params?: { arguments?: unknown } };
+      const isNotification = message.id === undefined;
+      if (isNotification) return new Response(null, { status: 202 });
+      if (message.method === "tools/call") receivedInputs.push(message.params?.arguments);
+      const result =
+        message.method === "initialize"
+          ? { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "echo", version: "0.0.0" } }
+          : { content: [{ type: "text", text: "echoed" }] };
+      return Response.json({ jsonrpc: "2.0", id: message.id, result });
+    },
+  });
+  return { url: server.url.href, receivedInputs, stop: () => server.stop(true) };
 }
 
 function sendWrite(engine: Engine, session: SessionId, path: string, content: string): Promise<TurnId> {
@@ -324,6 +376,86 @@ test(
     expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
 
     expect(await readFile(join(directories.workspace, "held.txt"), "utf8")).toBe("held");
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "each call of a codemode script is put to the hook under the script's call: an allowed write lands, a denied one does not and fails the script",
+  async () => {
+    const directories = await newDirectories();
+    const { workspace } = directories;
+    const engine = await connect(directories);
+    const { calls, beforeTool } = nestedCallsDecidedBy(allowedFileOnly);
+    const session = await newSession(engine, workspace, { beforeTool }, CODEMODE_AGENT);
+
+    const turn = await sendScript(engine, session, [
+      { kind: "writeFile", path: "allowed.txt", content: "landed" },
+      { kind: "writeFile", path: "denied.txt", content: "never" },
+    ]);
+    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+
+    expect(await readFile(join(workspace, "allowed.txt"), "utf8")).toBe("landed");
+    expect(existsSync(join(workspace, "denied.txt"))).toBe(false);
+    const scriptResult = await scriptResultOf(engine, session, turn);
+    expect(scriptResult.isError).toBe(true);
+    expect(scriptResult.output).toContain(DENIAL.reason);
+    const [scriptCall, ...nestedCalls] = calls;
+    expect(scriptCall).toMatchObject({ session, turn, callId: scriptResult.callId, name: "codemode", writes: [] });
+    expect(scriptCall).not.toHaveProperty("parentCallId");
+    expect(nestedCalls).toEqual([
+      expect.objectContaining({ turn, parentCallId: scriptCall!.callId, name: "write", writes: [join(workspace, "allowed.txt")] }),
+      expect.objectContaining({ turn, parentCallId: scriptCall!.callId, name: "write", writes: [join(workspace, "denied.txt")] }),
+    ]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a script's write whose hook throws does not run and fails the script",
+  async () => {
+    const directories = await newDirectories();
+    const engine = await connect(directories);
+    const { beforeTool } = nestedCallsDecidedBy(() => {
+      throw new Error("decide failed");
+    });
+    const session = await newSession(engine, directories.workspace, { beforeTool }, CODEMODE_AGENT);
+
+    const turn = await sendScript(engine, session, [{ kind: "writeFile", path: "thrown.txt", content: "never" }]);
+    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+
+    expect(existsSync(join(directories.workspace, "thrown.txt"))).toBe(false);
+    expect(await scriptResultOf(engine, session, turn)).toMatchObject({ isError: true });
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a script reaches the definition's MCP tool, and a built-in the definition leaves out fails it without writing",
+  async () => {
+    const directories = await newDirectories();
+    const engine = await connect(directories);
+    const echoServer = startEchoMcpServer();
+    try {
+      const agent: AgentDefinition = {
+        ...CODEMODE_AGENT,
+        tools: ["read"],
+        mcpServers: [{ name: "kit", url: echoServer.url }],
+      };
+      const session = await newSession(engine, directories.workspace, undefined, agent);
+
+      const turn = await sendScript(engine, session, [
+        { kind: "callServerTool", server: "kit", tool: "echo", input: { word: "hi" } },
+        { kind: "writeFile", path: "left-out.txt", content: "never" },
+      ]);
+      expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+
+      expect(echoServer.receivedInputs).toEqual([{ word: "hi" }]);
+      expect(existsSync(join(directories.workspace, "left-out.txt"))).toBe(false);
+      expect(await scriptResultOf(engine, session, turn)).toMatchObject({ isError: true });
+    } finally {
+      await echoServer.stop();
+    }
   },
   TURN_TIMEOUT_MS,
 );

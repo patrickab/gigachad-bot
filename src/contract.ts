@@ -95,6 +95,8 @@ export type PiExtras = {
   agentDirFiles?: { [relativePath: string]: string };
   /** Keys copied from the user's Pi `settings.json` into the thread's own settings. */
   settingsKeys?: string[];
+  /** Turns Pi's built-in codemode tool on for the session. Default: off. */
+  codemode?: boolean;
 };
 
 /** Top-level agent dir files a thread's harness owns itself: never copied in from the caller. */
@@ -376,8 +378,15 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | { type: "user"; content: ({ type: "text"; text: string } | { type: "image"; image: ImageRef })[] }
   | { type: "assistant"; text: string }
   | { type: "reasoning"; text: string }
-  | { type: "tool_call"; callId: string; name: string; input: Json }
-  | { type: "tool_result"; callId: string; output: string; isError: boolean; images?: ImageRef[] }
+  /**
+   * `parentCallId`: set on a call that a tool made while it ran (e.g. a call of a script the agent wrote): the `callId` of
+   * the `tool_call` whose tool made it; absent on every call the agent made itself. A nested call's items lie after its
+   * parent's `tool_call` and before its parent's `tool_result`, carry the same `parentCallId`, and may keep less than the
+   * agent's own: `input` is `null` when its arguments are not kept. A nested call without a `tool_result` did not finish.
+   */
+  | { type: "tool_call"; callId: string; name: string; input: Json; parentCallId?: string }
+  /** A nested call's `output` is empty when its result is not kept. */
+  | { type: "tool_result"; callId: string; output: string; isError: boolean; images?: ImageRef[]; parentCallId?: string }
   | { type: "subagent"; session: SessionId; title: string }
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
   | ({ type: "status" } & StatusLine)
@@ -458,6 +467,8 @@ export type ToolCallRequest = {
   turn: TurnId;
   /** Same callId as the run's `tool_call` transcript item. */
   callId: string;
+  /** Same `parentCallId` as the run's `tool_call` transcript item: set on a call made by another call's tool. */
+  parentCallId?: string;
   /** The tool name as the harness reports it (as in `tool_call` items). */
   name: string;
   /** The tool input, as complete as the harness's approval path passes it. */

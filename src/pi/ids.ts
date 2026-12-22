@@ -5,6 +5,9 @@
 // - Item id = `<turnKey>/<position>` for a message, `<turnKey>/<position>/<block>` for a block of an assistant message;
 //   `position` counts the messages of the turn, `block` the message's content blocks. No Pi entry id appears in it
 //   (a streamed message has none), so live and stored items get the same ids. `contextEdits.ts` appends `#fold-<n>`
+// - A call a tool made while it ran (Pi's nested call, id `<callerId>/<n>`) has the item ids `<turnKey>/call:<callId>`
+//   and `<turnKey>/result:<callId>`: no message position, and no clash with a message or block id, whose second
+//   segment is a number
 // - `ImageId` = JSON `[sessionId, itemId, imageIndex]`: names its session, so no index finds its file
 // - Decoding a string these functions did not make rejects `not_found`
 // Works with `transcriptItems.ts` (gives items their ids), `service/checkpoints.ts` and the engine's turn and image
@@ -61,6 +64,16 @@ export function messageItemId(turnKey: string, position: number): string {
 
 export function blockItemId(turnKey: string, position: number, block: number): string {
   return `${messageItemId(turnKey, position)}/${block}`;
+}
+
+/** The `tool_call` item id of a call a tool made. */
+export function nestedCallItemId(turnKey: string, callId: string): string {
+  return `${turnKey}/call:${callId}`;
+}
+
+/** The `tool_result` item id of a call a tool made. */
+export function nestedResultItemId(turnKey: string, callId: string): string {
+  return `${turnKey}/result:${callId}`;
 }
 
 export function encodeImageId(session: SessionId, itemId: string, imageIndex: number): ImageId {

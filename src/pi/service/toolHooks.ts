@@ -16,7 +16,10 @@
 //   cancelled) or its Pi process exits. A session's deletion removes its gate file and drops its waiting calls
 // - `writes` of a call: `write` and `edit` their `path` as Pi resolves them (`~`, `~/` and
 //   `file://` URLs expanded, a relative path against the session's workspace; `@` is kept), Pi's read-only
-//   built-ins nothing, every other tool (bash, MCP, extension tools) "unknown"
+//   built-ins nothing, the codemode call itself nothing (a script writes only through its nested calls, each put to
+//   the hook on its own), every other tool (bash, MCP, extension tools) "unknown"
+// - A codemode script's nested call carries `parentCallId`, the script call's id, from the extension's request; a
+//   call the agent made itself has none
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; builds on `sessions.ts` (sessions, turn ends, new live
 // sessions) and `liveSession.ts` (Pi's events, the active turn, `send`).
 import { rmSync } from "node:fs";
@@ -61,6 +64,8 @@ export type DecideInput = { requestId: string; decision: ToolDecision };
 const LONG_POLL_MS = 10_000;
 /** Pi's tools that write the file their `path` names. */
 const PATH_WRITING_TOOLS: ReadonlySet<string> = new Set(["write", "edit"]);
+/** Pi's codemode tool: its script's calls are gated one by one, so the script's own call writes nothing. */
+const CODEMODE_TOOL = "codemode";
 
 /** A call the extension waits on, by the request id the service gave it. */
 type WaitingCall = { requestId: string; call: ToolCallRequest; live: LiveSession; piRequestId: string; turnKey: string };
@@ -163,10 +168,12 @@ class ToolGates {
     const approval = approvalRequestOf(event);
     if (approval === undefined) return this.answer(live, piRequestId, { allow: false, reason: "The approval request was unreadable" });
     const input = (approval.input ?? null) as Json;
+    const parentCallId = approval.parentToolCallId;
     const call: ToolCallRequest = {
       session: live.id,
       turn: encodeTurnId(live.id, turnKey),
       callId: approval.toolCallId,
+      ...(parentCallId === undefined ? {} : { parentCallId }),
       name: approval.toolName,
       input,
       writes: writesOf(approval.toolName, input, live.workspace),
@@ -210,7 +217,8 @@ class ToolGates {
 function approvalRequestOf(event: PiRecord): ToolApprovalRequest | undefined {
   try {
     const approval = JSON.parse(String(event.placeholder)) as Partial<ToolApprovalRequest> | null;
-    const isReadable = typeof approval?.toolCallId === "string" && typeof approval.toolName === "string";
+    const isParentReadable = approval?.parentToolCallId === undefined || typeof approval.parentToolCallId === "string";
+    const isReadable = typeof approval?.toolCallId === "string" && typeof approval.toolName === "string" && isParentReadable;
     return isReadable ? (approval as ToolApprovalRequest) : undefined;
   } catch {
     return undefined;
@@ -219,7 +227,7 @@ function approvalRequestOf(event: PiRecord): ToolApprovalRequest | undefined {
 
 /** The contract's `writes` of Pi's tool `name` called with `input`, a relative path resolved against `workspace`. */
 function writesOf(name: string, input: Json, workspace: string): string[] | "unknown" {
-  if (READ_ONLY_BUILTIN_TOOLS.has(name)) return [];
+  if (READ_ONLY_BUILTIN_TOOLS.has(name) || name === CODEMODE_TOOL) return [];
   if (!PATH_WRITING_TOOLS.has(name)) return "unknown";
   const path = isJsonObject(input) ? input.path : undefined;
   if (typeof path !== "string" || path === "") return "unknown";

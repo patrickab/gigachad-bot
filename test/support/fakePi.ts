@@ -106,6 +106,20 @@
 //   recorded loadout (unregistered names ignored), unless it records none. Extensions get `getActiveTools` /
 //   `setActiveTools`; `revealActiveTools` answers the active tools as the run starts. Not modelled: tools of
 //   extensions, a tool's changed definition, `switch_session` restoring tools
+// - `codemodeToolCall({ calls, usage?, continuesAfterFailure?, code? })` plays one codemode call as Pi 1.11 does; the
+//   fake runs no JavaScript, `calls` script what the script calls (`CodemodeNestedCall`: a tool step's fields plus
+//   an optional `usage`). `codemode` is registered only with `--extension builtin:codemode` (also for
+//   `loadedDefinition`) and plays only when active at the run's start, else it ends as `Tool codemode not found`
+//   (fork mode: always). Its `tool_call` handlers run first; a block ends it without a nested call
+//   - Nested call n is `<callerId>/<n>`: `tool_execution_start`, the `tool_call` handlers, `tool_execution_end`, all
+//     with `parentToolCallId`; no message, no entry. A built-in that is not active, or an MCP tool of a server
+//     missing from `mcp.json`, fails the script (`TypeError: tools.<name> does not exist`) without any event
+//   - A failed or blocked call fails the script, unless `continuesAfterFailure`; later calls do not run
+//   - The result message (`Script completed` / `Script failed: <reason>`) carries `details.calls`, `nestedCalls`
+//     when a call ran, and `usage`: the ran calls' usages plus the script's, absent when none. Each
+//     `tool_execution_end.result.usage` holds only its own part (the outer one the script's)
+//   - Not played: nested calls of nested calls, concurrent calls, `tool_execution_update`, the 8/32 KiB, 256-call
+//     and 500-char limits of `nestedCalls`, abort during a script, `codemode-store` entries
 // - An assistant message's usage answers its conversation: `FAKE_PI_MESSAGE_USAGE` for one message on the active
 //   branch (`system` messages not counted), `FAKE_PI_INPUT_TOKENS_PER_MESSAGE` more `input` and `totalTokens` per
 //   further message. `get_session_stats` reports the last assistant message's `totalTokens` on the active branch (0
@@ -175,6 +189,9 @@ const LISTED_COMMANDS = [
   { name: FAKE_PI_COMMANDS.turnless, description: "Show the extension's status", source: "extension" },
 ];
 const CANCELLED_DIALOG_ANSWER = "cancelled";
+/** Pi's codemode tool and the `--extension` value that loads it. */
+const CODEMODE_TOOL = "codemode";
+const CODEMODE_EXTENSION = "builtin:codemode";
 /** The file name of harness-bridge's tool hook extension: the one extension the fake loads. */
 const TOOL_HOOK_EXTENSION_FILE = "toolHookExtension.ts";
 /** The context-usage extension's widget key and event fields. */
@@ -212,20 +229,49 @@ export type FakePiDialog =
   | { kind: "confirm"; title: string; message: string }
   | { kind: "input"; title: string; multiline: boolean; prefill?: string };
 
+/** Pi's `usage` shape: tokens and their cost in USD. */
+export type FakePiUsage = {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  totalTokens: number;
+  cost: { input: number; output: number; cacheRead: number; cacheWrite: number; total: number };
+};
+
+/** One tool call, played as the agent's own call or as a call a codemode script makes. */
+type ToolStep =
+  | { kind: "tool"; name: string; input: Record<string, unknown>; output: string; isError?: boolean }
+  | { kind: "writeFile"; path: string; content: string }
+  | { kind: "readFile"; path: string }
+  | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } };
+
+/** A call a scripted codemode script makes, as its tool step would play it; `usage` is what its result reports. */
+export type CodemodeNestedCall = ToolStep & { usage?: FakePiUsage };
+
+/**
+ * A scripted codemode call: its nested `calls` in order, the script's own `usage` (its `models.*` calls), and
+ * whether the script catches a failed call's rejection and goes on (`continuesAfterFailure`) or fails with it.
+ */
+export type CodemodeScript = {
+  code: string;
+  calls: CodemodeNestedCall[];
+  usage?: FakePiUsage;
+  continuesAfterFailure: boolean;
+};
+
 /** One scripted part of a turn; a prompt carries them as directives. */
 type FakePiStep =
   | { kind: "text"; chunks: string[]; pauseMs: number }
   | { kind: "reasoning"; text: string }
-  | { kind: "tool"; name: string; input: Record<string, unknown>; output: string; isError: boolean }
-  | { kind: "writeFile"; path: string; content: string }
-  | { kind: "readFile"; path: string }
+  | ToolStep
+  | ({ kind: "codemode" } & CodemodeScript)
   | { kind: "fail"; message: string }
   | { kind: "busy" }
   | { kind: "reportUsage"; totalTokens: number[]; pauseMs: number }
   | { kind: "reply"; text: string }
   | { kind: "loadedDefinition" }
   | { kind: "listServerTools"; server: string }
-  | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } }
   | { kind: "revealPrompt" }
   | { kind: "revealConversation" }
   | { kind: "revealInjectedContext" }
@@ -287,6 +333,22 @@ export function writeFileToolCall(path: string, content: string): string {
 /** Pi's `read` tool: the fake really reads `path`, relative to the session's working directory. */
 export function readFileToolCall(path: string): string {
   return directive({ kind: "readFile", path });
+}
+
+const SCRIPTED_CODEMODE_SOURCE = "// a script the fake Pi plays, not runs";
+
+/**
+ * Pi's `codemode` tool: one script whose nested `calls` play in order as Pi 1.11 plays them; native mode only, see
+ * the header. `code` is the script's source as the call's arguments show it; the fake never runs it.
+ */
+export function codemodeToolCall(script: {
+  calls: CodemodeNestedCall[];
+  usage?: FakePiUsage;
+  continuesAfterFailure?: boolean;
+  code?: string;
+}): string {
+  const { calls, usage, continuesAfterFailure = false, code = SCRIPTED_CODEMODE_SOURCE } = script;
+  return directive({ kind: "codemode", code, calls, usage, continuesAfterFailure });
 }
 
 /** Ends the turn with a model error: the assistant message stops with `stopReason: "error"`. */
@@ -742,6 +804,81 @@ type TurnSetup = {
   activeTools?: readonly string[];
 };
 
+/** A tool call ready to play: the tool's name and arguments as Pi shows them, and what running it answers. */
+type ToolInvocation = { toolName: string; args: Record<string, unknown>; run: () => Promise<McpToolResult> };
+
+function toolInvocationOf(step: ToolStep, launchArguments: string[]): ToolInvocation {
+  switch (step.kind) {
+    case "tool": {
+      const result = { text: step.output, isError: step.isError ?? false };
+      return { toolName: step.name, args: step.input, run: async () => result };
+    }
+    case "writeFile": {
+      const args = { path: step.path, content: step.content };
+      return { toolName: "write", args, run: () => writeWorkspaceFile(step.path, step.content) };
+    }
+    case "readFile":
+      return { toolName: "read", args: { path: step.path }, run: () => readWorkspaceFile(step.path) };
+    case "callServerTool":
+      return {
+        toolName: `mcp__${step.server}__${step.tool}`,
+        args: step.input,
+        run: () => runMcpToolCall(launchArguments, step.server, step.tool, step.input),
+      };
+  }
+}
+
+/** Pi's `write`: really writes `content` to `path`, relative to the session's working directory. */
+async function writeWorkspaceFile(path: string, content: string): Promise<McpToolResult> {
+  const target = resolve(process.cwd(), path);
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, content);
+  return { text: `Successfully wrote ${Buffer.byteLength(content)} bytes to ${path}`, isError: false };
+}
+
+/** Pi's `read`: really reads `path`, relative to the session's working directory. */
+async function readWorkspaceFile(path: string): Promise<McpToolResult> {
+  const target = resolve(process.cwd(), path);
+  if (!existsSync(target)) return { text: `File not found: ${path}`, isError: true };
+  return { text: await readFile(target, "utf8"), isError: false };
+}
+
+/** The event a `tool_call` handler gets; a codemode script's nested call names its caller. */
+type ToolCallEvent = Parameters<ToolCallHandler>[0] & { parentToolCallId?: string };
+
+/** Pi's record of one nested call on the codemode result's `nestedCalls`. */
+type NestedCallRecord = {
+  id: string;
+  name: string;
+  status: "ok" | "error";
+  arguments: Record<string, unknown>;
+  durationMs: number;
+  error?: string;
+};
+
+/** The nested calls a script made: their records, the usages they reported, and why the script failed, if it did. */
+type ScriptCallsRun = { records: NestedCallRecord[]; usages: FakePiUsage[]; failure?: string };
+
+/** The sum of `usages` field by field; `undefined` for none. */
+function summedUsage(usages: FakePiUsage[]): FakePiUsage | undefined {
+  if (usages.length === 0) return undefined;
+  const sumOf = (field: (usage: FakePiUsage) => number) => usages.reduce((sum, usage) => sum + field(usage), 0);
+  return {
+    input: sumOf((usage) => usage.input),
+    output: sumOf((usage) => usage.output),
+    cacheRead: sumOf((usage) => usage.cacheRead),
+    cacheWrite: sumOf((usage) => usage.cacheWrite),
+    totalTokens: sumOf((usage) => usage.totalTokens),
+    cost: {
+      input: sumOf((usage) => usage.cost.input),
+      output: sumOf((usage) => usage.cost.output),
+      cacheRead: sumOf((usage) => usage.cost.cacheRead),
+      cacheWrite: sumOf((usage) => usage.cost.cacheWrite),
+      total: sumOf((usage) => usage.cost.total),
+    },
+  };
+}
+
 /** How a list of steps ended. */
 type StepsEnding = { kind: "completed" } | { kind: "failed"; message: string } | { kind: "aborted" };
 
@@ -806,30 +943,18 @@ abstract class TurnPlayer {
       case "reasoning":
         return this.streamReasoning(step.text);
       case "tool":
-        return this.executeTool(step.name, step.input, async () => ({ text: step.output, isError: step.isError }));
       case "writeFile":
-        return this.executeTool("write", { path: step.path, content: step.content }, async () => {
-          const target = resolve(process.cwd(), step.path);
-          await mkdir(dirname(target), { recursive: true });
-          await writeFile(target, step.content);
-          return { text: `Successfully wrote ${Buffer.byteLength(step.content)} bytes to ${step.path}`, isError: false };
-        });
       case "readFile":
-        return this.executeTool("read", { path: step.path }, async () => {
-          const target = resolve(process.cwd(), step.path);
-          if (!existsSync(target)) return { text: `File not found: ${step.path}`, isError: true };
-          return { text: await readFile(target, "utf8"), isError: false };
-        });
+      case "callServerTool":
+        return this.executeTool(toolInvocationOf(step, this.setup.launchArguments));
+      case "codemode":
+        return this.executeCodemode(step);
       case "listServerTools": {
         const entry = await mcpEntryOf(this.setup.launchArguments, step.server);
         await initializeMcp(entry);
         const toolNames = (await listMcpTools(entry)).map((tool) => tool.name);
         return this.streamText([JSON.stringify(toolNames)], 0);
       }
-      case "callServerTool":
-        return this.executeTool(`mcp__${step.server}__${step.tool}`, step.input, () =>
-          runMcpToolCall(this.setup.launchArguments, step.server, step.tool, step.input),
-        );
       case "busy":
         return untilAborted(this.signal);
       case "reportUsage":
@@ -971,11 +1096,98 @@ abstract class TurnPlayer {
   }
 
   /** As Pi: the assistant message ends on the tool call, the tool runs, its result is a message of its own. */
-  private async executeTool(
-    toolName: string,
-    args: Record<string, unknown>,
-    run: () => Promise<McpToolResult>,
-  ): Promise<void> {
+  private async executeTool({ toolName, args, run }: ToolInvocation): Promise<void> {
+    const toolCallId = await this.startToolCall(toolName, args);
+    const blockReason = await this.toolCallBlockReason({ toolCallId, toolName, input: args });
+    const outcome = blockReason === undefined ? await run() : { text: blockReason, isError: true };
+    await this.endToolCall(toolCallId, toolName, outcome);
+  }
+
+  /**
+   * As Pi 1.11 plays a codemode call: a tool the turn lacks when codemode is not active, else gated as any tool, then
+   * its nested calls between its own `tool_execution_start` and `_end`; its result carries their records and usage.
+   */
+  private async executeCodemode(script: CodemodeScript): Promise<void> {
+    const toolName = CODEMODE_TOOL;
+    const args = { code: script.code };
+    const toolCallId = await this.startToolCall(toolName, args);
+    if (!this.isActive(toolName)) {
+      return this.endToolCall(toolCallId, toolName, { text: `Tool ${toolName} not found`, isError: true });
+    }
+    const blockReason = await this.toolCallBlockReason({ toolCallId, toolName, input: args });
+    if (blockReason !== undefined) return this.endToolCall(toolCallId, toolName, { text: blockReason, isError: true });
+    const { records, usages, failure } = await this.runScriptCalls(toolCallId, script);
+    const text = failure === undefined ? "Script completed" : `Script failed: ${failure}`;
+    const details = { calls: records };
+    const scriptUsage = script.usage === undefined ? {} : { usage: script.usage };
+    const nestedCalls = records.length > 0 ? { nestedCalls: { calls: records, complete: true } } : {};
+    const totalUsage = summedUsage(script.usage === undefined ? usages : [...usages, script.usage]);
+    const usage = totalUsage === undefined ? {} : { usage: totalUsage };
+    await this.endToolCall(toolCallId, toolName, { text, isError: failure !== undefined }, {
+      result: { details, ...scriptUsage },
+      // Pi emits the stored object itself, so `message_start` already carries its timestamp.
+      message: { details, ...nestedCalls, ...usage, timestamp: Date.now() },
+    });
+  }
+
+  /** Plays the script's calls in order until one fails it; answers the records and usages of those that ran. */
+  private async runScriptCalls(callerId: string, script: CodemodeScript): Promise<ScriptCallsRun> {
+    const run: ScriptCallsRun = { records: [], usages: [] };
+    for (const [index, call] of script.calls.entries()) {
+      const invocation = toolInvocationOf(call, this.setup.launchArguments);
+      if (!(await this.isReachableByScript(call, invocation.toolName))) {
+        run.failure = `TypeError: tools.${invocation.toolName} does not exist`;
+        return run;
+      }
+      const { record, usage } = await this.runNestedCall(`${callerId}/${index + 1}`, callerId, invocation, call.usage);
+      run.records.push(record);
+      if (usage !== undefined) run.usages.push(usage);
+      if (record.status === "error" && !script.continuesAfterFailure) {
+        run.failure = record.error;
+        return run;
+      }
+    }
+    return run;
+  }
+
+  /** One nested call as Pi plays it: events with `parentToolCallId`, gated, no message and no entry. */
+  private async runNestedCall(
+    toolCallId: string,
+    parentToolCallId: string,
+    { toolName, args, run }: ToolInvocation,
+    reportedUsage: FakePiUsage | undefined,
+  ): Promise<{ record: NestedCallRecord; usage?: FakePiUsage }> {
+    const startedAt = Date.now();
+    this.emit({ type: "tool_execution_start", toolCallId, toolName, args, parentToolCallId });
+    const blockReason = await this.toolCallBlockReason({ toolCallId, toolName, input: args, parentToolCallId });
+    const isBlocked = blockReason !== undefined;
+    const { text, isError } = isBlocked ? { text: blockReason, isError: true } : await run();
+    const usage = isBlocked ? undefined : reportedUsage;
+    const durationMs = Date.now() - startedAt;
+    const result = { content: [{ type: "text", text }], ...(usage === undefined ? {} : { usage }) };
+    this.emit({ type: "tool_execution_end", toolCallId, toolName, result, isError, durationMs, parentToolCallId });
+    const status = isError ? "error" : "ok";
+    const error = isError ? { error: text } : {};
+    const record: NestedCallRecord = { id: toolCallId, name: toolName, status, arguments: args, durationMs, ...error };
+    return { record, usage };
+  }
+
+  /** As codemode's tool proxy: an MCP tool of a server `mcp.json` lists, an active built-in, any other named tool. */
+  private async isReachableByScript(call: ToolStep, toolName: string): Promise<boolean> {
+    if (call.kind === "callServerTool") {
+      const serverNames = await mcpServerNamesIn(valuesOf(this.setup.launchArguments, "--agent-dir").at(-1));
+      return serverNames.includes(call.server);
+    }
+    return !PI_BUILTIN_TOOLS.includes(toolName) || this.isActive(toolName);
+  }
+
+  /** Whether the run started with `toolName` active; fork mode holds no active tools. */
+  private isActive(toolName: string): boolean {
+    return (this.setup.activeTools ?? []).includes(toolName);
+  }
+
+  /** The assistant message ends on a tool call, which starts executing; answers the call's id. */
+  private async startToolCall(toolName: string, args: Record<string, unknown>): Promise<string> {
     // Unique as Pi's are: the fork keys its tool items by this id across all threads.
     const toolCallId = `fake-tool-call-${crypto.randomUUID()}`;
     this.toolCallIds.push(toolCallId);
@@ -989,27 +1201,31 @@ abstract class TurnPlayer {
     this.openMessage().push(toolCall);
     await this.endMessage({ stopReason: "toolUse" });
     this.emit({ type: "tool_execution_start", toolCallId, toolName, args });
-    const blockReason = await this.toolCallBlockReason(toolCallId, toolName, args);
-    const { text, isError } = blockReason === undefined ? await run() : { text: blockReason, isError: true };
-    const result = { content: [{ type: "text", text }] };
-    this.emit({ type: "tool_execution_end", toolCallId, toolName, isError, result });
-    const toolResult = { role: "toolResult", toolCallId, toolName, content: result.content, isError };
+    return toolCallId;
+  }
+
+  /** The call's execution ends with `outcome`, then its result message plays; `extras` add to both. */
+  private async endToolCall(
+    toolCallId: string,
+    toolName: string,
+    { text, isError }: McpToolResult,
+    extras: { result?: PiRecord; message?: PiRecord } = {},
+  ): Promise<void> {
+    const content = [{ type: "text", text }];
+    this.emit({ type: "tool_execution_end", toolCallId, toolName, isError, result: { content, ...extras.result } });
+    const toolResult = { role: "toolResult", toolCallId, toolName, content, isError, ...extras.message };
     this.emit({ type: "message_start", message: toolResult });
     await this.finishMessage(toolResult);
     await this.afterToolResult();
   }
 
   /** As Pi: each `tool_call` handler in turn; the first block's reason, `undefined` when none blocks. */
-  private async toolCallBlockReason(
-    toolCallId: string,
-    toolName: string,
-    input: Record<string, unknown>,
-  ): Promise<string | undefined> {
+  private async toolCallBlockReason(event: ToolCallEvent): Promise<string | undefined> {
     const askForInput = (title: string, placeholder?: string) =>
       askInput(this.emit, this.setup.dialogs, this.signal, title, placeholder);
     const context = { ui: { input: askForInput } };
     for (const handler of this.setup.toolCallHandlers) {
-      const outcome = await handler({ toolCallId, toolName, input }, context);
+      const outcome = await handler(event, context);
       if (outcome?.block) return outcome.reason;
     }
     return undefined;
@@ -1286,7 +1502,8 @@ function isTurnlessCommand(prompt: PiRecord): boolean {
 /** What the fork's bare launch passed this process; see the header for where each part comes from. */
 async function readLoadedDefinition(argv: string[]): Promise<LoadedDefinition> {
   const toolSelection = valuesOf(argv, "--tools").at(-1);
-  const tools = toolSelection === undefined ? [] : toolSelection.split(",").map((tool) => tool.replace(/^\+/, ""));
+  const selectedTools = toolSelection === undefined ? [] : toolSelection.split(",").map((tool) => tool.replace(/^\+/, ""));
+  const tools = selectedTools.filter((tool) => tool !== CODEMODE_TOOL || isCodemodeLoaded(argv));
   const promptSources = [...valuesOf(argv, "--system-prompt"), ...valuesOf(argv, "--append-system-prompt")];
   const prompts = await Promise.all(promptSources.map(textOrFileContent));
   const skillNames = await Promise.all(valuesOf(argv, "--skill").map(skillName));
@@ -2230,11 +2447,19 @@ function applyToolModifiers(base: readonly string[], entries: readonly string[])
   return tools;
 }
 
-/** The tools the launch makes callable: Pi's built-ins and the names `--tools` lists; none under `--no-tools`. */
+/**
+ * The tools the launch makes callable: Pi's built-ins and the names `--tools` lists, `codemode` only with its
+ * extension loaded (Pi ignores it silently otherwise); none under `--no-tools`.
+ */
 function registeredToolsOf(argv: string[]): Set<string> {
   if (argv.includes("--no-tools")) return new Set();
   const selectedNames = toolSelectionOf(argv).map((entry) => (isToolModifier(entry) ? entry.slice(1) : entry));
-  return new Set([...PI_BUILTIN_TOOLS, ...selectedNames]);
+  const registeredNames = selectedNames.filter((name) => name !== CODEMODE_TOOL || isCodemodeLoaded(argv));
+  return new Set([...PI_BUILTIN_TOOLS, ...registeredNames]);
+}
+
+function isCodemodeLoaded(argv: string[]): boolean {
+  return valuesOf(argv, "--extension").includes(CODEMODE_EXTENSION);
 }
 
 /** The tools a launch starts with, as Pi picks them; see the header. */

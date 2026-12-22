@@ -1,8 +1,8 @@
 // The fake Pi's native mode, driven over its RPC stdin and stdout as the Pi engine drives it: the session file it
 // writes (Pi's header, one entry per message, chained by parentId), the conversation a second process loads from it,
 // its queues, abort and failure, its extension host with Pi's tree navigation, a message's live usage as Pi streams
-// it, usage that follows the active branch,
-// and the tool loadout Pi records and restores. One check that without the mode no session file appears.
+// it, usage that follows the active branch, the tool loadout Pi records and restores, and a scripted codemode call
+// with its nested calls. One check that without the mode no session file appears.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -11,12 +11,16 @@ import { join } from "node:path";
 
 import {
   busyUntilAborted,
+  type CodemodeNestedCall,
+  codemodeToolCall,
   FAKE_PI_MESSAGE_USAGE,
   FAKE_PI_REPLY_PREFIX,
   failingTurn,
   fakePiNativeCommand,
+  type FakePiUsage,
   fakePiPrompt,
   foldContext,
+  loadedDefinition,
   reasoning,
   reply,
   revealActiveTools,
@@ -578,6 +582,221 @@ test("a run records how the tools changed; navigateTree and a launch without too
     } finally {
       await fresh.fakePi.stop();
     }
+  }
+});
+
+const GATE_EXTENSION = `
+export default function gate(pi) {
+  pi.on("tool_call", async (event) => {
+    pi.appendEntry("seen-tool-call", event);
+    if (event.input.path === "blocked.txt") return { block: true, reason: "blocked by the gate" };
+  });
+}
+`;
+const CODEMODE_LAUNCH = ["--extension", "builtin:codemode", "--no-builtin-tools", "--tools", "+read,+write,+codemode"];
+
+/** A native fake whose gate extension records every `tool_call` event it gets and blocks writes to `blocked.txt`. */
+async function nativeWithGate(argv: string[]): Promise<{ fakePi: FakePiProcess; cwd: string; sessionFile: string }> {
+  const extensionDirectory = await mkdtemp(join(root, "extension-"));
+  const extensionPath = join(extensionDirectory, "gate.ts");
+  await writeFile(extensionPath, GATE_EXTENSION);
+  const { fakePi, cwd } = await FakePiProcess.native(["--extension", extensionPath, ...argv]);
+  return { fakePi, cwd, sessionFile: String((await fakePi.state()).sessionFile) };
+}
+
+/** Usage with `tokens` input and output tokens costing `costUsd`. */
+function usageOf(tokens: number, costUsd: number): FakePiUsage {
+  const cost = { input: costUsd, output: 0, cacheRead: 0, cacheWrite: 0, total: costUsd };
+  return { input: tokens, output: tokens, cacheRead: 0, cacheWrite: 0, totalTokens: 2 * tokens, cost };
+}
+
+const LOOKUP_CALL: CodemodeNestedCall = { kind: "tool", name: "lookup", input: { query: "x" }, output: "found x" };
+
+function codemodeCallerIdOf(records: PiRecord[]): string {
+  const start = records.find((record) => record.type === "tool_execution_start" && record.toolName === "codemode");
+  return String(start!.toolCallId);
+}
+
+/** The `tool_call` events the gate extension recorded. */
+function gatedEventsOf(records: PiRecord[]): PiRecord[] {
+  const appended = records.filter((record) => record.type === "entry_appended").map((record) => record.entry as Entry);
+  return appended.filter((entry) => entry.customType === "seen-tool-call").map((entry) => entry.data as PiRecord);
+}
+
+/** The `tool_execution_*` events of calls made by `callerId`, as `[type, toolCallId]`. */
+function nestedExecutionsOf(records: PiRecord[], callerId: string): [unknown, unknown][] {
+  const nested = records.filter((record) => record.parentToolCallId === callerId);
+  return nested.map((record) => [record.type, record.toolCallId]);
+}
+
+function codemodeResultOf(entries: Entry[]): Message {
+  const [result] = messagesOf(entries, "toolResult").filter((message) => message.toolName === "codemode");
+  return result!;
+}
+
+test("a codemode script's nested calls carry <callerId>/<n> and parentToolCallId in their execution events and in the tool_call events the handlers get", async () => {
+  const { fakePi, cwd } = await nativeWithGate(CODEMODE_LAUNCH);
+  try {
+    await writeFile(join(cwd, "notes.txt"), "some notes");
+
+    const readNotes: CodemodeNestedCall = { kind: "readFile", path: "notes.txt" };
+
+    const records = await fakePi.playTurn(codemodeToolCall({ calls: [readNotes, LOOKUP_CALL] }));
+
+    const callerId = codemodeCallerIdOf(records);
+    const [firstId, secondId] = [`${callerId}/1`, `${callerId}/2`];
+    expect(nestedExecutionsOf(records, callerId)).toEqual([
+      ["tool_execution_start", firstId],
+      ["tool_execution_end", firstId],
+      ["tool_execution_start", secondId],
+      ["tool_execution_end", secondId],
+    ]);
+    expect(gatedEventsOf(records)).toEqual([
+      { toolCallId: callerId, toolName: "codemode", input: { code: expect.any(String) } },
+      { toolCallId: firstId, toolName: "read", input: { path: "notes.txt" }, parentToolCallId: callerId },
+      { toolCallId: secondId, toolName: "lookup", input: { query: "x" }, parentToolCallId: callerId },
+    ]);
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("the stored codemode result carries nestedCalls and the usage summed over the calls and the script; no entry holds a nested call", async () => {
+  const { fakePi, sessionFile } = await nativeWithGate(CODEMODE_LAUNCH);
+  const script = codemodeToolCall({
+    calls: [
+      { ...LOOKUP_CALL, usage: usageOf(10, 0.25) },
+      { kind: "tool", name: "lookup", input: { query: "y" }, output: "found y", usage: usageOf(20, 0.125) },
+    ],
+    usage: usageOf(100, 0.5),
+  });
+  try {
+    const records = await fakePi.playTurn(script);
+
+    const callerId = codemodeCallerIdOf(records);
+    const entries = await entriesOf(sessionFile);
+    const stored = codemodeResultOf(entries);
+    expect(textOf(stored).startsWith("Script completed")).toBe(true);
+    expect(stored).toMatchObject({
+      isError: false,
+      nestedCalls: {
+        calls: [
+          { id: `${callerId}/1`, name: "lookup", status: "ok", arguments: { query: "x" } },
+          { id: `${callerId}/2`, name: "lookup", status: "ok", arguments: { query: "y" } },
+        ],
+        complete: true,
+      },
+    });
+    expect(stored.usage).toEqual(usageOf(130, 0.875));
+    expect(messagesOf(entries, "toolResult").map((message) => message.toolCallId)).toEqual([callerId]);
+    const resultRecords = records.filter((record) => (record.message as Message | undefined)?.role === "toolResult");
+    expect(resultRecords.map((record) => record.type)).toEqual(["message_start", "message_end"]);
+    expect(resultRecords[0]!.message).toEqual(resultRecords[1]!.message);
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("a blocked nested write leaves no file and fails the script, the write before it stays done; a script that catches it goes on", async () => {
+  const calls: CodemodeNestedCall[] = [
+    { kind: "writeFile", path: "kept.txt", content: "kept" },
+    { kind: "writeFile", path: "blocked.txt", content: "blocked" },
+    { kind: "writeFile", path: "after.txt", content: "after" },
+  ];
+  const cases = [
+    {
+      continuesAfterFailure: false,
+      resultText: "Script failed: blocked by the gate",
+      statuses: ["ok", "error"],
+      files: ["kept.txt"],
+    },
+    {
+      continuesAfterFailure: true,
+      resultText: "Script completed",
+      statuses: ["ok", "error", "ok"],
+      files: ["after.txt", "kept.txt"],
+    },
+  ];
+  for (const { continuesAfterFailure, resultText, statuses, files } of cases) {
+    const { fakePi, cwd, sessionFile } = await nativeWithGate(CODEMODE_LAUNCH);
+    try {
+      await fakePi.playTurn(codemodeToolCall({ calls, continuesAfterFailure }));
+
+      const stored = codemodeResultOf(await entriesOf(sessionFile));
+      const nestedCalls = (stored.nestedCalls as { calls: { status: string; error?: string }[] }).calls;
+      expect({ continuesAfterFailure, text: textOf(stored), isError: stored.isError }).toEqual({
+        continuesAfterFailure,
+        text: resultText,
+        isError: !continuesAfterFailure,
+      });
+      expect(nestedCalls.map((call) => call.status)).toEqual(statuses);
+      expect(nestedCalls[1]!.error).toBe("blocked by the gate");
+      expect((await readdir(cwd)).sort()).toEqual(files);
+    } finally {
+      await fakePi.stop();
+    }
+  }
+});
+
+test("a tool the script cannot reach fails it without any nested event: a built-in outside the selection, an MCP server mcp.json lacks", async () => {
+  const cases: { unreachable: CodemodeNestedCall; toolName: string }[] = [
+    { unreachable: { kind: "tool", name: "bash", input: { command: "ls" }, output: "" }, toolName: "bash" },
+    {
+      unreachable: { kind: "callServerTool", server: "absent", tool: "probe", input: {} },
+      toolName: "mcp__absent__probe",
+    },
+  ];
+  for (const { unreachable, toolName } of cases) {
+    const { fakePi, sessionFile } = await nativeWithGate(CODEMODE_LAUNCH);
+    try {
+      const records = await fakePi.playTurn(codemodeToolCall({ calls: [LOOKUP_CALL, unreachable, LOOKUP_CALL] }));
+
+      const callerId = codemodeCallerIdOf(records);
+      const firstId = `${callerId}/1`;
+      expect(nestedExecutionsOf(records, callerId)).toEqual([
+        ["tool_execution_start", firstId],
+        ["tool_execution_end", firstId],
+      ]);
+      expect(gatedEventsOf(records).map((event) => event.toolCallId)).toEqual([callerId, firstId]);
+      const stored = codemodeResultOf(await entriesOf(sessionFile));
+      expect(textOf(stored)).toBe(`Script failed: TypeError: tools.${toolName} does not exist`);
+      expect((stored.nestedCalls as { calls: { id: string }[] }).calls.map((call) => call.id)).toEqual([firstId]);
+    } finally {
+      await fakePi.stop();
+    }
+  }
+});
+
+test("without builtin:codemode in argv the codemode call ends as a tool the turn lacks and nothing nested runs", async () => {
+  const launch = ["--no-builtin-tools", "--tools", "+read,+codemode"];
+  const { fakePi, sessionFile } = await nativeWithGate(launch);
+  try {
+    const definitionTurn = await fakePi.playTurn(loadedDefinition());
+    const definition = definitionTurn.findLast((record) => record.type === "message_end")!.message as Message;
+    expect(JSON.parse(textOf(definition)).tools).toEqual(["read"]);
+
+    const records = await fakePi.playTurn(codemodeToolCall({ calls: [LOOKUP_CALL] }));
+
+    const callerId = codemodeCallerIdOf(records);
+    expect(nestedExecutionsOf(records, callerId)).toEqual([]);
+    expect(gatedEventsOf(records)).toEqual([]);
+    const stored = codemodeResultOf(await entriesOf(sessionFile));
+    expect({ text: textOf(stored), isError: stored.isError }).toEqual({ text: "Tool codemode not found", isError: true });
+    expect(stored.nestedCalls).toBeUndefined();
+  } finally {
+    await fakePi.stop();
+  }
+});
+
+test("loadedDefinition lists codemode among the tools when builtin:codemode is loaded", async () => {
+  const { fakePi } = await FakePiProcess.native(CODEMODE_LAUNCH);
+  try {
+    const turn = await fakePi.playTurn(loadedDefinition());
+
+    const definition = turn.findLast((record) => record.type === "message_end")!.message as Message;
+    expect(JSON.parse(textOf(definition)).tools).toEqual(["read", "write", "codemode"]);
+  } finally {
+    await fakePi.stop();
   }
 });
 

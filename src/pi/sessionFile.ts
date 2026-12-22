@@ -46,12 +46,31 @@ export type PiAssistantMessage = {
   model?: string;
   timestamp: number;
 };
+/**
+ * Pi's record of a call a tool made while it ran (a codemode script's call): `id` is `<callerId>/<n>`; `arguments`
+ * is absent when Pi kept only their size (`argumentsBytes`); `error` is cut to 500 characters.
+ */
+export type PiNestedCallRecord = {
+  id: string;
+  name: string;
+  status: "ok" | "error" | "unfinished";
+  arguments?: Json;
+  argumentsBytes?: number;
+  durationMs?: number;
+  error?: string;
+};
+/**
+ * `nestedCalls`: the calls the tool made, of all depths in start order, set only when one ran. `usage`: what the tool
+ * used (a script's nested calls and `models.*`), counted once as Pi counts it.
+ */
 export type PiToolResultMessage = {
   role: "toolResult";
   toolCallId: string;
   toolName: string;
   content: (PiTextBlock | PiImageBlock)[];
   isError: boolean;
+  nestedCalls?: { calls: PiNestedCallRecord[]; complete: boolean };
+  usage?: PiUsage;
   timestamp: number;
 };
 /** An extension's message: a `custom_message` entry in the file, a `role: "custom"` message in the stream. */

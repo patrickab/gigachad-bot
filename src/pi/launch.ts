@@ -5,6 +5,8 @@
 //   extensions (plus `builtin:mcp` with MCP servers, since `--no-extensions` drops it), the tools as `--tools +a,+b`
 //   after `--no-builtin-tools` (`+` picks built-ins without dropping extension or MCP tools), `--no-tools` without
 //   any tool source
+// - With `extras.codemode`: also `--extension builtin:codemode` and `+codemode` in the one `--tools` list (so never
+//   `--no-tools`); without it neither appears, so nothing can activate codemode
 // - Without a setup (a session started in the terminal): what a terminal Pi loads, the user's agent dir and no
 //   definition flags
 // - Always `--mode rpc`, `--session <file>`, the caller's extensions last, never `--session-dir` (Pi would write
@@ -33,6 +35,8 @@ const BARE_PI_FLAGS = ["--no-skills", "--no-prompt-templates", "--no-context-fil
 /** Pi substitutes its default prompt for an empty system prompt. */
 const EMPTY_SYSTEM_PROMPT = " ";
 const PI_MCP_EXTENSION = "builtin:mcp";
+const PI_CODEMODE_EXTENSION = "builtin:codemode";
+const PI_CODEMODE_TOOL = "codemode";
 /** Pi session ids are UUIDs; anything else must not become a path segment of `stateDir`. */
 const SAFE_SESSION_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
@@ -130,14 +134,19 @@ async function preparedSetupArguments(input: PiLaunchInput, setup: AgentDefiniti
 
 function definitionExtensions(definition: ResolvedPiDefinition): string[] {
   const hasMcpServers = definition.mcpServers.length > 0;
-  return [...definition.extensions, ...(hasMcpServers ? [PI_MCP_EXTENSION] : [])];
+  const codemodeExtensions = definition.isCodemodeEnabled ? [PI_CODEMODE_EXTENSION] : [];
+  return [...definition.extensions, ...(hasMcpServers ? [PI_MCP_EXTENSION] : []), ...codemodeExtensions];
 }
 
 function toolArguments(definition: ResolvedPiDefinition): string[] {
   const hasToolSources =
-    definition.tools.length > 0 || definition.extensions.length > 0 || definition.mcpServers.length > 0;
+    definition.tools.length > 0 ||
+    definition.extensions.length > 0 ||
+    definition.mcpServers.length > 0 ||
+    definition.isCodemodeEnabled;
   if (!hasToolSources) return ["--no-tools"];
-  const toolSelection = definition.tools.length === 0 ? [] : ["--tools", definition.tools.map((tool) => `+${tool}`).join(",")];
+  const selectedTools = [...definition.tools, ...(definition.isCodemodeEnabled ? [PI_CODEMODE_TOOL] : [])];
+  const toolSelection = selectedTools.length === 0 ? [] : ["--tools", selectedTools.map((tool) => `+${tool}`).join(",")];
   return ["--no-builtin-tools", ...toolSelection];
 }
 

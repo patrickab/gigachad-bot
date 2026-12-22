@@ -4,11 +4,13 @@
 //   `after` (or no turn runs), else once it changes, the turn ends, the service stops or `LONG_POLL_MS` passed. So a
 //   call never stays open on an idle session, and one whose client closed its connection ends within that bound
 // - A version is `<service epoch>:<count>`: a version of an earlier service always differs from the current one
-// - A usage update: Pi's live `message_update.usage` of the open assistant message, or an assistant `message_end`;
-//   the run's usage is the turn's ended assistant messages plus the open one's live usage. Pi 1.11 sends the partial
-//   message's usage (coding-agent src/modes/json-event.ts:58): zero until the provider reports, then the reported
-//   values until the message ends, never reset (ai src/api/anthropic-messages.ts:1005), so a context once named
-//   stays above zero while the message streams. A partial message's own
+// - A usage update: Pi's live `message_update.usage` of the open assistant message, an assistant `message_end`, or
+//   the `message_end` of a tool result message carrying `usage` (what a codemode script used); the run's usage is the
+//   turn's ended assistant and tool result messages plus the open one's live usage. Never read: `message_start` and
+//   `tool_execution_end.result.usage`, which hold parts of the tool result's usage, so it counts once. Pi 1.11 sends
+//   the partial message's usage (coding-agent src/modes/json-event.ts:58): zero until the provider reports, then the
+//   reported values until the message ends, never reset (ai src/api/anthropic-messages.ts:1005), so a context once
+//   named stays above zero while the message streams. A partial message's own
 //   `usage` and `stopReason` say nothing (the fake's partials carry final values) and are never read. An update
 //   that leaves the run's usage as it was is no update
 // - The latest report outlives its turn, so a client that polls after the turn ended still gets the turn's last
@@ -23,7 +25,7 @@ import type { ContextUsage, SessionId, TurnId, TurnUsage } from "harness-bridge"
 
 import { encodeTurnId } from "../ids";
 import type { PiRecord } from "../piProcess";
-import type { PiAssistantMessage, PiUsage } from "../sessionFile";
+import type { PiAssistantMessage, PiToolResultMessage, PiUsage } from "../sessionFile";
 import { addUsage, contextTokensOf } from "../transcriptItems";
 import type { LiveSession } from "./liveSession";
 import type { ServiceApi } from "./server";
@@ -121,6 +123,8 @@ class RunUsage {
       addUsage(usage.endedMessagesUsage, event.message.usage);
       usage.openMessageUsage = null;
       usage.latestMessageUsage = event.message.usage;
+    } else if (event.type === "message_end" && isToolResultWithUsage(event.message)) {
+      addUsage(usage.endedMessagesUsage, event.message.usage);
     } else {
       return;
     }
@@ -186,4 +190,9 @@ function isPiUsage(value: unknown): value is PiUsage {
 function isAssistantMessage(value: unknown): value is PiAssistantMessage {
   const message = value as Partial<PiAssistantMessage> | null;
   return message?.role === "assistant" && isPiUsage(message.usage);
+}
+
+function isToolResultWithUsage(value: unknown): value is PiToolResultMessage & { usage: PiUsage } {
+  const message = value as Partial<PiToolResultMessage> | null;
+  return message?.role === "toolResult" && isPiUsage(message.usage);
 }

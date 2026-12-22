@@ -3,8 +3,8 @@
 //   resolves the stored definition again through `resolvePiDefinition` at every start, so both share one rule set
 // - Refusals: a built-in tool Pi lacks (`web_fetch`, `web_search`, `browser`) is `unsupported` with field `tools` and
 //   harness `pi-bare`; everything else is `invalid_input`: a relative or unreadable context file, a relative skill,
-//   invalid `PiExtras` (shape, relative extension, `idleCommand`, `agentDirEntries`, `agentDirFiles`, resource
-//   `settingsKeys`; an entry or file at or under a name `agentDir.ts` builds itself, e.g. `mcp.json`), MCP servers with
+//   invalid `PiExtras` (shape, relative extension, non-boolean `codemode`, `idleCommand`, `agentDirEntries`,
+//   `agentDirFiles`, resource `settingsKeys`; an entry or file at or under a name `agentDir.ts` builds itself, e.g. `mcp.json`), MCP servers with
 //   a name outside `[A-Za-z0-9_-]+`, two names equal once `-` reads as `_` (Pi drops such servers silently after
 //   start), or a stdio command / argument starting with `~` (Pi replaces it by the home directory and has no escape)
 // - Pi's built-in tools carry the contract's names, so a tool passes under its own name
@@ -56,6 +56,8 @@ export type ResolvedPiDefinition = {
   mcpServers: McpServer[];
   /** The definition's own extensions (`PiExtras.extensions`), in load order. */
   extensions: string[];
+  /** `PiExtras.codemode`: the launch also loads Pi's built-in codemode; off when absent. */
+  isCodemodeEnabled: boolean;
   idleCommand?: string;
   agentDirEntries: string[];
   agentDirFiles: { [relativePath: string]: string };
@@ -137,18 +139,19 @@ function isHomeRelative(value: string): boolean {
 
 type ResolvedPiExtras = Pick<
   ResolvedPiDefinition,
-  "extensions" | "idleCommand" | "agentDirEntries" | "agentDirFiles" | "settingsKeys"
+  "extensions" | "isCodemodeEnabled" | "idleCommand" | "agentDirEntries" | "agentDirFiles" | "settingsKeys"
 >;
 
 /** The `PiExtras` fields of `extras`, none when absent; rejects a value that is no valid `PiExtras`. */
 function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
-  if (extras === undefined) return { extensions: [], agentDirEntries: [], agentDirFiles: {} };
+  if (extras === undefined) return { extensions: [], isCodemodeEnabled: false, agentDirEntries: [], agentDirFiles: {} };
   if (!isJsonObject(extras)) {
     throw new EngineError("invalid_input", `extras must be a mapping of PiExtras fields, got ${JSON.stringify(extras)}`);
   }
   const agentDirEntries = validAgentDirEntries(extras.agentDirEntries);
   const resolved: ResolvedPiExtras = {
     extensions: validExtensions(extras.extensions),
+    isCodemodeEnabled: validCodemode(extras.codemode),
     agentDirEntries,
     agentDirFiles: validAgentDirFiles(extras.agentDirFiles, agentDirEntries),
   };
@@ -170,6 +173,14 @@ function validExtensions(extensions: Json | undefined): string[] {
     throw new EngineError("invalid_input", `extras.extensions must be a list of paths, got ${JSON.stringify(extensions)}`);
   }
   return extensions.map((extension) => absolutePath(extension, "extension"));
+}
+
+function validCodemode(codemode: Json | undefined): boolean {
+  if (codemode === undefined) return false;
+  if (typeof codemode !== "boolean") {
+    throw new EngineError("invalid_input", `extras.codemode must be a boolean, got ${JSON.stringify(codemode)}`);
+  }
+  return codemode;
 }
 
 function validIdleCommand(idleCommand: Json): string {

@@ -1,5 +1,6 @@
 // Checks how the Pi engine validates an agent definition and describes a session's Pi process, on throwaway dirs.
 // - Validation: the rejections `createSession` and `setAgent` share for `pi-bare`
+// - Launch with `extras.codemode`: the extra argv with the switch on, none with it absent or false
 // - Launch with a setup: argv as the fake Pi's `loadedDefinition` reads it, the session's agent dir (with and without
 //   a user `bin`), a rebuild after the definition changed; launch without a setup: the user's agent dir and no definition flags
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -262,6 +263,49 @@ test("a session agent dir builds without bin when the user's agent dir has none"
   const { agentDir } = sessionLaunchPaths(world.stateDir, SESSION_ID);
   expect(existsSync(join(agentDir, "mcp.json"))).toBe(true);
   expect(await lstat(join(agentDir, "bin")).catch(() => null)).toBeNull();
+});
+
+describe("launch with extras.codemode", () => {
+  const CODEMODE_SHAPES: [label: string, agent: AgentDefinition, tools: string[], extensions: string[]][] = [
+    ["built-in tools", { ...EMPTY_AGENT, tools: ["read", "bash"] }, ["read", "bash", "codemode"], []],
+    ["MCP servers only", withMcpServers("local"), ["codemode"], ["builtin:mcp"]],
+    ["no tool source", EMPTY_AGENT, ["codemode"], []],
+  ];
+
+  test("on: builtin:codemode loads and +codemode joins the one --tools list", async () => {
+    for (const [label, agent, tools, extensions] of CODEMODE_SHAPES) {
+      const world = await launchWorld(`codemode-on-${label.replaceAll(" ", "-")}`);
+
+      const launch = await buildPiLaunch(launchInput(world, { ...agent, extras: { extensions: [], codemode: true } }));
+
+      expect(launch.args, label).toContain("--no-builtin-tools");
+      expect(launch.args, label).not.toContain("--no-tools");
+      expect(valuesOf(launch.args, "--tools"), label).toEqual([tools.map((tool) => `+${tool}`).join(",")]);
+      expect(valuesOf(launch.args, "--extension"), label).toEqual([...extensions, "builtin:codemode", ENGINE_EXTENSION]);
+    }
+  });
+
+  test("absent or false: the argv equals the one without the switch and holds no codemode", async () => {
+    for (const [label, agent] of CODEMODE_SHAPES) {
+      const world = await launchWorld(`codemode-off-${label.replaceAll(" ", "-")}`);
+      const withoutSwitch = await buildPiLaunch(launchInput(world, { ...agent, extras: { extensions: [] } }));
+
+      const withFalse = await buildPiLaunch(launchInput(world, { ...agent, extras: { extensions: [], codemode: false } }));
+      const withoutExtras = await buildPiLaunch(launchInput(world, agent));
+
+      expect(withFalse.args, label).toEqual(withoutSwitch.args);
+      expect(withoutExtras.args, label).toEqual(withoutSwitch.args);
+      expect([...valuesOf(withoutSwitch.args, "--extension"), ...valuesOf(withoutSwitch.args, "--tools")].join(), label).not.toContain("codemode");
+    }
+  });
+
+  test("a non-boolean switch rejects invalid_input", async () => {
+    for (const codemode of ["true", 1, null, [true], {}]) {
+      const rejection = await rejectionOf(withExtras({ codemode }));
+      expect(rejection, JSON.stringify(codemode)).toBeInstanceOf(EngineError);
+      expect(rejection, JSON.stringify(codemode)).toMatchObject({ code: "invalid_input" });
+    }
+  });
 });
 
 describe("launch without a setup", () => {

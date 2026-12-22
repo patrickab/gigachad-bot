@@ -10,6 +10,10 @@
 // - Ids (`ids.ts`): a message's position counts the user, assistant, toolResult and custom messages of its turn, so
 //   live and stored items are equal when both feed the same messages in the same order. Pi's `system` and
 //   `bashExecution` messages and other entries give no item and take no position
+// - Nested calls (calls a tool made while it ran, e.g. a codemode script's): read from the `nestedCalls` record of the
+//   calling call's tool result message, live and stored alike, as a `tool_call` item and, unless `unfinished`, a
+//   `tool_result` item (empty output, or the kept error text) each with `parentCallId`, placed before that message's
+//   `tool_result` item. They take no position: their ids name the nested call (`ids.ts`)
 // - `at` = the given time: the message's own `timestamp` for user, assistant and toolResult messages; for a custom
 //   message the time of its `custom_message` entry (Pi stamps the entry anew when it appends it, so the live path
 //   passes the stored entry's time, never the streamed message's)
@@ -22,6 +26,7 @@
 // - Structured output (`structuredOutput.ts`): a user message carrying an output request gives its turn that schema
 //   and a user item without the request; a completed turn with a schema answers the output read from its last
 //   non-blank assistant text, or fails `output_invalid` / `output_missing`
+// - A turn's usage sums its assistant messages' usage and each tool result message's `usage` (what a script used)
 // - Context tokens: the last assistant usage that is no error or abort and counts tokens, as Pi computes them; 0
 //   before the first, and again after a compaction until the next
 // - Trap: the live path feeds a turn marker and a steer mark (`addEntry`, from `entry_appended`) before the user
@@ -46,7 +51,15 @@ import {
 } from "harness-bridge";
 
 import { contextEditItems, isContextEditRecord, isFoldRecord, type ContextEditRecord } from "./contextEdits";
-import { blockItemId, decodeImageId, encodeImageId, encodeTurnId, messageItemId } from "./ids";
+import {
+  blockItemId,
+  decodeImageId,
+  encodeImageId,
+  encodeTurnId,
+  messageItemId,
+  nestedCallItemId,
+  nestedResultItemId,
+} from "./ids";
 import {
   customMessageOf,
   type PiAssistantMessage,
@@ -55,6 +68,7 @@ import {
   type PiEntry,
   type PiImageBlock,
   type PiMessage,
+  type PiNestedCallRecord,
   type PiTextBlock,
   type PiUsage,
 } from "./sessionFile";
@@ -285,7 +299,12 @@ export class Conversation {
         const output = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
         const images = this.#imageRefsOf(id, message.content);
         const imageField = images.length === 0 ? {} : { images };
-        return [{ ...header, type: "tool_result", callId: message.toolCallId, output, isError: message.isError, ...imageField }];
+        const nestedCalls = message.nestedCalls?.calls ?? [];
+        const nestedItems = nestedCalls.flatMap((record) => nestedCallItems(placement.key, record, turn, at));
+        return [
+          ...nestedItems,
+          { ...header, type: "tool_result", callId: message.toolCallId, output, isError: message.isError, ...imageField },
+        ];
       }
       case "custom": {
         const injection = injectionOf(message);
@@ -320,6 +339,7 @@ export class Conversation {
         return;
       case "toolResult":
         turn.lastAssistant = undefined;
+        if (message.usage !== undefined) addUsage(turn.usage, message.usage);
         this.#keepImages(messageItemId(placement.key, placement.position), message.content);
         return;
       case "assistant":
@@ -416,7 +436,29 @@ function nonBlankTextOf(message: PiAssistantMessage): string | undefined {
   return text.trim() === "" ? undefined : text;
 }
 
-/** Adds one assistant message's Pi `usage` to `sum`, as a turn's result sums it. */
+/** The items of one nested call as Pi's record keeps it: its call, and its result unless it did not finish. */
+function nestedCallItems(turnKey: string, record: PiNestedCallRecord, turn: TurnId, at: string): TranscriptItem[] {
+  const callId = record.id;
+  const parentCallId = callId.slice(0, callId.lastIndexOf("/"));
+  const input = record.arguments ?? null;
+  const callItem: TranscriptItem = {
+    id: nestedCallItemId(turnKey, callId),
+    turn,
+    at,
+    type: "tool_call",
+    callId,
+    name: record.name,
+    input,
+    parentCallId,
+  };
+  if (record.status === "unfinished") return [callItem];
+  const isError = record.status === "error";
+  const output = isError ? (record.error ?? "") : "";
+  const resultId = nestedResultItemId(turnKey, callId);
+  return [callItem, { id: resultId, turn, at, type: "tool_result", callId, output, isError, parentCallId }];
+}
+
+/** Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it. */
 export function addUsage(sum: TurnUsage, usage: PiUsage): void {
   sum.inputTokens += usage.input;
   sum.outputTokens += usage.output;

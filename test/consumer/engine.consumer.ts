@@ -28,12 +28,14 @@ import {
   type NoticeAction,
   type PendingMessage,
   type PiExtras,
+  type RunHooks,
   type ResyncResult,
   type SessionId,
   type SessionSummary,
   type StatusLine,
   type ThinkingLevel,
   type TokenCount,
+  type ToolCallRequest,
   type TranscriptItem,
   type TurnId,
   type TurnResult,
@@ -57,6 +59,20 @@ function describeTurnResult(result: TurnResult): string {
   }
 }
 
+function describeToolCallRequest(call: ToolCallRequest): string {
+  const parentCallId: string | undefined = call.parentCallId;
+  return `${call.callId} ${parentCallId ?? "agent"}`;
+}
+
+export const nestedCallHooks: RunHooks = {
+  beforeTool: {
+    decide: (call) => {
+      describeToolCallRequest(call);
+      return { allow: true };
+    },
+  },
+};
+
 function describeItem(item: TranscriptItem): string {
   switch (item.type) {
     case "user":
@@ -65,9 +81,9 @@ function describeItem(item: TranscriptItem): string {
     case "reasoning":
       return item.text;
     case "tool_call":
-      return `${item.callId} ${item.name} ${JSON.stringify(item.input)}`;
+      return `${item.callId} ${item.name} ${JSON.stringify(item.input)} ${item.parentCallId ?? "agent"}`;
     case "tool_result":
-      return `${item.callId} ${item.output} ${item.isError} ${item.images?.length ?? 0}`;
+      return `${item.callId} ${item.output} ${item.isError} ${item.images?.length ?? 0} ${item.parentCallId ?? "agent"}`;
     case "subagent":
       return `${item.session} ${item.title}`;
     case "native":
@@ -251,6 +267,7 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
     agentDirEntries: ["prompts"],
     agentDirFiles: { "context-prune/settings.json": "{}" },
     settingsKeys: ["theme"],
+    codemode: true,
   };
   const piAgent: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [], extras: piExtras };
   const agent: AgentDefinition = {

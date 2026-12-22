@@ -2,6 +2,8 @@
 // lets it run only when the service answers with an allowance.
 // - Pi loads it by absolute path (`--extension`) into the Pi processes of gated sessions only (`launch.ts`); it awaits
 //   the `tool_call` handler without a time limit before every tool runs (built-ins, `mcp__*`, extension tools)
+// - A codemode script's calls (nested calls) reach the handler as any call does, with `parentToolCallId` naming the
+//   script's call; the request passes it on, so each nested call is decided on its own
 // - Gated: every call except Pi's read-only built-ins, and those `alsoTools` names. `alsoTools` is read at load from
 //   the environment variable `ALSO_TOOLS_VARIABLE` (a JSON array of tool names); an unreadable value gates every call
 // - The ask is one `input` dialog titled `TOOL_APPROVAL_TITLE` whose placeholder is the JSON of `ToolApprovalRequest`;
@@ -23,14 +25,15 @@ const CANCELLED_REASON = "Tool call not approved: its approval request was cance
 const UNREADABLE_ANSWER_REASON = "Tool call not approved: the approval answer was unreadable";
 const FAILED_ASK_REASON = "Tool call not approved: its approval could not be asked";
 
-export type ToolApprovalRequest = { toolCallId: string; toolName: string; input: unknown };
+/** `parentToolCallId`: set on a nested call, the id of the call whose tool made it. */
+export type ToolApprovalRequest = { toolCallId: string; toolName: string; input: unknown; parentToolCallId?: string };
 export type ToolApprovalAnswer = { allow: true } | { allow: false; reason: string };
 
 /** The part of Pi's extension API this extension uses. */
 type ToolHookExtensionApi = {
   on(event: "tool_call", handler: (event: ToolCallEvent, context: ToolCallContext) => Promise<ToolCallBlock | undefined>): void;
 };
-type ToolCallEvent = { toolCallId: string; toolName: string; input: unknown };
+type ToolCallEvent = { toolCallId: string; toolName: string; input: unknown; parentToolCallId?: string };
 type ToolCallContext = {
   ui: { input(title: string, placeholder?: string, options?: { signal?: AbortSignal }): Promise<string | undefined> };
   signal?: AbortSignal;
@@ -42,7 +45,8 @@ export default function toolHookExtension(pi: ToolHookExtensionApi): void {
   pi.on("tool_call", async (event, context) => {
     const isGated = alsoTools === "every tool" || !READ_ONLY_BUILTIN_TOOLS.has(event.toolName) || alsoTools.has(event.toolName);
     if (!isGated) return undefined;
-    const request: ToolApprovalRequest = { toolCallId: event.toolCallId, toolName: event.toolName, input: event.input };
+    const { toolCallId, toolName, input, parentToolCallId } = event;
+    const request: ToolApprovalRequest = { toolCallId, toolName, input, parentToolCallId };
     try {
       const answer = await context.ui.input(TOOL_APPROVAL_TITLE, JSON.stringify(request), { signal: context.signal });
       return blockUnlessAllowed(answer);

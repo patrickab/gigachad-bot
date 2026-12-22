@@ -1,6 +1,7 @@
 // Reading Pi session files into turns and transcript items (`src/pi/sessionFile.ts`, `transcriptItems.ts`, `ids.ts`):
 // files written here in Pi's format, read through the stored path, and the same messages fed through the live path.
-// Folds and prunes are checked against the t3 mapping of the same records.
+// Folds and prunes are checked against the t3 mapping of the same records; a codemode result's `nestedCalls` record
+// against the items and turn usage it must give.
 import { afterAll, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -70,6 +71,13 @@ class PiSessionWriter {
 
   toolResult(toolCallId: string, content: Json, isError = false): string {
     return this.message({ role: "toolResult", toolCallId, toolName: "bash", content, isError });
+  }
+
+  /** A codemode call's result, carrying Pi's record of the script's calls and what the script used. */
+  codemodeResult(toolCallId: string, nestedCalls: Fields[], usage: Fields): string {
+    const content = [text("Script completed")];
+    const record = { calls: nestedCalls, complete: true };
+    return this.message({ role: "toolResult", toolCallId, toolName: "codemode", content, isError: false, nestedCalls: record, usage });
   }
 
   marker(turnKey: string): string {
@@ -380,6 +388,86 @@ test("a fold with children and ledger and a prune give the items the t3 mapping 
     ...t3ContextEditItems(epochRecord, precedingOf(editItems[2]!), [firstRecord])!,
   ]);
   expect(editItems[2]).toMatchObject({ ledger: ["keep C"], children: [{ summary: "turn one", ledger: ["keep A"] }] });
+});
+
+/** A turn whose codemode call carries `nestedCalls` (none when `undefined`), then a bash call and a final answer. */
+function codemodeSession(nestedCalls: Fields[] | undefined) {
+  const writer = new PiSessionWriter();
+  writer.marker("script-turn");
+  writer.user("run it");
+  writer.assistant([{ type: "toolCall", id: "script", name: "codemode", arguments: { code: "await tools.write()" } }], "toolUse", usageOf(100, 10, 0.5));
+  if (nestedCalls === undefined) writer.toolResult("script", [text("Script completed")]);
+  else writer.codemodeResult("script", nestedCalls, usageOf(7, 3, 0.125));
+  writer.assistant([{ type: "toolCall", id: "after", name: "bash", arguments: {} }], "toolUse", usageOf(120, 20, 0.25));
+  writer.toolResult("after", [text("ok")]);
+  writer.assistant([text("done")], "stop", usageOf(1, 1, 0));
+  return writer;
+}
+
+const nestedCases: { name: string; record: Fields; items: Fields[] }[] = [
+  {
+    name: "ok with arguments",
+    record: { id: "script/1", name: "write", status: "ok", arguments: { path: "a.txt" }, durationMs: 3 },
+    items: [
+      { type: "tool_call", callId: "script/1", name: "write", input: { path: "a.txt" }, parentCallId: "script" },
+      { type: "tool_result", callId: "script/1", output: "", isError: false, parentCallId: "script" },
+    ],
+  },
+  {
+    name: "error with arguments left out",
+    record: { id: "script/2", name: "bash", status: "error", argumentsBytes: 40_000, error: "exit 1" },
+    items: [
+      { type: "tool_call", callId: "script/2", name: "bash", input: null, parentCallId: "script" },
+      { type: "tool_result", callId: "script/2", output: "exit 1", isError: true, parentCallId: "script" },
+    ],
+  },
+  {
+    name: "error without its text",
+    record: { id: "script/3", name: "bash", status: "error", arguments: {} },
+    items: [
+      { type: "tool_call", callId: "script/3", name: "bash", input: {}, parentCallId: "script" },
+      { type: "tool_result", callId: "script/3", output: "", isError: true, parentCallId: "script" },
+    ],
+  },
+  {
+    name: "unfinished, a call of a nested call",
+    record: { id: "script/3/1", name: "read", status: "unfinished", arguments: { path: "b.txt" } },
+    items: [{ type: "tool_call", callId: "script/3/1", name: "read", input: { path: "b.txt" }, parentCallId: "script/3" }],
+  },
+];
+
+test.each(nestedCases)("a nested call $name reads between its parent's call and result", async ({ record, items: expected }) => {
+  const { items } = await read(codemodeSession([record]));
+  const shapes = items.map(({ id: _id, turn: _turn, at: _at, ...shape }) => shape);
+
+  const parentCall = shapes.findIndex((shape) => shape.type === "tool_call" && shape.callId === "script");
+  const parentResult = shapes.findIndex((shape) => shape.type === "tool_result" && shape.callId === "script");
+  const between: unknown[] = shapes.slice(parentCall + 1, parentResult);
+  expect(between).toEqual(expected);
+});
+
+test("nested items share their parent result's turn and time, and leave every other item as it was", async () => {
+  const withoutRecord = (await read(codemodeSession(undefined))).items;
+  const withRecord = (await read(codemodeSession(nestedCases.map((nestedCase) => nestedCase.record)))).items;
+
+  const isNested = (item: TranscriptItem) => (item.type === "tool_call" || item.type === "tool_result") && item.parentCallId !== undefined;
+  const nested = withRecord.filter(isNested);
+  const parentResult = withRecord.find((item) => item.type === "tool_result" && item.callId === "script")!;
+  expect(nested).toHaveLength(7);
+  expect(new Set(withRecord.map((item) => item.id)).size).toBe(withRecord.length);
+  expect(nested.every((item) => item.turn === parentResult.turn && item.at === parentResult.at)).toBe(true);
+  // Each writer has its own session, so only the turn ids differ.
+  const withoutTurns = (items: readonly TranscriptItem[]) => items.map(({ turn: _turn, ...rest }) => rest);
+  expect(withoutTurns(withRecord.filter((item) => !isNested(item)))).toEqual(withoutTurns(withoutRecord));
+});
+
+test("a turn's usage adds a tool result's usage once to its assistant messages'", async () => {
+  const conversation = await read(codemodeSession([nestedCases[0]!.record]));
+
+  expect(conversation.turns().map((turn) => turn.result)).toEqual([
+    { status: "completed", usage: { inputTokens: 228, outputTokens: 34, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.875 } },
+  ]);
+  expect(conversation.contextTokens()).toBe(2);
 });
 
 test("paging by limit and cursor yields every item once, in order", async () => {
