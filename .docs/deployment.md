@@ -198,7 +198,7 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
 - Mode `600`: a file readable or writable by group or others is refused whole, like one with a malformed line.
 - Lines `NAME=<value>`, `NAME` matching `^[A-Z_][A-Z0-9_]*$`; blank lines and `#` comments skipped. A value starting `bw://` or `op://` is resolved by the backend's CLI at use ("Provision thread secret requests"), anything else is literal.
 - Role restriction: a sidecar `roles/<role>.secrets` lists the names that role may use, one per line; no sidecar means every allow-listed name. Terminal Pi (role `supervisor`) is never restricted.
-- Masking: `terminal` replaces every injected value in its logs, results, wake lines and UI-only parts. It guards against accidental leakage only, not an agent that encodes a value on purpose or reads the allow-list file with its own shell.
+- Masking: `terminal` replaces every injected value in its logs, results, wake lines and notices. It guards against accidental leakage only, not an agent that encodes a value on purpose or reads the allow-list file with its own shell.
 
 `gigachad-bot-t3-engine.service` (the t3 engine: the gigachad t3 fork's headless server, running the threads pi-host's engine bridge drives):
 

@@ -91,7 +91,7 @@ export function piModelFor(models: PiModel[], selector: string): PiModel | null 
 export interface PiPanelHeader {
   tone: StatusTone
   sessionName?: string
-  controls: PiModelControls & { stats: PiUsageStats | null; context?: ContextBreakdown | null }
+  controls: PiModelControls & { stats: PiUsageStats | null; context?: ContextBreakdown | null; harnessSessionId?: string | null }
   activeAgents?: readonly FactoryAgentRow[]
   harnessChoice?: HarnessChoice
 }
@@ -267,9 +267,11 @@ function ActiveAgentsPopover({ agents, count, openAgentWindow }: { agents: reado
  * With `context` the context part opens its breakdown (`ContextUsagePopover`). With `activeAgents` and an agent window host the count
  * opens the agents' rows.
  */
-export function PiUsage({ stats, context, activeAgents }: {
+export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
   stats: PiUsageStats | null
   context?: ContextBreakdown | null
+  /** Shown in the breakdown. */
+  harnessSessionId?: string | null
   activeAgents?: readonly FactoryAgentRow[]
 }) {
   const compact = useTopBarFit()?.right ?? false
@@ -293,7 +295,7 @@ export function PiUsage({ stats, context, activeAgents }: {
         ? <ActiveAgentsPopover agents={activeAgents} count={activeCount} openAgentWindow={openAgentWindow} />
         : activeCount}{usage && <Dot />}</>}
       {usage && (context
-        ? <ContextUsagePopover breakdown={context} triggerContent={readout} triggerLabel={`Context breakdown, ${contextLabel}`} triggerClassName={tone} />
+        ? <ContextUsagePopover breakdown={context} harnessSessionId={harnessSessionId} triggerContent={readout} triggerLabel={`Context breakdown, ${contextLabel}`} triggerClassName={tone} />
         : <span className={tone}>{readout}</span>)}
     </span>
   )
@@ -372,7 +374,7 @@ export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }:
     {slots.model && createPortal(<>
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} harnessChoice={shownHarnessChoice} />}
     </>, slots.model)}
-    {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} activeAgents={header.activeAgents} />, slots.usage)}
+    {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} harnessSessionId={header.controls.harnessSessionId} activeAgents={header.activeAgents} />, slots.usage)}
     {slots.brainstorm && header?.onOpenFactory && createPortal(<FactoryButton onClick={header.onOpenFactory} />, slots.brainstorm)}
   </>
 }
@@ -407,7 +409,7 @@ export type PiUsageStats = Pick<PiSessionStats, "contextUsage" | "subActive">
 /** What a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice. */
 export interface PiPanelHeader {
   tone: StatusTone
-  controls: PiModelControls & { stats: PiUsageStats | null; context?: ContextBreakdown | null }
+  controls: PiModelControls & { stats: PiUsageStats | null; context?: ContextBreakdown | null; harnessSessionId?: string | null }
   activeAgents?: readonly FactoryAgentRow[]
   harnessChoice?: HarnessChoice
 }
@@ -431,7 +433,7 @@ export function PiPanelBar({ header, modelProps, actions }: { header: PiPanelHea
       {shown && <PiThinkingSelector controls={shown} />}
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} harnessChoice={header?.harnessChoice} />}
       <div className="ml-auto flex shrink-0 items-center">
-        <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} activeAgents={header?.activeAgents} />
+        <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} harnessSessionId={header?.controls.harnessSessionId} activeAgents={header?.activeAgents} />
         {actions}
       </div>
     </div>

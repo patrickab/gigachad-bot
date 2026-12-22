@@ -4,7 +4,7 @@
 // `pi-host/test/support/toolServer.ts`.
 // - A tool that keeps working after its call returned wakes through `deps.wake`, not `ToolContext.wake`
 // - A type change here is a contract change: every tool module and the host build against it
-import type { Json, SessionId } from "harness-bridge";
+import type { SessionId } from "harness-bridge";
 import type { Tool } from "harness-bridge/tools";
 
 /** What a tool module gets; one instance per pi-host process. */
@@ -17,8 +17,8 @@ export type ToolDeps = {
   wake(session: SessionId, line: string): Promise<void>;
   /** `ToolServer.status`: sets (`text` a string) or clears (`null`) a status line of the session's thread; throws before the server started. */
   status(session: SessionId, key: string, text: string | null): void;
-  /** Long output for people outside a tool result (e.g. a process's last lines when it exits); never model context. */
-  publishUiOnly(part: { session: SessionId; role: string; tool: string; content: Json }): Promise<void>;
+  /** Show the user an error notice in the session's open thread; it fades, never joins the transcript or model context. */
+  notifyError(session: SessionId, text: string): Promise<void>;
   secrets: SecretStore;
 };
 

@@ -28,6 +28,7 @@ SESSION = {
     "archived": False,
     "pinned": True,
     "parent": "thread-0",
+    "harnessSessionId": "pi-session-1",
 }
 UNSUPPORTED = (409, {"error": {"code": "unsupported", "message": "no dialogs", "capability": "dialogs"}})
 
@@ -94,6 +95,7 @@ async def test_a_session_summary_maps_to_a_thread_summary(monkeypatch, dialogs, 
         "archived": False,
         "pinned": True,
         "parentThreadId": "thread-0",
+        "harnessSessionId": "pi-session-1",
         "imported": None,
     }
 
@@ -386,6 +388,7 @@ async def test_fork_passes_thread_and_checkpoint_and_answers_the_new_summary(mon
     summary = await engine.fork(THREAD_ID, "cp-1")
 
     assert (summary.thread_id, summary.parent_thread_id, summary.status) == ("thread-2", THREAD_ID, "idle")
+    assert summary.harness_session_id == "pi-session-1"
     assert fake.args_of("fork") == [[THREAD_ID, "cp-1"]]
 
 

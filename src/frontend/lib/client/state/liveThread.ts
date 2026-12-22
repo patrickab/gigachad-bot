@@ -294,6 +294,8 @@ function createLiveThread(threadId: string): LiveThread {
       (parts) => {
         if (generation !== uiPartsGeneration) return
         uiParts = parts
+        // Before the first load the thread has no items: a part shown then would stand alone. The load places `uiParts`
+        if (store.get().revision === 0) return
         update({ thread: withUiParts(store.get().thread, threadId, parts) })
       },
       (error: unknown) => { if (generation === uiPartsGeneration) update({ error: messageOf(error) }) },

@@ -97,7 +97,7 @@ describe("terminal", () => {
     expect(harness.deps.wakes.filter(({ line }) => line.includes("agent-repl"))).toEqual([]);
   });
 
-  test("an exit wakes the owning session once with one line and publishes the tail as UI-only, also across a restart", async () => {
+  test("an exit wakes the owning session once with one line and a failed one notifies the user, also across a restart", async () => {
     const harness = await startTerminal();
     await call(harness, { op: "start", name: "job", command: "echo first output; exit 3" });
 
@@ -106,9 +106,7 @@ describe("terminal", () => {
     expect(wake.line).toContain("agent-job exited 3");
     expect(wake.line).not.toContain("first output");
     expect(wake.line).not.toContain("\n");
-    const [part] = harness.deps.publishedUiOnly;
-    expect(part).toMatchObject({ session: TEST_SESSION, role: TEST_ROLE, tool: "terminal" });
-    expect(JSON.stringify(part!.content)).toContain("first output");
+    expect(harness.deps.errorNotices).toEqual([{ session: TEST_SESSION, text: "job exited 3" }]);
 
     harness.processTools.close();
     const restarted = createProcessTools(harness.deps, {
@@ -120,6 +118,7 @@ describe("terminal", () => {
     cleanups.push(async () => restarted.close());
     await restarted.poll();
     expect(harness.deps.wakes).toHaveLength(1);
+    expect(harness.deps.errorNotices).toHaveLength(1);
   });
 
   test("a line matching notify wakes the session while the process runs", async () => {
@@ -180,14 +179,14 @@ describe("terminal", () => {
     const logsResult = (await call(harness, { op: "logs", name: "deploy" })).text;
     const sessionFolder = (await readdir(harness.stateDirectory))[0]!;
     const logOnDisk = await readFile(join(harness.stateDirectory, sessionFolder, "deploy.log"), "utf8");
-    const uiOnlyPart = JSON.stringify(harness.deps.publishedUiOnly);
     const everyWakeLine = harness.deps.wakes.map(({ line }) => line).join("\n");
 
     expect(exitWake.line).toContain("agent-deploy exited 0");
-    for (const sent of [logOnDisk, logsResult, uiOnlyPart]) {
+    expect(harness.deps.errorNotices).toEqual([]);
+    for (const sent of [logOnDisk, logsResult]) {
       expect(sent).toContain("token is [secret API_TOKEN]");
     }
-    for (const sent of [logOnDisk, logsResult, uiOnlyPart, everyWakeLine]) {
+    for (const sent of [logOnDisk, logsResult, everyWakeLine]) {
       expect(sent).not.toContain(secretValue);
     }
   });

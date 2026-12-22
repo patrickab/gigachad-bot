@@ -19,7 +19,6 @@
  *   or role `supervisor`: every allow-listed name
  * - No secret value, and no handle (a model may pass a value where a handle belongs), enters a log or error message
  */
-import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError, type Cursor, type Engine, type SessionId, type SessionSummary } from "harness-bridge";
@@ -90,7 +89,12 @@ export async function startToolHost({
       if (!server) throw new Error("the tool server is not started yet");
       server.status(session, key, text);
     },
-    publishUiOnly: (part) => publishUiPart(backend, { ...part, callId: `background-${randomUUID()}`, at: new Date().toISOString() }),
+    notifyError: (session, text) =>
+      publishThreadItem(backend, {
+        session,
+        at: new Date().toISOString(),
+        item: { type: "notice", origin: { kind: "toolServer", server: TOOL_SERVER_NAME }, level: "error", text },
+      }),
     secrets: secretStore(backend, secretValues, rolesDirectory),
   };
   const tools: Tool[] = factories.flatMap((factory) => factory(deps));

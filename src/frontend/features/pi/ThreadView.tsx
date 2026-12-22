@@ -309,7 +309,7 @@ export function ThreadView({
   const header: ThreadHeaderProps = {
     summary,
     tone: toneOf(summary, connection === "open"),
-    controls: { ...controls, stats: usageStatsOf(contextUsage), context: contextBreakdown },
+    controls: { ...controls, stats: usageStatsOf(contextUsage), context: contextBreakdown, harnessSessionId: summary?.harnessSessionId },
     harnessChoice: harnessChoice && fixedHarness(harnessChoice),
     column,
   }
