@@ -10,15 +10,31 @@ type AttachResult = Schemas["AttachResult"]
 /** The schema types a multipart file part as a string. */
 type UploadForm = Schemas["Body_upload_file_api_files_upload_post"]
 
+const UPLOAD_BASE_TIMEOUT_MS = 30_000
+const UPLOAD_TIMEOUT_MS_PER_MEGABYTE = 200
+const BYTES_PER_MEGABYTE = 1e6
+
 function toChatAttachment(result: AttachResult, chatId: string, slug: string | null): Attachment {
   const { content, parsedMd, ...file } = result
   return { ...file, content: content ?? undefined, parsedMd: parsedMd ?? undefined, active: true, url: chatFileUrl(chatId, file.name, slug) }
 }
 
+/**
+ * A deadline that grows with the file's size.
+ *
+ * The dev backend's reloader keeps its listening socket while it restarts: an upload in that gap is accepted and never
+ * answered. The deadline turns the hang into a failed upload.
+ */
+function uploadDeadline(file: File): AbortSignal {
+  const transferMs = (file.size / BYTES_PER_MEGABYTE) * UPLOAD_TIMEOUT_MS_PER_MEGABYTE
+  return AbortSignal.timeout(Math.round(UPLOAD_BASE_TIMEOUT_MS + transferMs))
+}
+
 export async function uploadFile(chatId: string, file: File, slug: string | null = null, overwrite = false): Promise<Attachment> {
   const query = { chat_id: chatId, slug, overwrite }
   const form = fileForm(file) as unknown as UploadForm
-  return toChatAttachment(await dataOf(apiClient.POST("/api/files/upload", { params: { query }, body: form })), chatId, slug)
+  const signal = uploadDeadline(file)
+  return toChatAttachment(await dataOf(apiClient.POST("/api/files/upload", { params: { query }, body: form, signal })), chatId, slug)
 }
 
 interface ParsedAttachment {
