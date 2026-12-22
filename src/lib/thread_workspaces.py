@@ -265,8 +265,15 @@ async def release_opened(pool: ConnectionPool, thread_id: str) -> None:
     binding = await asyncio.to_thread(_binding_of, pool, thread_id)
     if binding is None or not binding.is_opener:
         return
-    view = await factory_cli.factory_call("workspaces.release", {"id": binding.workspace_id})
-    await _reconciled(pool, thread_id, _thread_workspace(view))
+    try:
+        view = await factory_cli.factory_call("workspaces.release", {"id": binding.workspace_id})
+    except factory_cli.FactoryCallError as exc:
+        if exc.code != UNKNOWN_WORKSPACE:
+            raise
+        released = binding.as_released()
+    else:
+        released = _thread_workspace(view)
+    await _reconciled(pool, thread_id, released)
     _context_file_of(binding.workspace_id).unlink(missing_ok=True)
 
 

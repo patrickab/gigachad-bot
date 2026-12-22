@@ -31,7 +31,7 @@ import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/fe
 import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
 import { canvasLead } from "@/lib/workbenchLead"
 import { PiTab, type LaunchHarness, type PiLaunch } from "@/features/pi/PiTab"
-import { PiThinkingSelector, PiTopBarPlaceContext, useHarnessModelPicking, type PiTopBarPlace } from "@/features/pi/PiTopBar"
+import { PiThinkingSelector, PiTopBarPlaceContext, usePiTopBarPlace, useHarnessModelPicking } from "@/features/pi/PiTopBar"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"
 import { BARRIER_PAD, BARRIER_TOP, NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/TopBarFit"
@@ -154,11 +154,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   /** The handle of the factory agent whose window floats over the surface (`AgentWindowContext`). */
   const [agentHandle, setAgentHandle] = useState<string | null>(null)
   /** What the Pi tab's thread placed in the bar (`PiTopBarPlaceContext`): its workspace controls. */
-  const [threadWorkspaceControls, setThreadWorkspaceControls] = useState<ReactNode>(null)
-  const placeThreadWorkspaceControls = useCallback<PiTopBarPlace>((content) => {
-    setThreadWorkspaceControls(content)
-    return () => setThreadWorkspaceControls((current) => current === content ? null : current)
-  }, [])
+  const [threadWorkspaceControls, placeThreadWorkspaceControls] = usePiTopBarPlace()
   // The workbench's Pi chats need host access, other logins keep the PDF's local assistant
   const hostAccess = useHostAccess()
   const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useState(true)

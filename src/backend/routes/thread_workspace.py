@@ -3,7 +3,8 @@
 - Every route needs host access and the thread's ownership (`owned_thread`: foreign or unknown answers 404)
 - Answers the workspace (`lib.thread_workspaces`) with its preview (`lib.workspace_preview`); an ended workspace
   (landed, released) has no preview
-- `GET` never starts a preview; `POST .../preview/select` (a tab coming to the front) starts the open workspace's
+- `GET` never starts a preview; `POST .../preview/select` (a tab coming to the front) starts the open workspace's;
+  it answers 503 with the reason when the preview cannot be set up (no free ports or database, invalid `preview` section)
 - `review` and `land` of a thread without a workspace answer 409; a factory refusal on any route answers as
   `routes.factory.factory_result` maps it, `{"detail": {code, message, detail?}}`
 - Every read reconciles the stored workspace with the factory's (`thread_workspaces.workspace_of`)
@@ -23,6 +24,7 @@ from backend.identity import host_access_only
 from backend.routes.deps import get_pool, owned_thread
 from backend.routes.factory import factory_result
 from lib import thread_workspaces, workspace_preview
+from lib.factory_preview import PreviewError
 from lib.thread_workspaces import NoThreadWorkspace, ThreadWorkspace
 from lib.workspace_preview import WorkspacePreview
 
@@ -73,5 +75,6 @@ async def post_select_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorks
     workspace = await factory_result(thread_workspaces.workspace_of(pool, thread_id))
     if workspace is None or workspace.is_ended or workspace.path is None:
         return await _state_of(workspace)
-    preview = await asyncio.to_thread(workspace_preview.select, workspace.id, Path(workspace.repo), Path(workspace.path))
+    with http_errors((PreviewError, 503, None)):
+        preview = await asyncio.to_thread(workspace_preview.select, workspace.id, Path(workspace.repo), Path(workspace.path))
     return ThreadWorkspaceState(workspace=workspace, preview=preview)

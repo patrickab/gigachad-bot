@@ -16,7 +16,7 @@
 "use client"
 
 import { ArrowLeft, Check, Factory, LoaderCircle, Plus } from "lucide-react"
-import { createContext, useContext, useEffect, useState, type ComponentProps, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useState, type ComponentProps, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { compactTokens, contextTone } from "@/features/chat/ContextUsage"
@@ -353,6 +353,16 @@ export type PiTopBarPlace = (content: ReactNode) => () => void
 
 /** The place of a Pi tab's bar for a thread's workspace controls; outside a bar nothing is shown. */
 export const PiTopBarPlaceContext = createContext<PiTopBarPlace>(() => () => {})
+
+/** The content placed in a bar and the place to provide as `PiTopBarPlaceContext`; a cleanup clears only its own content. */
+export function usePiTopBarPlace(): [placed: ReactNode, place: PiTopBarPlace] {
+  const [placed, setPlaced] = useState<ReactNode>(null)
+  const place = useCallback<PiTopBarPlace>((content) => {
+    setPlaced(content)
+    return () => setPlaced((current) => current === content ? null : current)
+  }, [])
+  return [placed, place]
+}
 
 /** Hands `content` to the bar's place while the caller is mounted; `content` is memoized by the caller, a new node re-renders the bar. */
 export function usePlaceInPiTopBar(content: ReactNode): void {

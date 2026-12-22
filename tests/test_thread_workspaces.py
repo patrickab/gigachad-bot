@@ -11,6 +11,7 @@ from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, threads
 from lib import engine, factory_cli, thread_workspaces, workspace_preview
 from lib.factory_cli import FactoryCallError
+from lib.factory_preview import PreviewError
 from lib.thread_configs import ThreadConfigs
 from lib.thread_ui_parts import ThreadUiParts
 from lib.workspace_preview import WorkspacePreview
@@ -88,7 +89,7 @@ class FakeFactory:
             if self.open_refusal is not None:
                 raise self.open_refusal
             self.view["owner"] = params["owner"]
-        elif action == "workspaces.get" and not self.is_workspace_known:
+        elif action in ("workspaces.get", "workspaces.release") and not self.is_workspace_known:
             raise FactoryCallError("not_found", f"No workspace {params['id']}")
         elif action == "workspaces.sync":
             return {"merged": 1, "base": "abd", "conflict": self.conflict, "reinstalled": []}
@@ -149,8 +150,11 @@ class FakeEngine:
 class FakePreview:
     def __init__(self) -> None:
         self.forgotten: list[str] = []
+        self.select_failure: PreviewError | None = None
 
     def select(self, workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview:
+        if self.select_failure is not None:
+            raise self.select_failure
         return WorkspacePreview(state="starting", url=None, agent_url=AGENT_URL, error=None, app=False)
 
     def status(self, workspace_id: str) -> WorkspacePreview | None:
@@ -366,6 +370,27 @@ def test_a_side_question_shares_the_workspace(client, folders):
     assert client.get(f"/api/threads/{side_question_id}/workspace").json()["workspace"]["id"] == WORKSPACE_ID
 
 
+def test_a_side_question_of_an_ended_workspace_takes_no_turns(client, folders, factory):
+    thread_id = _start(client, folders)
+    side_question_id = client.post(f"/api/threads/{thread_id}/side-questions").json()["threadId"]
+    factory.end("released")
+
+    response = client.post(f"/api/threads/{side_question_id}/send", json={"text": "go"})
+
+    assert response.status_code == 409
+    assert "released" in response.json()["detail"]
+
+
+def test_a_preview_that_cannot_be_set_up_answers_its_reason_on_select(client, folders, preview):
+    thread_id = _start(client, folders)
+    preview.select_failure = PreviewError("No free preview port")
+
+    response = client.post(f"/api/threads/{thread_id}/workspace/preview/select")
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "No free preview port"
+
+
 @pytest.mark.parametrize(("method", "path", "body"), [("POST", "/archive", {"archived": True}), ("DELETE", "", None)])
 def test_archive_and_delete_of_the_starting_thread_release_its_workspace(client, folders, factory, preview, method, path, body):
     thread_id = _start(client, folders)
@@ -375,6 +400,18 @@ def test_archive_and_delete_of_the_starting_thread_release_its_workspace(client,
     assert response.status_code == 204
     assert "workspaces.release" in factory.actions()
     assert preview.forgotten == [WORKSPACE_ID]
+
+
+@pytest.mark.parametrize(("method", "path", "body"), [("POST", "/archive", {"archived": True}), ("DELETE", "", None)])
+def test_archive_and_delete_still_succeed_for_a_workspace_the_factory_forgot(client, folders, factory, pool, method, path, body):
+    thread_id = _start(client, folders)
+    context_file = _context_file(pool, thread_id)
+    factory.is_workspace_known = False
+
+    response = client.request(method, f"/api/threads/{thread_id}{path}", json=body)
+
+    assert response.status_code == 204
+    assert not context_file.exists()
 
 
 def test_a_model_change_keeps_the_context_file(client, folders, pool):
