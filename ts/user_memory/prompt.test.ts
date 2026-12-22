@@ -24,7 +24,7 @@ async function edit(...edits: TopicEdit[]): Promise<void> {
 describe("USER_MEMORY_RULES", () => {
   test("is the rules text alone", () => {
     expect(USER_MEMORY_RULES).toStartWith("# Memory");
-    expect(USER_MEMORY_RULES).toEndWith("with the reason.");
+    expect(USER_MEMORY_RULES).toEndWith("its history stays.");
     expect(USER_MEMORY_RULES).not.toContain("<!--");
   });
 });

@@ -1,7 +1,7 @@
 /**
  * The memory rules and a thread's prompt block of the user_memory plugin (contracts user-memory-plugin and
  * user-memory-text).
- * - `USER_MEMORY_RULES` is the contract's rules text byte for byte: change it only with the contract
+ * - `USER_MEMORY_RULES` is the one home of the memory rules text; no other copy exists, change it here
  * - The block: the rules, the pinned topics in full (left out when none), the whole tree; sections separated by one
  *   blank line, ending in one `\n`; formatted through lines.ts, read through `topicTree` and `readTopic` (topics.ts)
  */
@@ -42,8 +42,8 @@ without it? If you are unsure, do not remember it.
 
 ## How to write
 - One fact per call, as short as possible and as informative as useful.
-- Self-contained: names instead of pronouns, absolute dates instead of
-  "yesterday", nothing the user did not say.
+- Self-contained: names instead of pronouns, absolute dates with their year
+  instead of "yesterday" or "since October", nothing the user did not say.
 - File it under the most specific fitting topic. Read that topic first:
   - The same fact in other words: leave it.
   - A changed or contradicting fact: update the existing one, never keep both.
@@ -53,8 +53,11 @@ without it? If you are unsure, do not remember it.
 - State in \`why\` what future situation the fact serves, or "user asked".
 
 ## Forgetting
-When the user asks you to forget something, remove it. When a fact turns out
-false, remove it with the reason.`;
+- The user asks you to forget something: erase it with the \`purge\` op of
+  memory_edit, not with \`remove\`. Remove keeps the text in the topic's
+  history; purge leaves none of it.
+- A fact turned out false: remove it with the reason. Never purge a false or
+  changed fact: its history stays.`;
 
 const PINNED_HEADING = "## Pinned topics";
 const TREE_HEADING = "## Topic tree";
