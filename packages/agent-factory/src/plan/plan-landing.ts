@@ -20,7 +20,7 @@ import { dirname, join } from "node:path";
 import { card, type FactoryCard } from "../base/card.ts";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
 import { loadTaskFiles } from "../base/config.ts";
-import { git, mergeTrees, nulList } from "../base/git.ts";
+import { git, isAncestor, mergeTrees, nulList } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
 import { runCommand, type CommandResult } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
@@ -94,7 +94,7 @@ export interface PlanLanding {
 }
 
 async function isTipOnTarget({ repo, target }: PlanState, tip: string): Promise<boolean> {
-  return (await runCommand(["git", "merge-base", "--is-ancestor", tip, `refs/heads/${target}`], { cwd: repo })).exitCode === 0;
+  return isAncestor(runCommand, repo, tip, `refs/heads/${target}`);
 }
 
 /** How many fix waves a plan's landing stops declare; past it a stop fails the landing. */

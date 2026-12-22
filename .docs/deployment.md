@@ -222,6 +222,7 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
   - Service crash: the keeper starts a new one within 15 s. pi-host starts one itself when it needs the service first; that one lives in pi-host's cgroup and is ended by pi-host's next restart, until the next deploy (below) or a crash hands it back.
   - harness-bridge update: the deferred pi-host job restarts the keeper right before pi-host (`ran pi engine: keeper restarted`). The new keeper replaces the older service once it is idle, from the unit, before pi-host can. A service running a turn refuses and stays: the keeper retries every 15 s, but pi-host, restarted meanwhile, may replace it first once idle (when the new harness-bridge serves a method the old one lacks); that one is pi-host's again.
 - Never restarts the service on a deploy or landing: full and landed master runs start the unit only when it is not active (`ran` / `skipped pi engine`); the pi-host job restarts only the keeper.
+- A unit that is not installed: both report `skipped pi engine` (exit 0), unless production's env file sets `GIGACHAD_ENGINE=pi`, then `failed pi engine: ... is not installed`.
 - Logs: the keeper to the journal; the service to `service.log` in the state dir.
 
 Agent engine (`GIGACHAD_ENGINE`):

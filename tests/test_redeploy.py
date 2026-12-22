@@ -16,7 +16,7 @@ GIGACHAD_FILES = {
     "src/backend/server.py": "app = 1\n",
     "src/frontend/app/page.tsx": "page\n",
     "pi-host/src/server.ts": "serve\n",
-    "deploy/load-env.sh": "",
+    "deploy/load-env.sh": (REPOSITORY / "deploy/load-env.sh").read_text(),
     "deploy/run-production-learnharness.sh": "#!/usr/bin/env bash\n",
     "run-learnharness.sh": "#!/usr/bin/env bash\necho abc\n",
     "uv.lock": "locked\n",
@@ -66,6 +66,11 @@ class Deployment:
     @property
     def pending_failures(self) -> Path:
         return self.state / "deploy-failures.pending"
+
+    @property
+    def env_file(self) -> Path:
+        """The production env file the units and prod_setting read."""
+        return Path(self.environment["GIGACHAD_ENV_FILE"])
 
     def calls(self, command: str) -> list[str]:
         log = self.root / "log" / command
@@ -167,7 +172,9 @@ def install_python_environment(checkout: Path) -> None:
 @pytest.fixture
 def deployment(tmp_path: Path) -> Deployment:
     home = tmp_path / "home"
-    home.mkdir()
+    env_file = home / ".config/gigachad-bot/env"
+    env_file.parent.mkdir(parents=True)
+    env_file.touch()
     binaries, log = tmp_path / "bin", tmp_path / "log"
     install_fake_services(binaries, log)
 
@@ -187,6 +194,7 @@ def deployment(tmp_path: Path) -> Deployment:
         HOME=str(home),
         GIGACHAD_PROD_DIR=str(prod),
         GIGACHAD_MAIN_DIR=str(main),
+        GIGACHAD_ENV_FILE=str(env_file),
         ACTIVE_UNITS=ACTIVE_UNITS,
         GIT_AUTHOR_NAME="t",
         GIT_AUTHOR_EMAIL="t@t",
@@ -383,6 +391,52 @@ esac
     assert landed.returncode == 1, landed.stderr
     assert f"failed earlier deploy: {pending}" in landed.stdout.splitlines()
     assert not deployment.pending_failures.exists()
+
+
+def uninstall_pi_engine_unit(deployment: Deployment) -> None:
+    fake_command(
+        deployment.root / "bin",
+        "systemctl",
+        f"""echo "$*" >>{deployment.root}/log/systemctl
+case " $* " in
+    *" cat gigachad-bot-pi-engine.service "*) exit 1 ;;
+    *" is-active "*) [[ " $ACTIVE_UNITS " == *" ${{@: -1}} "* ]] ;;
+esac
+""",
+    )
+
+
+@pytest.mark.parametrize("entry", ["landed", "restart-pi-host"])
+@pytest.mark.parametrize(
+    ("is_unit_installed", "engine", "expected_line"),
+    [
+        (False, None, "skipped pi engine"),
+        (False, "t3", "skipped pi engine"),
+        (False, "pi", "failed pi engine: gigachad-bot-pi-engine.service is not installed"),
+        (True, "t3", "ran pi engine"),
+    ],
+)
+def test_missing_pi_engine_unit_fails_only_on_the_pi_engine(
+    deployment: Deployment, entry: str, is_unit_installed: bool, engine: str | None, expected_line: str
+):
+    if not is_unit_installed:
+        uninstall_pi_engine_unit(deployment)
+    if engine is not None:
+        deployment.env_file.write_text(f"GIGACHAD_ENGINE={engine}\n")
+    is_failure_expected = expected_line.startswith("failed")
+
+    if entry == "landed":
+        landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "page 3\n")
+        done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+        lines = report_lines(done)
+    else:
+        report_file = deployment.root / "report.log"
+        done = deployment.run("restart-pi-host", str(report_file))
+        lines = report_file.read_text().splitlines()
+        assert deployment.pending_failures.exists() == is_failure_expected
+
+    assert has_line(lines, expected_line)
+    assert done.returncode == (1 if is_failure_expected else 0), done.stderr
 
 
 def test_failure_ending_the_run_is_in_the_hook_logs_last_lines(deployment: Deployment):

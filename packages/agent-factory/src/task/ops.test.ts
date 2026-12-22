@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadTaskFiles } from "../base/config.ts";
 import { landHooksDir, type LandHook } from "./land-hook.ts";
-import { applyReviewed, askSupervisor, cancelTask, finishMerge, openRun, newTaskSession, pipelineSteps, record, resumeAnswered, startTask, type CoderMessage, type OpsDeps } from "./ops.ts";
+import { applyReviewed, askSupervisor, cancelTask, finishMerge, openRun, newTaskSession, pipelineSteps, record, resumeAnswered, resumeTask, startTask, type CoderMessage, type OpsDeps } from "./ops.ts";
 import { CommandRunner } from "../base/run.ts";
 import { runRound } from "./pipeline.ts";
 import { readAgentContexts, recordContext } from "../agents/agent-contexts.ts";
@@ -247,6 +247,34 @@ describe("hooks.after_land at a task's merge", () => {
     const { state, hooks } = await mergeWithLandHook("30000000-0000-4000-8000-000000000002");
     expect(state).toBe("done");
     expect(hooks).toEqual([]);
+  });
+});
+
+describe("resumeTask of a task the session went down under while merging", () => {
+  /** The final state of a `merging` task resumed with a merge intent for the commit `intentCommit` picks in its worktree. */
+  async function resumedMerge(intentCommit: (worktree: string) => string): Promise<string | undefined> {
+    const worktree = addTaskWorktree();
+    const pi = fake(worktree);
+    pi.holdTask("merging");
+    record(pi.deps, "factory-merge-intent", { commit: intentCommit(worktree), before: gitIn(repo, "rev-parse", "main") });
+    await resumeTask(pi.deps, pi.deps.session.snapshot!);
+    return pi.states().at(-1);
+  }
+
+  test("an intent commit git cannot resolve blocks the task as infra with git's error, not as a merge that did not land", async () => {
+    const unknownCommit = "f".repeat(40);
+    const state = await resumedMerge(() => unknownCommit);
+    expect(state).toStartWith(`blocked/infra: git merge-base --is-ancestor ${unknownCommit}`);
+  });
+
+  test("an intent commit that is not on the target ends blocked/interrupted", async () => {
+    const taskCommit = (worktree: string) => {
+      writeFileSync(join(worktree, "task.txt"), "work\n");
+      gitIn(worktree, "add", "-A");
+      gitIn(worktree, "commit", "--quiet", "-m", "task work");
+      return gitIn(worktree, "rev-parse", "HEAD");
+    };
+    expect(await resumedMerge(taskCommit)).toBe("blocked/interrupted");
   });
 });
 

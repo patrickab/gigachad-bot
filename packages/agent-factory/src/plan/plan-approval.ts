@@ -21,7 +21,7 @@ import { basename, join } from "node:path";
 import type { Item } from "memory-store";
 import { noteStates } from "memory-store/repo-map";
 import { card } from "../base/card.ts";
-import { git, nulList } from "../base/git.ts";
+import { git, isAncestor, nulList } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import type { MapCoverage } from "../answers.ts";
@@ -232,9 +232,8 @@ function crossRepoBuildsOn(specification: ApprovedSpecification, byId: Map<strin
 
 /** The newer of two commits of `repo`: the one the other is an ancestor of; throws when they diverged. */
 async function newerCommit(repo: string, first: string, second: string): Promise<string> {
-  const isAncestor = async (older: string, newer: string) => (await runCommand(["git", "merge-base", "--is-ancestor", older, newer], { cwd: repo })).exitCode === 0;
-  if (await isAncestor(first, second)) return second;
-  if (await isAncestor(second, first)) return first;
+  if (await isAncestor(runCommand, repo, first, second)) return second;
+  if (await isAncestor(runCommand, repo, second, first)) return first;
   throw new FactoryError("failed", `${repo}: the dependency commits ${first} and ${second} diverged, neither is newer`);
 }
 

@@ -10,7 +10,7 @@ import { basename } from "node:path";
 import type { Item } from "memory-store";
 import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
-import { checkedOutBranch, git, primaryCheckout } from "../base/git.ts";
+import { checkedOutBranch, git, isAncestor, primaryCheckout } from "../base/git.ts";
 import { runCommand, type CommandResult } from "../base/run.ts";
 import { create, ls } from "../base/store.ts";
 import { FactoryError, outputTail } from "../base/util.ts";
@@ -181,12 +181,11 @@ export function syncMoveError({ branch, target }: ForkedBranch, moved: CommandRe
  */
 export async function syncCentral(forked: ForkedBranch, sourceCommit?: string): Promise<PlanSync & { resetMove: CommandResult | null }> {
   const { repo, branch, target } = forked;
-  const isAncestor = async (ancestor: string, descendant: string) => (await runCommand(["git", "merge-base", "--is-ancestor", ancestor, descendant], { cwd: repo })).exitCode === 0;
   for (let attempt = 1; ; attempt++) {
     const [central, targetTip] = await Promise.all([tipOf(forked, branch), sourceCommit ?? tipOf(forked, target)]);
-    if (await isAncestor(targetTip, central)) return { tip: central, conflicts: [], resetMove: null };
+    if (await isAncestor(runCommand, repo, targetTip, central)) return { tip: central, conflicts: [], resetMove: null };
     let synced = targetTip;
-    if (!(await isAncestor(central, targetTip))) {
+    if (!(await isAncestor(runCommand, repo, central, targetTip))) {
       const merge = await mergeCommit(runCommand, repo, central, targetTip, `Merge ${target} into ${branch}`);
       if (merge.commit === null) return { tip: central, conflicts: merge.conflicts, resetMove: null };
       synced = merge.commit;
