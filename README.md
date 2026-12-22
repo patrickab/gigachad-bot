@@ -12,6 +12,37 @@ The only seam between gigachad-bot / agent-factory and an agent engine (today th
 
 Gates: `bun run types` and `bun test`.
 
+## Principle: a versatile adapter
+
+**In one sentence:** harness-bridge says what a consumer can do with an agent; each adapter decides how its harness does it.
+
+**The layers**
+
+| Layer | Owns | Must not know |
+|---|---|---|
+| Consumer (gigachad-bot, agent-factory) | Why and when it calls | Which harness runs, or how |
+| External API (the contract) | What an operation means and guarantees | How any harness does it |
+| Adapter (`src/pi`, `src/t3`, ...) | How its harness fulfils the contract | Which consumer calls |
+| Harness (Pi, Claude, Codex, ...) | Its own mechanisms | harness-bridge |
+
+**Example: `injectContext`**
+- The contract says what: the agent gets the context in its current session, not posing as the user and without interrupting work; an idle agent starts a turn only when a reaction is needed.
+- The Pi adapter says how: through Pi's own extension functions. Another adapter may do it in a completely different way.
+- Wrong: a parameter, result, error or guarantee of `injectContext` that only makes sense to someone who knows Pi.
+
+**Rules**
+1. Define an operation by what the consumer needs, then implement it. Never derive it from a function a harness happens to have.
+2. Inside an adapter, use what the harness offers as fully as possible (for Pi: its RPC, SDK and extensions) instead of rebuilding it. The rule limits what leaves the adapter, not what it uses.
+3. Harness types, names, ids, file formats and process details stay inside the adapter.
+4. What not every harness can do is a capability with a neutral name. Consumers ask for the capability, never for the harness's name.
+5. Settings only one harness understands travel as opaque `extras`; the external API does not interpret them.
+
+**Check before you change the external API**
+- Could an adapter for a different harness implement this, or decline it through a capability, without imitating the first one?
+- Does the description still make sense with every harness name removed?
+
+**Not there yet:** the main entry still exports `PiExtras` with its path validators, and `piAgentDir`. Do not add to them; they belong behind a Pi entry.
+
 ## Role files: context files and Pi extras per harness
 
 A role file (`*.role.md`, read by `loadRole`) can give each harness its own context files, and link or copy entries of the user's Pi agent dir (`~/.pi/agent`) into a Pi thread.
