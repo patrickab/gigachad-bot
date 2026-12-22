@@ -2,8 +2,9 @@
 // their Pi processes wait on until a client decides them.
 // - A session is gated when `createSession` gets a `toolGate` (from the client's `runHooks.ts`): `sessions.ts` stores
 //   it with the setup under the writer lock, before the session is announced, and it stays for the session's life:
-//   stored in `<stateDir>/tool-gates/<id>.json` (written by rename), so every Pi process the session starts later (after an idle close, a crash, `setAgent` or a service restart) loads the tool hook extension
-//   (`liveSession.ts`, `launch.ts`). A session without a gate file is never gated
+//   stored in `<stateDir>/tool-gates/<id>.json` (written by rename), so every Pi process the session starts later
+//   (after an idle close, a crash, `setAgent` or a service restart) loads the tool hook extension (`liveSession.ts`,
+//   `launch.ts`). A session without a gate file is never gated
 // - A gated call reaches the service as the extension's `input` dialog titled `TOOL_APPROVAL_TITLE`
 //   (`../toolHookExtension.ts`) from a gated `LiveSession`; it is a waiting call here, never a dialog (`dialogs.ts`
 //   skips it through `isToolApprovalRequest`), and lives in the service's memory only

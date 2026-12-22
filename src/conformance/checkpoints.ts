@@ -21,7 +21,7 @@ import {
   type TurnId,
 } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import { conversationOnlyUnlessFileRestore, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -38,8 +38,7 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
     const engine = useEngine(subject);
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const hasCapability = (capability: Capability) => harnessCapabilities().has(capability);
-    /** Omitted where the harness restores files (the default), conversation-only where it cannot. */
-    const rewindOptions = () => (hasCapability("fileRestore") ? undefined : { restoreFiles: false });
+    const rewindOptions = () => conversationOnlyUnlessFileRestore(harnessCapabilities());
     let session: SessionSummary;
     let turns: TurnId[];
 

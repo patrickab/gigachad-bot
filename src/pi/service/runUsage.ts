@@ -10,9 +10,7 @@
 //   `tool_execution_end.result.usage`, which hold parts of the tool result's usage, so it counts once. Pi 1.11 sends
 //   the partial message's usage (coding-agent src/modes/json-event.ts:58): zero until the provider reports, then the
 //   reported values until the message ends, never reset (ai src/api/anthropic-messages.ts:1005), so a context once
-//   named stays above zero while the message streams. A partial message's own
-//   `usage` and `stopReason` say nothing (the fake's partials carry final values) and are never read. An update
-//   that leaves the run's usage as it was is no update
+//   named stays above zero while the message streams. An update that leaves the run's usage as it was is no update
 // - The latest report outlives its turn, so a client that polls after the turn ended still gets the turn's last
 //   update; the next turn's first update replaces it
 // - `context` is the context size the latest assistant message's usage stands for, counted as `contextUsage`

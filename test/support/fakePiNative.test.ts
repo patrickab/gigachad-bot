@@ -264,8 +264,11 @@ test("a message_update has exactly the fields Pi 1.11's RPC wire writes: type, u
 test("a second process started with --session on the file holds its conversation and continues its chain", async () => {
   const first = await FakePiProcess.native();
   const sessionFile = String((await first.fakePi.state()).sessionFile);
-  await first.fakePi.playTurn(FIRST_PROMPT);
-  await first.fakePi.stop();
+  try {
+    await first.fakePi.playTurn(FIRST_PROMPT);
+  } finally {
+    await first.fakePi.stop();
+  }
   const entriesBefore = await entriesOf(sessionFile);
 
   const { fakePi } = await FakePiProcess.native(["--session", sessionFile]);

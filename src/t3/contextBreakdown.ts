@@ -9,7 +9,7 @@
 //   server of the held definition lists
 // - Without a held definition the parts come from the record alone; with neither it rejects `unsupported`
 //   (`contextUsage`), as `fork` does for a session of another connection
-// - The fork is read only in `contextBreakdown`; `breakdownOf` / `readPiContextUsage` are re-exported for its tests
+// - The fork is read only in `contextBreakdown`
 // Works with `engine.ts` (delegates here), `turnControl.ts` (the capability check), `contextUsage.ts` (the usage),
 // `transcript.ts` (the session's items) and `agentDefinition.ts` (the held definitions).
 import type { BuiltinTool, Capability, ContextBreakdown, HarnessId, Json, SessionId } from "harness-bridge";
@@ -29,8 +29,6 @@ import { mapStoredItems, storedTranscript } from "./transcript";
 import { requireSessionCapability, type HarnessCapabilities } from "./turnControl";
 import type { Wire } from "./wire";
 import type { T3Run } from "./wireTypes";
-
-export { breakdownOf, readPiContextUsage, type PiContextReport };
 
 export const CAPABILITIES: ReadonlySet<Capability> = new Set();
 

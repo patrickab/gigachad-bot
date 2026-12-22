@@ -1,9 +1,9 @@
 // Conformance suite: `context_pruned` and `context_folded` items of a harness declaring `contextPrune` /
 // `contextFold`, live and in the transcript. A resolved fold or prune record never shows as a tool call: the turn
-// holds no tool items but those it ran itself. A fold's title, ledger and freed tokens (estimated)
-// read back as the scenario set them, a later fold over its range lists it under `children`, and a prune of long tool
-// outputs frees tokens. Each test returns early when the subject's harness lacks its capability; the records are made
-// by the subject's `foldContext` / `pruneContext` scenarios, and only the fields a scenario sets are asserted.
+// holds no tool items but those it ran itself. A fold's title, ledger and freed tokens (estimated) read back as the
+// scenario set them, a later fold over its range lists it under `children`, and a prune of long tool outputs frees
+// tokens. Each test returns early when the subject's harness lacks its capability; the records are made by the
+// subject's `foldContext` / `pruneContext` scenarios, and only the fields a scenario sets are asserted.
 // Uses the `Engine` contract only.
 import { describe, expect, test } from "bun:test";
 import type { AgentDefinition, EngineEvent, SessionId, TranscriptItem, TurnId } from "harness-bridge";
@@ -142,7 +142,6 @@ export function registerContextEditSuite(subject: ConformanceSubject): void {
       },
       TURN_TIMEOUT_MS,
     );
-
   });
 }
 

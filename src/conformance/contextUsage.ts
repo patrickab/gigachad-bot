@@ -14,7 +14,7 @@ import {
   type TurnId,
 } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import { conversationOnlyUnlessFileRestore, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -26,8 +26,7 @@ export function registerContextUsageSuite(subject: ConformanceSubject): void {
     const engine = useEngine(subject);
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const hasCapability = () => harnessCapabilities().has("contextUsage");
-    /** Omitted where the harness restores files (the default), conversation-only where it cannot. */
-    const rewindOptions = () => (harnessCapabilities().has("fileRestore") ? undefined : { restoreFiles: false });
+    const rewindOptions = () => conversationOnlyUnlessFileRestore(harnessCapabilities());
 
     const newSession = async () =>
       engine().createSession({

@@ -1,5 +1,5 @@
 // The engine contract: every type a consumer or adapter of harness-bridge compiles against, plus EngineError.
-// Provides: the `Engine` interface and its data types, written as the engine contract states them.
+// Provides: the `Engine` interface and its data types.
 // Also provides `PiExtras` (the `extras` a Pi harness reads) and the one home of the rules for its agent dir paths,
 // shared by the role loader and the adapters: `agentDirEntryIssue` (linked `agentDirEntries`), `agentDirFileIssue`
 // (copied `agentDirFiles` keys, role `agentDirCopies`) and `overlappingAgentDirEntry` (a copy must not touch a link).
@@ -648,7 +648,8 @@ export interface Engine {
   /**
    * Gives the session's agent `input.text` and the user one `context_injected` item. Capability `injectContext`.
    * - Rejects before adding anything: `not_found`; `invalid_input` for an empty `text`, an empty `summary` or one with a
-   *   line break; `unsupported` / `idleContext` for `react: false` on an idle session of a harness without it
+   *   line break; `unsupported` / `idleContext` for `react: false` on an idle session of a harness without it;
+   *   `conflict` for a session whose only active turns are queued, none in progress yet (retry once one runs)
    * - Running turn: added between the agent's steps (`into: "running"`). When the turn ends before the agent read it:
    *   a user interrupt keeps it in the conversation without a turn, whatever `react` says (honoured with `idleContext`;
    *   without it the agent may never get it, its item stays); any other end handles it as on an idle session

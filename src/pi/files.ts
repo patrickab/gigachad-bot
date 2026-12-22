@@ -6,7 +6,7 @@
 // Used by the service's stores (writer lock, event log, lifecycle, sessions, tool hooks), marks, catalogue and search.
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 /** The byte ending each line of a JSONL file. */
@@ -15,8 +15,13 @@ export const NEWLINE = 0x0a;
 export async function writeFileByRename(file: string, content: string): Promise<void> {
   const temporaryFile = temporaryFileBeside(file);
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(temporaryFile, content);
-  await rename(temporaryFile, file);
+  try {
+    await writeFile(temporaryFile, content);
+    await rename(temporaryFile, file);
+  } catch (error) {
+    await rm(temporaryFile, { force: true });
+    throw error;
+  }
 }
 
 /** As `writeFileByRename`, synchronously: the content is on disk when it returns. */

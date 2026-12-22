@@ -74,7 +74,7 @@ export function pendingMessagesOf({ runs, messageTexts, turnItems }: PendingSour
     const delivery = run.steerWhenReadyRunId === undefined ? "queue" : "steer";
     return [{ id: run.userMessageId, delivery, text: withoutContextReferences(text), at: run.requestedAt }];
   });
-  const steers = [...turnItems].filter((item): item is T3UserMessageItem => isUnreadSteer(item) && !isInjection(item.text)).map(
+  const steers = [...turnItems].filter(isUnreadUserSteer).map(
     (item): PendingMessage => ({
       id: item.messageId,
       delivery: "steer",
@@ -124,6 +124,10 @@ function isInjection(messageText: string): boolean {
 
 function isWaitingInQueue(run: T3Run): run is T3QueueRun {
   return run.status === "queued" && !isRunHeld(run);
+}
+
+function isUnreadUserSteer(item: T3TurnItem): item is T3UserMessageItem {
+  return isUnreadSteer(item) && !isInjection(item.text);
 }
 
 function isUnreadSteer(item: T3TurnItem): item is T3UserMessageItem {

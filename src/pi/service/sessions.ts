@@ -35,9 +35,8 @@
 //   `onTurnEnded` (called synchronously as a turn stops running, so a group can start the next one before the session
 //   reads idle), `onLiveSessionStarted` (to `observe` a new Pi process's events), `withWriter`, `writeThroughPi`,
 //   `announce` / `announceSession`, `sessionFileAdded` (a session file a group wrote), `conversationOf` (live or
-//   stored), `setupOf` / `storeSetup` (the stored setup),
-//   `sessionOnDisk` (one session's catalogue entry by id, `not_found` when unknown),
-//   `sessionsOnDisk` (every session's catalogue entry, after one look for changed files)
+//   stored), `setupOf` / `storeSetup` (the stored setup), `sessionOnDisk` (one session's catalogue entry by id,
+//   `not_found` when unknown), `sessionsOnDisk` (every session's catalogue entry, after one look for changed files)
 // - `addTranscriptItems`: a group's items that are no entries of the session file (status lines, notices), appended
 //   after the conversation's items before `transcript` pages, so one cursor pages over both. They are what the group
 //   holds in the service's memory now: a service restart forgets them. `addNotice` is such an item kept here

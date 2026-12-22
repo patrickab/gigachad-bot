@@ -4,8 +4,8 @@
 // - Refusals: a built-in tool Pi lacks (`web_fetch`, `web_search`, `browser`) is `unsupported` with field `tools` and
 //   harness `pi-bare`; everything else is `invalid_input`: a relative or unreadable context file, a relative skill,
 //   invalid `PiExtras` (shape, relative extension, non-boolean `codemode`, `idleCommand`, `agentDirEntries`,
-//   `agentDirFiles`, resource `settingsKeys`; an entry or file at or under a name `agentDir.ts` builds itself, e.g. `mcp.json`), MCP servers with
-//   a name outside `[A-Za-z0-9_-]+`, two names equal once `-` reads as `_` (Pi drops such servers silently after
+//   `agentDirFiles`, resource `settingsKeys`; an entry or file at or under a name `agentDir.ts` builds itself,
+//   e.g. `mcp.json`), MCP servers with a name outside `[A-Za-z0-9_-]+`, two names equal once `-` reads as `_` (Pi drops such servers silently after
 //   start), or a stdio command / argument starting with `~` (Pi replaces it by the home directory and has no escape)
 // - Pi's built-in tools carry the contract's names, so a tool passes under its own name
 // - Context files are read on every resolve: each becomes a `<project_instructions path="...">` block (path escaped,

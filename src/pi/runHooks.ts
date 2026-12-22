@@ -18,8 +18,8 @@
 //   poll) is dropped, since no caller waits for it. A turn that never reached its Pi process has no `turn.ended`, so
 //   no run end
 // - `beforeTool` (capability `toolHooks`, `service/toolHooks.ts`): `createSession` hands `create` the session's tool
-//   gate, which the service stores with the session before announcing it, for the session's life; `attachHooks` requires `beforeTool` exactly on a gated session
-//   (else `invalid_input`). A gated session's registration long-polls the service's waiting calls and decides each
+//   gate, which the service stores with the session before announcing it, for the session's life; `attachHooks`
+//   requires `beforeTool` exactly on a gated session (else `invalid_input`). A gated session's registration long-polls the service's waiting calls and decides each
 //   with the `decide` registered at that moment, several at once; a throwing `decide` denies with
 //   `FAILED_HOOK_DECISION`, a deny reason goes out as one line. A call this connection could not answer (it closed,
 //   the service was lost) stays waiting, its tool not run, and is offered again to the next poll of any connection.

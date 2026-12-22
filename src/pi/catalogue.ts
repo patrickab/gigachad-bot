@@ -31,6 +31,8 @@ import { join, resolve } from "node:path";
 
 import { EngineError, type ModelId, type SessionId, type ThinkingLevel } from "../contract";
 import { NEWLINE, writeFileByRename } from "./files";
+import { splitOutputRequest } from "./structuredOutput";
+import { TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "./transcriptItems";
 import { isInside } from "./service/paths";
 
 export type LastTurnState = "ended" | "failed" | "unended";
@@ -92,7 +94,7 @@ type PersistedIndex = { version: number; sessionsDirectory: string; records: Fil
 
 type FileStats = { inode: string; size: number; modifiedNanoseconds: string };
 
-const INDEX_VERSION = 4;
+const INDEX_VERSION = 5;
 const INDEX_FILE_NAME = "catalogue-index.json";
 const SESSION_FILE_EXTENSION = ".jsonl";
 const TITLE_MAX_LENGTH = 100;
@@ -102,8 +104,6 @@ const LINE_PREFIX_BYTES = 256;
 const SMALL_LINE_BYTES = 2048;
 const STAT_BATCH_SIZE = 64;
 const READ_CONCURRENCY = 8;
-const TURN_MARKER_TYPE = "harness-bridge.turn";
-const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
 const THINKING_LEVELS: ReadonlySet<string> = new Set(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
 /** Entry types whose payload the catalogue reads; all are small. */
 const FACT_ENTRY_TYPES: ReadonlySet<string> = new Set(["session_info", "model_change", "thinking_level_change"]);
@@ -326,7 +326,7 @@ class LineScanner {
     this.startTurn();
     if (this.state.firstUserTitle !== null) return;
     const userMessage = message ?? messageOf(parseObject(lineText(this.bytes, line)));
-    if (userMessage !== null) this.state.firstUserTitle = titleOf(textOf(userMessage.content));
+    if (userMessage !== null) this.state.firstUserTitle = titleOf(splitOutputRequest(textOf(userMessage.content)).text);
   }
 
   private startTurn(): void {
@@ -518,6 +518,9 @@ export class SessionCatalogue {
     const filePath = resolve(path);
     if (!isInside(filePath, this.sessionsDirectory)) {
       throw new EngineError("invalid_input", `${filePath} lies outside the sessions directory ${this.sessionsDirectory}`);
+    }
+    if (!filePath.endsWith(SESSION_FILE_EXTENSION)) {
+      throw new EngineError("invalid_input", `${filePath} is no session file: it does not end in ${SESSION_FILE_EXTENSION}`);
     }
     return filePath;
   }

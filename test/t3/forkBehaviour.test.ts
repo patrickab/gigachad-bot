@@ -39,6 +39,7 @@ import { startT3Server, type T3Server } from "../support/t3Server";
 const SERVER_START_TIMEOUT_MS = 90_000;
 const TURN_TIMEOUT_MS = 60_000;
 const TRANSCRIPT_POLL_MS = 100;
+const TRANSCRIPT_POLL_LIMIT = 100;
 const HARNESS = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -98,11 +99,16 @@ async function transcriptOf(session: SessionId): Promise<TranscriptItem[]> {
 
 /** The session's transcript once its tool result holds an output: a denial's output may land after the turn ends. */
 async function transcriptWithToolOutput(session: SessionId): Promise<TranscriptItem[]> {
-  for (;;) {
-    const items = await transcriptOf(session);
-    if (items.some((item) => item.type === "tool_result" && item.output !== "")) return items;
+  let items = await transcriptOf(session);
+  for (let poll = 0; poll < TRANSCRIPT_POLL_LIMIT && !hasToolOutput(items); poll++) {
     await Bun.sleep(TRANSCRIPT_POLL_MS);
+    items = await transcriptOf(session);
   }
+  return items;
+}
+
+function hasToolOutput(items: TranscriptItem[]): boolean {
+  return items.some((item) => item.type === "tool_result" && item.output !== "");
 }
 
 function nativeItemsOf(items: TranscriptItem[]): Extract<TranscriptItem, { type: "native" }>[] {

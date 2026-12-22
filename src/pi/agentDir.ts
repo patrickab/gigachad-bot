@@ -43,6 +43,8 @@ export async function buildSessionAgentDir(
 ): Promise<void> {
   await rm(directory, { recursive: true, force: true });
   await mkdir(directory, { recursive: true });
+  // Pi creates a missing linked file through its link, but not a missing directory
+  await mkdir(userAgentDir, { recursive: true });
   for (const file of LINKED_USER_AGENT_FILES) await symlink(join(userAgentDir, file), join(directory, file));
   await writeFile(join(directory, "mcp.json"), piMcpConfig(definition.mcpServers));
   await linkAgentDirEntries(directory, userAgentDir, [USER_BIN_DIR, ...definition.agentDirEntries]);

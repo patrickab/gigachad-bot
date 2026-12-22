@@ -300,7 +300,9 @@ export class Conversation {
         const images = this.#imageRefsOf(id, message.content);
         const imageField = images.length === 0 ? {} : { images };
         const nestedCalls = message.nestedCalls?.calls ?? [];
-        const nestedItems = nestedCalls.flatMap((record) => nestedCallItems(placement.key, record, turn, at));
+        const nestedItems = nestedCalls.flatMap((record) =>
+          nestedCallItems(placement.key, record, message.toolCallId, turn, at),
+        );
         return [
           ...nestedItems,
           { ...header, type: "tool_result", callId: message.toolCallId, output, isError: message.isError, ...imageField },
@@ -437,9 +439,16 @@ function nonBlankTextOf(message: PiAssistantMessage): string | undefined {
 }
 
 /** The items of one nested call as Pi's record keeps it: its call, and its result unless it did not finish. */
-function nestedCallItems(turnKey: string, record: PiNestedCallRecord, turn: TurnId, at: string): TranscriptItem[] {
+function nestedCallItems(
+  turnKey: string,
+  record: PiNestedCallRecord,
+  carryingCallId: string,
+  turn: TurnId,
+  at: string,
+): TranscriptItem[] {
   const callId = record.id;
-  const parentCallId = callId.slice(0, callId.lastIndexOf("/"));
+  // Pi writes `<callerId>/<n>`; the carrying tool result's call is the fallback for an id without a `/`
+  const parentCallId = callId.includes("/") ? callId.slice(0, callId.lastIndexOf("/")) : carryingCallId;
   const input = record.arguments ?? null;
   const callItem: TranscriptItem = {
     id: nestedCallItemId(turnKey, callId),

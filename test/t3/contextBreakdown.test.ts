@@ -6,7 +6,7 @@ import { describe, expect, test } from "bun:test";
 import type { ContextUsage, ImageId, Json, NamedTokenCount, TranscriptItem, TurnId } from "harness-bridge";
 
 import type { HeldDefinition } from "../../src/t3/agentDefinition";
-import { breakdownOf, readPiContextUsage, type PiContextReport } from "../../src/t3/contextBreakdown";
+import { breakdownOf, readPiContextUsage, type PiContextReport } from "../../src/contextBreakdown";
 
 const USAGE: ContextUsage = { usedTokens: 1000, windowTokens: 200_000 };
 const NO_ITEMS: TranscriptItem[] = [];

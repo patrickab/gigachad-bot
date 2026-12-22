@@ -145,6 +145,9 @@ test("one turn runs end to end, live and stored alike", async () => {
 
   const allScope = await collect(allEvents, (event) => event.type === "session.updated" && event.summary.status === "idle");
   expect(new Set(allScope.map((event) => event.type))).toEqual(new Set(["session.updated"]));
+  const statuses = allScope.flatMap((event) => (event.type === "session.updated" ? [event.summary.status] : []));
+  expect(statuses.indexOf("running")).toBeGreaterThanOrEqual(0);
+  expect(statuses.indexOf("running")).toBeLessThan(statuses.indexOf("idle"));
   expect((await engine.getSession(session.id)).status).toBe("idle");
 
   await expectResumedOnSecondConnection(streamed);

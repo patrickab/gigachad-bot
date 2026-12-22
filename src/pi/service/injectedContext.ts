@@ -11,9 +11,9 @@
 // - Never lost, never given twice: an injection steered into a run is unread until Pi's `message_end` of it (matched
 //   by its details: equal ones are interchangeable). When the run's turn ended, every unread one is delivered again:
 //   - The turn ended `interrupted`, or an interrupt's `clear_queue` dropped it
-//     (`TurnControl.onDroppingUnreadCustomMessages`): kept in the conversation without a turn, whatever `react` says. One steered in after that `clear_queue` (an
-//     injection racing the interrupt) may still be in Pi's queue, which is emptied first; a turn running by then
-//     (none, as a rule) reads it from there
+//     (`TurnControl.onDroppingUnreadCustomMessages`): kept in the conversation without a turn, whatever `react` says.
+//     One steered in after that `clear_queue` (an injection racing the interrupt) may still be in Pi's queue, which is
+//     emptied first; a turn running by then (none, as a rule) reads it from there
 //   - Otherwise (an error, a process exit): as on an idle session at that moment. A Pi still holding it in its queue
 //     either reads it in a turn already running again, or has its queue emptied first
 //   - A redelivered injection keeps the details it was stored with, so its item keeps its `turn`

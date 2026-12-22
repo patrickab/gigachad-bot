@@ -35,7 +35,7 @@ export async function setAgent(
 /** The tool gate a gated session's new definition must carry again; `undefined` where it carries none. */
 function toolGateToKeep(thread: T3Thread, harness: HarnessId, definitions: ThreadDefinitions): ToolGate | undefined {
   if (!isGatedThread(thread)) return undefined;
-  const toolGate = definitions.toolGateOf(thread.id);
+  const toolGate = definitions.heldToolGateOf(thread.id);
   if (toolGate === undefined && isToolGateInDefinition(harness)) {
     throw unsupported(
       "toolHooks",

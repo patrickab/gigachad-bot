@@ -1,10 +1,10 @@
 // `beforeTool` of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: what a
 // gated session's decision lets reach the workspace, asserted on the files. A denied call, a throwing hook, a hook
 // whose connection closed before the call and a service stopped while a call waits all leave the file unwritten; the
-// gate holds from the session's announcement on, across a Pi process restart and a service restart; an ungated session writes without asking; an
-// approval never shows as a dialog. With codemode on, each call of a script is put to the hook on its own under the
-// script's call, and a script reaches the definition's MCP tools but no built-in the definition leaves out. No process is
-// left after the services stop.
+// gate holds from the session's announcement on, across a Pi process restart and a service restart; an ungated
+// session writes without asking; an approval never shows as a dialog. With codemode on, each call of a script is put
+// to the hook on its own under the script's call, and a script reaches the definition's MCP tools but no built-in
+// the definition leaves out. No process is left after the services stop.
 import { afterAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";

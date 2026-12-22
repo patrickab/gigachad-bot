@@ -215,7 +215,11 @@ function resolveFoldRange(
   const userItemIndexes = precedingItems.flatMap((item, index) => (item.type === "user" ? [index] : []));
   const { fromTurn, toTurn } = fold;
   const isCountedRange =
-    Number.isInteger(fromTurn) && Number.isInteger(toTurn) && 1 <= fromTurn && fromTurn <= toTurn && toTurn <= userItemIndexes.length;
+    Number.isInteger(fromTurn) &&
+    Number.isInteger(toTurn) &&
+    1 <= fromTurn &&
+    fromTurn <= toTurn &&
+    toTurn <= userItemIndexes.length;
   if (!isCountedRange) return undefined;
 
   const isTimeInTurn = (turn: number, time: number | undefined) => {

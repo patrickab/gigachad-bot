@@ -18,8 +18,9 @@ export type TurnReference = { session: SessionId; key: string };
 /** `key`: the key of the turn the checkpoint lies after. */
 export type CheckpointReference = { session: SessionId; key: string };
 
-const CHECKPOINT_TAG = "checkpoint";
 export type ImageReference = { session: SessionId; itemId: string; imageIndex: number };
+
+const CHECKPOINT_TAG = "checkpoint";
 
 /** A key for a turn the engine starts, chosen before the turn runs. */
 export function newTurnKey(): string {

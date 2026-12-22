@@ -223,6 +223,13 @@ export function useEngine(subject: ConformanceSubject): () => Engine {
   };
 }
 
+/** Options of `rewind` / `removeTurn`: the default where the harness restores files, conversation-only where not. */
+export function conversationOnlyUnlessFileRestore(
+  capabilities: ReadonlySet<Capability>,
+): { restoreFiles: false } | undefined {
+  return capabilities.has("fileRestore") ? undefined : { restoreFiles: false };
+}
+
 /**
  * Reads the capabilities `engine().harnesses()` lists for `subject.harness` once before the enclosing `describe`'s tests.
  * Call inside a `describe`, after `useEngine`; read the set from the returned getter inside tests.

@@ -83,9 +83,9 @@
 //   ends. Pi 1.11 sends the partial message's `usage` (coding-agent src/modes/json-event.ts:58), which a provider
 //   zero-initialises and overwrites in place when it reports (ai src/api/anthropic-messages.ts:727, :875, :1005;
 //   openai-completions.ts:473), never resetting it. Unlike Pi's it has no `cost`, which would turn a run's unknown
-//   cost into 0. A tool call streams as `toolcall_start` (with
-//   `id` and `toolName`), one `toolcall_delta` of its serialized arguments and `toolcall_end`. Fork mode sends
-//   neither `usage` nor tool call events, and an empty assistant `message_start`
+//   cost into 0. A tool call streams as `toolcall_start` (with `id` and `toolName`), one `toolcall_delta` of its
+//   serialized arguments and `toolcall_end`. Fork mode sends neither `usage` nor tool call events, and an empty
+//   assistant `message_start`
 // - A run's answer always ends with an assistant message: a script whose steps end otherwise (on a tool result, a
 //   read or custom message such as a fold, or `reply("")`) is closed with one assistant message without content, as
 //   Pi's next model call would close it. Fork mode adds none
@@ -93,7 +93,7 @@
 //   `registerCommand` (a `/name args` prompt, also during a run, answers `handled`), `appendEntry`, `sendMessage`
 //   (Pi's delivery by `deliverAs` / `triggerTurn`); handlers get `cwd`, `isIdle`, `ui` and a `sessionManager` subset.
 //   A throwing command handler is an `extension_error` (`extensionPath: "command:<name>"`) and its prompt `handled`
-// - `navigateTree(targetId)` on the handlers' context moves the leaf as Pi 1.11 does (options not read): idle only,
+// - `navigateTree(targetId)` on the command handlers' context (as Pi: no other handler gets it) moves the leaf as Pi 1.11 does (options not read): idle only,
 //   an unknown entry throws, a user message or `custom_message` target leaves the leaf at its parent, any other at
 //   itself; nothing is appended, the next entry chains to the new leaf, the next run answers the moved branch. A
 //   loaded file's leaf is its last line
@@ -1947,8 +1947,6 @@ type ExtensionContext = {
   cwd: string;
   hasUI: boolean;
   isIdle(): boolean;
-  /** Pi gives it to command handlers only; the fake to every handler. Options are not read. */
-  navigateTree(targetId: string, options?: PiRecord): Promise<{ cancelled: boolean }>;
   sessionManager: {
     getCwd(): string;
     getSessionId(): string;
@@ -1965,8 +1963,12 @@ type ExtensionContext = {
     setStatus(statusKey: string, statusText?: string): void;
   };
 };
+/** Pi gives `navigateTree` to command handlers only. Options are not read. */
+type CommandContext = ExtensionContext & {
+  navigateTree(targetId: string, options?: PiRecord): Promise<{ cancelled: boolean }>;
+};
 type ExtensionHandler = (event: PiRecord, context: ExtensionContext) => unknown;
-type ExtensionCommand = { description?: string; handler: (args: string, context: ExtensionContext) => unknown };
+type ExtensionCommand = { description?: string; handler: (args: string, context: CommandContext) => unknown };
 type CustomMessageInput = { customType: string; content?: unknown; display?: boolean; details?: unknown };
 type SendMessageOptions = { triggerTurn?: boolean; deliverAs?: QueueBehavior | "nextTurn" };
 /** Pi's extension API; the subset the fake offers. */
@@ -2174,7 +2176,7 @@ class NativeFakePi {
     const invocation = this.extensionCommandOf(text);
     if (invocation === undefined) return false;
     try {
-      await invocation.command.handler(invocation.args, this.extensionContext());
+      await invocation.command.handler(invocation.args, this.commandContext());
     } catch (error) {
       const extensionPath = `command:${invocation.name}`;
       emitRecord({ type: "extension_error", extensionPath, event: "command", error: errorText(error) });
@@ -2372,6 +2374,10 @@ class NativeFakePi {
     });
   }
 
+  private commandContext(): CommandContext {
+    return { ...this.extensionContext(), navigateTree: (targetId) => this.navigateTree(targetId) };
+  }
+
   private extensionContext(): ExtensionContext {
     const signal = this.run?.controller.signal ?? new AbortController().signal;
     const uiRequest = (fields: PiRecord) => emitRecord({ type: "extension_ui_request", id: crypto.randomUUID(), ...fields });
@@ -2379,7 +2385,6 @@ class NativeFakePi {
       cwd: process.cwd(),
       hasUI: true,
       isIdle: () => this.run === null,
-      navigateTree: (targetId) => this.navigateTree(targetId),
       sessionManager: {
         getCwd: () => this.session.header.cwd,
         getSessionId: () => this.session.header.id,

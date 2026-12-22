@@ -131,7 +131,10 @@ export function parseSessionFile(content: string | Uint8Array): PiSessionFile {
 export function activeBranch(entries: readonly PiEntry[]): PiEntry[] {
   const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
   const branch: PiEntry[] = [];
+  const visitedIds = new Set<string>();
   for (let entry = entries.at(-1); entry !== undefined; entry = entriesById.get(entry.parentId ?? "")) {
+    if (visitedIds.has(entry.id)) break;
+    visitedIds.add(entry.id);
     branch.push(entry);
   }
   return branch.reverse();

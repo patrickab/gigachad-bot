@@ -185,7 +185,7 @@ export class ThreadDefinitions {
   }
 
   /** The tool gate of the definition this connection PUT for `threadId`; `undefined` when ungated or not held. */
-  toolGateOf(threadId: string): ToolGate | undefined {
+  heldToolGateOf(threadId: string): ToolGate | undefined {
     return this.toolGateByThreadId.get(threadId);
   }
 
@@ -201,7 +201,7 @@ export class ThreadDefinitions {
     if (definition === undefined) {
       throw unsupported("fork", `session ${sourceThreadId} was not created through this connection, so its agent definition is unknown`);
     }
-    await this.put(targetThreadId, definition, this.toolGateOf(sourceThreadId));
+    await this.put(targetThreadId, definition, this.heldToolGateOf(sourceThreadId));
   }
 }
 

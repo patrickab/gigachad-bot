@@ -1,7 +1,8 @@
 // Run hooks of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: onRunEnd
 // once per run end with its result and final text and its continue / stop honoured, onUsage once per turn's usage
-// update and its stop, never an empty context once the open message reported usage, attachHooks taking over on a second connection, hooks that throw, and a follower that
-// survives its service being replaced. No process is left after the services stop.
+// update and its stop, never an empty context once the open message reported usage, attachHooks taking over on a
+// second connection, hooks that throw, and a follower that survives its service being replaced. No process is left
+// after the services stop.
 import { afterAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";

@@ -147,7 +147,10 @@ function leafMoveOf(branch: readonly PiEntry[], keptLength: number): LeafMove {
   if (leaf !== undefined && !isLeftAtParent(leaf)) return { target: leaf.id, leafId: leaf.id };
   if (isLeftAtParent(next)) return { target: next.id, leafId: leaf?.id ?? null };
   if (leaf !== undefined) return { target: leaf.id, leafId: leaf.parentId };
-  throw new Error(`No move of Pi's tree leaves the session without entries: its first entry is a ${next.type}`);
+  throw new EngineError(
+    "unavailable",
+    `No move of Pi's tree leaves the session without entries: its first entry is a ${next.type}`,
+  );
 }
 
 /** Whether `navigateTree` to `entry` leaves the leaf at its parent instead of on it. */

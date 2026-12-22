@@ -11,7 +11,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import type { AgentDefinition, BuiltinTool, CheckpointId, Engine, HarnessId, ModelId, SessionId, TurnId } from "harness-bridge";
+import type {
+  AgentDefinition,
+  BuiltinTool,
+  CheckpointId,
+  Engine,
+  HarnessId,
+  ModelId,
+  SessionId,
+  TurnId,
+} from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
