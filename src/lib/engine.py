@@ -18,7 +18,7 @@
 - `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
 - `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
   is fetched once and kept current by the all-threads event stream; without it (tests, scripts) it asks per thread
-- `thread_usage` keeps each ended turn's usage in this process, so it asks the engine (`awaitTurn`) once per turn; the
+- `thread_usage` keeps each ended turn's usage in this process, so it asks the engine (`awaitTurn`) once per turn, a few at once; the
   last turn of a running thread is still open and is left out, since `awaitTurn` would wait for its end
 """
 
@@ -54,6 +54,9 @@ _REPLY_WIDGET = "pi.widget/subagent-inspect"
 # Summaries one list asks for at once. Hundreds at once queue in the HTTP pool, whose waiters block the event loop for
 # seconds (every other request stalls) and time out; a few lists at this bound stay under the pool's 100 connections.
 LIST_CONCURRENCY = 16
+# `awaitTurn`s one usage sum asks at once. The engine loads the whole thread per call (0.3 s for a 10 MB transcript), so a
+# long thread's turns all at once queue past the 10 s timeout, starve the thread's other calls and cache nothing.
+USAGE_CONCURRENCY = 4
 # The thread directory's fill reads `list` in pages; the engine asks its runs per listed thread, so a page stays bounded.
 DIRECTORY_RETRY_SECONDS = 2.0
 DEFAULT_CONTEXT_LABEL = "Context"
@@ -897,7 +900,13 @@ async def thread_usage(thread_id: ThreadId) -> TokenUsage:
     turn_ids = list(dict.fromkeys(str(item["turn"]) for item in transcript))
     if session.status == "running":
         turn_ids = turn_ids[:-1]
-    usages = await asyncio.gather(*(_ended_turn_usage(turn_id) for turn_id in turn_ids))
+    slots = asyncio.Semaphore(USAGE_CONCURRENCY)
+
+    async def bounded(turn_id: str) -> TokenUsage | None:
+        async with slots:
+            return await _ended_turn_usage(turn_id)
+
+    usages = await asyncio.gather(*(bounded(turn_id) for turn_id in turn_ids))
     return sum((usage for usage in usages if usage is not None), TokenUsage())
 
 
