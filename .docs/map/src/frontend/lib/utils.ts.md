@@ -190,9 +190,9 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×102 | ×275 |  | `src/frontend/lib/utils.ts:4-6` |
+| [`cn`](#interface-cn) | function | ×102 | ×277 |  | `src/frontend/lib/utils.ts:4-6` |
 | [`errorMessage`](#interface-errorMessage) | function | ×52 | ×77 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
-| [`isRecord`](#interface-isRecord) | function | ×16 | ×61 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
+| [`isRecord`](#interface-isRecord) | function | ×16 | ×63 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:26-28` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:19-23` |
 | [`compactElapsed`](#interface-compactElapsed) | function | ×6 | ×7 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:36-42` |
@@ -203,7 +203,7 @@
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×102 files · ×275 uses
+**`cn`** · `src/frontend/lib/utils.ts:4-6` · function · ×102 files · ×277 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -221,7 +221,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `src/frontend/lib/utils.ts:52-54` · function · ×16 files · ×61 uses
+**`isRecord`** · `src/frontend/lib/utils.ts:52-54` · function · ×16 files · ×63 uses
 
 ```ts
 export function isRecord<V = unknown>(value: unknown): value is Record<string, V>

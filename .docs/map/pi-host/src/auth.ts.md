@@ -27,7 +27,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stateDir`](#interface-stateDir) | constant | ×2 | ×3 |  | `pi-host/src/auth.ts:12` |
+| [`stateDir`](#interface-stateDir) | constant | ×2 | ×2 |  | `pi-host/src/auth.ts:12` |
 | [`Tokens`](#interface-Tokens) | type | ×1 | ×1 |  | `pi-host/src/auth.ts:16` |
 | [`authorize`](#interface-authorize) | function | ×1 | ×1 | Reject browser-originated requests and requests without a token valid for `pathname` (the gateway token: `/v1/*` only). | `pi-host/src/auth.ts:53-60` |
 | [`gatewayTokenPath`](#interface-gatewayTokenPath) | constant | ×1 | ×1 |  | `pi-host/src/auth.ts:14` |
@@ -36,7 +36,7 @@ Facts:
 
 <a id="interface-stateDir"></a>
 
-**`stateDir`** · `pi-host/src/auth.ts:12` · constant · ×2 files · ×3 uses
+**`stateDir`** · `pi-host/src/auth.ts:12` · constant · ×2 files · ×2 uses
 
 ```ts
 export const stateDir

@@ -19,7 +19,7 @@ Read-only transcripts of Pi and OMP session files that are not threads (contract
 | --- | --- | --- | --- | --- | --- |
 | [`SessionHeader`](#interface-SessionHeader) | class | ×1 | ×1 | A session file's header line; `title` only where OMP stores one. | `src/lib/pi_session_files.py:59-71` |
 | [`SessionSource`](#interface-SessionSource) | constant | ×1 | ×2 |  | `src/lib/pi_session_files.py:55` |
-| [`SessionTranscript`](#interface-SessionTranscript) | class | ×1 | ×2 |  | `src/lib/pi_session_files.py:112-114` |
+| [`SessionTranscript`](#interface-SessionTranscript) | class | ×1 | ×3 |  | `src/lib/pi_session_files.py:112-114` |
 | [`ARCHIVE_DIRECTORY_NAME`](#interface-ARCHIVE_DIRECTORY_NAME) | constant | ×0 | ×0 |  | `src/lib/pi_session_files.py:43` |
 | [`FIRST_PROMPT_CHARS`](#interface-FIRST_PROMPT_CHARS) | constant | ×0 | ×0 |  | `src/lib/pi_session_files.py:186` |
 | [`INTERACTIVE_SESSION_ROOTS`](#interface-INTERACTIVE_SESSION_ROOTS) | constant | ×0 | ×0 |  | `src/lib/pi_session_files.py:42` |
@@ -64,7 +64,7 @@ SessionSource
 
 <a id="interface-SessionTranscript"></a>
 
-**`SessionTranscript`** · `src/lib/pi_session_files.py:112-114` · class · ×1 files · ×2 uses
+**`SessionTranscript`** · `src/lib/pi_session_files.py:112-114` · class · ×1 files · ×3 uses
 
 ```python
 class SessionTranscript

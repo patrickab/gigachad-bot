@@ -2,18 +2,21 @@
 
 Starts pi-host's gigachad MCP tool server with its tools, persistent token state and secret handling.
 
-One ToolServer named gigachad for pi-host's lifetime on a fixed loopback port, so MCP urls in stored thread definitions stay valid across restarts. Bound tokens persist in tool-server.json; the engine bridge's turn-start refresh reads it to adopt a thread without backend record by its token's role and to learn its granted tools. It is also where a thread's secret allow-list is narrowed per role.
+One ToolServer named gigachad for pi-host's lifetime on a fixed loopback port, so MCP urls in stored thread definitions stay valid across restarts. Bound tokens persist in tool-server.json; the engine bridge's turn-start refresh reads it to adopt a thread without backend record by its token's role and to learn its granted tools. It is also where a thread's secret allow-list is narrowed per role, and where tool modules' engine injections and self-published UI-only parts are wired to the engine connection and the backend.
 
 Consumes:
 - GIGACHAD_TOOLS_PORT (default 8320)
 - GIGACHAD_TOOLS_STATE_DIR / pi-host state dir for tool-server.json
 - GIGACHAD_TOOLS_TOKEN (fixed terminal-Pi token, role supervisor, every tool)
 - backend internal routes (secret names, resolve, requests, ui parts, thread items)
+- the engine bridge's lazy connection, including Engine.injectContext
 - roles/<role>.secrets sidecars (none exist in the repo today)
 
 Provides:
 - startToolHost -> {server, statePath, handle (PUT /tools/secret-values/{id}), close}
 - TOOL_SERVER_STATE_PATH, TOOL_SERVER_NAME
+- ToolDeps.injectContext: Engine.injectContext with the engine's rejections passed on unchanged
+- ToolDeps.publishUiPart: POST /threads/{id}/ui-parts with a fresh call id `<tool>-<uuid>` and no toolCallId; a backend 404 drops it
 
 Invariants:
 - The kit has no API to change a bound token's tools; a second token may be bound to the same session
@@ -43,15 +46,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TOOL_SERVER_STATE_PATH`](#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `pi-host/src/tools/host.ts:35` |
-| [`ToolHost`](#interface-ToolHost) | type | ×1 | ×2 |  | `pi-host/src/tools/host.ts:59-66` |
-| [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:68-120` |
-| [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×0 | ×0 |  | `pi-host/src/tools/host.ts:33` |
-| [`ToolHostOptions`](#interface-ToolHostOptions) | type | ×0 | ×0 |  | `pi-host/src/tools/host.ts:44-57` |
+| [`TOOL_SERVER_STATE_PATH`](#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `pi-host/src/tools/host.ts:37` |
+| [`ToolHost`](#interface-ToolHost) | type | ×1 | ×2 |  | `pi-host/src/tools/host.ts:61-68` |
+| [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:70-126` |
+| [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×0 | ×0 |  | `pi-host/src/tools/host.ts:35` |
+| [`ToolHostOptions`](#interface-ToolHostOptions) | type | ×0 | ×0 |  | `pi-host/src/tools/host.ts:46-59` |
 
 <a id="interface-TOOL_SERVER_STATE_PATH"></a>
 
-**`TOOL_SERVER_STATE_PATH`** · `pi-host/src/tools/host.ts:35` · constant · ×1 files · ×1 uses
+**`TOOL_SERVER_STATE_PATH`** · `pi-host/src/tools/host.ts:37` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_SERVER_STATE_PATH
@@ -61,7 +64,7 @@ The bound-token state file `startToolHost` uses by default.
 
 <a id="interface-ToolHost"></a>
 
-**`ToolHost`** · `pi-host/src/tools/host.ts:59-66` · type · ×1 files · ×2 uses
+**`ToolHost`** · `pi-host/src/tools/host.ts:61-68` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolHost
@@ -69,7 +72,7 @@ export type ToolHost
 
 <a id="interface-startToolHost"></a>
 
-**`startToolHost`** · `pi-host/src/tools/host.ts:68-120` · function · ×1 files · ×1 uses
+**`startToolHost`** · `pi-host/src/tools/host.ts:70-126` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({
@@ -86,7 +89,7 @@ export async function startToolHost({
 
 <a id="interface-TOOL_SERVER_NAME"></a>
 
-**`TOOL_SERVER_NAME`** · `pi-host/src/tools/host.ts:33` · constant · ×0 files · ×0 uses
+**`TOOL_SERVER_NAME`** · `pi-host/src/tools/host.ts:35` · constant · ×0 files · ×0 uses
 
 ```ts
 export const TOOL_SERVER_NAME
@@ -94,7 +97,7 @@ export const TOOL_SERVER_NAME
 
 <a id="interface-ToolHostOptions"></a>
 
-**`ToolHostOptions`** · `pi-host/src/tools/host.ts:44-57` · type · ×0 files · ×0 uses
+**`ToolHostOptions`** · `pi-host/src/tools/host.ts:46-59` · type · ×0 files · ×0 uses
 
 ```ts
 export type ToolHostOptions

@@ -17,6 +17,7 @@
 - [`src/frontend/features/ambient/AmbientBackdrop.tsx`](../features/ambient/AmbientBackdrop.tsx.md)
 - [`src/frontend/features/chat/composer/DrawingCanvas.tsx`](../features/chat/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/chat/toolRenderers.tsx`](../features/chat/toolRenderers.tsx.md)
+- [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](../features/conversation/tools/ToolCallRow.tsx.md)
 - [`src/frontend/features/editor/terminalSlot.ts`](../features/editor/terminalSlot.ts.md)
 - [`src/frontend/features/notebook/NotebookEditor.tsx`](../features/notebook/NotebookEditor.tsx.md)
 - [`src/frontend/features/settings/ThemeToggle.tsx`](../features/settings/ThemeToggle.tsx.md)
@@ -26,12 +27,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThemeName`](#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
+| [`useThemeName`](#interface-useThemeName) | function | ×10 | ×13 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`subscribeRootClass`](#interface-subscribeRootClass) | function | ×0 | ×0 | Re-run `onChange` whenever the `&lt;html>` class list changes. | `src/frontend/hooks/useThemeName.ts:7-11` |
 
 <a id="interface-useThemeName"></a>
 
-**`useThemeName`** · `src/frontend/hooks/useThemeName.ts:14-16` · function · ×9 files · ×12 uses
+**`useThemeName`** · `src/frontend/hooks/useThemeName.ts:14-16` · function · ×10 files · ×13 uses
 
 ```ts
 export function useThemeName(): ThemeName

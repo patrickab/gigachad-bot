@@ -15,6 +15,7 @@
 | [`gigachad-bot-learnharness-backup.timer`](deploy/gigachad-bot-learnharness-backup.timer.md)     | ? |
 | [`gigachad-bot-learnharness-gate.service`](deploy/gigachad-bot-learnharness-gate.service.md)     | ? |
 | [`gigachad-bot-learnharness.service`](deploy/gigachad-bot-learnharness.service.md)               | ? |
+| [`gigachad-bot-pi-engine.service`](deploy/gigachad-bot-pi-engine.service.md)                     | ? |
 | [`gigachad-bot-pi-host.service`](deploy/gigachad-bot-pi-host.service.md)                         | ? |
 | [`gigachad-bot-preview-gate.service`](deploy/gigachad-bot-preview-gate.service.md)               | ? |
 | [`gigachad-bot-t3-engine.service`](deploy/gigachad-bot-t3-engine.service.md)                     | ? |

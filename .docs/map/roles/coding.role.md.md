@@ -11,15 +11,19 @@ Consumes:
 
 Provides:
 - defaults: harness pi-bare, model anthropic/claude-opus-5-5, thinking medium
+- worktree: true, so each coding thread in a factory-registered repository gets its own factory workspace
 - tools read/bash/edit/write; serverTools.gigachad incl. terminal, web, intercom, secrets, browser, memory tools
+- harness.pi-bare.codemode: true, Pi's codemode tool; honoured only by the Pi engine, ignored on t3
 - harness.pi-bare.extensions and agentDirCopies
 
 Invariants:
 - Only coding keeps the memory tools and the user memory extension; including roles hide both
-- It sets no `worktree` key: the place setting does not exist in the pinned harness-bridge
+- Including roles inherit codemode (nearest-wins merge along the include chain) unless their own file sets it
+- Codemode is switched here only; no gigachad code turns it on or off (contract codemode-calls)
 
 Facts:
 - roles/workbench-<kind>.role.md include it and add `contextFiles: role:../templates/workbench/<kind>.md`, a static per-role prompt
+- pi-host/test/roles.test.ts asserts the resolved definition carries extras.codemode true for coding and supervisor
 
 ## Directory
 

@@ -31,11 +31,11 @@ The engine-neutral thread model every agent view renders (contract thread-view):
 | [`Harness`](../../domain/threads.ts.md#interface-Harness) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`HarnessUsage`](../../domain/threads.ts.md#interface-HarnessUsage) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`ThreadImage`](../../domain/threads.ts.md#interface-ThreadImage) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
-| [`ThreadItem`](../../domain/threads.ts.md#interface-ThreadItem) | re-export | ×1 | ×15 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
+| [`ThreadItem`](../../domain/threads.ts.md#interface-ThreadItem) | re-export | ×1 | ×17 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThreadSearchResult`](../../domain/threads.ts.md#interface-ThreadSearchResult) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
 | [`ThreadUsage`](../../domain/threads.ts.md#interface-ThreadUsage) | re-export | ×1 | ×3 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
 | [`TimedStatusText`](#interface-TimedStatusText) | interface | ×1 | ×2 |  | `src/frontend/lib/client/state/threadTypes.ts:50-53` |
-| [`ToolCallPair`](#interface-ToolCallPair) | interface | ×1 | ×3 |  | `src/frontend/lib/client/state/threadTypes.ts:55-58` |
+| [`ToolCallPair`](#interface-ToolCallPair) | interface | ×1 | ×3 |  | `src/frontend/lib/client/state/threadTypes.ts:55-61` |
 | [`Capability`](../../domain/threads.ts.md#interface-Capability) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`Checkpoint`](../../domain/threads.ts.md#interface-Checkpoint) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`ContextBreakdown`](../../domain/threads.ts.md#interface-ContextBreakdown) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
@@ -45,6 +45,7 @@ The engine-neutral thread model every agent view renders (contract thread-view):
 | [`Json`](../../domain/threads.ts.md#interface-Json) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`Model`](../../domain/threads.ts.md#interface-Model) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`ModelRef`](../../domain/threads.ts.md#interface-ModelRef) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
+| [`NestedToolCall`](../../domain/threads.ts.md#interface-NestedToolCall) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`NoticeAction`](../../domain/threads.ts.md#interface-NoticeAction) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`NoticeLevel`](../../domain/threads.ts.md#interface-NoticeLevel) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`OutgoingImage`](../../domain/threads.ts.md#interface-OutgoingImage) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
@@ -121,7 +122,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#int
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `src/frontend/lib/client/state/threadTypes.ts:10` · re-export · ×1 files · ×15 uses
+**`ThreadItem`** · `src/frontend/lib/client/state/threadTypes.ts:10` · re-export · ×1 files · ×17 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-ThreadItem)
 
@@ -147,7 +148,7 @@ export interface TimedStatusText
 
 <a id="interface-ToolCallPair"></a>
 
-**`ToolCallPair`** · `src/frontend/lib/client/state/threadTypes.ts:55-58` · interface · ×1 files · ×3 uses
+**`ToolCallPair`** · `src/frontend/lib/client/state/threadTypes.ts:55-61` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface ToolCallPair
@@ -206,6 +207,12 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#int
 **`ModelRef`** · `src/frontend/lib/client/state/threadTypes.ts:9` · re-export · ×0 files · ×0 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-ModelRef)
+
+<a id="interface-NestedToolCall"></a>
+
+**`NestedToolCall`** · `src/frontend/lib/client/state/threadTypes.ts:10` · re-export · ×0 files · ×0 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-NestedToolCall)
 
 <a id="interface-NoticeAction"></a>
 

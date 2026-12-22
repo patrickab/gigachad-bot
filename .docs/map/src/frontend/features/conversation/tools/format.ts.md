@@ -29,7 +29,7 @@ Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyrigh
 | [`getToolPreview`](#interface-getToolPreview) | function | ×1 | ×1 | Short row preview: the command, path, pattern or query the call acts on. | `src/frontend/features/conversation/tools/format.ts:72-81` |
 | [`hasUrlScheme`](#interface-hasUrlScheme) | function | ×1 | ×1 | Whether a path carries a URL scheme (`https://`, `local://`, ...) rather than naming a file. | `src/frontend/features/conversation/tools/format.ts:106-108` |
 | [`readTargetWebUrl`](#interface-readTargetWebUrl) | function | ×1 | ×1 | The page a `read` of an http(s) URL fetched, without read selectors such as `:raw` or `:10-20`. | `src/frontend/features/conversation/tools/format.ts:111-120` |
-| [`safeJson`](#interface-safeJson) | function | ×1 | ×2 | JSON text of a value, empty when it cannot be serialized. | `src/frontend/features/conversation/tools/format.ts:63-69` |
+| [`safeJson`](#interface-safeJson) | function | ×1 | ×3 | JSON text of a value, empty when it cannot be serialized. | `src/frontend/features/conversation/tools/format.ts:63-69` |
 | [`TodoSummary`](#interface-TodoSummary) | interface | ×0 | ×0 |  | `src/frontend/features/conversation/tools/format.ts:7` |
 
 <a id="interface-formatDuration"></a>
@@ -122,7 +122,7 @@ The page a `read` of an http(s) URL fetched, without read selectors such as `:ra
 
 <a id="interface-safeJson"></a>
 
-**`safeJson`** · `src/frontend/features/conversation/tools/format.ts:63-69` · function · ×1 files · ×2 uses
+**`safeJson`** · `src/frontend/features/conversation/tools/format.ts:63-69` · function · ×1 files · ×3 uses
 
 ```ts
 export function safeJson(value: unknown): string

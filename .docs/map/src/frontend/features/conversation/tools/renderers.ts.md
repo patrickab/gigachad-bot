@@ -13,6 +13,7 @@ The tool rows' extension points, shared by the Pi transcript and the chat: nativ
 ## Imported by
 
 - [`src/frontend/features/chat/toolRenderers.tsx`](../../chat/toolRenderers.tsx.md)
+- [`src/frontend/features/conversation/tools/CodemodeTool.tsx`](CodemodeTool.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
 - [`src/frontend/features/conversation/tools/htmlOutput.tsx`](htmlOutput.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../pi/ThreadTranscript.tsx.md)
@@ -22,9 +23,9 @@ The tool rows' extension points, shared by the Pi transcript and the chat: nativ
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerToolRenderer`](#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:26-28` |
+| [`registerToolRenderer`](#interface-registerToolRenderer) | function | ×4 | ×3 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:26-28` |
 | [`renderToolCall`](#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:31-34` |
-| [`ToolDisplay`](#interface-ToolDisplay) | interface | ×1 | ×1 | How a row shows its tool instead of the raw name and category icon. | `src/frontend/features/conversation/tools/renderers.ts:18-21` |
+| [`ToolDisplay`](#interface-ToolDisplay) | interface | ×2 | ×2 | How a row shows its tool instead of the raw name and category icon. | `src/frontend/features/conversation/tools/renderers.ts:18-21` |
 | [`registerOutputRenderer`](#interface-registerOutputRenderer) | function | ×1 | ×1 | Render tool output of `kind` with `render`, in place of an earlier registration of that kind. | `src/frontend/features/conversation/tools/renderers.ts:41-43` |
 | [`OutputRenderer`](#interface-OutputRenderer) | type | ×0 | ×0 |  | `src/frontend/features/conversation/tools/renderers.ts:36` |
 | [`ToolRenderer`](#interface-ToolRenderer) | type | ×0 | ×0 |  | `src/frontend/features/conversation/tools/renderers.ts:16` |
@@ -32,7 +33,7 @@ The tool rows' extension points, shared by the Pi transcript and the chat: nativ
 
 <a id="interface-registerToolRenderer"></a>
 
-**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:26-28` · function · ×3 files · ×2 uses
+**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:26-28` · function · ×4 files · ×3 uses
 
 ```ts
 export function registerToolRenderer(toolName: string, render: ToolRenderer): void
@@ -52,7 +53,7 @@ export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallbac
 
 <a id="interface-ToolDisplay"></a>
 
-**`ToolDisplay`** · `src/frontend/features/conversation/tools/renderers.ts:18-21` · interface · ×1 files · ×1 uses
+**`ToolDisplay`** · `src/frontend/features/conversation/tools/renderers.ts:18-21` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ToolDisplay

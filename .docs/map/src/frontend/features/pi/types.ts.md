@@ -46,7 +46,7 @@ Provides:
 | [`ToolRun`](../conversation/tools/types.ts.md#interface-ToolRun) | re-export | ×2 | ×4 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
 | [`ImageContent`](../conversation/tools/types.ts.md#interface-ImageContent) | re-export | ×1 | ×2 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
 | [`TextContent`](../conversation/tools/types.ts.md#interface-TextContent) | re-export | ×1 | ×1 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
-| [`ToolCall`](../conversation/tools/types.ts.md#interface-ToolCall) | re-export | ×1 | ×1 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
+| [`ToolCall`](../conversation/tools/types.ts.md#interface-ToolCall) | re-export | ×1 | ×2 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:11` |
 | [`AssistantBlock`](#interface-AssistantBlock) | type | ×0 | ×0 |  | `src/frontend/features/pi/types.ts:15` |
 | [`AssistantMessage`](#interface-AssistantMessage) | interface | ×0 | ×0 |  | `src/frontend/features/pi/types.ts:28-37` |
 | [`BashExecutionMessage`](#interface-BashExecutionMessage) | interface | ×0 | ×0 |  | `src/frontend/features/pi/types.ts:49` |
@@ -126,7 +126,7 @@ Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation
 
 <a id="interface-ToolCall"></a>
 
-**`ToolCall`** · `src/frontend/features/pi/types.ts:11` · re-export · ×1 files · ×1 uses
+**`ToolCall`** · `src/frontend/features/pi/types.ts:11` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ToolCall)
 

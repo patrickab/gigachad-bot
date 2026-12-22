@@ -65,6 +65,7 @@
 - [`src/frontend/features/chat/`](features/chat.md)
 - [`src/frontend/features/chat/composer/`](features/chat/composer.md)
 - [`src/frontend/features/conversation/`](features/conversation.md)
+- [`src/frontend/features/conversation/tools/`](features/conversation/tools.md)
 - [`src/frontend/features/editor/`](features/editor.md)
 - [`src/frontend/features/editor/architecture/`](features/editor/architecture.md)
 - [`src/frontend/features/editor/canvas/`](features/editor/canvas.md)
@@ -103,8 +104,8 @@
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×11 | ×14 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×9 | ×9 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×9 | ×11 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
+| [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
-| [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×8 | ×11 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×6 | ×7 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×6 | ×6 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:32-60` |
 | [`useModeLabel`](hooks/useModeLabel.ts.md#interface-useModeLabel) | function | ×5 | ×5 | Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true. | `src/frontend/hooks/useModeLabel.ts:6-9` |
@@ -216,6 +217,14 @@ export function useRequiredContext<T>(context: Context<T | null>, message: strin
 
 Value of `context`, throwing `message` when used outside its provider.
 
+**`useThemeName`** · `src/frontend/hooks/useThemeName.ts:14-16` · function · ×9 files · ×12 uses
+
+```ts
+export function useThemeName(): ThemeName
+```
+
+Active theme from the `<html>` class, re-rendering only when it flips.
+
 **`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:12-25` · function · ×8 files · ×12 uses
 
 ```ts
@@ -227,14 +236,6 @@ Run `load` each time `active` turns true (or `load` changes while active) and ha
 - A result arriving after `active` turned false, `load` changed or the component unmounted is dropped
 - Pass a stable `load` (a module function or a `useCallback` over its inputs); `onValue` and `onError` may be inline
 - Without `onError` a failure is ignored
-
-**`useThemeName`** · `src/frontend/hooks/useThemeName.ts:14-16` · function · ×8 files · ×11 uses
-
-```ts
-export function useThemeName(): ThemeName
-```
-
-Active theme from the `<html>` class, re-rendering only when it flips.
 
 **`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-33` · function · ×6 files · ×7 uses
 

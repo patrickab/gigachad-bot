@@ -44,3 +44,4 @@
 | [`0030_imported_threads_synced.sql`](schema/0030_imported_threads_synced.sql.md)         | How far a continuable import's engine copy follows its original file. Written only by `lib/thread_imports.py`.… |
 | [`0031_thread_configs.sql`](schema/0031_thread_configs.sql.md)                           | Each agent thread's configuration record (contract thread-config): its role name and its deviations from the places'… |
 | [`0032_thread_workspaces.sql`](schema/0032_thread_workspaces.sql.md)                     | The factory workspace each agent thread works in (contract thread-workspaces). Written only by… |
+| [`0033_adopted_threads.sql`](schema/0033_adopted_threads.sql.md)                         | Sessions the Pi engine listed that no user owned, made threads of the owner login. Written only by… |
