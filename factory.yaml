@@ -33,7 +33,9 @@ gates:
 merge_gates:
   - [bash, factory/gates.sh]
   - [bash, factory/gates.sh, --changed, --reuse, desktop]
-# When a wave's task merges into the wave's branch: only what the change reaches, the desktop app included.
+# When a wave's task merges into the wave's branch: only what the change reaches, the desktop app included. One invocation:
+# `gates` does not run again before it (its lint and types are among the steps task_gates reaches).
+gates_at_task_merge: false
 task_gates:
   - [bash, factory/gates.sh, --changed, --reuse]
 # The browser reaches a preview only through the preview gate (`src/backend/preview_gate.py`), which picks it by the port in
