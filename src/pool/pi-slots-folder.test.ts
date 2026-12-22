@@ -123,6 +123,30 @@ describe("refreshSlotPackages with stand-ins of the agent-subvol CLI", () => {
     expect(hookRan()).toBe(false);
   });
 
+  test("a package directory whose node_modules the primary dropped loses the slot's too and runs the hook; a new one is cloned", async () => {
+    withFakeAgentSubvol();
+    const { repo } = packagesRepo();
+    mkdirSync(join(repo, "member"));
+    writeFileSync(join(repo, "member", "bun.lock"), "m1\n");
+    const commit = commitAll(repo, "member");
+    mkdirSync(join(repo, "member", "node_modules"));
+    const dir = slotDir();
+    await prepareSlotFolder(repo, dir, { commit });
+    expect(existsSync(join(dir, "member", "node_modules"))).toBe(true);
+    rmSync(join(dir, HOOK_MARKER));
+
+    // The member moves into the root workspace: the primary has no member/node_modules any more
+    rmSync(join(repo, "member", "node_modules"), { recursive: true });
+    expect(await refreshSlotPackages(dir)).toEqual([]);
+    expect(existsSync(join(dir, "member", "node_modules"))).toBe(false);
+    expect(existsSync(join(dir, HOOK_MARKER))).toBe(true);
+
+    // A package directory the primary gained since the slot was prepared is cloned at the next refresh
+    mkdirSync(join(dir, "other"));
+    mkdirSync(join(repo, "other", "node_modules"), { recursive: true });
+    expect(await refreshSlotPackages(dir)).toEqual(["other"]);
+  });
+
   test("a directory that is no slot folder answers [] and runs no hook", async () => {
     withFakeAgentSubvol();
     const { repo, commit } = packagesRepo();

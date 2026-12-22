@@ -60,7 +60,8 @@ export async function refreshSlotPackages(dir: string): Promise<string[]> {
   const folder = await slotPackagesFolder(dir);
   if (folder === null) return [];
   const record = await readPackagesRecord(folder.recordPath);
-  const packageDirs = onPath("agent-subvol") === null ? [] : Object.keys(record);
+  // The record's directories plus the primary's current ones: a package directory the primary gained or lost since
+  const packageDirs = onPath("agent-subvol") === null ? [] : [...new Set([...Object.keys(record), ...(await primaryPackageDirs(folder.repo))])];
   return step("packages", () => refreshPackages(folder, record, packageDirs, false));
 }
 
@@ -193,8 +194,18 @@ async function refreshPackages(folder: PackagesFolder, record: PackagesRecord, p
   const { repo, dir, recordPath } = folder;
   const mismatched: string[] = [];
   const cloned: string[] = [];
+  let dropped = false;
   for (const packageDir of packageDirs) {
     if (!existsSync(join(dir, packageDir))) continue;
+    if (!existsSync(join(repo, packageDir, "node_modules"))) {
+      // The primary dropped this package directory's node_modules (e.g. a member moved into a root workspace): so does the slot
+      await dropModules(join(dir, packageDir, "node_modules"));
+      if (packageDir in record) {
+        delete record[packageDir];
+        dropped = true;
+      }
+      continue;
+    }
     const checkoutHash = await lockfileHash(join(dir, packageDir));
     const modules = join(dir, packageDir, "node_modules");
     if (!existsSync(modules) || record[packageDir] !== checkoutHash) {
@@ -206,7 +217,7 @@ async function refreshPackages(folder: PackagesFolder, record: PackagesRecord, p
   }
   const isNothingCloned = Object.keys(record).length === 0;
   // A snapshot cloned from another directory depth keeps its relative `link:` symlinks broken: the hook must repair them
-  const isHookDue = cloned.length > 0 || mismatched.length > 0 || (isNewFolder && isNothingCloned);
+  const isHookDue = cloned.length > 0 || dropped || mismatched.length > 0 || (isNewFolder && isNothingCloned);
   if (isHookDue) {
     await runAfterCreate(runCommand, dir);
     for (const packageDir of mismatched) record[packageDir] = await lockfileHash(join(dir, packageDir));
@@ -215,12 +226,16 @@ async function refreshPackages(folder: PackagesFolder, record: PackagesRecord, p
   return cloned;
 }
 
+/** Removes `modules`, a snapshot or a plain directory, when it exists. */
+async function dropModules(modules: string): Promise<void> {
+  if (!existsSync(modules)) return;
+  await run(["agent-subvol", "drop", modules], dirname(modules));
+  await rm(modules, { recursive: true, force: true });
+}
+
 /** Drops `modules` (a snapshot, or the plain directory `agent-subvol drop` leaves) and clones the primary's anew. */
 async function cloneModules(primaryModules: string, modules: string): Promise<void> {
-  if (existsSync(modules)) {
-    await run(["agent-subvol", "drop", modules], dirname(modules));
-    await rm(modules, { recursive: true, force: true });
-  }
+  await dropModules(modules);
   await run(["agent-subvol", "ensure", primaryModules], dirname(modules));
   await run(["agent-subvol", "clone", primaryModules, modules], dirname(modules));
 }
