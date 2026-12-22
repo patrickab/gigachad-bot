@@ -4,7 +4,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { findProjectPlaceFile, readCommittedFile } from "../../src/places/projectFile";
+import { defaultBranch, findProjectPlaceFile, readCommittedFile } from "../../src/places/projectFile";
 
 const PLACE_FILE = ".agents/place.md";
 const GIT_ENVIRONMENT = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
@@ -188,7 +188,14 @@ describe("readCommittedFile", () => {
 
 test("the package root exports the default-branch rule so consumers never copy it", async () => {
   const root = await import("../../src/index");
+  expect(typeof root.defaultBranch).toBe("function");
   expect(typeof root.defaultBranchCommit).toBe("function");
   expect(typeof root.findProjectPlaceFile).toBe("function");
   expect(typeof root.readCommittedFile).toBe("function");
+});
+
+test("defaultBranch answers the branch name with its commit, master when there is no main", async () => {
+  const repository = await newRepository("master");
+  const commit = await commitFile(repository, "README.md", "x");
+  expect(await defaultBranch(repository)).toEqual({ branch: "master", commit });
 });

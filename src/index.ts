@@ -11,4 +11,4 @@ export * from "./places/types";
 export * from "./places/piAgentDir";
 export { roleAgentDefinition } from "./places/merge";
 export { resolvePlace } from "./places/resolvePlace";
-export { defaultBranchCommit, findProjectPlaceFile, readCommittedFile } from "./places/projectFile";
+export { defaultBranch, defaultBranchCommit, findProjectPlaceFile, readCommittedFile } from "./places/projectFile";

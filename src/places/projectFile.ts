@@ -77,16 +77,21 @@ async function locateCheckout(cwd: string): Promise<Checkout | null> {
   return { repoRoot: repoRoot!, cwdPrefix };
 }
 
-/** The commit of the repo's default branch: origin/HEAD's branch, else main, else master; the local branch first, else origin/<name>. The one rule every consumer uses. */
-export async function defaultBranchCommit(repoRoot: string): Promise<string | null> {
+/** The repo's default branch and its commit: origin/HEAD's branch, else main, else master; the local branch first, else origin/<name>. The one rule every consumer uses. */
+export async function defaultBranch(repoRoot: string): Promise<{ branch: string; commit: string } | null> {
   const branchNames = [...new Set([...(await originHeadBranch(repoRoot)), ...FALLBACK_DEFAULT_BRANCHES])];
-  for (const branchName of branchNames) {
+  for (const branch of branchNames) {
     const commit =
-      (await commitOf(repoRoot, `refs/heads/${branchName}`)) ??
-      (await commitOf(repoRoot, `refs/remotes/origin/${branchName}`));
-    if (commit) return commit;
+      (await commitOf(repoRoot, `refs/heads/${branch}`)) ??
+      (await commitOf(repoRoot, `refs/remotes/origin/${branch}`));
+    if (commit) return { branch, commit };
   }
   return null;
+}
+
+/** The commit of the repo's default branch (`defaultBranch`'s rule). */
+export async function defaultBranchCommit(repoRoot: string): Promise<string | null> {
+  return (await defaultBranch(repoRoot))?.commit ?? null;
 }
 
 /** The branch `refs/remotes/origin/HEAD` names, as a list of zero or one name. */
