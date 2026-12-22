@@ -5,7 +5,7 @@ import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutE
 import { isEditableTarget } from "@/lib/utils"
 import { PICKER_PANEL_RADIUS_PX } from "@/components/ui/CommandPicker"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
-import { ChromeTabContext, TabContext, TabPeekContext, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { ChromeTabContext, TabActivityContext, TabContext, TabPeekContext, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -294,15 +294,13 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
     setModes((prev) => (prev[id]?.label === label && prev[id].loading === loading ? prev : { ...prev, [id]: { label, loading } }))
   }, [])
 
-  // When each tab last came to the front, the picker lists the most recent first
-  const usedAt = useRef(new Map<string, number>())
-  useEffect(() => {
-    usedAt.current.set(activeTab, Date.now())
-  }, [activeTab])
+  // When the user last worked in each tab (`useMarkTabActivity`), the picker lists the most recent first
+  const activityAt = useRef(new Map<string, number>())
+  const markActivity = useCallback((id: string) => { activityAt.current.set(id, Date.now()) }, [])
 
   const strip = useMemo<TabStripValue>(() => ({
     tabs,
-    usedAt: (id) => usedAt.current.get(id) ?? 0,
+    activityAt: (id) => activityAt.current.get(id) ?? 0,
     activeTabId: activeTab,
     labelOf: (tab) => tabLabel(tab, modes[tab.id]?.label, shownName),
     isLoading: (tab) => modes[tab.id]?.loading ?? false,
@@ -338,9 +336,11 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
 
   return (
     <TabStripContext.Provider value={strip}>
-      <TabPeekContext.Provider value={peekedTabId}>
-        {chrome ? <ActiveTabScope tab={front} updateTab={updateTab} setMode={setMode}>{chrome(stack)}</ActiveTabScope> : stack}
-      </TabPeekContext.Provider>
+      <TabActivityContext.Provider value={markActivity}>
+        <TabPeekContext.Provider value={peekedTabId}>
+          {chrome ? <ActiveTabScope tab={front} updateTab={updateTab} setMode={setMode}>{chrome(stack)}</ActiveTabScope> : stack}
+        </TabPeekContext.Provider>
+      </TabActivityContext.Provider>
     </TabStripContext.Provider>
   )
 }

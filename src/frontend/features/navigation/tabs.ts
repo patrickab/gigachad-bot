@@ -206,8 +206,8 @@ export interface TabPeek {
 export interface TabStripValue {
   tabs: Tab[]
   activeTabId: string
-  /** When the tab was last frontmost in this session (ms), 0 if never. */
-  usedAt: (id: string) => number
+  /** When the user last worked in the tab in this session (ms, `useMarkTabActivity`), 0 if never. */
+  activityAt: (id: string) => number
   /** Activity description shown in each tab's preview. */
   labelOf: (tab: Tab) => string
   isLoading: (tab: Tab) => boolean

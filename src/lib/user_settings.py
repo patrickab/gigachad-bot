@@ -45,6 +45,9 @@ class UserSettings(BaseModel):
     animated_background: bool | None = None
     neovim: bool | None = None
     launch_model: LaunchModel | None = None
+    # The model selector `<provider>/<model>` the user most recently picked or chatted with: new chats, new Pi threads,
+    # the sandbox and LearnHarness's strong tier start on it
+    last_model: str | None = None
     # Model ids kept per proprietary harness in the model picker
     harness_models: dict[str, list[str]] | None = None
     enabled_tools: EnabledTools | None = None

@@ -30,6 +30,7 @@ from lib.changes import UserScope
 from lib.model_provider_store import ModelProviderStore, providers_for_ui
 from lib.postgres_data_store import PostgresDataStore
 from lib.postgres_pool import close_postgres_pool, get_postgres_pool
+from lib.user_settings import UserSettingsStore
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping
@@ -57,8 +58,8 @@ DEFAULT_LEARNHARNESS_HOME = "~/.local/share/gigachad-bot/learnharness"
 CUSTOM_PROVIDER = "custom"
 CUSTOM_AUTH_BINDING = "__learnharness_custom_provider_binding"
 SETTINGS_VERSION = 1
-# LearnHarness tier ← the gigachad default that seeds it.
-TIER_DEFAULTS = {"strong": "default_model", "cheap": "small_model", "vision": "vision_model"}
+# LearnHarness tier ← the gigachad model that seeds it: the user setting `last_model` (most recently used) or a stored default.
+TIER_DEFAULTS = {"strong": "last_model", "cheap": "small_model", "vision": "vision_model"}
 # Limits of a model the gateway does not describe. LearnHarness's own fallback (8192 context, 4096 output) would compact
 # every lesson early, current API models have at least this much. A `customProvider.overrides` pin in LearnHarness wins.
 ASSUMED_CONTEXT = 128_000
@@ -301,7 +302,10 @@ def _user_id(pool: ConnectionPool, login: str) -> UUID:
 
 
 def _host_catalog(login: str) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
-    """The provider rows gigachad's selector shows *login*, and its model defaults. Waits for a starting database."""
+    """The provider rows gigachad's selector shows *login*, and its model defaults with its most recently used model.
+
+    Waits for a starting database.
+    """
     _use_development_database()
     pool = get_postgres_pool()
     deadline = time.monotonic() + DATABASE_WAIT_SECONDS
@@ -312,8 +316,11 @@ def _host_catalog(login: str) -> tuple[dict[str, dict[str, Any]], dict[str, str]
             raise ConfigUnavailable(f"PostgreSQL accepted no connection within {DATABASE_WAIT_SECONDS:.0f} s ({exc})") from exc
         while True:
             try:
-                store = ModelProviderStore(PostgresDataStore(UserScope(pool, _user_id(pool, login))))
-                return providers_for_ui(store.load()), store.load_defaults()
+                user_id = _user_id(pool, login)
+                store = ModelProviderStore(PostgresDataStore(UserScope(pool, user_id)))
+                last_model = UserSettingsStore(pool, user_id).load().last_model
+                defaults = store.load_defaults() | ({"last_model": last_model} if last_model else {})
+                return providers_for_ui(store.load()), defaults
             except UndefinedTable as exc:
                 if time.monotonic() >= deadline:
                     raise ConfigUnavailable(f"gigachad's schema is missing ({exc}), start the backend once") from exc

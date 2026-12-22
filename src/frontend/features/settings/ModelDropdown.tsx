@@ -6,6 +6,7 @@ import type { ReactNode } from "react"
 import { displayName, orderProviders, PI_LITELLM_ID, PI_MODEL_SOURCE, PI_PROVIDER_LABEL, qualifiedModelIds } from "@/lib/models"
 import type { ModelDefaults, ModelProvider, ModelsResponse } from "@/lib/domain/types"
 import { errorMessage } from "@/lib/utils"
+import { rememberLastModel } from "@/lib/settings/userSettings"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
 import { Skeleton } from "@/components/ui/Skeleton"
 import { LazyModelSettingsPanel } from "@/features/settings/LazySettings"
@@ -110,7 +111,11 @@ export function ModelDropdown({ models, pickModels, loadError, selectedModel, on
     itemKey={(model) => model}
     isSelected={(model) => model === selectedModel}
     renderItem={(model) => <span className="flex-1 truncate">{rowName(model)}</span>}
-    onSelect={onSelect}
+    onSelect={(model) => {
+      // A catalog pick becomes the user's most recently used model; a proprietary harness's own model ids are no selectors
+      if (choices.includes(model)) rememberLastModel(model)
+      onSelect(model)
+    }}
     onReorderCategories={reorderProviders}
     switcher={harnessChoice && harnessChoice.harnesses.length > 1 ? { label: "Harness", options: harnessChoice.harnesses, value: harnessChoice.harness, onChange: harnessChoice.onHarness } : undefined}
     headerAction={{ icon: Settings2, label: "Manage models", onClick: () => settings.setConfiguring(true) }}

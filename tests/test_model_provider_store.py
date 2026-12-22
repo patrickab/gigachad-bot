@@ -55,50 +55,30 @@ def test_openai_provider_is_visible_only_with_an_api_key(monkeypatch):
 
 def test_model_defaults_file_with_unknown_keys_is_reset(data_store):
     """Dev setting: a mismatched file is replaced, never migrated."""
-    data_store.write_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}", b"default_model: provider/only-key\n")
+    data_store.write_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}", b"small_model: provider/only-key\n")
 
     defaults = ModelProviderStore(data_store).load_defaults()
 
     assert defaults == DEFAULT_MODEL_DEFAULTS
 
 
-def test_legacy_sandbox_model_key_migrates_once_and_keeps_its_value(data_store):
-    """A pre-Pi `omp_model` default is stored as `sandbox_model`, its value and position unchanged."""
-    legacy = {
-        "default_model": "a/chat",
-        "small_model": "a/small",
-        "vision_model": "a/vision",
-        "memory_model": "a/memory",
-        "omp_model": "gemini/gemini-3.5-flash",
-    }
-    data_store.write_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}", yaml.safe_dump(legacy, sort_keys=False).encode())
-    catalog = ModelProviderStore(data_store)
-
-    defaults = catalog.load_defaults()
-
-    assert list(defaults) == ["default_model", "small_model", "vision_model", "sandbox_model"]
-    assert defaults["sandbox_model"] == "gemini/gemini-3.5-flash"
-    content, _ = data_store.read_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}")
-    assert yaml.safe_load(content) == defaults
-    assert catalog.load_defaults() == defaults
-
-
-def test_stored_memory_model_default_is_dropped_once_and_the_other_defaults_survive(data_store):
-    """The old memory system's `memory_model` goes; the user's other defaults are kept, not reset."""
+def test_legacy_default_keys_are_dropped_once_and_the_other_defaults_survive(data_store):
+    """The chat, sandbox (also as pre-Pi `omp_model`) and memory defaults go; the helper defaults are kept, not reset."""
     stored = {
         "default_model": "a/chat",
         "small_model": "a/small",
         "memory_model": "a/memory",
         "vision_model": "a/vision",
         "sandbox_model": "a/sandbox",
+        "omp_model": "a/omp",
     }
     data_store.write_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}", yaml.safe_dump(stored, sort_keys=False).encode())
     catalog = ModelProviderStore(data_store)
 
     defaults = catalog.load_defaults()
 
-    assert defaults == {"default_model": "a/chat", "small_model": "a/small", "vision_model": "a/vision", "sandbox_model": "a/sandbox"}
-    assert list(defaults) == ["default_model", "small_model", "vision_model", "sandbox_model"]
+    assert defaults == {"small_model": "a/small", "vision_model": "a/vision"}
+    assert list(defaults) == ["small_model", "vision_model"]
     content, _ = data_store.read_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}")
     assert yaml.safe_load(content) == defaults
     assert catalog.load_defaults() == defaults

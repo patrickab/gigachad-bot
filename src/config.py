@@ -49,10 +49,11 @@ def is_cors_unsafe_for_production() -> bool:
 
 
 # --- Model configuration ---
-# The user-editable defaults in `model-defaults.yaml` are the single source of truth for every
-# model the app uses. Nothing here may name a production model.
+# The user-editable defaults in `model-defaults.yaml` name the helper models (small, vision). Chats, new threads and
+# the sandbox run on the user's most recently used model, the `last_model` user setting (`lib/user_settings.py`).
+# Nothing here may name a production model.
 # A model is a stored selector `<provider>/<model>`, answered by pi-host's gateway (`lib/completions.py`).
-MODEL_DEFAULT_KEYS = ("default_model", "small_model", "vision_model", "sandbox_model")
+MODEL_DEFAULT_KEYS = ("small_model", "vision_model")
 # Every test runs against this model, and it seeds a store that has no defaults yet.
 TEST_MODEL = "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
 

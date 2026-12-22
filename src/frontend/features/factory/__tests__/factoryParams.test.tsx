@@ -75,7 +75,7 @@ async function answer(action: string, params: Record<string, unknown>): Promise<
 const CATALOG: ModelsResponse = {
   ollama: [],
   providers: [{ label: "Pi", provider_id: "litellm_proxy", source: "pi", models: MODELS }],
-  defaults: { default_model: "", small_model: "", vision_model: "", sandbox_model: "" },
+  defaults: { small_model: "", vision_model: "" },
   tab_order: [],
   unavailable: [],
 }
