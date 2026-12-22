@@ -7,11 +7,11 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useSyncExternalStore, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { ChevronLeft, FlaskConical, MessageSquare, Shapes, type LucideIcon } from "lucide-react"
-import { configureClient, connectionState, subscribeConnectionState, type ConnectionState } from "@/lib/client"
+import { configureClient } from "@/lib/client"
 import { browserClientPlatform } from "@/lib/clientSetup"
-import { StatusDot } from "@/components/ui/StatusDot"
+import { ConnectionStatus } from "@/components/ui/ConnectionStatus"
 import { cn } from "@/lib/utils"
 import { CANVASES_HREF, SESSIONS_HREF, WORKBENCH_HREF } from "./routes"
 
@@ -32,12 +32,6 @@ const CHANNELS: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Workbench", href: WORKBENCH_HREF, icon: FlaskConical },
 ]
 
-const CONNECTION_LABEL: Record<Exclude<ConnectionState, "open">, string> = {
-  connecting: "Connecting",
-  reconnecting: "Reconnecting",
-  offline: "Offline",
-}
-
 /** One phone page: header, a self-scrolling body, and the channel nav when it has no back link. */
 export function MobileScreen({ title, back, actions, children }: MobileScreenProps) {
   return (
@@ -49,7 +43,7 @@ export function MobileScreen({ title, back, actions, children }: MobileScreenPro
           </Link>
         )}
         <h1 className={cn("min-w-0 flex-1 truncate py-3 text-base font-medium", !back && "pl-2")}>{title}</h1>
-        <ConnectionIndicator />
+        <ConnectionStatus className="px-1" />
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </header>
       <main className={cn("min-h-0 flex-1 overflow-y-auto pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]", back && "pb-[env(safe-area-inset-bottom)]")}>
@@ -57,18 +51,6 @@ export function MobileScreen({ title, back, actions, children }: MobileScreenPro
       </main>
       {!back && <ChannelNav />}
     </div>
-  )
-}
-
-/** The aggregate connection state of the data layer's streams, shown only while it is not `open`. */
-function ConnectionIndicator() {
-  const state = useSyncExternalStore(subscribeConnectionState, connectionState, () => "open" as const)
-  if (state === "open") return null
-  return (
-    <span role="status" className="flex shrink-0 items-center gap-1.5 px-1 text-xs text-ink-subtle">
-      <StatusDot tone={state === "offline" ? "error" : "active"} />
-      {CONNECTION_LABEL[state]}
-    </span>
   )
 }
 
