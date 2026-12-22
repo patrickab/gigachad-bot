@@ -722,7 +722,7 @@ async def get_defaults(
     cwd: str, role: Annotated[str, Query(pattern=ROLE_NAME_PATTERN)] = engine.CODING_ROLE
 ) -> engine.ThreadDefaults:
     """The harness, model and thinking a new thread of *role* in *cwd* starts on without deviations."""
-    resolution = await engine.resolve(cwd, role)
+    resolution = await engine.resolve(Path(cwd), role)
     return engine.ThreadDefaults(harness=resolution.harness, model=resolution.model, thinking=resolution.thinking)
 
 
@@ -917,7 +917,7 @@ async def get_configuration(thread_id: OwnedThread, configs: Configs) -> ThreadC
     if config is None:
         raise HTTPException(status_code=404, detail="Thread has no configuration record")
     summary = await engine.get_thread(thread_id)
-    resolution = await engine.resolve(summary.cwd, config.role, config.deviations)
+    resolution = await engine.resolve(Path(summary.cwd), config.role, config.deviations)
     return ThreadConfiguration(role=config.role, deviations=config.deviations, **resolution.model_dump(exclude_unset=True))
 
 

@@ -1,5 +1,6 @@
 """Each thread's config record (contract thread-config) through the routes, over a faked `lib.engine` and pi-host resolve."""
 
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -83,8 +84,8 @@ class FakeEngine:
     async def set_model(self, thread_id: str, model: engine.ModelRef) -> None:
         self.calls.append(("set_model", (thread_id, model)))
 
-    async def resolve(self, cwd: str, role: str, deviations: Deviations | None = None) -> engine.Resolution:
-        self.calls.append(("resolve", (cwd, role, deviations)))
+    async def resolve(self, cwd: Path, role: str, deviations: Deviations | None = None) -> engine.Resolution:
+        self.calls.append(("resolve", (str(cwd), role, deviations)))
         return engine.Resolution.model_validate(self.resolution)
 
 
@@ -172,6 +173,16 @@ def test_forks_and_side_questions_copy_the_parents_record(fake, client, configs,
     expected_call = engine_call or ("create_thread", ("/repo", parent_config.deviations, "review"))
     assert [call for call in fake.calls if call[0] in {"fork", "create_thread"}] == [expected_call]
     assert configs.get(CHILD) == parent_config
+
+
+def test_a_side_question_without_checkpoint_on_a_parent_without_record_is_recorded_as_coding_on_its_model(fake, client, configs):
+    fake.checkpoint_ids = []
+
+    assert client.post(f"/api/threads/{PARENT}/side-questions").status_code == 200
+
+    parent_model = Deviations(harness="pi", model="anthropic/haiku")
+    assert fake.calls == [("create_thread", ("/repo", parent_model, "coding"))]
+    assert configs.get(CHILD) == ThreadConfig(role="coding", deviations=parent_model)
 
 
 def test_the_internal_create_stores_once_then_answers_409(internal, configs, user):

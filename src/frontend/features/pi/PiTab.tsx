@@ -47,6 +47,7 @@ export interface PiLaunch {
   attachments: Attachment[]
   /** The chat's selected model, as its catalog names it; the thread starts on the Pi model it maps to, else on the backend's default. */
   model?: string | null
+  /** The chat's thinking level; applies only with a `model` Pi offers: without one the thread starts at the backend's default thinking. */
   thinking?: string
   /** The harness and model picked in the chat for a harness other than Pi; it replaces `model` and `thinking`. */
   modelRef?: ModelRef | null

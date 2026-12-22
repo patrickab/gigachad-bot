@@ -16,7 +16,8 @@
  * resolved place (`roleDefinition.ts`: global place file, `roles/<role>.role.md`, the workspace repository's project
  * place file, the deviations): its harness, model, thinking and definition; a top-level harness, model or thinking is
  * refused `invalid_input`. `importNative` with a role resolves the same way in the session file's workspace, with the
- * import's harness as a deviation, and keeps the import's model. Both store the place's config version for the new thread; `deleteSession` forgets it.
+ * import's harness as a deviation, and keeps the import's model. Both store the place's config version for the new
+ * thread; `deleteSession` forgets it.
  * `role: null` keeps the explicit form: the caller's harness, model and thinking, the empty definition.
  * `POST /engine/resolve` `{workspace, role, deviations?}` answers a place read-only: what a new thread starts on and
  * why (provenance, layers, version); a place or role file problem is `invalid_input`.
@@ -319,7 +320,9 @@ export function createEngineBridge({
     if (role === undefined || role === null) {
       return withSessionModel((await callEngine("importNative", [request])) as SessionSummary, request.path);
     }
-    if (typeof request.harness !== "string") throw new EngineError("invalid_input", "importNative with a role expects a harness string");
+    if (typeof request.harness !== "string") {
+      throw new EngineError("invalid_input", "importNative with a role expects a harness string");
+    }
     const workspace = await sessionWorkspace(request.path);
     const importDeviations = { ...parseDeviations(deviations), harness: request.harness };
     const place = await resolveThreadPlace(workspace, role, importDeviations, placeOptions);

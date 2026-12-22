@@ -103,7 +103,7 @@ describe("PiTab", () => {
   it("shows the backend's default, starts a thread without a model, then sends the first message to it", async () => {
     const onViewChange = vi.fn()
     const { rerender } = render(<PiTab view={NEW_VIEW} onViewChange={onViewChange} modelProps={MODEL_PROPS} slots={topBarSlots()} />)
-    expect(await screen.findByRole("button", { name: "Reasoning: medium" })).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: "Reasoning: low" })).toBeInTheDocument()
     expect(bodiesOf("GET", "/threads/defaults")).toHaveLength(1)
     sendText("hello")
 
@@ -117,7 +117,7 @@ describe("PiTab", () => {
   it("starts on the catalog model and thinking level picked in the empty tab's top bar", async () => {
     render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={topBarSlots()} />)
 
-    fireEvent.click(await screen.findByRole("button", { name: "Reasoning: medium" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Reasoning: low" }))
     fireEvent.click(screen.getByRole("menuitemradio", { name: "high" }))
     sendText("hello")
 
@@ -144,7 +144,7 @@ describe("PiTab", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Codex" }))
     sendText("hello")
 
-    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "codex-bare", model: "gpt-5", thinking: "medium" } }]))
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", model: { harness: "codex-bare", model: "gpt-5", thinking: "low" } }]))
   })
 
   it("keeps an empty tab's draft per repo", () => {

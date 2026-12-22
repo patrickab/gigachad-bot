@@ -501,9 +501,9 @@ class Resolution(ThreadDefaults):
     version: str
 
 
-async def resolve(cwd: str, role: str, deviations: Deviations | None = None) -> Resolution:
+async def resolve(cwd: Path, role: str, deviations: Deviations | None = None) -> Resolution:
     """What a thread of *role* in *cwd* resolves to with *deviations*; a bad place or role file is `EngineRejected` 400."""
-    body: dict[str, JsonValue] = {"workspace": cwd, "role": role}
+    body: dict[str, JsonValue] = {"workspace": str(cwd), "role": role}
     if deviations is not None:
         body["deviations"] = deviations.as_json()
     response = await _request("POST", "/engine/resolve", json=body, timeout=HARNESS_TIMEOUT_SECONDS)

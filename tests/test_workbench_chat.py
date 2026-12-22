@@ -258,7 +258,9 @@ def _seeded(docs, links):
 # Routes
 
 
-def test_a_markdown_chat_starts_a_role_thread_in_its_kind_directory_registered_before_it_is_linked(client, fake, owners, root, docs):
+def test_a_markdown_chat_starts_a_role_thread_in_its_kind_directory_registered_before_it_is_linked(
+    client, fake, owners, root, docs, imports
+):
     file = _markdown(root)
     linked_at_register = []
     register = owners.register
@@ -271,6 +273,7 @@ def test_a_markdown_chat_starts_a_role_thread_in_its_kind_directory_registered_b
     assert (opened["kind"], opened["cwd"], opened["pdf_text"], opened["templates"]) == ("markdown", str(root / "markdown"), None, None)
     assert fake.created == [(str(root / "markdown"), Deviations(), "workbench-markdown")]
     assert owners.owned_ids == ["t1"] and linked_at_register == [False]
+    assert imports.configs.records == {"t1": ThreadConfig(role="workbench-markdown", deviations=Deviations())}
     assert _stored(docs, WORKBENCH_CHATS) == {str(file): {"active": "t1", "sessions": ["t1"]}}
 
 
@@ -339,7 +342,7 @@ def test_engine_down_while_replacing_a_foreign_active_thread_keeps_the_link(clie
     assert _stored(docs, WORKBENCH_CHATS) == {str(file): {"active": "foreign", "sessions": ["foreign"]}}
 
 
-def test_the_model_chooses_a_new_threads_model_but_a_resumed_one_keeps_its_own(client, fake, root):
+def test_the_model_chooses_a_new_threads_model_but_a_resumed_one_keeps_its_own(client, fake, root, imports):
     file = _markdown(root)
     model = {"harness": "claudeCode", "model": "claude-haiku-4-5", "thinking": "low"}
 
@@ -349,6 +352,7 @@ def test_the_model_chooses_a_new_threads_model_but_a_resumed_one_keeps_its_own(c
 
     chosen = Deviations(harness="claudeCode", model="claude-haiku-4-5", thinking="low")
     assert [created[1] for created in fake.created] == [chosen, chosen]
+    assert [config.deviations for config in imports.configs.records.values()] == [chosen, chosen]
 
 
 def test_chats_lists_only_owned_unarchived_threads_the_engine_still_has(client, fake, owners, root, docs):
