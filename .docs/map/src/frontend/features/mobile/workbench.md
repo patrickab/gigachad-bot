@@ -20,7 +20,6 @@
 - [`src/frontend/features/mobile/`](../mobile.md)
 - [`src/frontend/features/mobile/files/`](files.md)
 - [`src/frontend/features/mobile/thread/`](thread.md)
-- [`src/frontend/features/threads/`](../threads.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)

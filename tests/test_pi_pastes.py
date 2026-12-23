@@ -9,7 +9,7 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes.deps import get_file_roots
 from backend.routes.pi import router
-from lib import pi_host, pi_pastes
+from lib import pi_pastes, repository_index
 from tests.conftest import mounted_roots, request_identity, route_client
 
 VIDEO = b"\x00\x00\x00\x18ftypmp42"
@@ -19,9 +19,9 @@ VIDEO = b"\x00\x00\x00\x18ftypmp42"
 def git_root(tmp_path, monkeypatch):
     root = tmp_path / "git"
     (root / "app" / ".git").mkdir(parents=True)
-    monkeypatch.setattr(pi_host, "HOME", tmp_path)
-    monkeypatch.setattr(pi_host, "DEV_ROOT", tmp_path / "dev")
-    monkeypatch.setattr(pi_host, "REPOSITORIES_ROOT", root)
+    monkeypatch.setattr(repository_index, "HOME", tmp_path)
+    monkeypatch.setattr(repository_index, "DEV_ROOT", tmp_path / "dev")
+    monkeypatch.setattr(repository_index, "REPOSITORIES_ROOT", root)
     return root
 
 
@@ -30,7 +30,9 @@ def _client(*mounts, has_host_access: bool = True) -> TestClient:
     return route_client(router, overrides=overrides)
 
 
-def _paste(client: TestClient, params: dict[str, str], name: str = "my clip (1).mp4", content_type: str = "video/mp4", data: bytes = VIDEO):
+def _paste(
+    client: TestClient, params: dict[str, str], name: str = "my clip (1).mp4", content_type: str = "video/mp4", data: bytes = VIDEO
+):
     return client.post("/api/pi/pastes", params=params, files={"file": (name, data, content_type)})
 
 
@@ -50,9 +52,12 @@ def test_an_absolute_cwd_inside_the_file_roots_takes_a_named_or_typed_video(tmp_
     (vault / "docs").mkdir(parents=True)
     client = _client(vault)
 
-    assert _paste(client, {"cwd": str(vault / "docs")}, name="../../clip.webm", content_type="video/webm").json()["mention"].endswith("-clip.webm")
-    assert _paste(client, {"cwd": str(vault / "docs")}, name="blob", content_type="video/quicktime").json()["mention"].endswith("-blob.mov")
-    assert sorted(path.name.rsplit("-", 1)[-1] for path in (vault / "docs" / ".pi" / "pastes").iterdir()) == [".gitignore", "blob.mov", "clip.webm"]
+    webm = _paste(client, {"cwd": str(vault / "docs")}, name="../../clip.webm", content_type="video/webm")
+    assert webm.json()["mention"].endswith("-clip.webm")
+    quicktime = _paste(client, {"cwd": str(vault / "docs")}, name="blob", content_type="video/quicktime")
+    assert quicktime.json()["mention"].endswith("-blob.mov")
+    stored = (vault / "docs" / ".pi" / "pastes").iterdir()
+    assert sorted(path.name.rsplit("-", 1)[-1] for path in stored) == [".gitignore", "blob.mov", "clip.webm"]
 
 
 def test_pastes_are_ignored_by_git_and_an_existing_ignore_file_is_kept(tmp_path):
@@ -62,7 +67,9 @@ def test_pastes_are_ignored_by_git_and_an_existing_ignore_file_is_kept(tmp_path)
 
     mention = _paste(client, {"cwd": str(repo)}).json()["mention"]
     assert (repo / ".pi" / "pastes" / ".gitignore").read_text() == "*\n"
-    assert subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=repo, capture_output=True, text=True, check=True).stdout == ""
+    status_command = ["git", "status", "--porcelain", "--untracked-files=all"]
+    status = subprocess.run(status_command, cwd=repo, capture_output=True, text=True, check=True)
+    assert status.stdout == ""
     assert subprocess.run(["git", "check-ignore", "-q", mention], cwd=repo).returncode == 0
 
     (repo / ".pi" / "pastes" / ".gitignore").write_text("*.mp4\n")

@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import "../VideoPreview"
-import { renderCustomMessage, textOf } from "../renderers"
+import { textOf } from "../renderers"
+import { renderCustomMessageItem } from "./customMessageItem"
 import type { CustomMessage } from "../types"
 
 const facts = { path: ".pi/pastes/20261119-120000-clip.mp4", durationSeconds: 3, width: 320, height: 240, fps: 25 }
@@ -9,7 +10,7 @@ const frame = (seconds: number) => ({ seconds, image: { data: `frame${seconds}`,
 const video = { ...facts, frames: [frame(0), frame(62.5)] }
 
 const preview = (details: unknown): CustomMessage => ({ role: "custom", customType: "video-preview", content: "Video preview: clip", display: true, details, timestamp: 2 })
-const show = (message: CustomMessage) => render(<>{renderCustomMessage(message, () => <p>{textOf(message.content)}</p>)}</>)
+const show = (message: CustomMessage) => render(<>{renderCustomMessageItem(message, () => <p>{textOf(message.content)}</p>)}</>)
 
 describe("video-preview card", () => {
   it("shows each frame with its time and the metadata from the message's details", () => {

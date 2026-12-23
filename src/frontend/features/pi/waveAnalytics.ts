@@ -3,11 +3,10 @@
  *
  * - Values are the answer's as given: nothing summed or derived; the per-role sums are the answer's `byRole`
  * - null is unknown (no session files, unknown cost): the unknown mark; a tool the agent never called: an empty cell
- * - Tool columns are the tools any row called, by name; the sort and formatting follow ./agentsTable and ./subagents
+ * - Tool columns are the tools any row called, by name; the sort follows ./sortedByValue, the formatting ./subagents
  */
 import { TIERS, type AgentType, type RoleSum, type SessionFigures, type WaveTableRow } from "agent-factory/answers"
-import type { SortDirection } from "./agentsTable"
-import { sortedByValue } from "./sortedByValue"
+import { sortedByValue, type SortDirection } from "./sortedByValue"
 import { formatCost, formatTokens } from "./subagents"
 
 /** A row or a role's sum: what the figure columns read. */

@@ -13,8 +13,7 @@ from pydantic import BaseModel, ConfigDict
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_chat_cleanup, get_project_store
-from backend.routes.histories import OkStatus
-from backend.routes.schemas import ChatSnapshot
+from backend.routes.schemas import ChatSnapshot, StatusResponse
 from lib import learnharness
 from lib.chat_cleanup import ChatCleanup
 from lib.data_store import StorageConflictError
@@ -122,7 +121,7 @@ def update_project(slug: str, req: UpdateProjectRequest, store: ProjectStore = D
         return store.update_project(slug, name=req.name, archived=req.archived)
 
 
-@router.delete("/{slug}", response_model=OkStatus)
+@router.delete("/{slug}", response_model=StatusResponse)
 async def delete_project(
     slug: str,
     store: ProjectStore = Depends(get_project_store),
@@ -158,13 +157,13 @@ def move_card(
         return store.update_card(slug, card_id, {"state": req.state})
 
 
-@router.delete("/{slug}/cards/{card_id}", response_model=OkStatus)
+@router.delete("/{slug}/cards/{card_id}", response_model=StatusResponse)
 def delete_card(slug: str, card_id: str, store: ProjectStore = Depends(get_project_store)) -> dict[str, str]:
     with http_errors(_PROJECT_NOT_FOUND):
         return store.delete_card(slug, card_id)
 
 
-@router.put("/{slug}/tabs/{filename:path}", response_model=OkStatus)
+@router.put("/{slug}/tabs/{filename:path}", response_model=StatusResponse)
 def save_project_tab(
     slug: str,
     filename: str,

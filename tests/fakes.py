@@ -20,7 +20,7 @@ from config import TEST_MODEL
 from lib import sandbox_plot, tools
 from lib.agent_sandbox_adapter import SandboxScriptError
 from lib.data_store import Entry, Revision, StorageConflictError, StorageNotFoundError
-from lib.pi_host import Repository
+from lib.repository_index import Repository
 from lib.sandbox_service import SandboxRuntimeState, SandboxService, SandboxToolResult, write_temp_tar
 from lib.tool_context import ToolContext, ToolOptions
 

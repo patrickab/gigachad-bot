@@ -9,24 +9,21 @@ from __future__ import annotations
 import asyncio
 from contextlib import aclosing
 import json
-from typing import TYPE_CHECKING, Any, Literal
-from uuid import UUID
+from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
 from backend.http_plumbing import http_errors, live_stream
 from backend.routes.deps import get_canvas_store, get_user_scope
+from backend.routes.schemas import CanvasMutationBatchRequest, CanvasRevision, CanvasSnapshot
 from backend.sync import get_change_broker
 from lib.canvas_store import (
     CanvasMutation,
     CanvasMutationStore,
     CanvasNotFound,
-    Entity,
     InvalidCanvasMutation,
     InvalidCanvasSnapshot,
-    MutationKind,
     normalize_canvas_key,
 )
 from lib.changes import UserScope
@@ -37,38 +34,6 @@ if TYPE_CHECKING:
     from lib.canvas_store import CanvasBatch
 
 router = APIRouter(prefix="/api/canvases", tags=["canvases"])
-
-
-class CanvasMutationRequest(BaseModel):
-    mutationId: UUID
-    kind: MutationKind
-    entity: Entity
-    id: str = Field(min_length=1)
-    value: dict[str, Any] | None = None
-
-
-class CanvasMutationBatchRequest(BaseModel):
-    mutations: list[CanvasMutationRequest]
-
-
-class CanvasRevision(BaseModel):
-    revision: int
-
-
-class CanvasDocument(BaseModel):
-    """The canonical v1 canvas (`lib.canvas_store.canonical_snapshot`); its entities stay as the client stored them."""
-
-    version: Literal[1]
-    viewport: dict[str, Any] | None = None
-    frames: list[dict[str, Any]]
-    strokes: list[dict[str, Any]]
-    attachments: list[dict[str, Any]]
-    texts: list[dict[str, Any]]
-
-
-class CanvasSnapshot(BaseModel):
-    revision: int
-    document: CanvasDocument
 
 
 async def _call[T](function: Callable[..., T], *args: object) -> T:

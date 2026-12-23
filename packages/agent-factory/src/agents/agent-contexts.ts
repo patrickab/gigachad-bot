@@ -4,7 +4,7 @@
  * - Append only: the launcher and the agent's Pi plugin write the same file from different processes
  * - Writers: the launchers (runner, ops, review) and the task's plugin; readers: `contexts.get`, the views
  */
-import { appendFile, mkdir, readdir } from "node:fs/promises";
+import { appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { AgentRole } from "./agent-roles.ts";
 import { readJsonl } from "../base/util.ts";
@@ -59,15 +59,4 @@ export async function readAgentContexts(session: AgentSession): Promise<AgentCon
     }
   }
   return contexts;
-}
-
-/** The launches of every session recorded in `dir`, ordered by `at`; [] without records. */
-export async function readDirContexts(dir: string): Promise<AgentContext[]> {
-  const files = await readdir(contextsDir(dir)).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === "ENOENT") return [];
-    throw error;
-  });
-  const sessionIds = files.filter((file) => file.endsWith(".jsonl")).map((file) => file.slice(0, -".jsonl".length));
-  const perSession = await Promise.all(sessionIds.map((id) => readAgentContexts({ dir, id })));
-  return perSession.flat().sort((left, right) => left.at.localeCompare(right.at));
 }

@@ -77,7 +77,7 @@ Commands of the pipeline (hooks, gates, git, the reviewer child), each in its ow
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×45 | ×206 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:156` |
+| [`runCommand`](#interface-runCommand) | constant | ×45 | ×203 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:156` |
 | [`Exec`](#interface-Exec) | type | ×11 | ×70 |  | `packages/agent-factory/src/base/run.ts:53` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×17 |  | `packages/agent-factory/src/base/run.ts:37-51` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:158-188` |
@@ -90,7 +90,7 @@ Commands of the pipeline (hooks, gates, git, the reviewer child), each in its ow
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:156` · constant · ×45 files · ×206 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:156` · constant · ×45 files · ×203 uses
 
 ```ts
 export const runCommand: Exec

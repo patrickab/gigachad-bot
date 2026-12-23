@@ -21,6 +21,7 @@ Provides:
 
 ## Imported by
 
+- [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
 - [`src/lib/secret_allow_list.py`](secret_allow_list.py.md)

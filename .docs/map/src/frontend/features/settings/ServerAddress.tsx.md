@@ -22,13 +22,13 @@ The desktop app's server address and mode (contracts desktop-app, desktop-mode):
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DesktopModeSetting`](#interface-DesktopModeSetting) | function | ×1 | ×1 | Settings row that shows whether the app runs the server's dev frontend and switches the mode; the app restarts. | `src/frontend/features/settings/ServerAddress.tsx:96-122` |
-| [`ServerAddressPrompt`](#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:59-72` |
-| [`ServerAddressSetting`](#interface-ServerAddressSetting) | function | ×1 | ×1 | Settings row with the current server address and a form to change it; for the desktop app, where one is stored. | `src/frontend/features/settings/ServerAddress.tsx:75-93` |
+| [`DesktopModeSetting`](#interface-DesktopModeSetting) | function | ×1 | ×1 | Settings row that shows whether the app runs the server's dev frontend and switches the mode; the app restarts. | `src/frontend/features/settings/ServerAddress.tsx:91-117` |
+| [`ServerAddressPrompt`](#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:54-67` |
+| [`ServerAddressSetting`](#interface-ServerAddressSetting) | function | ×1 | ×1 | Settings row with the current server address and a form to change it; for the desktop app, where one is stored. | `src/frontend/features/settings/ServerAddress.tsx:70-88` |
 
 <a id="interface-DesktopModeSetting"></a>
 
-**`DesktopModeSetting`** · `src/frontend/features/settings/ServerAddress.tsx:96-122` · function · ×1 files · ×1 uses
+**`DesktopModeSetting`** · `src/frontend/features/settings/ServerAddress.tsx:91-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DesktopModeSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string })
@@ -38,7 +38,7 @@ Settings row that shows whether the app runs the server's dev frontend and switc
 
 <a id="interface-ServerAddressPrompt"></a>
 
-**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:59-72` · function · ×1 files · ×1 uses
+**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:54-67` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressPrompt()
@@ -48,7 +48,7 @@ Full-window prompt for the server address, shown by the desktop app before it re
 
 <a id="interface-ServerAddressSetting"></a>
 
-**`ServerAddressSetting`** · `src/frontend/features/settings/ServerAddress.tsx:75-93` · function · ×1 files · ×1 uses
+**`ServerAddressSetting`** · `src/frontend/features/settings/ServerAddress.tsx:70-88` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string })

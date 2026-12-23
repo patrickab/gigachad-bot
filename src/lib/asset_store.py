@@ -10,15 +10,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
-import os
-from pathlib import Path
-import tempfile
-from uuid import UUID
+from typing import TYPE_CHECKING
 
+from lib.atomic_write import write_atomically
 from lib.changes import UserScope, like_prefix
 from lib.data_store import StorageNotFoundError, validate_key
 from lib.mime import mime_for
 from lib.storage_namespace import MINERU, PDFS
+
+if TYPE_CHECKING:
+    from pathlib import Path
+    from uuid import UUID
+
+    from psycopg.rows import TupleRow
 
 ASSET_KINDS = ("upload", "pdf", "mineru_markdown", "mineru_image", "drawing", "sandbox")
 
@@ -52,7 +56,7 @@ class AssetStore:
 
     # Row layout is ``_COLUMNS`` order, optionally followed by ``content``.
     @staticmethod
-    def _asset(row, content: bytes | None = None) -> Asset:
+    def _asset(row: TupleRow, content: bytes | None = None) -> Asset:
         return Asset(
             id=row[0],
             kind=row[1],
@@ -178,12 +182,5 @@ class AssetStore:
         content = asset.content if asset.content is not None else self.read_by_id(asset.id).content
         path = root.joinpath(*validate_key(asset.logical_path).split("/"))
         path.parent.mkdir(parents=True, exist_ok=True)
-        fd, temporary = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
-        try:
-            with os.fdopen(fd, "wb") as output:
-                output.write(content)
-            Path(temporary).replace(path)
-        except OSError:
-            Path(temporary).unlink(missing_ok=True)
-            raise
+        write_atomically(path, content, mode=0o600)
         return path

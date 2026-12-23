@@ -29,7 +29,7 @@ import { SETTINGS } from "./actions-settings.ts";
 import { TASKS } from "./actions-tasks.ts";
 import { WAVES } from "./actions-waves.ts";
 import { WORKSPACES } from "./actions-workspaces.ts";
-import { checked, errorText, FactoryError, isRecord, oneLine, type FactoryErrorCode } from "../base/util.ts";
+import { checked, errorText, FACTORY_ERROR_CODES, FactoryError, isRecord, oneLine, type FactoryErrorCode } from "../base/util.ts";
 import type { LookedItems, Notice } from "../notify/notify.ts";
 import type { MessageSender } from "../wave/wave-task-steps.ts";
 
@@ -121,10 +121,8 @@ function checkParams(name: ActionName, raw: unknown, cwd: string | undefined): R
   return checked(validator, given, name) as Record<string, unknown>;
 }
 
-const FACTORY_ERROR_CODES: readonly string[] = ["invalid", "not_found", "busy", "refused", "failed"] satisfies FactoryErrorCode[];
-
 function isFactoryErrorCode(code: string): code is FactoryErrorCode {
-  return FACTORY_ERROR_CODES.includes(code);
+  return (FACTORY_ERROR_CODES as readonly string[]).includes(code);
 }
 
 /** Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. */

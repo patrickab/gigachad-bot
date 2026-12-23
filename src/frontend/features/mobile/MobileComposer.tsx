@@ -9,7 +9,7 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import { ArrowUp, Square } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { cn } from "@/lib/utils"
+import { cn, describeError } from "@/lib/utils"
 
 /** `prompt` while idle; while running the user's pick: `steer` into the turn or `followUp` after it. */
 export type ComposerSendMode = "prompt" | "steer" | "followUp"
@@ -38,10 +38,6 @@ export interface MobileComposerProps {
   placeholder?: string
 }
 
-function messageOf(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason)
-}
-
 export function MobileComposer({
   isRunning, disabled = false, onSend, onInterrupt, canSendWhileRunning = false, queued = [], controls, placeholder = "Message",
 }: MobileComposerProps) {
@@ -62,7 +58,7 @@ export function MobileComposer({
       await onSend(draft.trim(), isRunning ? queueMode : "prompt")
       setDraft("")
     } catch (reason) {
-      setError(messageOf(reason))
+      setError(describeError(reason))
     } finally {
       setIsSending(false)
     }
@@ -74,7 +70,7 @@ export function MobileComposer({
       const restored = await onInterrupt()
       if (restored.length > 0) setDraft((current) => [...restored, current].filter(Boolean).join("\n\n"))
     } catch (reason) {
-      setError(messageOf(reason))
+      setError(describeError(reason))
     }
   }
 

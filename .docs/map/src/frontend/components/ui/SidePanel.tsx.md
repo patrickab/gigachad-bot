@@ -2,9 +2,10 @@
 
 Sidebar primitives: the floating SidePanel card with an eased, draggable width, and the scrollbar-less SidePanelScroll.
 
-Holds two hand-written pointer-capture drags: the card's inner-edge resize handle (useSidePanel-style hook, `handlePointerDown`) and the scroll thumb (`onThumbPointerDown`). Both capture the pointer on the element and listen on it for pointermove and lostpointercapture.
+Every sidebar is a SidePanel with a SidePanelScroll. The inner-edge resize and the scroll thumb drag both run through lib/pointer capturePointerDrag, so they survive crossing iframes.
 
 Consumes:
+- lib/pointer capturePointerDrag
 - lib/utils cn
 - framer-motion
 
@@ -12,12 +13,9 @@ Provides:
 - SidePanel, SidePanelScroll, SIDEBAR_CARD_CLASS
 
 Invariants:
-- A resize drag cut short by unmount must reset body cursor and user-select (stopDrag ref cleanup)
-- The resize drag ends on lostpointercapture, which covers release and cancel alike
-
-Facts:
-- The resize handle logic is duplicated almost line for line in features/factory/FactoryBoard.tsx ColumnGap; features/workbench/WorkbenchSplit.tsx PageResizeHandles is a third, simpler copy
-- lib/pointer.ts trackPointer is not used here
+- The edge drag sets the col-resize page cursor and selection lock; an unmount mid-drag stops it through the stopDrag ref without reporting a width
+- The edge drag reports the clamped final width through onWidthChange once it ends (release, cancel or lost capture)
+- The scroll thumb drag sets no page cursor
 
 ## Directory
 
@@ -25,6 +23,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/lib/pointer.ts`](../../lib/pointer.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -42,13 +41,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×5 | ×10 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:154-238` |
-| [`SidePanel`](#interface-SidePanel) | function | ×3 | ×6 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:93-133` |
-| [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×2 | ×2 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:21` |
+| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×5 | ×10 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:141-220` |
+| [`SidePanel`](#interface-SidePanel) | function | ×3 | ×6 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:80-120` |
+| [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×2 | ×2 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:22` |
 
 <a id="interface-SidePanelScroll"></a>
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:154-238` · function · ×5 files · ×10 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:141-220` · function · ×5 files · ×10 uses
 
 ```tsx
 export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, children }: {
@@ -67,7 +66,7 @@ The vertical scroll area of a sidebar, without the native scrollbar.
 
 <a id="interface-SidePanel"></a>
 
-**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:93-133` · function · ×3 files · ×6 uses
+**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:80-120` · function · ×3 files · ×6 uses
 
 ```tsx
 export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WIDTH, label, className, children, ref }: {
@@ -94,7 +93,7 @@ A sidebar card floating at the `side` edge of the window, the app's one sidebar 
 
 <a id="interface-SIDEBAR_CARD_CLASS"></a>
 
-**`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:21` · constant · ×2 files · ×2 uses
+**`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:22` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const SIDEBAR_CARD_CLASS

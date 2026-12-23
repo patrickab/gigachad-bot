@@ -35,6 +35,7 @@ import { promisify } from "node:util";
 import { EngineError, type InjectedContext, type Json, type SessionId } from "harness-bridge";
 import type { Tool, ToolContext } from "harness-bridge/tools";
 import { stateDir } from "../auth";
+import { readIfPresent } from "../json";
 import { childEnv } from "./childEnv";
 import type { ToolDeps, ToolFactory } from "./deps";
 
@@ -162,7 +163,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   }
 
   async function runState(record: RunRecord, paths: RunPaths, windows: Map<string, string>): Promise<RunState> {
-    const exit = await readOptional(paths.exit);
+    const exit = await readIfPresent(paths.exit);
     if (exit !== undefined) return { isRunning: false, exit: exit.trim() };
     const isWindowAlive = windows.has(`${tmuxSessionOf(record.session)}/${WINDOW_PREFIX}${record.name}`);
     const isStarting = Date.now() - record.startedAt < LOST_GRACE_MS;
@@ -253,7 +254,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   async function logs(input: ToolInput, context: ToolContext): Promise<string> {
     const name = requireName(input);
     const paths = runPaths(sessionDirectory(context.session), name);
-    const raw = await readOptional(paths.log);
+    const raw = await readIfPresent(paths.log);
     if (raw === undefined) throw new Error(`no run agent-${name} in this session`);
     const lineCount = optionalNumber(input, "lines") ?? DEFAULT_LOG_LINES;
     const grep = optionalString(input, "grep");
@@ -286,7 +287,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   async function stop(input: ToolInput, context: ToolContext): Promise<string> {
     const name = requireName(input);
     const paths = runPaths(sessionDirectory(context.session), name);
-    if ((await readOptional(paths.record)) === undefined) throw new Error(`no run agent-${name} in this session`);
+    if ((await readIfPresent(paths.record)) === undefined) throw new Error(`no run agent-${name} in this session`);
     // A stop is asked for: its exit arrives in this result, not as a wake
     await writeFile(paths.reported, "");
     notifyWatches.delete(runKey(context.session, name));
@@ -296,9 +297,9 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
       await waitForFile(paths.exit, STOP_GRACE_MS);
       await tmux(["kill-window", "-t", windowId]).catch(() => "");
     }
-    const exit = (await readOptional(paths.exit))?.trim() ?? "stopped";
+    const exit = (await readIfPresent(paths.exit))?.trim() ?? "stopped";
     if (exit === "stopped") await writeFile(paths.exit, "stopped\n");
-    const tail = maskFor(context.session, name)(plainLines((await readOptional(paths.log)) ?? "").slice(-TAIL_LINES).join("\n"));
+    const tail = maskFor(context.session, name)(plainLines((await readIfPresent(paths.log)) ?? "").slice(-TAIL_LINES).join("\n"));
     return capToLastChars(`agent-${name} ${describeExit(exit)}. Last lines:\n${tail}`);
   }
 
@@ -333,7 +334,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
 
   /** The `processExit` part: the masked last lines of output, for people only. */
   async function publishExitOutput(record: RunRecord, paths: RunPaths, exit: string, mask: (text: string) => string): Promise<void> {
-    const lastLines = plainLines((await readOptional(paths.log)) ?? "").slice(-TAIL_LINES).join("\n");
+    const lastLines = plainLines((await readIfPresent(paths.log)) ?? "").slice(-TAIL_LINES).join("\n");
     const content = { type: "processExit", process: processName(record), exit, output: capToLastChars(mask(lastLines)) };
     const part = { session: record.session, role: record.role, tool: TOOL_NAME, at: new Date().toISOString(), content };
     await deps.publishUiPart(part).catch(logFailure(`exit output of agent-${record.name}`));
@@ -409,7 +410,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
         try {
           const state = await runState(record, paths, windows);
           runningCounts.set(record.session, (runningCounts.get(record.session) ?? 0) + (state.isRunning ? 1 : 0));
-          const isReported = (await readOptional(paths.reported)) !== undefined;
+          const isReported = (await readIfPresent(paths.reported)) !== undefined;
           if (!state.isRunning && !isReported) await reportExit(record, paths, state.exit);
           if (state.isRunning) await checkNotify(record, paths);
         } catch (error) {
@@ -558,13 +559,6 @@ function maskText(text: string, replacements: Replacement[]): string {
   return replacements.reduce((current, { value, marker }) => current.split(value).join(marker), text);
 }
 
-async function readOptional(path: string): Promise<string | undefined> {
-  return readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => {
-    if (error.code === "ENOENT") return undefined;
-    throw error;
-  });
-}
-
 async function readFrom(path: string, offset: number): Promise<Buffer> {
   const file = await open(path, "r");
   try {
@@ -579,7 +573,7 @@ async function readFrom(path: string, offset: number): Promise<Buffer> {
 
 async function waitForFile(path: string, timeoutMs: number): Promise<void> {
   const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline && (await readOptional(path)) === undefined) await Bun.sleep(STOP_CHECK_MS);
+  while (Date.now() < deadline && (await readIfPresent(path)) === undefined) await Bun.sleep(STOP_CHECK_MS);
 }
 
 function errorMessage(error: unknown): string {

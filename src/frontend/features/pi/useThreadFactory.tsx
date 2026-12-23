@@ -17,6 +17,7 @@ import { useAgentWindow } from "./agentWindow"
 import { FactorySidebar } from "./FactorySidebar"
 import type { PiTopBarHeader } from "./PiTopBar"
 import { useSessionWaves, type SessionFactory } from "./useSessionWaves"
+import { describeError } from "@/lib/utils"
 
 export interface ThreadFactory {
   /** The Factory panel, null while there is none to show. */
@@ -52,8 +53,6 @@ function knownCost(factories: readonly SessionFactory[]): number | null {
   const costs = factories.flatMap((factory) => factory.tree?.header.cost ?? [])
   return costs.length === 0 ? null : costs.reduce((total, cost) => total + cost, 0)
 }
-
-const describeFailure = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
 /** The Factory panel and top bar fields of thread `threadId`, whose folder is `repo`. */
 export function useThreadFactory(threadId: string, repo: string): ThreadFactory {
@@ -99,7 +98,7 @@ export function useThreadFactory(threadId: string, repo: string): ThreadFactory 
       setOpenError(null)
     } catch (cause) {
       console.error("brainstorm.open failed", cause)
-      setOpenError(`brainstorm.open failed: ${describeFailure(cause)}`)
+      setOpenError(`brainstorm.open failed: ${describeError(cause)}`)
     }
     setFactoryRequests((count) => count + 1)
   }, [brainstorm, isBrainstormKnown, repo, origin, refresh])

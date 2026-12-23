@@ -43,10 +43,10 @@ The layer's one HTTP client: `openapi-fetch` typed by the backend's schema (`gen
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`dataOf`](#interface-dataOf) | function | ×21 | ×152 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
-| [`apiClient`](#interface-apiClient) | constant | ×20 | ×153 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
-| [`ApiError`](#interface-ApiError) | class | ×16 | ×16 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
-| [`fileForm`](#interface-fileForm) | function | ×6 | ×7 |  | `src/frontend/lib/client/http/request.ts:220-225` |
+| [`dataOf`](#interface-dataOf) | function | ×21 | ×148 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
+| [`apiClient`](#interface-apiClient) | constant | ×20 | ×149 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`ApiError`](#interface-ApiError) | class | ×15 | ×15 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
+| [`fileForm`](#interface-fileForm) | function | ×6 | ×7 |  | `src/frontend/lib/client/http/request.ts:207-212` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
 | [`leaveConnectionPool`](#interface-leaveConnectionPool) | function | ×3 | ×2 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/client/http/request.ts:60-62` |
 | [`requestVoid`](#interface-requestVoid) | function | ×3 | ×6 | Like `request` for endpoints whose response body is not read. | `src/frontend/lib/client/http/request.ts:183-185` |
@@ -56,13 +56,10 @@ The layer's one HTTP client: `openapi-fetch` typed by the backend's schema (`gen
 | [`ApiInit`](#interface-ApiInit) | type | ×1 | ×1 | `retryOffline` sends a POST again too when the backend was unreachable: only for one that is safe to repeat. | `src/frontend/lib/client/http/request.ts:74` |
 | [`request`](#interface-request) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/request.ts:178-180` |
 | [`sendUntyped`](#interface-sendUntyped) | function | ×1 | ×1 | Sends `init` as given (its body already serialized) to `url`: an absolute URL, or a root-relative backend path. | `src/frontend/lib/client/http/request.ts:168-173` |
-| [`del`](#interface-del) | function | ×0 | ×0 |  | `src/frontend/lib/client/http/request.ts:215-218` |
-| [`patch`](#interface-patch) | function | ×0 | ×0 |  | `src/frontend/lib/client/http/request.ts:211-213` |
-| [`put`](#interface-put) | function | ×0 | ×0 |  | `src/frontend/lib/client/http/request.ts:207-209` |
 
 <a id="interface-dataOf"></a>
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×21 files · ×152 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×21 files · ×148 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
@@ -72,7 +69,7 @@ The body of a 2xx answer; any other status rejects with ApiError.
 
 <a id="interface-apiClient"></a>
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×153 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×149 uses
 
 ```ts
 export const apiClient
@@ -82,7 +79,7 @@ The layer's one HTTP client, typed by the backend's schema; read results through
 
 <a id="interface-ApiError"></a>
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×16 files · ×16 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×15 files · ×15 uses
 
 ```ts
 export class ApiError extends Error
@@ -93,7 +90,7 @@ Carries the HTTP status so callers can tell a stale-revision rejection from a re
 
 <a id="interface-fileForm"></a>
 
-**`fileForm`** · `src/frontend/lib/client/http/request.ts:220-225` · function · ×6 files · ×7 uses
+**`fileForm`** · `src/frontend/lib/client/http/request.ts:207-212` · function · ×6 files · ×7 uses
 
 ```ts
 export function fileForm(file: File | Blob, filename?: string): FormData
@@ -132,7 +129,7 @@ Like `request` for endpoints whose response body is not read.
 **`jsonInit`** · `src/frontend/lib/client/http/request.ts:188-190` · function · ×2 files · ×3 uses
 
 ```ts
-export async function jsonInit(method: string, body: unknown, headers: Record<string, string> = {}): Promise<RequestInit>
+export async function jsonInit(method: string, body: unknown): Promise<RequestInit>
 ```
 
 `body` as a JSON request; the transport gzips it when large.
@@ -184,27 +181,3 @@ export function sendUntyped<T>(url: string, init: ApiInit, parseAs: ParseAs): Pr
 ```
 
 Sends `init` as given (its body already serialized) to `url`: an absolute URL, or a root-relative backend path.
-
-<a id="interface-del"></a>
-
-**`del`** · `src/frontend/lib/client/http/request.ts:215-218` · function · ×0 files · ×0 uses
-
-```ts
-export function del<T>(path: string): Promise<T>
-```
-
-<a id="interface-patch"></a>
-
-**`patch`** · `src/frontend/lib/client/http/request.ts:211-213` · function · ×0 files · ×0 uses
-
-```ts
-export async function patch<T>(path: string, body: unknown): Promise<T>
-```
-
-<a id="interface-put"></a>
-
-**`put`** · `src/frontend/lib/client/http/request.ts:207-209` · function · ×0 files · ×0 uses
-
-```ts
-export async function put<T>(path: string, body: unknown, headers: Record<string, string> = {}): Promise<T>
-```

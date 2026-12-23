@@ -6,7 +6,7 @@ import type {
 } from "@/lib/domain/threads"
 
 export type {
-  Capability, Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Cursor, Harness, HarnessUsage, ImportedFrom, Json, Model, ModelRef,
+  Capability, Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Cursor, Harness, ImportedFrom, Json, Model, ModelRef,
   NestedToolCall, NoticeAction, NoticeLevel, OutgoingImage, PendingMessage, SendMode, ThinkingLevel, ThreadCommand, ThreadContextFold, ThreadId, ThreadImage, ThreadItem,
   ThreadSearchResult, ThreadStatus, ThreadSummary, ThreadUsage, ToolResult, ToolStatusLine, TurnId, UiPart, UsageMeter,
 } from "@/lib/domain/threads"

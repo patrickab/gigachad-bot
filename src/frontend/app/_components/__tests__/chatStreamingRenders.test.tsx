@@ -90,7 +90,8 @@ vi.mock("@/features/threads/threadLists", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/features/threads/threadLists")>(),
   useHarnessCatalog: () => ({ harnesses: [], error: null, isSettled: true }),
 }))
-vi.mock("@/hooks/useResource", () => ({
+vi.mock("@/hooks/useResource", async (importOriginal) => ({
+  useResourceOnMount: (await importOriginal<typeof import("@/hooks/useResource")>()).useResourceOnMount,
   useResource: () => undefined,
   useResourceState: () => ({ value: undefined, error: null }),
   useResourceFamily: () => ({}),

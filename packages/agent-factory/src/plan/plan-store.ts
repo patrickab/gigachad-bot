@@ -10,7 +10,7 @@ import { basename } from "node:path";
 import type { Item } from "memory-store";
 import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
-import { checkedOutBranch, git, isAncestor, primaryCheckout } from "../base/git.ts";
+import { checkedOutBranch, git, isAncestor, primaryCheckout, removeWorktree } from "../base/git.ts";
 import { runCommand, type CommandResult } from "../base/run.ts";
 import { create, ls } from "../base/store.ts";
 import { FactoryError, outputTail } from "../base/util.ts";
@@ -146,7 +146,7 @@ export async function createPlanStore(repo: string, planName: string, brainstorm
     return (await appendPlanEvent(plan, declared)) as PlanState;
   } catch (error) {
     // Leave no branch behind: a retry would be refused because it exists.
-    await runCommand(["git", "worktree", "remove", "--force", worktree], { cwd: repo });
+    await removeWorktree(runCommand, repo, worktree).catch(() => undefined);
     await runCommand(["git", "branch", "-D", branch], { cwd: repo });
     throw error;
   }

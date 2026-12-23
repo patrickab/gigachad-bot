@@ -41,7 +41,6 @@ Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): th
 | [`answerThreadDialog`](#interface-answerThreadDialog) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:161-163` |
 | [`answerThreadSecret`](#interface-answerThreadSecret) | function | ×1 | ×1 | Answer with a `bw://` or `op://` reference (resolved by the backend), else with the literal value; a refused answer… | `src/frontend/lib/client/api/threads.ts:258-262` |
 | [`declineThreadSecret`](#interface-declineThreadSecret) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:264-266` |
-| [`fetchHarnessUsage`](#interface-fetchHarnessUsage) | function | ×1 | ×1 | Quota meters per harness that reports them. | `src/frontend/lib/client/api/threads.ts:282-284` |
 | [`fetchHarnesses`](#interface-fetchHarnesses) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:48-50` |
 | [`fetchSideQuestions`](#interface-fetchSideQuestions) | function | ×1 | ×1 | The thread's side-question forks, oldest first. | `src/frontend/lib/client/api/threads.ts:227-230` |
 | [`fetchThread`](#interface-fetchThread) | function | ×1 | ×2 |  | `src/frontend/lib/client/api/threads.ts:70-72` |
@@ -213,16 +212,6 @@ Answer with a `bw://` or `op://` reference (resolved by the backend), else with 
 ```ts
 export function declineThreadSecret(threadId: ThreadId, requestId: string): Promise<void>
 ```
-
-<a id="interface-fetchHarnessUsage"></a>
-
-**`fetchHarnessUsage`** · `src/frontend/lib/client/api/threads.ts:282-284` · function · ×1 files · ×1 uses
-
-```ts
-export function fetchHarnessUsage(signal?: AbortSignal): Promise<HarnessUsage[]>
-```
-
-Quota meters per harness that reports them.
 
 <a id="interface-fetchHarnesses"></a>
 

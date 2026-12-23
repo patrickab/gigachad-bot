@@ -25,10 +25,11 @@ const TEST_MODULE = join(import.meta.dir, "serviceCoreModule.ts");
 const NEWER_TEST_MODULE = join(import.meta.dir, "serviceCoreNewerModule.ts");
 const LONG_STATE_DIR_LENGTH = 200;
 const SOCKET_PATH_LIMIT_BYTES = 108;
+const TEARDOWN_TIMEOUT_MS = 60_000;
 
 const root = await mkdtemp(join(tmpdir(), "pi-service-core-"));
 const launchedStateDirs: string[] = [];
-const openConnections: ServiceClient[] = [];
+const openConnections: Promise<ServiceClient>[] = [];
 let caseCount = 0;
 
 async function throwawayLaunch(stateDir?: string): Promise<ServiceLaunch> {
@@ -40,8 +41,8 @@ async function throwawayLaunch(stateDir?: string): Promise<ServiceLaunch> {
   return launch;
 }
 
-async function connect(launch: ServiceLaunch): Promise<ServiceClient> {
-  const connection = await connectService(launch);
+function connect(launch: ServiceLaunch): Promise<ServiceClient> {
+  const connection = connectService(launch);
   openConnections.push(connection);
   return connection;
 }
@@ -111,10 +112,12 @@ async function rejection(promise: Promise<unknown>): Promise<EngineError> {
   return error;
 }
 
+/** Waits for connections a timed-out test left starting: their service listens too late for `stopService` to find it. */
 afterEach(async () => {
-  await Promise.all(openConnections.splice(0).map((connection) => connection.close()));
+  const connections = await Promise.allSettled(openConnections.splice(0));
+  await Promise.all(connections.map((outcome) => (outcome.status === "fulfilled" ? outcome.value.close() : null)));
   await Promise.all(launchedStateDirs.splice(0).map((stateDir) => stopService(stateDir)));
-});
+}, TEARDOWN_TIMEOUT_MS);
 
 afterAll(async () => {
   expect(await serviceProcessesOf(root)).toEqual([]);
@@ -160,6 +163,15 @@ describe("Pi service core", () => {
     const [first, second] = await Promise.all([connect(launch), connect(launch)]);
 
     expect(second.service.pid).toBe(first.service.pid);
+  });
+
+  test("a start race leaves only the service both connections reach, and none after its stop", async () => {
+    const launch = await throwawayLaunch();
+    const [first] = await Promise.all([connect(launch), connect(launch)]);
+
+    expect(await serviceProcessesOf(launch.stateDir)).toEqual([String(first.service.pid)]);
+    await stopService(launch.stateDir);
+    expect(await serviceProcessesOf(launch.stateDir)).toEqual([]);
   });
 
   test("a method's EngineError arrives with every field", async () => {

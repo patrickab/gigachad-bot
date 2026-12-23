@@ -3,9 +3,9 @@
  *
  * - Tool renderers live in the registry the chat shares (`features/conversation/tools/renderers.ts`), re-exported here
  * - A message renderer turns a `custom` message of its `customType` into a card, or passes by returning `next()`
- *
- * - Every message renderer also renders the thread view's Pi harness items of type `custom/<customType>` (contract
- *   thread-view-docked): the item's payload (`content`, `details`, `display`) becomes the `CustomMessage` it reads
+ * - Message renderers live in the thread item registry (`features/threads/renderers.ts`) as the Pi harness items of type
+ *   `custom/<customType>` (contract thread-view-docked): the item's payload (`content`, `details`, `display`) becomes
+ *   the `CustomMessage` it reads
  *
  * After pi-web.dev's `resolve(toolName, next)` chain.
  */
@@ -19,11 +19,8 @@ export { registerToolRenderer, renderToolCall } from "@/features/conversation/to
 
 export type MessageRenderer = (message: CustomMessage, next: () => ReactNode) => ReactNode
 
-const messageRenderers = new Map<string, MessageRenderer>()
-
 /** Render `custom` messages of `customType` with `render`, in place of an earlier registration of that type. */
 export function registerMessageRenderer(customType: string, render: MessageRenderer): void {
-  messageRenderers.set(customType, render)
   registerItemRenderer({ harness: PI_HARNESS, type: `custom/${customType}` }, (item, next) => render(customMessageOf(item, customType), next))
 }
 
@@ -33,12 +30,6 @@ function customMessageOf(item: HarnessItem, customType: string): CustomMessage {
   const content = (payload.content ?? "") as CustomMessage["content"]
   const timestamp = typeof payload.timestamp === "number" ? payload.timestamp : 0
   return { role: "custom", customType, content, display: payload.display !== false, details: payload.details ?? undefined, timestamp }
-}
-
-/** `message` through its `customType`'s renderer, which gets `fallback` (its text) as `next`; `fallback()` without one. */
-export function renderCustomMessage(message: CustomMessage, fallback: () => ReactNode): ReactNode {
-  const render = messageRenderers.get(message.customType)
-  return render ? render(message, fallback) : fallback()
 }
 
 /** Plain text of a user or custom message's content. */

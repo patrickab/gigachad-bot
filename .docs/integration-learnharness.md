@@ -256,7 +256,6 @@ Units (installed by `deploy/install-systemd-service.sh`, run through `deploy/run
 - `KillMode=mixed`: TERM goes to the launcher only; its trap stops `gigachad-learnharness-30181` and exits 143 (`SuccessExitStatus=143`). The wrapper has `NoNewPrivileges` and `UMask=0077`, no `PrivateTmp` (it would put the launcher in its own user namespace).
 - Exits 78 without restart when `GIGACHAD_LEARNHARNESS_LOGIN` or `POSTGRES_PASSWORD_PROD` is missing. Generation failures keep and serve the last settings.
 - `deploy/run-production-learnharness.sh` sets `GIGACHAD_DATABASE_URL`/`PGPASSWORD` like `run-backend.sh --prod` (`127.0.0.2:5433`, OS user, `POSTGRES_PASSWORD_PROD` from `~/.secrets`) and `GIGACHAD_PI_HOST_URL` (`http://127.0.0.1:8301`) unless set; only the generator sees them.
-- The retired LiteLLM proxy unit (`gigachad-bot-litellm-proxy.service`) is stopped and removed by `deploy/install-systemd-service.sh`.
 
 `$ENV`:
 

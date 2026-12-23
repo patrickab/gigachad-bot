@@ -43,7 +43,6 @@ Factory task state, without Pi, git or I/O.
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/views/task-detail.ts`](../views/task-detail.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
-- [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-cancel.ts`](../wave/wave-cancel.ts.md)
 - [`packages/agent-factory/src/wave/wave-fixes.ts`](../wave/wave-fixes.ts.md)
@@ -61,10 +60,10 @@ Factory task state, without Pi, git or I/O.
 | --- | --- | --- | --- | --- | --- |
 | [`isFinal`](#interface-isFinal) | constant | ×13 | ×16 |  | `packages/agent-factory/src/task/state.ts:30` |
 | [`rebuild`](#interface-rebuild) | function | ×7 | ×9 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:299-307` |
-| [`messageText`](#interface-messageText) | function | ×6 | ×8 | The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines. | `packages/agent-factory/src/task/state.ts:315-319` |
+| [`Snapshot`](#interface-Snapshot) | interface | ×6 | ×27 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:136-184` |
+| [`isResting`](#interface-isResting) | constant | ×6 | ×11 |  | `packages/agent-factory/src/task/state.ts:28` |
 | [`GateData`](#interface-GateData) | type | ×5 | ×10 | A gate step of a round (`gates`), a merge (`merge_gates`) or an `after_merge` hook, as the session stores it. | `packages/agent-factory/src/task/state.ts:74` |
-| [`Snapshot`](#interface-Snapshot) | interface | ×5 | ×24 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:136-184` |
-| [`isResting`](#interface-isResting) | constant | ×5 | ×13 |  | `packages/agent-factory/src/task/state.ts:28` |
+| [`messageText`](#interface-messageText) | function | ×5 | ×6 | The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines. | `packages/agent-factory/src/task/state.ts:315-319` |
 | [`Spent`](#interface-Spent) | type | ×4 | ×5 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:120` |
 | [`Task`](#interface-Task) | interface | ×4 | ×8 |  | `packages/agent-factory/src/task/state.ts:57-66` |
 | [`TaskAgents`](#interface-TaskAgents) | interface | ×4 | ×4 | A task's launches, written once by `launchTask`: they do not change between rounds. | `packages/agent-factory/src/task/state.ts:36-38` |
@@ -76,7 +75,6 @@ Factory task state, without Pi, git or I/O.
 | [`StateData`](#interface-StateData) | interface | ×3 | ×5 |  | `packages/agent-factory/src/task/state.ts:110-114` |
 | [`Trigger`](#interface-Trigger) | type | ×3 | ×5 |  | `packages/agent-factory/src/task/state.ts:32` |
 | [`COMMIT_ASK_TYPE`](#interface-COMMIT_ASK_TYPE) | constant | ×2 | ×2 | The `custom_message` that asks the coder for the commit message once the last round passed. | `packages/agent-factory/src/task/state.ts:188` |
-| [`EntryData`](#interface-EntryData) | interface | ×2 | ×3 | The data of each `custom` entry the extension writes, by its `customType`. | `packages/agent-factory/src/task/state.ts:195-209` |
 | [`ReviewStatus`](#interface-ReviewStatus) | type | ×2 | ×3 |  | `packages/agent-factory/src/task/state.ts:33` |
 | [`StartPayload`](#interface-StartPayload) | interface | ×2 | ×4 |  | `packages/agent-factory/src/task/state.ts:40-55` |
 | [`applyEntry`](#interface-applyEntry) | function | ×2 | ×3 |  | `packages/agent-factory/src/task/state.ts:293-296` |
@@ -87,6 +85,7 @@ Factory task state, without Pi, git or I/O.
 | [`stateDraft`](#interface-stateDraft) | function | ×2 | ×21 |  | `packages/agent-factory/src/task/state.ts:360-362` |
 | [`CommitAskDraft`](#interface-CommitAskDraft) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:229-235` |
 | [`CustomEntry`](#interface-CustomEntry) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:213-217` |
+| [`EntryData`](#interface-EntryData) | interface | ×1 | ×2 | The data of each `custom` entry the extension writes, by its `customType`. | `packages/agent-factory/src/task/state.ts:195-209` |
 | [`EntryType`](#interface-EntryType) | type | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:211` |
 | [`FEEDBACK_TYPE`](#interface-FEEDBACK_TYPE) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:186` |
 | [`FeedbackDraft`](#interface-FeedbackDraft) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:221-227` |
@@ -134,15 +133,23 @@ export function rebuild(entries: Iterable<{ type?: unknown }>): Snapshot | undef
 
 The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries are skipped.
 
-<a id="interface-messageText"></a>
+<a id="interface-Snapshot"></a>
 
-**`messageText`** · `packages/agent-factory/src/task/state.ts:315-319` · function · ×6 files · ×8 uses
+**`Snapshot`** · `packages/agent-factory/src/task/state.ts:136-184` · interface · ×6 files · ×27 uses
 
 ```ts
-export function messageText(message: { content?: unknown }): string
+export interface Snapshot
 ```
 
-The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines.
+What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes.
+
+<a id="interface-isResting"></a>
+
+**`isResting`** · `packages/agent-factory/src/task/state.ts:28` · constant · ×6 files · ×11 uses
+
+```ts
+export const isResting
+```
 
 <a id="interface-GateData"></a>
 
@@ -154,23 +161,15 @@ export type GateData
 
 A gate step of a round (`gates`), a merge (`merge_gates`) or an `after_merge` hook, as the session stores it.
 
-<a id="interface-Snapshot"></a>
+<a id="interface-messageText"></a>
 
-**`Snapshot`** · `packages/agent-factory/src/task/state.ts:136-184` · interface · ×5 files · ×24 uses
-
-```ts
-export interface Snapshot
-```
-
-What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes.
-
-<a id="interface-isResting"></a>
-
-**`isResting`** · `packages/agent-factory/src/task/state.ts:28` · constant · ×5 files · ×13 uses
+**`messageText`** · `packages/agent-factory/src/task/state.ts:315-319` · function · ×5 files · ×6 uses
 
 ```ts
-export const isResting
+export function messageText(message: { content?: unknown }): string
 ```
+
+The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines.
 
 <a id="interface-Spent"></a>
 
@@ -272,16 +271,6 @@ export const COMMIT_ASK_TYPE
 
 The `custom_message` that asks the coder for the commit message once the last round passed.
 
-<a id="interface-EntryData"></a>
-
-**`EntryData`** · `packages/agent-factory/src/task/state.ts:195-209` · interface · ×2 files · ×3 uses
-
-```ts
-export interface EntryData
-```
-
-The data of each `custom` entry the extension writes, by its `customType`.
-
 <a id="interface-ReviewStatus"></a>
 
 **`ReviewStatus`** · `packages/agent-factory/src/task/state.ts:33` · type · ×2 files · ×3 uses
@@ -366,6 +355,16 @@ export interface CommitAskDraft
 ```ts
 export interface CustomEntry<K extends EntryType>
 ```
+
+<a id="interface-EntryData"></a>
+
+**`EntryData`** · `packages/agent-factory/src/task/state.ts:195-209` · interface · ×1 files · ×2 uses
+
+```ts
+export interface EntryData
+```
+
+The data of each `custom` entry the extension writes, by its `customType`.
 
 <a id="interface-EntryType"></a>
 

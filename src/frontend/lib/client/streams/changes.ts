@@ -7,7 +7,7 @@
 // - Never resyncs today: the server replays from any `seq`
 import { getApiBase } from "../setup"
 import { getDeviceId } from "../http/deviceId"
-import { createReconnectingStream, type ConnectionStateSource, type StreamLink, type StreamTransport } from "./connection"
+import { createReconnectingStream, type StreamLink, type StreamTransport } from "./connection"
 
 export interface ChangeEvent {
   seq: number
@@ -94,9 +94,6 @@ const changeFeed = createReconnectingStream<ChangeEvent, number>({
   connect: openChangeFeed,
   isAfter: (seq, previous) => seq > previous,
 })
-
-/** The change feed's connection state. */
-export const changeFeedConnection: ConnectionStateSource = changeFeed
 
 function isEventSourceAvailable(): boolean {
   return typeof EventSource !== "undefined"

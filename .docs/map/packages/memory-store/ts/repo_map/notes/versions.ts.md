@@ -5,7 +5,7 @@ Stored versions of file notes: one add-only log per file, confirmations stored w
 A version stores the note's text only when it differs from the text in force; every read answers each version with the text in force at it. Knows nothing of git.
 
 Consumes:
-- memory-store Log and field constructors
+- memory-store Log and field constructors, through ts/plugin-kit.ts
 - repo_map/store.ts readStoreLog, prepareStoreForAppend
 
 Provides:
@@ -24,7 +24,7 @@ Facts:
 
 ## Imports
 
-- [`packages/memory-store/ts/index.ts`](../../index.ts.md)
+- [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/store.ts`](../store.ts.md)
 - [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)

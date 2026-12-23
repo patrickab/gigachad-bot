@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import "../SubagentMessages"
-import { renderCustomMessage } from "../renderers"
+import { renderCustomMessageItem } from "./customMessageItem"
 import type { CustomMessage } from "../types"
 
-const show = (message: CustomMessage) => render(<>{renderCustomMessage(message, () => <p>raw text</p>)}</>)
+const show = (message: CustomMessage) => render(<>{renderCustomMessageItem(message, () => <p>raw text</p>)}</>)
 
 describe("subagent message cards", () => {
   it("folds an intercom message to its sender and first line", () => {

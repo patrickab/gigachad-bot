@@ -52,7 +52,7 @@ The task as clients see it (`TaskView`), read from the task's session file, and 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskView`](#interface-TaskView) | interface | ×17 | ×47 | A task as every client sees it. `running`: a live runner holds the task. | `packages/agent-factory/src/task/task-views.ts:29-105` |
+| [`TaskView`](#interface-TaskView) | interface | ×17 | ×49 | A task as every client sees it. `running`: a live runner holds the task. | `packages/agent-factory/src/task/task-views.ts:29-105` |
 | [`readScouts`](#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:254-264` |
 | [`sessionSummary`](#interface-sessionSummary) | function | ×4 | ×4 | The summary of the session (none: empty), parsed again only when its file's size or mtime changed. A finished task's… | `packages/agent-factory/src/task/task-views.ts:222-248` |
 | [`refusal`](#interface-refusal) | function | ×3 | ×3 | Why the task refuses `action`, null when it takes it: the one check of each task action, which its handler throws and… | `packages/agent-factory/src/task/task-views.ts:367-396` |
@@ -76,7 +76,7 @@ The task as clients see it (`TaskView`), read from the task's session file, and 
 
 <a id="interface-TaskView"></a>
 
-**`TaskView`** · `packages/agent-factory/src/task/task-views.ts:29-105` · interface · ×17 files · ×47 uses
+**`TaskView`** · `packages/agent-factory/src/task/task-views.ts:29-105` · interface · ×17 files · ×49 uses
 
 ```ts
 export interface TaskView

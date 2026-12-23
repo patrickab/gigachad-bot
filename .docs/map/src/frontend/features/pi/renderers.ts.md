@@ -1,19 +1,22 @@
 # `src/frontend/features/pi/renderers.ts`
 
-Registry for Pi custom-message renderers that also registers each as a thread item renderer.
+Registers Pi custom-message renderers as thread item renderers and re-exports the shared tool renderer registry.
 
-registerMessageRenderer writes into a local Map (read only by renderCustomMessage, which only tests call) and into the thread item registry as custom/<type> Pi items, which is the path production renders through. Also re-exports the tool renderers.
+registerMessageRenderer adds a renderer to the thread item registry for Pi harness items of type custom/<customType>, turning the item's payload into the CustomMessage the renderer reads; ThreadTranscript renders through that registry.
 
 Consumes:
-- registerItemRenderer from features/threads/renderers
+- registerItemRenderer and HarnessItem from features/threads/renderers
 - tool renderer registry from features/conversation/tools/renderers
 - CustomMessage type
 
 Provides:
-- registerMessageRenderer
+- registerMessageRenderer and the MessageRenderer type
 - registerToolRenderer and renderToolCall re-exports
 - textOf
-- renderCustomMessage (test-only)
+
+Invariants:
+- A later registration of the same customType wins (the item registry takes the last match)
+- A payload's display is true unless explicitly false; missing content becomes an empty string
 
 Facts:
 - Defines its own PI_HARNESS = 'pi' next to lib/domain/threads PI_HARNESS
@@ -42,16 +45,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerMessageRenderer`](#interface-registerMessageRenderer) | function | ×5 | ×6 | Render `custom` messages of `customType` with `render`, in place of an earlier registration of that type. | `src/frontend/features/pi/renderers.ts:25-28` |
-| [`textOf`](#interface-textOf) | function | ×3 | ×4 | Plain text of a user or custom message's content. | `src/frontend/features/pi/renderers.ts:45-48` |
+| [`registerMessageRenderer`](#interface-registerMessageRenderer) | function | ×5 | ×6 | Render `custom` messages of `customType` with `render`, in place of an earlier registration of that type. | `src/frontend/features/pi/renderers.ts:23-25` |
+| [`textOf`](#interface-textOf) | function | ×3 | ×4 | Plain text of a user or custom message's content. | `src/frontend/features/pi/renderers.ts:36-39` |
 | [`registerToolRenderer`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer) | re-export | ×2 | ×2 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:18` |
 | [`MessageRenderer`](#interface-MessageRenderer) | type | ×0 | ×0 |  | `src/frontend/features/pi/renderers.ts:20` |
-| [`renderCustomMessage`](#interface-renderCustomMessage) | function | ×0 | ×0 | `message` through its `customType`'s renderer, which gets `fallback` (its text) as `next`; `fallback()` without one. | `src/frontend/features/pi/renderers.ts:39-42` |
 | [`renderToolCall`](../conversation/tools/renderers.ts.md#interface-renderToolCall) | re-export | ×0 | ×0 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:18` |
 
 <a id="interface-registerMessageRenderer"></a>
 
-**`registerMessageRenderer`** · `src/frontend/features/pi/renderers.ts:25-28` · function · ×5 files · ×6 uses
+**`registerMessageRenderer`** · `src/frontend/features/pi/renderers.ts:23-25` · function · ×5 files · ×6 uses
 
 ```ts
 export function registerMessageRenderer(customType: string, render: MessageRenderer): void
@@ -61,7 +63,7 @@ Render `custom` messages of `customType` with `render`, in place of an earlier r
 
 <a id="interface-textOf"></a>
 
-**`textOf`** · `src/frontend/features/pi/renderers.ts:45-48` · function · ×3 files · ×4 uses
+**`textOf`** · `src/frontend/features/pi/renderers.ts:36-39` · function · ×3 files · ×4 uses
 
 ```ts
 export function textOf(content: string | { type: string; text?: string }[]): string
@@ -82,16 +84,6 @@ Defined in [`src/frontend/features/conversation/tools/renderers.ts`](../conversa
 ```ts
 export type MessageRenderer
 ```
-
-<a id="interface-renderCustomMessage"></a>
-
-**`renderCustomMessage`** · `src/frontend/features/pi/renderers.ts:39-42` · function · ×0 files · ×0 uses
-
-```ts
-export function renderCustomMessage(message: CustomMessage, fallback: () => ReactNode): ReactNode
-```
-
-`message` through its `customType`'s renderer, which gets `fallback` (its text) as `next`; `fallback()` without one.
 
 <a id="interface-renderToolCall"></a>
 

@@ -37,7 +37,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEvent`](pool/pi-slot-host.ts.md#interface-PiEvent) | type | ×9 | ×23 | One object of pi's rpc stdout, unchanged. | `packages/agent-factory/src/pool/pi-slot-host.ts:38` |
+| [`PiEvent`](pool/pi-slot-host.ts.md#interface-PiEvent) | type | ×9 | ×22 | One object of pi's rpc stdout, unchanged. | `packages/agent-factory/src/pool/pi-slot-host.ts:38` |
 | [`lookPiSlots`](pool/pi-slots.ts.md#interface-lookPiSlots) | function | ×9 | ×8 | The pool as it is, read without a lock. | `packages/agent-factory/src/pool/pi-slots.ts:289-300` |
 | [`PiSlot`](pool/pi-slots.ts.md#interface-PiSlot) | interface | ×6 | ×8 |  | `packages/agent-factory/src/pool/pi-slots.ts:31-36` |
 | [`SlotDependencies`](pool/pi-slots-folder.ts.md#interface-SlotDependencies) | type | ×3 | ×7 | The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). | `packages/agent-factory/src/pool/pi-slots-folder.ts:28` |
@@ -65,7 +65,7 @@
 | [`unpinSlot`](pool/pi-slots.ts.md#interface-unpinSlot) | function | ×1 | ×2 | Frees the slot pinned to `owner` as a lease's release does (checkout detached, owner cleared, shrink to the cap);… | `packages/agent-factory/src/pool/pi-slots.ts:165-168` |
 | [`withSlot`](pool/test-slots.ts.md#interface-withSlot) | function | ×1 | ×1 | Runs `run` holding a slot, with the pool's `env` for its command; a wait that `stop()` ends answers as a killed command. | `packages/agent-factory/src/pool/test-slots.ts:73-82` |
 
-**`PiEvent`** · `packages/agent-factory/src/pool/pi-slot-host.ts:38` · type · ×9 files · ×23 uses
+**`PiEvent`** · `packages/agent-factory/src/pool/pi-slot-host.ts:38` · type · ×9 files · ×22 uses
 
 ```ts
 export type PiEvent

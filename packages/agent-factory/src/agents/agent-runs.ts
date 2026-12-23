@@ -105,9 +105,3 @@ export async function recordSessionThread(session: AgentSession, thread: Session
   const threads = thread === null ? others : { ...others, [session.id]: [...earlier, thread] };
   await writeAtomic(join(session.dir, THREADS_FILE), JSON.stringify(threads));
 }
-
-/** The file of the latest session the records of `handle` name, null before its launch. */
-export async function latestSessionFile(records: readonly AgentRecord[], handle: string): Promise<string | null> {
-  const session = agentSessions(records, handle).at(-1);
-  return session === undefined ? null : sessionFile(session);
-}

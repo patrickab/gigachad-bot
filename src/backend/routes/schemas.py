@@ -1,12 +1,26 @@
 """Request and response models shared across routes."""
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
+from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from lib.canvas_store import Entity, MutationKind
 from lib.document_library import document_meta
 from lib.file_walk import build_tree
+
+
+class StatusResponse(BaseModel):
+    """An acknowledgement, always `{"status": "ok"}`."""
+
+    status: str
+
+
+class OkResponse(BaseModel):
+    """An acknowledgement, always `{"ok": true}`."""
+
+    ok: bool
 
 
 class ChatSnapshot(BaseModel):
@@ -51,3 +65,35 @@ class RootFile(BaseModel):
 
     path: str
     name: str
+
+
+class CanvasMutationRequest(BaseModel):
+    mutationId: UUID
+    kind: MutationKind
+    entity: Entity
+    id: str = Field(min_length=1)
+    value: dict[str, Any] | None = None
+
+
+class CanvasMutationBatchRequest(BaseModel):
+    mutations: list[CanvasMutationRequest]
+
+
+class CanvasRevision(BaseModel):
+    revision: int
+
+
+class CanvasDocument(BaseModel):
+    """The canonical v1 canvas (`lib.canvas_store.canonical_snapshot`); its entities stay as the client stored them."""
+
+    version: Literal[1]
+    viewport: dict[str, Any] | None = None
+    frames: list[dict[str, Any]]
+    strokes: list[dict[str, Any]]
+    attachments: list[dict[str, Any]]
+    texts: list[dict[str, Any]]
+
+
+class CanvasSnapshot(BaseModel):
+    revision: int
+    document: CanvasDocument

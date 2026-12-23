@@ -23,7 +23,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
-from backend.routes.threads import Configs, Secrets, ToolStatus, UiParts
+from backend.routes.deps import Configs, Secrets, ToolStatus, UiParts
 from lib import pi_host, secret_allow_list
 from lib.pi_host import ContractModel
 from lib.secret_allow_list import AllowListRefused, SecretNameUnknown

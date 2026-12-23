@@ -15,7 +15,8 @@
  *   marked owner also as `owner_notes`; the wave runner (`wave-build.ts`) moves the stage
  * - On the engine the session is one thread per wave (`runRoleChild`), resumed for every turn: the closing is its
  *   typed handoff (the role file's), recorded by `TurnDeps.recordClosing` (`orchestration_done`'s effect, which lives
- *   in pi/ and is handed down by the runner entry); an answer turn sends `ANSWER_HANDOFF` instead. How a thread's turn
+ *   in pi/ and is handed down by the runner entry); an answer turn sends `ANSWER_HANDOFF` instead, an ending that is no
+ *   closing and carries no answer: nothing reads it. How a thread's turn
  *   ends is told by the turn's last prompt line (`ThreadHandoff.ending`), never by the role text Pi shares
  * - A goal changed after a finished turn (`waves.update`) gets a turn too, told the goal before and the wave's tasks;
  *   so does a wave whose holders ended (the stage's `detail` says why), told its tasks to add what it still lacks
@@ -25,7 +26,9 @@
  *   coder-handoffs: told once the coder's report holds one, while its gates and review still run); then the messages of
  *   its branch's syncs not told yet (`untoldSyncMessages`, contract target-sync; a silent sync has none); a turn that ran
  *   to its end records all four told in one `told` event, one cut short or failed gives them again
- * - A coder's question in an orchestrated wave is a turn too (`answerQuestion`): its last message is the answer, unless it passed the question on with `ask_supervisor`
+ * - A coder's question in an orchestrated wave is a turn too (`answerQuestion`): the orchestrator answers it itself with
+ *   `tasks.message` to the asking task, or passes it on with `ask_supervisor`; its reply text reaches nobody, and the
+ *   factory sends no answer on its behalf (contract answer-turn: the wave runner decides by the task's state afterwards)
  * - So is a ruling (`ruleOn`) on a task blocked after its rounds or on the wave's rejection or failed suites: it rules with its tools,
  *   then ends with `orchestration_done`, restating the closing as it stands after the ruling (the plan report reads the last one)
  * - A building wave holding anything not told (`untoldItems`) gets a relay turn (`relayChanges`):
@@ -50,7 +53,6 @@ import { waveContractName } from "./contracts.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { ROLES } from "../agents/agent-roles.ts";
 import { type AgentLaunch, THINKING_LEVELS, type ThinkingLevel } from "../answers.ts";
-import { messageText } from "../task/state.ts";
 import { sessionSummary } from "../task/task-views.ts";
 import { tasksById } from "../task/tasks.ts";
 import { CONTRACT_DIR, contractNote, contractsByStability, readContract } from "./contracts.ts";
@@ -93,7 +95,7 @@ export type RecordClosing = (handoff: Json, ids: { wave: string; plan: string })
 export type OrchestratorRun = { closing: OrchestrationClosing | null; edited: string[] };
 
 /** The fields of the orchestrator's events that this module reads. */
-type OrchestratorEvent = { type?: string; toolName?: string; isError?: boolean; result?: { details?: Partial<OrchestrationClosing> }; message?: Parameters<typeof messageText>[0] & { role?: string } };
+type OrchestratorEvent = { type?: string; toolName?: string; isError?: boolean; result?: { details?: Partial<OrchestrationClosing> } };
 
 /** The last successful `orchestration_done` closing in the orchestrator's events, null when it never called it. */
 export function orchestrationClosing(events: readonly PiEvent[]): OrchestrationClosing | null {
@@ -318,15 +320,15 @@ const CLOSING_HANDOFF: ThreadHandoff = {
   ending: `On this run ${ORCHESTRATION_DONE_TOOL} is no tool: end the turn with its parameters as your final structured answer.`,
 };
 
-/** A thread's handoff for an answer to a coder's question; a Pi turn answers with its last message. */
+/** A thread's ending of an answer turn: no closing, and no answer (the coder gets only what `tasks.message` sent). */
 const ANSWER_HANDOFF: ThreadHandoff = {
   schema: {
     type: "object",
-    properties: { answer: { type: "string", description: "Your answer, as the coder gets it; empty when you passed the question on with ask_supervisor" } },
-    required: ["answer"],
+    properties: { done: { type: "string", description: "What you did with the question: sent the answer with tasks.message, or passed it on with ask_supervisor; it reaches nobody" } },
+    required: ["done"],
     additionalProperties: false,
   },
-  ending: "On this run end the turn with your answer as the answer field of your final structured answer, empty when you passed the question on.",
+  ending: "On this run end the turn with a final structured answer saying what you did with the question; it reaches nobody, the coder gets only what you sent with tasks.message.",
 };
 
 /** What a turn that was not cut short produced; `events` empty and `handoff` null unless it settled. */
@@ -421,32 +423,22 @@ export async function runOrchestrator(fold: WaveFold & { plan: string }, planDoc
   return run === null ? null : { closing: await turnClosing(fold, run, deps), edited: run.edited };
 }
 
-/** The text of the orchestrator's last assistant message in its events, empty when there is none. */
-function lastAnswer(events: readonly PiEvent[]): string {
-  let answer = "";
-  for (const event of events as OrchestratorEvent[]) {
-    if (event.type === "message_end" && event.message?.role === "assistant") answer = messageText(event.message);
-  }
-  return answer.trim();
-}
-
 /**
- * The orchestrator's turn on the question of `task`'s coder in the wave `fold`: its answer (empty: it gave none, or it
- * passed the question on with `ask_supervisor`) and whether it edited. Null when cut short.
+ * The orchestrator's turn on the question of `task`'s coder in the wave `fold`; it answers with its own `tasks.message`
+ * or passes the question on, so the turn's result holds no answer. False when cut short.
  */
-export async function answerQuestion(fold: WaveFold & { plan: string }, task: { id: string; key: string; question: string }, deps: TurnDeps): Promise<{ answer: string; passedOn: boolean; edited: string[] } | null> {
+export async function answerQuestion(fold: WaveFold & { plan: string }, task: { id: string; key: string; question: string }, deps: TurnDeps): Promise<boolean> {
   const prompt = [
     `The coder of task ${task.key} (${task.id}) of wave ${fold.tag} asks, and waits for your answer:`,
     "",
     task.question,
     "",
-    `Answer from the code and the contracts; your last message reaches the coder as the answer. A question your code and the contracts do not settle: pass it on to the supervisor (never the owner) with ask_supervisor, as a structured ask (question, problem, implications, options with one recommended, a default when one is safe), then the coder waits for the supervisor.`,
+    `Answer from the code and the contracts, and send the answer yourself: factory tasks.message with key ${task.key} and your answer as its text. Your reply text reaches nobody: the coder gets only what tasks.message sends.`,
+    `A question your code and the contracts do not settle: pass it on to the supervisor (never the owner) with ask_supervisor, as a structured ask (question, problem, implications, options with one recommended, a default when one is safe), then the coder waits for the supervisor.`,
+    `End the turn with ${ORCHESTRATION_DONE_TOOL} only when it also changed the plan.`,
   ].join("\n");
   const run = await orchestratorTurn(fold, { kind: "answer", subject: { task: task.key, question: task.question }, prompt: async () => ({ text: prompt }), questionTask: task.id, handoff: ANSWER_HANDOFF }, deps);
-  if (run === null) return null;
-  const passedOn = (run.events as OrchestratorEvent[]).some((event) => event.type === "tool_execution_end" && event.toolName === "ask_supervisor" && !event.isError);
-  const answer = run.handoff === null ? lastAnswer(run.events) : (run.handoff as { answer: string }).answer.trim();
-  return { answer: passedOn ? "" : answer, passedOn, edited: run.edited };
+  return run !== null;
 }
 
 /**

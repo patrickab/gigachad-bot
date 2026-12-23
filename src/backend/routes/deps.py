@@ -39,8 +39,12 @@ from lib.prompt_store import PromptStore, seed_prompts
 from lib.references import References
 from lib.sandbox_service import SandboxRuntimeState, SandboxService
 from lib.share_links import ShareLinks
+from lib.thread_configs import ThreadConfigs
 from lib.thread_imports import ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
+from lib.thread_secrets import ThreadSecrets
+from lib.thread_tool_status import ThreadToolStatus
+from lib.thread_ui_parts import ThreadUiParts
 from lib.user_settings import UserSettingsStore
 
 ExtractionPublisher = Callable[[str, str, str], None]
@@ -61,6 +65,34 @@ def get_thread_owners(identity: RequestIdentity = Depends(get_request_identity))
 
 def get_thread_imports() -> ThreadImports:
     return ThreadImports(get_postgres_pool())
+
+
+def get_thread_secrets() -> ThreadSecrets:
+    return ThreadSecrets(get_postgres_pool())
+
+
+Secrets = Annotated[ThreadSecrets, Depends(get_thread_secrets)]
+
+
+def get_thread_ui_parts() -> ThreadUiParts:
+    return ThreadUiParts(get_postgres_pool())
+
+
+UiParts = Annotated[ThreadUiParts, Depends(get_thread_ui_parts)]
+
+
+def get_thread_tool_status() -> ThreadToolStatus:
+    return ThreadToolStatus(get_postgres_pool())
+
+
+ToolStatus = Annotated[ThreadToolStatus, Depends(get_thread_tool_status)]
+
+
+def get_thread_configs() -> ThreadConfigs:
+    return ThreadConfigs(get_postgres_pool())
+
+
+Configs = Annotated[ThreadConfigs, Depends(get_thread_configs)]
 
 
 def owned_thread(

@@ -8,7 +8,7 @@ React bindings of the user's thread lists and the harness catalog (`@/lib/client
 
 ## Imports
 
-- [`src/frontend/features/threads/useResource.ts`](useResource.ts.md)
+- [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by

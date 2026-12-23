@@ -1,15 +1,17 @@
+// Renders pi-interactive-shell's background-session notices in the transcript and tells which ones stay out of it.
+// - Registers through ./renderers, so the notice renders as the thread's `custom/interactive-shell-transfer` item
 "use client"
 
 import { isRecord } from "@/lib/utils"
 import { registerMessageRenderer } from "./renderers"
-import type { AgentMessage, CustomMessage } from "./types"
+import type { CustomMessage } from "./types"
 
 const detailsOf = (message: CustomMessage): Record<string, unknown> => (isRecord(message.details) ? message.details : {})
 
 /** A background session that ended well: meant for the agent, the transcript leaves it out. */
-export function isSilentShellNotice(message: AgentMessage): boolean {
-  if (message.role !== "custom" || (message as CustomMessage).customType !== "interactive-shell-transfer") return false
-  const details = detailsOf(message as CustomMessage)
+export function isSilentShellNotice(message: CustomMessage): boolean {
+  if (message.customType !== "interactive-shell-transfer") return false
+  const details = detailsOf(message)
   return typeof details.sessionId === "string" && details.exitCode === 0
 }
 

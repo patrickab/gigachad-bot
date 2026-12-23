@@ -5,9 +5,9 @@ Pi-tab support routes: start-folder list (`/repos`), packages, file completion, 
 `GET /api/pi/repos` returns repositories from the stored index minus anything under `~/git/worktrees`, ordered by the newest `updated_at` of a thread whose cwd equals the repository path exactly.
 
 Consumes:
-- lib.repository_index.list_repositories
+- lib.repository_index.list_repositories and REPOSITORIES_ROOT
 - backend.routes.threads.list_user_threads
-- lib.pi_host.REPOSITORIES_ROOT
+- lib.pi_host memory calls (memory_tree, memory_topic, memory_edit)
 
 Provides:
 - GET /api/pi/repos -> RepositoryOut {name, path}

@@ -9,7 +9,7 @@ from backend.identity import get_request_identity
 from backend.routes.deps import get_file_roots
 from backend.routes.pi import router
 import config
-from lib import pi_host
+from lib import repository_index
 from tests.conftest import mounted_roots, request_identity, route_client
 
 
@@ -19,9 +19,9 @@ def app_repository(tmp_path, monkeypatch):
     repository = root / "app"
     repository.mkdir(parents=True)
     subprocess.run(["git", "init", "-q", str(repository)], check=True)
-    monkeypatch.setattr(pi_host, "HOME", tmp_path)
-    monkeypatch.setattr(pi_host, "DEV_ROOT", tmp_path / "dev")
-    monkeypatch.setattr(pi_host, "REPOSITORIES_ROOT", root)
+    monkeypatch.setattr(repository_index, "HOME", tmp_path)
+    monkeypatch.setattr(repository_index, "DEV_ROOT", tmp_path / "dev")
+    monkeypatch.setattr(repository_index, "REPOSITORIES_ROOT", root)
     return repository
 
 

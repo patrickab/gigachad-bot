@@ -34,7 +34,7 @@ The folder side of the pi-slot pool (`pi-slots.ts` calls it while it holds the s
 | [`refreshSlotPackages`](#interface-refreshSlotPackages) | function | ×3 | ×3 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:59-66` |
 | [`SlotCheckout`](#interface-SlotCheckout) | type | ×2 | ×4 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:26` |
 | [`prepareSlotFolder`](#interface-prepareSlotFolder) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:41-56` |
-| [`removeSlotFolder`](#interface-removeSlotFolder) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:68-76` |
+| [`removeSlotFolder`](#interface-removeSlotFolder) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:68-74` |
 
 <a id="interface-SlotDependencies"></a>
 
@@ -74,7 +74,7 @@ export async function prepareSlotFolder(repo: string, dir: string, checkout: Slo
 
 <a id="interface-removeSlotFolder"></a>
 
-**`removeSlotFolder`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:68-76` · function · ×1 files · ×1 uses
+**`removeSlotFolder`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:68-74` · function · ×1 files · ×1 uses
 
 ```ts
 export async function removeSlotFolder(repo: string, dir: string): Promise<void>

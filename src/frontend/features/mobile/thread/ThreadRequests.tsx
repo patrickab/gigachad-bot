@@ -11,17 +11,13 @@ import { useThreadActions, useThreadSelector } from "@/features/threads/useThrea
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
 import type { Json, LiveThreadState } from "@/lib/client"
 import type { DialogRequest, OpenSecretRequest } from "@/lib/domain/threads"
-import { cn } from "@/lib/utils"
+import { cn, describeError } from "@/lib/utils"
 
 const BUTTON_CLASS = "min-h-11 min-w-11 rounded-full border border-divider px-4 text-sm text-ink-muted active:bg-hover disabled:opacity-40"
 const PRIMARY_BUTTON_CLASS = cn(BUTTON_CLASS, "bg-surface-elevated font-medium text-ink")
 const FIELD_CLASS = "w-full rounded-lg border border-divider bg-paper px-3 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:border-divider-strong"
 
 const selectDialog = (state: LiveThreadState) => state.thread.transcript.dialog
-
-function messageOf(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason)
-}
 
 /** Run `action` once at a time, keeping its failure's message. */
 function useSettle() {
@@ -34,7 +30,7 @@ function useSettle() {
       await action()
       return true
     } catch (failure) {
-      setError(messageOf(failure))
+      setError(describeError(failure))
       return false
     } finally {
       setIsBusy(false)

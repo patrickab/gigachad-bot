@@ -9,7 +9,7 @@ import { useEffect } from "react"
 import { ChevronRight, Shapes } from "lucide-react"
 import { notesResource, projectDocumentsResource, projectsResource, watchDocumentLists } from "@/lib/client"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
-import { useResource } from "@/features/threads/useResource"
+import { useResourceOnMount } from "@/hooks/useResource"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { canvasHref } from "../routes"
@@ -28,7 +28,7 @@ export function canvasName(nameOrPath: string): string {
 
 /** Every global and project canvas, grouped by project. */
 export function CanvasList() {
-  const projects = useResource(projectsResource)
+  const projects = useResourceOnMount(projectsResource)
   const activeProjects = projects.value?.filter((project) => !project.archived) ?? []
   useEffect(() => watchDocumentLists(), [])
   return (
@@ -41,14 +41,14 @@ export function CanvasList() {
 }
 
 function GlobalCanvases() {
-  const notes = useResource(notesResource)
+  const notes = useResourceOnMount(notesResource)
   if (notes.error) return <ErrorText className="px-4">{notes.error}</ErrorText>
   if (!notes.value) return <LoadingPlaceholder />
   return <CanvasGroup title="Global" documents={notes.value} />
 }
 
 function ProjectCanvases({ project }: { project: ProjectListItem }) {
-  const documents = useResource(projectDocumentsResource(project.slug))
+  const documents = useResourceOnMount(projectDocumentsResource(project.slug))
   if (documents.error) return <ErrorText className="px-4">{documents.error}</ErrorText>
   if (!documents.value) return null
   return <CanvasGroup title={project.name} documents={documents.value} />

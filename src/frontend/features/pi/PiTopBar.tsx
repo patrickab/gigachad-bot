@@ -1,8 +1,6 @@
 // A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share, the Factory button
 // (in the tab bar's `brainstorm` slot) that reveals the file panel's Factory tab, and the composer's repo label, which opens the
 // repo's `.docs` wiki view (./RepoWiki) when it has one.
-// - Session cost: Pi's own for the main agent, the view's `subCost` (subagents and factory) in brackets; an unknown
-//   `subCost` shows the unknown mark of `@/lib/domain/factory`, never 0
 // - Active agents: the count is `stats.subActive`, the factory's active agent rows (`header.activeAgents`) the view counted; with an agent
 //   window host (`useAgentWindow`) the count opens one `AgentLine` per row, each opening that agent's window
 // - The side panel's bar (`PiPanelBar`) shows a Pi session's header or an agent thread's (./ThreadView), the latter with its harness choice
@@ -30,7 +28,6 @@ import { formatKnown, type FactoryAgentRow, type MaybeKnown } from "@/lib/domain
 import { baseName } from "@/lib/paths"
 import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
 import { cn } from "@/lib/utils"
-import { PI_HARNESS } from "@/lib/domain/threads"
 import type { ModelsResponse } from "@/lib/domain/types"
 import type { PiModel } from "./types"
 import type { ContextBreakdown } from "./contextUsage"
@@ -39,17 +36,11 @@ import { AgentLine } from "./AgentLine"
 import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
 import { RepoWikiPanel, useRepoDocsFolder } from "./RepoWiki"
 import { useThreadUsage } from "@/features/threads/threadUsage"
-import { PopoverSelector } from "@/components/ui/PopoverSelector"
 
-/** The session's cost and the current context window use the top bar reads (F3). */
-export interface PiSessionStats {
-  cost: number
-  /** Cost of the session's subagents and factory tasks, added by the view: the harness's own stats cover the main agent only; null: unknown. */
-  subCost?: number | null
+/** What the top bar's readout reads of a session: its working agents and the current context window use (F3). */
+export interface PiUsageStats {
   /** Subagents and factory tasks of the session working now, added by the view. */
   subActive?: number
-  /** Tokens over the whole session; `input` is uncached input. */
-  tokens?: { input: number; output: number; cacheRead: number; cacheWrite: number }
   /** Absent without a model, `tokens`/`percent` null right after a compaction until the next reply. */
   contextUsage?: { tokens: number | null; contextWindow: number; percent: number | null }
 }
@@ -63,13 +54,6 @@ export interface PiModelControls {
   thinkingLevels: string[]
   onModel: (model: PiModel) => void
   onThinking: (level: string) => void
-}
-
-/** The session's model, thinking and usage. */
-export interface PiSessionControls extends PiModelControls {
-  stats: PiSessionStats | null
-  /** What the context is made of (`useThreadContextBreakdown`); absent where the harness cannot tell. */
-  context?: ContextBreakdown | null
 }
 
 /** The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. */
@@ -217,13 +201,6 @@ export function formatSessionCost(cost: number, subCost: number | null): string 
   return isSubCostShown ? `${formatDollars(cost)} (${formatDollars(subCost)})` : formatDollars(cost)
 }
 
-/** Share of the session's prompt tokens read from cache, null before any. */
-export function cacheHitRate(tokens: PiSessionStats["tokens"]): number | null {
-  if (!tokens) return null
-  const prompt = tokens.input + tokens.cacheRead + tokens.cacheWrite
-  return prompt > 0 ? tokens.cacheRead / prompt : null
-}
-
 const Dot = () => <span aria-hidden="true" className="px-1.5 text-ink-subtle">·</span>
 
 function formatCached(rate: number | null) {
@@ -266,7 +243,7 @@ function ActiveAgentsPopover({ agents, count, openAgentWindow }: { agents: reado
 
 /**
  * The top bar's readout as one line, `⟳2 · 62.8k (6%)`: running factory agents (only while some run), context tokens and use (F3)
- * toned by `contextTone`. Cost and cached share are in `PiComposerUsage`. Nothing before Pi reports them.
+ * toned by `contextTone`. Cost and cached share are in `ThreadComposerUsage`. Nothing before Pi reports them.
  * With `context` the context part opens its breakdown (`ContextUsagePopover`). With `activeAgents` and an agent window host the count
  * opens the agents' rows.
  */
@@ -300,19 +277,6 @@ export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
       {usage && (context
         ? <ContextUsagePopover breakdown={context} harnessSessionId={harnessSessionId} triggerContent={readout} triggerLabel={`Context breakdown, ${contextLabel}`} triggerClassName={tone} />
         : <span className={tone}>{readout}</span>)}
-    </span>
-  )
-}
-
-/** The session's cached share and cost before the composer's dictation button, `0.16$ (0.40$) · 75% cached`. */
-export function PiComposerUsage({ stats }: { stats: PiSessionStats | null }) {
-  if (!stats) return null
-  const cached = formatCached(cacheHitRate(stats.tokens))
-  const cost = formatSessionCost(stats.cost, stats.subCost === undefined ? 0 : stats.subCost)
-  return (
-    <span className="flex h-8 shrink-0 items-center whitespace-nowrap text-xs tabular-nums text-ink-muted">
-      {cost}
-      {cached && <><Dot />{cached}</>}
     </span>
   )
 }
@@ -426,17 +390,6 @@ export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusT
       {isWikiOpen && docsFolder !== null && <RepoWikiPanel docsFolder={docsFolder} onClose={() => setIsWikiOpen(false)} />}
     </span>
   )
-}
-
-/** What the top bar's readout reads of a session's stats: an agent thread has its context use only. */
-export type PiUsageStats = Pick<PiSessionStats, "contextUsage" | "subActive">
-
-/** What a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice. */
-export interface PiPanelHeader {
-  tone: StatusTone
-  controls: PiModelControls & { stats: PiUsageStats | null; context?: ContextBreakdown | null; harnessSessionId?: string | null }
-  activeAgents?: readonly FactoryAgentRow[]
-  harnessChoice?: HarnessChoice
 }
 
 /** What a Pi tab's top bar shows of a running session or thread: a panel's header plus the turn column and the Factory button. */

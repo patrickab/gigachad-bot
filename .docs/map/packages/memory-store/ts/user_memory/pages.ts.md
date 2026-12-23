@@ -8,8 +8,7 @@ Markdown pages of user memory (contract user-memory-plugin, section Markdown pag
 
 ## Imports
 
-- [`packages/memory-store/ts/render/sync.ts`](../render/sync.ts.md)
-- [`packages/memory-store/ts/render/tree.ts`](../render/tree.ts.md)
+- [`packages/memory-store/ts/plugin-kit.ts`](../plugin-kit.ts.md)
 - [`packages/memory-store/ts/user_memory/topics.ts`](topics.ts.md)
 
 ## Imported by
@@ -20,12 +19,12 @@ Markdown pages of user memory (contract user-memory-plugin, section Markdown pag
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`renderTopicPages`](#interface-renderTopicPages) | function | ×1 | ×0 | One page per topic: the topic `path` and every topic below it, the whole tree without `path`. Key: `&lt;topic path>.md`,… | `packages/memory-store/ts/user_memory/pages.ts:17-22` |
-| [`syncTopicPages`](#interface-syncTopicPages) | function | ×1 | ×0 | Makes the folder `dir` (absolute) hold exactly the pages of the whole tree, through the library's `syncPages`. | `packages/memory-store/ts/user_memory/pages.ts:25-27` |
+| [`renderTopicPages`](#interface-renderTopicPages) | function | ×1 | ×0 | One page per topic: the topic `path` and every topic below it, the whole tree without `path`. Key: `&lt;topic path>.md`,… | `packages/memory-store/ts/user_memory/pages.ts:16-21` |
+| [`syncTopicPages`](#interface-syncTopicPages) | function | ×1 | ×0 | Makes the folder `dir` (absolute) hold exactly the pages of the whole tree, through the library's `syncPages`. | `packages/memory-store/ts/user_memory/pages.ts:24-26` |
 
 <a id="interface-renderTopicPages"></a>
 
-**`renderTopicPages`** · `packages/memory-store/ts/user_memory/pages.ts:17-22` · function · ×1 files · ×0 uses
+**`renderTopicPages`** · `packages/memory-store/ts/user_memory/pages.ts:16-21` · function · ×1 files · ×0 uses
 
 ```ts
 export async function renderTopicPages(path: string | undefined, options: UserMemoryOptions): Promise<Map<string, string>>
@@ -35,7 +34,7 @@ One page per topic: the topic `path` and every topic below it, the whole tree wi
 
 <a id="interface-syncTopicPages"></a>
 
-**`syncTopicPages`** · `packages/memory-store/ts/user_memory/pages.ts:25-27` · function · ×1 files · ×0 uses
+**`syncTopicPages`** · `packages/memory-store/ts/user_memory/pages.ts:24-26` · function · ×1 files · ×0 uses
 
 ```ts
 export async function syncTopicPages(dir: string, options: UserMemoryOptions): Promise<SyncResult>

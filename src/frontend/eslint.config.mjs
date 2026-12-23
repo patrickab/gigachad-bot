@@ -77,6 +77,7 @@ export default defineConfig([
           crossFeature("workbench", "notebook"),
           crossFeature("workbench", "pi"),
           crossFeature("factory", "pi"),
+          crossFeature("factory", "conversation"),
           crossFeature("pi", "chat"),
           crossFeature("pi", "editor"),
           crossFeature("pi", "settings"),

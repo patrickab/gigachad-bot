@@ -20,7 +20,6 @@
 ## Imported by
 
 - [`packages/memory-store/ts/`](../ts.md)
-- [`packages/memory-store/ts/user_memory/`](user_memory.md)
 
 ## Interfaces
 

@@ -9,14 +9,11 @@ import { useState } from "react"
 import { ElevatedContainer } from "@/components/ui/ElevatedContainer"
 import { ErrorText } from "@/components/ui/ErrorText"
 import type { OpenSecretRequest } from "@/lib/domain/threads"
+import { describeError } from "@/lib/utils"
 
 const FIELD_CLASS = "w-full rounded-lg border border-divider bg-paper px-2.5 py-1.5 text-xs text-ink-muted shadow-[var(--inner-highlight)] outline-none transition-colors placeholder-ink-faint focus:border-divider-strong focus:text-ink"
 const PRIMARY_BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted disabled:opacity-40"
 const QUIET_BUTTON_CLASS = "rounded-full px-3 py-1.5 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-40"
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
 
 export function SecretRequestCard({ request, onAnswer, onDecline }: {
   request: OpenSecretRequest
@@ -35,7 +32,7 @@ export function SecretRequestCard({ request, onAnswer, onDecline }: {
       await action()
       setAnswer("")
     } catch (failure) {
-      setError(messageOf(failure))
+      setError(describeError(failure))
     } finally {
       setIsBusy(false)
     }

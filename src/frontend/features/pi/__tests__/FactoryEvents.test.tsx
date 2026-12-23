@@ -10,14 +10,15 @@ import type { Json, ThreadItem, Transcript } from "@/lib/client"
 import "../FactoryNotices"
 import "../FactoryTool"
 import { FACTORY_VIEW_STORAGE_KEY } from "../factoryView"
-import { renderCustomMessage, renderToolCall } from "../renderers"
+import { renderToolCall } from "../renderers"
+import { renderCustomMessageItem } from "./customMessageItem"
 import { ThreadTranscript } from "../ThreadTranscript"
 import type { CustomMessage, ToolCall, ToolRun } from "../types"
 import { CARD_FIXTURES } from "./factoryCardFixtures"
 
 const NOTICE_TEXT = "factory: task c8eb1223 asks\nShould quiet cards start collapsed?"
 const notice = (details?: unknown): CustomMessage => ({ role: "custom", customType: "factory-notice", content: NOTICE_TEXT, display: true, details, timestamp: 0 })
-const showNotice = (details?: unknown) => render(<>{renderCustomMessage(notice(details), () => <p>raw text</p>)}</>)
+const showNotice = (details?: unknown) => render(<>{renderCustomMessageItem(notice(details), () => <p>raw text</p>)}</>)
 
 const RESULT_TEXT = "message sent to task c8eb1223\nKeep quiet cards collapsed."
 const factoryCall = { type: "toolCall", id: "c1", name: "factory", arguments: { action: "tasks.message", id: "c8eb1223", text: "Keep quiet cards collapsed." } } as ToolCall

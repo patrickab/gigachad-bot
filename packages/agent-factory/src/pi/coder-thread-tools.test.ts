@@ -64,6 +64,24 @@ test("an ask on a resting task is refused and appends nothing", async () => {
   expect(await outbox(task)).toEqual([]);
 });
 
+// The refusals of Pi's `factory_note` (`task-session.ts`) for the same calls; the fixture's request lists only [p1]
+// and its task is in no wave.
+const NOTE_REFUSALS: [string, Record<string, string>, string][] = [
+  ["empty text", { kind: "risk", text: "  " }, "text must not be empty"],
+  ["point on a note that is not left", { kind: "risk", text: "r", point: "p1" }, "point names a listed point of a left note only: leave it out"],
+  ["task on a note that is not a handover", { kind: "risk", text: "r", task: "b" }, "task names the receiver of a handover only: leave it out"],
+  ["a left note without point", { kind: "left", text: "why" }, "a left note needs point: the id of the listed point you leave"],
+  ["a left note with an unlisted point", { kind: "left", text: "why", point: "p2" }, "your request lists no point [p2]"],
+  ["a handover without task", { kind: "handover", text: "h" }, "a handover needs task: the key of the wave's task it goes to"],
+  ["a handover for a task in no wave", { kind: "handover", text: "h", task: "b" }, "this task belongs to no wave: name the point in your last message"],
+];
+
+test.each(NOTE_REFUSALS)("a note refuses %s as the Pi session's tool does", async (_case, params, refusal) => {
+  const { session, task } = await coderThread("running");
+  expect(await agentCall("factory_note", session, params)).toEqual({ text: `factory_note: ${refusal}`, isError: true });
+  expect(await outbox(task)).toEqual([]);
+});
+
 test("a note appends one note line", async () => {
   const { session, task } = await coderThread("running");
   expect((await agentCall("factory_note", session, { kind: "left", text: "out of scope", point: "p1" })).isError).toBe(false);

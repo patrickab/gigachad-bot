@@ -9,6 +9,7 @@ import {
   answerThreadSecret, declineThreadSecret, fetchThreadSecrets, liveThread, observeThreadSocket,
 } from "@/lib/client"
 import type { OpenSecretRequest, ThreadId } from "@/lib/domain/threads"
+import { describeError } from "@/lib/utils"
 
 export interface ThreadSecrets {
   requests: OpenSecretRequest[]
@@ -34,7 +35,7 @@ export function useThreadSecrets(threadId: ThreadId): ThreadSecrets {
       },
       (failure: unknown) => {
         if (generation !== readGeneration.current) return
-        const error = failure instanceof Error ? failure.message : String(failure)
+        const error = describeError(failure)
         setRead((previous) => ({ threadId, requests: previous.threadId === threadId ? previous.requests : [], error }))
       },
     )

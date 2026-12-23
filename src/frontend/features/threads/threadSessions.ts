@@ -7,7 +7,7 @@ import {
   currentReadMarks, IDLE_SESSION_STATUS, sessionRowList, sessionStatus, subscribeReadMarks, watchSessionRows,
   type SessionRow, type SessionStatus, type ThreadListFilter,
 } from "@/lib/client"
-import { useResource } from "./useResource"
+import { useResourceOnMount } from "@/hooks/useResource"
 
 const NO_ROWS: SessionRow[] = []
 
@@ -17,7 +17,7 @@ function useReadMarks(): Record<string, string> {
 
 /** The rows of `filter`, newest first, kept live. */
 export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null } {
-  const { value, error } = useResource(sessionRowList(filter))
+  const { value, error } = useResourceOnMount(sessionRowList(filter))
   useEffect(watchSessionRows, [])
   return { rows: value ?? NO_ROWS, loading: value === undefined && error === null, error }
 }

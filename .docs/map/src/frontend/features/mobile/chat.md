@@ -19,7 +19,7 @@
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/features/mobile/`](../mobile.md)
 - [`src/frontend/features/mobile/thread/`](thread.md)
-- [`src/frontend/features/threads/`](../threads.md)
+- [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
@@ -34,7 +34,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ChatConversation`](chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:82-114` |
-| [`useChatSession`](chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:56-113` |
+| [`useChatSession`](chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:53-110` |
 
 **`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:82-114` · function · ×1 files · ×1 uses
 
@@ -42,7 +42,7 @@
 export function ChatConversation({ session }: { session: ChatSession })
 ```
 
-**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:56-113` · function · ×1 files · ×1 uses
+**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:53-110` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatSession(historyFile: string): ChatSession

@@ -13,7 +13,6 @@ Processes and the pid locks of the factory's runners (a task's, a wave's, a proo
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/backfill-wave-tables.ts`](../../scripts/backfill-wave-tables.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](../agents/scout-runner.ts.md)
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](../agents/tool-server-runner.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
@@ -48,7 +47,7 @@ Processes and the pid locks of the factory's runners (a task's, a wave's, a proo
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`unlockFile`](#interface-unlockFile) | re-export | ×12 | ×17 |  | `packages/agent-factory/src/base/lock.ts:18` |
-| [`withLock`](#interface-withLock) | re-export | ×12 | ×13 |  | `packages/agent-factory/src/base/lock.ts:18` |
+| [`withLock`](#interface-withLock) | re-export | ×11 | ×12 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`lockFile`](#interface-lockFile) | re-export | ×8 | ×8 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`lockHeld`](#interface-lockHeld) | re-export | ×7 | ×11 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`startRunner`](#interface-startRunner) | function | ×5 | ×5 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with `env` less the runner-only… | `packages/agent-factory/src/base/lock.ts:47-61` |
@@ -63,7 +62,7 @@ Processes and the pid locks of the factory's runners (a task's, a wave's, a proo
 
 <a id="interface-withLock"></a>
 
-**`withLock`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×12 files · ×13 uses
+**`withLock`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×11 files · ×12 uses
 
 <a id="interface-lockFile"></a>
 

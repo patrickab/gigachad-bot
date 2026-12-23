@@ -9,6 +9,7 @@
  *   left in the main checkout blocks the task instead of ending it done
  * - The start adds the role part and first message to the session's launch: in its context record and as a
  *   `launch_parts` run fact (the runner recorded the `launch` before the agent started)
+ * - What a message to the task does is `routeMessage`'s alone: both hosts apply its answer, neither tests the state for it
  * - Both coder paths run on these: the factory Pi extension (`pi/task-session.ts`) and an engine thread steered by the task
  *   runner (`thread-task.ts`); a run's end is `endRound`, then `settleRun`
  */
@@ -18,7 +19,7 @@ import { repoStoreName } from "memory-store/repo-map";
 import { commitMessageFallback, isConventionalTitle, parseCommitMessage } from "./commitmsg.ts";
 import { loadTaskFiles, type TaskFiles } from "../base/config.ts";
 import { initDraft } from "../base/draft.ts";
-import { coderFirstMessage } from "./launch.ts";
+import { coderFirstMessage, refusesDone } from "./launch.ts";
 import { contextPart, recordContext } from "../agents/agent-contexts.ts";
 import { deliveredUses } from "../agents/context-map.ts";
 import { factParts } from "../agents/context-launcher.ts";
@@ -45,7 +46,7 @@ import { mergeTask, prepareTaskBranch, rebaseWorktree, type MergeRecord } from "
 import { commitAnswerDrafts, messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
 import type { DecisionAsk, MergeData, State } from "../answers.ts";
-import { applyEntry, conflictFeedback, customDraft, FEEDBACK_TYPE, isFinal, mergeFailedPrompt, parseStartPayload, RETRY_PROMPT, stateDraft, type CustomEntry, type Draft, type EntryData, type EntryType, type FeedbackDraft, type MergeIntentData, type Snapshot, type ReviewData, type Task, type Trigger } from "./state.ts";
+import { applyEntry, conflictFeedback, customDraft, FEEDBACK_TYPE, isFinal, isResting, mergeFailedPrompt, parseStartPayload, RETRY_PROMPT, stateDraft, type CustomEntry, type Draft, type EntryData, type EntryType, type FeedbackDraft, type MergeIntentData, type Snapshot, type ReviewData, type Task, type Trigger } from "./state.ts";
 import { sessionTask } from "./tasks.ts";
 import { errorText, outputTail } from "../base/util.ts";
 
@@ -188,6 +189,39 @@ export async function openRun(deps: OpsDeps, current: Snapshot): Promise<RunOpen
   } catch (error) {
     return { failed: `rebase_failed: ${errorText(error)}` };
   }
+}
+
+/**
+ * What a message to the task does, by its state; the host applies it in its own way:
+ * - `merging`, `done`: refused (a done task of a wave, `refusesDone`)
+ * - `answer`: the answer to the open question, `resumeAnswered` continues its round
+ * - `into_round`: the task is not resting, the message goes into its running round
+ * - `opens`: a resting task, `startRun` opens a run with `opening`
+ * - `blocked`: the opening failed, the task already ended `blocked` with `reason`
+ */
+export type MessageRoute =
+  | { kind: "merging" }
+  | { kind: "done" }
+  | { kind: "answer" }
+  | { kind: "into_round" }
+  | { kind: "opens"; opening: RunOpening }
+  | { kind: "blocked"; reason: string };
+
+/**
+ * Routes a message to the task `current`; the one place that decides it for both coder hosts. `waveId` is asked only
+ * for a resting task. A resting task's run is checked (`openRun`) here, which throws what `openRun` throws.
+ */
+export async function routeMessage(deps: OpsDeps, current: Snapshot, waveId: () => Promise<string | null>): Promise<MessageRoute> {
+  const { state } = current;
+  if (state === "merging") return { kind: "merging" };
+  // The answer continues its round: no rebase, so the worktree stays as the coder left it.
+  if (state === "waiting_answer") return { kind: "answer" };
+  if (!isResting(state)) return { kind: "into_round" };
+  if (refusesDone(state, await waveId())) return { kind: "done" };
+  const opening = await openRun(deps, current);
+  if (opening.failed === undefined) return { kind: "opens", opening };
+  endState(deps, current, "blocked", opening.failed);
+  return { kind: "blocked", reason: opening.failed };
 }
 
 const STATUS_MAX_CHARS = 1_000_000;

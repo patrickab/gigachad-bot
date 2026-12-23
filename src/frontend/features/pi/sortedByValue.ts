@@ -1,7 +1,7 @@
 // Stable sort of table rows by one sortable value; shared by the Factory sidebar's tables.
 // - A null value sorts last in both directions
 
-import type { SortDirection } from "./agentsTable"
+export type SortDirection = "asc" | "desc"
 
 /** Stable; null values last in both directions. */
 export function sortedByValue<Row>(rows: readonly Row[], sortValue: (row: Row) => string | number | null, direction: SortDirection): Row[] {

@@ -13,7 +13,7 @@ One saved chat at phone width: its messages with the thread view's transcript pa
 - [`src/frontend/features/mobile/chat/ChatModelPicker.tsx`](ChatModelPicker.tsx.md)
 - [`src/frontend/features/mobile/chat/useChatSession.ts`](useChatSession.ts.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../thread/transcriptParts.tsx.md)
-- [`src/frontend/features/threads/useResource.ts`](../../threads/useResource.ts.md)
+- [`src/frontend/hooks/useResource.ts`](../../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../../../lib/settings/userSettings.ts.md)

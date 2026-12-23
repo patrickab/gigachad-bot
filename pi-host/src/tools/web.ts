@@ -12,12 +12,12 @@
 //   SSRF protection (any http or https URL is fetched, loopback included)
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
-import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import TurndownService from "turndown";
 import type { Json } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
+import { readIfPresent } from "../json.ts";
 import type { ToolFactory } from "./deps";
 
 type Provider = "openai" | "exa" | "brave";
@@ -86,13 +86,8 @@ type RawConfig = { [key: string]: unknown };
 /** The configuration file as JSON; a missing file is an empty one, like pi-web-access reads it. */
 async function readConfigFile(): Promise<RawConfig> {
   const path = configPath();
-  let text: string;
-  try {
-    text = await readFile(path, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
-    throw error;
-  }
+  const text = await readIfPresent(path);
+  if (text === undefined) return {};
   try {
     return JSON.parse(text);
   } catch (error) {

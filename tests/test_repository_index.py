@@ -4,18 +4,17 @@ from pathlib import Path
 
 import pytest
 
-from lib import pi_host, repository_index
-from lib.pi_host import Repository
-from lib.repository_index import PostgresRepositoryStore
+from lib import repository_index
+from lib.repository_index import PostgresRepositoryStore, Repository
 
 
 @pytest.fixture
 def home(tmp_path, monkeypatch) -> Path:
     (tmp_path / "git" / "app" / ".git").mkdir(parents=True)
     (tmp_path / "dev" / "tool").mkdir(parents=True)
-    monkeypatch.setattr(pi_host, "HOME", tmp_path)
-    monkeypatch.setattr(pi_host, "DEV_ROOT", tmp_path / "dev")
-    monkeypatch.setattr(pi_host, "REPOSITORIES_ROOT", tmp_path / "git")
+    monkeypatch.setattr(repository_index, "HOME", tmp_path)
+    monkeypatch.setattr(repository_index, "DEV_ROOT", tmp_path / "dev")
+    monkeypatch.setattr(repository_index, "REPOSITORIES_ROOT", tmp_path / "git")
     return tmp_path
 
 

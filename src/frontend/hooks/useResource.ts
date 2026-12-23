@@ -1,15 +1,18 @@
 // React bindings of the data layer's shared resources, loading them as startup reads or quietly.
 "use client"
 
-// Subscribe a component to shared resources and load them once for every consumer.
+// Subscribe a component to shared resources. Two ways to load:
+// - Load once (`useResource`, `useResourceState`, `useResourceFamily`): one read for every consumer while still unloaded
+// - Load on mount (`useResourceOnMount`): every mount reads again, even over a held value, and answers the failure's text
 // Consumes a `Resource` or `ResourceFamily` from `@/lib/client`. Provides a resource's value, through `useResourceState` its
 // first read's failure, and through `useResourceFamily` the values of several members of a family.
 // A first read with a label runs as a startup read, so a failure reaches the shared banner with its retry and 15 second bound.
 // A null label reads quietly: a failure leaves the value unloaded until `revalidateStale` (a tab switch) or `enabled` turning on reads it again.
 
-import { useEffect, useMemo, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { useStartupRead } from "@/contexts/StartupReadContext"
 import { syncCursorReady, retryWhenStale, type Resource, type ResourceFamily } from "@/lib/client"
+import { describeError } from "@/lib/utils"
 
 // The read stores its result in the resource, the subscription delivers it.
 const ignore = () => {}
@@ -42,6 +45,21 @@ export function useResourceState<T>(label: string | null, resource: Resource<T>,
 /** `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. */
 export function useResource<T>(label: string | null, resource: Resource<T>, enabled = true): T | undefined {
   return useResourceState(label, resource, enabled).value
+}
+
+/** `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds. */
+export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null } {
+  const value = useSyncExternalStore(resource.subscribe, resource.get, resource.get)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    resource.load(controller.signal).then(
+      () => { if (!controller.signal.aborted) setError(null) },
+      (cause: unknown) => { if (!controller.signal.aborted) setError(describeError(cause)) },
+    )
+    return () => controller.abort()
+  }, [resource])
+  return { value, error }
 }
 
 /** The members of `family` under `keys` as one store whose snapshot changes only when a member's value does. */

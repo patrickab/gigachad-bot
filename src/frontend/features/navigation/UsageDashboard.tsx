@@ -1,5 +1,8 @@
 "use client";
 
+// Usage dashboard of the navigation chrome: loads the usage stats and shows token and cost charts.
+// A failed load shows the error text (`describeError`) with a refresh button.
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -12,6 +15,7 @@ import type {
   UsageReport,
   UsageTimeRange,
 } from "@/lib/domain/usageReport";
+import { describeError } from "@/lib/utils"
 
 function formatTokens(count: number): string {
   if (count == null || isNaN(count) || count === 0) return "0";
@@ -105,7 +109,7 @@ function UsageDashboardContent() {
         if (signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
           return;
         }
-        setError(err instanceof Error ? err.message : String(err));
+        setError(describeError(err));
       } finally {
         if (!signal.aborted) {
           setLoading(false);

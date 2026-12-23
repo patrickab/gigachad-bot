@@ -14,7 +14,7 @@ import { projectDocumentsResource, projectsResource, watchDocumentLists } from "
 import type { FileTreeNode } from "@/lib/domain/files"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
 import { opensInWorkbench, workbenchKindOf } from "@/lib/domain/workbench"
-import { useResource } from "@/features/threads/useResource"
+import { useResourceOnMount } from "@/hooks/useResource"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { documentHref } from "../routes"
@@ -43,7 +43,7 @@ export function workbenchEntriesOf(documents: readonly ProjectDocument[]): Workb
 
 /** Every active project's workbench documents, grouped by project. */
 export function WorkbenchList() {
-  const projects = useResource(projectsResource)
+  const projects = useResourceOnMount(projectsResource)
   const activeProjects = projects.value?.filter((project) => !project.archived) ?? []
   useEffect(() => watchDocumentLists(), [])
   if (projects.error) return <ErrorText className="px-4 py-3">{projects.error}</ErrorText>
@@ -56,7 +56,7 @@ export function WorkbenchList() {
 }
 
 function ProjectDocuments({ project }: { project: ProjectListItem }) {
-  const documents = useResource(projectDocumentsResource(project.slug))
+  const documents = useResourceOnMount(projectDocumentsResource(project.slug))
   if (documents.error) return <ErrorText className="px-4">{documents.error}</ErrorText>
   if (!documents.value) return null
   const entries = workbenchEntriesOf(documents.value)

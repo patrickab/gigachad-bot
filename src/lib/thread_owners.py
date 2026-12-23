@@ -21,10 +21,12 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 from typing import TYPE_CHECKING
 
+from config import state_dir
+
 if TYPE_CHECKING:
+    from pathlib import Path
     from uuid import UUID
 
     from psycopg import Connection
@@ -43,8 +45,7 @@ _CREATED_THREADS_FILE_MODE = 0o600
 
 def created_threads_path() -> Path:
     """The record of every thread id a backend of this host created, in the state directory they all share."""
-    state_home = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
-    return Path(state_home) / "gigachad-bot" / CREATED_THREADS_FILE
+    return state_dir() / CREATED_THREADS_FILE
 
 
 def created_thread_ids() -> set[str]:

@@ -8,7 +8,7 @@ Consumes:
 - lib.engine.create_thread, get_thread, list_threads
 - ThreadImports.by_path (existing imported_threads records) in _carried_over
 - lib.pi_session_files.find_session_file over INTERACTIVE_SESSION_ROOTS (live and archived Pi sessions)
-- lib.thread_configs, threads.py Configs dependency
+- lib.thread_configs, through deps.py's Configs dependency
 - SessionLinks (workbench/chats.json)
 
 Provides:
@@ -28,7 +28,6 @@ Invariants:
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
-- [`src/backend/routes/threads.py`](threads.py.md)
 - [`src/config.py`](../../config.py.md)
 - [`src/lib/asset_store.py`](../../lib/asset_store.py.md)
 - [`src/lib/async_utils.py`](../../lib/async_utils.py.md)
@@ -251,7 +250,7 @@ async def post_chat(
     assets: Annotated[AssetStore, Depends(get_asset_store)],
     owners: Annotated[ThreadOwners, Depends(get_thread_owners)],
     imports: Annotated[ThreadImports, Depends(get_thread_imports)],
-    configs: threads_routes.Configs,
+    configs: Configs,
 ) -> OpenedChat
 ```
 

@@ -85,8 +85,6 @@ const DIFF_RECORD_ORDER: Record<BrainstormRecordName, true> = {
   idea: true, question: true, decision: true, plan: true, specification: true, point: true, feedback: true,
 }
 export const DIFF_RECORDS = Object.keys(DIFF_RECORD_ORDER) as BrainstormRecordName[]
-/** `details` of a `brainstorm-diff` message; its content is the rendered text. */
-export interface BrainstormDiffDetails { repo: string; logs: Partial<Record<BrainstormRecordName, { from_seq: number; to_seq: number }>> }
 
 /** The plan store `plans.get` knows a brainstorm plan by: `<repo dir>/<plan_name>`, repo dir the last segment of `ref.repo`. */
 export function planStore(ref: BrainstormRef, planName: string): string {

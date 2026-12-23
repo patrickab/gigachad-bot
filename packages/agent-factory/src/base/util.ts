@@ -22,7 +22,8 @@ export function fileStamp(path: string): string | null {
 /** How much of a failed command's output an error message keeps. */
 export const ERROR_TAIL_CHARS = 1000;
 
-export type FactoryErrorCode = "invalid" | "not_found" | "busy" | "refused" | "failed";
+export const FACTORY_ERROR_CODES = ["invalid", "not_found", "busy", "refused", "failed"] as const;
+export type FactoryErrorCode = (typeof FACTORY_ERROR_CODES)[number];
 
 /** `{force: true}`: a refused `tasks.remove` that `force: true` would carry out. */
 export type FactoryErrorDetail = { force: true };

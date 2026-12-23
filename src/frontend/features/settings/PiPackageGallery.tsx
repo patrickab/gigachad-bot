@@ -12,7 +12,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { Skeleton } from "@/components/ui/Skeleton"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { fetchPiPackages } from "@/lib/client"
-import { cn } from "@/lib/utils"
+import { cn, describeError } from "@/lib/utils"
 
 const REGISTRY = "https://registry.npmjs.org"
 const PAGE = 50
@@ -141,7 +141,7 @@ export function PiPackageGallery({ onClose }: { onClose: () => void }) {
     searchPiPackages(query, 0, controller.signal)
       .then((page) => setResults({ query, ...page, error: null }))
       .catch((e: unknown) => {
-        if (!controller.signal.aborted) setResults({ query, packages: [], total: 0, error: e instanceof Error ? e.message : String(e) })
+        if (!controller.signal.aborted) setResults({ query, packages: [], total: 0, error: describeError(e) })
       })
     return () => controller.abort()
   }, [query])
@@ -156,7 +156,7 @@ export function PiPackageGallery({ onClose }: { onClose: () => void }) {
     setLoadingMore(true)
     searchPiPackages(query, current.packages.length)
       .then((page) => setResults({ ...current, packages: [...current.packages, ...page.packages] }))
-      .catch((e: unknown) => setResults({ ...current, error: e instanceof Error ? e.message : String(e) }))
+      .catch((e: unknown) => setResults({ ...current, error: describeError(e) }))
       .finally(() => setLoadingMore(false))
   }
 
@@ -232,7 +232,7 @@ function PackageDetail({ pkg, installed }: { pkg: GalleryPackage; installed: boo
     const controller = new AbortController()
     fetchManifest(pkg.name, controller.signal)
       .then(setManifest)
-      .catch((e: unknown) => { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : String(e)) })
+      .catch((e: unknown) => { if (!controller.signal.aborted) setError(describeError(e)) })
     return () => controller.abort()
   }, [pkg.name])
 

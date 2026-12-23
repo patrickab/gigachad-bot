@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import "../FactoryNotices"
-import { renderCustomMessage } from "../renderers"
+import { renderCustomMessageItem } from "./customMessageItem"
 import type { CustomMessage } from "../types"
 
 const callFactory = vi.hoisted(() => vi.fn())
@@ -11,12 +11,12 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
 }))
 
 const showCard = (card: Record<string, unknown>) =>
-  render(<>{renderCustomMessage({ role: "custom", customType: "factory-notice", content: `factory: ${card.title}`, display: true, timestamp: 0, details: { key: `wave:${card.id}`, card } } as CustomMessage, () => <p>raw text</p>)}</>)
+  render(<>{renderCustomMessageItem({ role: "custom", customType: "factory-notice", content: `factory: ${card.title}`, display: true, timestamp: 0, details: { key: `wave:${card.id}`, card } } as CustomMessage, () => <p>raw text</p>)}</>)
 
 const QUESTION_CARD = { v: 1, kind: "wave", tone: "attention", title: "the orchestrator asks", id: "abcd1234", text: "Which route?", rows: [{ label: "next", text: "waves.message" }] }
 
 const show = (content: string) =>
-  render(<>{renderCustomMessage({ role: "custom", customType: "factory-notice", content, display: true, timestamp: 0 } as CustomMessage, () => <p>raw text</p>)}</>)
+  render(<>{renderCustomMessageItem({ role: "custom", customType: "factory-notice", content, display: true, timestamp: 0 } as CustomMessage, () => <p>raw text</p>)}</>)
 
 describe("factory notices", () => {
   it("shows the first line, the rest only when opened", () => {
@@ -38,7 +38,7 @@ describe("factory notices", () => {
   it("shows an orchestrator question open, in the warning ink", () => {
     const title = "the orchestrator of wave ui/2 asks: answer it with waves.message"
     const card = { v: 1, kind: "wave", tone: "attention", title, tag: "ui/2", id: "2a9081c8", text: "Should the **row** be shown?", rows: [{ label: "next", text: "waves.message" }] }
-    render(<>{renderCustomMessage({ role: "custom", customType: "factory-notice", content: `factory: ${title}`, display: true, timestamp: 0, details: { key: "wave:2a9081c8:question", card } } as CustomMessage, () => <p>raw text</p>)}</>)
+    render(<>{renderCustomMessageItem({ role: "custom", customType: "factory-notice", content: `factory: ${title}`, display: true, timestamp: 0, details: { key: "wave:2a9081c8:question", card } } as CustomMessage, () => <p>raw text</p>)}</>)
     expect(screen.getByText(title).closest(".text-warning")).toBeTruthy()
     expect(screen.getByText(/Should the/)).toBeTruthy()
     expect(screen.getByText("next")).toBeTruthy()

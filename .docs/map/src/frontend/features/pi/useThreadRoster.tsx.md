@@ -13,6 +13,7 @@ The Pi tab's subagent roster on a thread (contracts thread-tab-parts, pi-tab-thr
 - [`src/frontend/features/pi/useThreadSubagents.ts`](useThreadSubagents.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -22,11 +23,11 @@ The Pi tab's subagent roster on a thread (contracts thread-tab-parts, pi-tab-thr
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadRoster`](#interface-useThreadRoster) | function | ×1 | ×1 | Hold `threadId` live and answer its subagent roster, undefined while it shows no subagent. | `src/frontend/features/pi/useThreadRoster.tsx:61-77` |
+| [`useThreadRoster`](#interface-useThreadRoster) | function | ×1 | ×1 | Hold `threadId` live and answer its subagent roster, undefined while it shows no subagent. | `src/frontend/features/pi/useThreadRoster.tsx:60-76` |
 
 <a id="interface-useThreadRoster"></a>
 
-**`useThreadRoster`** · `src/frontend/features/pi/useThreadRoster.tsx:61-77` · function · ×1 files · ×1 uses
+**`useThreadRoster`** · `src/frontend/features/pi/useThreadRoster.tsx:60-76` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadRoster(threadId: string): ReactNode | undefined

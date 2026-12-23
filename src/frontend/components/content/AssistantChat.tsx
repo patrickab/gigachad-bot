@@ -8,6 +8,7 @@ import { createChatStream } from "@/lib/client"
 import type { ChatRequest } from "@/lib/domain/types"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Composer } from "@/components/ui/Composer"
+import { describeError } from "@/lib/utils"
 
 export interface AssistantMessage {
   role: "user" | "assistant"
@@ -55,7 +56,7 @@ function replyRequest(model: string, userMsg: string, systemPrompt: string, mess
 
 /** The text a failed stream appends to its reply. */
 function errorLine(error: unknown) {
-  return `\n\n**Error:** ${(error as Error).message}`
+  return `\n\n**Error:** ${describeError(error)}`
 }
 
 /** One reply streaming at a time, aborted when the owner unmounts. */

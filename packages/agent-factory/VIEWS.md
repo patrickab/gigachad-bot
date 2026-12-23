@@ -121,7 +121,7 @@ No field is undefined and no list empty: a card survives JSON unchanged. A notic
 
 One row per agent of a wave, read on demand with `waves.table` by the supervisor, the orchestrator (always its own wave, whatever `wave` it passes) and the reviewer (a factory pi only). No brief, notice or listing holds it.
 
-- Kept in the wave's `kept` event when it ends; an open wave's is computed on read; `scripts/backfill-wave-tables.ts` gave older waves theirs
+- Kept in the wave's `kept` event when it ends; an open wave's is computed on read
 - Row: agent, tier, model, wall time, cost; output and input tokens by kind; per tool calls and tokens; failed calls, `probes`, turns, peak context, `waitingMs`
 - `probes`: failed calls that only probed (`isProbe`, `src/agents/session-figures.ts`: a bash command exiting 1 with no output, an `ls`/`cat` of a missing path, a read of a missing file), counted apart from `failed_calls`; `plans.report`'s tool-failure summary does the same. A Pi timeout still counts as a failure
 - `waitingMs`: time waiting on another party (a coder's question, `ask_supervisor`, a scout's report), never on the model

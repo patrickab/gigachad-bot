@@ -1,7 +1,9 @@
 /**
  * Pid locks of the store and the logs: one writer process at a time per lock file. Linux only (`/proc`).
  * - A lock file holds `<pid> <start time>\n`; a holder that no longer runs leaves a stale lock the next `lockFile` takes over
- * - The lock is per process: in-process callers sharing a path must queue themselves
+ * - The lock is per process, so `withLock` queues the callers of this process per path, in call order: two callers of
+ *   one process would otherwise race, a waiter taking the file for stale in the instant its holder replaces it
+ * - `waitMs` bounds only the wait on the lock file from the caller's turn; an abort ends a wait, never a running `act`
  */
 import { link, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -98,7 +100,41 @@ export async function unlockFile(path: string): Promise<void> {
   if (text.split(" ")[0] === String(process.pid)) await rm(path, { force: true });
 }
 
-/** Runs `act` holding the lock file `path`, retrying while busy up to `waitMs`, then rethrows busy; an aborted `signal` ends the wait. */
+/** Per lock path, the end of the turn of this process's last queued caller; dropped once that turn ends. */
+const turnQueues = new Map<string, Promise<void>>();
+
+/** Resolves when `ahead` settles; rejects with busy on an abort of `signal` before that. */
+function waitTurn(ahead: Promise<void>, busy: string, signal?: AbortSignal): Promise<void> {
+  if (signal === undefined) return ahead;
+  if (signal.aborted) return Promise.reject(new MemoryStoreError("busy", busy));
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(new MemoryStoreError("busy", busy));
+    signal.addEventListener("abort", onAbort, { once: true });
+    ahead.then(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    });
+  });
+}
+
+/** Takes the lock file `path`, retrying while busy until `deadline`, then rethrows busy; an aborted `signal` ends the wait. */
+async function waitForLockFile(path: string, busy: string, deadline: number, signal?: AbortSignal): Promise<void> {
+  for (;;) {
+    try {
+      await lockFile(path, busy);
+      return;
+    } catch (error) {
+      if (!isBusy(error) || Date.now() > deadline || signal?.aborted) throw error;
+      await Bun.sleep(RETRY_INTERVAL_MS);
+    }
+  }
+}
+
+/**
+ * Runs `act` holding the lock file `path`, after this process's earlier callers on `path`.
+ * - Retries a lock file held by another process up to `waitMs` from the caller's turn, then rethrows busy
+ * - An aborted `signal` ends the wait in the queue or on the lock file with busy; `act` then never runs
+ */
 export async function withLock<T>(
   path: string,
   busy: string,
@@ -106,19 +142,24 @@ export async function withLock<T>(
   act: () => Promise<T>,
   signal?: AbortSignal,
 ): Promise<T> {
-  const deadline = Date.now() + waitMs;
-  for (;;) {
-    try {
-      await lockFile(path, busy);
-      break;
-    } catch (error) {
-      if (!isBusy(error) || Date.now() > deadline || signal?.aborted) throw error;
-      await Bun.sleep(RETRY_INTERVAL_MS);
-    }
-  }
+  const ahead = turnQueues.get(path);
+  let endTurn!: () => void;
+  const turnEnded = new Promise<void>((resolve) => { endTurn = resolve; });
+  // The callers behind wait for the ones ahead too: an aborted caller ends its turn early but keeps the order.
+  const queueEnd = (ahead ?? Promise.resolve()).then(() => turnEnded);
+  turnQueues.set(path, queueEnd);
+  queueEnd.then(() => {
+    if (turnQueues.get(path) === queueEnd) turnQueues.delete(path);
+  });
   try {
-    return await act();
+    if (ahead !== undefined) await waitTurn(ahead, busy, signal);
+    await waitForLockFile(path, busy, Date.now() + waitMs, signal);
+    try {
+      return await act();
+    } finally {
+      await unlockFile(path);
+    }
   } finally {
-    await unlockFile(path);
+    endTurn();
   }
 }

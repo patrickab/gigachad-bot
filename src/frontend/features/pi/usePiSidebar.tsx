@@ -13,7 +13,7 @@ import { forgetComposerDraft, piDraftKey } from "@/features/chat/composer/useCom
 import {
   sessionGroupMark, sessionStatusMark, useNowUntil, useSessionRows, useSessionStatuses, useThreadSessionStatus, type SessionStatusMark,
 } from "@/features/threads/threadSessions"
-import { useResource } from "@/features/threads/useResource"
+import { useResourceOnMount } from "@/hooks/useResource"
 import {
   createResource, deleteSessionRow, fetchPiRepositories, pinSessionRow, sessionForest,
   type PiRepository, type SessionNode, type SessionRow, type SessionStatus,
@@ -29,7 +29,7 @@ const repositoriesResource = createResource<PiRepository[]>(() => fetchPiReposit
 
 /** The checkouts under `~/git` (`/api/pi/repos`), empty until read. */
 export function usePiRepositories(): PiRepository[] {
-  return useResource(repositoriesResource).value ?? NO_REPOSITORIES
+  return useResourceOnMount(repositoriesResource).value ?? NO_REPOSITORIES
 }
 
 /** Where the backend puts the worktrees of the checkout at `repositoryPath`: `<git home>/worktrees/<repo>/<branch>`. */
@@ -90,11 +90,6 @@ function MarkDot({ mark }: { mark: SessionStatusMark | null }) {
 /** The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does. */
 export function PiStatusDot({ status }: { status: SessionStatus }) {
   return <MarkDot mark={sessionStatusMark(status, useNowUntil([status.cachedUntil]))} />
-}
-
-/** The live dot of thread `threadId` (`sessionStatusMark`). */
-export function PiSessionDot({ threadId }: { threadId: string }) {
-  return <PiStatusDot status={useThreadSessionStatus(threadId)} />
 }
 
 /** Whether thread `threadId` changed since the user last read it; false for null. */

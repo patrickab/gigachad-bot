@@ -15,7 +15,7 @@ Ported from kahme247/ompweb components/MessageView-diff-view.tsx (MIT, Copyright
 ## Imported by
 
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
-- [`src/frontend/features/pi/tools/DiffView.tsx`](../../pi/tools/DiffView.tsx.md)
+- [`src/frontend/features/pi/FactoryTool.tsx`](../../pi/FactoryTool.tsx.md)
 
 ## Interfaces
 

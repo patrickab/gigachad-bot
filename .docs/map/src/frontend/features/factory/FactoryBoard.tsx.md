@@ -2,17 +2,20 @@
 
 The factory board: a repository's tasks as cards in state columns, with a resizable column gap.
 
-ColumnGap (onPointerDown, around lines 62-98) is a drag handle that copies SidePanel's resize handle: setPointerCapture on the element, pointermove plus lostpointercapture listeners on it, body cursor/user-select set and reset, an unmount cleanup through a stopDrag ref.
+ColumnGap is a draggable and keyboard-adjustable separator; its drag runs through lib/pointer capturePointerDrag with the col-resize page cursor, reports the live gap through onDrag and stores it once released.
 
 Consumes:
+- lib/pointer capturePointerDrag
 - lib/utils cn and errorMessage
 - ApiError for forceWouldAllow
+- useStoredJson for the device's column gap
 
 Provides:
 - FactoryBoard
+- formatAge
 
-Facts:
-- Imports errorMessage from lib/utils for the delete-task refusal
+Invariants:
+- On a drag's end ColumnGap calls onChange(final gap) then onDrag(null); an unmount mid-drag only stops the drag
 
 ## Directory
 
@@ -42,6 +45,7 @@ Facts:
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
+- [`src/frontend/lib/pointer.ts`](../../lib/pointer.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -53,12 +57,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is… | `src/frontend/features/factory/FactoryBoard.tsx:272-477` |
-| [`formatAge`](#interface-formatAge) | function | ×0 | ×0 | Age of a task as the card shows it: minutes under an hour, hours under a day, days under a week, then weeks. | `src/frontend/features/factory/FactoryBoard.tsx:131-138` |
+| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is… | `src/frontend/features/factory/FactoryBoard.tsx:261-466` |
+| [`formatAge`](#interface-formatAge) | function | ×0 | ×0 | Age of a task as the card shows it: minutes under an hour, hours under a day, days under a week, then weeks. | `src/frontend/features/factory/FactoryBoard.tsx:120-127` |
 
 <a id="interface-FactoryBoard"></a>
 
-**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:272-477` · function · ×1 files · ×1 uses
+**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:261-466` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryBoard({ repo, tasks, waves, error, refresh, onOpenTask, onOpenSession }: {
@@ -81,7 +85,7 @@ are cards in the columns of their states, naming the wave.
 
 <a id="interface-formatAge"></a>
 
-**`formatAge`** · `src/frontend/features/factory/FactoryBoard.tsx:131-138` · function · ×0 files · ×0 uses
+**`formatAge`** · `src/frontend/features/factory/FactoryBoard.tsx:120-127` · function · ×0 files · ×0 uses
 
 ```tsx
 export function formatAge(createdAt: string, now = Date.now()): string

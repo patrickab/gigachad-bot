@@ -6,10 +6,10 @@
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { factoryHome } from "./settings.ts";
+import { factoryHome, MODEL_ID_PATTERN } from "./settings.ts";
 import { errorText, FactoryError, ifMissing, writeAtomic } from "./util.ts";
 
-export const MODEL_ID = /^[^/\s]+\/\S+$/;
+export const MODEL_ID = new RegExp(MODEL_ID_PATTERN);
 
 const NO_MODELS_MESSAGE = "no factory models are set (set them with /factory models)";
 

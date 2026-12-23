@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_asset_store, get_references
-from backend.routes.documents import StatusResponse
+from backend.routes.schemas import StatusResponse
 from lib.asset_store import AssetStore
 from lib.attachments import AttachResult, ChatUploads
 from lib.data_store import InvalidStorageKey

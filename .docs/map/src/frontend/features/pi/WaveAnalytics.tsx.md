@@ -22,6 +22,7 @@ The Factory sidebar's Analytics tab: the factory's `insights` answer for all wav
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](../../lib/domain/factoryAnswers.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -31,11 +32,11 @@ The Factory sidebar's Analytics tab: the factory's `insights` answer for all wav
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×1 |  | `src/frontend/features/pi/WaveAnalytics.tsx:88-106` |
+| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×1 |  | `src/frontend/features/pi/WaveAnalytics.tsx:85-103` |
 
 <a id="interface-WaveAnalytics"></a>
 
-**`WaveAnalytics`** · `src/frontend/features/pi/WaveAnalytics.tsx:88-106` · function · ×1 files · ×1 uses
+**`WaveAnalytics`** · `src/frontend/features/pi/WaveAnalytics.tsx:85-103` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode

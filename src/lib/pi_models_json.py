@@ -12,9 +12,10 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-import tempfile
 import threading
 from typing import TYPE_CHECKING, Any
+
+from lib.atomic_write import write_atomically
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -40,17 +41,9 @@ def models_json_path() -> Path:
 def write_json(path: Path, data: object) -> None:
     """Replace *path* with *data* in one rename, keeping an existing file's mode (new files are owner-only)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, staging = tempfile.mkstemp(dir=path.parent, prefix=f".{path.stem}-", suffix=".json.tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as file:
-            json.dump(data, file, indent=2, ensure_ascii=False)
-            file.write("\n")
-        if path.exists():
-            os.chmod(staging, path.stat().st_mode & 0o777)
-        os.replace(staging, path)
-    except BaseException:
-        Path(staging).unlink(missing_ok=True)
-        raise
+    mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
+    content = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    write_atomically(path, content.encode("utf-8"), mode=mode)
 
 
 def update(change: Callable[[dict[str, Any]], dict[str, Any] | None]) -> bool:

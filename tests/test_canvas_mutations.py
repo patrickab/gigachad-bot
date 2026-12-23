@@ -8,7 +8,8 @@ from fastapi import HTTPException
 from psycopg_pool import ConnectionPool
 import pytest
 
-from backend.routes.canvases import CanvasMutationBatchRequest, stream_canvas, submit_mutations
+from backend.routes.canvases import stream_canvas, submit_mutations
+from backend.routes.schemas import CanvasMutationBatchRequest
 from backend.sync import ChangeBroker
 from lib.canvas_store import CanvasMutation, CanvasMutationStore, InvalidCanvasSnapshot
 from lib.changes import UserScope

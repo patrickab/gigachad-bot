@@ -45,6 +45,7 @@ from urllib.parse import quote, urlencode
 import httpx
 from pydantic import BaseModel
 
+from lib.atomic_write import write_atomically
 from lib.process_owner import owned_environment
 from lib.upstream import (
     UpstreamContractError,
@@ -458,9 +459,7 @@ class JupyterHost:
         text = json.dumps(spec, indent=1) + "\n"
         file = directory / "kernel.json"
         if not file.exists() or file.read_text() != text:
-            staged = directory / ".kernel.json.tmp"
-            staged.write_text(text)
-            staged.replace(file)
+            write_atomically(file, text.encode())
 
     def _venv_specs(self, notebook: Path) -> tuple[list[_Venv], list[KernelSpecInfo]]:
         venvs = _find_venvs(notebook)

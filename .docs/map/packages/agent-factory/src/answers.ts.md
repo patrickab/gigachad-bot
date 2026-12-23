@@ -8,7 +8,6 @@
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/backfill-wave-tables.ts`](../scripts/backfill-wave-tables.ts.md)
 - [`packages/agent-factory/src/actions/action.ts`](actions/action.ts.md)
 - [`packages/agent-factory/src/actions/actions-brainstorm.ts`](actions/actions-brainstorm.ts.md)
 - [`packages/agent-factory/src/actions/actions-contexts.ts`](actions/actions-contexts.ts.md)
@@ -142,9 +141,8 @@
 | [`WorkspaceView`](#interface-WorkspaceView) | type | ×7 | ×21 | The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. | `packages/agent-factory/src/answers.ts:797-827` |
 | [`ANSWER_VERSIONS`](#interface-ANSWER_VERSIONS) | constant | ×6 | ×10 | The current version of each published answer; a break of `brainstorm.get` raises `waves.list` too, which nests it. | `packages/agent-factory/src/answers.ts:11` |
 | [`AgentRun`](#interface-AgentRun) | interface | ×6 | ×20 | One agent, wherever it ran (contract `metrics`). | `packages/agent-factory/src/answers.ts:496-517` |
-| [`DecisionAsk`](#interface-DecisionAsk) | type | ×6 | ×8 | The structured fields of an ask to the supervisor. `default`: the label of the option taken when nobody answers. | `packages/agent-factory/src/answers.ts:128` |
+| [`DecisionAsk`](#interface-DecisionAsk) | type | ×6 | ×10 | The structured fields of an ask to the supervisor. `default`: the label of the option taken when nobody answers. | `packages/agent-factory/src/answers.ts:128` |
 | [`MODEL_ROLES`](#interface-MODEL_ROLES) | constant | ×6 | ×6 |  | `packages/agent-factory/src/answers.ts:95` |
-| [`WaveTable`](#interface-WaveTable) | interface | ×6 | ×10 |  | `packages/agent-factory/src/answers.ts:482-494` |
 | [`BrainstormLook`](#interface-BrainstormLook) | type | ×5 | ×11 |  | `packages/agent-factory/src/answers.ts:350` |
 | [`BrainstormRecordName`](#interface-BrainstormRecordName) | type | ×5 | ×17 |  | `packages/agent-factory/src/answers.ts:348` |
 | [`PlanSpecification`](#interface-PlanSpecification) | interface | ×5 | ×13 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:324-335` |
@@ -154,6 +152,7 @@
 | [`Unknown`](#interface-Unknown) | interface | ×5 | ×6 | Data a derivation could not know; `why`: one line. | `packages/agent-factory/src/answers.ts:658-662` |
 | [`WaveDependency`](#interface-WaveDependency) | interface | ×5 | ×8 | A cross-repository dependency of a plan wave: the primary checkout of the other repository and the full sha it is… | `packages/agent-factory/src/answers.ts:143` |
 | [`WaveReason`](#interface-WaveReason) | type | ×5 | ×9 |  | `packages/agent-factory/src/answers.ts:133` |
+| [`WaveTable`](#interface-WaveTable) | interface | ×5 | ×9 |  | `packages/agent-factory/src/answers.ts:482-494` |
 | [`WaveTableRow`](#interface-WaveTableRow) | interface | ×5 | ×14 | One agent of a wave. | `packages/agent-factory/src/answers.ts:445-465` |
 | [`BRAINSTORM_RECORDS`](#interface-BRAINSTORM_RECORDS) | constant | ×4 | ×10 |  | `packages/agent-factory/src/answers.ts:347` |
 | [`FINAL_SCOUT_STATES`](#interface-FINAL_SCOUT_STATES) | constant | ×4 | ×8 |  | `packages/agent-factory/src/answers.ts:120` |
@@ -175,6 +174,7 @@
 | [`GraphNode`](#interface-GraphNode) | type | ×3 | ×17 | `state`: a wave's stage, a task's state, an agent's status; null for a brainstorm record. `cost` (dollars, unrounded)… | `packages/agent-factory/src/answers.ts:371` |
 | [`MergeData`](#interface-MergeData) | interface | ×3 | ×4 |  | `packages/agent-factory/src/answers.ts:72-80` |
 | [`ModelRole`](#interface-ModelRole) | type | ×3 | ×6 |  | `packages/agent-factory/src/answers.ts:96` |
+| [`NoteData`](#interface-NoteData) | interface | ×3 | ×6 | A coder's note (`factory_note`); `task`: the wave task a handover goes to. | `packages/agent-factory/src/answers.ts:82-88` |
 | [`PointsSummary`](#interface-PointsSummary) | interface | ×3 | ×5 | The counts of a merged wave's points (`points` event, `WaveFold.points`). | `packages/agent-factory/src/answers.ts:263-272` |
 | [`ProviderEventKind`](#interface-ProviderEventKind) | type | ×3 | ×5 |  | `packages/agent-factory/src/answers.ts:547` |
 | [`SessionFigures`](#interface-SessionFigures) | interface | ×3 | ×9 | What an agent's session files give, summed over its sessions. | `packages/agent-factory/src/answers.ts:389-410` |
@@ -194,7 +194,6 @@
 | [`InsightOutlier`](#interface-InsightOutlier) | type | ×2 | ×4 | An agent row strictly above its role's `threshold` (Q3 + 1.5 × IQR within the scope); `agent`: its `&lt;type>:&lt;id>`… | `packages/agent-factory/src/answers.ts:525` |
 | [`LaunchComposition`](#interface-LaunchComposition) | type | ×2 | ×2 | Launch contexts of a role: chars summed over `launches`, `share` of their sum. | `packages/agent-factory/src/answers.ts:555` |
 | [`MapCoverage`](#interface-MapCoverage) | type | ×2 | ×3 | File counts of a repository's map by state. | `packages/agent-factory/src/answers.ts:549` |
-| [`NoteData`](#interface-NoteData) | interface | ×2 | ×3 | A coder's note (`factory_note`); `task`: the wave task a handover goes to. | `packages/agent-factory/src/answers.ts:82-88` |
 | [`OrchestrationOverhead`](#interface-OrchestrationOverhead) | type | ×2 | ×2 | Rows of roles orchestrator, architect and scout against all rows of the scope; `firstTask`: ms from a wave's start to… | `packages/agent-factory/src/answers.ts:586-589` |
 | [`ParallelismInsight`](#interface-ParallelismInsight) | type | ×2 | ×2 |  | `packages/agent-factory/src/answers.ts:593` |
 | [`PerTask`](#interface-PerTask) | interface | ×2 | ×1 | Per done task of the window's plans, each over the same tasks: `cost` and `time` the means of the tasks' own,… | `packages/agent-factory/src/answers.ts:783-791` |
@@ -439,7 +438,7 @@ One agent, wherever it ran (contract `metrics`).
 
 <a id="interface-DecisionAsk"></a>
 
-**`DecisionAsk`** · `packages/agent-factory/src/answers.ts:128` · type · ×6 files · ×8 uses
+**`DecisionAsk`** · `packages/agent-factory/src/answers.ts:128` · type · ×6 files · ×10 uses
 
 ```ts
 export type DecisionAsk
@@ -453,14 +452,6 @@ The structured fields of an ask to the supervisor. `default`: the label of the o
 
 ```ts
 export const MODEL_ROLES
-```
-
-<a id="interface-WaveTable"></a>
-
-**`WaveTable`** · `packages/agent-factory/src/answers.ts:482-494` · interface · ×6 files · ×10 uses
-
-```ts
-export interface WaveTable
 ```
 
 <a id="interface-BrainstormLook"></a>
@@ -544,6 +535,14 @@ A cross-repository dependency of a plan wave: the primary checkout of the other 
 
 ```ts
 export type WaveReason
+```
+
+<a id="interface-WaveTable"></a>
+
+**`WaveTable`** · `packages/agent-factory/src/answers.ts:482-494` · interface · ×5 files · ×9 uses
+
+```ts
+export interface WaveTable
 ```
 
 <a id="interface-WaveTableRow"></a>
@@ -748,6 +747,16 @@ export interface MergeData
 export type ModelRole
 ```
 
+<a id="interface-NoteData"></a>
+
+**`NoteData`** · `packages/agent-factory/src/answers.ts:82-88` · interface · ×3 files · ×6 uses
+
+```ts
+export interface NoteData
+```
+
+A coder's note (`factory_note`); `task`: the wave task a handover goes to.
+
 <a id="interface-PointsSummary"></a>
 
 **`PointsSummary`** · `packages/agent-factory/src/answers.ts:263-272` · interface · ×3 files · ×5 uses
@@ -923,16 +932,6 @@ export type MapCoverage
 ```
 
 File counts of a repository's map by state.
-
-<a id="interface-NoteData"></a>
-
-**`NoteData`** · `packages/agent-factory/src/answers.ts:82-88` · interface · ×2 files · ×3 uses
-
-```ts
-export interface NoteData
-```
-
-A coder's note (`factory_note`); `task`: the wave task a handover goes to.
 
 <a id="interface-OrchestrationOverhead"></a>
 

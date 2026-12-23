@@ -31,6 +31,7 @@ import { SpecificationsTable } from "./InsightSpecifications"
 import { InsightSwimlanes } from "./InsightSwimlanes"
 import { formatCost, formatDuration, formatTokens } from "./subagents"
 import { nextWaveSort, roleSumCellText, sortedWaveRows, waveCellText, waveColumns, type WaveSort } from "./waveAnalytics"
+import { describeError } from "@/lib/utils"
 
 const UNKNOWN = "unknown"
 const ALL_WAVES = ""
@@ -50,10 +51,6 @@ function known(value: number | null, format: Formatter): string {
   return value === null ? UNKNOWN : format(value)
 }
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 /** Calls `load` for `key`; a result of an older key never shows. `load` must be a stable (module-level) function. */
 function useFactoryRead<T>(key: string, load: (key: string) => Promise<T>): Read<T> {
   const [result, setResult] = useState<{ key: string; read: Read<T> }>({ key, read: null })
@@ -61,7 +58,7 @@ function useFactoryRead<T>(key: string, load: (key: string) => Promise<T>): Read
     let isCurrent = true
     load(key).then(
       (value) => { if (isCurrent) setResult({ key, read: { value } }) },
-      (error: unknown) => { if (isCurrent) setResult({ key, read: { problem: errorText(error) } }) },
+      (error: unknown) => { if (isCurrent) setResult({ key, read: { problem: describeError(error) } }) },
     )
     return () => { isCurrent = false }
   }, [key, load])

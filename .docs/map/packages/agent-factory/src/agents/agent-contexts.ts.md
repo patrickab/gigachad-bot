@@ -45,7 +45,6 @@ Context records (contract `agent-context`): per agent session, what its launches
 | [`AgentContext`](#interface-AgentContext) | type | ×1 | ×3 | One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens. | `packages/agent-factory/src/agents/agent-contexts.ts:29` |
 | [`readAgentContexts`](#interface-readAgentContexts) | function | ×1 | ×1 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:45-62` |
 | [`ContextEntry`](#interface-ContextEntry) | type | ×0 | ×0 | A line of an agent session's context record: a launch opens, `parts` adds to it, `first_answer` gives its first… | `packages/agent-factory/src/agents/agent-contexts.ts:23-26` |
-| [`readDirContexts`](#interface-readDirContexts) | function | ×0 | ×0 | The launches of every session recorded in `dir`, ordered by `at`; [] without records. | `packages/agent-factory/src/agents/agent-contexts.ts:65-73` |
 
 <a id="interface-AgentSession"></a>
 
@@ -124,13 +123,3 @@ export type ContextEntry
 ```
 
 A line of an agent session's context record: a launch opens, `parts` adds to it, `first_answer` gives its first request's cache share.
-
-<a id="interface-readDirContexts"></a>
-
-**`readDirContexts`** · `packages/agent-factory/src/agents/agent-contexts.ts:65-73` · function · ×0 files · ×0 uses
-
-```ts
-export async function readDirContexts(dir: string): Promise<AgentContext[]>
-```
-
-The launches of every session recorded in `dir`, ordered by `at`; [] without records.

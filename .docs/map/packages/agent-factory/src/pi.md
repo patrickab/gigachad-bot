@@ -59,22 +59,22 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AGENT_TOOLS`](pi/agent-tools.ts.md#interface-AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:514-529` |
+| [`AGENT_TOOLS`](pi/agent-tools.ts.md#interface-AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:500-515` |
 | [`ASSIGNMENT_ENV`](pi/agent-values.ts.md#interface-ASSIGNMENT_ENV) | constant | ×2 | ×2 | Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file. | `packages/agent-factory/src/pi/agent-values.ts:18` |
-| [`AgentTool`](pi/agent-tools.ts.md#interface-AgentTool) | interface | ×2 | ×3 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. | `packages/agent-factory/src/pi/agent-tools.ts:68-76` |
-| [`SUPERVISOR_AGENT_TOOLS`](pi/agent-tools.ts.md#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:531` |
+| [`AgentTool`](pi/agent-tools.ts.md#interface-AgentTool) | interface | ×2 | ×3 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. | `packages/agent-factory/src/pi/agent-tools.ts:69-77` |
+| [`SUPERVISOR_AGENT_TOOLS`](pi/agent-tools.ts.md#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:517` |
 | [`AGENT_VALUE_NAMES`](pi/agent-values.ts.md#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:26-49` |
-| [`AgentToolResult`](pi/agent-tools.ts.md#interface-AgentToolResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:65` |
+| [`AgentToolResult`](pi/agent-tools.ts.md#interface-AgentToolResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:66` |
 | [`OrchestrationDoneParams`](pi/reviewer-tool.ts.md#interface-OrchestrationDoneParams) | type | ×1 | ×1 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:91` |
-| [`isToolOfRole`](pi/agent-tools.ts.md#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. | `packages/agent-factory/src/pi/agent-tools.ts:534-538` |
+| [`isToolOfRole`](pi/agent-tools.ts.md#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. | `packages/agent-factory/src/pi/agent-tools.ts:520-524` |
 | [`recordArchitecture`](pi/reviewer-tool.ts.md#interface-recordArchitecture) | function | ×1 | ×1 | `architect_done`'s effect: checks the decisions and that the plan's store `store` holds every contract named. | `packages/agent-factory/src/pi/reviewer-tool.ts:171-179` |
 | [`recordOrchestration`](pi/reviewer-tool.ts.md#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers… | `packages/agent-factory/src/pi/reviewer-tool.ts:157-168` |
-| [`retitleSessionTask`](pi/task-session.ts.md#interface-retitleSessionTask) | function | ×1 | ×1 | Sets the title of the task in the Pi session `sessionId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/pi/task-session.ts:144-157` |
-| [`sessionWave`](pi/task-session.ts.md#interface-sessionWave) | function | ×1 | ×1 | The wave of the task in the Pi session `sessionId` (null: none) and why the task's merge must not land now… | `packages/agent-factory/src/pi/task-session.ts:124-141` |
+| [`retitleSessionTask`](pi/task-session.ts.md#interface-retitleSessionTask) | function | ×1 | ×1 | Sets the title of the task in the Pi session `sessionId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/pi/task-session.ts:148-161` |
+| [`sessionWave`](pi/task-session.ts.md#interface-sessionWave) | function | ×1 | ×1 | The wave of the task in the Pi session `sessionId` (null: none) and why the task's merge must not land now… | `packages/agent-factory/src/pi/task-session.ts:128-145` |
 | [`startNotifier`](pi/notifier.ts.md#interface-startNotifier) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/notifier.ts:58-221` |
 | [`startThreadSupervisors`](pi/thread-supervisors.ts.md#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:44-103` |
 
-**`AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:514-529` · constant · ×2 files · ×2 uses
+**`AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:500-515` · constant · ×2 files · ×2 uses
 
 ```ts
 export const AGENT_TOOLS: readonly AgentTool[]
@@ -88,7 +88,7 @@ export const ASSIGNMENT_ENV
 
 Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file.
 
-**`AgentTool`** · `packages/agent-factory/src/pi/agent-tools.ts:68-76` · interface · ×2 files · ×3 uses
+**`AgentTool`** · `packages/agent-factory/src/pi/agent-tools.ts:69-77` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface AgentTool
@@ -96,7 +96,7 @@ export interface AgentTool
 
 `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only.
 
-**`SUPERVISOR_AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:531` · constant · ×2 files · ×2 uses
+**`SUPERVISOR_AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:517` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[]
@@ -110,7 +110,7 @@ export const AGENT_VALUE_NAMES: readonly string[]
 
 Every variable name an agent's tools or hooks read as an agent value.
 
-**`AgentToolResult`** · `packages/agent-factory/src/pi/agent-tools.ts:65` · type · ×1 files · ×2 uses
+**`AgentToolResult`** · `packages/agent-factory/src/pi/agent-tools.ts:66` · type · ×1 files · ×2 uses
 
 ```ts
 export type AgentToolResult
@@ -122,7 +122,7 @@ export type AgentToolResult
 export type OrchestrationDoneParams
 ```
 
-**`isToolOfRole`** · `packages/agent-factory/src/pi/agent-tools.ts:534-538` · function · ×1 files · ×1 uses
+**`isToolOfRole`** · `packages/agent-factory/src/pi/agent-tools.ts:520-524` · function · ×1 files · ×1 uses
 
 ```ts
 export function isToolOfRole(role: string, tool: string): boolean
@@ -147,7 +147,7 @@ export async function recordOrchestration(params: OrchestrationDoneParams, ids: 
 `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers
 the closing. Throws `invalid` for a blank summary, an entry without a valid audience or an incomplete decision.
 
-**`retitleSessionTask`** · `packages/agent-factory/src/pi/task-session.ts:144-157` · function · ×1 files · ×1 uses
+**`retitleSessionTask`** · `packages/agent-factory/src/pi/task-session.ts:148-161` · function · ×1 files · ×1 uses
 
 ```ts
 export async function retitleSessionTask(sessionId: string, title: string): Promise<void>
@@ -155,7 +155,7 @@ export async function retitleSessionTask(sessionId: string, title: string): Prom
 
 Sets the title of the task in the Pi session `sessionId`: its record and, for a wave's task, the wave's `update` event.
 
-**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:124-141` · function · ×1 files · ×1 uses
+**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:128-145` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sessionWave(sessionId: string): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null } | null>

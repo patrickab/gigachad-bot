@@ -30,8 +30,8 @@
 
 - [`src/frontend/features/chat/`](chat.md)
 - [`src/frontend/features/chat/messages/`](chat/messages.md)
+- [`src/frontend/features/factory/`](factory.md)
 - [`src/frontend/features/pi/`](pi.md)
-- [`src/frontend/features/pi/tools/`](pi/tools.md)
 
 ## Interfaces
 
@@ -42,12 +42,12 @@
 | [`formatDuration`](conversation/tools/format.ts.md#interface-formatDuration) | function | ×4 | ×4 | Seconds label for a run duration (`0.4s`, `12s`). | `src/frontend/features/conversation/tools/format.ts:123-126` |
 | [`ConversationReveal`](conversation/ConversationColumn.tsx.md#interface-ConversationReveal) | interface | ×3 | ×3 | A turn to mount, open and scroll to, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:47-52` |
 | [`ConversationTurn`](conversation/ConversationColumn.tsx.md#interface-ConversationTurn) | interface | ×3 | ×4 | One question and its answer as the column sees it. | `src/frontend/features/conversation/ConversationColumn.tsx:35-44` |
-| [`ToolCall`](conversation/tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×4 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
+| [`ToolCall`](conversation/tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
 | [`TurnQuestion`](conversation/TurnQuestion.tsx.md#interface-TurnQuestion) | function | ×3 | ×6 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:97-185` |
 | [`registerToolRenderer`](conversation/tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:26-28` |
 | [`renderToolCall`](conversation/tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:31-34` |
-| [`ImageContent`](conversation/tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×4 |  | `src/frontend/features/conversation/tools/types.ts:5` |
-| [`TextContent`](conversation/tools/types.ts.md#interface-TextContent) | interface | ×2 | ×5 |  | `src/frontend/features/conversation/tools/types.ts:4` |
+| [`ImageContent`](conversation/tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×3 |  | `src/frontend/features/conversation/tools/types.ts:5` |
+| [`TextContent`](conversation/tools/types.ts.md#interface-TextContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:4` |
 | [`TextHighlight`](conversation/useTextHighlights.ts.md#interface-TextHighlight) | interface | ×2 | ×3 | A query painted in a conversation: every hit in the tagged texts, the shown one apart. | `src/frontend/features/conversation/useTextHighlights.ts:11-20` |
 | [`ToolCallRow`](conversation/tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:140-271` |
 | [`TurnAnswer`](conversation/TurnQuestion.tsx.md#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with… | `src/frontend/features/conversation/TurnQuestion.tsx:191-210` |
@@ -55,13 +55,11 @@
 | [`scrollToRange`](conversation/useTextHighlights.ts.md#interface-scrollToRange) | function | ×2 | ×2 | Scrolls `root` so `range` sits in its middle. Instant: a smooth scroll would race the sentinel that loads an earlier… | `src/frontend/features/conversation/useTextHighlights.ts:104-109` |
 | [`useTextHighlights`](conversation/useTextHighlights.ts.md#interface-useTextHighlights) | function | ×2 | ×2 | Paints every hit of `highlight` in the texts mounted in `container` and the shown one apart, with the CSS Custom… | `src/frontend/features/conversation/useTextHighlights.ts:67-101` |
 | [`ConversationColumnProps`](conversation/ConversationColumn.tsx.md#interface-ConversationColumnProps) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/ConversationColumn.tsx:54-84` |
-| [`MediaImage`](conversation/tools/types.ts.md#interface-MediaImage) | interface | ×1 | ×0 | A tool-result image stored under the sha256 of its bytes. | `src/frontend/features/conversation/tools/types.ts:7` |
 | [`PairedResult`](conversation/tools/DiffView.tsx.md#interface-PairedResult) | function | ×1 | ×1 | Plain tool output text, red when the tool failed. | `src/frontend/features/conversation/tools/DiffView.tsx:81-87` |
 | [`ProcessDetails`](conversation/tools/ProcessDetails.tsx.md#interface-ProcessDetails) | function | ×1 | ×2 | Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded. `forceOpen` holds… | `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-51` |
 | [`ProcessSummary`](conversation/tools/ProcessDetails.tsx.md#interface-ProcessSummary) | function | ×1 | ×1 | One quiet line for all the activity of a collapsed turn: the counts alone, the rows are in the open turn. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:20-27` |
 | [`TextFinder`](conversation/useTextHighlights.ts.md#interface-TextFinder) | type | ×1 | ×1 | Where a query matches in one text: its spans in text order, never overlapping. | `src/frontend/features/conversation/useTextHighlights.ts:6` |
 | [`TextMatcher`](conversation/useTextHighlights.ts.md#interface-TextMatcher) | type | ×1 | ×1 | Compiles a query into its finder, null for a query without anything to find. A module-level function: an effect keys on… | `src/frontend/features/conversation/useTextHighlights.ts:8` |
-| [`ToolImage`](conversation/tools/types.ts.md#interface-ToolImage) | type | ×1 | ×1 | An image block of a tool result: a stored one, or inline base64 when pi-host could not store it. | `src/frontend/features/conversation/tools/types.ts:9` |
 | [`TurnEditsPaused`](conversation/TurnQuestion.tsx.md#interface-TurnEditsPaused) | constant | ×1 | ×2 | True while a reply streams in the conversation: no turn offers edit or delete then, in the chat as in Pi. A context,… | `src/frontend/features/conversation/TurnQuestion.tsx:22` |
 | [`scrollToTurn`](conversation/ConversationColumn.tsx.md#interface-scrollToTurn) | function | ×1 | ×1 | Scrolls the turn `key` to the top of the view, true when it is mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:215-219` |
 
@@ -118,7 +116,7 @@ export interface ConversationTurn
 
 One question and its answer as the column sees it.
 
-**`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:12` · interface · ×3 files · ×4 uses
+**`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:12` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ToolCall
@@ -174,13 +172,13 @@ export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallbac
 
 `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one.
 
-**`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:5` · interface · ×2 files · ×4 uses
+**`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:5` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface ImageContent
 ```
 
-**`TextContent`** · `src/frontend/features/conversation/tools/types.ts:4` · interface · ×2 files · ×5 uses
+**`TextContent`** · `src/frontend/features/conversation/tools/types.ts:4` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface TextContent
@@ -251,14 +249,6 @@ Highlight API (the DOM stays untouched), repainted as the texts change. Cleared 
 export interface ConversationColumnProps<T extends ConversationTurn>
 ```
 
-**`MediaImage`** · `src/frontend/features/conversation/tools/types.ts:7` · interface · ×1 files · ×0 uses
-
-```ts
-export interface MediaImage
-```
-
-A tool-result image stored under the sha256 of its bytes.
-
 **`PairedResult`** · `src/frontend/features/conversation/tools/DiffView.tsx:81-87` · function · ×1 files · ×1 uses
 
 ```tsx
@@ -298,14 +288,6 @@ export type TextMatcher
 ```
 
 Compiles a query into its finder, null for a query without anything to find. A module-level function: an effect keys on it.
-
-**`ToolImage`** · `src/frontend/features/conversation/tools/types.ts:9` · type · ×1 files · ×1 uses
-
-```ts
-export type ToolImage
-```
-
-An image block of a tool result: a stored one, or inline base64 when pi-host could not store it.
 
 **`TurnEditsPaused`** · `src/frontend/features/conversation/TurnQuestion.tsx:22` · constant · ×1 files · ×2 uses
 

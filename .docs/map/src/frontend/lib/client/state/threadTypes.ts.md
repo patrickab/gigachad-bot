@@ -29,7 +29,6 @@ The engine-neutral thread model every agent view renders (contract thread-view):
 | [`CheckpointId`](../../domain/threads.ts.md#interface-CheckpointId) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`Dialog`](#interface-Dialog) | type | ×1 | ×1 | An open request for the user's answer: an extension dialog (select, confirm, input). | `src/frontend/lib/client/state/threadTypes.ts:15` |
 | [`Harness`](../../domain/threads.ts.md#interface-Harness) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
-| [`HarnessUsage`](../../domain/threads.ts.md#interface-HarnessUsage) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`ThreadImage`](../../domain/threads.ts.md#interface-ThreadImage) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThreadItem`](../../domain/threads.ts.md#interface-ThreadItem) | re-export | ×1 | ×17 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThreadSearchResult`](../../domain/threads.ts.md#interface-ThreadSearchResult) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
@@ -107,12 +106,6 @@ An open request for the user's answer: an extension dialog (select, confirm, inp
 **`Harness`** · `src/frontend/lib/client/state/threadTypes.ts:9` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-Harness)
-
-<a id="interface-HarnessUsage"></a>
-
-**`HarnessUsage`** · `src/frontend/lib/client/state/threadTypes.ts:9` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-HarnessUsage)
 
 <a id="interface-ThreadImage"></a>
 

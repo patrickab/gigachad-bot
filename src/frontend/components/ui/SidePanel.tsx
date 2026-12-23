@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
+import { capturePointerDrag } from "@/lib/pointer"
 import { cn } from "@/lib/utils"
 
 const MIN_WIDTH = 200
@@ -42,41 +43,27 @@ function usePanelWidth(side: Side, open: boolean, width: number, onWidthChange: 
   // A drag cut short by unmounting (e.g. closing the tab) must not leave the app unselectable
   useEffect(() => () => stopDrag.current?.(), [])
 
-  // Pointer capture keeps the drag on the handle while the pointer crosses an iframe (learn frame, previews),
-  // which would otherwise swallow the moves and the release.
+  // Pointer capture keeps the drag on the handle while the pointer crosses an iframe (learn frame, previews)
   const handlePointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !onWidthChange) return
     event.preventDefault()
-    const handle = event.currentTarget
-    handle.setPointerCapture(event.pointerId)
     const startX = event.clientX
     const startWidth = cardWidth.get()
     // The inner edge moves: rightward widens a left card, leftward a right one
     const direction = side === "left" ? 1 : -1
     const clamp = (px: number) => Math.min(maxWidth, Math.max(MIN_WIDTH, px))
-    document.body.style.cursor = "col-resize"
-    document.body.style.userSelect = "none"
-
-    const onPointerMove = (moved: PointerEvent) => {
-      const next = clamp(startWidth + direction * (moved.clientX - startX))
-      cardWidth.set(next)
-      contentWidth.set(next)
-    }
-    const stop = () => {
-      stopDrag.current = null
-      handle.removeEventListener("pointermove", onPointerMove)
-      handle.removeEventListener("lostpointercapture", onCaptureEnd)
-      document.body.style.cursor = ""
-      document.body.style.userSelect = ""
-    }
-    // Capture ends on release and on cancel alike
-    const onCaptureEnd = () => {
-      stop()
-      onWidthChange(clamp(cardWidth.get()))
-    }
-    stopDrag.current = stop
-    handle.addEventListener("pointermove", onPointerMove)
-    handle.addEventListener("lostpointercapture", onCaptureEnd)
+    stopDrag.current = capturePointerDrag(event.currentTarget, event.pointerId, {
+      pageCursor: "col-resize",
+      onMove: (moved) => {
+        const next = clamp(startWidth + direction * (moved.clientX - startX))
+        cardWidth.set(next)
+        contentWidth.set(next)
+      },
+      onEnd: () => {
+        stopDrag.current = null
+        onWidthChange(clamp(cardWidth.get()))
+      },
+    })
   }, [side, cardWidth, contentWidth, onWidthChange, maxWidth])
 
   return { cardWidth, contentWidth, handlePointerDown }
@@ -205,18 +192,13 @@ export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, chil
     if (event.button !== 0 || !scroller) return
     event.preventDefault()
     const thumb = event.currentTarget
-    thumb.setPointerCapture(event.pointerId)
     const startY = event.clientY
     const startTop = scroller.scrollTop
     // One px of thumb travel scrolls this many px of content
     const ratio = (scroller.scrollHeight - scroller.clientHeight) / (scroller.clientHeight - thumb.offsetHeight)
-    const onPointerMove = (moved: PointerEvent) => { scroller.scrollTop = startTop + (moved.clientY - startY) * ratio }
-    const onCaptureEnd = () => {
-      thumb.removeEventListener("pointermove", onPointerMove)
-      thumb.removeEventListener("lostpointercapture", onCaptureEnd)
-    }
-    thumb.addEventListener("pointermove", onPointerMove)
-    thumb.addEventListener("lostpointercapture", onCaptureEnd)
+    capturePointerDrag(thumb, event.pointerId, {
+      onMove: (moved) => { scroller.scrollTop = startTop + (moved.clientY - startY) * ratio },
+    })
   }
 
   return (

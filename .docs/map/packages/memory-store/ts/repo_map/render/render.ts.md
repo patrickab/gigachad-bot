@@ -8,7 +8,7 @@ Render a repository's map as markdown files into an output directory: `renderMap
 
 ## Imports
 
-- [`packages/memory-store/ts/index.ts`](../../index.ts.md)
+- [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](../notes/snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/render/pages.ts`](pages.ts.md)
 - [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)

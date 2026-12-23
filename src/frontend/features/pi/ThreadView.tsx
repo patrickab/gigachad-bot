@@ -46,6 +46,7 @@ import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "./PiCo
 import type { HarnessChoice, PiModelControls, PiTopBarHeader, PiUsageStats } from "./PiTopBar"
 import { ThreadTranscript, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
 import type { ExtensionDialog, PiCommand, PiModel } from "./types"
+import { describeError } from "@/lib/utils"
 
 /** What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. */
 export type ThreadHeaderProps = PiTopBarHeader & { summary: ThreadSummary | null }
@@ -61,10 +62,6 @@ export interface ThreadFollowUps {
 
 const SHELL_REFUSAL = "Shell commands (!) are not available in this chat"
 const OFFLINE_NOTICE = "Disconnected, retrying"
-
-function messageOf(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason)
-}
 
 // ---- Model controls
 
@@ -311,7 +308,7 @@ export function ThreadView({
   const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit && !pendingPrompt)
   const { mountColumn } = dock
 
-  const showError = useCallback((reason: unknown) => setNotice({ id: String(Date.now()), text: messageOf(reason), tone: "error" }), [])
+  const showError = useCallback((reason: unknown) => setNotice({ id: String(Date.now()), text: describeError(reason), tone: "error" }), [])
   const setModel = (model: ModelRef) => void actions.setModel(model).catch(showError)
   const { controls, harnessChoice } = threadModelControls(harnesses, summary?.model ?? null, setModel)
   const header: ThreadHeaderProps = {

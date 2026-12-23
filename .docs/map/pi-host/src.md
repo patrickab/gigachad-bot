@@ -17,7 +17,7 @@ server.ts serves every route behind one bearer and Origin check, plus a /health 
 | [`memory/`](src/memory.md)      | ? |
 | [`tools/`](src/tools.md)        | ? |
 | [`auth.ts`](src/auth.ts.md)     | Loads pi-host's two bearer tokens and checks Origin and token on every request. |
-| [`json.ts`](src/json.ts.md)     | True for a plain JSON object (not null, not an array). |
+| [`json.ts`](src/json.ts.md)     | JSON value checks and the file handling of pi-host's small state files, shared by every pi-host module. |
 | [`server.ts`](src/server.ts.md) | pi-host's Bun HTTP+WS server entry: auth, then the gateway, engine, memory, tool server and browser stream routes. |
 
 ## Entry points

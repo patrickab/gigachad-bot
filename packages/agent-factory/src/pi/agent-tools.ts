@@ -13,8 +13,9 @@
  *   table for every call and never needs them
  * - A coder thread (coder or documenter) finds its task by the thread record's `TASK_ID_VALUE`; its tools never write
  *   the task log, whose one writer is the task runner: `factory_ask_supervisor` and `factory_note` append to the
- *   task's tool outbox (`task/tool-outbox.ts`), a handover goes to its task at once. Their validation mirrors the Pi
- *   tools' (`task-session.ts`); the ask cannot end the run itself, so it tells the coder to end its turn
+ *   task's tool outbox (`task/tool-outbox.ts`), a handover goes to its task at once. Their checks are the Pi tools'
+ *   (`decideNote`, `decideAsk` of `task/tool-outbox.ts`); the ask cannot end the run itself, so it tells the coder to
+ *   end its turn
  * - `browser` drives only the running preview of a review (`task/review-browser.ts` holds its limits); refused
  *   without the review's preview URL value
  * - The turn-ending tools (`submit_verdict`, `orchestration_done`, `architect_done`) are never in the table: on a
@@ -38,7 +39,7 @@ import { TASK_ID_VALUE } from "../task/launch.ts";
 import { sessionEntries } from "../task/session-inbox.ts";
 import { rebuild, type Snapshot } from "../task/state.ts";
 import { readTask, type TaskRecord } from "../task/tasks.ts";
-import { appendOutbox } from "../task/tool-outbox.ts";
+import { appendOutbox, decideAsk, decideNote } from "../task/tool-outbox.ts";
 import { handOver } from "../wave/wave-update.ts";
 import { ASK_PARAMS, NOTE_PARAMS } from "./task-session.ts";
 import { brainstormOf, brainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
@@ -337,18 +338,11 @@ const CODER_ASK_TOOL: AgentTool = {
   promptSnippet: "Ask the task's supervisor a blocking question, then end the turn; the answer comes as the next message",
   parameters: ASK_PARAMS,
   async execute(params: Static<typeof ASK_PARAMS>) {
-    const fail = (text: string) => ({ text: `factory_ask_supervisor: ${text}`, isError: true });
     const task = await threadTask();
-    const isRunning = task !== null && (await taskSnapshot(task))?.state === "running";
-    if (task === null || !isRunning) return fail("only the coder of a running task may ask");
-    let ask;
-    try {
-      ask = decisionAsk(params);
-    } catch (error) {
-      return fail(errorText(error));
-    }
-    const question = ask ? renderDecisionAsk(ask) : params.question;
-    await appendOutbox(taskSession(task), { kind: "ask", question, ask });
+    const outcome = decideAsk(params, task === null ? undefined : await taskSnapshot(task));
+    if ("refusal" in outcome) return { text: `factory_ask_supervisor: ${outcome.refusal}`, isError: true };
+    // An ask is accepted only with a running task's snapshot, so the task is known.
+    await appendOutbox(taskSession(task!), { kind: "ask", ...outcome });
     return { text: "Question recorded. End your turn now, with no further tool call: the answer arrives as the next message.", isError: false };
   },
 };
@@ -360,27 +354,19 @@ const CODER_NOTE_TOOL: AgentTool = {
     'Leave a note; your turn goes on. By kind:\n- "handover": a point of your task for the wave\'s task `task` (its key); it reaches that task whatever its state; refused for a task in no wave\n- "contract_change": a contract change you request, with its exact shape\n- "risk": an open risk\n- "left": a point your request lists by its id in brackets (`point`) that you do not fix, with why in `text`\nContract changes and risks reach the supervisor with the wave\'s report.',
   promptSnippet: "Hand a point to another task of the wave, request a contract change or name a risk",
   parameters: NOTE_PARAMS,
-  async execute({ kind, text, task: receiver, point }: Static<typeof NOTE_PARAMS>) {
-    const fail = (reason: string) => ({ text: `factory_note: ${reason}`, isError: true });
+  async execute(params: Static<typeof NOTE_PARAMS>) {
     const task = await threadTask();
-    const snapshot = task === null ? undefined : await taskSnapshot(task);
-    if (task === null || snapshot === undefined) return fail("only the coder of a task may note");
-    if (isBlank(text)) return fail("text must not be empty");
-    if (point !== undefined && kind !== "left") return fail("point names a listed point of a left note only: leave it out");
-    if (kind === "handover") {
-      if (receiver === undefined || isBlank(receiver)) return fail("a handover needs task: the key of the wave's task it goes to");
-      if (task.wave === null) return fail("this task belongs to no wave: name the point in your last message");
-      return { text: `Handed over: ${await handOver(task.wave, task.id, receiver.trim(), text)}.`, isError: false };
+    const outcome = decideNote(params, task === null ? undefined : await taskSnapshot(task), task ?? undefined);
+    if ("refusal" in outcome) return { text: `factory_note: ${outcome.refusal}`, isError: true };
+    if ("handover" in outcome) {
+      const { wave, from, receiver, text } = outcome.handover;
+      return { text: `Handed over: ${await handOver(wave, from, receiver, text)}.`, isError: false };
     }
-    if (receiver !== undefined) return fail("task names the receiver of a handover only: leave it out");
-    if (kind !== "left") {
-      await appendOutbox(taskSession(task), { kind: "note", note: { kind, text } });
-      return { text: "Noted: the supervisor gets it with the wave's report.", isError: false };
-    }
-    if (point === undefined || isBlank(point)) return fail("a left note needs point: the id of the listed point you leave");
-    if (!snapshot.task.request.includes(`[${point}]`)) return fail(`your request lists no point [${point}]`);
-    await appendOutbox(taskSession(task), { kind: "note", note: { kind, text, point } });
-    return { text: `Noted: point ${point} stays open with your reason.`, isError: false };
+    // A note is accepted only with the task's snapshot, so the task is known.
+    await appendOutbox(taskSession(task!), { kind: "note", note: outcome.note });
+    const { point } = outcome.note;
+    if (point !== undefined) return { text: `Noted: point ${point} stays open with your reason.`, isError: false };
+    return { text: "Noted: the supervisor gets it with the wave's report.", isError: false };
   },
 };
 

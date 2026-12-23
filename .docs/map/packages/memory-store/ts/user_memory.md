@@ -21,6 +21,3 @@
 ## Imports from
 
 - [`packages/memory-store/ts/`](../ts.md)
-- [`packages/memory-store/ts/log/`](log.md)
-- [`packages/memory-store/ts/render/`](render.md)
-- [`packages/memory-store/ts/store/`](store.md)

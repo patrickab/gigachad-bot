@@ -82,7 +82,7 @@
 │   ├── gigachad-bot-pi-host.service              systemd user unit running production pi-host on port 8301.
 │   ├── gigachad-bot-preview-gate.service         ?
 │   ├── gigachad-bot.service                      ?
-│   ├── install-systemd-service.sh                Install the user services from a production worktree. It never starts them, retired ones it stops and removes.
+│   ├── install-systemd-service.sh                Install the user services from a production worktree. It never starts them.
 │   ├── lib.sh                                    Shared helpers for the launcher scripts. Source it, do not run it.
 │   ├── load-env.sh                               Sourced by launchers to load the gigachad env file into the shell without overriding inherited variables.
 │   ├── run-production-learnharness.sh            Production learn mode, picked by the argument:
@@ -140,15 +140,13 @@
 │   │   │   ├── architect.role.md                 ?
 │   │   │   ├── coder.role.md                     ?
 │   │   │   ├── committer.role.md                 ?
-│   │   │   ├── orchestrator.role.md              ?
+│   │   │   ├── orchestrator.role.md              Role file of the factory's wave orchestrator: its tools, closing handoff schema and the rules it plans and answers by.
 │   │   │   ├── read-only-shell.md                ?
 │   │   │   ├── reviewer.role.md                  ?
 │   │   │   └── scout.role.md                     ?
 │   │   ├── scripts/                              ?
 │   │   │   ├── answer-samples.ts                 Writes `src/answer-samples.ts`, the published sample answers of `agent-factory/answer-samples`, from `answerSamples`…
-│   │   │   ├── backfill-wave-tables.ts           One-time backfill of `Kept.table` (contract agent-table): `bun scripts/backfill-wave-tables.ts`, run once by the…
 │   │   │   ├── changed-tests.ts                  The test gate (`task_gates`, `merge_gates`): runs the test files repo-map says the change can affect (contract…
-│   │   │   ├── migrate-repo-settings.ts          One-time move of the per-repository settings out of the core store (contract factory-yaml-settings): `bun…
 │   │   │   ├── tool-sizes.ts                     Prints a markdown report of the size of every tool the factory registers, per agent role and for the supervisor.
 │   │   │   └── waves-list-sample.ts              Prints one real `waves.list {origin}` full view as JSON on stdout (contract waves-list-answer, the published sample):…
 │   │   ├── src/                                  ?
@@ -315,7 +313,7 @@
 │   │   │   │   ├── view-fixtures.ts              Fixture views for the tests of the agent view and the cards: one full view per action, as `callAction` answers it.
 │   │   │   │   ├── view-rows.ts                  The factory tree and the agents table: the one view model every surface renders (`waves.list` answers it, the Pi widget…
 │   │   │   │   └── wave-answers.ts               The answers of `waves.get` (`waveDetail`) and `waves.list` (`listWaveAnswer`): wave looks (`wave-views.ts`) joined with…
-│   │   │   ├── wave/                             ?
+│   │   │   ├── wave/                             The wave runner process: drives one wave through orchestrating, building, review and merge, with its orchestrator turns.
 │   │   │   │   ├── contracts.ts                  Contracts: memory-store facts a wave's tasks work by (`<store>/run/contract/<name>/<fact>`, or one document…
 │   │   │   │   ├── gates-prove.ts                The gate proof: `merge_gates` of a branch's `factory.yaml` run on its tip in a worktree of its own, in the background,…
 │   │   │   │   ├── orchestrator-session.ts       A wave's orchestrator session as a look reads it (`readWaveOrchestrator`): its turns with their calls, answers and…
@@ -510,7 +508,6 @@
 │       │   │   └── tsconfig.json.md              ?
 │       │   └── module-map.md                     ?
 │       ├── .gitignore                            ?
-│       ├── DECISIONS.md                          ?
 │       ├── README.md                             ?
 │       ├── apps/                                 ?
 │       │   └── repo-map-explorer/                ?
@@ -545,6 +542,7 @@
 │       │   ├── log/                              ?
 │       │   │   ├── index.ts                      Log surface: the log primitive (records).
 │       │   │   └── records.ts                    The append-only log primitive: typed records, Log class with folds, schemas for audiences, and the tool-facing Role.
+│       │   ├── plugin-kit.ts                     The core surface memory-store's plugins (`ts/user_memory/`, `ts/repo_map/`) import, and the only one.
 │       │   ├── render/                           ?
 │       │   │   ├── sync.ts                       Make a folder hold exactly a set of rendered pages (contract markdown-sync): the one page sync of the user_memory…
 │       │   │   └── tree.ts                       Renders a nested-bullet tree of nodes with one-line descriptors (contract tree-render); pure, no I/O.
@@ -724,7 +722,7 @@
 │   │   │   ├── response.ts                       pi-ai results -> OpenAI chat-completion bodies and SSE chunks.
 │   │   │   ├── runtime.ts                        Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and token refresh.
 │   │   │   └── usage.ts                          `GET /usage`: the subscription quota of every configured provider, cached process-wide for 60 s.
-│   │   ├── json.ts                               True for a plain JSON object (not null, not an array).
+│   │   ├── json.ts                               JSON value checks and the file handling of pi-host's small state files, shared by every pi-host module.
 │   │   ├── memory/                               ?
 │   │   │   └── routes.ts                         The Memory window's routes (contract user-memory-wiring, "pi-host Memory routes"): a thin translation of HTTP to…
 │   │   ├── server.ts                             pi-host's Bun HTTP+WS server entry: auth, then the gateway, engine, memory, tool server and browser stream routes.
@@ -761,7 +759,6 @@
 ├── run-preview-gate.sh                           Serves the factory preview gate on 127.0.0.1:30185, the one address a browser reaches every factory preview through…
 ├── run.sh                                        Starts the development stack: the Pi engine, pi-host, the preview gate, backend, frontend and LearnHarness.
 ├── scripts/                                      ?
-│   ├── check.sh                                  Moved to factory/gates.sh. Kept for factory tasks started before the move: their `factory.yaml` still names this path.
 │   ├── dev-db-from-prod.sh                       Replace the dev database with a copy of production's, so the dev stack can try anything on real data. Reads production…
 │   ├── setup-postgres.sh                         Bootstrap only the development database, never the application servers.
 │   └── sync-factory-answers.sh                   Copies the installed factory release's answer types into src/frontend/lib/factory-answers/, which the frontend imports…
@@ -841,7 +838,7 @@
 │   │   ├── server.ts                             Loopback-only JSON API for the FastAPI backend. Stateless: every request carries the workspace sources and every answer…
 │   │   ├── tsconfig.json                         ?
 │   │   └── workspace.ts                          Parses a LikeC4 workspace held in memory and indexes the syntax-tree nodes that ops/ edits surgically; payload.ts…
-│   ├── config.py                                 Backend settings read from the environment: storage roots, CORS, production checks, the session sweep's owner login.
+│   ├── config.py                                 Backend settings from the environment: storage roots, state directory, CORS, production checks, session owner.
 │   ├── desktop/                                  ?
 │   │   ├── .gitignore                            ?
 │   │   ├── Cargo.lock                            ?
@@ -1165,7 +1162,7 @@
 │   │   │   │   ├── LazyFactory.ts                The factory's client-only entry points for the app shell: the factory surface (board, task view) and the floating agent…
 │   │   │   │   ├── NewTaskDialog.tsx             The dialog that starts a lone factory task: title, request, images and a big model override.
 │   │   │   │   ├── PreviewPane.tsx               A factory task's preview: started on demand, polled until ready and shown in a frame.
-│   │   │   │   ├── ReviewStep.tsx                ?
+│   │   │   │   ├── ReviewStep.tsx                One review as a timeline row (a task's round or a wave), plus the row class strings and verdict the timelines share.
 │   │   │   │   ├── TaskDiff.tsx                  A factory task's diff: its changed files in a sidebar card beside per-file diff sections with review comments. Works…
 │   │   │   │   ├── TaskHandoff.tsx               ?
 │   │   │   │   ├── TaskSession.tsx               A factory agent's session, read-only, drawn by the thread view's transcript (`features/pi/ThreadTranscript`), so there…
@@ -1344,7 +1341,7 @@
 │   │   │   │   ├── PreviewAppView.tsx            A thread workspace's preview opened as the app (contract thread-workspaces): the preview fills the whole window above…
 │   │   │   │   ├── PrunedContext.tsx             Pruned context: tool calls a harness took out of what the model sees, from the neutral `contextPruned` thread items (a…
 │   │   │   │   ├── RepoWiki.tsx                  The wiki view of a repository's `.docs` (./repoWiki): opened from the repo label in a Pi composer (./PiTopBar), shown…
-│   │   │   │   ├── ShellNotices.tsx              ?
+│   │   │   │   ├── ShellNotices.tsx              Renders pi-interactive-shell's background-session notices in the transcript and tells which ones stay out of it.
 │   │   │   │   ├── ShellOutput.tsx               A thread's `!`/`!!` run in the transcript (contract pi-tab-threads, "Shell commands"), as the Pi tab showed Pi's `!`…
 │   │   │   │   ├── SubagentMessages.tsx          Renderers of the subagent extension's custom messages (`intercom_message`, `subagent-notify`) as folded cards.…
 │   │   │   │   ├── SubagentRoster.tsx            The subagent roster above the Pi composer and its roster state (rows, dismissals, the clearing a new run does).
@@ -1355,7 +1352,6 @@
 │   │   │   │   ├── VideoPreview.tsx              ?
 │   │   │   │   ├── WaveAnalytics.tsx             The Factory sidebar's Analytics tab: the factory's `insights` answer for all waves or one.
 │   │   │   │   ├── agentWindow.ts                Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orchestrator:<waveId>`, ...).
-│   │   │   │   ├── agentsTable.ts                Model of the old agents table (columns, cell text, sort, hidden/ordered stored view); only SortDirection is still used.
 │   │   │   │   ├── brainstormDocument.ts         The Brainstorm panel's documents (contract brainstorm-document): one idea's or plan's page, derived from the sections…
 │   │   │   │   ├── brainstormOverview.ts         The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the…
 │   │   │   │   ├── btw.ts                        The `/btw` side questions of an agent thread shown by `BtwPanel` (`useThreadSideQuestion`).
@@ -1370,15 +1366,12 @@
 │   │   │   │   ├── notifications.ts              System notifications for agent thread runs, started once by `AppShell` (port of omp-web's notification rules, MIT,…
 │   │   │   │   ├── openFile.tsx                  Pi's `/files` in a thread (`pi-extensions/files.ts`): its `open-file` custom message, a `custom/open-file` harness item…
 │   │   │   │   ├── planTree.ts                   A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model).
-│   │   │   │   ├── renderers.ts                  Registry for Pi custom-message renderers that also registers each as a thread item renderer.
+│   │   │   │   ├── renderers.ts                  Registers Pi custom-message renderers as thread item renderers and re-exports the shared tool renderer registry.
 │   │   │   │   ├── repoWiki.ts                   The human pages of a repository's `.docs` folder for the wiki view (./RepoWiki.tsx), read from the mounted file tree.
 │   │   │   │   ├── searchFocus.ts                The search hit a thread transcript is showing: the session picker sets it, the transcript scrolls to and paints it,…
 │   │   │   │   ├── sortedByValue.ts              Stable sort of rows by one sortable value with nulls last, shared by the factory sidebar's tables.
 │   │   │   │   ├── subagents.ts                  The subagent roster's data over a thread's items (contract thread-view, "Subagents"), folded into one row per child.
-│   │   │   │   ├── tools/                        ?
-│   │   │   │   │   ├── DiffView.tsx              One-line pass-through re-exporting the conversation feature's DiffView module under the old Pi path.
-│   │   │   │   │   └── format.ts                 One-line pass-through re-exporting the conversation feature's tool format helpers under the old Pi path.
-│   │   │   │   ├── types.ts                      Pi message, command, model and dialog shapes the thread UI reads, plus leftovers of the removed Pi RPC protocol.
+│   │   │   │   ├── types.ts                      Pi shapes the Pi tab reads: custom messages, commands, models and extension dialogs, plus re-exported tool call types.
 │   │   │   │   ├── useBrainstorm.ts              The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.…
 │   │   │   │   ├── useFastLaneTasks.ts           The fast-lane cards of a repo for the Plans tab: the core's `tasks.list` as the parsed tasks, provides…
 │   │   │   │   ├── usePiSidebar.tsx              Resolves each Pi session to its checkout; builds the sidebar Sessions folders the pickers share.
@@ -1417,9 +1410,8 @@
 │   │   │   │   ├── renderers.ts                  Registry of renderers for a thread's harness items and UI-only parts, read by the Pi transcript.
 │   │   │   │   ├── threadLists.ts                React bindings of the user's thread lists and the harness catalog (`@/lib/client`'s `state/threadLists.ts`).
 │   │   │   │   ├── threadSessions.ts             React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the rows of a filter, kept live while…
-│   │   │   │   ├── threadUsage.ts                React bindings of the usage readouts (`@/lib/client`'s `state/threadUsage.ts`): a thread's token sums, every harness's…
+│   │   │   │   ├── threadUsage.ts                React binding of a thread's usage readout (`@/lib/client`'s `state/threadUsage.ts`): its token and cost sums.
 │   │   │   │   ├── threadWorkspace.ts            React binding of a thread's workspace and preview (`@/lib/client`'s `state/threadWorkspace.ts`, contract…
-│   │   │   │   ├── useResource.ts                Thread-feature hook that subscribes to a client Resource and loads it on mount, returning value and first-load error.
 │   │   │   │   ├── useThread.ts                  A view's hold on one agent thread: its live summary and transcript (`@/lib/client`'s `state/liveThread.ts`) plus the…
 │   │   │   │   ├── useThreadFollowUps.ts         Follow-ups held while an agent thread runs (contract pi-tab-threads, "Queued (follow-up) messages"): the browser holds…
 │   │   │   │   ├── useThreadReviewTarget.ts      Offers the user's threads working in a diff's folder as targets to send a review to, newest created first.
@@ -1464,7 +1456,7 @@
 │   │   │   ├── usePolling.ts                     ?
 │   │   │   ├── useRequiredContext.ts             ?
 │   │   │   ├── useResetOnChange.ts               ?
-│   │   │   ├── useResource.ts                    React bindings of the shared client resources and resource families, loading them as startup reads or quietly.
+│   │   │   ├── useResource.ts                    The one module binding shared client resources to components: load-once (startup or quiet) and load-on-mount reads.
 │   │   │   ├── useRootFileDocument.ts            Load, edit, save and follow one file the backend serves, through a codec for its text.
 │   │   │   ├── useSelectionAction.ts             ?
 │   │   │   ├── useSpeechInput.ts                 Speech input: cuts the microphone stream at pauses and transcribes each segment once.
@@ -1523,7 +1515,7 @@
 │   │   │   │   │   ├── sessionRows.ts            Builds the rows of every Pi session list from the user's threads, with read marks and live list resources.
 │   │   │   │   │   ├── threadLists.ts            Shared resource of the user's thread summaries by filter, plus thread creation and forking that re-read it.
 │   │   │   │   │   ├── threadTypes.ts            The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from…
-│   │   │   │   │   ├── threadUsage.ts            Usage readouts (contract thread-view "Usage") as shared resources: a thread's token sums and every harness's quota…
+│   │   │   │   │   ├── threadUsage.ts            Usage readout (contract thread-view "Usage") as a shared resource: a thread's token sums.
 │   │   │   │   │   ├── threadWorkspace.ts        A thread's factory workspace and its preview (contract thread-workspaces) as one shared resource per thread.
 │   │   │   │   │   └── transcript.ts             Pure mapping of the engine's transcript items and events onto `ThreadItem`s (contract thread-view, "Mapping engine…
 │   │   │   │   ├── streams/                      ?
@@ -1578,7 +1570,7 @@
 │   │   │   │   ├── browser.ts                    The browser platform, and the Web API helpers the desktop platform shares with it.
 │   │   │   │   ├── desktop.ts                    The Tauri desktop platform, over the globals Tauri injects (no `@tauri-apps/*` package, contract desktop-app).
 │   │   │   │   └── index.ts                      The frontend's one platform seam: the browser or the Tauri desktop app, resolved once at module load.
-│   │   │   ├── pointer.ts                        Tracks one pointer drag on window until it lifts or is cancelled, with an early-cancel function.
+│   │   │   ├── pointer.ts                        Pointer drag helpers: following the pointer on window, and capturing it on a drag handle.
 │   │   │   ├── retryImport.ts                    Lazy chunk loading that survives a rebuild: while the dev server recompiles (or a deploy swaps chunks) a chunk request…
 │   │   │   ├── settings/                         ?
 │   │   │   │   ├── deviceSettings.ts             Per-device settings: the one registry of settings that belong to this browser (layout, open folders), kept in…
@@ -1587,7 +1579,7 @@
 │   │   │   ├── store.ts                          One value with listeners: `set` replaces it and calls every subscriber before it returns.
 │   │   │   ├── themeTransition.ts                Color switches share one document, even when several workspace tabs are mounted.
 │   │   │   ├── toolCalls.ts                      Reads tool-call records into the payload each renderer needs; the one place that knows tool names and their detail keys.
-│   │   │   ├── utils.ts                          Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-message and set toggling.
+│   │   │   ├── utils.ts                          Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-text conversion and set toggling.
 │   │   │   └── workbenchLead.ts                  The file lead of a workbench chat (contract workbench-chat): the lines that name a chat's file to its thread, when a…
 │   │   ├── mathjax.d.ts                          ?
 │   │   ├── next-env.d.ts                         / <reference types="next" /> / <reference types="next/image-types/global" />
@@ -1651,6 +1643,7 @@
 │       ├── architecture_workspace.py             Storage for LikeC4 architecture workspaces.
 │       ├── asset_store.py                        PostgreSQL storage for binary application state (uploads, PDFs, drawings).
 │       ├── async_utils.py                        Bridges from blocking code to asyncio.
+│       ├── atomic_write.py                       Replace a file in one rename, so a reader sees the old content or the whole new one, never half a file.
 │       ├── attachment_materialize.py             Shared attach/parse core for the documents/files/file_roots routes.
 │       ├── attachments.py                        Chat attachments: uploads with their parsed-markdown sidecars, and mounted files attached as live references.
 │       ├── c4_service.py                         Client for the loopback LikeC4 service in ``src/c4`` (parsing, layout, surgical edits).
@@ -1704,7 +1697,7 @@
 │       ├── neovim_setup.lua                      ?
 │       ├── ollama_models.py                      Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`.
 │       ├── os_theme.py                           The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS…
-│       ├── pi_host.py                            The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory, browser stream, repository scan.
+│       ├── pi_host.py                            The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory calls and browser stream.
 │       ├── pi_models.py                          Pi as a model source: chats reach Pi's logins through pi-host's completion gateway.
 │       ├── pi_models_json.py                     Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir.
 │       ├── pi_pastes.py                          Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension…
@@ -1722,7 +1715,7 @@
 │       ├── pty_process.py                        A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close.
 │       ├── reasoning_levels.py                   Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`.
 │       ├── references.py                         What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more.
-│       ├── repository_index.py                   Host-wide list of folders where Pi sessions may start, stored in the repositories table.
+│       ├── repository_index.py                   Scans the home folder for where Pi sessions may start and keeps the host-wide list in the repositories table.
 │       ├── research.py                           Configure and execute serialized GPT-Researcher runs, its chat models served by pi-host's gateway.
 │       ├── sandbox_plot.py                       Create interactive Plotly figures through the fast or persistent sandbox path.
 │       ├── sandbox_service.py                    Coordinate workspace snapshots and durable rich sandbox outputs.

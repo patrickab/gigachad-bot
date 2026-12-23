@@ -26,6 +26,7 @@ A factory task's own session (`pi/index.ts` chooses it): the pipeline of the tas
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/task-shape.ts`](../task/task-shape.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
+- [`packages/agent-factory/src/task/tool-outbox.ts`](../task/tool-outbox.ts.md)
 - [`packages/agent-factory/src/task/worktree-sync.ts`](../task/worktree-sync.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
@@ -42,16 +43,16 @@ A factory task's own session (`pi/index.ts` chooses it): the pipeline of the tas
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ASK_PARAMS`](#interface-ASK_PARAMS) | constant | ×1 | ×2 | The coder's `factory_ask_supervisor` parameters, shared with its thread tool (`agent-tools.ts`). | `packages/agent-factory/src/pi/task-session.ts:102-105` |
-| [`NOTE_PARAMS`](#interface-NOTE_PARAMS) | constant | ×1 | ×2 | The coder's `factory_note` parameters, shared with its thread tool (`agent-tools.ts`). | `packages/agent-factory/src/pi/task-session.ts:108-113` |
-| [`createTaskSession`](#interface-createTaskSession) | function | ×1 | ×1 | The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. | `packages/agent-factory/src/pi/task-session.ts:201-497` |
-| [`retitleSessionTask`](#interface-retitleSessionTask) | function | ×1 | ×1 | Sets the title of the task in the Pi session `sessionId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/pi/task-session.ts:144-157` |
-| [`sessionWave`](#interface-sessionWave) | function | ×1 | ×1 | The wave of the task in the Pi session `sessionId` (null: none) and why the task's merge must not land now… | `packages/agent-factory/src/pi/task-session.ts:124-141` |
-| [`TaskSession`](#interface-TaskSession) | interface | ×0 | ×0 | The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. | `packages/agent-factory/src/pi/task-session.ts:181-198` |
+| [`ASK_PARAMS`](#interface-ASK_PARAMS) | constant | ×1 | ×2 | The coder's `factory_ask_supervisor` parameters, shared with its thread tool (`agent-tools.ts`). | `packages/agent-factory/src/pi/task-session.ts:106-109` |
+| [`NOTE_PARAMS`](#interface-NOTE_PARAMS) | constant | ×1 | ×2 | The coder's `factory_note` parameters, shared with its thread tool (`agent-tools.ts`). | `packages/agent-factory/src/pi/task-session.ts:112-117` |
+| [`createTaskSession`](#interface-createTaskSession) | function | ×1 | ×1 | The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. | `packages/agent-factory/src/pi/task-session.ts:205-484` |
+| [`retitleSessionTask`](#interface-retitleSessionTask) | function | ×1 | ×1 | Sets the title of the task in the Pi session `sessionId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/pi/task-session.ts:148-161` |
+| [`sessionWave`](#interface-sessionWave) | function | ×1 | ×1 | The wave of the task in the Pi session `sessionId` (null: none) and why the task's merge must not land now… | `packages/agent-factory/src/pi/task-session.ts:128-145` |
+| [`TaskSession`](#interface-TaskSession) | interface | ×0 | ×0 | The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. | `packages/agent-factory/src/pi/task-session.ts:185-202` |
 
 <a id="interface-ASK_PARAMS"></a>
 
-**`ASK_PARAMS`** · `packages/agent-factory/src/pi/task-session.ts:102-105` · constant · ×1 files · ×2 uses
+**`ASK_PARAMS`** · `packages/agent-factory/src/pi/task-session.ts:106-109` · constant · ×1 files · ×2 uses
 
 ```ts
 export const ASK_PARAMS
@@ -61,7 +62,7 @@ The coder's `factory_ask_supervisor` parameters, shared with its thread tool (`a
 
 <a id="interface-NOTE_PARAMS"></a>
 
-**`NOTE_PARAMS`** · `packages/agent-factory/src/pi/task-session.ts:108-113` · constant · ×1 files · ×2 uses
+**`NOTE_PARAMS`** · `packages/agent-factory/src/pi/task-session.ts:112-117` · constant · ×1 files · ×2 uses
 
 ```ts
 export const NOTE_PARAMS
@@ -71,7 +72,7 @@ The coder's `factory_note` parameters, shared with its thread tool (`agent-tools
 
 <a id="interface-createTaskSession"></a>
 
-**`createTaskSession`** · `packages/agent-factory/src/pi/task-session.ts:201-497` · function · ×1 files · ×1 uses
+**`createTaskSession`** · `packages/agent-factory/src/pi/task-session.ts:205-484` · function · ×1 files · ×1 uses
 
 ```ts
 export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSession
@@ -81,7 +82,7 @@ The task session of `pi`; `onTask` is told each time `/factory start` leaves the
 
 <a id="interface-retitleSessionTask"></a>
 
-**`retitleSessionTask`** · `packages/agent-factory/src/pi/task-session.ts:144-157` · function · ×1 files · ×1 uses
+**`retitleSessionTask`** · `packages/agent-factory/src/pi/task-session.ts:148-161` · function · ×1 files · ×1 uses
 
 ```ts
 export async function retitleSessionTask(sessionId: string, title: string): Promise<void>
@@ -91,7 +92,7 @@ Sets the title of the task in the Pi session `sessionId`: its record and, for a 
 
 <a id="interface-sessionWave"></a>
 
-**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:124-141` · function · ×1 files · ×1 uses
+**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:128-145` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sessionWave(sessionId: string): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null } | null>
@@ -107,7 +108,7 @@ in the run facts.
 
 <a id="interface-TaskSession"></a>
 
-**`TaskSession`** · `packages/agent-factory/src/pi/task-session.ts:181-198` · interface · ×0 files · ×0 uses
+**`TaskSession`** · `packages/agent-factory/src/pi/task-session.ts:185-202` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface TaskSession

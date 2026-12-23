@@ -18,7 +18,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { useNowMs } from "@/hooks/useNowMs"
 import { answerAsk } from "@/lib/client"
 import type { Ask, AskAnswerChoice } from "@/lib/domain/decisions"
-import { cn } from "@/lib/utils"
+import { cn, describeError } from "@/lib/utils"
 import { AnswerField, answerQuestion } from "./BrainstormCards"
 import { ageLabel, answerOptions, recommendedIndex, type DecisionItem, type DecisionKind } from "./decideInbox"
 import type { BrainstormData } from "./useBrainstorm"
@@ -84,7 +84,7 @@ function DecisionRow({ item, ageText, isExpanded, onToggle, ...controlProps }: C
       setError(null)
       return true
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
+      setError(describeError(failure))
       return false
     }
   }

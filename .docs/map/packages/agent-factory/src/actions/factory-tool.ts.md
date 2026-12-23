@@ -28,7 +28,7 @@ The `factory` tool as Pi offers it: description, schema and answer, built from `
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callFactoryTool`](#interface-callFactoryTool) | function | ×3 | ×5 | Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent is… | `packages/agent-factory/src/actions/factory-tool.ts:90-102` |
+| [`callFactoryTool`](#interface-callFactoryTool) | function | ×3 | ×4 | Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent is… | `packages/agent-factory/src/actions/factory-tool.ts:90-102` |
 | [`actionView`](#interface-actionView) | function | ×1 | ×2 | The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the card is a… | `packages/agent-factory/src/actions/factory-tool.ts:135-150` |
 | [`factoryToolDescription`](#interface-factoryToolDescription) | function | ×1 | ×1 | The opening sentence, the blurb of each namespace offering an action (namespaces' order), how answers work. | `packages/agent-factory/src/actions/factory-tool.ts:23-32` |
 | [`factoryToolParameters`](#interface-factoryToolParameters) | function | ×1 | ×1 | `action` and every param key of `actions` once, described by `PARAM_DESCRIPTIONS` else its first action. Keys whose… | `packages/agent-factory/src/actions/factory-tool.ts:63-81` |
@@ -39,7 +39,7 @@ The `factory` tool as Pi offers it: description, schema and answer, built from `
 
 <a id="interface-callFactoryTool"></a>
 
-**`callFactoryTool`** · `packages/agent-factory/src/actions/factory-tool.ts:90-102` · function · ×3 files · ×5 uses
+**`callFactoryTool`** · `packages/agent-factory/src/actions/factory-tool.ts:90-102` · function · ×3 files · ×4 uses
 
 ```ts
 export async function callFactoryTool(params: unknown, role: ToolRole, options: ToolCallOptions): Promise<{ text: string; result: unknown; card: FactoryCard }>

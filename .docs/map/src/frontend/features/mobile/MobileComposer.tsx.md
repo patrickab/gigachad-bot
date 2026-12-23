@@ -20,13 +20,13 @@ The phone composer (contract mobile-ui): a growing text field with Send, Stop wh
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileComposer`](#interface-MobileComposer) | function | ×2 | ×2 |  | `src/frontend/features/mobile/MobileComposer.tsx:45-131` |
+| [`MobileComposer`](#interface-MobileComposer) | function | ×2 | ×2 |  | `src/frontend/features/mobile/MobileComposer.tsx:41-127` |
 | [`ComposerSendMode`](#interface-ComposerSendMode) | type | ×1 | ×1 | `prompt` while idle; while running the user's pick: `steer` into the turn or `followUp` after it. | `src/frontend/features/mobile/MobileComposer.tsx:15` |
 | [`MobileComposerProps`](#interface-MobileComposerProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/MobileComposer.tsx:24-39` |
 
 <a id="interface-MobileComposer"></a>
 
-**`MobileComposer`** · `src/frontend/features/mobile/MobileComposer.tsx:45-131` · function · ×2 files · ×2 uses
+**`MobileComposer`** · `src/frontend/features/mobile/MobileComposer.tsx:41-127` · function · ×2 files · ×2 uses
 
 ```tsx
 export function MobileComposer({

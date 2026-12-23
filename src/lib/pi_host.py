@@ -12,10 +12,9 @@
   opened with the full token; the backend relays it and never reaches an agent-browser port
 - Answers are validated against the contract models below, a changed shape fails loudly with the field name
 - Failures are `PiHostUnavailable` (503), `PiHostBadResponse` (502) or `PiHostRejected` (pi-host's own status and body)
-- Also scans the disk for the repositories a session may start in (`scan_repositories`, stored by `repository_index`)
+- The disk scan for where a session may start is not pi-host's: it lives in `repository_index`
 """
 
-from dataclasses import dataclass
 import logging
 import os
 from pathlib import Path
@@ -29,6 +28,7 @@ from pydantic.alias_generators import to_camel
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
+from config import state_dir
 from lib.upstream import (
     TIMEOUT_SECONDS,
     UpstreamClient,
@@ -41,20 +41,11 @@ from lib.upstream import (
 )
 
 DEFAULT_URL = "http://127.0.0.1:8300"
-# pi-host gives each RPC to a Pi child 30 s (`REQUEST_TIMEOUT_MS`), a start runs several (`get_state`, `set_model`,
-# `set_thinking_level`) and a prompt waits for the extension command it runs. Calls that wait on a child get more than
-# that, so the backend never hangs up on a request pi-host is still allowed to finish. Reads keep `TIMEOUT_SECONDS`.
-CHILD_TIMEOUT_SECONDS = 75.0
 # A pi-host answer slower than this is logged, so a stall names its call.
 SLOW_SECONDS = 5.0
 
 logger = logging.getLogger(__name__)
 LABEL = "pi-host"
-REPOSITORIES_ROOT = Path.home() / "git"
-HOME = Path.home()
-DEV_ROOT = HOME / "dev"
-SCAN_DEPTH = 4
-SCAN_SKIP = frozenset({"node_modules", ".cache", ".local", ".cargo", ".rustup", ".npm", ".venv", "venv", ".git", "__pycache__"})
 
 # Tests swap in an `httpx.MockTransport`, None is the real network.
 _transport: httpx.AsyncBaseTransport | None = None
@@ -84,11 +75,6 @@ class ContractModel(BaseModel):
     """pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes)."""
 
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore", frozen=True)
-
-
-class Health(ContractModel):
-    ok: bool
-    pi_version: str
 
 
 class MemoryModel(ContractModel):
@@ -136,12 +122,6 @@ class EditResults(MemoryModel):
     results: list[EditApplied | EditFailed]
 
 
-@dataclass(frozen=True)
-class Repository:
-    name: str
-    path: str
-
-
 def base_url() -> str:
     """Base URL the backend reaches pi-host at (`GIGACHAD_PI_HOST_URL`)."""
     return upstream_url("GIGACHAD_PI_HOST_URL", DEFAULT_URL)
@@ -155,8 +135,7 @@ def gateway_url() -> str:
 def _token_file() -> Path:
     if override := os.environ.get("PI_HOST_TOKEN_FILE"):
         return Path(override)
-    state_home = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
-    return Path(state_home) / "gigachad-bot" / "pi-host.token"
+    return state_dir() / "pi-host.token"
 
 
 def token() -> str:
@@ -178,8 +157,7 @@ def token() -> str:
 
 def gateway_token() -> str:
     """The gateway-only token (`/v1/*`) pi-host wrote on first start, for sandboxed callers. `PiHostUnavailable` when absent."""
-    state_home = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
-    path = Path(os.environ.get("PI_GATEWAY_TOKEN_FILE") or Path(state_home) / "gigachad-bot" / "pi-gateway.token")
+    path = Path(os.environ.get("PI_GATEWAY_TOKEN_FILE") or state_dir() / "pi-gateway.token")
     try:
         value = path.read_text().strip()
     except OSError as exc:
@@ -253,10 +231,6 @@ async def put_secret_value(request_id: str, thread_id: str, value: str) -> None:
     await _send("PUT", f"/tools/secret-values/{request_id}", json={"threadId": thread_id, "value": value})
 
 
-async def health() -> Health:
-    return await _request("GET", "/health", Health)
-
-
 async def memory_tree(path: str | None) -> list[TopicNode]:
     """The user memory's topics below *path*, the whole tree without it."""
     params: dict[str, str | int] | None = None if path is None else {"path": path}
@@ -281,51 +255,3 @@ async def open_browser_stream(thread_id: str) -> ClientConnection:
         return await connect(url, additional_headers=_auth_headers(), max_size=None, compression=None, proxy=None)
     except (OSError, WebSocketException, TimeoutError) as exc:
         raise PiHostUnavailable(f"{LABEL} browser stream at {url} refused: {exc}") from exc
-
-
-
-def _is_folder(directory: Path) -> bool:
-    return directory.is_dir() and not directory.name.startswith(".") and not directory.is_symlink()
-
-
-def _git_repositories(directory: Path, depth: int) -> list[Path]:
-    """Folders under *directory* holding a `.git`, not descending into a repository or `SCAN_SKIP`."""
-    try:
-        children = sorted(directory.iterdir(), key=lambda child: child.name.lower())
-    except OSError:
-        return []
-    found: list[Path] = []
-    for child in children:
-        if child.name in SCAN_SKIP or child.is_symlink() or not child.is_dir():
-            continue
-        if (child / ".git").exists():
-            found.append(child)
-        elif depth > 1:
-            found.extend(_git_repositories(child, depth - 1))
-    return found
-
-
-def repository_name(folder: Path) -> str:
-    """The name `scan_repositories` gives *folder*: plain `<folder>` directly under `~/git` or `~/dev`, else
-    `<path from ~>`, the absolute path outside `~`."""
-    if folder.parent in (REPOSITORIES_ROOT, REPOSITORIES_ROOT.resolve(), DEV_ROOT, DEV_ROOT.resolve()):
-        return folder.name
-    return str(folder.relative_to(HOME)) if folder.is_relative_to(HOME) else str(folder)
-
-
-def scan_repositories() -> list[Repository]:
-    """Walk the disk for where a session may start, by name: every folder directly under `~/git`, every folder
-    directly under `~/dev` and every Git checkout found within `SCAN_DEPTH` levels of `~` (names: `repository_name`).
-
-    - Takes seconds on a full home folder: requests read the stored list (`repository_index`), never this
-    """
-    paths: dict[str, Path] = {}
-    for parent in (REPOSITORIES_ROOT, DEV_ROOT):
-        if parent.is_dir():
-            for child in sorted(parent.iterdir(), key=lambda child: child.name.lower()):
-                if _is_folder(child):
-                    paths.setdefault(repository_name(child), child)
-    for checkout in _git_repositories(HOME, SCAN_DEPTH):
-        if checkout.parent not in (REPOSITORIES_ROOT, DEV_ROOT):  # those are listed above, unless hidden
-            paths.setdefault(repository_name(checkout), checkout)
-    return [Repository(name=name, path=str(path)) for name, path in paths.items()]

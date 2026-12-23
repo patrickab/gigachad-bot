@@ -5,7 +5,7 @@
 // - A `lib/domain/threads.ts` type narrower than its schema (each names why) is reached by a cast of the typed answer
 import type { components } from "../generated/openapi"
 import type {
-  Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Harness, HarnessUsage, ImageRef, Json, ModelRef, OpenSecretRequest,
+  Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest,
   OutgoingImage, PendingMessage, SendMode, ThreadCommand, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
@@ -276,9 +276,4 @@ export async function fetchThreadUiParts(threadId: ThreadId, signal?: AbortSigna
 export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage> {
   const path = { thread_id: threadId }
   return dataOf(apiClient.GET("/api/threads/{thread_id}/usage", { params: { path }, signal })) as Promise<ThreadUsage>
-}
-
-/** Quota meters per harness that reports them. */
-export function fetchHarnessUsage(signal?: AbortSignal): Promise<HarnessUsage[]> {
-  return dataOf(apiClient.GET("/api/threads/usage", { signal }))
 }

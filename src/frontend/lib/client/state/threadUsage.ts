@@ -1,13 +1,10 @@
-// Usage readouts (contract thread-view "Usage") as shared resources: a thread's token sums and every harness's quota meters.
-// - Thread usage is one resource per thread; its React binding re-reads it whenever the live thread loads or a turn ends
-// - Harness usage is one value per page, like the harness catalog in `threadLists.ts`
-import { fetchHarnessUsage, fetchThreadUsage } from "../api"
-import { createResource, resourceFamily, type Resource } from "./resource"
-import type { HarnessUsage, ThreadUsage } from "./threadTypes"
+// Usage readout (contract thread-view "Usage") as a shared resource: a thread's token sums.
+// - One resource per thread; its React binding re-reads it whenever the live thread loads or a turn ends
+import { fetchThreadUsage } from "../api"
+import { resourceFamily, type Resource } from "./resource"
+import type { ThreadUsage } from "./threadTypes"
 
 const threadUsages = resourceFamily<ThreadUsage>((threadId, signal) => fetchThreadUsage(threadId, signal))
-
-export const harnessUsageResource = createResource<HarnessUsage[]>((signal) => fetchHarnessUsage(signal))
 
 export function threadUsageResource(threadId: string): Resource<ThreadUsage> {
   return threadUsages(threadId)

@@ -7,8 +7,7 @@
  * - Same store, same bytes: a page holds nothing that changes between two renders of an unchanged store
  * - Fact texts appear verbatim, so a multi-line text keeps its lines in the markdown source
  */
-import { syncPages, type SyncResult } from "../render/sync.ts";
-import { renderTree, type TreeNode } from "../render/tree.ts";
+import { renderTree, syncPages, type SyncResult, type TreeNode } from "../plugin-kit.ts";
 import { readTopic, topicTree, type Topic, type TopicFact, type TopicNode, type UserMemoryOptions } from "./topics.ts";
 
 const PAGE_SUFFIX = ".md";

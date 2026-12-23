@@ -23,8 +23,8 @@ A factory task's code and diff, computed from the repo's refs instead of the cor
 | [`FactoryTaskRef`](#interface-FactoryTaskRef) | class | ×2 | ×7 | What locates a task's code: its core view and the target branch of its timeline. | `src/lib/factory_task_code.py:31-39` |
 | [`TaskCodeUnavailable`](#interface-TaskCodeUnavailable) | class | ×2 | ×2 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:42-43` |
 | [`TaskDiff`](#interface-TaskDiff) | class | ×1 | ×1 |  | `src/lib/factory_task_code.py:54-59` |
-| [`export_task_code`](#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_task_code.py:156-166` |
-| [`task_diff`](#interface-task_diff) | function | ×1 | ×1 | The task's code against where it branched off its target, lockfiles last. | `src/lib/factory_task_code.py:145-153` |
+| [`export_task_code`](#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_task_code.py:152-162` |
+| [`task_diff`](#interface-task_diff) | function | ×1 | ×1 | The task's code against where it branched off its target, lockfiles last. | `src/lib/factory_task_code.py:141-149` |
 | [`FileCounts`](#interface-FileCounts) | class | ×0 | ×0 |  | `src/lib/factory_task_code.py:46-51` |
 | [`LOCKFILE_NAMES`](#interface-LOCKFILE_NAMES) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:26` |
 | [`MAX_PATCH_CHARS`](#interface-MAX_PATCH_CHARS) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:25` |
@@ -61,7 +61,7 @@ class TaskDiff(BaseModel)
 
 <a id="interface-export_task_code"></a>
 
-**`export_task_code`** · `src/lib/factory_task_code.py:156-166` · function · ×1 files · ×1 uses
+**`export_task_code`** · `src/lib/factory_task_code.py:152-162` · function · ×1 files · ×1 uses
 
 ```python
 def export_task_code(task: FactoryTaskRef, destination: Path) -> None
@@ -71,7 +71,7 @@ Write the files of the task's head into *destination*, which must not exist yet.
 
 <a id="interface-task_diff"></a>
 
-**`task_diff`** · `src/lib/factory_task_code.py:145-153` · function · ×1 files · ×1 uses
+**`task_diff`** · `src/lib/factory_task_code.py:141-149` · function · ×1 files · ×1 uses
 
 ```python
 def task_diff(task: FactoryTaskRef) -> TaskDiff

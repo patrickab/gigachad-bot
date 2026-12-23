@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_chat_cleanup, get_chat_store
-from backend.routes.schemas import ChatSnapshot
+from backend.routes.schemas import ChatSnapshot, StatusResponse
 from lib.chat_cleanup import ChatCleanup
 from lib.chat_store import ChatStore, ParentDiverged
 
@@ -31,10 +31,6 @@ class BranchRequest(BaseModel):
 
 class MergeRequest(BaseModel):
     child_file: str
-
-
-class OkStatus(BaseModel):
-    status: str
 
 
 class ChatHistoriesResponse(BaseModel):
@@ -105,20 +101,20 @@ class ChatHistory(BaseModel):
     filename: str
 
 
-class SavedChat(OkStatus):
+class SavedChat(StatusResponse):
     filename: str
     revision: str
 
 
-class CascadeDeleted(OkStatus):
+class CascadeDeleted(StatusResponse):
     deleted: list[str]
 
 
-class MovedChat(OkStatus):
+class MovedChat(StatusResponse):
     new_path: str
 
 
-class CreatedBranch(OkStatus):
+class CreatedBranch(StatusResponse):
     child_file: str
     chat_id: str
 
@@ -184,7 +180,7 @@ async def cascade_delete(
         return await cleanup.after(lambda released: store.cascade_delete(filename, released=released))
 
 
-@router.delete("/{filename:path}", response_model=OkStatus)
+@router.delete("/{filename:path}", response_model=StatusResponse)
 async def delete_chat_history(
     filename: str,
     store: ChatStore = Depends(get_chat_store),
@@ -206,7 +202,7 @@ def create_branch(req: BranchRequest, store: ChatStore = Depends(get_chat_store)
         return store.branch(req.parent_file, req.branch_message_idx)
 
 
-@router.post("/merge", response_model=OkStatus)
+@router.post("/merge", response_model=StatusResponse)
 async def merge_branch(
     req: MergeRequest,
     store: ChatStore = Depends(get_chat_store),

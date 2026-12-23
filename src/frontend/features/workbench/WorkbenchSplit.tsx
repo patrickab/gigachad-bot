@@ -1,3 +1,6 @@
+// The workbench's editor and rendered-file split: the view switch, the panes' shared layout and the page-edge resize handles.
+// - The view and a single view's page width are device settings, shared by every workbench tab
+// - The resize handles capture the pointer (lib/pointer.ts) and leave the page's cursor and selection alone
 "use client"
 
 import { useCallback, type PointerEvent, type RefObject } from "react"
@@ -6,6 +9,7 @@ import { RENDER_WIDTH } from "@/components/content/pdf/pdfLayout"
 import { useElementSize } from "@/hooks/useElementSize"
 import { Columns2, FileText, Terminal } from "lucide-react"
 import { PillTabs } from "@/components/ui/PillTabs"
+import { capturePointerDrag } from "@/lib/pointer"
 import { DEVICE_SETTINGS, readDeviceSetting, useDeviceSetting } from "@/lib/settings/deviceSettings"
 
 /** What the editor and rendered file split shows: one pane or both side by side. */
@@ -70,19 +74,11 @@ export function usePaneLayout(areaRef: RefObject<HTMLElement | null>, view: Work
 export function PageResizeHandles({ layout, resize }: { layout: PaneLayout; resize: PageResize }) {
   const drag = (side: 1 | -1) => (event: PointerEvent<HTMLDivElement>) => {
     event.preventDefault()
-    const target = event.currentTarget
-    target.setPointerCapture(event.pointerId)
     const startX = event.clientX
     const startWidth = layout.width
-    const move = (e: globalThis.PointerEvent) => resize.setWidth(Math.min(resize.max, Math.max(MIN_PAGE_WIDTH, startWidth + 2 * side * (e.clientX - startX))))
-    const end = () => {
-      target.removeEventListener("pointermove", move)
-      target.removeEventListener("pointerup", end)
-      target.removeEventListener("pointercancel", end)
-    }
-    target.addEventListener("pointermove", move)
-    target.addEventListener("pointerup", end)
-    target.addEventListener("pointercancel", end)
+    capturePointerDrag(event.currentTarget, event.pointerId, {
+      onMove: (moved) => resize.setWidth(Math.min(resize.max, Math.max(MIN_PAGE_WIDTH, startWidth + 2 * side * (moved.clientX - startX)))),
+    })
   }
   // The sidebars' strip (`SidePanel`), inside the page's edge and clipped by its corners
   const grip = (side: 1 | -1) => (

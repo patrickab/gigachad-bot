@@ -17,6 +17,7 @@ import {
 import { useThreadSelector } from "@/features/threads/useThread"
 import { BtwTab, type BtwActions } from "./BtwPanel"
 import { parseSideQuestion, sideQuestionText, sideQuestionThread, type BtwThread } from "./btw"
+import { describeError } from "@/lib/utils"
 
 export interface ThreadSideQuestion {
   /** Takes a `/btw <question>` composer text; any other text is ignored. */
@@ -36,10 +37,6 @@ const NO_LOCAL_STATE: LocalState = { askedQuestions: {}, failures: {}, failedAsk
 /** Marks the id of a question whose fork could not be made: it has no thread to delete. */
 const FAILED_ASK_PREFIX = "failed-ask:"
 const selectCwd = (state: { summary: ThreadSummary | null }) => state.summary?.cwd ?? null
-
-function messageOf(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason)
-}
 
 /** The transcripts of `threadIds`, each held live while mounted. */
 function useTranscripts(threadIds: readonly string[]): ReadonlyMap<string, Transcript> {
@@ -75,7 +72,7 @@ export function useThreadSideQuestion(threadId: string): ThreadSideQuestion {
   }, [threadId])
 
   const setFailure = useCallback((forkId: string, reason: unknown) => {
-    setLocal((previous) => ({ ...previous, failures: { ...previous.failures, [forkId]: messageOf(reason) } }))
+    setLocal((previous) => ({ ...previous, failures: { ...previous.failures, [forkId]: describeError(reason) } }))
   }, [])
 
   const send = useCallback((forkId: string, question: string) => {
@@ -97,7 +94,7 @@ export function useThreadSideQuestion(threadId: string): ThreadSideQuestion {
       (reason: unknown) => {
         const createdAt = new Date().toISOString()
         const failedAsk: BtwThread = {
-          id: `${FAILED_ASK_PREFIX}${createdAt}`, question, answer: "", status: "error", error: messageOf(reason), followUps: [], createdAt,
+          id: `${FAILED_ASK_PREFIX}${createdAt}`, question, answer: "", status: "error", error: describeError(reason), followUps: [], createdAt,
         }
         setLocal((previous) => ({ ...previous, failedAsks: [...previous.failedAsks, failedAsk] }))
       },

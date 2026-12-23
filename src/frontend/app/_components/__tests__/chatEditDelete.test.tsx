@@ -46,7 +46,8 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   saveChat,
   writeDocument: async () => {},
 }))
-vi.mock("@/hooks/useResource", () => ({
+vi.mock("@/hooks/useResource", async (importOriginal) => ({
+  useResourceOnMount: (await importOriginal<typeof import("@/hooks/useResource")>()).useResourceOnMount,
   useResource: () => undefined,
   useResourceState: () => ({ value: undefined, error: null }),
   useResourceFamily: () => ({}),

@@ -19,7 +19,7 @@
 | [`LazyFactory.ts`](factory/LazyFactory.ts.md)                       | The factory's client-only entry points for the app shell: the factory surface (board, task view) and the floating agent… |
 | [`NewTaskDialog.tsx`](factory/NewTaskDialog.tsx.md)                 | The dialog that starts a lone factory task: title, request, images and a big model override. |
 | [`PreviewPane.tsx`](factory/PreviewPane.tsx.md)                     | A factory task's preview: started on demand, polled until ready and shown in a frame. |
-| [`ReviewStep.tsx`](factory/ReviewStep.tsx.md)                       | ? |
+| [`ReviewStep.tsx`](factory/ReviewStep.tsx.md)                       | One review as a timeline row (a task's round or a wave), plus the row class strings and verdict the timelines share. |
 | [`TaskDiff.tsx`](factory/TaskDiff.tsx.md)                           | A factory task's diff: its changed files in a sidebar card beside per-file diff sections with review comments. Works… |
 | [`TaskHandoff.tsx`](factory/TaskHandoff.tsx.md)                     | ? |
 | [`TaskSession.tsx`](factory/TaskSession.tsx.md)                     | A factory agent's session, read-only, drawn by the thread view's transcript (`features/pi/ThreadTranscript`), so there… |
@@ -46,11 +46,11 @@
 - [`src/frontend/components/content/`](../components/content.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/contexts/`](../contexts.md)
+- [`src/frontend/features/conversation/tools/`](conversation/tools.md)
 - [`src/frontend/features/editor/`](editor.md)
 - [`src/frontend/features/editor/diff/`](editor/diff.md)
 - [`src/frontend/features/navigation/`](navigation.md)
 - [`src/frontend/features/pi/`](pi.md)
-- [`src/frontend/features/pi/tools/`](pi/tools.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)

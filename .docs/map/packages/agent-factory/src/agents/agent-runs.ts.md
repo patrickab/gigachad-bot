@@ -56,7 +56,6 @@ Agent records (contract agent-records): one record per launch of an agent, in it
 | [`sessionThread`](#interface-sessionThread) | function | ×2 | ×5 | The session's last engine thread, the one a run resumes; null when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:97-99` |
 | [`sessionThreads`](#interface-sessionThreads) | function | ×2 | ×2 | Every engine thread of the session, oldest first; none when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:92-94` |
 | [`handleRecords`](#interface-handleRecords) | function | ×1 | ×1 | Every record of the agent `&lt;type>:&lt;id>`, `id` its own or a unique prefix of it, over every caller's log; none without a… | `packages/agent-factory/src/agents/agent-runs.ts:69-76` |
-| [`latestSessionFile`](#interface-latestSessionFile) | function | ×0 | ×0 | The file of the latest session the records of `handle` name, null before its launch. | `packages/agent-factory/src/agents/agent-runs.ts:110-113` |
 
 <a id="interface-sessionFile"></a>
 
@@ -188,13 +187,3 @@ export async function handleRecords(handle: string): Promise<AgentRecord[]>
 
 Every record of the agent `<type>:<id>`, `id` its own or a unique prefix of it, over every caller's log; none without
 a match. A prefix that matches more than one handle is `invalid`.
-
-<a id="interface-latestSessionFile"></a>
-
-**`latestSessionFile`** · `packages/agent-factory/src/agents/agent-runs.ts:110-113` · function · ×0 files · ×0 uses
-
-```ts
-export async function latestSessionFile(records: readonly AgentRecord[], handle: string): Promise<string | null>
-```
-
-The file of the latest session the records of `handle` name, null before its launch.

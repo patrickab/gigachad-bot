@@ -22,10 +22,6 @@ from lib.mime import IMAGE_SUFFIXES
 log = logging.getLogger(__name__)
 
 
-class MineruUnavailable(RuntimeError):
-    """MinerU cannot run in this process, the message says what to configure."""
-
-
 _active_servers: set[object] = set()
 _active_servers_lock = threading.Lock()
 _cancel_event = threading.Event()

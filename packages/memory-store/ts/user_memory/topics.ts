@@ -11,9 +11,17 @@
 import type { Dirent } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { Log, record, text, type Action } from "../log/records.ts";
-import { insideRoot, resolveRoot, splitPath } from "../store/paths.ts";
-import { MemoryStoreError, ifMissing } from "../util.ts";
+import {
+  Log,
+  MemoryStoreError,
+  ifMissing,
+  insideRoot,
+  record,
+  resolveRoot,
+  splitPath,
+  text,
+  type Action,
+} from "../plugin-kit.ts";
 
 /** The memory-store root; same meaning and default as `StoreOptions`. */
 export type UserMemoryOptions = { root?: string };

@@ -49,6 +49,47 @@ describe("waves", () => {
     expect(orchestrators[0]).toMatchObject({ wave: orchestrated, tag: "plan/w1", usage: { cost: 0.5 }, doing: null, contracts: [{ name: "api" }], tasks: [{ key: "k" }] });
   });
 
+  test("an orchestrator's questions show as answer what its turn sent the asking task with tasks.message, by key or id, never its last message", async () => {
+    const repo = makeRepo();
+    const id = waveId(7, 6);
+    const at = (second: number) => `2026-01-01T00:00:${String(second).padStart(2, "0")}.000Z`;
+    await createWave({ id, repo, tag: "plan/w6", plan: "plan-store", goal: "GOAL", title: "feat: w", request: "r", branch: "main-plan-w6", target: "main", base: "abc", origin: null, createdAt: at(0), overrides: {} });
+    await appendWaveEvent(id, { at: at(0), kind: "task", key: "b", taskId: taskId(2), sessionId: "s" });
+    const agent = { tier: "big" as const, model: "x/o", thinking: "low" as const };
+    const asks = [{ task: "a", question: "Q-a" }, { task: "b", question: "Q-b" }, { task: "c", question: "Q-c" }, { task: "d", question: "Q-d" }];
+    for (const [n, turn] of asks.entries()) await appendWaveEvent(id, { at: at(1 + 2 * n), kind: "orchestrator_launch", agent, turn });
+    const message = (timestamp: string, role: string, content: unknown[]) => ({ type: "message", timestamp, message: { role, content } });
+    const text = (value: string) => ({ type: "text", text: value });
+    const sendMessage = (to: Record<string, string>, value: string, callId = "") => ({ type: "toolCall", id: callId, name: "factory", arguments: { action: "tasks.message", ...to, text: value } });
+    const toolResult = (timestamp: string, toolCallId: string, isError: boolean) => ({ type: "message", timestamp, message: { role: "toolResult", toolCallId, toolName: "factory", content: [text("r")], isError } });
+    const session = [
+      message(at(2), "user", [text("PROMPT-a")]),
+      message(at(2), "assistant", [sendMessage({ key: "a" }, "USE-X"), sendMessage({ key: "z" }, "TO-OTHER")]),
+      message(at(2), "assistant", []),
+      message(at(4), "user", [text("PROMPT-b")]),
+      message(at(4), "assistant", [sendMessage({ id: taskId(2).slice(0, 8) }, "USE-Y")]),
+      message(at(4), "assistant", [text("done, plan changed too")]),
+      message(at(6), "user", [text("PROMPT-c")]),
+      message(at(6), "assistant", [text("I would say Z")]),
+      message(at(8), "user", [text("PROMPT-d")]),
+      message(at(8), "assistant", [sendMessage({ id: "d", key: "d" }, "USE-W", "call-1")]),
+      toolResult(at(8), "call-1", true),
+      message(at(8), "assistant", [sendMessage({ id: "d" }, "USE-W", "call-2")]),
+      toolResult(at(8), "call-2", false),
+    ];
+    const { dir, sessionId } = orchestratorHome(id);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `0_${sessionId}.jsonl`), session.map((entry) => JSON.stringify(entry)).join("\n"));
+    await seedOrchestratorRecord(id);
+    const { orchestrators } = (await callAction("waves.list", {}, { cwd: repo })) as { orchestrators: OrchestratorView[] };
+    expect(orchestrators[0]?.questions).toEqual([
+      { task: "a", question: "Q-a", answer: "USE-X" },
+      { task: "b", question: "Q-b", answer: "USE-Y" },
+      { task: "c", question: "Q-c", answer: "" },
+      { task: "d", question: "Q-d", answer: "USE-W" },
+    ]);
+  });
+
   test("an orchestrator's doing and questions with their answers come from the wave's launches; a launch without a turn shows no subject", async () => {
     const repo = makeRepo();
     const id = waveId(7, 5);
@@ -58,7 +99,8 @@ describe("waves", () => {
     await appendWaveEvent(id, { at: at(1), kind: "orchestrator_launch", agent, turn: { task: "a", question: "Which?" } });
     await appendWaveEvent(id, { at: at(3), kind: "orchestrator_launch", agent });
     const message = (timestamp: string, role: string, text: string) => ({ type: "message", timestamp, message: { role, content: [{ type: "text", text }] } });
-    const session = [message(at(2), "user", "PROMPT-1"), message(at(2), "assistant", "USE-X"), message(at(4), "user", "PROMPT-2"), message(at(4), "assistant", "ok")];
+    const answer = { type: "toolCall", name: "factory", arguments: { action: "tasks.message", key: "a", text: "USE-X" } };
+    const session = [message(at(2), "user", "PROMPT-1"), { type: "message", timestamp: at(2), message: { role: "assistant", content: [answer] } }, message(at(4), "user", "PROMPT-2"), message(at(4), "assistant", "ok")];
     const { dir, sessionId } = orchestratorHome(id);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, `0_${sessionId}.jsonl`), session.map((entry) => JSON.stringify(entry)).join("\n"));

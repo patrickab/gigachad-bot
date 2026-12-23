@@ -22,11 +22,11 @@
  *   or role `supervisor`: every allow-listed name
  * - No secret value, and no handle (a model may pass a value where a handle belongs), enters a log or error message
  */
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError, type Cursor, type Engine, type SessionId, type SessionSummary } from "harness-bridge";
 import { createToolServer, type ThreadItemPart, type Tool, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
 import { ROLES_DIRECTORY } from "../engine/roleDefinition.ts";
+import { readIfPresent } from "../json.ts";
 import { BackendError, createBackendClient, SecretValues, type BackendClient, type ThreadUiPart } from "./backend.ts";
 import type { KnownSession, PublishedUiPart, SecretStore, ToolDeps, ToolFactory } from "./deps.ts";
 import { TOOL_FACTORIES } from "./index.ts";
@@ -233,13 +233,8 @@ function secretStore(backend: BackendClient, secretValues: SecretValues, rolesDi
 async function roleRestriction(role: string, rolesDirectory: string): Promise<Set<string> | undefined> {
   if (role === SUPERVISOR_ROLE) return undefined;
   if (!ROLE_NAME.test(role)) throw new Error(`role ${JSON.stringify(role)} is no valid role name`);
-  let sidecar: string;
-  try {
-    sidecar = await readFile(join(rolesDirectory, `${role}${ROLE_SECRETS_SUFFIX}`), "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-    throw error;
-  }
+  const sidecar = await readIfPresent(join(rolesDirectory, `${role}${ROLE_SECRETS_SUFFIX}`));
+  if (sidecar === undefined) return undefined;
   const names = sidecar.split("\n").map((line) => line.trim());
   return new Set(names.filter((name) => name !== ""));
 }

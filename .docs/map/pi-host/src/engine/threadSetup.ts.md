@@ -9,6 +9,7 @@ Consumes:
 - tool server's bound-token state file (token, session, role, tools): adoption role, and the gigachad grant's token and tools
 - resolveThreadPlace and placeSetup (roleDefinition.ts)
 - factoryGrants.ts: latestBound(session, engineSession) for the thread's factory MCP entry and tools; issue for fresh grants, bound with engineSession
+- json.ts: jsonFileRecord for the version file, readIfPresent for the bound-token file
 - Engine.getSession (status, harness, model, workspace, harnessSessionId), setAgent, setModel
 
 Provides:
@@ -27,7 +28,7 @@ Invariants:
 - A failure stores no version; refreshes of one thread run in sequence
 
 State:
-- thread-config-versions.json beside tool-server.json (path from server.ts): {session: version}, read on first use, rewritten whole after each change; in memory without a path
+- thread-config-versions.pi.json beside tool-server.json (path from server.ts): {session: version}, read on first use, rewritten whole (0600) after each change; in memory without a path
 
 Facts:
 - Triggered for send, runCommand and commands only (PROCESS_STARTING_METHODS in index.ts)
@@ -53,16 +54,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadRecords`](#interface-ThreadRecords) | type | ×2 | ×2 | The backend's thread records (contract thread-config, internal routes). | `pi-host/src/engine/threadSetup.ts:44-49` |
-| [`configVersionStore`](#interface-configVersionStore) | function | ×2 | ×2 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `pi-host/src/engine/threadSetup.ts:210-230` |
-| [`ConfigVersions`](#interface-ConfigVersions) | type | ×1 | ×1 | The config version each thread last applied. | `pi-host/src/engine/threadSetup.ts:52-56` |
-| [`ThreadSetup`](#interface-ThreadSetup) | type | ×1 | ×1 |  | `pi-host/src/engine/threadSetup.ts:70-73` |
-| [`createThreadSetup`](#interface-createThreadSetup) | function | ×1 | ×1 |  | `pi-host/src/engine/threadSetup.ts:86-113` |
-| [`ThreadSetupOptions`](#interface-ThreadSetupOptions) | type | ×0 | ×0 |  | `pi-host/src/engine/threadSetup.ts:58-68` |
+| [`ThreadRecords`](#interface-ThreadRecords) | type | ×2 | ×2 | The backend's thread records (contract thread-config, internal routes). | `pi-host/src/engine/threadSetup.ts:43-48` |
+| [`configVersionStore`](#interface-configVersionStore) | function | ×2 | ×2 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `pi-host/src/engine/threadSetup.ts:209-225` |
+| [`ConfigVersions`](#interface-ConfigVersions) | type | ×1 | ×1 | The config version each thread last applied. | `pi-host/src/engine/threadSetup.ts:51-55` |
+| [`ThreadSetup`](#interface-ThreadSetup) | type | ×1 | ×1 |  | `pi-host/src/engine/threadSetup.ts:69-72` |
+| [`createThreadSetup`](#interface-createThreadSetup) | function | ×1 | ×1 |  | `pi-host/src/engine/threadSetup.ts:85-112` |
+| [`ThreadSetupOptions`](#interface-ThreadSetupOptions) | type | ×0 | ×0 |  | `pi-host/src/engine/threadSetup.ts:57-67` |
 
 <a id="interface-ThreadRecords"></a>
 
-**`ThreadRecords`** · `pi-host/src/engine/threadSetup.ts:44-49` · type · ×2 files · ×2 uses
+**`ThreadRecords`** · `pi-host/src/engine/threadSetup.ts:43-48` · type · ×2 files · ×2 uses
 
 ```ts
 export type ThreadRecords
@@ -72,7 +73,7 @@ The backend's thread records (contract thread-config, internal routes).
 
 <a id="interface-configVersionStore"></a>
 
-**`configVersionStore`** · `pi-host/src/engine/threadSetup.ts:210-230` · function · ×2 files · ×2 uses
+**`configVersionStore`** · `pi-host/src/engine/threadSetup.ts:209-225` · function · ×2 files · ×2 uses
 
 ```ts
 export function configVersionStore(statePath?: string): ConfigVersions
@@ -82,7 +83,7 @@ Versions kept in `statePath`, read on first use and written whole after each cha
 
 <a id="interface-ConfigVersions"></a>
 
-**`ConfigVersions`** · `pi-host/src/engine/threadSetup.ts:52-56` · type · ×1 files · ×1 uses
+**`ConfigVersions`** · `pi-host/src/engine/threadSetup.ts:51-55` · type · ×1 files · ×1 uses
 
 ```ts
 export type ConfigVersions
@@ -92,7 +93,7 @@ The config version each thread last applied.
 
 <a id="interface-ThreadSetup"></a>
 
-**`ThreadSetup`** · `pi-host/src/engine/threadSetup.ts:70-73` · type · ×1 files · ×1 uses
+**`ThreadSetup`** · `pi-host/src/engine/threadSetup.ts:69-72` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadSetup
@@ -100,7 +101,7 @@ export type ThreadSetup
 
 <a id="interface-createThreadSetup"></a>
 
-**`createThreadSetup`** · `pi-host/src/engine/threadSetup.ts:86-113` · function · ×1 files · ×1 uses
+**`createThreadSetup`** · `pi-host/src/engine/threadSetup.ts:85-112` · function · ×1 files · ×1 uses
 
 ```ts
 export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup
@@ -108,7 +109,7 @@ export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup
 
 <a id="interface-ThreadSetupOptions"></a>
 
-**`ThreadSetupOptions`** · `pi-host/src/engine/threadSetup.ts:58-68` · type · ×0 files · ×0 uses
+**`ThreadSetupOptions`** · `pi-host/src/engine/threadSetup.ts:57-67` · type · ×0 files · ×0 uses
 
 ```ts
 export type ThreadSetupOptions

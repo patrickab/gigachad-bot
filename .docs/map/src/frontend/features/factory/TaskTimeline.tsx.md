@@ -12,11 +12,11 @@ A task's pipeline, compact: totals, then each round's trigger, messages, gates, 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
+- [`src/frontend/features/conversation/tools/format.ts`](../conversation/tools/format.ts.md)
 - [`src/frontend/features/factory/ReviewStep.tsx`](ReviewStep.tsx.md)
 - [`src/frontend/features/factory/states.ts`](states.ts.md)
 - [`src/frontend/features/factory/usage.ts`](usage.ts.md)
 - [`src/frontend/features/factory/useTaskTimeline.ts`](useTaskTimeline.ts.md)
-- [`src/frontend/features/pi/tools/format.ts`](../pi/tools/format.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 

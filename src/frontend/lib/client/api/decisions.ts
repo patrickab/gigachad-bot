@@ -2,21 +2,13 @@
 // - Paths, parameters, bodies and answers are typed by the backend's schema through `apiClient`
 import { apiClient, dataOf } from "../http/request"
 import type {
-  Ask, AskAnswerChoice, DecidedEntry, NewAsk, NewDecidedEntry, OverruleRequest,
+  Ask, AskAnswerChoice, DecidedEntry, OverruleRequest,
 } from "@/lib/domain/decisions"
-
-export async function createAsk(ask: NewAsk): Promise<Ask> {
-  return dataOf(apiClient.POST("/api/decisions/asks", { body: ask }))
-}
 
 /** The open asks, oldest first. */
 export async function listOpenAsks(): Promise<Ask[]> {
   const { asks } = await dataOf(apiClient.GET("/api/decisions/asks"))
   return asks
-}
-
-export async function getAsk(askId: string): Promise<Ask> {
-  return dataOf(apiClient.GET("/api/decisions/asks/{ask_id}", { params: { path: { ask_id: askId } } }))
 }
 
 /** Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered. */
@@ -30,10 +22,6 @@ export async function listDecided(origin: string | null = null): Promise<Decided
   // openapi-fetch leaves a null query parameter out
   const { entries } = await dataOf(apiClient.GET("/api/decisions/decided", { params: { query: { origin } } }))
   return entries
-}
-
-export async function recordDecided(entry: NewDecidedEntry): Promise<DecidedEntry> {
-  return dataOf(apiClient.POST("/api/decisions/decided", { body: entry }))
 }
 
 /** Stores the overrule, then delivers it to the decider. 409 once overruled. */

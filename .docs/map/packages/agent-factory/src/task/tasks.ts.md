@@ -32,6 +32,7 @@ The factory's own list of tasks, kept outside any Pi session: one JSON file per 
 - [`packages/agent-factory/src/task/task-steps.ts`](task-steps.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](task-views.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](thread-task.ts.md)
+- [`packages/agent-factory/src/task/tool-outbox.ts`](tool-outbox.ts.md)
 - [`packages/agent-factory/src/task/worktree-sync.ts`](worktree-sync.ts.md)
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/plan-card.ts`](../views/plan-card.ts.md)
@@ -56,7 +57,7 @@ The factory's own list of tasks, kept outside any Pi session: one JSON file per 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskRecord`](#interface-TaskRecord) | interface | ×19 | ×67 |  | `packages/agent-factory/src/task/tasks.ts:14-50` |
+| [`TaskRecord`](#interface-TaskRecord) | interface | ×20 | ×68 |  | `packages/agent-factory/src/task/tasks.ts:14-50` |
 | [`listTasks`](#interface-listTasks) | function | ×11 | ×15 | Every task, oldest first; only those of `repo` when given. Files that are no valid task record are skipped. | `packages/agent-factory/src/task/tasks.ts:113-121` |
 | [`tasksById`](#interface-tasksById) | function | ×11 | ×12 | Every task record by its id. | `packages/agent-factory/src/task/tasks.ts:124-126` |
 | [`readTask`](#interface-readTask) | function | ×8 | ×11 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:100-110` |
@@ -74,7 +75,7 @@ The factory's own list of tasks, kept outside any Pi session: one JSON file per 
 
 <a id="interface-TaskRecord"></a>
 
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:14-50` · interface · ×19 files · ×67 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:14-50` · interface · ×20 files · ×68 uses
 
 ```ts
 export interface TaskRecord

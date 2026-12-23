@@ -51,24 +51,13 @@ interface ValidOp {
   description?: string;
 }
 
-/** Tail of the queue of this process's callers per lock path. */
-const lockQueues = new Map<string, Promise<unknown>>();
-
-/** Runs `act` holding the root lock; callers of this process are queued since the pid lock is per process. */
+/** Runs `act` holding the root lock; `withLock` queues the callers of this process. */
 async function withRootLock<T>(root: string, act: () => Promise<T>): Promise<T> {
   const locksDir = join(root, LOCKS_DIR);
   await mkdir(locksDir, { recursive: true, mode: DIRECTORY_MODE });
   const lockPath = join(locksDir, ROOT_LOCK_NAME);
   const busy = `the memory store root ${root} is locked by another writer`;
-  const previous = lockQueues.get(lockPath) ?? Promise.resolve();
-  const run = previous.catch(() => undefined).then(() => withLock(lockPath, busy, STORE_LOCK_WAIT_MS, act));
-  const tail = run.catch(() => undefined);
-  lockQueues.set(lockPath, tail);
-  try {
-    return await run;
-  } finally {
-    if (lockQueues.get(lockPath) === tail) lockQueues.delete(lockPath);
-  }
+  return withLock(lockPath, busy, STORE_LOCK_WAIT_MS, act);
 }
 
 function hasErrorCode(error: unknown, ...codes: string[]): boolean {

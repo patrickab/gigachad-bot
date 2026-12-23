@@ -17,6 +17,7 @@ Provides:
 
 ## Imports
 
+- [`pi-host/src/json.ts`](../json.ts.md)
 - [`pi-host/src/tools/deps.ts`](deps.ts.md)
 
 ## Imported by
@@ -27,11 +28,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`webTools`](#interface-webTools) | constant | ×1 | ×1 |  | `pi-host/src/tools/web.ts:594-623` |
+| [`webTools`](#interface-webTools) | constant | ×1 | ×1 |  | `pi-host/src/tools/web.ts:589-618` |
 
 <a id="interface-webTools"></a>
 
-**`webTools`** · `pi-host/src/tools/web.ts:594-623` · constant · ×1 files · ×1 uses
+**`webTools`** · `pi-host/src/tools/web.ts:589-618` · constant · ×1 files · ×1 uses
 
 ```ts
 export const webTools: ToolFactory

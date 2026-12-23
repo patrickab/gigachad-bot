@@ -80,7 +80,7 @@ A wave's record: its declaration types, its events and the fold from them to its
 | [`WaveFile`](#interface-WaveFile) | interface | ×21 | ×52 |  | `packages/agent-factory/src/wave/wave-record.ts:203-207` |
 | [`WaveFold`](#interface-WaveFold) | interface | ×21 | ×133 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:234-276` |
 | [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×11 | ×27 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:201` |
-| [`WaveEvent`](#interface-WaveEvent) | type | ×11 | ×28 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:107-167` |
+| [`WaveEvent`](#interface-WaveEvent) | type | ×11 | ×30 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:107-167` |
 | [`WaveTaskReview`](#interface-WaveTaskReview) | type | ×5 | ×6 | One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round judged, `tree` the… | `packages/agent-factory/src/wave/wave-record.ts:93` |
 | [`FoldedTask`](#interface-FoldedTask) | type | ×4 | ×9 | A wave's task as the log knows it: `started` and `sessionId` set by the `task` event that started it. `dropped`: never… | `packages/agent-factory/src/wave/wave-record.ts:213-231` |
 | [`waveClosed`](#interface-waveClosed) | constant | ×4 | ×4 |  | `packages/agent-factory/src/wave/wave-record.ts:69` |
@@ -155,7 +155,7 @@ An event to append; `at` defaults to now.
 
 <a id="interface-WaveEvent"></a>
 
-**`WaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:107-167` · type · ×11 files · ×28 uses
+**`WaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:107-167` · type · ×11 files · ×30 uses
 
 ```ts
 export type WaveEvent

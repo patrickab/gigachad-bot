@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { contextBar, formatCount, formatShare, type ContextBreakdown } from "../contextUsage"
-import { PiUsage, type PiSessionStats } from "../PiTopBar"
+import { PiUsage, type PiUsageStats } from "../PiTopBar"
 
 const count = (tokens: number, estimated = false) => ({ tokens, estimated })
 
@@ -33,7 +33,7 @@ const RICH: ContextBreakdown = {
   compactionReserveTokens: 100,
 }
 
-const stats: PiSessionStats = { cost: 0.5, contextUsage: { tokens: 400, contextWindow: 1_000, percent: 40 } }
+const stats: PiUsageStats = { contextUsage: { tokens: 400, contextWindow: 1_000, percent: 40 } }
 
 function openBreakdown(breakdown: ContextBreakdown): HTMLElement {
   render(<PiUsage stats={stats} context={breakdown} />)

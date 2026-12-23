@@ -8,7 +8,9 @@ import { NO_USAGE } from "../base/util.ts";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { git, noted, until } from "../task/core-test-kit.ts";
-import { liveWaveRunners, pokeWave, wavePokePath, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
+import { liveWaveRunners, pokeWave, wavePokePath, appendWaveEvent, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
+import { callFactoryTool } from "../actions/factory-tool.ts";
+import { readRunFacts } from "../base/run-facts.ts";
 import { runWave } from "./wave-runner.ts";
 import { startQueuedWave } from "./wave-queue.ts";
 import { BRANCH, caseDir, commit, expectLandedAsOne, getWave, holding, sessionPath, setState, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
@@ -54,6 +56,80 @@ describe("a coder's handoff", () => {
       expect(relayPrompt).toContain(told);
       expect((await toldHandoffs()).toSorted()).toEqual(taskKeys.toSorted());
     }, 30_000);
+  }
+});
+
+describe("a coder's question in an orchestrated wave", () => {
+  const notesOn = async (taskId: string) => (await readWave(WAVE())).events.filter((event) => event.kind === "note" && event.by === "orchestrator" && event.taskId === taskId);
+  const answerWaits = async () => (await readRunFacts({ wave: WAVE() })).spans.filter((span) => span.kind === "answer_wait");
+  const stateOfA = async () => (await getWave()).tasks.find((task) => task.key === "a")?.state;
+  const isToldOnce = async () => (await readWave(WAVE())).events.some((event) => event.kind === "told");
+  /** Two pokes, each taken by a look: the look after the question turn has run. */
+  const lookTwice = async () => {
+    for (let look = 0; look < 2; look++) {
+      await pokeWave(WAVE());
+      await until(() => !existsSync(wavePokePath(WAVE())), 20_000);
+    }
+  };
+
+  type Case = { name: string; env: Record<string, string>; duringTurn: (taskId: string) => Promise<unknown>; isSettled: (taskId: string) => Promise<boolean>; expected: { isWaiting: boolean; notes: number; spans: number } };
+  const cases: Case[] = [
+    {
+      name: "answered with tasks.message, then orchestration_done without reply text: answered, no note, one answer_wait span",
+      env: { FAKE_ORCHESTRATION: "PLAN-CHANGED" },
+      duringTurn: () => callFactoryTool({ action: "tasks.message", key: "a", text: "Use the users table." }, "orchestrator", { wave: WAVE() }),
+      isSettled: async () => (await answerWaits()).length > 0 && (await stateOfA()) !== "waiting_answer",
+      expected: { isWaiting: false, notes: 0, spans: 1 },
+    },
+    {
+      name: "reply text and no tasks.message: still waiting, no message, one note",
+      env: { FAKE_ORCHESTRATOR_REPLY: "Use the users table." },
+      duringTurn: async () => undefined,
+      isSettled: async (taskId) => (await notesOn(taskId)).length > 0,
+      expected: { isWaiting: true, notes: 1, spans: 0 },
+    },
+    {
+      name: "passed on: no second note",
+      env: { FAKE_ORCHESTRATOR_REPLY: "Passed on." },
+      duringTurn: (taskId) => noteToSupervisor(WAVE(), "PASSED-ON", taskId, "orchestrator"),
+      isSettled: isToldOnce,
+      expected: { isWaiting: true, notes: 1, spans: 0 },
+    },
+    {
+      name: "passed on, then answered with tasks.message: answered, no note beyond its own, one answer_wait span",
+      env: { FAKE_ORCHESTRATOR_REPLY: "Passed on, then answered." },
+      duringTurn: async (taskId) => {
+        await noteToSupervisor(WAVE(), "PASSED-ON", taskId, "orchestrator");
+        await callFactoryTool({ action: "tasks.message", key: "a", text: "Use the users table." }, "orchestrator", { wave: WAVE() });
+      },
+      isSettled: async () => (await answerWaits()).length > 0 && (await stateOfA()) !== "waiting_answer",
+      expected: { isWaiting: false, notes: 1, spans: 1 },
+    },
+  ];
+  for (const { name, env, duringTurn, isSettled, expected } of cases) {
+    test(name, async () => {
+      // a waits on its question; b's untold "(no handoff)" makes the question turn record a told event.
+      const repo = await waveRepo(undefined, "done", {}, "plan-store", "deliver b and c");
+      const a = taskRecord(repo, "a", 1);
+      git(repo, "branch", a.branch, BRANCH);
+      appendFileSync(sessionPath("a"), `${JSON.stringify({ type: "custom", customType: "factory-question", timestamp: "2026-01-01T00:00:00.000Z", data: { text: "Which table?" } })}\n`);
+      setState("a", "waiting_answer");
+      const gate = join(caseDir, "turn-gate");
+      Object.assign(process.env, { FAKE_REVIEW_GATE: gate, ...env });
+
+      expect(await pokeWave(WAVE())).toBe(true);
+      await until(() => noted<string>("reviewing").includes("wave"), 30_000);
+      await duringTurn(a.id);
+      writeFileSync(gate, "");
+      await until(async () => (await isToldOnce()) && (await isSettled(a.id)), 30_000);
+      await lookTwice();
+
+      const isWaiting = (await stateOfA()) === "waiting_answer";
+      const spans = await answerWaits();
+      expect({ isWaiting, notes: (await notesOn(a.id)).length, spans: spans.length }).toEqual(expected);
+      expect(spans.map((span) => span.agent)).toEqual(expected.spans === 0 ? [] : [`coder:${a.id}`]);
+      if (expected.isWaiting) expect(noted("prompt")).toEqual([]);
+    }, 60_000);
   }
 });
 

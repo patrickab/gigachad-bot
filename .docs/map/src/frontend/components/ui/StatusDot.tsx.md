@@ -35,7 +35,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`StatusDot`](#interface-StatusDot) | function | ×14 | ×17 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
-| [`StatusTone`](#interface-StatusTone) | type | ×8 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
+| [`StatusTone`](#interface-StatusTone) | type | ×8 | ×11 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
 
 <a id="interface-StatusDot"></a>
 
@@ -49,7 +49,7 @@ Small state dot: faint when nothing runs, pulsing while something works, solid i
 
 <a id="interface-StatusTone"></a>
 
-**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:3` · type · ×8 files · ×12 uses
+**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:3` · type · ×8 files · ×11 uses
 
 ```tsx
 export type StatusTone

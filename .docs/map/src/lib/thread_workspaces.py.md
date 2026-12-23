@@ -8,6 +8,7 @@ Which factory workspace an agent thread works in (contract thread-workspaces), a
 
 ## Imports
 
+- [`src/config.py`](../config.py.md)
 - [`src/lib/factory_cli.py`](factory_cli.py.md)
 - [`src/lib/thread_configs.py`](thread_configs.py.md)
 - [`src/lib/thread_ui_parts.py`](thread_ui_parts.py.md)

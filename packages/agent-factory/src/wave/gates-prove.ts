@@ -17,7 +17,7 @@ import { readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadTaskFiles, runAfterCreate } from "../base/config.ts";
 import { runGates, type GateStep } from "../task/gates.ts";
-import { dropPackageSnapshots, git, worktreePath } from "../base/git.ts";
+import { git, removeWorktree, worktreePath } from "../base/git.ts";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
 import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
 import { CommandRunner, runCommand, type CommandResult, type Exec } from "../base/run.ts";
@@ -160,7 +160,7 @@ async function removeLeftovers(repo: string): Promise<void> {
   for (const id of await proofIds()) {
     const view = await proofView(id).catch(() => undefined);
     if (view?.repo !== repo || !view.interrupted || !existsSync(proofWorktree(view))) continue;
-    await removeProofWorktree(runCommand, repo, proofWorktree(view)).catch((error: unknown) => log(id, `the leftover worktree stays: ${errorText(error)}`));
+    await removeWorktree(runCommand, repo, proofWorktree(view)).catch((error: unknown) => log(id, `the leftover worktree stays: ${errorText(error)}`));
   }
 }
 
@@ -236,14 +236,6 @@ function log(id: string, text: string): void {
   console.error(`${new Date().toISOString()} proof ${id.slice(0, 8)}: ${text}`);
 }
 
-/** Removes the proof's worktree whatever it holds, and git's note of it. */
-async function removeProofWorktree(exec: Exec, repo: string, path: string): Promise<void> {
-  await dropPackageSnapshots(exec, path);
-  await exec(["git", "worktree", "remove", "--force", "--force", path], { cwd: repo });
-  if (existsSync(path)) await rm(path, { recursive: true, force: true });
-  await exec(["git", "worktree", "prune"], { cwd: repo });
-}
-
 /**
  * Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end. A runner
  * stopped by a signal records no end: the proof reads as interrupted.
@@ -293,7 +285,7 @@ export async function runProof(id: string): Promise<void> {
   } catch (error) {
     await fail("the proof's worktree", errorText(error));
   } finally {
-    await removeProofWorktree(runner.cleanup, declaration.repo, path).catch((error: unknown) => log(id, `the worktree stays: ${errorText(error)}`));
+    await removeWorktree(runner.cleanup, declaration.repo, path).catch((error: unknown) => log(id, `the worktree stays: ${errorText(error)}`));
   }
   if (stopping) return log(id, "stopped: no end is recorded");
   await proofLog(id).event({ ...end, steps }, "factory");

@@ -7,8 +7,7 @@
  *   `{result}` or `{error: {code, message}}`
  * - Provides: `createFactoryGrants`, used by the place builder (`roleDefinition.ts`) to issue a place's factory grant, by
  *   the turn-start refresh (`threadSetup.ts`) to give a thread its bound grant again, and by the engine bridge
- *   (`index.ts`) to revoke a deleted thread's; `callFactoryCli`, the default CLI runner; `writeAtomically`, also used
- *   for the refresh's config version file
+ *   (`index.ts`) to revoke a deleted thread's; `callFactoryCli`, the default CLI runner
  *
  * Invariants:
  * - A CLI that cannot start, times out, answers no JSON or refuses `failed` (or any code but `invalid`) is an
@@ -22,22 +21,19 @@
  *   not its latest bound one, so the refresh binds a new grant. A thread whose ids are equal binds and records as before
  * - The token never reaches a log or an error message
  * - Only sessions with a recorded grant are revoked on deletion: other threads never run the CLI. The record persists
- *   in `statePath` (written whole, temp file and rename); without one it lives in memory and a restart forgets it.
+ *   in `statePath` (a `jsonFileRecord` of `../json.ts`); without one it lives in memory and a restart forgets it.
  *   The record belongs beside the tool server's `tool-server.json` (`server.ts`), since each pi-host (development,
  *   production) has its own tool state dir and grants
  */
-import { randomBytes } from "node:crypto";
-import { readFile, rename, writeFile } from "node:fs/promises";
 import { EngineError, type McpServer, type SessionId } from "harness-bridge";
 import type { ToolGrant } from "harness-bridge/tools";
-import { isRecord } from "../json.ts";
+import { isRecord, jsonFileRecord, type JsonFileRecord } from "../json.ts";
 
 /** The server name a role lists under `serverTools` for agent-factory's tool server, and its MCP entry's name. */
 export const FACTORY_SERVER = "factory";
 
 /** The file name of pi-host's record of the factory grants it bound, kept in the tool server's state dir. */
 export const FACTORY_GRANTS_FILE = "factory-grants.json";
-const STATE_FILE_MODE = 0o600;
 
 /** A grants call can block a thread start, so a hung CLI must not hold it for long. */
 const FACTORY_CALL_TIMEOUT_MS = 30_000;
@@ -69,14 +65,11 @@ export type FactoryGrants = {
  */
 type BoundGrant = { grant: string; session: SessionId; engineSession?: SessionId; tools: string[]; mcpServer?: McpServer };
 
-type BoundGrantRecord = {
-  grants(): Promise<BoundGrant[]>;
-  change(update: (grants: readonly BoundGrant[]) => BoundGrant[]): Promise<void>;
-};
-
 /** Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one). */
 export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePath?: string): FactoryGrants {
   const record = boundGrantRecord(statePath);
+  const keepOnly = (isKept: (bound: BoundGrant) => boolean) =>
+    record.change((grants) => grants.splice(0, grants.length, ...grants.filter(isKept)));
   return {
     async issue(request) {
       const tools = [...request.tools];
@@ -88,25 +81,25 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
           const isServedElsewhere = engineSession !== undefined && engineSession !== session;
           const served = isServedElsewhere ? { engineSession } : {};
           await runCli("grants.bind", { grant, session, ...served });
-          await record.change((grants) => [...grants, { grant, session, ...served, tools, mcpServer }]);
+          await record.change((grants) => grants.push({ grant, session, ...served, tools, mcpServer }));
         },
         async revoke() {
           await runCli("grants.revoke", { grant });
-          await record.change((grants) => grants.filter((bound) => bound.grant !== grant));
+          await keepOnly((bound) => bound.grant !== grant);
         },
       };
     },
     async latestBound(session, engineSession = session) {
       const isCurrent = (grant: BoundGrant) =>
         grant.session === session && (grant.engineSession ?? grant.session) === engineSession && grant.mcpServer !== undefined;
-      const bound = (await record.grants()).findLast(isCurrent);
+      const bound = (await record.value()).findLast(isCurrent);
       return bound && { mcpServer: bound.mcpServer!, tools: bound.tools };
     },
     async revokeSession(session) {
-      const isGranted = (await record.grants()).some((bound) => bound.session === session);
+      const isGranted = (await record.value()).some((bound) => bound.session === session);
       if (!isGranted) return;
       try {
-        await record.change((grants) => grants.filter((bound) => bound.session !== session));
+        await keepOnly((bound) => bound.session !== session);
         await runCli("grants.revoke", { session });
       } catch (error) {
         console.warn(`deleted ${session}: factory grants.revoke failed`, error);
@@ -115,36 +108,16 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
   };
 }
 
-/** The bound grants, read from `statePath` on first use and written whole after each change; writes run in order. */
-function boundGrantRecord(statePath: string | undefined): BoundGrantRecord {
-  let loaded: Promise<BoundGrant[]> | undefined;
-  let pendingWrite: Promise<void> = Promise.resolve();
-  const grants = (): Promise<BoundGrant[]> => (loaded ??= statePath ? readBoundGrants(statePath) : Promise.resolve([]));
-  return {
-    grants,
-    async change(update) {
-      const current = await grants();
-      current.splice(0, current.length, ...update(current));
-      if (statePath === undefined) return;
-      const content = JSON.stringify(current, null, 2);
-      const write = pendingWrite.then(() => writeAtomically(statePath, content));
-      pendingWrite = write.catch(() => undefined);
-      await write;
+/** The bound grants, read from `statePath` on first use and written whole after each change; in memory without one. */
+function boundGrantRecord(statePath: string | undefined): JsonFileRecord<BoundGrant[]> {
+  return jsonFileRecord(statePath, {
+    empty: () => [],
+    fromJson(json, path) {
+      if (!Array.isArray(json) || !json.every(isBoundGrant)) throw new Error(`${path} is no list of bound factory grants`);
+      return json;
     },
-  };
-}
-
-async function readBoundGrants(statePath: string): Promise<BoundGrant[]> {
-  let content: string;
-  try {
-    content = await readFile(statePath, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw error;
-  }
-  const parsed: unknown = JSON.parse(content);
-  if (!Array.isArray(parsed) || !parsed.every(isBoundGrant)) throw new Error(`${statePath} is no list of bound factory grants`);
-  return parsed;
+    toJson: (grants) => grants,
+  });
 }
 
 function isBoundGrant(value: unknown): value is BoundGrant {
@@ -157,13 +130,6 @@ function isBoundGrant(value: unknown): value is BoundGrant {
 
 function isMcpEntry(value: unknown): boolean {
   return isRecord(value) && typeof value.name === "string" && typeof value.url === "string";
-}
-
-/** Write `content` to `path` whole (temp file, then rename) and readable by its owner only. */
-export async function writeAtomically(path: string, content: string): Promise<void> {
-  const temporaryPath = `${path}.${randomBytes(4).toString("hex")}.tmp`;
-  await writeFile(temporaryPath, content, { mode: STATE_FILE_MODE });
-  await rename(temporaryPath, path);
 }
 
 /** `grants.issue`'s result, checked: the grant id and the HTTP MCP entry the thread gets. */
