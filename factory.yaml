@@ -64,12 +64,18 @@ preview:
     - name: pi_host
       argv: [bun, --cwd, pi-host, src/server.ts]
       ready_url: "http://127.0.0.1:{port.pi_host}/health"
+      restart_on: ["pi-host/*", "packages/*", bun.lock, package.json]
     - name: backend
       argv: ["{repo_path}/.venv/bin/python3", -m, uvicorn, src.backend.server:app, --host, 127.0.0.1, --port, "{port.backend}"]
       ready_url: "http://127.0.0.1:{port.backend}/healthz"
+      # The schema steps run at its start.
+      restart_on: ["db/schema/*", "src/backend/*", "src/lib/*", "src/*.py", "templates/*", pyproject.toml, uv.lock]
     - name: frontend
       argv: [npm, --prefix, src/frontend, exec, --, next, dev, --turbopack, -H, 127.0.0.1, -p, "{port.frontend}", src/frontend]
       ready_url: "http://127.0.0.1:{port.frontend}/preview/{port.frontend}"
+      keeps_running: true
+      # The installed framework itself: a running dev server cannot replace its own code.
+      restart_on: [src/frontend/next.config.mjs, src/frontend/node_modules/next/package.json]
   # pi-host's tool server.
   extra_ports: [tools]
   # Only the factory's review preview (factory/preview.sh) runs it: a preview gate of its own, whose origin serves the
@@ -78,6 +84,8 @@ preview:
     name: gate
     argv: ["{repo_path}/.venv/bin/python3", -m, uvicorn, backend.preview_gate:app, --app-dir, src, --host, 127.0.0.1, --port, "{port.gate}", --no-access-log]
     ready_url: "http://127.0.0.1:{port.gate}/preview/{port.frontend}"
+    keeps_running: true
+    restart_on: [src/backend/preview_gate.py]
   env:
     GIGACHAD_ENV: development
     GIGACHAD_DEV_USER: factory-preview
@@ -134,6 +142,26 @@ preview:
       GIGACHAD_DEV_USER: "{user}"
       # A preview changes only the threads it created (contract own-threads): the copy holds the real threads' ids.
       GIGACHAD_OWN_THREADS_FILE: "{data_dir}/own-threads.json"
+  # The apps agents claim (src/lib/app_slots.py): warm processes whose code is switched to the claimant's worktree. An
+  # agent sees name and description only.
+  apps:
+    main:
+      description: "The whole gigachad-bot app (chat UI, backend, agent host) with an empty database. Use it to check anything a user sees or does."
+      processes: [pi_host, backend, frontend]
+      # Run in the slot, in place, when a lockfile changed.
+      sync:
+        - when: [src/frontend/package-lock.json, src/frontend/package.json]
+          run: [npm, install, --prefix, src/frontend, --no-save, --ignore-scripts, --prefer-offline, --no-audit, --no-fund]
+        - when: [bun.lock]
+          run: [bun, install, --frozen-lockfile]
+      on_claim:
+        - [mkdir, -p, "{data_dir}/tools"]
+      version:
+        file: src/frontend/app/slot-version/route.ts
+        content: "export const dynamic = 'force-static'\nexport const GET = () => new Response('{commit}')\n"
+        url: "http://127.0.0.1:{port.frontend}/preview/{port.frontend}/slot-version"
+# The pool behind the agents' `app` tool: runs the apps of `preview.apps`.
+app_slots: [bash, factory/preview.sh, app]
 # The factory's review preview (contract review-preview): a review of a change to what users see runs the reviewed
 # commit's app through factory/preview.sh, so the reviewer checks it in a browser.
 review_preview:

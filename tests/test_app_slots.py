@@ -1,0 +1,368 @@
+"""App slots: one warm app serves one claimant's worktree after the other.
+
+- The app is a server that reads `page.txt` per request (hot reload) and one that reads `api.txt` at its start
+- State goes to a scratch `XDG_STATE_HOME`, ports are free ones; no database
+"""
+
+import os
+from pathlib import Path
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+from typing import Any
+import urllib.request
+
+import pytest
+import yaml
+
+from lib import app_slots, factory_preview
+from lib.app_slots import apps, claim, maintain, refresh, release, remove, snapshot
+from lib.factory_preview import PreviewError
+from tests.conftest import git, requires_proc
+
+pytestmark = requires_proc
+
+FILES = [sys.executable, "-m", "http.server", "{port.web}", "--bind", "127.0.0.1"]
+API = """
+import http.server, pathlib, sys
+text = pathlib.Path("api.txt").read_bytes()
+if text.startswith(b"broken"): sys.exit("api.txt is broken")
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(text)
+http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), Handler).serve_forever()
+"""
+SECTION: dict[str, Any] = {
+    "processes": [
+        {
+            "name": "web", "argv": FILES, "ready_url": "http://127.0.0.1:{port.web}/page.txt",
+            "keeps_running": True, "restart_on": [],
+        },
+        {
+            "name": "api", "argv": [sys.executable, "-c", API, "{port.api}"], "ready_url": "http://127.0.0.1:{port.api}/",
+            "restart_on": ["api.txt"],
+        },
+    ],
+    "url": "http://127.0.0.1:{port.web}/page.txt",
+    "apps": {"main": {
+        "description": "The app", "processes": ["web", "api"],
+        "sync": [{"when": ["packages.lock"], "run": ["cp", "packages.lock", "installed.txt"]}],
+        "version": {"file": "version.txt", "content": "{commit}", "url": "http://127.0.0.1:{port.web}/version.txt"},
+    }},
+}
+
+
+@pytest.fixture(autouse=True)
+def slots(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: 10**6)
+    monkeypatch.setattr(app_slots, "_cpu_wait_percent", lambda: 0.0)
+    monkeypatch.setattr(app_slots, "SHORTAGE_WAIT_SECONDS", 0.0)
+    monkeypatch.setattr(app_slots, "POLL_SECONDS", 0.02)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        first = probe.getsockname()[1]
+    monkeypatch.setattr(factory_preview, "PREVIEW_PORTS", range(first, first + 8))
+    yield
+    for state in app_slots._states():
+        remove(state.task_id)
+
+
+@pytest.fixture
+def worktrees(tmp_path) -> tuple[Path, Path]:
+    """Two worktrees of one repository, `page.txt` naming each."""
+    repo = tmp_path / "repo"
+    git(tmp_path, "init", "-q", "-b", "main", str(repo))
+    files = {"factory.yaml": yaml.safe_dump({"preview": SECTION}), "page.txt": "base", "api.txt": "api", "packages.lock": "1"}
+    for name, text in files.items():
+        (repo / name).write_text(text)
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "base")
+    paths = tmp_path / "a", tmp_path / "b"
+    for path in paths:
+        git(repo, "worktree", "add", "-q", "-b", path.name, str(path))
+        (path / "page.txt").write_text(path.name)
+    return paths
+
+
+def _page(url: str) -> str:
+    with urllib.request.urlopen(url, timeout=5) as response:
+        return response.read().decode()
+
+
+def _pids() -> dict[str, int]:
+    (state,) = app_slots._states()
+    return {process.name: process.pid for process in state.processes}
+
+
+def test_a_second_claimant_gets_the_first_ones_warm_app_with_its_own_code(worktrees):
+    a, b = worktrees
+    first = claim("main", "agent-a", a)
+    assert _page(first.url) == "a"
+    web = _pids()["web"]
+    assert release("agent-a") == [first.slot]
+    second = claim("main", "agent-b", b)
+    assert (second.slot, second.url, _page(second.url)) == (first.slot, first.url, "b")
+    assert _pids()["web"] == web
+    assert second.restarted == ["api"]
+
+
+def test_a_refresh_restarts_only_what_changed_and_syncs_packages(worktrees):
+    a, _ = worktrees
+    claim("main", "agent-a", a)
+    assert refresh("main", "agent-a", a).restarted == []
+    (a / "page.txt").write_text("a2")
+    answer = refresh("main", "agent-a", a)
+    assert (answer.restarted, _page(answer.url)) == ([], "a2")
+    (a / "api.txt").write_text("api2")
+    (a / "packages.lock").write_text("2")
+    assert refresh("main", "agent-a", a).restarted == ["api"]
+    (state,) = app_slots._states()
+    assert (app_slots._checkout(state) / "installed.txt").read_text() == "2"
+
+
+def test_a_snapshot_leaves_the_worktree_and_its_index_alone(worktrees):
+    a, _ = worktrees
+    (a / "new.txt").write_text("new")
+    before = git(a, "status", "--porcelain")
+    commit = snapshot(a)
+    assert git(a, "status", "--porcelain") == before
+    assert git(a, "show", f"{commit}:new.txt").strip() == "new"
+    assert snapshot(a) == commit
+
+
+def test_broken_code_is_reported_and_the_claim_survives_it(worktrees):
+    a, _ = worktrees
+    claim("main", "agent-a", a)
+    (a / "api.txt").write_text("broken")
+    with pytest.raises(PreviewError, match="is broken"):
+        refresh("main", "agent-a", a)
+    (a / "api.txt").write_text("fixed")
+    assert refresh("main", "agent-a", a).restarted == ["api"]
+
+
+def test_two_claimants_at_once_get_an_app_each(worktrees):
+    answers = {}
+
+    def claim_for(path: Path) -> None:
+        answers[path.name] = claim("main", path.name, path)
+
+    threads = [threading.Thread(target=claim_for, args=(path,)) for path in worktrees]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert {name: _page(answer.url) for name, answer in answers.items()} == {"a": "a", "b": "b"}
+    assert answers["a"].slot != answers["b"].slot
+
+
+@pytest.mark.parametrize(
+    ("probe", "value", "reason"), [("_available_memory_mb", 9_000, "memory"), ("_cpu_wait_percent", 90.0, "CPU")],
+)
+def test_under_load_only_the_first_app_starts_and_a_freed_one_is_shared(worktrees, monkeypatch, probe, value, reason):
+    a, b = worktrees
+    monkeypatch.setattr(app_slots, probe, lambda: value)
+    first = claim("main", "agent-a", a)
+    with pytest.raises(PreviewError, match=f"agent-a.*{reason}"):
+        claim("main", "agent-b", b)
+    release("agent-a")
+    assert claim("main", "agent-b", b).slot == first.slot
+
+
+def test_the_app_of_a_dead_claimant_is_free_and_an_unused_one_ends(worktrees):
+    a, b = worktrees
+    agent = subprocess.Popen(["sleep", "60"])
+    first = claim("main", "agent-a", a, holder_pid=agent.pid)
+    agent.kill()
+    agent.wait()
+    assert claim("main", "agent-b", b).slot == first.slot
+    with pytest.raises(PreviewError, match="claim it first"):
+        refresh("main", "agent-a", a)
+    release("agent-b")
+    assert maintain() == {}
+    _age(1801)
+    assert maintain() == {first.slot: "stopped"}
+    assert _pids() == {}
+    assert _page(claim("main", "agent-a", a).url) == "a"
+
+
+def _age(seconds: float) -> None:
+    (state,) = app_slots._states()
+    state.used_at -= seconds
+    factory_preview._write_state(state)
+
+
+@pytest.mark.skipif(not app_slots._manager_environment(), reason="needs a systemd user manager")
+def test_an_idle_app_is_frozen_compressed_when_memory_is_short_and_wakes_for_the_next_claimant(worktrees, monkeypatch):
+    a, b = worktrees
+    first = claim("main", "agent-a", a)
+    release("agent-a")
+    web = _pids()["web"]
+    _age(301)
+    assert maintain() == {first.slot: "frozen"}
+    monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: app_slots.COMPRESS_BELOW_MB - 1)
+    assert maintain() == {first.slot: "compressed"}
+    assert maintain() == {}
+    second = claim("main", "agent-b", b)
+    assert (_page(second.url), _pids()["web"]) == ("b", web)
+
+
+def test_without_memory_unused_apps_end_but_never_one_in_use(worktrees, monkeypatch):
+    a, _ = worktrees
+    first = claim("main", "agent-a", a)
+    monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: 1)
+    assert maintain() == {}
+    release("agent-a")
+    assert maintain() == {first.slot: "stopped"}
+
+
+def test_a_forgotten_claim_expires_unless_the_app_is_visited(worktrees):
+    a, _ = worktrees
+    first = claim("main", "agent-a", a)
+    _age(1700)
+    assert app_slots.visit("main", "agent-a", a) == first.url
+    _age(1700)
+    assert maintain() == {}
+    _age(200)
+    assert maintain() == {first.slot: "released"}
+    with pytest.raises(PreviewError, match="claim it first"):
+        app_slots.visit("main", "agent-a", a)
+
+
+def _kill(name: str) -> None:
+    pid = _pids()[name]
+    os.killpg(pid, signal.SIGKILL)
+    assert factory_preview._wait_until_gone([pid], 5)
+
+
+def test_a_crashed_process_is_started_again_by_a_refresh_and_a_claim(worktrees):
+    a, b = worktrees
+    first = claim("main", "agent-a", a)
+    _kill("web")
+    assert refresh("main", "agent-a", a).restarted == ["web"]
+    _kill("web")
+    release("agent-a")
+    second = claim("main", "agent-b", b)
+    assert (second.slot, second.restarted, _page(second.url)) == (first.slot, ["web", "api"], "b")
+
+
+def _declare(worktree: Path, **app: Any) -> None:
+    section = {**SECTION, "apps": {"main": {**SECTION["apps"]["main"], **app}}}
+    (worktree / "factory.yaml").write_text(yaml.safe_dump({"preview": section}))
+
+
+def test_a_failed_sync_is_repeated_and_the_claims_setup_made_up(worktrees, tmp_path):
+    a, b = worktrees
+    gate = tmp_path / "network"
+    sync = ["sh", "-c", f"test -e {gate} && cp packages.lock installed.txt"]
+    for worktree in worktrees:
+        _declare(worktree, sync=[{"when": ["packages.lock"], "run": sync}], on_claim=[["mkdir", "{data_dir}/tools"]])
+    gate.touch()
+    claim("main", "agent-a", a)
+    release("agent-a")
+    gate.unlink()
+    (b / "packages.lock").write_text("2")
+    for attempt in (claim, refresh):
+        with pytest.raises(PreviewError, match="exited with 1"):
+            attempt("main", "agent-b", b)
+    gate.touch()
+    refresh("main", "agent-b", b)
+    (state,) = app_slots._states()
+    assert (app_slots._checkout(state) / "installed.txt").read_text() == "2"
+    assert (Path(state.data_dir) / "tools").is_dir()
+    api = _pids()["api"]
+    assert refresh("main", "agent-b", b).restarted == []
+    assert _pids()["api"] == api
+
+
+@pytest.fixture
+def in_background(slots):
+    """Runs a call in a thread: the thread and the errors it ended with. No call outlives the test's own state folder."""
+    threads = []
+
+    def start(call) -> tuple[threading.Thread, list[str]]:
+        errors: list[str] = []
+
+        def run() -> None:
+            try:
+                call()
+            except PreviewError as exc:
+                errors.append(str(exc))
+
+        threads.append(threading.Thread(target=run))
+        threads[-1].start()
+        return threads[-1], errors
+
+    yield start
+    for thread in threads:
+        thread.join()
+
+
+def test_a_release_ends_a_claim_that_waits_for_memory(worktrees, monkeypatch, in_background):
+    a, b = worktrees
+    claim("main", "agent-a", a)
+    monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: 9_000)
+    monkeypatch.setattr(app_slots, "SHORTAGE_WAIT_SECONDS", 30.0)
+    monkeypatch.setattr(app_slots, "SHORTAGE_POLL_SECONDS", 0.05)
+    thread, errors = in_background(lambda: claim("main", "agent-b", b))
+    assert release("agent-b") == []
+    thread.join(10)
+    assert errors == ["The claim was released"]
+    release("agent-a")
+    assert [state.holder for state in app_slots._states()] == [None]
+
+
+def test_a_release_ends_a_claim_whose_app_is_starting(worktrees, in_background):
+    a, _ = worktrees
+    _declare(a, version={**SECTION["apps"]["main"]["version"], "content": "never"})
+    thread, errors = in_background(lambda: claim("main", "agent-a", a))
+    while not (states := app_slots._states()) or len(states[0].processes) < 2:
+        time.sleep(0.02)
+    assert release("agent-a") == [states[0].task_id]
+    thread.join(10)
+    assert errors == ["The claim was released"]
+
+
+def test_a_released_claim_that_was_still_installing_is_freed_later(worktrees):
+    a, _ = worktrees
+    first = claim("main", "agent-a", a)
+    app_slots._released_mark("agent-a").touch()  # what a release leaves that was cut off waiting for the slot
+    assert maintain() == {first.slot: "released"}
+
+
+def test_a_claim_is_not_given_away_while_its_refresh_runs(worktrees, tmp_path, in_background):
+    a, b = worktrees
+    started, gate = tmp_path / "started", tmp_path / "gate"
+    first = claim("main", "agent-a", a)
+    sync = ["sh", "-c", f"touch {started}; until test -e {gate}; do sleep 0.02; done"]
+    _declare(a, sync=[{"when": ["packages.lock"], "run": sync}])
+    (a / "packages.lock").write_text("2")
+    _age(1790)
+    thread, errors = in_background(lambda: refresh("main", "agent-a", a))
+    while not started.exists():
+        time.sleep(0.02)
+    (state,) = app_slots._states()
+    assert time.time() - state.used_at < 60
+    try:
+        assert claim("main", "agent-b", b).slot != first.slot
+    finally:
+        gate.touch()
+    thread.join(20)
+    assert errors == []
+
+
+def test_a_slot_that_cannot_be_built_leaves_nothing_behind(worktrees):
+    a, _ = worktrees
+    section = {**SECTION, "setup": [["false"]]}
+    (a / "factory.yaml").write_text(yaml.safe_dump({"preview": section}))
+    with pytest.raises(PreviewError):
+        claim("main", "agent-a", a)
+    assert app_slots._states() == []
+
+
+def test_an_unknown_app_names_the_defined_ones(worktrees):
+    assert apps(worktrees[0]) == {"main": "The app"}
+    with pytest.raises(PreviewError, match="defined are: main"):
+        claim("other", "agent-a", worktrees[0])

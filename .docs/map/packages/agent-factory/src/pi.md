@@ -39,6 +39,7 @@
 - [`packages/agent-factory/src/base/`](base.md)
 - [`packages/agent-factory/src/notify/`](notify.md)
 - [`packages/agent-factory/src/plan/`](plan.md)
+- [`packages/agent-factory/src/pool/`](pool.md)
 - [`packages/agent-factory/src/stats/`](stats.md)
 - [`packages/agent-factory/src/task/`](task.md)
 - [`packages/agent-factory/src/views/`](views.md)
@@ -59,14 +60,14 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AGENT_TOOLS`](pi/agent-tools.ts.md#interface-AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:500-515` |
+| [`AGENT_TOOLS`](pi/agent-tools.ts.md#interface-AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:556-572` |
 | [`ASSIGNMENT_ENV`](pi/agent-values.ts.md#interface-ASSIGNMENT_ENV) | constant | ×2 | ×2 | Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file. | `packages/agent-factory/src/pi/agent-values.ts:18` |
-| [`AgentTool`](pi/agent-tools.ts.md#interface-AgentTool) | interface | ×2 | ×3 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. | `packages/agent-factory/src/pi/agent-tools.ts:69-77` |
-| [`SUPERVISOR_AGENT_TOOLS`](pi/agent-tools.ts.md#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:517` |
+| [`AgentTool`](pi/agent-tools.ts.md#interface-AgentTool) | interface | ×2 | ×3 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. | `packages/agent-factory/src/pi/agent-tools.ts:71-79` |
+| [`SUPERVISOR_AGENT_TOOLS`](pi/agent-tools.ts.md#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:574` |
 | [`AGENT_VALUE_NAMES`](pi/agent-values.ts.md#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:26-49` |
-| [`AgentToolResult`](pi/agent-tools.ts.md#interface-AgentToolResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:66` |
+| [`AgentToolResult`](pi/agent-tools.ts.md#interface-AgentToolResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:68` |
 | [`OrchestrationDoneParams`](pi/reviewer-tool.ts.md#interface-OrchestrationDoneParams) | type | ×1 | ×1 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:91` |
-| [`isToolOfRole`](pi/agent-tools.ts.md#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. | `packages/agent-factory/src/pi/agent-tools.ts:520-524` |
+| [`isToolOfRole`](pi/agent-tools.ts.md#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. | `packages/agent-factory/src/pi/agent-tools.ts:577-581` |
 | [`recordArchitecture`](pi/reviewer-tool.ts.md#interface-recordArchitecture) | function | ×1 | ×1 | `architect_done`'s effect: checks the decisions and that the plan's store `store` holds every contract named. | `packages/agent-factory/src/pi/reviewer-tool.ts:171-179` |
 | [`recordOrchestration`](pi/reviewer-tool.ts.md#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers… | `packages/agent-factory/src/pi/reviewer-tool.ts:157-168` |
 | [`retitleSessionTask`](pi/task-session.ts.md#interface-retitleSessionTask) | function | ×1 | ×1 | Sets the title of the task in the Pi session `sessionId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/pi/task-session.ts:148-161` |
@@ -74,7 +75,7 @@
 | [`startNotifier`](pi/notifier.ts.md#interface-startNotifier) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/notifier.ts:58-221` |
 | [`startThreadSupervisors`](pi/thread-supervisors.ts.md#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:44-103` |
 
-**`AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:500-515` · constant · ×2 files · ×2 uses
+**`AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:556-572` · constant · ×2 files · ×2 uses
 
 ```ts
 export const AGENT_TOOLS: readonly AgentTool[]
@@ -88,7 +89,7 @@ export const ASSIGNMENT_ENV
 
 Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file.
 
-**`AgentTool`** · `packages/agent-factory/src/pi/agent-tools.ts:69-77` · interface · ×2 files · ×3 uses
+**`AgentTool`** · `packages/agent-factory/src/pi/agent-tools.ts:71-79` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface AgentTool
@@ -96,7 +97,7 @@ export interface AgentTool
 
 `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only.
 
-**`SUPERVISOR_AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:517` · constant · ×2 files · ×2 uses
+**`SUPERVISOR_AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:574` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[]
@@ -110,7 +111,7 @@ export const AGENT_VALUE_NAMES: readonly string[]
 
 Every variable name an agent's tools or hooks read as an agent value.
 
-**`AgentToolResult`** · `packages/agent-factory/src/pi/agent-tools.ts:66` · type · ×1 files · ×2 uses
+**`AgentToolResult`** · `packages/agent-factory/src/pi/agent-tools.ts:68` · type · ×1 files · ×2 uses
 
 ```ts
 export type AgentToolResult
@@ -122,7 +123,7 @@ export type AgentToolResult
 export type OrchestrationDoneParams
 ```
 
-**`isToolOfRole`** · `packages/agent-factory/src/pi/agent-tools.ts:520-524` · function · ×1 files · ×1 uses
+**`isToolOfRole`** · `packages/agent-factory/src/pi/agent-tools.ts:577-581` · function · ×1 files · ×1 uses
 
 ```ts
 export function isToolOfRole(role: string, tool: string): boolean

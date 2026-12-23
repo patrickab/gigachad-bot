@@ -80,6 +80,7 @@ Small helpers every factory module shares: the error clients see, error text, re
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](../plan/plan-views.ts.md)
 - [`packages/agent-factory/src/plan/target-sync.ts`](../plan/target-sync.ts.md)
+- [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host-runner.ts`](../pool/pi-slot-host-runner.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
@@ -156,12 +157,12 @@ Small helpers every factory module shares: the error clients see, error text, re
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×82 | ×290 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×54 | ×125 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`FactoryError`](#interface-FactoryError) | class | ×83 | ×296 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`errorText`](#interface-errorText) | function | ×55 | ×126 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`short`](#interface-short) | function | ×36 | ×166 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
-| [`writeAtomic`](#interface-writeAtomic) | re-export | ×24 | ×30 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`ifMissing`](#interface-ifMissing) | re-export | ×22 | ×46 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`isRecord`](#interface-isRecord) | function | ×22 | ×57 |  | `packages/agent-factory/src/base/util.ts:57-59` |
+| [`writeAtomic`](#interface-writeAtomic) | re-export | ×25 | ×31 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`ifMissing`](#interface-ifMissing) | re-export | ×23 | ×47 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`isRecord`](#interface-isRecord) | function | ×22 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×15 | ×29 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:78-80` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×13 | ×23 |  | `packages/agent-factory/src/base/util.ts:152-154` |
 | [`outputTail`](#interface-outputTail) | function | ×12 | ×21 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:62-64` |
@@ -189,7 +190,7 @@ Small helpers every factory module shares: the error clients see, error text, re
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×82 files · ×290 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×83 files · ×296 uses
 
 ```ts
 export class FactoryError extends Error
@@ -199,7 +200,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×54 files · ×125 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×55 files · ×126 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -217,15 +218,15 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-writeAtomic"></a>
 
-**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×24 files · ×30 uses
+**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×25 files · ×31 uses
 
 <a id="interface-ifMissing"></a>
 
-**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×22 files · ×46 uses
+**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×23 files · ×47 uses
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `packages/agent-factory/src/base/util.ts:57-59` · function · ×22 files · ×57 uses
+**`isRecord`** · `packages/agent-factory/src/base/util.ts:57-59` · function · ×22 files · ×60 uses
 
 ```ts
 export function isRecord(value: unknown): value is Record<string, unknown>

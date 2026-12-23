@@ -1,6 +1,6 @@
 /**
  * The reviewer's browser on the running preview: the values a review with a ready preview gets, the one
- * agent-browser command a `browser` tool call runs, and the close of the review's browser.
+ * agent-browser command a `browser` tool call runs. `pool/app-claims.ts` closes the browser.
  * - A call reaches only the preview: every run carries the review's `--session` and the preview host as
  *   `--allowed-domains`; `open` takes only a URL of the preview's origin or a path resolved against it
  * - Only the commands of `BROWSER_COMMAND_OPTIONS`, each with its own options; any other `-` argument is refused,
@@ -14,13 +14,13 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Exec } from "../base/run.ts";
+import { AGENT_BROWSER } from "../pool/app-claims.ts";
 import { FactoryError } from "../base/util.ts";
 
 export const REVIEW_PREVIEW_URL_VALUE = "FACTORY_REVIEW_PREVIEW_URL";
 export const REVIEW_BROWSER_SESSION_VALUE = "FACTORY_REVIEW_BROWSER_SESSION";
 export const REVIEW_SCREENSHOTS_VALUE = "FACTORY_REVIEW_SCREENSHOTS";
 
-const AGENT_BROWSER = "agent-browser";
 /** On every call, not only the first: agent-browser starts Chrome on whichever command comes first. */
 const CHROME_ARGS = "--force-prefers-reduced-motion";
 const COMMAND_TIMEOUT_MS = 60_000;
@@ -76,9 +76,9 @@ function refusedOption(command: BrowserCommand, args: readonly string[]): string
   return args.find((arg) => arg.startsWith("-") && !allowed.includes(arg.split("=")[0]));
 }
 
-/** `target` as an absolute URL of the preview's origin; refused for any other origin. */
+/** `target` as an absolute URL of the preview's origin, the preview's own URL without one; refused for any other origin. */
 function previewUrlOf(target: string | undefined, previewUrl: URL): string {
-  if (target === undefined) throw refused("open needs a URL or a path of the preview");
+  if (target === undefined) return previewUrl.href;
   let resolved: URL;
   try {
     resolved = new URL(target, previewUrl);
@@ -113,7 +113,7 @@ export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, ex
   let commandArgs = args;
   let screenshotPath: string | undefined;
   if (command === "open") {
-    if (args.length !== 1) throw refused("open takes exactly one URL or path");
+    if (args.length > 1) throw refused("open takes at most one URL or path");
     commandArgs = [previewUrlOf(args[0], previewUrl)];
   } else if (command === "snapshot") {
     commandArgs = ["-c", ...args];
@@ -138,10 +138,4 @@ export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, ex
   const output = result.output.trim().slice(-MAX_OUTPUT_CHARS);
   const text = screenshotPath !== undefined && !isError ? `Screenshot: ${screenshotPath}` : output;
   return { text: text || (isError ? `agent-browser ${command} failed` : "done"), isError };
-}
-
-/** Closes the browser of `session`; agent-browser exits 0 also when none runs. */
-export async function closeReviewBrowser(exec: Exec, session: string): Promise<void> {
-  const result = await exec([AGENT_BROWSER, "--session", session, "close"], { cwd: process.cwd(), timeoutMs: COMMAND_TIMEOUT_MS });
-  if (result.exitCode !== 0) throw new Error(`agent-browser close of session ${session} failed: ${result.output.trim().slice(-500)}`);
 }

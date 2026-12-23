@@ -39,7 +39,7 @@ The values an agent's tools and hooks read: only from the assignment file of a s
 | --- | --- | --- | --- | --- | --- |
 | [`agentChildEnv`](#interface-agentChildEnv) | function | ×5 | ×9 | The environment of a child process an extension starts: the pi's own, its agent values from the assignment. | `packages/agent-factory/src/pi/agent-values.ts:96-100` |
 | [`agentValue`](#interface-agentValue) | function | ×4 | ×19 |  | `packages/agent-factory/src/pi/agent-values.ts:77-81` |
-| [`isFactoryPi`](#interface-isFactoryPi) | function | ×4 | ×9 | A user's own Pi session is not a factory pi. | `packages/agent-factory/src/pi/agent-values.ts:115-117` |
+| [`isFactoryPi`](#interface-isFactoryPi) | function | ×4 | ×10 | A user's own Pi session is not a factory pi. | `packages/agent-factory/src/pi/agent-values.ts:115-117` |
 | [`ASSIGNMENT_ENV`](#interface-ASSIGNMENT_ENV) | constant | ×2 | ×2 | Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file. | `packages/agent-factory/src/pi/agent-values.ts:18` |
 | [`isScoutPi`](#interface-isScoutPi) | function | ×2 | ×2 | Whether this pi runs a scout: a scout starts no scout. | `packages/agent-factory/src/pi/agent-values.ts:84-86` |
 | [`AGENT_VALUE_NAMES`](#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:26-49` |
@@ -70,7 +70,7 @@ export function agentValue(name: string): string | undefined
 
 <a id="interface-isFactoryPi"></a>
 
-**`isFactoryPi`** · `packages/agent-factory/src/pi/agent-values.ts:115-117` · function · ×4 files · ×9 uses
+**`isFactoryPi`** · `packages/agent-factory/src/pi/agent-values.ts:115-117` · function · ×4 files · ×10 uses
 
 ```ts
 export function isFactoryPi(): boolean

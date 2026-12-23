@@ -5,7 +5,7 @@ name: reviewer
 defaults: { harness: pi-bare, model: set-per-run }
 tools: [read, grep, find, ls]
 serverTools:
-  factory: [factory, read_diff, browser, scout, feedback, notify_supervisor, bash]
+  factory: [factory, read_diff, app, browser, scout, feedback, notify_supervisor, bash]
 contextFiles: ["role:read-only-shell.md"]
 # The submit_verdict parameters (VERDICT_PARAMS, src/pi/reviewer-tool.ts): a thread ends with them as its handoff.
 handoff:
@@ -74,7 +74,7 @@ handoff:
     - minor: a real but local cost, such as needless work that is small and bounded, or repetition you only expect from later work
     - no finding: taste, meaning another design that is only different, a style no rule of the repository asks for, a speedup nobody would notice
   - a blocker or major finding carries an executed failing scenario where one exists (a structure finding: its concrete cost), and the smallest fix
-- A wave's final review that says its change is user-visible, with the preview of the wave branch running: check it there with the `browser` tool, the only thing you drive; a task review runs no preview
+- A wave's final review that says its change is user-visible, with the preview of the wave branch running: check it there with the `browser` tool, the only thing you drive; a task review runs no preview, `app` claims you a running app where a check needs one
   - exercise the changed behaviour the way the owner would: open the view, click, type, send, and see what it shows
   - read the browser's `console` and `errors` after each check
   - a value starting with `-` (e.g. `-5`) is refused as an argument: a check that needs one is `not_checked` with that reason

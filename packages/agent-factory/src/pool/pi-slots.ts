@@ -14,11 +14,13 @@
  * - A pin (`pinSlot`) holds a slot for its owner without a living process: `pinned` in `slot.json`, its lease lock
  *   freed. A pinned slot counts in the cap but is never chosen, evicted, reset, removed or saved as a dead holder's;
  *   it is written and its lease unlocked under `pool.lock`, since a chooser reads the states before it takes a lease
+ * - Freeing a slot frees the apps its agent claimed (`app-claims.ts`); a failure there is logged, the slot is freed
  */
 import { createHash } from "node:crypto";
 import { totalmem } from "node:os";
 import { readdir, readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { releaseApps } from "./app-claims.ts";
 import { git, worktreePath } from "../base/git.ts";
 import { lockHeld, unlockFile } from "../base/lock.ts";
 import { prepareSlotFolder, removeSlotFolder, type SlotCheckout, type SlotDependencies } from "./pi-slots-folder.ts";
@@ -26,7 +28,7 @@ import { pool, poolSize, sizeByMemory, tryHold, type MemoryLadder, type Pool } f
 import { runCommand } from "../base/run.ts";
 import { factoryHome, repoDirName } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";
-import { writeAtomic } from "../base/util.ts";
+import { errorText, writeAtomic } from "../base/util.ts";
 
 export interface PiSlot {
   id: string;
@@ -224,8 +226,9 @@ async function evictLeastRecentlyUsed(states: SlotState[], save: SaveDeadHolderW
   return false;
 }
 
-/** Ends the slot's host, removes its folder, then its state (and so the lease this process holds). */
+/** Frees the apps a dead holder left, ends the slot's host, removes its folder, then its state (and so the lease this process holds). */
 async function removeSlot(state: SlotState): Promise<void> {
+  await freeApps(state);
   const { hostLock } = piSlot(state);
   await stopProcesses(async () => ((await lockHeld(hostLock)) ? [await lockPid(hostLock)] : []), `the host of pi-slot ${state.id}`);
   await removeSlotFolder(state.repo, state.dir);
@@ -243,6 +246,7 @@ async function prepareLeased(
 ): Promise<SlotLease> {
   try {
     await saveDeadHolderWork(save, state, deadHolder);
+    if (deadHolder !== null) await freeApps(state);
     await prepareSlotFolder(state.repo, state.dir, checkout, dependencies);
   } catch (error) {
     await slotPool().withLock(() => removeSlot(state));
@@ -257,8 +261,14 @@ async function prepareLeased(
   return { slot: piSlot(state), owner, release };
 }
 
+/** Frees the apps claimed from the slot's folder. What stays claimed after a failure, the app pool takes back by itself. */
+async function freeApps(state: SlotState): Promise<void> {
+  await releaseApps(runCommand, state.dir).catch((error: unknown) => console.error(`pi-slot ${state.id}: releasing its app failed: ${errorText(error)}`));
+}
+
 /** Detaches the slot's checkout, clears its owner and pin, unlocks its lease, then shrinks the pool to the cap. */
 async function freeSlot(state: SlotState): Promise<void> {
+  await freeApps(state);
   try {
     try {
       await git(runCommand, state.dir, ["checkout", "--quiet", "--detach"]);

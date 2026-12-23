@@ -50,6 +50,14 @@ export interface FactoryConfig {
   gates_at_task_merge: boolean;
   /** How a reviewer's browser preview starts and stops, for tasks whose changed paths match `user_visible`; absent when undeclared. */
   review_preview?: ReviewPreview;
+  /** The apps agents may claim (`pool/app-claims.ts`): present when `app_slots` names the command and `preview.apps` an app. */
+  app_slots?: AppSlots;
+}
+
+/** `command`: the pool's argv, its action and options appended; `apps`: each app's name and description. */
+export interface AppSlots {
+  command: string[];
+  apps: Record<string, string>;
 }
 
 export interface ReviewPreview {
@@ -91,7 +99,7 @@ async function afterCreateHooks(worktree: string): Promise<string[][]> {
 const KNOWN_HOOKS = ["after_create", "after_merge", "after_land"];
 
 /** The top-level keys of `factory.yaml`; any other is an error (a misspelt `task_gates` must not pass unnoticed). `preview` belongs to the backend. */
-const KNOWN_KEYS = ["hooks", "gates", "merge_gates", "task_gates", "protected", "push", "render_map", "gates_at_task_merge", "preview", "review_preview", "settings"];
+const KNOWN_KEYS = ["hooks", "gates", "merge_gates", "task_gates", "protected", "push", "render_map", "gates_at_task_merge", "preview", "review_preview", "app_slots", "settings"];
 
 function isArgv(value: unknown): value is string[] {
   return Array.isArray(value) && value.length > 0 && value.every((part) => typeof part === "string" && part !== "");
@@ -112,6 +120,18 @@ function parseReviewPreview(value: unknown): ReviewPreview {
     throw new Error("factory.yaml: review_preview.ready_timeout_s must be a positive integer");
   }
   return { start, stop, user_visible: userVisible, ready_timeout_s: timeout };
+}
+
+/** `command` is the factory's; of the backend's `preview.apps` only what agents see is read here. */
+function parseAppSlots(command: unknown, preview: unknown): AppSlots {
+  if (!isArgv(command)) throw new Error("factory.yaml: app_slots must be a non-empty argv list of strings");
+  const declared = isRecord(preview) ? preview.apps : undefined;
+  if (!isRecord(declared) || Object.keys(declared).length === 0) throw new Error("factory.yaml: app_slots needs an app under preview.apps");
+  const apps = Object.entries(declared).map(([name, app]) => {
+    if (!isRecord(app) || typeof app.description !== "string" || app.description === "") throw new Error(`factory.yaml: preview.apps.${name} needs a description`);
+    return [name, app.description];
+  });
+  return { command, apps: Object.fromEntries(apps) as Record<string, string> };
 }
 
 function argvList(value: unknown, key: string): string[][] {
@@ -162,6 +182,7 @@ export function parseFactoryConfig(raw: unknown): FactoryConfig {
     render_map: renderMap,
     gates_at_task_merge: gatesAtTaskMerge,
     ...(raw.review_preview === undefined ? {} : { review_preview: parseReviewPreview(raw.review_preview) }),
+    ...(raw.app_slots === undefined ? {} : { app_slots: parseAppSlots(raw.app_slots, raw.preview) }),
   };
 }
 

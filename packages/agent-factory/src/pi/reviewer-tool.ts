@@ -261,7 +261,7 @@ function registerOrchestratorTools(pi: ExtensionAPI): void {
     }),
   });
   registerContractWriteTool(pi, serialized);
-  registerAgentTools(pi, ["map_read", "ask_supervisor"]);
+  registerAgentTools(pi, ["map_read", "ask_supervisor", "app", "browser"]);
 }
 
 /** `scout`, `feedback` and `notify_supervisor` of a wave's reviewer; none ends the review. */
@@ -301,7 +301,7 @@ function registerReviewTools(pi: ExtensionAPI): void {
   const isFactory = isFactoryPi();
   stubEarlierToolResults(pi);
   if (isFactory) {
-    registerAgentTools(pi, ["read_diff", "browser"]);
+    registerAgentTools(pi, ["read_diff", "app", "browser"]);
     registerFactoryTool(pi);
     // A warm pi serves the next agent: the factory tool's schema follows the assigned role.
     pi.on("session_start", () => registerFactoryTool(pi));

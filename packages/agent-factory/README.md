@@ -92,6 +92,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `push` | push a landed target upstream (default `true`) |
 | `render_map` | a landing first commits the changed rendered map (default `true`) |
 | `review_preview`, `preview` | the app the final review checks live if the wave touches a `user_visible` path (`start`, `stop`: argv; `user_visible`: globs; `ready_timeout_s`, default 300); clients only |
+| `app_slots` | argv of the pool that runs the apps agents claim with the `app` tool (coder, reviewer, orchestrator), run in the main checkout; the apps are `preview.apps`, of which agents see name and `description` (`src/pool/app-claims.ts`) |
 | `settings` | repo settings (`maxRounds`, `models`, `roles`, ...) under start overrides |
 
 Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (passing then: `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither); every other gate run runs the whole suite.
