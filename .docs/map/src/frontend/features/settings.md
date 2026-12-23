@@ -11,7 +11,7 @@
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
 | [`LazySettings.ts`](settings/LazySettings.ts.md)               | ? |
-| [`ModelDropdown.tsx`](settings/ModelDropdown.tsx.md)           | ? |
+| [`ModelDropdown.tsx`](settings/ModelDropdown.tsx.md)           | The model picker popover of chats and agent threads, with provider tabs, a harness switcher and Manage models. |
 | [`ModelSettingsPanel.tsx`](settings/ModelSettingsPanel.tsx.md) | ? |
 | [`ParamSlider.tsx`](settings/ParamSlider.tsx.md)               | ? |
 | [`PiPackageGallery.tsx`](settings/PiPackageGallery.tsx.md)     | Pi package gallery of npm packages, see below; registry requests go to npm directly, outside the data layer. |

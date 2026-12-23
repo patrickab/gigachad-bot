@@ -45,8 +45,8 @@ Most routes declare pydantic response models (schemas.py and per-file models), s
 | [`sync.py`](routes/sync.py.md)                         | Server-sent delivery of the Postgres change log. |
 | [`terminal.py`](routes/terminal.py.md)                 | Shell terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
 | [`theme.py`](routes/theme.py.md)                       | ? |
-| [`thread_workspace.py`](routes/thread_workspace.py.md) | `/api/threads/{thread_id}/workspace`: a thread's factory workspace and its live preview (contract thread-workspaces). |
-| [`threads.py`](routes/threads.py.md)                   | The browser's /api/threads HTTP routes and sockets over the engine client, incl. imported threads and session import. |
+| [`thread_workspace.py`](routes/thread_workspace.py.md) | Routes for a thread's factory workspace and its live preview. |
+| [`threads.py`](routes/threads.py.md)                   | The browser's /api/threads HTTP routes and sockets over the engine client, incl. old imported threads. |
 | [`tool_server.py`](routes/tool_server.py.md)           | Internal routes pi-host calls: secret requests, allow-listed secrets, UI parts, status items, thread config records. |
 | [`upstream.py`](routes/upstream.py.md)                 | ? |
 | [`workbench.py`](routes/workbench.py.md)               | Workbench files on disk and the chat threads of each file, opened as role workbench-&lt;kind> in the file's folder. |

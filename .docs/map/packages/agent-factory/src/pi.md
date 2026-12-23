@@ -10,8 +10,8 @@
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`agent-tools.ts`](pi/agent-tools.ts.md)               | The agent tool table: every factory tool a t3 thread may get, Pi-free, by name. The tool server… |
-| [`agent-values.ts`](pi/agent-values.ts.md)             | The values an agent's tools and hooks read: only from the assignment file of a slot's host pi, or, for a t3 thread's… |
+| [`agent-tools.ts`](pi/agent-tools.ts.md)               | The agent tool table: every factory tool an engine thread may get, Pi-free, by name. The tool server… |
+| [`agent-values.ts`](pi/agent-values.ts.md)             | The values an agent's tools and hooks read: only from the assignment file of a slot's host pi, or, for an engine… |
 | [`brainstorm-session.ts`](pi/brainstorm-session.ts.md) | The repository's brainstorm inside a factory session: a Pi session that holds no task and whose origin (session id) is… |
 | [`cards-tui.ts`](pi/cards-tui.ts.md)                   | Factory cards in Pi's TUI: the readable form of every factory notice and `factory` tool result. The only module that… |
 | [`defaults-command.ts`](pi/defaults-command.ts.md)     | `/factory-defaults`: shows the repository's tiers and roles and where each comes from: the `settings` section of… |
@@ -25,10 +25,10 @@
 | [`reviewer-tool.ts`](pi/reviewer-tool.ts.md)           | The factory tools of the role children: the wave's reviewer, orchestrator, architect (`factory-agent.ts` loads it). A… |
 | [`scout-map-write.ts`](pi/scout-map-write.ts.md)       | The scout's factory tools in Pi, loaded by the factory entry (`factory-agent.ts`). |
 | [`scout-tool.ts`](pi/scout-tool.ts.md)                 | The `scout` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait. Refused… |
-| [`supervisor-session.ts`](pi/supervisor-session.ts.md) | A session that holds no task (`pi/index.ts` chooses it): the notifier, the waves widget above the editor, the… |
+| [`supervisor-session.ts`](pi/supervisor-session.ts.md) | The extension's supervisor part: the notifier that delivers factory notices into a Pi session, and the waves widget. |
 | [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)       | A detail over the terminal UI, in a framed window that scrolls: a task (`taskDetail`), a wave's orchestrator… |
 | [`task-session.ts`](pi/task-session.ts.md)             | A factory task's own session (`pi/index.ts` chooses it): the pipeline of the task, run inside its Pi session, its tools… |
-| [`thread-supervisors.ts`](pi/thread-supervisors.ts.md) | Delivery of factory notices to thread supervisors (contract supervisor-delivery, Notice delivery): one notifier… |
+| [`thread-supervisors.ts`](pi/thread-supervisors.ts.md) | Delivers factory notices to bound supervisor threads as one wake line each, from the tool server process. |
 | [`tool.ts`](pi/tool.ts.md)                             | The `factory` tool in Pi: every core action for an agent, one tool call per action. Its name, description, schema and… |
 
 ## Imports from

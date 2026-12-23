@@ -53,8 +53,8 @@ Agent records (contract agent-records): one record per launch of an agent, in it
 | [`recordAgentLaunch`](#interface-recordAgentLaunch) | function | ×3 | ×3 | Appends the record with one write, so launches from different processes never tear a line. | `packages/agent-factory/src/agents/agent-runs.ts:35-38` |
 | [`recordSessionThread`](#interface-recordSessionThread) | function | ×2 | ×2 | Appends `thread` to the session's threads unless it is already the last; null drops its entry. | `packages/agent-factory/src/agents/agent-runs.ts:102-107` |
 | [`sessionRecords`](#interface-sessionRecords) | function | ×2 | ×2 | The first record of each distinct session, in order: a rerun or follow-up appends a record of the same session. | `packages/agent-factory/src/agents/agent-runs.ts:46-53` |
-| [`sessionThread`](#interface-sessionThread) | function | ×2 | ×5 | The session's last t3 thread, the one a run resumes; null when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:97-99` |
-| [`sessionThreads`](#interface-sessionThreads) | function | ×2 | ×2 | Every t3 thread of the session, oldest first; none when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:92-94` |
+| [`sessionThread`](#interface-sessionThread) | function | ×2 | ×5 | The session's last engine thread, the one a run resumes; null when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:97-99` |
+| [`sessionThreads`](#interface-sessionThreads) | function | ×2 | ×2 | Every engine thread of the session, oldest first; none when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:92-94` |
 | [`handleRecords`](#interface-handleRecords) | function | ×1 | ×1 | Every record of the agent `&lt;type>:&lt;id>`, `id` its own or a unique prefix of it, over every caller's log; none without a… | `packages/agent-factory/src/agents/agent-runs.ts:69-76` |
 | [`latestSessionFile`](#interface-latestSessionFile) | function | ×0 | ×0 | The file of the latest session the records of `handle` name, null before its launch. | `packages/agent-factory/src/agents/agent-runs.ts:110-113` |
 
@@ -166,7 +166,7 @@ The first record of each distinct session, in order: a rerun or follow-up append
 export async function sessionThread(session: AgentSession): Promise<SessionId | null>
 ```
 
-The session's last t3 thread, the one a run resumes; null when it has none.
+The session's last engine thread, the one a run resumes; null when it has none.
 
 <a id="interface-sessionThreads"></a>
 
@@ -176,7 +176,7 @@ The session's last t3 thread, the one a run resumes; null when it has none.
 export async function sessionThreads(session: AgentSession): Promise<SessionId[]>
 ```
 
-Every t3 thread of the session, oldest first; none when it has none.
+Every engine thread of the session, oldest first; none when it has none.
 
 <a id="interface-handleRecords"></a>
 

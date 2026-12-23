@@ -59,19 +59,19 @@
 │       ├── 0021_share_links_derived_access.sql   What a link allows follows from its resource (`lib.share_links.ShareTarget.access`), so it is not stored.
 │       ├── 0022_agent_threads.sql                The one owner of each agent thread; the engine knows nothing of users. Written only by `lib/thread_owners.py`.…
 │       ├── 0022_decision_asks.sql                Decision asks and "Decided for you" entries (`lib/decision_asks.py`), host-wide (no user) like `repositories`. An…
-│       ├── 0023_imported_threads.sql             Threads made from old Pi and OMP session files (contract imported-threads). Written only by `lib/thread_imports.py`.…
+│       ├── 0023_imported_threads.sql             Table of threads made from old Pi/OMP session files, continuable or read-only.
 │       ├── 0023_thread_secret_requests.sql       Secrets an agent thread asked the user for; written only by `lib/thread_secrets.py`. Holds references (`bw://`,…
 │       ├── 0024_thread_secret_values.sql         A secret request may be answered with a literal value: pi-host holds that value in memory, the row records only that it…
 │       ├── 0025_thread_ui_parts.sql              Long tool output for people, never model context: pi-host's UI-only parts of agent threads, written only by…
 │       ├── 0026_thread_side_questions.sql        The Pi tab's /btw side questions: each is a hidden fork of a thread (contract thread-tab-parts, "Side-question…
 │       ├── 0027_thread_tool_status.sql           Status lines tool servers set on agent threads (pi-host's tool-server `status` items), written only by…
 │       ├── 0027_user_settings.sql                Per-user settings (`lib/user_settings.py`): only the settings the user changed, keyed by setting name; the frontend…
-│       ├── 0028_thread_factory_sessions.sql      Factory agent sessions (coder, scout, reviewer, …) imported as engine threads: kept for later analysis, hidden from…
+│       ├── 0028_thread_factory_sessions.sql      Table of factory agent sessions imported as hidden engine threads (t3 import sweep).
 │       ├── 0029_usage_records.sql                Token and cost usage read from every harness's session files (Pi, OMP, Claude Code, Codex): the usage dashboard's data.…
-│       ├── 0030_imported_threads_synced.sql      How far a continuable import's engine copy follows its original file. Written only by `lib/thread_imports.py`.…
+│       ├── 0030_imported_threads_synced.sql      Adds synced_last_entry to imported_threads: how far an engine copy follows its original file.
 │       ├── 0031_thread_configs.sql               Each agent thread's configuration record (contract thread-config): its role name and its deviations from the places'…
 │       ├── 0032_thread_workspaces.sql            The factory workspace each agent thread works in (contract thread-workspaces). Written only by…
-│       └── 0033_adopted_threads.sql              Sessions the Pi engine listed that no user owned, made threads of the owner login. Written only by…
+│       └── 0033_adopted_threads.sql              Table of Pi-engine sessions adopted as threads of the owner login.
 ├── deploy/                                       ?
 │   ├── backup-learnharness.sh                    Backs up learn mode's LearnHarness data, or restores one backup into an empty home.
 │   ├── gigachad-bot-learnharness-backup.service  ?
@@ -81,7 +81,6 @@
 │   ├── gigachad-bot-pi-engine.service            systemd user unit for the keeper of harness-bridge's Pi engine service.
 │   ├── gigachad-bot-pi-host.service              systemd user unit running production pi-host on port 8301.
 │   ├── gigachad-bot-preview-gate.service         ?
-│   ├── gigachad-bot-t3-engine.service            systemd user unit for the t3 engine, shared by development and production.
 │   ├── gigachad-bot.service                      ?
 │   ├── install-systemd-service.sh                Install the user services from a production worktree. It never starts them, retired ones it stops and removes.
 │   ├── lib.sh                                    Shared helpers for the launcher scripts. Source it, do not run it.
@@ -89,9 +88,9 @@
 │   ├── run-production-learnharness.sh            Production learn mode, picked by the argument:
 │   ├── run-production-pi-host.sh                 Production pi-host (run-pi-host.sh): the completion gateway, usage service and engine bridge of the production backend,…
 │   └── tailscale-serve.sh                        Configures Tailnet-only HTTPS ingress; it never makes the backend public.
-├── factory.yaml                                  What the agent factory needs to know about this repo: hooks, gates, protected paths and the preview. Per-repo settings…
+├── factory.yaml                                  The agent factory's per-repo config for gigachad-bot: hooks, gate commands per stage, preview and review-preview setup.
 ├── factory/                                      ?
-│   ├── gates.sh                                  The test pipeline: one entry for local runs, the factory's gates (factory.yaml) and checks before a redeploy.
+│   ├── gates.sh                                  The hermetic test pipeline for gigachad-bot: lint, types, python, frontend, pi-host, packages, openapi, desktop steps.
 │   └── preview.sh                                The factory's review preview of a task (factory.yaml `review_preview`, contract review-preview).
 ├── learnharness-overlay/                         ?
 │   ├── embed/                                    ?
@@ -130,254 +129,6 @@
 ├── package.json                                  ?
 ├── packages/                                     ?
 │   ├── agent-factory/                            ?
-│   │   ├── .docs/                                ?
-│   │   │   ├── map/                              ?
-│   │   │   │   ├── .gitignore.md                 ?
-│   │   │   │   ├── AGENTS.md.md                  ?
-│   │   │   │   ├── README.md.md                  ?
-│   │   │   │   ├── VIEWS.md.md                   ?
-│   │   │   │   ├── bun.lock.md                   ?
-│   │   │   │   ├── bunfig.toml.md                ?
-│   │   │   │   ├── defaults.yaml.md              ?
-│   │   │   │   ├── factory.yaml.md               ?
-│   │   │   │   ├── package.json.md               ?
-│   │   │   │   ├── roles.md                      ?
-│   │   │   │   ├── roles/                        ?
-│   │   │   │   │   ├── architect.role.md.md      ?
-│   │   │   │   │   ├── coder.role.md.md          ?
-│   │   │   │   │   ├── committer.role.md.md      ?
-│   │   │   │   │   ├── orchestrator.role.md.md   ?
-│   │   │   │   │   ├── read-only-shell.md.md     ?
-│   │   │   │   │   ├── reviewer.role.md.md       ?
-│   │   │   │   │   └── scout.role.md.md          ?
-│   │   │   │   ├── scripts.md                    ?
-│   │   │   │   ├── scripts/                      ?
-│   │   │   │   │   ├── answer-samples.ts.md      ?
-│   │   │   │   │   ├── backfill-wave-tables.ts.md  ?
-│   │   │   │   │   ├── changed-tests.ts.md       ?
-│   │   │   │   │   ├── migrate-repo-settings.ts.md  ?
-│   │   │   │   │   ├── tool-sizes.ts.md          ?
-│   │   │   │   │   └── waves-list-sample.ts.md   ?
-│   │   │   │   ├── src.md                        ?
-│   │   │   │   ├── src/                          ?
-│   │   │   │   │   ├── actions.md                ?
-│   │   │   │   │   ├── actions/                  ?
-│   │   │   │   │   │   ├── action.ts.md          ?
-│   │   │   │   │   │   ├── actions-brainstorm.ts.md  ?
-│   │   │   │   │   │   ├── actions-contexts.ts.md  ?
-│   │   │   │   │   │   ├── actions-contracts.ts.md  ?
-│   │   │   │   │   │   ├── actions-decisions.ts.md  ?
-│   │   │   │   │   │   ├── actions-gates.ts.md   ?
-│   │   │   │   │   │   ├── actions-grants.ts.md  ?
-│   │   │   │   │   │   ├── actions-help.ts.md    ?
-│   │   │   │   │   │   ├── actions-insights.ts.md  ?
-│   │   │   │   │   │   ├── actions-map.ts.md     ?
-│   │   │   │   │   │   ├── actions-notices.ts.md  ?
-│   │   │   │   │   │   ├── actions-plans.ts.md   ?
-│   │   │   │   │   │   ├── actions-release.ts.md  ?
-│   │   │   │   │   │   ├── actions-scouts.ts.md  ?
-│   │   │   │   │   │   ├── actions-settings.ts.md  ?
-│   │   │   │   │   │   ├── actions-tasks.ts.md   ?
-│   │   │   │   │   │   ├── actions-waves.ts.md   ?
-│   │   │   │   │   │   ├── actions-workspaces.ts.md  ?
-│   │   │   │   │   │   ├── factory-tool.ts.md    ?
-│   │   │   │   │   │   └── namespaces.ts.md      ?
-│   │   │   │   │   ├── agent-call.ts.md          ?
-│   │   │   │   │   ├── agents.md                 ?
-│   │   │   │   │   ├── agents/                   ?
-│   │   │   │   │   │   ├── agent-contexts.ts.md  ?
-│   │   │   │   │   │   ├── agent-roles.ts.md     ?
-│   │   │   │   │   │   ├── agent-runs.ts.md      ?
-│   │   │   │   │   │   ├── context-launcher.ts.md  ?
-│   │   │   │   │   │   ├── context-map.ts.md     ?
-│   │   │   │   │   │   ├── map-use.ts.md         ?
-│   │   │   │   │   │   ├── metrics.ts.md         ?
-│   │   │   │   │   │   ├── prompts.ts.md         ?
-│   │   │   │   │   │   ├── role-child.ts.md      ?
-│   │   │   │   │   │   ├── scout-runner.ts.md    ?
-│   │   │   │   │   │   ├── scouts.ts.md          ?
-│   │   │   │   │   │   ├── session-figures.ts.md  ?
-│   │   │   │   │   │   ├── thread-transcript.ts.md  ?
-│   │   │   │   │   │   ├── tool-server-runner.ts.md  ?
-│   │   │   │   │   │   ├── tool-server.ts.md     ?
-│   │   │   │   │   │   └── wave-flow.ts.md       ?
-│   │   │   │   │   ├── answer-samples.ts.md      ?
-│   │   │   │   │   ├── answer-shapes.json.md     ?
-│   │   │   │   │   ├── answers.ts.md             ?
-│   │   │   │   │   ├── base.md                   ?
-│   │   │   │   │   ├── base/                     ?
-│   │   │   │   │   │   ├── card.ts.md            ?
-│   │   │   │   │   │   ├── config.ts.md          ?
-│   │   │   │   │   │   ├── decision-ask.ts.md    ?
-│   │   │   │   │   │   ├── dependency-checkouts.ts.md  ?
-│   │   │   │   │   │   ├── draft.ts.md           ?
-│   │   │   │   │   │   ├── engine.ts.md          ?
-│   │   │   │   │   │   ├── factory.template.yaml.md  ?
-│   │   │   │   │   │   ├── git.ts.md             ?
-│   │   │   │   │   │   ├── job.ts.md             ?
-│   │   │   │   │   │   ├── lock.ts.md            ?
-│   │   │   │   │   │   ├── models.ts.md          ?
-│   │   │   │   │   │   ├── run-facts.ts.md       ?
-│   │   │   │   │   │   ├── run.ts.md             ?
-│   │   │   │   │   │   ├── session-move.ts.md    ?
-│   │   │   │   │   │   ├── settings.ts.md        ?
-│   │   │   │   │   │   ├── spawn.ts.md           ?
-│   │   │   │   │   │   ├── store-test-kit.ts.md  ?
-│   │   │   │   │   │   ├── store.ts.md           ?
-│   │   │   │   │   │   └── util.ts.md            ?
-│   │   │   │   │   ├── cli.ts.md                 ?
-│   │   │   │   │   ├── core.ts.md                ?
-│   │   │   │   │   ├── notify.md                 ?
-│   │   │   │   │   ├── notify/                   ?
-│   │   │   │   │   │   ├── decisions.ts.md       ?
-│   │   │   │   │   │   ├── notice-look.ts.md     ?
-│   │   │   │   │   │   ├── notified.ts.md        ?
-│   │   │   │   │   │   └── notify.ts.md          ?
-│   │   │   │   │   ├── pi.md                     ?
-│   │   │   │   │   ├── pi/                       ?
-│   │   │   │   │   │   ├── agent-tools.ts.md     ?
-│   │   │   │   │   │   ├── agent-values.ts.md    ?
-│   │   │   │   │   │   ├── brainstorm-session.ts.md  ?
-│   │   │   │   │   │   ├── cards-tui.ts.md       ?
-│   │   │   │   │   │   ├── defaults-command.ts.md  ?
-│   │   │   │   │   │   ├── factory-agent.ts.md   ?
-│   │   │   │   │   │   ├── feedback-tool.ts.md   ?
-│   │   │   │   │   │   ├── git-tool.ts.md        ?
-│   │   │   │   │   │   ├── index.ts.md           ?
-│   │   │   │   │   │   ├── map-tools.ts.md       ?
-│   │   │   │   │   │   ├── notifier.ts.md        ?
-│   │   │   │   │   │   ├── read-only-bash.ts.md  ?
-│   │   │   │   │   │   ├── reviewer-tool.ts.md   ?
-│   │   │   │   │   │   ├── scout-map-write.ts.md  ?
-│   │   │   │   │   │   ├── scout-tool.ts.md      ?
-│   │   │   │   │   │   ├── supervisor-session.ts.md  ?
-│   │   │   │   │   │   ├── task-detail-tui.ts.md  ?
-│   │   │   │   │   │   ├── task-session.ts.md    ?
-│   │   │   │   │   │   ├── thread-supervisors.ts.md  ?
-│   │   │   │   │   │   └── tool.ts.md            ?
-│   │   │   │   │   ├── plan.md                   ?
-│   │   │   │   │   ├── plan/                     ?
-│   │   │   │   │   │   ├── architect-runner.ts.md  ?
-│   │   │   │   │   │   ├── architect.ts.md       ?
-│   │   │   │   │   │   ├── brainstorm-graph.ts.md  ?
-│   │   │   │   │   │   ├── brainstorm.ts.md      ?
-│   │   │   │   │   │   ├── feedback.ts.md        ?
-│   │   │   │   │   │   ├── owner-notes.ts.md     ?
-│   │   │   │   │   │   ├── plan-approval.ts.md   ?
-│   │   │   │   │   │   ├── plan-landing.ts.md    ?
-│   │   │   │   │   │   ├── plan-points.ts.md     ?
-│   │   │   │   │   │   ├── plan-stage.ts.md      ?
-│   │   │   │   │   │   ├── plan-state.ts.md      ?
-│   │   │   │   │   │   ├── plan-store.ts.md      ?
-│   │   │   │   │   │   ├── plan-views.ts.md      ?
-│   │   │   │   │   │   ├── sync-facts.ts.md      ?
-│   │   │   │   │   │   └── target-sync.ts.md     ?
-│   │   │   │   │   ├── pool.md                   ?
-│   │   │   │   │   ├── pool/                     ?
-│   │   │   │   │   │   ├── pi-slot-host-runner.ts.md  ?
-│   │   │   │   │   │   ├── pi-slot-host.ts.md    ?
-│   │   │   │   │   │   ├── pi-slots-folder.ts.md  ?
-│   │   │   │   │   │   ├── pi-slots.ts.md        ?
-│   │   │   │   │   │   ├── pool.ts.md            ?
-│   │   │   │   │   │   └── test-slots.ts.md      ?
-│   │   │   │   │   ├── release.ts.md             ?
-│   │   │   │   │   ├── scenarios.md              ?
-│   │   │   │   │   ├── scenarios/                ?
-│   │   │   │   │   │   └── scenario-kit.ts.md    ?
-│   │   │   │   │   ├── stats.md                  ?
-│   │   │   │   │   ├── stats/                    ?
-│   │   │   │   │   │   ├── cold-resumes.ts.md    ?
-│   │   │   │   │   │   ├── insights-errors.ts.md  ?
-│   │   │   │   │   │   ├── insights-roles.ts.md  ?
-│   │   │   │   │   │   ├── insights-runtime.ts.md  ?
-│   │   │   │   │   │   ├── insights-specs.ts.md  ?
-│   │   │   │   │   │   ├── insights.ts.md        ?
-│   │   │   │   │   │   ├── plan-report.ts.md     ?
-│   │   │   │   │   │   └── tool-failures.ts.md   ?
-│   │   │   │   │   ├── task.md                   ?
-│   │   │   │   │   ├── task/                     ?
-│   │   │   │   │   │   ├── commit-writer.ts.md   ?
-│   │   │   │   │   │   ├── commitmsg.ts.md       ?
-│   │   │   │   │   │   ├── core-test-kit.ts.md   ?
-│   │   │   │   │   │   ├── gates.ts.md           ?
-│   │   │   │   │   │   ├── land-hook.ts.md       ?
-│   │   │   │   │   │   ├── launch.ts.md          ?
-│   │   │   │   │   │   ├── map-gaps.ts.md        ?
-│   │   │   │   │   │   ├── merge.ts.md           ?
-│   │   │   │   │   │   ├── move-target.sh.md     ?
-│   │   │   │   │   │   ├── ops.ts.md             ?
-│   │   │   │   │   │   ├── output-limits.ts.md   ?
-│   │   │   │   │   │   ├── pipeline.ts.md        ?
-│   │   │   │   │   │   ├── review-browser.ts.md  ?
-│   │   │   │   │   │   ├── reviewer.ts.md        ?
-│   │   │   │   │   │   ├── runner.ts.md          ?
-│   │   │   │   │   │   ├── session-inbox.ts.md   ?
-│   │   │   │   │   │   ├── state.ts.md           ?
-│   │   │   │   │   │   ├── task-shape.ts.md      ?
-│   │   │   │   │   │   ├── task-steps.ts.md      ?
-│   │   │   │   │   │   ├── task-views.ts.md      ?
-│   │   │   │   │   │   ├── tasks.ts.md           ?
-│   │   │   │   │   │   ├── thread-task.ts.md     ?
-│   │   │   │   │   │   ├── tool-outbox.ts.md     ?
-│   │   │   │   │   │   └── worktree-sync.ts.md   ?
-│   │   │   │   │   ├── test-preload.ts.md        ?
-│   │   │   │   │   ├── views.md                  ?
-│   │   │   │   │   ├── views/                    ?
-│   │   │   │   │   │   ├── agent-view.ts.md      ?
-│   │   │   │   │   │   ├── brainstorm-answer.ts.md  ?
-│   │   │   │   │   │   ├── cards.ts.md           ?
-│   │   │   │   │   │   ├── plan-answer.ts.md     ?
-│   │   │   │   │   │   ├── plan-card.ts.md       ?
-│   │   │   │   │   │   ├── session-widget.ts.md  ?
-│   │   │   │   │   │   ├── task-detail.ts.md     ?
-│   │   │   │   │   │   ├── tree-input.ts.md      ?
-│   │   │   │   │   │   ├── view-fixtures.ts.md   ?
-│   │   │   │   │   │   ├── view-rows.ts.md       ?
-│   │   │   │   │   │   └── wave-answers.ts.md    ?
-│   │   │   │   │   ├── wave.md                   ?
-│   │   │   │   │   ├── wave/                     ?
-│   │   │   │   │   │   ├── contracts.ts.md       ?
-│   │   │   │   │   │   ├── gates-prove.ts.md     ?
-│   │   │   │   │   │   ├── orchestrator-session.ts.md  ?
-│   │   │   │   │   │   ├── orchestrator.ts.md    ?
-│   │   │   │   │   │   ├── release-promotion.ts.md  ?
-│   │   │   │   │   │   ├── review-each.ts.md     ?
-│   │   │   │   │   │   ├── review-preview.ts.md  ?
-│   │   │   │   │   │   ├── role-figures.ts.md    ?
-│   │   │   │   │   │   ├── scout-caller.ts.md    ?
-│   │   │   │   │   │   ├── wave-build.ts.md      ?
-│   │   │   │   │   │   ├── wave-cancel.ts.md     ?
-│   │   │   │   │   │   ├── wave-declare.ts.md    ?
-│   │   │   │   │   │   ├── wave-fixes.ts.md      ?
-│   │   │   │   │   │   ├── wave-kept.ts.md       ?
-│   │   │   │   │   │   ├── wave-message.ts.md    ?
-│   │   │   │   │   │   ├── wave-process.ts.md    ?
-│   │   │   │   │   │   ├── wave-proof-gate.ts.md  ?
-│   │   │   │   │   │   ├── wave-queue.ts.md      ?
-│   │   │   │   │   │   ├── wave-record.ts.md     ?
-│   │   │   │   │   │   ├── wave-remove.ts.md     ?
-│   │   │   │   │   │   ├── wave-retry.ts.md      ?
-│   │   │   │   │   │   ├── wave-review.ts.md     ?
-│   │   │   │   │   │   ├── wave-runner.ts.md     ?
-│   │   │   │   │   │   ├── wave-store.ts.md      ?
-│   │   │   │   │   │   ├── wave-table.ts.md      ?
-│   │   │   │   │   │   ├── wave-task-start.ts.md  ?
-│   │   │   │   │   │   ├── wave-task-steps.ts.md  ?
-│   │   │   │   │   │   ├── wave-tasks.ts.md      ?
-│   │   │   │   │   │   ├── wave-test-kit.ts.md   ?
-│   │   │   │   │   │   ├── wave-update.ts.md     ?
-│   │   │   │   │   │   ├── wave-views.ts.md      ?
-│   │   │   │   │   │   └── wave-wait.ts.md       ?
-│   │   │   │   │   ├── workspace.md              ?
-│   │   │   │   │   └── workspace/                ?
-│   │   │   │   │       ├── workspace-land-runner.ts.md  ?
-│   │   │   │   │       ├── workspace-land.ts.md  ?
-│   │   │   │   │       ├── workspace-review-runner.ts.md  ?
-│   │   │   │   │       ├── workspace-review.ts.md  ?
-│   │   │   │   │       ├── workspace-sync.ts.md  ?
-│   │   │   │   │       └── workspaces.ts.md      ?
-│   │   │   │   └── tsconfig.json.md              ?
-│   │   │   └── module-map.md                     ?
 │   │   ├── .gitignore                            ?
 │   │   ├── AGENTS.md                             ?
 │   │   ├── README.md                             ?
@@ -422,7 +173,7 @@
 │   │   │   │   ├── actions-workspaces.ts         The workspaces namespace (contract `workspaces`): an outside agent's long-lived worktree, opened, read, synced, landed,…
 │   │   │   │   ├── factory-tool.ts               The `factory` tool as Pi offers it: description, schema and answer, built from `ACTIONS`.
 │   │   │   │   └── namespaces.ts                 The namespace modules (`action.ts`), one line each: settings, tasks, waves first, then the others sorted. Their order…
-│   │   │   ├── agent-call.ts                     `bun agent-call.ts <tool> --session <engine session id>`: runs one tool for a t3 thread, as the tool server's child…
+│   │   │   ├── agent-call.ts                     `bun agent-call.ts <tool> --session <engine session id>`: runs one tool for an engine thread, as the tool server's…
 │   │   │   ├── agents/                           ?
 │   │   │   │   ├── agent-contexts.ts             Context records (contract `agent-context`): per agent session, what its launches got as context, and the cache share of…
 │   │   │   │   ├── agent-roles.ts                The one role table: `ROLES` holds per agent role its launch contexts, its tools, its Pi extension and its plan value;…
@@ -432,12 +183,12 @@
 │   │   │   │   ├── map-use.ts                    The map-use log of a plan: one line per map delivery (launch contexts), read (`map_read`) and write (`map_write`).
 │   │   │   │   ├── metrics.ts                    The factory's metrics, their one home (contract `metrics`): what a model call in a Pi session file is, one run per…
 │   │   │   │   ├── prompts.ts                    The factory's own prompt fragments, one constant each: its rules and fixed texts per role. Which role gets which, in…
-│   │   │   │   ├── role-child.ts                 The run of every read-only role child (reviewer, orchestrator, architect, scout, committer): an agent that reads its…
+│   │   │   │   ├── role-child.ts                 Runs every read-only role child (scout, reviewer, orchestrator, ...) in a pi-slot, as a Pi host run or an engine thread.
 │   │   │   │   ├── scout-runner.ts               `bun scout-runner.ts <scout dir>`: one scout's detached runner (`scouts.ts` spawns it).
 │   │   │   │   ├── scouts.ts                     Scouts: read-only explorers of a caller's working directory that write its repository's map (`repo-map` package) and…
 │   │   │   │   ├── session-figures.ts            An agent's figures from the entries of its Pi session files (contract `agent-table`), without I/O.
-│   │   │   │   ├── thread-transcript.ts          A t3 thread's transcript in Pi's shapes, so every reader of Pi messages, entries and usage reads a thread as a Pi…
-│   │   │   │   ├── tool-server-runner.ts         The machine-wide tool server: `bun tool-server-runner.ts`, started on demand by its client (`tool-server.ts`) with…
+│   │   │   │   ├── thread-transcript.ts          Maps an engine thread's transcript to Pi message shapes and merges it into a factory session's entries.
+│   │   │   │   ├── tool-server-runner.ts         The machine-wide factory tool server process: two kit MCP servers, a control socket and supervisor notice delivery.
 │   │   │   │   ├── tool-server.ts                The client of the machine-wide tool server (`tool-server-runner.ts`): two MCP servers under the name `factory`, on…
 │   │   │   │   └── wave-flow.ts                  How a wave's time flowed between its tasks and agents (contract agent-table `WaveFlow`), pure over spans in ms since…
 │   │   │   ├── answer-samples.ts                 Generated by `bun scripts/answer-samples.ts` from `answerSamples` (`view-fixtures.ts`); do not edit by hand. One sample…
@@ -449,7 +200,7 @@
 │   │   │   │   ├── decision-ask.ts               Structured asks to the supervisor (contract decision-ask): the optional params both ask tools add beside `question`…
 │   │   │   │   ├── dependency-checkouts.ts       Cross-repository dependencies of a plan wave as read-only shared checkouts, linked into every directory where the…
 │   │   │   │   ├── draft.ts                      The draft `factory.yaml`: the shipped template, its gates filled from `factory/gates.sh` when the checkout has it.
-│   │   │   │   ├── engine.ts                     The t3 engine of this process, through `harness-bridge/t3` only: no t3 type reaches the factory.
+│   │   │   │   ├── engine.ts                     Connects the factory process to the machine's Pi engine, once per process, from the engine key of agents.yaml.
 │   │   │   │   ├── factory.template.yaml         What the agent factory needs to know about this repo. Fill it in, then commit it. gates (the type check) run after…
 │   │   │   │   ├── git.ts                        Git facts a factory task needs, as thin calls over the command runner (`Exec`).
 │   │   │   │   ├── job.ts                        Detached jobs: the one lifecycle of every detached runner but a task's and a wave's (gate proofs, land hooks, scouts,…
@@ -458,7 +209,7 @@
 │   │   │   │   ├── run-facts.ts                  The recorded run facts (contract run-facts): their types and enumerations, the one writer (`recordRunFact`,…
 │   │   │   │   ├── run.ts                        Commands of the pipeline (hooks, gates, git, the reviewer child), each in its own process group.
 │   │   │   │   ├── session-move.ts               A pi session works in its own folder: a symlink beside its session file, pointed at the pi-slot it runs in. Pi keeps…
-│   │   │   │   ├── settings.ts                   Per-repository task settings, so a task can start without a caller supplying them.
+│   │   │   │   ├── settings.ts                   Factory settings: repo model and round settings, the machine's agents.yaml (engine, harnesses), paths, registered repos.
 │   │   │   │   ├── spawn.ts                      The detached spawn of a factory runner, in its own process group, its output appended to a log file.
 │   │   │   │   ├── store-test-kit.ts             Seeds and reads memory stores for tests in memory-store's on-disk format, synchronously, under a test's own root.
 │   │   │   │   ├── store.ts                      The memory store: the one place that calls the `memory-store` library in-process.
@@ -471,8 +222,8 @@
 │   │   │   │   ├── notified.ts                   The sendings of notices so far (invariant 12: once per event, across restarts of the session or of Pi):…
 │   │   │   │   └── notify.ts                     Notifications: what the factory tells the Pi session that started a task or declared a wave, without being asked. Pure:…
 │   │   │   ├── pi/                               ?
-│   │   │   │   ├── agent-tools.ts                The agent tool table: every factory tool a t3 thread may get, Pi-free, by name. The tool server…
-│   │   │   │   ├── agent-values.ts               The values an agent's tools and hooks read: only from the assignment file of a slot's host pi, or, for a t3 thread's…
+│   │   │   │   ├── agent-tools.ts                The agent tool table: every factory tool an engine thread may get, Pi-free, by name. The tool server…
+│   │   │   │   ├── agent-values.ts               The values an agent's tools and hooks read: only from the assignment file of a slot's host pi, or, for an engine…
 │   │   │   │   ├── brainstorm-session.ts         The repository's brainstorm inside a factory session: a Pi session that holds no task and whose origin (session id) is…
 │   │   │   │   ├── cards-tui.ts                  Factory cards in Pi's TUI: the readable form of every factory notice and `factory` tool result. The only module that…
 │   │   │   │   ├── defaults-command.ts           `/factory-defaults`: shows the repository's tiers and roles and where each comes from: the `settings` section of…
@@ -486,10 +237,10 @@
 │   │   │   │   ├── reviewer-tool.ts              The factory tools of the role children: the wave's reviewer, orchestrator, architect (`factory-agent.ts` loads it). A…
 │   │   │   │   ├── scout-map-write.ts            The scout's factory tools in Pi, loaded by the factory entry (`factory-agent.ts`).
 │   │   │   │   ├── scout-tool.ts                 The `scout` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait. Refused…
-│   │   │   │   ├── supervisor-session.ts         A session that holds no task (`pi/index.ts` chooses it): the notifier, the waves widget above the editor, the…
+│   │   │   │   ├── supervisor-session.ts         The extension's supervisor part: the notifier that delivers factory notices into a Pi session, and the waves widget.
 │   │   │   │   ├── task-detail-tui.ts            A detail over the terminal UI, in a framed window that scrolls: a task (`taskDetail`), a wave's orchestrator…
 │   │   │   │   ├── task-session.ts               A factory task's own session (`pi/index.ts` chooses it): the pipeline of the task, run inside its Pi session, its tools…
-│   │   │   │   ├── thread-supervisors.ts         Delivery of factory notices to thread supervisors (contract supervisor-delivery, Notice delivery): one notifier…
+│   │   │   │   ├── thread-supervisors.ts         Delivers factory notices to bound supervisor threads as one wake line each, from the tool server process.
 │   │   │   │   └── tool.ts                       The `factory` tool in Pi: every core action for an agent, one tool call per action. Its name, description, schema and…
 │   │   │   ├── plan/                             ?
 │   │   │   │   ├── architect-runner.ts           `bun architect-runner.ts <store> <origin or "">`: the architect's detached runner, the main of its job (`architectJob`,…
@@ -538,7 +289,7 @@
 │   │   │   │   ├── move-target.sh                Moves the main branch to the task's commit; `merge.ts` (`moveBranch`) runs it under the merge lock. Arguments: $1…
 │   │   │   │   ├── ops.ts                        The operations of a factory task (start, retry, cancel, init) and the run bookkeeping they share with the event…
 │   │   │   │   ├── output-limits.ts              Output limits of a task's agent (coder, documenter), counted over its Pi session branch, without Pi or I/O.
-│   │   │   │   ├── pipeline.ts                   The pipeline of one round, as control flow over injected steps (`PipelineSteps`). No Pi, no git, no spawn of its own.
+│   │   │   │   ├── pipeline.ts                   Control flow of one task round after a coder turn: gates, map gaps, review hand-off, merge gates, next round or block.
 │   │   │   │   ├── review-browser.ts             The reviewer's browser on the running preview: the values a review with a ready preview gets, the one agent-browser…
 │   │   │   │   ├── reviewer.ts                   The reviewer child: an agent that sees the diff through `read_diff` and answers only with its verdict, on Pi through…
 │   │   │   │   ├── runner.ts                     The detached process that runs a task's Pi session for one message in a pi-slot, then releases the slot: `bun runner.ts…
@@ -548,7 +299,7 @@
 │   │   │   │   ├── task-steps.ts                 The steps of a task that need nothing of its wave: what removing it drops, a command to it at rest, and its diff.
 │   │   │   │   ├── task-views.ts                 The task as clients see it (`TaskView`), read from the task's session file, and its timeline.
 │   │   │   │   ├── tasks.ts                      The factory's own list of tasks, kept outside any Pi session: one JSON file per task, `<factoryHome>/tasks/<id>.json`.
-│   │   │   │   ├── thread-task.ts                A task's coder or documenter as a t3 thread (contract thread-coders): the task flow the factory Pi extension runs for a…
+│   │   │   │   ├── thread-task.ts                Runs a task's coder or documenter as an engine thread with run hooks steering the task flow.
 │   │   │   │   ├── tool-outbox.ts                A thread coder's tool outbox: what its tools (`pi/agent-tools.ts`, in the tool server's process) hand to the task…
 │   │   │   │   └── worktree-sync.ts              Brings a running coder's worktree up to a commit of its mainBranch (contract target-sync, task side). A merge, never a…
 │   │   │   ├── test-preload.ts                   Loaded before every test file (`bunfig.toml`): a `systemd-run` first on PATH that runs its command as it is, so no test…
@@ -568,13 +319,13 @@
 │   │   │   │   ├── contracts.ts                  Contracts: memory-store facts a wave's tasks work by (`<store>/run/contract/<name>/<fact>`, or one document…
 │   │   │   │   ├── gates-prove.ts                The gate proof: `merge_gates` of a branch's `factory.yaml` run on its tip in a worktree of its own, in the background,…
 │   │   │   │   ├── orchestrator-session.ts       A wave's orchestrator session as a look reads it (`readWaveOrchestrator`): its turns with their calls, answers and…
-│   │   │   │   ├── orchestrator.ts               A wave's orchestrator: turns the wave's goal into its contracts and tasks. One Pi session per orchestrated wave, stored…
+│   │   │   │   ├── orchestrator.ts               Runs a wave's orchestrator turns (orchestrating, coder-question answer, ruling, relay) in one resumed Pi session.
 │   │   │   │   ├── release-promotion.ts          The factory's release against its repository's master (`release.status`) and a promotion started by an action…
-│   │   │   │   ├── review-each.ts                Review per task: the wave's runner has the wave's reviewer judge each task resting `reviewing`, one after another…
+│   │   │   │   ├── review-each.ts                Runs the wave's per-task reviews one after another in a single reviewer session and hands each verdict to its task.
 │   │   │   │   ├── review-preview.ts             The running preview around one task review (contracts review-preview, review-ui-checks): when the task's change touches…
 │   │   │   │   ├── role-figures.ts               The role figures of a wave's table (contract agent-table) that come from the wave's records and git, one function per…
 │   │   │   │   ├── scout-caller.ts               Who starts a scout (`scoutCallerOf`): the owner of the pi-slot folder it is started in (a wave, a plan, a task), else…
-│   │   │   │   ├── wave-build.ts                 The wave runner's stages orchestrating and building: one loop of looks (`build`) for both. Each look hands over the…
+│   │   │   │   ├── wave-build.ts                 The wave runner's look for orchestrating and building waves: starts tasks and picks the one orchestrator turn due.
 │   │   │   │   ├── wave-cancel.ts                A wave cancelled (`cancelWave`, `waves.cancel`) and the clean-up after it: its scouts and tasks cancelled, a conflict…
 │   │   │   │   ├── wave-declare.ts               Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the checks of their params.
 │   │   │   │   ├── wave-fixes.ts                 The fix tasks the factory adds itself: a wave's conflict tasks and the reviewer's `fix:` tasks. The fix of a plan's…
@@ -606,224 +357,55 @@
 │   │   │       └── workspaces.ts                 Workspaces (contract `workspaces`): the record of an outside agent's long-lived worktree, its store and its open and…
 │   │   └── tsconfig.json                         ?
 │   ├── harness-bridge/                           ?
-│   │   ├── .docs/                                ?
-│   │   │   ├── map/                              ?
-│   │   │   │   ├── .gitignore.md                 ?
-│   │   │   │   ├── AGENTS.md.md                  ?
-│   │   │   │   ├── README.md.md                  ?
-│   │   │   │   ├── bun.lock.md                   ?
-│   │   │   │   ├── docs.md                       ?
-│   │   │   │   ├── docs/                         ?
-│   │   │   │   │   └── pi-engine-audit.md.md     ?
-│   │   │   │   ├── factory.yaml.md               ?
-│   │   │   │   ├── package.json.md               ?
-│   │   │   │   ├── src.md                        ?
-│   │   │   │   ├── src/                          ?
-│   │   │   │   │   ├── conformance.md            ?
-│   │   │   │   │   ├── conformance/              ?
-│   │   │   │   │   │   ├── browser.ts.md         ?
-│   │   │   │   │   │   ├── capabilities.ts.md    ?
-│   │   │   │   │   │   ├── checkpoints.ts.md     ?
-│   │   │   │   │   │   ├── commands.ts.md        ?
-│   │   │   │   │   │   ├── contextBreakdown.ts.md  ?
-│   │   │   │   │   │   ├── contextEdits.ts.md    ?
-│   │   │   │   │   │   ├── contextInjection.ts.md  ?
-│   │   │   │   │   │   ├── contextUsage.ts.md    ?
-│   │   │   │   │   │   ├── definitions.ts.md     ?
-│   │   │   │   │   │   ├── dialogs.ts.md         ?
-│   │   │   │   │   │   ├── events.ts.md          ?
-│   │   │   │   │   │   ├── harnesses.ts.md       ?
-│   │   │   │   │   │   ├── index.ts.md           ?
-│   │   │   │   │   │   ├── injectedContext.ts.md  ?
-│   │   │   │   │   │   ├── modelSwitch.ts.md     ?
-│   │   │   │   │   │   ├── notices.ts.md         ?
-│   │   │   │   │   │   ├── pendingMessages.ts.md  ?
-│   │   │   │   │   │   ├── removeTurn.ts.md      ?
-│   │   │   │   │   │   ├── runHooks.ts.md        ?
-│   │   │   │   │   │   ├── sessionDeletion.ts.md  ?
-│   │   │   │   │   │   ├── sessionImport.ts.md   ?
-│   │   │   │   │   │   ├── sessionListing.ts.md  ?
-│   │   │   │   │   │   ├── sessionResync.ts.md   ?
-│   │   │   │   │   │   ├── setAgent.ts.md        ?
-│   │   │   │   │   │   ├── statusItems.ts.md     ?
-│   │   │   │   │   │   ├── structuredOutput.ts.md  ?
-│   │   │   │   │   │   ├── subagents.ts.md       ?
-│   │   │   │   │   │   ├── subject.ts.md         ?
-│   │   │   │   │   │   ├── toolServer.ts.md      ?
-│   │   │   │   │   │   ├── transcript.ts.md      ?
-│   │   │   │   │   │   ├── turnControl.ts.md     ?
-│   │   │   │   │   │   ├── turns.ts.md           ?
-│   │   │   │   │   │   └── usage.ts.md           ?
-│   │   │   │   │   ├── contextBreakdown.ts.md    ?
-│   │   │   │   │   ├── contract.ts.md            ?
-│   │   │   │   │   ├── index.ts.md               ?
-│   │   │   │   │   ├── pi.md                     ?
-│   │   │   │   │   ├── pi/                       ?
-│   │   │   │   │   │   ├── agentDir.ts.md        ?
-│   │   │   │   │   │   ├── catalogue.ts.md       ?
-│   │   │   │   │   │   ├── client.ts.md          ?
-│   │   │   │   │   │   ├── contextEdits.ts.md    ?
-│   │   │   │   │   │   ├── definition.ts.md      ?
-│   │   │   │   │   │   ├── engine.ts.md          ?
-│   │   │   │   │   │   ├── files.ts.md           ?
-│   │   │   │   │   │   ├── ids.ts.md             ?
-│   │   │   │   │   │   ├── index.ts.md           ?
-│   │   │   │   │   │   ├── launch.ts.md          ?
-│   │   │   │   │   │   ├── marks.ts.md           ?
-│   │   │   │   │   │   ├── piExtension.ts.md     ?
-│   │   │   │   │   │   ├── piProcess.ts.md       ?
-│   │   │   │   │   │   ├── runHooks.ts.md        ?
-│   │   │   │   │   │   ├── service.md            ?
-│   │   │   │   │   │   ├── service/              ?
-│   │   │   │   │   │   │   ├── checkpoints.ts.md  ?
-│   │   │   │   │   │   │   ├── commands.ts.md    ?
-│   │   │   │   │   │   │   ├── contextEdits.ts.md  ?
-│   │   │   │   │   │   │   ├── contextUsage.ts.md  ?
-│   │   │   │   │   │   │   ├── dialogs.ts.md     ?
-│   │   │   │   │   │   │   ├── eventLog.ts.md    ?
-│   │   │   │   │   │   │   ├── fork.ts.md        ?
-│   │   │   │   │   │   │   ├── images.ts.md      ?
-│   │   │   │   │   │   │   ├── injectedContext.ts.md  ?
-│   │   │   │   │   │   │   ├── lifecycle.ts.md   ?
-│   │   │   │   │   │   │   ├── liveSession.ts.md  ?
-│   │   │   │   │   │   │   ├── main.ts.md        ?
-│   │   │   │   │   │   │   ├── marks.ts.md       ?
-│   │   │   │   │   │   │   ├── modelSwitch.ts.md  ?
-│   │   │   │   │   │   │   ├── models.ts.md      ?
-│   │   │   │   │   │   │   ├── outsideWriters.ts.md  ?
-│   │   │   │   │   │   │   ├── paths.ts.md       ?
-│   │   │   │   │   │   │   ├── protocol.ts.md    ?
-│   │   │   │   │   │   │   ├── runUsage.ts.md    ?
-│   │   │   │   │   │   │   ├── search.ts.md      ?
-│   │   │   │   │   │   │   ├── server.ts.md      ?
-│   │   │   │   │   │   │   ├── sessionDeletion.ts.md  ?
-│   │   │   │   │   │   │   ├── sessionMethods.ts.md  ?
-│   │   │   │   │   │   │   ├── sessions.ts.md    ?
-│   │   │   │   │   │   │   ├── setAgent.ts.md    ?
-│   │   │   │   │   │   │   ├── structuredOutput.ts.md  ?
-│   │   │   │   │   │   │   ├── toolHooks.ts.md   ?
-│   │   │   │   │   │   │   ├── turnControl.ts.md  ?
-│   │   │   │   │   │   │   ├── usageMeters.ts.md  ?
-│   │   │   │   │   │   │   └── writerLock.ts.md  ?
-│   │   │   │   │   │   ├── sessionFile.ts.md     ?
-│   │   │   │   │   │   ├── structuredOutput.ts.md  ?
-│   │   │   │   │   │   ├── toolHookExtension.ts.md  ?
-│   │   │   │   │   │   └── transcriptItems.ts.md  ?
-│   │   │   │   │   ├── places.md                 ?
-│   │   │   │   │   ├── places/                   ?
-│   │   │   │   │   │   ├── layer.ts.md           ?
-│   │   │   │   │   │   ├── layerFile.ts.md       ?
-│   │   │   │   │   │   ├── merge.ts.md           ?
-│   │   │   │   │   │   ├── piAgentDir.ts.md      ?
-│   │   │   │   │   │   ├── projectFile.ts.md     ?
-│   │   │   │   │   │   ├── resolvePlace.ts.md    ?
-│   │   │   │   │   │   └── types.ts.md           ?
-│   │   │   │   │   ├── roles.md                  ?
-│   │   │   │   │   ├── roles/                    ?
-│   │   │   │   │   │   ├── loadRole.ts.md        ?
-│   │   │   │   │   │   ├── role.ts.md            ?
-│   │   │   │   │   │   └── runRole.ts.md         ?
-│   │   │   │   │   ├── t3.md                     ?
-│   │   │   │   │   ├── t3/                       ?
-│   │   │   │   │   │   ├── agentDefinition.ts.md  ?
-│   │   │   │   │   │   ├── browser.ts.md         ?
-│   │   │   │   │   │   ├── checkpoints.ts.md     ?
-│   │   │   │   │   │   ├── claudeToolHooks.ts.md  ?
-│   │   │   │   │   │   ├── commands.ts.md        ?
-│   │   │   │   │   │   ├── contextBreakdown.ts.md  ?
-│   │   │   │   │   │   ├── contextEdits.ts.md    ?
-│   │   │   │   │   │   ├── contextUsage.ts.md    ?
-│   │   │   │   │   │   ├── dialogs.ts.md         ?
-│   │   │   │   │   │   ├── engine.ts.md          ?
-│   │   │   │   │   │   ├── errors.ts.md          ?
-│   │   │   │   │   │   ├── events.ts.md          ?
-│   │   │   │   │   │   ├── index.ts.md           ?
-│   │   │   │   │   │   ├── injectedContext.ts.md  ?
-│   │   │   │   │   │   ├── mapping.ts.md         ?
-│   │   │   │   │   │   ├── modelSelection.ts.md  ?
-│   │   │   │   │   │   ├── nativeImport.ts.md    ?
-│   │   │   │   │   │   ├── pendingMessages.ts.md  ?
-│   │   │   │   │   │   ├── piToolHooks.ts.md     ?
-│   │   │   │   │   │   ├── removeTurn.ts.md      ?
-│   │   │   │   │   │   ├── runHooks.ts.md        ?
-│   │   │   │   │   │   ├── sessionDeletion.ts.md  ?
-│   │   │   │   │   │   ├── sessionListing.ts.md  ?
-│   │   │   │   │   │   ├── sessionSetup.ts.md    ?
-│   │   │   │   │   │   ├── statusItems.ts.md     ?
-│   │   │   │   │   │   ├── threadRuns.ts.md      ?
-│   │   │   │   │   │   ├── toolHookExtension.ts.md  ?
-│   │   │   │   │   │   ├── transcript.ts.md      ?
-│   │   │   │   │   │   ├── transcriptItems.ts.md  ?
-│   │   │   │   │   │   ├── turnControl.ts.md     ?
-│   │   │   │   │   │   ├── usage.ts.md           ?
-│   │   │   │   │   │   ├── wire.ts.md            ?
-│   │   │   │   │   │   └── wireTypes.ts.md       ?
-│   │   │   │   │   ├── tools.md                  ?
-│   │   │   │   │   └── tools/                    ?
-│   │   │   │   │       ├── index.ts.md           ?
-│   │   │   │   │       ├── listTools.ts.md       ?
-│   │   │   │   │       ├── mcp.ts.md             ?
-│   │   │   │   │       ├── sessionEvents.ts.md   ?
-│   │   │   │   │       ├── tokenStore.ts.md      ?
-│   │   │   │   │       ├── toolServer.ts.md      ?
-│   │   │   │   │       └── types.ts.md           ?
-│   │   │   │   ├── t3-fork.pin.md                ?
-│   │   │   │   └── tsconfig.json.md              ?
-│   │   │   └── module-map.md                     ?
 │   │   ├── .gitignore                            ?
 │   │   ├── AGENTS.md                             ?
 │   │   ├── README.md                             ?
 │   │   ├── docs/                                 ?
 │   │   │   └── pi-engine-audit.md                ?
-│   │   ├── package.json                          ?
+│   │   ├── package.json                          Manifest of the harness-bridge workspace package and its entry exports.
 │   │   ├── src/                                  ?
 │   │   │   ├── conformance/                      ?
-│   │   │   │   ├── browser.ts                    Conformance suite: the stream of the browser a session's agent drives.
-│   │   │   │   ├── capabilities.ts               Conformance suite: a capability the subject's harness does not declare (as `harnesses()` lists it) makes every…
-│   │   │   │   ├── checkpoints.ts                Conformance suite: `checkpoints`, `rewind`, `fork` and `diff` on sessions whose turns write files to the workspace. One…
+│   │   │   │   ├── capabilities.ts               Conformance suite checking that every operation of an undeclared capability rejects unsupported with that capability.
+│   │   │   │   ├── checkpoints.ts                Conformance suite: `checkpoints`, `rewind` and `fork` on sessions whose turns write files to the workspace. One session…
 │   │   │   │   ├── commands.ts                   Conformance suite: listing and running a session's harness commands; runs only when the subject's harness declares…
 │   │   │   │   ├── contextBreakdown.ts           Conformance suite: `contextBreakdown` splits a session's used tokens into the parts of its agent definition and the…
 │   │   │   │   ├── contextEdits.ts               Conformance suite: `context_pruned` and `context_folded` items of a harness declaring `contextPrune` / `contextFold`,…
-│   │   │   │   ├── contextInjection.ts           Conformance suite: a turn's context blocks reach the harness's prompt, at a turn's start and with a steer into a…
 │   │   │   │   ├── contextUsage.ts               Conformance suite: `contextUsage` answers zero tokens before any turn and used tokens after one, the session's event…
 │   │   │   │   ├── definitions.ts                Conformance suite: a session's harness starts with exactly the agent definition it was created from.
 │   │   │   │   ├── dialogs.ts                    Conformance suite: extension dialogs. A dialog the harness asks arrives as `dialog.requested`, is listed by…
 │   │   │   │   ├── events.ts                     Conformance suite: live, resumable `events` for both scopes. Turn events and status changes of a turn arrive live, a…
 │   │   │   │   ├── harnesses.ts                  Conformance suite: the engine lists the subject's harness with the subject's model, and no listed harness declares a…
-│   │   │   │   ├── index.ts                      Entry `harness-bridge/conformance`: registers the `bun:test` suites an engine adapter must pass to be compatible. Each…
-│   │   │   │   ├── injectedContext.ts            Conformance suite: injecting context for a session's agent (`injectContext`, `idleContext`). Not to be confused with…
+│   │   │   │   ├── index.ts                      Entry harness-bridge/conformance: registers every bun:test suite an engine adapter must pass.
+│   │   │   │   ├── injectedContext.ts            Conformance suite: injecting context for a session's agent (`injectContext`, `idleContext`).
 │   │   │   │   ├── modelSwitch.ts                Conformance suite: changing a session's model and thinking level with `setModel`; runs only when the subject's harness…
 │   │   │   │   ├── notices.ts                    Conformance suite: a notice a harness raises in a turn is a `notice` item, live and in the transcript, never a `native`…
 │   │   │   │   ├── pendingMessages.ts            Conformance suite: `pendingMessages` and the `pending.updated` events of a harness declaring `steer` or `queue`.
 │   │   │   │   ├── removeTurn.ts                 Conformance suite: `removeTurn` on a harness declaring `checkpoints`. One session runs three file-writing turns; its…
 │   │   │   │   ├── runHooks.ts                   Conformance suite: run hooks (`createSession`'s `hooks`, `attachHooks`) on every subject. `onRunEnd` is checked against…
 │   │   │   │   ├── sessionDeletion.ts            Conformance suite: `deleteSession` on a session with a running turn, a written workspace file and (with `fork`) a fork.…
-│   │   │   │   ├── sessionImport.ts              Conformance suite: `importNative` turns a native session file of the subject's harness into an idle session that…
 │   │   │   │   ├── sessionListing.ts             Conformance suite: `list` (order, paging, filters), `archive` and `pin` (flags in `getSession` and `list`) and `search`…
-│   │   │   │   ├── sessionResync.ts              Conformance suite: `resyncNative` appends to an idle session made by `importNative` the exchanges written to its…
 │   │   │   │   ├── setAgent.ts                   Conformance suite: replacing a session's agent definition (`setAgent`).
 │   │   │   │   ├── statusItems.ts                Conformance suite: `status` items a harness declaring `statusItems` emits, live and in the transcript. A key's first…
 │   │   │   │   ├── structuredOutput.ts           Conformance suite: a turn sent with an output schema ends with the typed value, or fails `output_invalid` /…
-│   │   │   │   ├── subagents.ts                  Conformance suite: a harness's own subagent shows in the spawning session as a `subagent` item, in the stored…
 │   │   │   │   ├── subject.ts                    What a conformance suite is run against, plus the engine connection and event reader every suite file shares.
 │   │   │   │   ├── toolServer.ts                 Conformance suite: the tool server kit end to end through an engine. A session started with `runRole` from a role whose…
 │   │   │   │   ├── transcript.ts                 Conformance suite: `transcript` reads a session's items oldest first with their turns, tool calls paired with their…
 │   │   │   │   ├── turnControl.ts                Conformance suite: `interrupt`, `send` while a turn runs, `steer` and `queue`. Busy turns come from…
 │   │   │   │   ├── turns.ts                      Conformance suite: one turn runs end to end on a fresh session, and the session summary reads as the contract says. A…
 │   │   │   │   └── usage.ts                      Conformance suite: the subscription meters of a harness; runs only when the subject's harness declares `usage`.
-│   │   │   ├── contextBreakdown.ts               The one mapping of a session's used tokens onto the parts of a context breakdown (`contextBreakdown`, capability…
-│   │   │   ├── contract.ts                       The engine contract: every type a consumer or adapter of harness-bridge compiles against, plus EngineError. Provides:…
+│   │   │   ├── contextBreakdown.ts               Pure mapping of a session's used tokens onto the parts of a context breakdown for the Pi engine.
+│   │   │   ├── contract.ts                       The engine contract: every type a consumer or adapter of harness-bridge compiles against, plus EngineError.
 │   │   │   ├── index.ts                          harness-bridge: the only seam between gigachad-bot / agent-factory and an agent engine. This entry (`harness-bridge`)…
 │   │   │   ├── pi/                               ?
 │   │   │   │   ├── agentDir.ts                   Builds the Pi agent dir of one session with a setup, from scratch at every start of its Pi process.
 │   │   │   │   ├── catalogue.ts                  Session catalogue: the one place that maps a Pi `SessionId` to its session file and answers what each session file…
-│   │   │   │   ├── client.ts                     The client side of the Pi service: reaches the service of a `stateDir` (starting it detached when none runs), calls its…
+│   │   │   │   ├── client.ts                     Client of the Pi service over a unix socket; starts the service detached when none runs.
 │   │   │   │   ├── contextEdits.ts               Maps pi-context-prune fold and prune custom messages of a Pi session file into context_folded and context_pruned items.
 │   │   │   │   ├── definition.ts                 Validates a definition for pi-bare and resolves it into the prompt, tools, skills, MCP servers and extras for a launch.
 │   │   │   │   ├── engine.ts                     The Engine of the Pi engine: every operation is one named call to the Pi service over a connection.
 │   │   │   │   ├── files.ts                      File handling shared by the Pi engine's state files (in `stateDir`) and its readers of JSONL files.
 │   │   │   │   ├── ids.ts                        The Pi engine's ids: `TurnId`, `CheckpointId`, transcript item ids and `ImageId`, encoded and decoded only here.
-│   │   │   │   ├── index.ts                      Entry `harness-bridge/pi`: the Pi engine, answering the contract's `Engine` on Pi's own session files. Provides…
+│   │   │   │   ├── index.ts                      Entry harness-bridge/pi: connectPi, the Pi engine's constructor.
 │   │   │   │   ├── launch.ts                     Describes how to start the Pi process of one session: command, argv, environment and working directory.
 │   │   │   │   ├── marks.ts                      A session's marks (archived, pinned): their storage in `stateDir`, the read side the service lays over the catalogue's…
 │   │   │   │   ├── piExtension.ts                The Pi engine's own Pi extension, loaded into every Pi process the service starts (`--extension <this file>`).
@@ -844,7 +426,7 @@
 │   │   │   │   │   ├── main.ts                   Entry of the detached Pi service process: `bun main.ts '<ServiceLaunch as JSON>'`, started by `client.ts`. Registers…
 │   │   │   │   │   ├── marks.ts                  Operation group of `archive` and `pin` (capabilities `archive`, `pin`): setting and clearing a session's marks.
 │   │   │   │   │   ├── modelSwitch.ts            Operation group of the model switch: `setModel`, a session's model and thinking level (capability `modelSwitch`).
-│   │   │   │   │   ├── models.ts                 The models `pi-bare` offers, read from Pi's `get_available_models` (contract `pi-facts`): ids `<provider>/<id>`, as the…
+│   │   │   │   │   ├── models.ts                 Lists the models the Pi engine's one harness `pi-bare` offers, asked of a short-lived Pi in the user's agent dir.
 │   │   │   │   │   ├── outsideWriters.ts         Which Pi process outside the service holds a session (contract `pi-open-elsewhere`): the decision behind the `conflict`…
 │   │   │   │   │   ├── paths.ts                  Where a Pi service keeps its state inside its `stateDir`, and where its unix socket lies.
 │   │   │   │   │   ├── protocol.ts               The wire between a Pi service and its clients: one JSON frame per line over the service's unix socket.
@@ -875,50 +457,14 @@
 │   │   │   ├── roles/                            ?
 │   │   │   │   ├── loadRole.ts                   `loadRole`: reads a `<name>.role.md` file into a `Role` (contract `role-files`, section "Format"; `include` and `hide`…
 │   │   │   │   ├── role.ts                       Role file types: the loaded `Role`, the per-run input, the run result and the two failure classes. Provides the shapes…
-│   │   │   │   └── runRole.ts                    `runRole`: starts a session from a `Role` on any `Engine` and answers it with the role's handoff (contract…
-│   │   │   ├── t3/                               ?
-│   │   │   │   ├── agentDefinition.ts            Decides whether the t3 fork can honour an agent definition and translates and holds it per thread.
-│   │   │   │   ├── browser.ts                    The stream of a t3 session's browser (`browser`, capability `browser`): the fork's preview stream WebSocket.
-│   │   │   │   ├── checkpoints.ts                Checkpoints on the t3 fork: listing them, rewinding to one, forking from one and diffing between them.
-│   │   │   │   ├── claudeToolHooks.ts            The Claude part of `beforeTool` on the t3 fork: how a claude-bare session's approval requests look and are answered.
-│   │   │   │   ├── commands.ts                   A t3 session's harness commands: listing them and running one (`commands`, `runCommand`, capability `commands`).
-│   │   │   │   ├── contextBreakdown.ts           A session's context breakdown on the t3 fork (`contextBreakdown`, capability `contextUsage`): finds what the breakdown…
-│   │   │   │   ├── contextEdits.ts               Maps pi-context-prune fold and prune records stored by the t3 fork into context_folded and context_pruned items.
-│   │   │   │   ├── contextUsage.ts               A session's context usage on the t3 fork: the token usage the fork records on each provider turn when it finalizes.
-│   │   │   │   ├── dialogs.ts                    Extension dialogs of a t3 session (`pendingDialogs`, `answerDialog`, capability `dialogs`) and the one mapping of the…
-│   │   │   │   ├── engine.ts                     The Engine on the t3 fork: each operation delegates to an operation-group module over one wire connection.
-│   │   │   │   ├── errors.ts                     Turns the wire client's failures into the contract's `EngineError`, so no `WireError` leaves the adapter. A failed RPC…
-│   │   │   │   ├── events.ts                     Live, resumable events on the t3 fork: scope `{ session }` follows the thread's `orchestration.subscribeThread` stream,…
-│   │   │   │   ├── index.ts                      Entry `harness-bridge/t3`: connects to a local t3 fork server and answers it as the contract's `Engine`. Provides…
-│   │   │   │   ├── injectedContext.ts            injectContext on the t3 fork: wraps an injection as a fork message and steers or starts a turn with it.
-│   │   │   │   ├── mapping.ts                    Pure translation of the fork's records into contract shapes: session summaries, turn results, harnesses and the…
-│   │   │   │   ├── modelSelection.ts             Changing a t3 session's model and thinking level (`setModel`, capability `modelSwitch`) on the fork's…
-│   │   │   │   ├── nativeImport.ts               Native import on the t3 fork: one Pi session file becomes an idle `pi-bare` session continuing on a copy of it.
-│   │   │   │   ├── pendingMessages.ts            Pending messages on the t3 fork (`pendingMessages`): the steer and follow-up messages the harness has not read.
-│   │   │   │   ├── piToolHooks.ts                How a pi-bare session on the t3 fork is gated and how its tool approval requests are read and answered.
-│   │   │   │   ├── removeTurn.ts                 Removing a turn on the t3 fork (`removeTurn`, capability `checkpoints`): a rollback to the checkpoint before it.
-│   │   │   │   ├── runHooks.ts                   Client-side run hooks (onRunEnd, onUsage, beforeTool) of one t3 Engine connection, driven by the fork's thread stream.
-│   │   │   │   ├── sessionDeletion.ts            Deleting a t3 session (`deleteSession`, capability `delete`): the fork's harness-neutral `thread.delete`.
-│   │   │   │   ├── sessionListing.ts             Finding and organising sessions on the t3 fork: listing, search, archive and pin.
-│   │   │   │   ├── sessionSetup.ts               Replacing a t3 session's agent definition (`setAgent`); declares no capability: `setAgent` needs none.
-│   │   │   │   ├── statusItems.ts                Status lines on the t3 fork (capability `statusItems`): Pi's extension status lines as `status` transcript items.
-│   │   │   │   ├── threadRuns.ts                 Follows one thread's runs over the fork's `orchestration.subscribeThread` stream until a condition holds. One…
-│   │   │   │   ├── toolHookExtension.ts          Pi extension file loaded into t3-run pi-bare sessions that asks the adapter to approve each gated tool call.
-│   │   │   │   ├── transcript.ts                 A session's transcript on the t3 fork and the images it references.
-│   │   │   │   ├── transcriptItems.ts            Pure mapping of one fork turn item to the contract's transcript items. Used by `transcript.ts` for stored items and…
-│   │   │   │   ├── turnControl.ts                Turn control on the t3 fork: starting a turn with its delivery (`send`, `steer`, `queue`) and `interrupt`.
-│   │   │   │   ├── usage.ts                      The subscription meters of the logins a t3 harness uses (`usage`, capability `usage`).
-│   │   │   │   ├── wire.ts                       The t3 adapter's client for the fork's wire: one authenticated WebSocket speaking Effect RPC with JSON serialization,…
-│   │   │   │   └── wireTypes.ts                  The t3 fork's payload fields the adapter reads, declared by hand: only those fields, in their encoded JSON form. Source…
+│   │   │   │   └── runRole.ts                    Starts a session from a Role on any Engine and answers it with the role's handoff.
 │   │   │   └── tools/                            ?
-│   │   │       ├── index.ts                      Entry `harness-bridge/tools`: the tool server kit, built on the engine contract only (no t3 adapter import).
-│   │   │       ├── listTools.ts                  Lists the tools an HTTP MCP server offers, with the size of each tool's definition in characters.
+│   │   │       ├── index.ts                      Entry `harness-bridge/tools`: the tool server kit, built on the engine contract only (no engine adapter import).
 │   │   │       ├── mcp.ts                        The MCP side of the tool server (contract `tool-server`, "/mcp"), on the official `@modelcontextprotocol/sdk`: one…
 │   │   │       ├── sessionEvents.ts              Wake lines, UI-only parts, status lines and notices of sessions the engine does not wake (fixed-token clients), served…
 │   │   │       ├── tokenStore.ts                 The tool server's tokens (contract `tool-server`, "Tokens"): issued tokens (one per thread, bound to its session) and…
-│   │   │       ├── toolServer.ts                 Creates the tool server (contract `tool-server`): one loopback HTTP server that is the MCP server of every thread.
+│   │   │       ├── toolServer.ts                 The harness-bridge tool server kit: one loopback MCP server with bearer-token grants, and wake of bound sessions.
 │   │   │       └── types.ts                      Types of the tool server kit (`harness-bridge/tools`): one MCP server over HTTP that serves a consumer's tools to every…
-│   │   ├── t3-fork.pin                           ?
 │   │   └── tsconfig.json                         ?
 │   └── memory-store/                             ?
 │       ├── .docs/                                ?
@@ -1151,20 +697,20 @@
 │   ├── tool-server-wake.ts                       Wakes terminal Pi for gigachad's MCP tool server: the server's wake lines start a turn, its UI-only parts show in the…
 │   └── tsconfig.json                             ?
 ├── pi-host/                                      pi-host: the Bun service holding the completion gateway, engine bridge, MCP tool server, user memory and browsers.
-│   ├── extensions/                               Pi extensions pi-host ships for the t3 engine's Pi threads: the gateway provider and the user memory prompt block.
-│   │   ├── gateway-provider.ts                   Pi extension every role (`roles/*.role.md`) loads into the t3 engine's Pi threads: the provider `gateway`, pi-host's…
+│   ├── extensions/                               Pi extensions pi-host ships for the Pi engine's threads: the gateway provider and the user memory prompt block.
+│   │   ├── gateway-provider.ts                   Pi extension that registers provider `gateway`, pi-host's completion gateway, in a role thread's Pi process.
 │   │   └── user-memory.ts                        Pi extension the remembering roles (`roles/*.role.md` that list the user memory tools) load into their Pi threads:…
 │   ├── package.json                              Manifest of pi-host, a member of the root bun workspace.
 │   ├── src/                                      Source of pi-host, the Bun service for the completion gateway, engine bridge, tool server, memory and browsers.
 │   │   ├── auth.ts                               Loads pi-host's two bearer tokens and checks Origin and token on every request.
-│   │   ├── engine/                               Serves the chosen agent engine (t3, or Pi composed with t3) to the backend and turns a thread's place into its setup.
-│   │   │   ├── engineChoice.ts                   The agent engine pi-host serves, chosen once at start from `GIGACHAD_ENGINE` (contract engine-choice, "The setting").
+│   │   ├── engine/                               Serves the Pi engine, with moved and frozen threads, to the backend and turns a thread's place into its setup.
 │   │   │   ├── factoryGrants.ts                  Issues, binds and revokes threads' grants on agent-factory's tool server via the factory CLI, recording bound grants.
-│   │   │   ├── index.ts                          Serves harness-bridge's Engine (the t3 engine) to the backend: call, resolve and image routes and an event socket.
+│   │   │   ├── index.ts                          Serves harness-bridge's Engine (by default the Pi engine with moved and frozen threads) over HTTP and an event socket.
 │   │   │   ├── piService.ts                      Keeper of the Pi engine service: run by run-pi-engine.sh as the main process of gigachad-bot-pi-engine.service (or of…
-│   │   │   ├── piThreads.ts                      The Engine pi-host serves on the Pi engine (contract engine-choice, "Ids on pi"): harness-bridge's Pi engine composed…
+│   │   │   ├── piThreads.ts                      The Engine pi-host serves: the Pi engine plus the threads store's moved threads (old ids) and frozen read-only threads.
 │   │   │   ├── roleDefinition.ts                 Resolves a role thread's place through harness-bridge and completes its agent definition and tool grants.
-│   │   │   └── threadSetup.ts                    Turn-start refresh: re-resolves a role thread's place before each turn and applies it when its config version changed.
+│   │   │   ├── threadSetup.ts                    Turn-start refresh: re-resolves a role thread's place before each turn and applies it when its config version changed.
+│   │   │   └── threadsStore.ts                   The store of what the retired engine leaves behind for pi-host: moved threads (an old thread id kept as an alias of the…
 │   │   ├── gateway/                              ?
 │   │   │   ├── completions.ts                    `POST /v1/chat/completions`: OpenAI chat completions over pi-ai, stream and non-stream.
 │   │   │   ├── extension.ts                      Absolute path of the `gateway-provider` Pi extension that points a Pi child at this pi-host's `/v1`.
@@ -1210,11 +756,10 @@
 ├── run-backend.sh                                Starts the backend (development or --prod) with PostgreSQL, C4 and Jupyter services; any one ending stops the rest.
 ├── run-frontend.sh                               Starts the frontend dev server on 127.0.0.1:2999 after installing its Python and frontend dependencies.
 ├── run-learnharness.sh                           Serves LearnHarness, the learn mode's teaching surface.
-├── run-pi-engine.sh                              Starts the Pi engine: harness-bridge's long-lived Pi service, holding the Pi processes of the threads pi-host's engine…
+├── run-pi-engine.sh                              Starts the Pi engine: harness-bridge's long-lived Pi service, holding the Pi processes of every thread pi-host's engine…
 ├── run-pi-host.sh                                Starts pi-host (pi-host/): the completion gateway, usage service and engine bridge the backend talks to.
 ├── run-preview-gate.sh                           Serves the factory preview gate on 127.0.0.1:30185, the one address a browser reaches every factory preview through…
-├── run-t3-engine.sh                              Starts the t3 engine: the gigachad t3 fork's headless server, which runs the agent threads pi-host's engine bridge…
-├── run.sh                                        Starts the development stack: the Pi engine, pi-host, the t3 engine, the preview gate, backend, frontend and…
+├── run.sh                                        Starts the development stack: the Pi engine, pi-host, the preview gate, backend, frontend and LearnHarness.
 ├── scripts/                                      ?
 │   ├── check.sh                                  Moved to factory/gates.sh. Kept for factory tasks started before the move: their `factory.yaml` still names this path.
 │   ├── dev-db-from-prod.sh                       Replace the dev database with a copy of production's, so the dev stack can try anything on real data. Reads production…
@@ -1264,8 +809,8 @@
 │   │   │   ├── sync.py                           Server-sent delivery of the Postgres change log.
 │   │   │   ├── terminal.py                       Shell terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
 │   │   │   ├── theme.py                          ?
-│   │   │   ├── thread_workspace.py               `/api/threads/{thread_id}/workspace`: a thread's factory workspace and its live preview (contract thread-workspaces).
-│   │   │   ├── threads.py                        The browser's /api/threads HTTP routes and sockets over the engine client, incl. imported threads and session import.
+│   │   │   ├── thread_workspace.py               Routes for a thread's factory workspace and its live preview.
+│   │   │   ├── threads.py                        The browser's /api/threads HTTP routes and sockets over the engine client, incl. old imported threads.
 │   │   │   ├── tool_server.py                    Internal routes pi-host calls: secret requests, allow-listed secrets, UI parts, status items, thread config records.
 │   │   │   ├── upstream.py                       ?
 │   │   │   └── workbench.py                      Workbench files on disk and the chat threads of each file, opened as role workbench-<kind> in the file's folder.
@@ -1296,7 +841,7 @@
 │   │   ├── server.ts                             Loopback-only JSON API for the FastAPI backend. Stateless: every request carries the workspace sources and every answer…
 │   │   ├── tsconfig.json                         ?
 │   │   └── workspace.ts                          Parses a LikeC4 workspace held in memory and indexes the syntax-tree nodes that ops/ edits surgically; payload.ts…
-│   ├── config.py                                 Backend settings read from the environment: storage roots, CORS origins, production checks, the session sweep.…
+│   ├── config.py                                 Backend settings read from the environment: storage roots, CORS, production checks, the session sweep's owner login.
 │   ├── desktop/                                  ?
 │   │   ├── .gitignore                            ?
 │   │   ├── Cargo.lock                            ?
@@ -1708,7 +1253,7 @@
 │   │   │   │   ├── routes.ts                     Href builders of the phone UI's routes under `/m` (contract mobile-ui): the one place that names their paths and query…
 │   │   │   │   ├── sessions/                     ?
 │   │   │   │   │   ├── SessionList.tsx           The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, newest first, filtered by the server…
-│   │   │   │   │   └── sessionEntries.ts         The rows of the phone's sessions list: agent sessions (`SessionRow`, importable session files included) and chat…
+│   │   │   │   │   └── sessionEntries.ts         The rows of the phone's sessions list: agent sessions (`SessionRow`) and chat sessions (`ChatListing`) as one list,…
 │   │   │   │   ├── thread/                       ?
 │   │   │   │   │   ├── ThreadConversation.tsx    One agent thread at phone width (contract mobile-ui): live transcript, open dialog and secret requests, held follow-ups…
 │   │   │   │   │   ├── ThreadModelPicker.tsx     The phone's model picker of an agent thread: a native select over the harness catalog's models, grouped by harness.
@@ -1787,11 +1332,11 @@
 │   │   │   │   ├── InsightRuntime.tsx            The Analytics tab's runtime views (contract insights-metrics-ui): where a scope's wall time went, and how parallel it…
 │   │   │   │   ├── InsightSpecifications.tsx     The Analytics tab's specifications table (contract insights-metrics-ui): each specification's inputs beside its outcome.
 │   │   │   │   ├── InsightSwimlanes.tsx          Swimlanes of one wave's agents on a shared time axis, grouped by role, for the Analytics tab's "Where the time went".
-│   │   │   │   ├── LegacySessionTab.tsx          Tab view for a Pi tab naming a pre-thread Pi session: resolves it to its thread or shows a read-only transcript.
+│   │   │   │   ├── LegacySessionTab.tsx          Tab view for a Pi tab naming a pre-thread Pi session: opens its listed thread or shows a read-only transcript.
 │   │   │   │   ├── MemoryTool.tsx                ?
 │   │   │   │   ├── PiComposer.tsx                The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands, steering and follow-ups, dialogs,…
 │   │   │   │   ├── PiSearchBar.tsx               The search hit bar at a thread transcript's top edge: the shown hit's position, previous, next and clear.
-│   │   │   │   ├── PiSessionPicker.tsx           The Alt+A panel over every Pi coding session: the user's threads and the interactive session files not imported yet…
+│   │   │   │   ├── PiSessionPicker.tsx           The Alt+A panel over every Pi coding session: the user's threads (`features/threads/threadSessions`).
 │   │   │   │   ├── PiTab.tsx                     The Pi tab: shows one agent thread in tab layout, the new-thread launcher, or a placeholder for a pre-thread Pi session.
 │   │   │   │   ├── PiTopBar.tsx                  The Pi tab's top bar pills and composer readouts for model, thinking, context, cost and cache share, plus the panel bar.
 │   │   │   │   ├── PiWorkspacePicker.tsx         The project dropdown of an empty chat's composer: picks the folder the first message starts a Pi thread in, and lists…
@@ -1845,7 +1390,7 @@
 │   │   │   │   ├── useThreadRoster.tsx           The Pi tab's subagent roster on a thread (contracts thread-tab-parts, pi-tab-threads): rows of `useThreadSubagents.ts`,…
 │   │   │   │   ├── useThreadSideQuestion.tsx     `/btw` side questions on an agent thread (contracts pi-tab-threads, thread-tab-parts), shown in `BtwTab` as on a Pi…
 │   │   │   │   ├── useThreadSubagents.ts         The subagent roster's rows for one thread (contract thread-view, "Subagents"): `rowsFromThreadItems` of `subagents.ts`…
-│   │   │   │   ├── useThreadTurnActions.ts       The Pi tab's turn actions on a thread (contracts thread-tab-parts, pi-tab-threads, thread-features-seams): fork, edit,…
+│   │   │   │   ├── useThreadTurnActions.ts       Fork, edit and delete actions of a Pi-tab thread's turns, gated by the thread's harness capabilities.
 │   │   │   │   ├── useThreadWorkspace.tsx        A thread's workspace controls in the Pi tab's top bar (contract thread-workspaces): Review, Merge and the workspace's…
 │   │   │   │   └── waveAnalytics.ts              Wave analytics table model (no React): the columns of a `waves.table` answer, their cell texts and the row sort.
 │   │   │   ├── projects/                         ?
@@ -1853,7 +1398,7 @@
 │   │   │   │   └── ProjectDashboard.tsx          A project's kanban board: cards drag between columns, click to advance, right-click to go back.
 │   │   │   ├── settings/                         ?
 │   │   │   │   ├── LazySettings.ts               ?
-│   │   │   │   ├── ModelDropdown.tsx             ?
+│   │   │   │   ├── ModelDropdown.tsx             The model picker popover of chats and agent threads, with provider tabs, a harness switcher and Manage models.
 │   │   │   │   ├── ModelSettingsPanel.tsx        ?
 │   │   │   │   ├── ParamSlider.tsx               ?
 │   │   │   │   ├── PiPackageGallery.tsx          Pi package gallery of npm packages, see below; registry requests go to npm directly, outside the data layer.
@@ -1871,7 +1416,7 @@
 │   │   │   │   ├── SecretRequestCard.tsx         One open secret request of an agent thread, answered with a reference (contract thread-view, "Secret requests").
 │   │   │   │   ├── renderers.ts                  The thread view's extension points for harness items (contract thread-view-docked): native React UI for a…
 │   │   │   │   ├── threadLists.ts                React bindings of the user's thread lists and the harness catalog (`@/lib/client`'s `state/threadLists.ts`).
-│   │   │   │   ├── threadSessions.ts             React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the merged rows of a filter, kept…
+│   │   │   │   ├── threadSessions.ts             React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the rows of a filter, kept live while…
 │   │   │   │   ├── threadUsage.ts                React bindings of the usage readouts (`@/lib/client`'s `state/threadUsage.ts`): a thread's token sums, every harness's…
 │   │   │   │   ├── threadWorkspace.ts            React binding of a thread's workspace and preview (`@/lib/client`'s `state/threadWorkspace.ts`, contract…
 │   │   │   │   ├── useResource.ts                Thread-feature hook that subscribes to a client Resource and loads it on mount, returning value and first-load error.
@@ -1975,7 +1520,7 @@
 │   │   │   │   │   ├── liveThread.ts             One agent thread's live state on the shared socket (`threadSocket.ts`): summary, transcript, context usage, connection.
 │   │   │   │   │   ├── resource.ts               Shared store for backend values every mounted tab reads, e.g. the model catalog. Consumes one read function per value.…
 │   │   │   │   │   ├── resources.ts              The user-global backend values every tab shows: models, prompts, provider usage, reasoning levels per model, whether…
-│   │   │   │   │   ├── sessionRows.ts            Builds the merged rows (threads plus importable files) of every Pi session list, with read marks and list resources.
+│   │   │   │   │   ├── sessionRows.ts            Builds the rows of every Pi session list from the user's threads, with read marks and live list resources.
 │   │   │   │   │   ├── threadLists.ts            Shared resource of the user's thread summaries by filter, plus thread creation and forking that re-read it.
 │   │   │   │   │   ├── threadTypes.ts            The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from…
 │   │   │   │   │   ├── threadUsage.ts            Usage readouts (contract thread-view "Usage") as shared resources: a thread's token sums and every harness's quota…
@@ -2128,7 +1673,7 @@
 │       ├── factory_images.py                     Images attached to a factory task's request or message, stored on the host where the coder's `read` tool opens them.
 │       ├── factory_preview.py                    On-demand previews of a factory task's code, and where the browser reaches them.
 │       ├── factory_revert.py                     Drop a merged factory task's code from its repository before the task is deleted.
-│       ├── factory_sessions.py                   Factory agent sessions and terminal Pi sessions become engine threads: a background sweep imports each new one.
+│       ├── factory_sessions.py                   Background sweep that adopts settled terminal Pi sessions the engine lists as threads of the owner login's user.
 │       ├── factory_task_code.py                  A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder.
 │       ├── file_roots.py                         Per-user registry of mounted file roots (folders) and validated access to files under them.
 │       ├── file_roots_repository.py              Stores a user's file root list as vault_roots rows.
@@ -2163,7 +1708,7 @@
 │       ├── pi_models.py                          Pi as a model source: chats reach Pi's logins through pi-host's completion gateway.
 │       ├── pi_models_json.py                     Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir.
 │       ├── pi_pastes.py                          Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension…
-│       ├── pi_session_files.py                   Read-only transcripts of Pi and OMP session files that are not threads (contract legacy-session-transcript).
+│       ├── pi_session_files.py                   Read-only parser and lister of Pi and OMP session files: headers, facts, branch transcripts and images.
 │       ├── postgres_data_store.py                PostgreSQL implementation of the application DataStore contract.
 │       ├── postgres_pool.py                      The process-wide PostgreSQL connection pool.
 │       ├── process_owner.py                      Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them.
@@ -2189,8 +1734,8 @@
 │       ├── tex_source.py                         ?
 │       ├── text_merge.py                         Three-way text merge through `git merge-file`, conflicting hunks take the other side's text.
 │       ├── thread_configs.py                     Each agent thread's configuration record (contract thread-config): its role name and its deviations.
-│       ├── thread_imports.py                     Threads made from old Pi and OMP session files: the `imported_threads` record and what gigachad serves from it.
-│       ├── thread_owners.py                      Which user owns which agent thread: the one authoritative record, the `agent_threads` table.
+│       ├── thread_imports.py                     Reads and serves the existing imported_threads records: threads made earlier from old Pi/OMP session files.
+│       ├── thread_owners.py                      Records which user owns which agent thread (agent_threads), plus hidden-thread and adoption bookkeeping.
 │       ├── thread_secrets.py                     Per-thread secret requests: store, answer by reference (bw/op CLI) or value, and resolution at use.
 │       ├── thread_shell.py                       The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract…
 │       ├── thread_tool_status.py                 Stores tool-server status lines of threads and relays their notices live over Postgres NOTIFY, never storing notices.
@@ -2345,7 +1890,6 @@
 - [`run-pi-engine.sh`](map/run-pi-engine.sh.md)
 - [`run-pi-host.sh`](map/run-pi-host.sh.md)
 - [`run-preview-gate.sh`](map/run-preview-gate.sh.md)
-- [`run-t3-engine.sh`](map/run-t3-engine.sh.md)
 - [`run.sh`](map/run.sh.md)
 - [`scripts/`](map/scripts.md)
 - [`src/`](map/src.md)

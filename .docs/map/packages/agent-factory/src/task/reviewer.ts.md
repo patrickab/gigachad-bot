@@ -35,7 +35,7 @@ The reviewer child: an agent that sees the diff through `read_diff` and answers 
 | [`ReviewerRun`](#interface-ReviewerRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:203-217` |
 | [`STUB_PREFIX`](#interface-STUB_PREFIX) | constant | ×2 | ×3 | How an earlier review's tool result reaches the reviewer's model (`pi/reviewer-tool.ts`). | `packages/agent-factory/src/task/reviewer.ts:27` |
 | [`runReviewer`](#interface-runReviewer) | function | ×2 | ×2 | One run of a reviewer child: the diff behind `read_diff`, the verdict read from its events. | `packages/agent-factory/src/task/reviewer.ts:230-260` |
-| [`verdictEnding`](#interface-verdictEnding) | function | ×2 | ×3 | How the reviewer finishes: on a t3 thread with its handoff, on Pi with the verdict tool. | `packages/agent-factory/src/task/reviewer.ts:192-194` |
+| [`verdictEnding`](#interface-verdictEnding) | function | ×2 | ×3 | How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool. | `packages/agent-factory/src/task/reviewer.ts:192-194` |
 | [`gatesSection`](#interface-gatesSection) | function | ×1 | ×2 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:287-292` |
 | [`lastReviewerWrite`](#interface-lastReviewerWrite) | function | ×1 | ×1 | When a reviewer last wrote a session file in `dir` (epoch ms), null before any. | `packages/agent-factory/src/task/reviewer.ts:197-201` |
 | [`parseVerdict`](#interface-parseVerdict) | function | ×1 | ×1 | A verdict in `submit_verdict`'s parameters (a thread's handoff has the same), or a string that says what is wrong with… | `packages/agent-factory/src/task/reviewer.ts:152-159` |
@@ -91,7 +91,7 @@ One run of a reviewer child: the diff behind `read_diff`, the verdict read from 
 export function verdictEnding(isThread: boolean): string
 ```
 
-How the reviewer finishes: on a t3 thread with its handoff, on Pi with the verdict tool.
+How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool.
 
 <a id="interface-gatesSection"></a>
 

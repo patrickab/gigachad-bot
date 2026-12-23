@@ -18,12 +18,12 @@
 | [`map-use.ts`](agents/map-use.ts.md)                       | The map-use log of a plan: one line per map delivery (launch contexts), read (`map_read`) and write (`map_write`). |
 | [`metrics.ts`](agents/metrics.ts.md)                       | The factory's metrics, their one home (contract `metrics`): what a model call in a Pi session file is, one run per… |
 | [`prompts.ts`](agents/prompts.ts.md)                       | The factory's own prompt fragments, one constant each: its rules and fixed texts per role. Which role gets which, in… |
-| [`role-child.ts`](agents/role-child.ts.md)                 | The run of every read-only role child (reviewer, orchestrator, architect, scout, committer): an agent that reads its… |
+| [`role-child.ts`](agents/role-child.ts.md)                 | Runs every read-only role child (scout, reviewer, orchestrator, ...) in a pi-slot, as a Pi host run or an engine thread. |
 | [`scout-runner.ts`](agents/scout-runner.ts.md)             | `bun scout-runner.ts &lt;scout dir>`: one scout's detached runner (`scouts.ts` spawns it). |
 | [`scouts.ts`](agents/scouts.ts.md)                         | Scouts: read-only explorers of a caller's working directory that write its repository's map (`repo-map` package) and… |
 | [`session-figures.ts`](agents/session-figures.ts.md)       | An agent's figures from the entries of its Pi session files (contract `agent-table`), without I/O. |
-| [`thread-transcript.ts`](agents/thread-transcript.ts.md)   | A t3 thread's transcript in Pi's shapes, so every reader of Pi messages, entries and usage reads a thread as a Pi… |
-| [`tool-server-runner.ts`](agents/tool-server-runner.ts.md) | The machine-wide tool server: `bun tool-server-runner.ts`, started on demand by its client (`tool-server.ts`) with… |
+| [`thread-transcript.ts`](agents/thread-transcript.ts.md)   | Maps an engine thread's transcript to Pi message shapes and merges it into a factory session's entries. |
+| [`tool-server-runner.ts`](agents/tool-server-runner.ts.md) | The machine-wide factory tool server process: two kit MCP servers, a control socket and supervisor notice delivery. |
 | [`tool-server.ts`](agents/tool-server.ts.md)               | The client of the machine-wide tool server (`tool-server-runner.ts`): two MCP servers under the name `factory`, on… |
 | [`wave-flow.ts`](agents/wave-flow.ts.md)                   | How a wave's time flowed between its tasks and agents (contract agent-table `WaveFlow`), pure over spans in ms since… |
 
@@ -85,7 +85,7 @@
 | [`cancelScouts`](agents/scouts.ts.md#interface-cancelScouts) | function | ×3 | ×4 | Cancels every scout of `caller` that has not ended (a cancelled task or wave). | `packages/agent-factory/src/agents/scouts.ts:316-318` |
 | [`isProbe`](agents/session-figures.ts.md#interface-isProbe) | function | ×3 | ×3 | Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`), an… | `packages/agent-factory/src/agents/session-figures.ts:41-48` |
 | [`rateLimitError`](agents/role-child.ts.md#interface-rateLimitError) | function | ×3 | ×4 | The provider's rate-limit error that ended the child's run, null when its run did not end on one. | `packages/agent-factory/src/agents/role-child.ts:118-124` |
-| [`readSupervisorBinding`](agents/tool-server.ts.md#interface-readSupervisorBinding) | function | ×3 | ×4 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:98-100` |
+| [`readSupervisorBinding`](agents/tool-server.ts.md#interface-readSupervisorBinding) | function | ×3 | ×4 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:104-106` |
 | [`scoutView`](agents/scouts.ts.md#interface-scoutView) | function | ×3 | ×4 | The scout's view; `usage.cost` in dollars, unrounded. | `packages/agent-factory/src/agents/scouts.ts:274-295` |
 | [`taskMap`](agents/context-map.ts.md#interface-taskMap) | function | ×3 | ×3 | The map of a task's `paths` (repository-relative files or directories; none = the root): the index of directories and… | `packages/agent-factory/src/agents/context-map.ts:98-102` |
 | [`CACHE_RETENTION`](agents/agent-roles.ts.md#interface-CACHE_RETENTION) | constant | ×2 | ×3 | The one cache retention of every agent's pi. | `packages/agent-factory/src/agents/agent-roles.ts:288` |
@@ -100,7 +100,7 @@
 | [`fiveNumbers`](agents/metrics.ts.md#interface-fiveNumbers) | function | ×2 | ×8 | Min, quartiles and max of `values`, quartiles interpolated at (n − 1) × p of the sorted values; null for none. | `packages/agent-factory/src/agents/metrics.ts:174-184` |
 | [`goalMap`](agents/context-map.ts.md#interface-goalMap) | function | ×2 | ×2 | The map of a goal: the index with files and the `full` views of the directories the goal names (a path token that is a… | `packages/agent-factory/src/agents/context-map.ts:167-182` |
 | [`known`](agents/metrics.ts.md#interface-known) | function | ×2 | ×7 |  | `packages/agent-factory/src/agents/metrics.ts:169-171` |
-| [`readThreadRecord`](agents/tool-server.ts.md#interface-readThreadRecord) | function | ×2 | ×2 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:93-95` |
+| [`readThreadRecord`](agents/tool-server.ts.md#interface-readThreadRecord) | function | ×2 | ×2 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:99-101` |
 | [`realPath`](agents/scouts.ts.md#interface-realPath) | function | ×2 | ×2 | `path` with its symlinks resolved; as given (absolute) when it does not exist. | `packages/agent-factory/src/agents/scouts.ts:355-361` |
 | [`recordAgentLaunch`](agents/agent-runs.ts.md#interface-recordAgentLaunch) | function | ×2 | ×2 | Appends the record with one write, so launches from different processes never tear a line. | `packages/agent-factory/src/agents/agent-runs.ts:35-38` |
 | [`recordContext`](agents/agent-contexts.ts.md#interface-recordContext) | function | ×2 | ×3 | Appends `entry` to the session's context record; append only, since launcher and plugin write from different processes. | `packages/agent-factory/src/agents/agent-contexts.ts:39-42` |
@@ -110,7 +110,7 @@
 | [`sumFigures`](agents/session-figures.ts.md#interface-sumFigures) | function | ×2 | ×2 | Several agents' figures as one, `peakContext` the largest; null for none. | `packages/agent-factory/src/agents/session-figures.ts:180-199` |
 | [`taskCost`](agents/metrics.ts.md#interface-taskCost) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/metrics.ts:108-110` |
 | [`taskCount`](agents/metrics.ts.md#interface-taskCount) | function | ×2 | ×3 | Done tasks, and every task but the cancelled ones: the one rule for a look and a kept record alike. | `packages/agent-factory/src/agents/metrics.ts:99-101` |
-| [`threadRecordPath`](agents/tool-server.ts.md#interface-threadRecordPath) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/tool-server.ts:71-73` |
+| [`threadRecordPath`](agents/tool-server.ts.md#interface-threadRecordPath) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/tool-server.ts:77-79` |
 | [`AgentContext`](agents/agent-contexts.ts.md#interface-AgentContext) | type | ×1 | ×3 | One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens. | `packages/agent-factory/src/agents/agent-contexts.ts:29` |
 | [`ContextInputs`](agents/context-launcher.ts.md#interface-ContextInputs) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-launcher.ts:58` |
 | [`DeliveredOverview`](agents/context-map.ts.md#interface-DeliveredOverview) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-map.ts:37` |
@@ -135,13 +135,13 @@
 | [`SUPERVISOR_SCOUT_TIERS`](agents/scouts.ts.md#interface-SUPERVISOR_SCOUT_TIERS) | constant | ×1 | ×1 | The tiers the supervisor may pick for its scouts. | `packages/agent-factory/src/agents/scouts.ts:364` |
 | [`SUPERVISOR_TOOLS`](agents/agent-roles.ts.md#interface-SUPERVISOR_TOOLS) | constant | ×1 | ×1 | The user's own pi: it loads the plugin directly, without the visibility filter. The rest is reached by `help {about}`… | `packages/agent-factory/src/agents/agent-roles.ts:229-274` |
 | [`Span`](agents/wave-flow.ts.md#interface-Span) | type | ×1 | ×2 |  | `packages/agent-factory/src/agents/wave-flow.ts:12` |
-| [`TOOL_SERVER_NAME`](agents/tool-server.ts.md#interface-TOOL_SERVER_NAME) | constant | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:30` |
+| [`TOOL_SERVER_NAME`](agents/tool-server.ts.md#interface-TOOL_SERVER_NAME) | constant | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:32` |
 | [`TaskFact`](agents/metrics.ts.md#interface-TaskFact) | interface | ×1 | ×1 | A task's fact: `time` from its first state to done (or to its last state), all states, ms; `pending`: never started. | `packages/agent-factory/src/agents/metrics.ts:41-47` |
-| [`ThreadRecord`](agents/tool-server.ts.md#interface-ThreadRecord) | type | ×1 | ×1 | The assignment file shape of a pi-slot host plus the thread's workspace as given (a symlink is not resolved). | `packages/agent-factory/src/agents/tool-server.ts:54` |
+| [`ThreadRecord`](agents/tool-server.ts.md#interface-ThreadRecord) | type | ×1 | ×1 | The assignment file shape of a pi-slot host plus the thread's workspace as given (a symlink is not resolved). | `packages/agent-factory/src/agents/tool-server.ts:60` |
 | [`VISIBILITY_TOOL`](agents/agent-roles.ts.md#interface-VISIBILITY_TOOL) | constant | ×1 | ×4 |  | `packages/agent-factory/src/agents/agent-roles.ts:285` |
 | [`addDoneTasks`](agents/metrics.ts.md#interface-addDoneTasks) | function | ×1 | ×1 | Several waves' done tasks as one. | `packages/agent-factory/src/agents/metrics.ts:122-124` |
 | [`agentMapView`](agents/context-map.ts.md#interface-agentMapView) | function | ×1 | ×1 | What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: goalMap's index with files, or… | `packages/agent-factory/src/agents/context-map.ts:135-155` |
-| [`bindGrant`](agents/tool-server.ts.md#interface-bindGrant) | function | ×1 | ×1 | Binds the issued grant to the engine session, once; a supervisor grant also writes the session's binding. | `packages/agent-factory/src/agents/tool-server.ts:146-148` |
+| [`bindGrant`](agents/tool-server.ts.md#interface-bindGrant) | function | ×1 | ×1 | Binds the issued grant to the session, once; a supervisor grant also writes the session's binding. `engineSession`: the… | `packages/agent-factory/src/agents/tool-server.ts:155-157` |
 | [`byType`](agents/metrics.ts.md#interface-byType) | function | ×1 | ×1 | The runs by type, in the order of each type's first run. | `packages/agent-factory/src/agents/metrics.ts:88-96` |
 | [`callerKey`](agents/agent-runs.ts.md#interface-callerKey) | function | ×1 | ×1 | The caller's file and directory name: `&lt;kind>-&lt;id URI-encoded>` (`none` for a caller without id). | `packages/agent-factory/src/agents/agent-runs.ts:27-29` |
 | [`contextPart`](agents/agent-contexts.ts.md#interface-contextPart) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/agent-contexts.ts:18-20` |
@@ -151,7 +151,7 @@
 | [`extensionArgs`](agents/agent-roles.ts.md#interface-extensionArgs) | function | ×1 | ×1 | The pi argv part every factory pi gets: only the factory's extensions, no context files, skills, prompts or themes. | `packages/agent-factory/src/agents/agent-roles.ts:308-311` |
 | [`handleRecords`](agents/agent-runs.ts.md#interface-handleRecords) | function | ×1 | ×1 | Every record of the agent `&lt;type>:&lt;id>`, `id` its own or a unique prefix of it, over every caller's log; none without a… | `packages/agent-factory/src/agents/agent-runs.ts:69-76` |
 | [`isCommandExitResult`](agents/session-figures.ts.md#interface-isCommandExitResult) | function | ×1 | ×1 | Whether a failed result is a bash command that ran and exited non-zero: its result, not a failure; 126/127 (not run)… | `packages/agent-factory/src/agents/session-figures.ts:26-30` |
-| [`issueGrant`](agents/tool-server.ts.md#interface-issueGrant) | function | ×1 | ×1 | A new, unbound grant: its id for `bindGrant` and the thread's MCP entry; `invalid` for a tool its server lacks. | `packages/agent-factory/src/agents/tool-server.ts:140-143` |
+| [`issueGrant`](agents/tool-server.ts.md#interface-issueGrant) | function | ×1 | ×1 | A new, unbound grant: its id for `bindGrant` and the thread's MCP entry; `invalid` for a tool its server lacks. | `packages/agent-factory/src/agents/tool-server.ts:146-149` |
 | [`modelCall`](agents/metrics.ts.md#interface-modelCall) | function | ×1 | ×2 | The record of the model call `entry` holds (its `usage`, `provider`, `model`): the message's or the `usage` entry's;… | `packages/agent-factory/src/agents/metrics.ts:23-28` |
 | [`outputBeforeFirstFileChange`](agents/session-figures.ts.md#interface-outputBeforeFirstFileChange) | function | ×1 | ×1 | The output tokens of the model calls before the first call that changes a file (its own excluded); all of them without… | `packages/agent-factory/src/agents/session-figures.ts:167-177` |
 | [`pageOrNull`](agents/context-map.ts.md#interface-pageOrNull) | function | ×1 | ×1 | The page of `directory`, null when it is no directory of the tree at the commit. | `packages/agent-factory/src/agents/context-map.ts:49-56` |
@@ -167,18 +167,18 @@
 | [`recordScoutState`](agents/scouts.ts.md#interface-recordScoutState) | function | ×1 | ×2 | Sets the scout's state unless it is final already; a stale read is read again. | `packages/agent-factory/src/agents/scouts.ts:200-220` |
 | [`recordSessionThread`](agents/agent-runs.ts.md#interface-recordSessionThread) | function | ×1 | ×1 | Appends `thread` to the session's threads unless it is already the last; null drops its entry. | `packages/agent-factory/src/agents/agent-runs.ts:102-107` |
 | [`recordingToolServer`](agents/role-child.ts.md#interface-recordingToolServer) | function | ×1 | ×1 | The tool server's `factory` server for one thread start, writing the thread's record as its grant is bound, before the… | `packages/agent-factory/src/agents/role-child.ts:438-463` |
-| [`revokeGrant`](agents/tool-server.ts.md#interface-revokeGrant) | function | ×1 | ×1 | Drops an issued, unbound grant; one that is bound or gone is no error (`revokeSession` drops a bound one). | `packages/agent-factory/src/agents/tool-server.ts:151-153` |
-| [`revokeSession`](agents/tool-server.ts.md#interface-revokeSession) | function | ×1 | ×1 | Drops every token bound to the session, on both servers, and its supervisor binding. | `packages/agent-factory/src/agents/tool-server.ts:156-158` |
+| [`revokeGrant`](agents/tool-server.ts.md#interface-revokeGrant) | function | ×1 | ×1 | Drops an issued, unbound grant; one that is bound or gone is no error (`revokeSession` drops a bound one). | `packages/agent-factory/src/agents/tool-server.ts:160-162` |
+| [`revokeSession`](agents/tool-server.ts.md#interface-revokeSession) | function | ×1 | ×1 | Drops every token bound to the session, on both servers, and its supervisor binding. | `packages/agent-factory/src/agents/tool-server.ts:165-167` |
 | [`scoutDir`](agents/scouts.ts.md#interface-scoutDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:107-109` |
 | [`scoutDirOf`](agents/scouts.ts.md#interface-scoutDirOf) | function | ×1 | ×1 | The folder of the scout whose id is `id` or starts with it. | `packages/agent-factory/src/agents/scouts.ts:452-454` |
 | [`scoutTier`](agents/scouts.ts.md#interface-scoutTier) | function | ×1 | ×1 | The tier `tier` a scout of a `caller` runs on; undefined: the `scout` role's. | `packages/agent-factory/src/agents/scouts.ts:368-373` |
 | [`scoutsDir`](agents/scouts.ts.md#interface-scoutsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:103-105` |
 | [`sendScout`](agents/scouts.ts.md#interface-sendScout) | function | ×1 | ×1 | The scout for `request`: the one of its repository's map working on the concern (joined), else a new one. `dir`: the… | `packages/agent-factory/src/agents/scouts.ts:426-449` |
 | [`sessionFigures`](agents/session-figures.ts.md#interface-sessionFigures) | function | ×1 | ×1 | The figures of one or several sessions' entries, concatenated. | `packages/agent-factory/src/agents/session-figures.ts:75-89` |
-| [`sessionThread`](agents/agent-runs.ts.md#interface-sessionThread) | function | ×1 | ×1 | The session's last t3 thread, the one a run resumes; null when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:97-99` |
-| [`sessionThreads`](agents/agent-runs.ts.md#interface-sessionThreads) | function | ×1 | ×1 | Every t3 thread of the session, oldest first; none when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:92-94` |
-| [`supervisorBindingPath`](agents/tool-server.ts.md#interface-supervisorBindingPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:79-81` |
-| [`supervisorBindingsDir`](agents/tool-server.ts.md#interface-supervisorBindingsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:75-77` |
+| [`sessionThread`](agents/agent-runs.ts.md#interface-sessionThread) | function | ×1 | ×1 | The session's last engine thread, the one a run resumes; null when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:97-99` |
+| [`sessionThreads`](agents/agent-runs.ts.md#interface-sessionThreads) | function | ×1 | ×1 | Every engine thread of the session, oldest first; none when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:92-94` |
+| [`supervisorBindingPath`](agents/tool-server.ts.md#interface-supervisorBindingPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:85-87` |
+| [`supervisorBindingsDir`](agents/tool-server.ts.md#interface-supervisorBindingsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:81-83` |
 | [`taskUsage`](agents/metrics.ts.md#interface-taskUsage) | function | ×1 | ×1 | A task's whole usage: its own run and its scouts' (the runs of its id) and its review records (contract review-records). | `packages/agent-factory/src/agents/metrics.ts:104-106` |
 | [`threadBriefing`](agents/context-launcher.ts.md#interface-threadBriefing) | function | ×1 | ×1 | The system parts of `parts` that are not role file text, joined: a thread's first-turn briefing; empty when none. | `packages/agent-factory/src/agents/context-launcher.ts:134-136` |
 | [`threadPlaces`](agents/role-child.ts.md#interface-threadPlaces) | constant | ×1 | ×1 | The places a new factory thread resolves in: the global place file and the workspace's project place file. The global… | `packages/agent-factory/src/agents/role-child.ts:80` |
@@ -436,7 +436,7 @@ export function rateLimitError(events: readonly PiEvent[]): string | null
 
 The provider's rate-limit error that ended the child's run, null when its run did not end on one.
 
-**`readSupervisorBinding`** · `packages/agent-factory/src/agents/tool-server.ts:98-100` · function · ×3 files · ×4 uses
+**`readSupervisorBinding`** · `packages/agent-factory/src/agents/tool-server.ts:104-106` · function · ×3 files · ×4 uses
 
 ```ts
 export function readSupervisorBinding(session: string): Promise<SupervisorBinding | null>
@@ -556,7 +556,7 @@ is a directory of the map, else its dirname when that is one), in order of first
 export function known(values: readonly (number | null)[]): number[]
 ```
 
-**`readThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:93-95` · function · ×2 files · ×2 uses
+**`readThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:99-101` · function · ×2 files · ×2 uses
 
 ```ts
 export function readThreadRecord(session: string): Promise<ThreadRecord | null>
@@ -632,7 +632,7 @@ export function taskCount(tasks: readonly { state: State | "pending" }[]): { don
 
 Done tasks, and every task but the cancelled ones: the one rule for a look and a kept record alike.
 
-**`threadRecordPath`** · `packages/agent-factory/src/agents/tool-server.ts:71-73` · function · ×2 files · ×2 uses
+**`threadRecordPath`** · `packages/agent-factory/src/agents/tool-server.ts:77-79` · function · ×2 files · ×2 uses
 
 ```ts
 export function threadRecordPath(session: string): string
@@ -818,7 +818,7 @@ The `factory` tool leaves out the repair-marked ones (`offeredActions`); they st
 export type Span
 ```
 
-**`TOOL_SERVER_NAME`** · `packages/agent-factory/src/agents/tool-server.ts:30` · constant · ×1 files · ×1 uses
+**`TOOL_SERVER_NAME`** · `packages/agent-factory/src/agents/tool-server.ts:32` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_SERVER_NAME
@@ -832,7 +832,7 @@ export interface TaskFact
 
 A task's fact: `time` from its first state to done (or to its last state), all states, ms; `pending`: never started.
 
-**`ThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:54` · type · ×1 files · ×1 uses
+**`ThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:60` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadRecord
@@ -865,13 +865,14 @@ or taskMap's index of directories and writer instructions) and one part per dire
 (`on-demand`: its view at the role's detail), each rendered exactly as `goalMap` and `taskMap` render it.
 - A map that cannot be read answers no parts and a `note` naming the error
 
-**`bindGrant`** · `packages/agent-factory/src/agents/tool-server.ts:146-148` · function · ×1 files · ×1 uses
+**`bindGrant`** · `packages/agent-factory/src/agents/tool-server.ts:155-157` · function · ×1 files · ×1 uses
 
 ```ts
-export async function bindGrant(grant: string, session: string): Promise<void>
+export async function bindGrant(grant: string, session: string, engineSession?: string): Promise<void>
 ```
 
-Binds the issued grant to the engine session, once; a supervisor grant also writes the session's binding.
+Binds the issued grant to the session, once; a supervisor grant also writes the session's binding. `engineSession`:
+the engine's id of a supervisor thread whose `session` is gigachad's alias of it.
 
 **`byType`** · `packages/agent-factory/src/agents/metrics.ts:88-96` · function · ×1 files · ×1 uses
 
@@ -944,7 +945,7 @@ export function isCommandExitResult(toolName: string, text: string): boolean
 
 Whether a failed result is a bash command that ran and exited non-zero: its result, not a failure; 126/127 (not run) are failures.
 
-**`issueGrant`** · `packages/agent-factory/src/agents/tool-server.ts:140-143` · function · ×1 files · ×1 uses
+**`issueGrant`** · `packages/agent-factory/src/agents/tool-server.ts:146-149` · function · ×1 files · ×1 uses
 
 ```ts
 export async function issueGrant(grant: Grant): Promise<{ grant: string; mcpServer: McpServer }>
@@ -1075,7 +1076,7 @@ the first run. It issues `grant` whatever the places asked of it: the factory's 
 `revokeUnsettled`: after a failed start, revokes the grant unless it was bound or revoked: the machine-wide tool
 server would keep it for the life of its process (runRole revokes its own failures).
 
-**`revokeGrant`** · `packages/agent-factory/src/agents/tool-server.ts:151-153` · function · ×1 files · ×1 uses
+**`revokeGrant`** · `packages/agent-factory/src/agents/tool-server.ts:160-162` · function · ×1 files · ×1 uses
 
 ```ts
 export async function revokeGrant(grant: string): Promise<void>
@@ -1083,7 +1084,7 @@ export async function revokeGrant(grant: string): Promise<void>
 
 Drops an issued, unbound grant; one that is bound or gone is no error (`revokeSession` drops a bound one).
 
-**`revokeSession`** · `packages/agent-factory/src/agents/tool-server.ts:156-158` · function · ×1 files · ×1 uses
+**`revokeSession`** · `packages/agent-factory/src/agents/tool-server.ts:165-167` · function · ×1 files · ×1 uses
 
 ```ts
 export async function revokeSession(session: string): Promise<void>
@@ -1141,7 +1142,7 @@ The figures of one or several sessions' entries, concatenated.
 export async function sessionThread(session: AgentSession): Promise<SessionId | null>
 ```
 
-The session's last t3 thread, the one a run resumes; null when it has none.
+The session's last engine thread, the one a run resumes; null when it has none.
 
 **`sessionThreads`** · `packages/agent-factory/src/agents/agent-runs.ts:92-94` · function · ×1 files · ×1 uses
 
@@ -1149,15 +1150,15 @@ The session's last t3 thread, the one a run resumes; null when it has none.
 export async function sessionThreads(session: AgentSession): Promise<SessionId[]>
 ```
 
-Every t3 thread of the session, oldest first; none when it has none.
+Every engine thread of the session, oldest first; none when it has none.
 
-**`supervisorBindingPath`** · `packages/agent-factory/src/agents/tool-server.ts:79-81` · function · ×1 files · ×1 uses
+**`supervisorBindingPath`** · `packages/agent-factory/src/agents/tool-server.ts:85-87` · function · ×1 files · ×1 uses
 
 ```ts
 export function supervisorBindingPath(session: string): string
 ```
 
-**`supervisorBindingsDir`** · `packages/agent-factory/src/agents/tool-server.ts:75-77` · function · ×1 files · ×1 uses
+**`supervisorBindingsDir`** · `packages/agent-factory/src/agents/tool-server.ts:81-83` · function · ×1 files · ×1 uses
 
 ```ts
 export function supervisorBindingsDir(): string

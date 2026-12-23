@@ -1,8 +1,8 @@
 # `src/frontend/features/pi/LegacySessionTab.tsx`
 
-Tab view for a Pi tab naming a pre-thread Pi session: resolves it to its thread or shows a read-only transcript.
+Tab view for a Pi tab naming a pre-thread Pi session: opens its listed thread or shows a read-only transcript.
 
-Covers tabs persisted before agent threads and a factory board's open-session for a session that is no thread. The one place that reads a Pi session id from a tab.
+Covers tabs persisted before agent threads and a factory board's open-session for a session that is no thread. The one place that reads a Pi session id from a tab. It resolves through `threadOfSession`, which only looks the id up among listed threads and never imports; a session that is no listed thread shows the read-only legacy transcript.
 
 Consumes:
 - threadOfSession and fetchLegacySessionItems from @/lib/client
@@ -14,13 +14,12 @@ Provides:
 - legacySessionItem and piSessionTabItem tab-item builders (used by FactorySurface)
 
 Invariants:
-- A session that is a thread calls onOpened once so PiTab rewrites the tab to the thread
-- A factory agent's session has no interactive file and stays read-only, never calls onOpened
+- A session that is a listed thread calls onOpened once so PiTab rewrites the tab to the thread
+- A session that is no listed thread (e.g. a factory agent's) stays read-only and never calls onOpened
 
 Facts:
 - Defines its own NO_FILE_LINKS constant, identical to those in features/factory/TaskSession.tsx and features/pi/PiSessionPicker.tsx
-- Builds the read-only Transcript literal {items, streaming:null, status:'idle', dialog:null} inline, as do features/factory/useTaskSession.ts and lib/client/state/sessionRows.ts:323
-- Calls threadOfSession both in piSessionTabItem and in resolve()
+- Builds the read-only Transcript literal {items, streaming:null, status:'idle', dialog:null} inline, as does features/factory/useTaskSession.ts
 
 ## Directory
 

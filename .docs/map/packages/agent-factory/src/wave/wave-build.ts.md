@@ -1,6 +1,22 @@
 # `packages/agent-factory/src/wave/wave-build.ts`
 
-The wave runner's stages orchestrating and building: one loop of looks (`build`) for both. Each look hands over the…
+The wave runner's look for orchestrating and building waves: starts tasks and picks the one orchestrator turn due.
+
+Each look starts what may start and, when no `turn` background job runs, picks one orchestrator turn: a coder's open question first, then a ruling, the orchestrating turn, a relay. A question the orchestrator answers with an empty text, or edits on, becomes a note to the supervisor and is never retried.
+
+Consumes:
+- wave log and task views
+- orchestrator.ts turns
+- wave-process background jobs
+
+Provides:
+- build(): one look of the wave runner
+- rule(): a ruling turn
+
+Invariants:
+- Only one `turn` job per wave runs at a time (isJobRunning('turn')): a coder's question waits for the running orchestrating, ruling or relay turn
+- questionTurn skips a task once an orchestrator note on it exists since it asked (isPassedOn): the question then waits for the supervisor only
+- An answer reaches the coder as tasks.message by the orchestrator; nothing times out or retries a question that stays in waiting_answer
 
 ## Directory
 

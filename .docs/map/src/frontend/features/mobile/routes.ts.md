@@ -32,7 +32,7 @@ Href builders of the phone UI's routes under `/m` (contract mobile-ui): the one 
 | [`WORKBENCH_HREF`](#interface-WORKBENCH_HREF) | constant | ×3 | ×3 |  | `src/frontend/features/mobile/routes.ts:10` |
 | [`MobileFileKind`](#interface-MobileFileKind) | type | ×2 | ×4 |  | `src/frontend/features/mobile/routes.ts:6` |
 | [`canvasHref`](#interface-canvasHref) | function | ×2 | ×2 | One canvas by its stored key or a disk path starting with `/`; the page reads `key`. | `src/frontend/features/mobile/routes.ts:27-29` |
-| [`threadHref`](#interface-threadHref) | function | ×2 | ×3 | One thread's session; the page reads `id`. | `src/frontend/features/mobile/routes.ts:17-19` |
+| [`threadHref`](#interface-threadHref) | function | ×2 | ×2 | One thread's session; the page reads `id`. | `src/frontend/features/mobile/routes.ts:17-19` |
 | [`chatHref`](#interface-chatHref) | function | ×1 | ×1 | One chat session by its history file; the page reads `file`. | `src/frontend/features/mobile/routes.ts:22-24` |
 | [`documentHref`](#interface-documentHref) | function | ×1 | ×1 | One workbench document by its listed path; the page reads `path`. | `src/frontend/features/mobile/routes.ts:37-39` |
 | [`fileHref`](#interface-fileHref) | function | ×1 | ×1 | One attachment's file view; the page reads `kind` and `path`. | `src/frontend/features/mobile/routes.ts:32-34` |
@@ -81,7 +81,7 @@ One canvas by its stored key or a disk path starting with `/`; the page reads `k
 
 <a id="interface-threadHref"></a>
 
-**`threadHref`** · `src/frontend/features/mobile/routes.ts:17-19` · function · ×2 files · ×3 uses
+**`threadHref`** · `src/frontend/features/mobile/routes.ts:17-19` · function · ×2 files · ×2 uses
 
 ```ts
 export function threadHref(threadId: string): string

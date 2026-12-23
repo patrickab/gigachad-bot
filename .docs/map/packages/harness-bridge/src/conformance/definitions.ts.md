@@ -13,43 +13,22 @@ Conformance suite: a session's harness starts with exactly the agent definition 
 ## Imported by
 
 - [`packages/harness-bridge/src/conformance/index.ts`](index.ts.md)
-- [`packages/harness-bridge/src/conformance/sessionImport.ts`](sessionImport.ts.md)
 - [`packages/harness-bridge/src/conformance/setAgent.ts`](setAgent.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`expectLoadedDefinition`](#interface-expectLoadedDefinition) | function | ×2 | ×5 | Expects the harness to report every marker and listed tool of `definition`, and not its unlisted tool. | `packages/harness-bridge/src/conformance/definitions.ts:179-184` |
-| [`writeMarkedDefinition`](#interface-writeMarkedDefinition) | function | ×2 | ×2 | Writes a skill and two context files under `directory` and answers a definition using them, each part marked. | `packages/harness-bridge/src/conformance/definitions.ts:187-229` |
 | [`BUILTIN_TOOLS`](#interface-BUILTIN_TOOLS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/definitions.ts:34-45` |
 | [`EMPTY_AGENT`](#interface-EMPTY_AGENT) | constant | ×1 | ×7 |  | `packages/harness-bridge/src/conformance/definitions.ts:33` |
 | [`INVALID_AGENT_DIR_ENTRIES`](#interface-INVALID_AGENT_DIR_ENTRIES) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/definitions.ts:46` |
 | [`INVALID_AGENT_DIR_FILES_EXTRAS`](#interface-INVALID_AGENT_DIR_FILES_EXTRAS) | constant | ×1 | ×1 | Pi extras fields each holding one invalid `agentDirFiles` key; the last one's key equals its `agentDirEntries` entry. | `packages/harness-bridge/src/conformance/definitions.ts:48-51` |
 | [`MarkedDefinition`](#interface-MarkedDefinition) | type | ×1 | ×2 | A definition whose every part carries a marker the harness must report back. | `packages/harness-bridge/src/conformance/definitions.ts:55-62` |
 | [`UNTAKEN_EXTRAS`](#interface-UNTAKEN_EXTRAS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/definitions.ts:52` |
+| [`expectLoadedDefinition`](#interface-expectLoadedDefinition) | function | ×1 | ×4 | Expects the harness to report every marker and listed tool of `definition`, and not its unlisted tool. | `packages/harness-bridge/src/conformance/definitions.ts:179-184` |
 | [`registerDefinitionSuite`](#interface-registerDefinitionSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/definitions.ts:64-161` |
 | [`runLoadedDefinitionTurn`](#interface-runLoadedDefinitionTurn) | function | ×1 | ×1 | Runs the subject's `loadedDefinition()` turn on `session` and parses its one assistant message. | `packages/harness-bridge/src/conformance/definitions.ts:164-176` |
-
-<a id="interface-expectLoadedDefinition"></a>
-
-**`expectLoadedDefinition`** · `packages/harness-bridge/src/conformance/definitions.ts:179-184` · function · ×2 files · ×5 uses
-
-```ts
-export function expectLoadedDefinition(loaded: LoadedDefinition, definition: MarkedDefinition): void
-```
-
-Expects the harness to report every marker and listed tool of `definition`, and not its unlisted tool.
-
-<a id="interface-writeMarkedDefinition"></a>
-
-**`writeMarkedDefinition`** · `packages/harness-bridge/src/conformance/definitions.ts:187-229` · function · ×2 files · ×2 uses
-
-```ts
-export async function writeMarkedDefinition(subject: ConformanceSubject, directory: string): Promise<MarkedDefinition>
-```
-
-Writes a skill and two context files under `directory` and answers a definition using them, each part marked.
+| [`writeMarkedDefinition`](#interface-writeMarkedDefinition) | function | ×1 | ×1 | Writes a skill and two context files under `directory` and answers a definition using them, each part marked. | `packages/harness-bridge/src/conformance/definitions.ts:187-229` |
 
 <a id="interface-BUILTIN_TOOLS"></a>
 
@@ -103,6 +82,16 @@ A definition whose every part carries a marker the harness must report back.
 export const UNTAKEN_EXTRAS
 ```
 
+<a id="interface-expectLoadedDefinition"></a>
+
+**`expectLoadedDefinition`** · `packages/harness-bridge/src/conformance/definitions.ts:179-184` · function · ×1 files · ×4 uses
+
+```ts
+export function expectLoadedDefinition(loaded: LoadedDefinition, definition: MarkedDefinition): void
+```
+
+Expects the harness to report every marker and listed tool of `definition`, and not its unlisted tool.
+
 <a id="interface-registerDefinitionSuite"></a>
 
 **`registerDefinitionSuite`** · `packages/harness-bridge/src/conformance/definitions.ts:64-161` · function · ×1 files · ×1 uses
@@ -124,3 +113,13 @@ export async function runLoadedDefinitionTurn(
 ```
 
 Runs the subject's `loadedDefinition()` turn on `session` and parses its one assistant message.
+
+<a id="interface-writeMarkedDefinition"></a>
+
+**`writeMarkedDefinition`** · `packages/harness-bridge/src/conformance/definitions.ts:187-229` · function · ×1 files · ×1 uses
+
+```ts
+export async function writeMarkedDefinition(subject: ConformanceSubject, directory: string): Promise<MarkedDefinition>
+```
+
+Writes a skill and two context files under `directory` and answers a definition using them, each part marked.

@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/pi/agent-values.ts`
 
-The values an agent's tools and hooks read: only from the assignment file of a slot's host pi, or, for a t3 thread's…
+The values an agent's tools and hooks read: only from the assignment file of a slot's host pi, or, for an engine…
 
 ## Directory
 

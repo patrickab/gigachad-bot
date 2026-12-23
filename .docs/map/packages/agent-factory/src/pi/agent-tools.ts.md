@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/pi/agent-tools.ts`
 
-The agent tool table: every factory tool a t3 thread may get, Pi-free, by name. The tool server…
+The agent tool table: every factory tool an engine thread may get, Pi-free, by name. The tool server…
 
 ## Directory
 

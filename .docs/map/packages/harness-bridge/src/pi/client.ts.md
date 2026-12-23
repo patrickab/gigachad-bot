@@ -1,6 +1,19 @@
 # `packages/harness-bridge/src/pi/client.ts`
 
-The client side of the Pi service: reaches the service of a `stateDir` (starting it detached when none runs), calls its…
+Client of the Pi service over a unix socket; starts the service detached when none runs.
+
+startService spawns `bun service/main.ts <launch JSON>` with process.execPath, cwd = the state dir, detached, stdout/stderr to <stateDir>/service.log, and the caller's whole process.env (no env option). There is no connect-only mode: a refused socket (ENOENT/ECONNREFUSED) always starts one. ServiceClient reconnects (and can start again) on a closed connection.
+
+Consumes:
+- service/main.ts, service/paths.ts, service/protocol.ts
+
+Provides:
+- connectService, stopService, ServiceClient, ServiceConnection
+
+Invariants:
+- A service serving another agent dir is refused invalid_input
+- An older idle service is replaced; a busy one is used as is
+- The started service keeps the environment and piCommand of its starter for its life
 
 ## Directory
 
@@ -16,6 +29,7 @@ The client side of the Pi service: reaches the service of a `stateDir` (starting
 
 ## Imported by
 
+- [`packages/agent-factory/src/task/core-test-kit.ts`](../../../agent-factory/src/task/core-test-kit.ts.md)
 - [`packages/harness-bridge/src/pi/engine.ts`](engine.ts.md)
 - [`packages/harness-bridge/src/pi/index.ts`](index.ts.md)
 - [`packages/harness-bridge/src/pi/runHooks.ts`](runHooks.ts.md)
@@ -26,8 +40,8 @@ The client side of the Pi service: reaches the service of a `stateDir` (starting
 | --- | --- | --- | --- | --- | --- |
 | [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:59-118` |
 | [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed. | `packages/harness-bridge/src/pi/client.ts:49-53` |
+| [`stopService`](#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. | `packages/harness-bridge/src/pi/client.ts:153-164` |
 | [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 | One connection to a running service. | `packages/harness-bridge/src/pi/client.ts:167-308` |
-| [`stopService`](#interface-stopService) | function | ×0 | ×0 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. | `packages/harness-bridge/src/pi/client.ts:153-164` |
 
 <a id="interface-ServiceClient"></a>
 
@@ -49,6 +63,16 @@ export async function connectService(launch: ServiceLaunch): Promise<ServiceClie
 
 Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed.
 
+<a id="interface-stopService"></a>
+
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:153-164` · function · ×1 files · ×1 uses
+
+```ts
+export async function stopService(stateDir: string): Promise<void>
+```
+
+Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs.
+
 <a id="interface-ServiceConnection"></a>
 
 **`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:167-308` · class · ×0 files · ×0 uses
@@ -58,13 +82,3 @@ export class ServiceConnection
 ```
 
 One connection to a running service.
-
-<a id="interface-stopService"></a>
-
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:153-164` · function · ×0 files · ×0 uses
-
-```ts
-export async function stopService(stateDir: string): Promise<void>
-```
-
-Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs.

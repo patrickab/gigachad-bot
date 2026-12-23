@@ -23,11 +23,11 @@ What an agent thread waits on the user for, answerable at phone width: its open 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadRequests`](#interface-ThreadRequests) | function | ×1 | ×1 | The thread's open dialog and secret requests as cards; nothing while none is open. | `src/frontend/features/mobile/thread/ThreadRequests.tsx:149-175` |
+| [`ThreadRequests`](#interface-ThreadRequests) | function | ×1 | ×1 | The thread's open dialog and secret requests as cards; nothing while none is open. | `src/frontend/features/mobile/thread/ThreadRequests.tsx:148-174` |
 
 <a id="interface-ThreadRequests"></a>
 
-**`ThreadRequests`** · `src/frontend/features/mobile/thread/ThreadRequests.tsx:149-175` · function · ×1 files · ×1 uses
+**`ThreadRequests`** · `src/frontend/features/mobile/thread/ThreadRequests.tsx:148-174` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadRequests({ threadId }: { threadId: string })

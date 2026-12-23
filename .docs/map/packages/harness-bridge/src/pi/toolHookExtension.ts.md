@@ -10,13 +10,11 @@ Consumes:
 
 Provides:
 - TOOL_APPROVAL_TITLE, READ_ONLY_BUILTIN_TOOLS, ALSO_TOOLS_VARIABLE, request/answer types, default extension function
+- ToolHookExtensionApi type, which the fake Pi (test/support/fakePi.ts) uses to type its tool_call handlers
 
 Invariants:
 - Imports nothing: Pi loads it outside the package's module graph
 - Fails closed: anything but an allowance blocks the call
-
-Facts:
-- Superset twin of t3/toolHookExtension.ts
 
 ## Directory
 
@@ -36,6 +34,7 @@ Facts:
 | [`TOOL_APPROVAL_TITLE`](#interface-TOOL_APPROVAL_TITLE) | constant | ×1 | ×1 | The title of the approval dialog: how the service tells it apart from a real extension dialog. | `packages/harness-bridge/src/pi/toolHookExtension.ts:18` |
 | [`ToolApprovalAnswer`](#interface-ToolApprovalAnswer) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/toolHookExtension.ts:30` |
 | [`ToolApprovalRequest`](#interface-ToolApprovalRequest) | type | ×1 | ×3 | `parentToolCallId`: set on a nested call, the id of the call whose tool made it. | `packages/harness-bridge/src/pi/toolHookExtension.ts:29` |
+| [`ToolHookExtensionApi`](#interface-ToolHookExtensionApi) | type | ×0 | ×0 | The part of Pi's extension API this extension uses. | `packages/harness-bridge/src/pi/toolHookExtension.ts:33-35` |
 | [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/harness-bridge/src/pi/toolHookExtension.ts:43-57` |
 
 <a id="interface-ALSO_TOOLS_VARIABLE"></a>
@@ -85,6 +84,16 @@ export type ToolApprovalRequest
 ```
 
 `parentToolCallId`: set on a nested call, the id of the call whose tool made it.
+
+<a id="interface-ToolHookExtensionApi"></a>
+
+**`ToolHookExtensionApi`** · `packages/harness-bridge/src/pi/toolHookExtension.ts:33-35` · type · ×0 files · ×0 uses
+
+```ts
+export type ToolHookExtensionApi
+```
+
+The part of Pi's extension API this extension uses.
 
 <a id="interface-default"></a>
 

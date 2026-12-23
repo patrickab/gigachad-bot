@@ -1,6 +1,21 @@
 # `packages/agent-factory/src/task/thread-task.ts`
 
-A task's coder or documenter as a t3 thread (contract thread-coders): the task flow the factory Pi extension runs for a…
+Runs a task's coder or documenter as an engine thread with run hooks steering the task flow.
+
+Engine methods used: runRole (createSession with hooks, send with outputSchema absent), attachHooks (resume), send (delivery send or steer), interrupt, and transcript reads through thread-transcript. Hooks relied on: beforeTool (reads ToolCallRequest.writes), onUsage, onRunEnd with continue decisions.
+
+Consumes:
+- Engine (from agentEngine via runner.ts)
+- runRole/loadRole, RunHooks
+- recordingToolServer, threadHarness, threadPlaces
+
+Provides:
+- runThreadTask(input, command)
+- LEAVES_REST
+
+Invariants:
+- One thread per task session, recorded in thread.json via recordSessionThread; a later runner re-attaches hooks, not_found starts a new thread
+- Task log (session file) has one writer: this process
 
 ## Directory
 

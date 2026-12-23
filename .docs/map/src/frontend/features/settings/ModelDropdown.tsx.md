@@ -1,6 +1,21 @@
 # `src/frontend/features/settings/ModelDropdown.tsx`
 
-?
+The model picker popover of chats and agent threads, with provider tabs, a harness switcher and Manage models.
+
+Used by the Pi top bar and the workspace surface. Its pick list is the model catalog, optionally narrowed by `pickModels` to what a harness offers.
+
+Consumes:
+- `ModelsResponse` catalog (providers, tab order) and a `selectedModel` selector from the caller
+- `harnessChoice` {harness, harnesses, onHarness} built by `threadModelControls` / `useLaunchHarness`
+- `rememberLastModel` (user setting `last_model`)
+
+Provides:
+- `ModelDropdown` component
+- `HarnessChoice` type
+
+Invariants:
+- The harness switcher shows only when `harnessChoice.harnesses.length > 1` (`switcher=` prop, ~line 120); with one selectable harness (Pi only) it is absent
+- A pick is remembered as `last_model` only when it is one of the catalog's selectors; a proprietary harness's own model ids are never stored there
 
 ## Directory
 

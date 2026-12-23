@@ -13,13 +13,13 @@
 | [`contracts.ts`](wave/contracts.ts.md)                       | Contracts: memory-store facts a wave's tasks work by (`&lt;store>/run/contract/&lt;name>/&lt;fact>`, or one document… |
 | [`gates-prove.ts`](wave/gates-prove.ts.md)                   | The gate proof: `merge_gates` of a branch's `factory.yaml` run on its tip in a worktree of its own, in the background,… |
 | [`orchestrator-session.ts`](wave/orchestrator-session.ts.md) | A wave's orchestrator session as a look reads it (`readWaveOrchestrator`): its turns with their calls, answers and… |
-| [`orchestrator.ts`](wave/orchestrator.ts.md)                 | A wave's orchestrator: turns the wave's goal into its contracts and tasks. One Pi session per orchestrated wave, stored… |
+| [`orchestrator.ts`](wave/orchestrator.ts.md)                 | Runs a wave's orchestrator turns (orchestrating, coder-question answer, ruling, relay) in one resumed Pi session. |
 | [`release-promotion.ts`](wave/release-promotion.ts.md)       | The factory's release against its repository's master (`release.status`) and a promotion started by an action… |
-| [`review-each.ts`](wave/review-each.ts.md)                   | Review per task: the wave's runner has the wave's reviewer judge each task resting `reviewing`, one after another… |
+| [`review-each.ts`](wave/review-each.ts.md)                   | Runs the wave's per-task reviews one after another in a single reviewer session and hands each verdict to its task. |
 | [`review-preview.ts`](wave/review-preview.ts.md)             | The running preview around one task review (contracts review-preview, review-ui-checks): when the task's change touches… |
 | [`role-figures.ts`](wave/role-figures.ts.md)                 | The role figures of a wave's table (contract agent-table) that come from the wave's records and git, one function per… |
 | [`scout-caller.ts`](wave/scout-caller.ts.md)                 | Who starts a scout (`scoutCallerOf`): the owner of the pi-slot folder it is started in (a wave, a plan, a task), else… |
-| [`wave-build.ts`](wave/wave-build.ts.md)                     | The wave runner's stages orchestrating and building: one loop of looks (`build`) for both. Each look hands over the… |
+| [`wave-build.ts`](wave/wave-build.ts.md)                     | The wave runner's look for orchestrating and building waves: starts tasks and picks the one orchestrator turn due. |
 | [`wave-cancel.ts`](wave/wave-cancel.ts.md)                   | A wave cancelled (`cancelWave`, `waves.cancel`) and the clean-up after it: its scouts and tasks cancelled, a conflict… |
 | [`wave-declare.ts`](wave/wave-declare.ts.md)                 | Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the checks of their params. |
 | [`wave-fixes.ts`](wave/wave-fixes.ts.md)                     | The fix tasks the factory adds itself: a wave's conflict tasks and the reviewer's `fix:` tasks. The fix of a plan's… |

@@ -11,7 +11,7 @@
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
 | [`SessionList.tsx`](sessions/SessionList.tsx.md)     | The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, newest first, filtered by the server… |
-| [`sessionEntries.ts`](sessions/sessionEntries.ts.md) | The rows of the phone's sessions list: agent sessions (`SessionRow`, importable session files included) and chat… |
+| [`sessionEntries.ts`](sessions/sessionEntries.ts.md) | The rows of the phone's sessions list: agent sessions (`SessionRow`) and chat sessions (`ChatListing`) as one list,… |
 
 ## Imports from
 
@@ -30,9 +30,9 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionList`](sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats, newest first, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:95-120` |
+| [`SessionList`](sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats, newest first, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:79-103` |
 
-**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:95-120` · function · ×1 files · ×1 uses
+**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:79-103` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionList()

@@ -17,23 +17,22 @@ Each agent thread's configuration record (contract thread-config): its role name
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/engine.py`](engine.py.md)
-- [`src/lib/thread_imports.py`](thread_imports.py.md)
 - [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Deviations`](#interface-Deviations) | class | ×5 | ×9 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
-| [`ThreadConfig`](#interface-ThreadConfig) | class | ×4 | ×9 | A thread's role (file `roles/&lt;role>.role.md`) and its deviations. | `src/lib/thread_configs.py:67-73` |
-| [`ThreadConfigs`](#interface-ThreadConfigs) | class | ×2 | ×7 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/thread_configs.py:76-121` |
+| [`Deviations`](#interface-Deviations) | class | ×4 | ×8 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
+| [`ThreadConfig`](#interface-ThreadConfig) | class | ×3 | ×8 | A thread's role (file `roles/&lt;role>.role.md`) and its deviations. | `src/lib/thread_configs.py:67-73` |
 | [`ROLE_NAME_PATTERN`](#interface-ROLE_NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/thread_configs.py:29` |
 | [`RoleName`](#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/thread_configs.py:30` |
+| [`ThreadConfigs`](#interface-ThreadConfigs) | class | ×1 | ×5 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/thread_configs.py:76-121` |
 | [`HiddenItems`](#interface-HiddenItems) | class | ×0 | ×0 | What a thread hides of its resolved definition. | `src/lib/thread_configs.py:33-38` |
 
 <a id="interface-Deviations"></a>
 
-**`Deviations`** · `src/lib/thread_configs.py:41-64` · class · ×5 files · ×9 uses
+**`Deviations`** · `src/lib/thread_configs.py:41-64` · class · ×4 files · ×8 uses
 
 ```python
 class Deviations(BaseModel)
@@ -43,23 +42,13 @@ A thread's deviations from the places' defaults, a subset of harness-bridge's `T
 
 <a id="interface-ThreadConfig"></a>
 
-**`ThreadConfig`** · `src/lib/thread_configs.py:67-73` · class · ×4 files · ×9 uses
+**`ThreadConfig`** · `src/lib/thread_configs.py:67-73` · class · ×3 files · ×8 uses
 
 ```python
 class ThreadConfig(BaseModel)
 ```
 
 A thread's role (file `roles/<role>.role.md`) and its deviations.
-
-<a id="interface-ThreadConfigs"></a>
-
-**`ThreadConfigs`** · `src/lib/thread_configs.py:76-121` · class · ×2 files · ×7 uses
-
-```python
-class ThreadConfigs
-```
-
-The configuration record of every thread; callers check thread ownership themselves.
 
 <a id="interface-ROLE_NAME_PATTERN"></a>
 
@@ -76,6 +65,16 @@ ROLE_NAME_PATTERN
 ```python
 RoleName
 ```
+
+<a id="interface-ThreadConfigs"></a>
+
+**`ThreadConfigs`** · `src/lib/thread_configs.py:76-121` · class · ×1 files · ×5 uses
+
+```python
+class ThreadConfigs
+```
+
+The configuration record of every thread; callers check thread ownership themselves.
 
 <a id="interface-HiddenItems"></a>
 

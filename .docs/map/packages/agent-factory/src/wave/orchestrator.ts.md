@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/wave/orchestrator.ts`
 
-A wave's orchestrator: turns the wave's goal into its contracts and tasks. One Pi session per orchestrated wave, stored…
+Runs a wave's orchestrator turns (orchestrating, coder-question answer, ruling, relay) in one resumed Pi session.
+
+All turn kinds share one session and one turn lock, so a wave's turns run strictly one after another. A coder's question is answered by `answerQuestion`: from the typed handoff when the turn has one, else from the last assistant message.
+
+Consumes:
+- wave log (untold messages, contract changes, handoffs, syncs)
+- role-child launch, pi-slots, wave-store
+
+Provides:
+- runOrchestrator, answerQuestion, ruleOn, relayChanges
+- orchestratorHome and the ORCHESTRATOR_*_ENV constants
+
+Invariants:
+- orchestratorTurn takes `turn.lock` with an infinite wait: a question turn queues behind any running orchestrating, ruling or relay turn
+- On the engine the session is one thread per wave, resumed for every turn; an answer turn sends ANSWER_HANDOFF and its answer is the handoff's `answer` field
+- Without a handoff, answerQuestion answers lastAnswer(events), the last assistant message_end text; a turn ending on `orchestration_done` (terminate: true, pi/reviewer-tool.ts) leaves it empty, so the answer is "" and wave-build escalates to the supervisor
+
+Facts:
+- The answer-turn prompt says the last message is the answer, but roles/orchestrator.role.md says a plan-changing turn ends with `orchestration_done`: they collide whenever the orchestrator adds a task while answering
 
 ## Directory
 

@@ -1,6 +1,19 @@
 # `packages/agent-factory/src/agents/thread-transcript.ts`
 
-A t3 thread's transcript in Pi's shapes, so every reader of Pi messages, entries and usage reads a thread as a Pi…
+Maps an engine thread's transcript to Pi message shapes and merges it into a factory session's entries.
+
+Uses connectEngine (no log) for views: getSession, transcript pages, awaitTurn per turn. Strips the mcp__factory__ tool-name prefix; a turn's usage (incl. costUsd, 0 when null) goes on its first assistant message.
+
+Consumes:
+- connectEngine
+- Engine.getSession, transcript, awaitTurn
+- sessionThreads from agent-runs.ts
+
+Provides:
+- transcriptItems, piMessages, piEvents, agentSessionEntries
+
+Invariants:
+- not_found thread yields no entries; the model id passed or SessionSummary.model must be <provider>/<id>
 
 ## Directory
 

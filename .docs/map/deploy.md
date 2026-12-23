@@ -18,7 +18,6 @@
 | [`gigachad-bot-pi-engine.service`](deploy/gigachad-bot-pi-engine.service.md)                     | systemd user unit for the keeper of harness-bridge's Pi engine service. |
 | [`gigachad-bot-pi-host.service`](deploy/gigachad-bot-pi-host.service.md)                         | systemd user unit running production pi-host on port 8301. |
 | [`gigachad-bot-preview-gate.service`](deploy/gigachad-bot-preview-gate.service.md)               | ? |
-| [`gigachad-bot-t3-engine.service`](deploy/gigachad-bot-t3-engine.service.md)                     | systemd user unit for the t3 engine, shared by development and production. |
 | [`gigachad-bot.service`](deploy/gigachad-bot.service.md)                                         | ? |
 | [`install-systemd-service.sh`](deploy/install-systemd-service.sh.md)                             | Install the user services from a production worktree. It never starts them, retired ones it stops and removes. |
 | [`lib.sh`](deploy/lib.sh.md)                                                                     | Shared helpers for the launcher scripts. Source it, do not run it. |
