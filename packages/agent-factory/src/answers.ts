@@ -702,9 +702,13 @@ export interface OrchestratorView {
 }
 /** The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs and its relation graph. */
 export type BrainstormAnswer = BrainstormLook & { version: number; graph: BrainstormGraph };
-/** The answer of `waves.list`; `brainstorm` is null without a brainstorm session's `origin`. */
-/** `workspaces`: the open workspaces of the listing's repository, every open one without a repository. */
-export type WavesListAnswer = { version: number; waves: WaveView[]; orchestrators: OrchestratorView[]; plans: PlanView[]; tree: FactoryTree; agents: AgentTable; brainstorm: BrainstormAnswer | null; workspaces: WorkspaceView[] };
+/**
+ * The answer of `waves.list`.
+ * - `brainstormRef`: the brainstorm of the session `origin`; null without a brainstorm session's `origin`
+ * - `brainstorm`: what `brainstormRef` names, in full; null with it, and in a `brief` answer
+ * - `workspaces`: the open workspaces of the listing's repository, every open one without a repository
+ */
+export type WavesListAnswer = { version: number; waves: WaveView[]; orchestrators: OrchestratorView[]; plans: PlanView[]; tree: FactoryTree; agents: AgentTable; brainstormRef: Pick<BrainstormLook, "repo" | "store"> | null; brainstorm: BrainstormAnswer | null; workspaces: WorkspaceView[] };
 export type TreeRowKind = "architect" | "plan" | "wave" | "finished" | "orchestrator" | "reviewer" | "task" | "scout" | "why" | "brainstorm" | "brainstorm-item" | "workspace";
 /** The type column: an agent's role, or the stage of a row that is no single agent. */
 export type TreeRowType = AgentType | "plan" | "wave";
