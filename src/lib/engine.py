@@ -53,8 +53,8 @@ _REPLY_WIDGET = "pi.widget/subagent-inspect"
 # Summaries one list asks for at once. Hundreds at once queue in the HTTP pool, whose waiters block the event loop for
 # seconds (every other request stalls) and time out; a few lists at this bound stay under the pool's 100 connections.
 LIST_CONCURRENCY = 16
-# `awaitTurn`s one usage sum asks at once. The engine loads the whole thread per call (0.3 s for a 10 MB transcript), so a
-# long thread's turns all at once queue past the 10 s timeout, starve the thread's other calls and cache nothing.
+# `awaitTurn`s one usage sum asks at once. The engine keeps the file parsed but builds the whole conversation per call
+# (about 20 ms for a 95 MB session file), so a long thread's turns all at once would starve the engine's other calls.
 USAGE_CONCURRENCY = 4
 # The thread directory's fill reads `list` in pages; the engine asks its runs per listed thread, so a page stays bounded.
 DIRECTORY_RETRY_SECONDS = 2.0

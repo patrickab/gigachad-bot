@@ -26,19 +26,19 @@ Operation group of `checkpoints`, `rewind` and `removeTurn` (capability `checkpo
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CHECKPOINT_METHODS`](#interface-CHECKPOINT_METHODS) | constant | ×1 | ×3 | The service methods of the `Engine` operations of the same name. | `packages/harness-bridge/src/pi/service/checkpoints.ts:37-41` |
-| [`CheckpointsInput`](#interface-CheckpointsInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:43` |
-| [`RemoveTurnInput`](#interface-RemoveTurnInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:47` |
-| [`RewindInput`](#interface-RewindInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:45` |
-| [`checkpointsOf`](#interface-checkpointsOf) | function | ×1 | ×1 | The checkpoints of the session's active branch `branch`, oldest first; the running turn `runningTurnKey` has none. | `packages/harness-bridge/src/pi/service/checkpoints.ts:187-189` |
-| [`cutOfCheckpoint`](#interface-cutOfCheckpoint) | function | ×1 | ×1 | The cut of `checkpoint` on the session's active branch `branch`. Rejects `not_found` for an id these functions did not… | `packages/harness-bridge/src/pi/service/checkpoints.ts:195-208` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:78` |
-| [`CheckpointCut`](#interface-CheckpointCut) | type | ×0 | ×0 | Where a checkpoint cuts its session's conversation: `conversation` is the active branch from the root to the cut. | `packages/harness-bridge/src/pi/service/checkpoints.ts:50-54` |
-| [`resolveCheckpointCut`](#interface-resolveCheckpointCut) | function | ×0 | ×0 | The cut of `checkpoint` in the session `id` as its file reads now; `not_found` as `cutOfCheckpoint`. | `packages/harness-bridge/src/pi/service/checkpoints.ts:177-184` |
+| [`CHECKPOINT_METHODS`](#interface-CHECKPOINT_METHODS) | constant | ×1 | ×3 | The service methods of the `Engine` operations of the same name. | `packages/harness-bridge/src/pi/service/checkpoints.ts:35-39` |
+| [`CheckpointsInput`](#interface-CheckpointsInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:41` |
+| [`RemoveTurnInput`](#interface-RemoveTurnInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:45` |
+| [`RewindInput`](#interface-RewindInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:43` |
+| [`checkpointsOf`](#interface-checkpointsOf) | function | ×1 | ×1 | The checkpoints of the session's active branch `branch`, oldest first; the running turn `runningTurnKey` has none. | `packages/harness-bridge/src/pi/service/checkpoints.ts:185-187` |
+| [`cutOfCheckpoint`](#interface-cutOfCheckpoint) | function | ×1 | ×1 | The cut of `checkpoint` on the session's active branch `branch`. Rejects `not_found` for an id these functions did not… | `packages/harness-bridge/src/pi/service/checkpoints.ts:193-206` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:76` |
+| [`CheckpointCut`](#interface-CheckpointCut) | type | ×0 | ×0 | Where a checkpoint cuts its session's conversation: `conversation` is the active branch from the root to the cut. | `packages/harness-bridge/src/pi/service/checkpoints.ts:48-52` |
+| [`resolveCheckpointCut`](#interface-resolveCheckpointCut) | function | ×0 | ×0 | The cut of `checkpoint` in the session `id` as its file reads now; `not_found` as `cutOfCheckpoint`. | `packages/harness-bridge/src/pi/service/checkpoints.ts:175-182` |
 
 <a id="interface-CHECKPOINT_METHODS"></a>
 
-**`CHECKPOINT_METHODS`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:37-41` · constant · ×1 files · ×3 uses
+**`CHECKPOINT_METHODS`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:35-39` · constant · ×1 files · ×3 uses
 
 ```ts
 export const CHECKPOINT_METHODS
@@ -48,7 +48,7 @@ The service methods of the `Engine` operations of the same name.
 
 <a id="interface-CheckpointsInput"></a>
 
-**`CheckpointsInput`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:43` · type · ×1 files · ×1 uses
+**`CheckpointsInput`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:41` · type · ×1 files · ×1 uses
 
 ```ts
 export type CheckpointsInput
@@ -56,7 +56,7 @@ export type CheckpointsInput
 
 <a id="interface-RemoveTurnInput"></a>
 
-**`RemoveTurnInput`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:47` · type · ×1 files · ×1 uses
+**`RemoveTurnInput`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:45` · type · ×1 files · ×1 uses
 
 ```ts
 export type RemoveTurnInput
@@ -64,7 +64,7 @@ export type RemoveTurnInput
 
 <a id="interface-RewindInput"></a>
 
-**`RewindInput`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:45` · type · ×1 files · ×1 uses
+**`RewindInput`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:43` · type · ×1 files · ×1 uses
 
 ```ts
 export type RewindInput
@@ -72,7 +72,7 @@ export type RewindInput
 
 <a id="interface-checkpointsOf"></a>
 
-**`checkpointsOf`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:187-189` · function · ×1 files · ×1 uses
+**`checkpointsOf`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:185-187` · function · ×1 files · ×1 uses
 
 ```ts
 export function checkpointsOf(session: SessionId, branch: readonly PiEntry[], runningTurnKey?: string): Checkpoint[]
@@ -82,7 +82,7 @@ The checkpoints of the session's active branch `branch`, oldest first; the runni
 
 <a id="interface-cutOfCheckpoint"></a>
 
-**`cutOfCheckpoint`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:195-208` · function · ×1 files · ×1 uses
+**`cutOfCheckpoint`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:193-206` · function · ×1 files · ×1 uses
 
 ```ts
 export function cutOfCheckpoint(
@@ -98,11 +98,11 @@ not make, another session's checkpoint, and a turn that is not an ended turn of 
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:78` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:76` · unknown · ×1 files · ×1 uses
 
 <a id="interface-CheckpointCut"></a>
 
-**`CheckpointCut`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:50-54` · type · ×0 files · ×0 uses
+**`CheckpointCut`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:48-52` · type · ×0 files · ×0 uses
 
 ```ts
 export type CheckpointCut
@@ -112,7 +112,7 @@ Where a checkpoint cuts its session's conversation: `conversation` is the active
 
 <a id="interface-resolveCheckpointCut"></a>
 
-**`resolveCheckpointCut`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:177-184` · function · ×0 files · ×0 uses
+**`resolveCheckpointCut`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:175-182` · function · ×0 files · ×0 uses
 
 ```ts
 export async function resolveCheckpointCut(

@@ -12,7 +12,7 @@ Operation group of the model switch: `setModel`, a session's model and thinking 
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/models.ts`](models.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
-- [`packages/harness-bridge/src/pi/sessionFile.ts`](../sessionFile.ts.md)
+- [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 
 ## Imported by
 

@@ -44,21 +44,21 @@
 //   line; a file that shrank or had outside entries leaves the session `isBehindFile`: its Pi must be restarted
 // Created and held by `sessions.ts`, which owns the writer lock, the running-turn bookkeeping and `session.updated`;
 // `lifecycle.ts` closes idle processes and handles crashes through `onExit`.
-import { open, readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 import type { AgentDefinition, SessionId, TranscriptItem, TurnId, TurnResult } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
-import { NEWLINE } from "../files";
+import { NEWLINE, readBytes } from "../files";
 import { encodeTurnId } from "../ids";
 import { buildPiLaunch, type ToolGate } from "../launch";
 import { REWIND_RECORD_TYPE, TURN_HANDLED_COMMAND, TURN_MARKER_COMMAND } from "../piExtension";
 import { PiProcess, type PiRecord } from "../piProcess";
 import {
   activeBranch,
-  parseSessionFile,
+  parseEntries,
   type PiAssistantMessage,
   type PiEntry,
   type PiImageBlock,
@@ -74,6 +74,7 @@ import {
   TURN_MARKER_TYPE,
 } from "../transcriptItems";
 import type { ServiceApi } from "./server";
+import type { SessionFileCache } from "./sessionFiles";
 import { readToolGate } from "./toolHooks";
 
 const PI_EXTENSION = fileURLToPath(new URL("../piExtension.ts", import.meta.url));
@@ -157,6 +158,7 @@ export class LiveSession {
     /** `undefined` for a session created without `beforeTool`. */
     readonly toolGate: ToolGate | undefined,
     private readonly api: ServiceApi,
+    private readonly sessionFiles: SessionFileCache,
     private readonly piProcess: PiProcess,
     private keptConversation: Conversation,
     /** The newest entry id the service knows of; `get_entries` reads what came after it. */
@@ -171,9 +173,13 @@ export class LiveSession {
   }
 
   /** Reads the session's conversation and starts its Pi process; rejects what `buildPiLaunch` rejects. */
-  static async start(api: ServiceApi, session: CatalogueEntry, setup: AgentDefinition | undefined): Promise<LiveSession> {
-    const content = await readFile(session.file);
-    const { entries } = parseSessionFile(content);
+  static async start(
+    api: ServiceApi,
+    sessionFiles: SessionFileCache,
+    session: CatalogueEntry,
+    setup: AgentDefinition | undefined,
+  ): Promise<LiveSession> {
+    const { entries, wholeLineBytes } = await sessionFiles.read(session.file);
     const branch = activeBranch(entries);
     const toolGate = await readToolGate(api.stateDir, session.id);
     const launch = await buildPiLaunch({
@@ -189,7 +195,6 @@ export class LiveSession {
     });
     const piProcess = PiProcess.start(launch);
     const conversation = readConversation(session.id, branch);
-    const wholeLineBytes = content.lastIndexOf(NEWLINE) + 1;
     const newestEntryId = entries.at(-1)?.id ?? null;
     return new LiveSession(
       session.id,
@@ -197,6 +202,7 @@ export class LiveSession {
       session.workspace,
       toolGate,
       api,
+      sessionFiles,
       piProcess,
       conversation,
       branch.at(-1)?.id ?? null,
@@ -248,7 +254,7 @@ export class LiveSession {
     this.fileBytesTaken += wholeLineBytes;
     this.newestPiEntryId = piEntries.at(-1)?.id ?? this.newestPiEntryId;
     const piEntryIds = new Set(piEntries.map((entry) => entry.id));
-    const outsideEntries = entriesOfLines(appended.subarray(0, wholeLineBytes)).filter((entry) => !piEntryIds.has(entry.id));
+    const outsideEntries = parseEntries(appended.subarray(0, wholeLineBytes)).filter((entry) => !piEntryIds.has(entry.id));
     if (outsideEntries.length > 0) this.hasOutsideEntries = true;
     return outsideEntries;
   }
@@ -389,7 +395,7 @@ export class LiveSession {
 
   /** The conversation of the file's active branch as it reads now. */
   private async conversationOfFile(): Promise<Conversation> {
-    const { entries } = parseSessionFile(await readFile(this.file));
+    const { entries } = await this.sessionFiles.read(this.file);
     return readConversation(this.id, activeBranch(entries));
   }
 
@@ -525,32 +531,6 @@ export class LiveSession {
   ): void {
     this.api.appendEvent({ ...event, session: this.id, at: new Date().toISOString() });
   }
-}
-
-async function readBytes(file: string, start: number, end: number): Promise<Buffer> {
-  const handle = await open(file, "r");
-  try {
-    const bytes = Buffer.alloc(end - start);
-    const { bytesRead } = await handle.read(bytes, 0, bytes.length, start);
-    return bytes.subarray(0, bytesRead);
-  } finally {
-    await handle.close();
-  }
-}
-
-/** The entries of whole session file lines; a line that is no entry (torn, blank) is skipped. */
-function entriesOfLines(lines: Buffer): PiEntry[] {
-  return lines
-    .toString("utf8")
-    .split("\n")
-    .flatMap((line) => {
-      try {
-        const entry = JSON.parse(line) as Partial<PiEntry> | null;
-        return typeof entry?.id === "string" && typeof entry.type === "string" ? [entry as PiEntry] : [];
-      } catch {
-        return [];
-      }
-    });
 }
 
 function isRewindRecord(entry: PiEntry): boolean {

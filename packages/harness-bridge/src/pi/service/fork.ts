@@ -13,13 +13,13 @@
 //   entries name, i.e. those at the cut: no `model_change` is appended
 // - Not copied: the source's marks (they are keyed by session id, a fork starts unmarked)
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `FORK_METHODS`. The cut is `checkpoints.ts`'s.
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import type { CheckpointId, SessionId, SessionSummary } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
-import { activeBranch, parseSessionFile, type PiEntry, type PiSessionHeader } from "../sessionFile";
+import { activeBranch, type PiEntry, type PiSessionHeader } from "../sessionFile";
 import { TURN_MARKER_TYPE } from "../transcriptItems";
 import { checkpointsOf, cutOfCheckpoint } from "./checkpoints";
 import { SESSION_FORMAT_VERSION, sessionFileName, type Sessions } from "./sessions";
@@ -63,7 +63,7 @@ async function writeFork(
   source: CatalogueEntry,
   input: ForkInput,
 ): Promise<string> {
-  const { header: sourceHeader, entries } = parseSessionFile(await readFile(source.file));
+  const { header: sourceHeader, entries } = await sessions.sessionFiles.read(source.file);
   const conversation = conversationUpToCut(input, activeBranch(entries), sessions.runningTurnOf(input.id)?.key);
 
   const id = crypto.randomUUID() as SessionId;

@@ -2,7 +2,7 @@
 
 The one module binding shared client resources to components: load-once (startup or quiet) and load-on-mount reads.
 
-Load-once hooks read a resource only while it is unloaded: a label makes it a startup read through useStartupRead (shared banner, retry, 15 s bound); a null label reads quietly after syncCursorReady and retries by retryWhenStale, never reporting an error. The load-on-mount hook reads again on every mount even over a held value, aborts on unmount and answers the failure's text.
+Load-once hooks read a resource only while it is unloaded: a label makes it a startup read through useStartupRead (shared banner, retry, 15 s bound); a null label reads quietly after syncCursorReady and retries by retryWhenStale, never reporting an error. The load-on-mount hook reads again on every mount even over a held value, aborts on unmount, answers the failure's text and offers a retry.
 
 Consumes:
 - useStartupRead from contexts/StartupReadContext
@@ -13,10 +13,10 @@ Provides:
 - useResource(label, resource, enabled?) -> value | undefined (load once)
 - useResourceState(label, resource, enabled?) -> {value, error} (load once)
 - useResourceFamily(label, family, keys, enabled?) (load once)
-- useResourceOnMount(resource) -> {value, error}: loads on every mount; error is the describeError text, cleared on a successful load
+- useResourceOnMount(resource) -> {value, error, retry}: loads on every mount and on retry(); error is the describeError text, cleared on a successful load or any new value of the resource
 
 Invariants:
-- useResourceOnMount sets no state after unmount (checks its aborted signal on both settle paths)
+- useResourceOnMount sets no state from its load after unmount (checks its aborted signal on both settle paths)
 - Tests that vi.mock this module must also export useResourceOnMount, else trees using thread/session/mobile list hooks throw
 
 Facts:
