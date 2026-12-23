@@ -196,7 +196,7 @@ describe("ThreadWorkspaceControls", () => {
     expect(openAgentWindow).toHaveBeenCalledExactlyOnceWith("coder:task-9")
   })
 
-  it("reads a merged workspace again until its full run ended", async () => {
+  it("reads a merged workspace again for its full run and for the fresh one the next message opens", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
       await renderControls({ ...LANDED, full_run: { state: "running", failing: null, fix_task: null } })
@@ -204,9 +204,9 @@ describe("ThreadWorkspaceControls", () => {
       api.readThreadWorkspace.mockResolvedValue({ workspace: passed, preview: null })
       await act(() => vi.advanceTimersByTimeAsync(60_000))
       expect(screen.getByRole("button", { name: "Workspace ws/session: merged, full run passed" })).toBeInTheDocument()
-      const readCount = api.readThreadWorkspace.mock.calls.length
+      api.readThreadWorkspace.mockResolvedValue({ workspace: { ...OPEN, branch: "ws/fresh" }, preview: null })
       await act(() => vi.advanceTimersByTimeAsync(60_000))
-      expect(api.readThreadWorkspace).toHaveBeenCalledTimes(readCount)
+      expect(screen.getByRole("button", { name: /^Workspace ws\/fresh: / })).toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }

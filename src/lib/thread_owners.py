@@ -71,6 +71,15 @@ class ThreadNotOwned(LookupError):
     """The user does not own the thread, or no such thread is registered."""
 
 
+def owner_of(pool: ConnectionPool, thread_id: str) -> UUID:
+    """The user who owns the thread; `ThreadNotOwned` when nobody does."""
+    with pool.connection() as connection:
+        row = connection.execute("SELECT user_id FROM agent_threads WHERE thread_id = %s", (thread_id,)).fetchone()
+    if row is None:
+        raise ThreadNotOwned(thread_id)
+    return row[0]
+
+
 class ThreadOwners:
     """One user's view of thread ownership."""
 

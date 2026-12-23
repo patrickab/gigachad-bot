@@ -85,4 +85,3 @@ merge_gates: []
 #   outputStopTokens: 100000     # a round ends blocked after this many output tokens; 0: off
 #   fixMinors: true              # minors tasks for a plan's open minor findings: carried into its next wave, one closing task in its last wave
 #   preview: false               # for clients only
-#   workspaceIdleDays: 7         # days without a workspaces.* call naming a workspace before the factory releases it (open work committed to its branch), >= 1

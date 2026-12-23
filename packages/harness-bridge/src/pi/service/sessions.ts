@@ -518,7 +518,8 @@ function isListed(summary: SessionSummary, options: ListOptions): boolean {
   return isInWorkspace && isArchiveMatch && isPinMatch;
 }
 
-async function requireWorkspace(workspace: string): Promise<void> {
+/** Rejects `invalid_input` unless `workspace` is the absolute path of a directory. */
+export async function requireWorkspace(workspace: string): Promise<void> {
   const isDirectory = isAbsolute(workspace) && (await stat(workspace).then((stats) => stats.isDirectory(), () => false));
   if (!isDirectory) throw new EngineError("invalid_input", `The workspace ${workspace} is no absolute path of a directory`);
 }

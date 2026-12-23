@@ -57,7 +57,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×19 | ×30 |  | `src/frontend/contexts/TabContext.tsx:18-31` |
-| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×13 | ×15 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:145-147` |
+| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×14 | ×16 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:145-147` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×12 | ×12 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:138-142` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×11 | ×11 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:99-101` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×9 | ×8 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:78-80` |
@@ -106,7 +106,7 @@
 export interface WorkspaceItem
 ```
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:145-147` · function · ×13 files · ×15 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:145-147` · function · ×14 files · ×16 uses
 
 ```tsx
 export function useTabActive(): boolean

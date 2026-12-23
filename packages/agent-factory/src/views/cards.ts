@@ -375,7 +375,6 @@ export function workspaceCard(workspace: WorkspaceView, title: string): FactoryC
       ...row("review brief", workspace.review?.brief),
       ...findings.flatMap((finding) => row("finding", finding)),
       ...row("commit message", workspace.commitMessage),
-      ...row("releases at", workspace.releasesAt),
       next(workspaceNext(workspace.state)),
     ],
   });

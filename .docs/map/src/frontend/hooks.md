@@ -111,15 +111,15 @@
 | [`useModeLabel`](hooks/useModeLabel.ts.md#interface-useModeLabel) | function | ×5 | ×5 | Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true. | `src/frontend/hooks/useModeLabel.ts:6-9` |
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
 | [`useTwoFingerGesture`](hooks/useTwoFingerGesture.ts.md#interface-useTwoFingerGesture) | function | ×5 | ×5 | Two-finger pinch-zoom + pan, the one touch behaviour shared by every canvas. Pointer events, not TouchEvents: some… | `src/frontend/hooks/useTwoFingerGesture.ts:22-93` |
+| [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×4 | ×4 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:16-34` |
 | [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a document press outside `ref` while `active`; no Escape handling. | `src/frontend/hooks/useOutsidePress.ts:7-15` |
+| [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×4 | ×4 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:53-160` |
 | [`FileLoadFailure`](hooks/useRootFileDocument.ts.md#interface-FileLoadFailure) | type | ×3 | ×4 |  | `src/frontend/hooks/useRootFileDocument.ts:10` |
 | [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×3 | ×3 | Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing. `hits` is null until… | `src/frontend/hooks/useDebouncedSearch.ts:10-24` |
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×3 | ×3 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
 | [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:50-125` |
-| [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×3 | ×3 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:16-34` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
 | [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×3 | ×3 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
-| [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×3 | ×3 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:53-160` |
 | [`useSelectionAction`](hooks/useSelectionAction.ts.md#interface-useSelectionAction) | function | ×3 | ×3 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:14-52` |
 | [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×3 | ×5 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×3 | ×4 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
@@ -127,11 +127,11 @@
 | [`useViewportReframe`](hooks/useViewportReframe.ts.md#interface-useViewportReframe) | function | ×3 | ×3 | Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with… | `src/frontend/hooks/useViewportReframe.ts:28-61` |
 | [`DocumentChat`](hooks/useDocumentChat.ts.md#interface-DocumentChat) | interface | ×2 | ×3 | What `DocumentChat` and the chat's owner share about one file's chat thread. | `src/frontend/hooks/useDocumentChat.ts:24-39` |
 | [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:13-16` |
+| [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×2 | ×2 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:19` |
 | [`useLatexBuild`](hooks/useLatexBuild.ts.md#interface-useLatexBuild) | function | ×2 | ×2 | Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes. | `src/frontend/hooks/useLatexBuild.ts:47-74` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
 | [`useUndoRedoKeys`](hooks/useUndoRedoKeys.ts.md#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled`. `skipEditable` leaves presses inside text… | `src/frontend/hooks/useUndoRedoKeys.ts:7-21` |
 | [`LatexBuildState`](hooks/useLatexBuild.ts.md#interface-LatexBuildState) | interface | ×1 | ×2 |  | `src/frontend/hooks/useLatexBuild.ts:20-27` |
-| [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×1 | ×1 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:19` |
 | [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:36-42` |
 | [`useBusyCount`](hooks/useBusyCount.ts.md#interface-useBusyCount) | function | ×1 | ×1 | Count of in-flight `track`ed tasks: `busy` while at least one runs, whether it resolves or throws. | `src/frontend/hooks/useBusyCount.ts:6-17` |
 | [`useConnectionState`](hooks/useConnectionState.ts.md#interface-useConnectionState) | function | ×1 | ×1 | The aggregate state of the data layer's streams; `open` on the server and before hydration. | `src/frontend/hooks/useConnectionState.ts:11-13` |
@@ -291,6 +291,19 @@ Pointer events, not TouchEvents: some Linux browsers (Firefox) never deliver
 TouchEvents though touch pointer events fire fine. Observe-only, so one-finger
 interaction underneath is untouched.
 
+**`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:16-34` · function · ×4 files · ×4 uses
+
+```ts
+export function useFollowFiles(files: readonly string[], onChange: (path: string) => void, folders: readonly string[] = []): void
+```
+
+Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it.
+
+- Absolute paths are watched on disk, stored keys are not watched and hear the sync feed's change events
+- A folder reports the changed file inside it, and once per reconnect its own path
+- A change made by this device can report too, so compare what is read with what is shown
+- The latest `onChange` is always called and the arrays may be fresh each render, only their content decides what is watched
+
 **`useOutsidePress`** · `src/frontend/hooks/useOutsidePress.ts:7-15` · function · ×4 files · ×4 uses
 
 ```ts
@@ -302,6 +315,20 @@ export function useOutsidePress(
 ```
 
 Call `onOutside` on a document press outside `ref` while `active`; no Escape handling.
+
+**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:53-160` · function · ×4 files · ×4 uses
+
+```ts
+export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>)
+```
+
+Load, edit and save one file the backend serves, as `codec` reads its text.
+
+- Saves are chained so an earlier slow write can never resolve after, and clobber, a newer one, and a followed disk change is read behind them, so the echo of an own write is recognised
+- `dirty` while the value is not the one last loaded or saved
+- Follows the file: a change of an absolute `path` on disk (by anyone) and a remote change event of a stored key reload the value only when clean
+- The caller starts the first load, `reload()` in an effect
+- Any load failure except a tolerated 404 leaves `value` null, so nothing can save a blank document over the stored file
 
 **`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:10` · type · ×3 files · ×4 uses
 
@@ -340,19 +367,6 @@ The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the f
 - A thread the item names that the user or the engine no longer has (404) falls back to the file's active one
 - Nothing opens (no thread starts) while `enabled` is false, e.g. while a workbench's chat drawer is closed. A thread already open stays
 
-**`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:16-34` · function · ×3 files · ×3 uses
-
-```ts
-export function useFollowFiles(files: readonly string[], onChange: (path: string) => void, folders: readonly string[] = []): void
-```
-
-Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it.
-
-- Absolute paths are watched on disk, stored keys are not watched and hear the sync feed's change events
-- A folder reports the changed file inside it, and once per reconnect its own path
-- A change made by this device can report too, so compare what is read with what is shown
-- The latest `onChange` is always called and the arrays may be fresh each render, only their content decides what is watched
-
 **`useLatestRequest`** · `src/frontend/hooks/useLatestRequest.ts:11-32` · function · ×3 files · ×5 uses
 
 ```ts
@@ -371,20 +385,6 @@ export function useResourceFamily<T>(label: string | null, family: ResourceFamil
 ```
 
 Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while `enabled` and one is unloaded.
-
-**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:53-160` · function · ×3 files · ×3 uses
-
-```ts
-export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>)
-```
-
-Load, edit and save one file the backend serves, as `codec` reads its text.
-
-- Saves are chained so an earlier slow write can never resolve after, and clobber, a newer one, and a followed disk change is read behind them, so the echo of an own write is recognised
-- `dirty` while the value is not the one last loaded or saved
-- Follows the file: a change of an absolute `path` on disk (by anyone) and a remote change event of a stored key reload the value only when clean
-- The caller starts the first load, `reload()` in an effect
-- Any load failure except a tolerated 404 leaves `value` null, so nothing can save a blank document over the stored file
 
 **`useSelectionAction`** · `src/frontend/hooks/useSelectionAction.ts:14-52` · function · ×3 files · ×3 uses
 
@@ -458,6 +458,14 @@ export interface DocumentCodec<T>
 
 Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it.
 
+**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:19` · constant · ×2 files · ×2 uses
+
+```ts
+export const TEXT_CODEC: DocumentCodec<string>
+```
+
+Plain text documents edit the stored text itself.
+
 **`useLatexBuild`** · `src/frontend/hooks/useLatexBuild.ts:47-74` · function · ×2 files · ×2 uses
 
 ```ts
@@ -493,14 +501,6 @@ Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled`. `skipE
 ```ts
 export interface LatexBuildState
 ```
-
-**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:19` · constant · ×1 files · ×1 uses
-
-```ts
-export const TEXT_CODEC: DocumentCodec<string>
-```
-
-Plain text documents edit the stored text itself.
 
 **`loadFailureOf`** · `src/frontend/hooks/useRootFileDocument.ts:36-42` · function · ×1 files · ×1 uses
 

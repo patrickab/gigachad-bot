@@ -270,6 +270,10 @@ export class PiThreadsEngine implements Engine {
     return this.onPi(id, (session) => this.pi.setAgent(session, agent));
   }
 
+  moveSession(id: SessionId, workspace: string): Promise<SessionSummary> {
+    return this.onPi(id, async (session, directory) => threadSummary(directory, await this.pi.moveSession(session, workspace)));
+  }
+
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {
     return this.onPi(id, (session) => this.pi.injectContext(session, input));
   }

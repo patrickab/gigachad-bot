@@ -36,23 +36,31 @@ The public shapes of file notes: states, notes, file views, the repository snaps
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`FileView`](#interface-FileView) | interface | ×9 | ×14 |  | `packages/memory-store/ts/repo_map/notes/types.ts:78-81` |
 | [`FileInterface`](#interface-FileInterface) | interface | ×8 | ×30 | One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its… | `packages/memory-store/ts/repo_map/notes/types.ts:110-136` |
-| [`FileState`](#interface-FileState) | type | ×7 | ×17 |  | `packages/memory-store/ts/repo_map/notes/types.ts:10` |
+| [`FileState`](#interface-FileState) | type | ×8 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:10` |
+| [`FileEntry`](#interface-FileEntry) | interface | ×7 | ×15 | A file of the map with its note, state and imports. | `packages/memory-store/ts/repo_map/notes/types.ts:64-76` |
 | [`FileStatus`](#interface-FileStatus) | type | ×7 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:12-19` |
-| [`FileView`](#interface-FileView) | interface | ×7 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:78-81` |
 | [`ContentHash`](#interface-ContentHash) | type | ×6 | ×18 | sha256 hex of a file's bytes; opaque: pass back what a read gave. | `packages/memory-store/ts/repo_map/notes/types.ts:25` |
+| [`DirectoryView`](#interface-DirectoryView) | interface | ×6 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:138-142` |
 | [`FileNote`](#interface-FileNote) | interface | ×6 | ×7 |  | `packages/memory-store/ts/repo_map/notes/types.ts:27-45` |
 | [`NoteRead`](#interface-NoteRead) | interface | ×6 | ×11 | One file read whole. | `packages/memory-store/ts/repo_map/notes/types.ts:84-87` |
-| [`FileEntry`](#interface-FileEntry) | interface | ×5 | ×11 | A file of the map with its note, state and imports. | `packages/memory-store/ts/repo_map/notes/types.ts:64-76` |
+| [`RepositorySnapshot`](#interface-RepositorySnapshot) | interface | ×6 | ×16 |  | `packages/memory-store/ts/repo_map/notes/types.ts:144-152` |
 | [`InterfaceKind`](#interface-InterfaceKind) | type | ×5 | ×5 | What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration. | `packages/memory-store/ts/repo_map/notes/types.ts:107` |
-| [`RepositorySnapshot`](#interface-RepositorySnapshot) | interface | ×5 | ×15 |  | `packages/memory-store/ts/repo_map/notes/types.ts:144-152` |
-| [`DirectoryView`](#interface-DirectoryView) | interface | ×4 | ×3 |  | `packages/memory-store/ts/repo_map/notes/types.ts:138-142` |
 | [`NotesReadOptions`](#interface-NotesReadOptions) | type | ×4 | ×11 | `commit`: the tree read; omitted = the working tree. | `packages/memory-store/ts/repo_map/notes/types.ts:90` |
 | [`NoteText`](#interface-NoteText) | interface | ×2 | ×1 | The text of a note as its writer supplies it. | `packages/memory-store/ts/repo_map/notes/types.ts:48-61` |
 | [`NoteWrite`](#interface-NoteWrite) | interface | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/notes/types.ts:92-98` |
 | [`NotesConfirm`](#interface-NotesConfirm) | interface | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/notes/types.ts:100-104` |
 | [`SnapshotDiagnostics`](#interface-SnapshotDiagnostics) | interface | ×2 | ×2 | What the reads of a snapshot could not parse cleanly. | `packages/memory-store/ts/repo_map/notes/types.ts:155-158` |
 | [`NoteVersion`](#interface-NoteVersion) | type | ×1 | ×0 | Opaque; compare for equality only. | `packages/memory-store/ts/repo_map/notes/types.ts:22` |
+
+<a id="interface-FileView"></a>
+
+**`FileView`** · `packages/memory-store/ts/repo_map/notes/types.ts:78-81` · interface · ×9 files · ×14 uses
+
+```ts
+export interface FileView extends FileEntry
+```
 
 <a id="interface-FileInterface"></a>
 
@@ -66,11 +74,21 @@ One interface row: a name `path` offers (an exported definition or a name anothe
 
 <a id="interface-FileState"></a>
 
-**`FileState`** · `packages/memory-store/ts/repo_map/notes/types.ts:10` · type · ×7 files · ×17 uses
+**`FileState`** · `packages/memory-store/ts/repo_map/notes/types.ts:10` · type · ×8 files · ×19 uses
 
 ```ts
 export type FileState
 ```
+
+<a id="interface-FileEntry"></a>
+
+**`FileEntry`** · `packages/memory-store/ts/repo_map/notes/types.ts:64-76` · interface · ×7 files · ×15 uses
+
+```ts
+export interface FileEntry
+```
+
+A file of the map with its note, state and imports.
 
 <a id="interface-FileStatus"></a>
 
@@ -78,14 +96,6 @@ export type FileState
 
 ```ts
 export type FileStatus
-```
-
-<a id="interface-FileView"></a>
-
-**`FileView`** · `packages/memory-store/ts/repo_map/notes/types.ts:78-81` · interface · ×7 files · ×8 uses
-
-```ts
-export interface FileView extends FileEntry
 ```
 
 <a id="interface-ContentHash"></a>
@@ -97,6 +107,14 @@ export type ContentHash
 ```
 
 sha256 hex of a file's bytes; opaque: pass back what a read gave.
+
+<a id="interface-DirectoryView"></a>
+
+**`DirectoryView`** · `packages/memory-store/ts/repo_map/notes/types.ts:138-142` · interface · ×6 files · ×8 uses
+
+```ts
+export interface DirectoryView
+```
 
 <a id="interface-FileNote"></a>
 
@@ -116,15 +134,13 @@ export interface NoteRead extends FileView
 
 One file read whole.
 
-<a id="interface-FileEntry"></a>
+<a id="interface-RepositorySnapshot"></a>
 
-**`FileEntry`** · `packages/memory-store/ts/repo_map/notes/types.ts:64-76` · interface · ×5 files · ×11 uses
+**`RepositorySnapshot`** · `packages/memory-store/ts/repo_map/notes/types.ts:144-152` · interface · ×6 files · ×16 uses
 
 ```ts
-export interface FileEntry
+export interface RepositorySnapshot
 ```
-
-A file of the map with its note, state and imports.
 
 <a id="interface-InterfaceKind"></a>
 
@@ -135,22 +151,6 @@ export type InterfaceKind
 ```
 
 What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration.
-
-<a id="interface-RepositorySnapshot"></a>
-
-**`RepositorySnapshot`** · `packages/memory-store/ts/repo_map/notes/types.ts:144-152` · interface · ×5 files · ×15 uses
-
-```ts
-export interface RepositorySnapshot
-```
-
-<a id="interface-DirectoryView"></a>
-
-**`DirectoryView`** · `packages/memory-store/ts/repo_map/notes/types.ts:138-142` · interface · ×4 files · ×3 uses
-
-```ts
-export interface DirectoryView
-```
 
 <a id="interface-NotesReadOptions"></a>
 

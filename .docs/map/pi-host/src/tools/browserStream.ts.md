@@ -18,16 +18,16 @@ Browser stream route `WS /browser/stream?session=<SessionId>` (contract session-
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BROWSER_STREAM_PATH`](#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `pi-host/src/tools/browserStream.ts:20` |
-| [`BrowserStreamSessions`](#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `pi-host/src/tools/browserStream.ts:26-36` |
-| [`BrowserStreamSocketData`](#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `pi-host/src/tools/browserStream.ts:39-49` |
-| [`createBrowserStream`](#interface-createBrowserStream) | function | ×1 | ×1 |  | `pi-host/src/tools/browserStream.ts:85-195` |
-| [`BrowserControl`](#interface-BrowserControl) | type | ×0 | ×0 | Contract session-browser's `BrowserControl`. | `pi-host/src/tools/browserStream.ts:23` |
-| [`BrowserStream`](#interface-BrowserStream) | type | ×0 | ×0 |  | `pi-host/src/tools/browserStream.ts:54-62` |
+| [`BROWSER_STREAM_PATH`](#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `pi-host/src/tools/browserStream.ts:23` |
+| [`BrowserStreamSessions`](#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `pi-host/src/tools/browserStream.ts:29-39` |
+| [`BrowserStreamSocketData`](#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `pi-host/src/tools/browserStream.ts:42-56` |
+| [`createBrowserStream`](#interface-createBrowserStream) | function | ×1 | ×1 |  | `pi-host/src/tools/browserStream.ts:92-223` |
+| [`BrowserControl`](#interface-BrowserControl) | type | ×0 | ×0 | Contract session-browser's `BrowserControl`. | `pi-host/src/tools/browserStream.ts:26` |
+| [`BrowserStream`](#interface-BrowserStream) | type | ×0 | ×0 |  | `pi-host/src/tools/browserStream.ts:61-69` |
 
 <a id="interface-BROWSER_STREAM_PATH"></a>
 
-**`BROWSER_STREAM_PATH`** · `pi-host/src/tools/browserStream.ts:20` · constant · ×1 files · ×1 uses
+**`BROWSER_STREAM_PATH`** · `pi-host/src/tools/browserStream.ts:23` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BROWSER_STREAM_PATH
@@ -35,7 +35,7 @@ export const BROWSER_STREAM_PATH
 
 <a id="interface-BrowserStreamSessions"></a>
 
-**`BrowserStreamSessions`** · `pi-host/src/tools/browserStream.ts:26-36` · type · ×1 files · ×1 uses
+**`BrowserStreamSessions`** · `pi-host/src/tools/browserStream.ts:29-39` · type · ×1 files · ×1 uses
 
 ```ts
 export type BrowserStreamSessions
@@ -45,7 +45,7 @@ The part of contract session-browser's `BrowserSessions` the stream route uses.
 
 <a id="interface-BrowserStreamSocketData"></a>
 
-**`BrowserStreamSocketData`** · `pi-host/src/tools/browserStream.ts:39-49` · type · ×1 files · ×2 uses
+**`BrowserStreamSocketData`** · `pi-host/src/tools/browserStream.ts:42-56` · type · ×1 files · ×2 uses
 
 ```ts
 export type BrowserStreamSocketData
@@ -55,15 +55,15 @@ The data of one browser stream socket; its id is the control holder id it takes 
 
 <a id="interface-createBrowserStream"></a>
 
-**`createBrowserStream`** · `pi-host/src/tools/browserStream.ts:85-195` · function · ×1 files · ×1 uses
+**`createBrowserStream`** · `pi-host/src/tools/browserStream.ts:92-223` · function · ×1 files · ×1 uses
 
 ```ts
-export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStream
+export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs = DEFAULT_QUIET_MS } = {}): BrowserStream
 ```
 
 <a id="interface-BrowserControl"></a>
 
-**`BrowserControl`** · `pi-host/src/tools/browserStream.ts:23` · type · ×0 files · ×0 uses
+**`BrowserControl`** · `pi-host/src/tools/browserStream.ts:26` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserControl
@@ -73,7 +73,7 @@ Contract session-browser's `BrowserControl`.
 
 <a id="interface-BrowserStream"></a>
 
-**`BrowserStream`** · `pi-host/src/tools/browserStream.ts:54-62` · type · ×0 files · ×0 uses
+**`BrowserStream`** · `pi-host/src/tools/browserStream.ts:61-69` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserStream

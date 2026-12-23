@@ -1,6 +1,6 @@
 # Pi in gigachad
 
-What still holds from the move from OMP to Pi: the completion gateway, the lasting decisions and the Pi extensions gigachad relies on. Decision and rationale: [ADR 0003](adr/0003-pi-as-agent-runtime.md). Pi sessions themselves run as agent threads in harness-bridge's Pi engine service, the only engine of development and production, driven through pi-host's engine bridge: [architecture](architecture.md#pi-tabs). Running the engine and the threads store: [deployment](deployment.md).
+What still holds from the move from OMP to Pi: the completion gateway, the lasting decisions and the Pi extensions gigachad relies on. Decision and rationale: [ADR 0003](adr/0003-pi-as-agent-runtime.md). Pi sessions themselves run as agent threads in harness-bridge's Pi engine service, the only engine of development and production, driven through pi-host's engine bridge: [architecture](architecture.md#agent-threads). Running the engine and the threads store: [deployment](deployment.md).
 
 ## Shape
 

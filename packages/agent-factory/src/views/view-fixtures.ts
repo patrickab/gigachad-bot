@@ -455,6 +455,7 @@ const WORKSPACE: WorkspaceView = {
   fullRun: null,
   createdAt: "2025-01-02T09:00:00.000Z",
   lastActiveAt: "2025-01-02T10:20:00.000Z",
+  // A string, though the factory answers null: the committed shape takes the path's type from here.
   releasesAt: "2025-01-09T10:20:00.000Z",
   cost: 0.42,
 };

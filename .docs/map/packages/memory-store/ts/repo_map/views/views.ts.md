@@ -25,14 +25,24 @@ The views on the computed map: the repository index and the views of directories
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`readMapViews`](#interface-readMapViews) | function | ×3 | ×2 | One entry per requested path, in request order; a path that is no directory (resp. file) of the map is unknown. | `packages/memory-store/ts/repo_map/views/views.ts:49-56` |
 | [`directoryMapViewOf`](#interface-directoryMapViewOf) | function | ×2 | ×2 | The view of `directory` at `detail`; unknown when it is no directory of `snapshot`. | `packages/memory-store/ts/repo_map/views/views.ts:108-118` |
 | [`interfacesOfFile`](#interface-interfacesOfFile) | function | ×2 | ×2 | The rows of the file `path`, most imported first, then by name. | `packages/memory-store/ts/repo_map/views/views.ts:121-124` |
-| [`readMapViews`](#interface-readMapViews) | function | ×2 | ×1 | One entry per requested path, in request order; a path that is no directory (resp. file) of the map is unknown. | `packages/memory-store/ts/repo_map/views/views.ts:49-56` |
 | [`directoryStateOf`](#interface-directoryStateOf) | function | ×1 | ×1 | The state of a directory by its overview; the one home of this rule. | `packages/memory-store/ts/repo_map/views/views.ts:92-95` |
 | [`fullFileMapViewOf`](#interface-fullFileMapViewOf) | function | ×1 | ×1 | The full view of the file `noteRead` reads, with its rows among `interfaces`. | `packages/memory-store/ts/repo_map/views/views.ts:67-69` |
 | [`readRepositoryIndex`](#interface-readRepositoryIndex) | function | ×1 | ×0 | The repository's directories, each with state and summary, optionally with its own files. | `packages/memory-store/ts/repo_map/views/views.ts:39-46` |
 | [`repositoryIndexOf`](#interface-repositoryIndexOf) | function | ×1 | ×1 | Every directory of `snapshot`, sorted by path; with `files`, each with its own files. | `packages/memory-store/ts/repo_map/views/views.ts:98-105` |
 | [`interfacesOfDirectory`](#interface-interfacesOfDirectory) | function | ×0 | ×0 | The rows of the files in the subtree of `directory`, `importedBy` and the uses cut down to the files outside it. | `packages/memory-store/ts/repo_map/views/views.ts:132-138` |
+
+<a id="interface-readMapViews"></a>
+
+**`readMapViews`** · `packages/memory-store/ts/repo_map/views/views.ts:49-56` · function · ×3 files · ×2 uses
+
+```ts
+export async function readMapViews(repositoryDir: string, request: MapViewRequest, options: NotesReadOptions = {}): Promise<MapViewEntry[]>
+```
+
+One entry per requested path, in request order; a path that is no directory (resp. file) of the map is unknown.
 
 <a id="interface-directoryMapViewOf"></a>
 
@@ -53,16 +63,6 @@ export function interfacesOfFile(interfaces: readonly FileInterface[], path: str
 ```
 
 The rows of the file `path`, most imported first, then by name.
-
-<a id="interface-readMapViews"></a>
-
-**`readMapViews`** · `packages/memory-store/ts/repo_map/views/views.ts:49-56` · function · ×2 files · ×1 uses
-
-```ts
-export async function readMapViews(repositoryDir: string, request: MapViewRequest, options: NotesReadOptions = {}): Promise<MapViewEntry[]>
-```
-
-One entry per requested path, in request order; a path that is no directory (resp. file) of the map is unknown.
 
 <a id="interface-directoryStateOf"></a>
 

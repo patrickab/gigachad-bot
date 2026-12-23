@@ -57,6 +57,7 @@ Facts:
 - [`src/lib/thread_configs.py`](thread_configs.py.md)
 - [`src/lib/thread_imports.py`](thread_imports.py.md)
 - [`src/lib/thread_sends.py`](thread_sends.py.md)
+- [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
 - [`src/lib/workspace_follow_ups.py`](workspace_follow_ups.py.md)
 
 ## Interfaces
@@ -119,26 +120,27 @@ Facts:
 | [`checkpoints`](#interface-checkpoints) | function | ×0 | ×0 | The checkpoints the thread can return to, oldest first. | `src/lib/engine.py:835-837` |
 | [`command`](#interface-command) | function | ×0 | ×0 | Run harness command *name* (without its slash); its effects arrive as events. | `src/lib/engine.py:788-790` |
 | [`commands`](#interface-commands) | function | ×0 | ×0 |  | `src/lib/engine.py:793-794` |
-| [`context_breakdown`](#interface-context_breakdown) | function | ×0 | ×0 |  | `src/lib/engine.py:865-866` |
+| [`context_breakdown`](#interface-context_breakdown) | function | ×0 | ×0 |  | `src/lib/engine.py:871-872` |
 | [`context_usage`](#interface-context_usage) | function | ×0 | ×0 | The thread's context fill as harness-bridge's `ContextUsage` JSON. | `src/lib/engine.py:830-832` |
 | [`create_thread`](#interface-create_thread) | function | ×0 | ×0 | A new thread in *cwd* of role file *role*, on what the places resolve with *deviations*. | `src/lib/engine.py:457-469` |
 | [`delete_thread`](#interface-delete_thread) | function | ×0 | ×0 |  | `src/lib/engine.py:743-744` |
-| [`events`](#interface-events) | function | ×0 | ×0 | The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, else from now on. | `src/lib/engine.py:967-975` |
+| [`events`](#interface-events) | function | ×0 | ×0 | The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, else from now on. | `src/lib/engine.py:973-981` |
 | [`fork`](#interface-fork) | function | ×0 | ×0 | A new thread continuing *thread_id* from *checkpoint_id*; the caller registers it to its user. | `src/lib/engine.py:840-843` |
 | [`get_thread`](#interface-get_thread) | function | ×0 | ×0 |  | `src/lib/engine.py:544-545` |
-| [`harness_usage`](#interface-harness_usage) | function | ×0 | ×0 | The subscription meters of every harness that declares `usage`; the others are left out. | `src/lib/engine.py:869-874` |
+| [`harness_usage`](#interface-harness_usage) | function | ×0 | ×0 | The subscription meters of every harness that declares `usage`; the others are left out. | `src/lib/engine.py:875-880` |
 | [`harnesses`](#interface-harnesses) | function | ×0 | ×0 |  | `src/lib/engine.py:449-450` |
-| [`image`](#interface-image) | function | ×0 | ×0 | The bytes of a transcript image; *mime_type* is its `ImageRef`'s, an unknown image raises `ThreadNotFound`. | `src/lib/engine.py:901-904` |
+| [`image`](#interface-image) | function | ×0 | ×0 | The bytes of a transcript image; *mime_type* is its `ImageRef`'s, an unknown image raises `ThreadNotFound`. | `src/lib/engine.py:907-910` |
 | [`interrupt`](#interface-interrupt) | function | ×0 | ×0 |  | `src/lib/engine.py:772-773` |
 | [`items`](#interface-items) | function | ×0 | ×0 | The whole persisted transcript, oldest first, as harness-bridge's `TranscriptItem` JSON. | `src/lib/engine.py:805-808` |
 | [`list_sessions`](#interface-list_sessions) | function | ×0 | ×0 | Every session the engine lists, of any user, newest first; `status` never says `waiting` (no dialog is asked). | `src/lib/engine.py:708-718` |
 | [`list_threads`](#interface-list_threads) | function | ×0 | ×0 | The summaries of *thread_ids* in their order, unknown ids left out; from the directory once it runs. | `src/lib/engine.py:685-693` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/engine.py:47` |
-| [`open_all_events`](#interface-open_all_events) | function | ×0 | ×0 | The live `EngineEvent`s of every thread, connected before it returns: those after *cursor*, else from now on. | `src/lib/engine.py:978-985` |
-| [`pending_messages`](#interface-pending_messages) | function | ×0 | ×0 | The messages waiting for delivery, oldest first. | `src/lib/engine.py:854-856` |
-| [`remove_turn`](#interface-remove_turn) | function | ×0 | ×0 | Remove *turn* and every later turn, answering them oldest first; a *dry_run* only answers them. | `src/lib/engine.py:859-862` |
+| [`move_thread`](#interface-move_thread) | function | ×0 | ×0 | Have the idle thread's next turns run in *folder*, its history kept; the old folder may be gone already. | `src/lib/engine.py:846-849` |
+| [`open_all_events`](#interface-open_all_events) | function | ×0 | ×0 | The live `EngineEvent`s of every thread, connected before it returns: those after *cursor*, else from now on. | `src/lib/engine.py:984-991` |
+| [`pending_messages`](#interface-pending_messages) | function | ×0 | ×0 | The messages waiting for delivery, oldest first. | `src/lib/engine.py:860-862` |
+| [`remove_turn`](#interface-remove_turn) | function | ×0 | ×0 | Remove *turn* and every later turn, answering them oldest first; a *dry_run* only answers them. | `src/lib/engine.py:865-868` |
 | [`resolve`](#interface-resolve) | function | ×0 | ×0 | What a thread of *role* in *cwd* resolves to with *deviations*; a bad place or role file is `EngineRejected` 400. | `src/lib/engine.py:531-541` |
-| [`rewind`](#interface-rewind) | function | ×0 | ×0 | Drop every turn after *checkpoint_id*; with *restore_files* the workspace returns to it too. | `src/lib/engine.py:846-851` |
+| [`rewind`](#interface-rewind) | function | ×0 | ×0 | Drop every turn after *checkpoint_id*; with *restore_files* the workspace returns to it too. | `src/lib/engine.py:852-857` |
 | [`search_threads`](#interface-search_threads) | function | ×0 | ×0 | The hits of *query* among *thread_ids*, threads in the engine's order. | `src/lib/engine.py:721-732` |
 | [`send`](#interface-send) | function | ×0 | ×0 | Send a user message; the id of the turn it is part of. | `src/lib/engine.py:747-756` |
 | [`set_archived`](#interface-set_archived) | function | ×0 | ×0 |  | `src/lib/engine.py:735-736` |
@@ -146,7 +148,7 @@ Facts:
 | [`set_pinned`](#interface-set_pinned) | function | ×0 | ×0 |  | `src/lib/engine.py:739-740` |
 | [`start_directory`](#interface-start_directory) | function | ×0 | ×0 | Follows the thread directory's event stream in the background (backend lifespan); lists ask per thread before. | `src/lib/engine.py:668-673` |
 | [`stop_directory`](#interface-stop_directory) | function | ×0 | ×0 |  | `src/lib/engine.py:676-682` |
-| [`thread_usage`](#interface-thread_usage) | function | ×0 | ×0 | The token and cost sums over the thread's ended turns. | `src/lib/engine.py:885-898` |
+| [`thread_usage`](#interface-thread_usage) | function | ×0 | ×0 | The token and cost sums over the thread's ended turns. | `src/lib/engine.py:891-904` |
 | [`turn_outcome`](#interface-turn_outcome) | function | ×0 | ×0 | How the thread's turn ended, None while it is queued or runs; an unknown turn raises `ThreadNotFound`. | `src/lib/engine.py:759-769` |
 | [`without_unread_output`](#interface-without_unread_output) | function | ×0 | ×0 | *items* with the output of Pi extension records no view reads emptied: most of a long thread's bytes. | `src/lib/engine.py:811-827` |
 
@@ -651,7 +653,7 @@ async def commands(thread_id: ThreadId) -> list[HarnessCommand]
 
 <a id="interface-context_breakdown"></a>
 
-**`context_breakdown`** · `src/lib/engine.py:865-866` · function · ×0 files · ×0 uses
+**`context_breakdown`** · `src/lib/engine.py:871-872` · function · ×0 files · ×0 uses
 
 ```python
 async def context_breakdown(thread_id: ThreadId) -> ContextBreakdown
@@ -692,7 +694,7 @@ async def delete_thread(thread_id: ThreadId) -> None
 
 <a id="interface-events"></a>
 
-**`events`** · `src/lib/engine.py:967-975` · function · ×0 files · ×0 uses
+**`events`** · `src/lib/engine.py:973-981` · function · ×0 files · ×0 uses
 
 ```python
 async def events(thread_id: ThreadId, cursor: Cursor | None = None) -> AsyncIterator[Event]
@@ -723,7 +725,7 @@ async def get_thread(thread_id: ThreadId) -> ThreadSummary
 
 <a id="interface-harness_usage"></a>
 
-**`harness_usage`** · `src/lib/engine.py:869-874` · function · ×0 files · ×0 uses
+**`harness_usage`** · `src/lib/engine.py:875-880` · function · ×0 files · ×0 uses
 
 ```python
 async def harness_usage() -> list[HarnessUsage]
@@ -741,7 +743,7 @@ async def harnesses() -> list[Harness]
 
 <a id="interface-image"></a>
 
-**`image`** · `src/lib/engine.py:901-904` · function · ×0 files · ×0 uses
+**`image`** · `src/lib/engine.py:907-910` · function · ×0 files · ×0 uses
 
 ```python
 async def image(image_id: str, mime_type: str) -> bytes
@@ -795,9 +797,19 @@ The summaries of *thread_ids* in their order, unknown ids left out; from the dir
 log
 ```
 
+<a id="interface-move_thread"></a>
+
+**`move_thread`** · `src/lib/engine.py:846-849` · function · ×0 files · ×0 uses
+
+```python
+async def move_thread(thread_id: ThreadId, folder: Path) -> ThreadSummary
+```
+
+Have the idle thread's next turns run in *folder*, its history kept; the old folder may be gone already.
+
 <a id="interface-open_all_events"></a>
 
-**`open_all_events`** · `src/lib/engine.py:978-985` · function · ×0 files · ×0 uses
+**`open_all_events`** · `src/lib/engine.py:984-991` · function · ×0 files · ×0 uses
 
 ```python
 async def open_all_events(cursor: Cursor | None = None) -> AsyncIterator[Event]
@@ -810,7 +822,7 @@ The live `EngineEvent`s of every thread, connected before it returns: those afte
 
 <a id="interface-pending_messages"></a>
 
-**`pending_messages`** · `src/lib/engine.py:854-856` · function · ×0 files · ×0 uses
+**`pending_messages`** · `src/lib/engine.py:860-862` · function · ×0 files · ×0 uses
 
 ```python
 async def pending_messages(thread_id: ThreadId) -> list[PendingMessage]
@@ -820,7 +832,7 @@ The messages waiting for delivery, oldest first.
 
 <a id="interface-remove_turn"></a>
 
-**`remove_turn`** · `src/lib/engine.py:859-862` · function · ×0 files · ×0 uses
+**`remove_turn`** · `src/lib/engine.py:865-868` · function · ×0 files · ×0 uses
 
 ```python
 async def remove_turn(thread_id: ThreadId, turn: str, dry_run: bool, restore_files: bool) -> list[str]
@@ -840,7 +852,7 @@ What a thread of *role* in *cwd* resolves to with *deviations*; a bad place or r
 
 <a id="interface-rewind"></a>
 
-**`rewind`** · `src/lib/engine.py:846-851` · function · ×0 files · ×0 uses
+**`rewind`** · `src/lib/engine.py:852-857` · function · ×0 files · ×0 uses
 
 ```python
 async def rewind(thread_id: ThreadId, checkpoint_id: str, restore_files: bool) -> None
@@ -914,7 +926,7 @@ async def stop_directory() -> None
 
 <a id="interface-thread_usage"></a>
 
-**`thread_usage`** · `src/lib/engine.py:885-898` · function · ×0 files · ×0 uses
+**`thread_usage`** · `src/lib/engine.py:891-904` · function · ×0 files · ×0 uses
 
 ```python
 async def thread_usage(thread_id: ThreadId) -> TokenUsage

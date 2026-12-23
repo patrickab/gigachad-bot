@@ -43,12 +43,12 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `pi-host/src/engine/piThreads.ts:87-333` |
+| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `pi-host/src/engine/piThreads.ts:87-337` |
 | [`PiThreadsOptions`](#interface-PiThreadsOptions) | type | ×0 | ×0 |  | `pi-host/src/engine/piThreads.ts:67` |
 
 <a id="interface-PiThreadsEngine"></a>
 
-**`PiThreadsEngine`** · `pi-host/src/engine/piThreads.ts:87-333` · class · ×1 files · ×2 uses
+**`PiThreadsEngine`** · `pi-host/src/engine/piThreads.ts:87-337` · class · ×1 files · ×2 uses
 
 ```ts
 export class PiThreadsEngine implements Engine

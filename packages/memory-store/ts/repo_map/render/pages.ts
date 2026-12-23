@@ -29,6 +29,7 @@ import { languageOf } from "../analysis/index.ts";
 import { noteLines } from "../notes/render.ts";
 import type { FileInterface, FileView, RepositorySnapshot } from "../notes/types.ts";
 import type { DirectoryPath } from "../types.ts";
+import { changeRowLine } from "../pages/page.ts";
 import { interfaceLocation } from "../views/render.ts";
 import type { DirectoryFull, DirectoryMapView, IndexDirectory, IndexFile } from "../views/types.ts";
 import { directoryMapViewOf, interfacesOfFile, repositoryIndexOf } from "../views/views.ts";
@@ -162,7 +163,7 @@ function filePage(context: MapContext, file: FileView): string {
 }
 
 /**
- * `?` without overview; else the overview's text once, then its boundaries.
+ * `?` without overview; else the overview's text once, then its boundaries and where-to-change rows.
  *
  * - Structured: the one line, then the description when it adds to the line
  * - Free prose (no `parts.summary`): the whole text only, since the view's one line is its first paragraph
@@ -170,13 +171,14 @@ function filePage(context: MapContext, file: FileView): string {
 function overviewBlocks(view: FullDirectoryView): string[][] {
   const { overview } = view.full;
   if (overview === null) return [[UNEXPLORED_MARKER]];
-  const { summary, description, boundaries } = overview.parts;
+  const { summary, description, boundaries, whereToChange } = overview.parts;
   const isFreeProse = summary === null;
   const oneLineBlock = isFreeProse || view.summary === null ? [] : [[view.summary]];
   const isDescriptionShown = isFreeProse ? description.trim() !== "" : descriptionAdds(description, view.summary);
   const descriptionBlock = isDescriptionShown ? [[description]] : [];
   const boundariesBlock = boundaries.length === 0 ? [] : [["## Boundaries", "", ...boundaries.map((line) => `- ${line}`)]];
-  return [...oneLineBlock, ...descriptionBlock, ...boundariesBlock];
+  const whereToChangeBlock = whereToChange.length === 0 ? [] : [["## Where to change", "", ...whereToChange.map((row) => `- ${changeRowLine(row)}`)]];
+  return [...oneLineBlock, ...descriptionBlock, ...boundariesBlock, ...whereToChangeBlock];
 }
 
 /** Whether `description` says more than `oneLine`: not empty and not equal to it after ignoring case, whitespace and trailing punctuation. */

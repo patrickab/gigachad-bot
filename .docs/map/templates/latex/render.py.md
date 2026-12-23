@@ -6,6 +6,10 @@ Render each template set's primitives into example.tex, build example.pdf and on
 
 - [`templates/latex/`](../latex.md)
 
+## Imports
+
+- [`src/lib/latex_templates.py`](../../src/lib/latex_templates.py.md)
+
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |

@@ -16,6 +16,7 @@
 | [`module-map/`](repo_map/module-map.md)              | ? |
 | [`notes/`](repo_map/notes.md)                        | ? |
 | [`pages/`](repo_map/pages.md)                        | ? |
+| [`populate/`](repo_map/populate.md)                  | ? |
 | [`render/`](repo_map/render.md)                      | ? |
 | [`views/`](repo_map/views.md)                        | ? |
 | [`visualize/`](repo_map/visualize.md)                | ? |

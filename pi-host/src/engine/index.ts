@@ -79,7 +79,7 @@ const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "runComma
 const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
   "harnesses", "usage", "createSession", "getSession", "list", "search", "archive", "pin", "send", "interrupt",
   "awaitTurn", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "setModel", "commands", "runCommand",
-  "pendingDialogs", "answerDialog", "deleteSession", "pendingMessages", "removeTurn", "contextBreakdown",
+  "pendingDialogs", "answerDialog", "deleteSession", "pendingMessages", "removeTurn", "contextBreakdown", "moveSession",
 ];
 const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
 

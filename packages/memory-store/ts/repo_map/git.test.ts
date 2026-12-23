@@ -93,10 +93,10 @@ describe("ignoredTrackedFiles", () => {
     const ignoreFile = join(root, "..", "ignore");
     writeFileSync(ignoreFile, "docs/\n*.lock\n!keep.lock\n");
 
-    const ignored = await ignoredTrackedFiles(root, ignoreFile);
+    const ignored = await ignoredTrackedFiles(root, [ignoreFile]);
 
     expect(new Set(ignored)).toEqual(new Set(["docs/a.md", "docs/sub/b.md", "a.lock"]));
-    await expect(ignoredTrackedFiles(root, join(root, "..", "missing"))).rejects.toThrow();
+    await expect(ignoredTrackedFiles(root, [join(root, "..", "missing")])).rejects.toThrow();
   });
 });
 
@@ -149,14 +149,16 @@ describe("ignoredFilesAt, fileContentsAt", () => {
     const indexBefore = git(root, "ls-files", "--stage");
     const statusBefore = git(root, "status", "--porcelain");
     const subdirectory = join(root, "sub");
+    const defaultIgnoreFile = join(root, "..", "default-ignore");
+    writeFileSync(defaultIgnoreFile, "keep.lock\nchanged.txt\n");
 
-    const ignored = await ignoredFilesAt(subdirectory, commit, ".repomapignore");
-    const ignoredWithoutIgnoreFile = await ignoredFilesAt(root, commitWithoutIgnoreFile, ".repomapignore");
+    const ignored = await ignoredFilesAt(subdirectory, commit, ".repomapignore", defaultIgnoreFile);
+    const ignoredWithoutIgnoreFile = await ignoredFilesAt(root, commitWithoutIgnoreFile, ".repomapignore", defaultIgnoreFile);
     const requested = ["sub/ü.txt", "changed.txt", "deleted.txt", "staged.lock", "missing.txt", "sub"];
     const contents = await fileContentsAt(subdirectory, commit, requested);
 
-    expect(new Set(ignored)).toEqual(new Set(["docs/a.md", "docs/sub/b.md", "a.lock"]));
-    expect(ignoredWithoutIgnoreFile).toEqual([]);
+    expect(new Set(ignored)).toEqual(new Set(["docs/a.md", "docs/sub/b.md", "a.lock", "changed.txt"]));
+    expect(new Set(ignoredWithoutIgnoreFile)).toEqual(new Set(["keep.lock", "changed.txt"]));
     expect(contents).toEqual(
       new Map([
         ["sub/ü.txt", "größe ✓ 日本\n"],
@@ -174,7 +176,7 @@ describe("ignoredFilesAt, fileContentsAt", () => {
     commitAll(root, "first");
 
     await expect(fileContentsAt(root, UNKNOWN_SHA, ["a.txt"])).rejects.toThrow(Error);
-    await expect(ignoredFilesAt(root, UNKNOWN_SHA, ".repomapignore")).rejects.toThrow(Error);
+    await expect(ignoredFilesAt(root, UNKNOWN_SHA, ".repomapignore", "/dev/null")).rejects.toThrow(Error);
   });
 });
 

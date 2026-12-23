@@ -208,8 +208,9 @@ async def _ask_for_fix(pool: ConnectionPool, thread_id: str, landing: WorkspaceL
         return
     try:
         mode: engine.SendMode = "prompt" if await _is_idle(thread_id) else "followUp"
-        turn = await thread_sends.send(pool, thread_id, f"{FIX_REQUEST}\n\n{landing.detail}", mode=mode)
-    except WorkspaceEnded:  # its follow-up ended with it
+        request = f"{FIX_REQUEST}\n\n{landing.detail}"
+        turn = await thread_sends.send(pool, thread_id, request, mode=mode, continue_after_landing=False)
+    except WorkspaceEnded:  # its follow-up ended with it; one that landed meanwhile needs no fix
         return
     except (*_ENGINE_FAILURES, *_FACTORY_FAILURES) as exc:
         await _give_up_fix(pool, thread_id, f"The agent could not be asked to fix the failed merge: {exc}")

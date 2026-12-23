@@ -66,6 +66,7 @@ import { SEARCH_METHODS, type SearchInput } from "./service/search";
 import { SESSION_DELETION_METHODS, type DeleteSessionInput } from "./service/sessionDeletion";
 import { PI_BARE_CAPABILITIES, type WireHarness } from "./service/sessionMethods";
 import type { CreateSessionInput, ListOptions } from "./service/sessions";
+import { MOVE_SESSION_METHODS, type MoveSessionInput } from "./service/moveSession";
 import { SET_AGENT_METHODS } from "./service/setAgent";
 import { TURN_CONTROL_METHODS, type SendInput as WireSendInput } from "./service/turnControl";
 import { USAGE_METER_METHODS, type UsageInput } from "./service/usageMeters";
@@ -226,6 +227,11 @@ export class PiEngine implements Engine {
 
   setAgent(id: SessionId, agent: AgentDefinition): Promise<void> {
     return this.connection.call<void>(SET_AGENT_METHODS.setAgent, { id, agent });
+  }
+
+  moveSession(id: SessionId, workspace: string): Promise<SessionSummary> {
+    const input: MoveSessionInput = { id, workspace };
+    return this.connection.call<SessionSummary>(MOVE_SESSION_METHODS.moveSession, input);
   }
 
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {

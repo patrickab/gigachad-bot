@@ -82,8 +82,8 @@ Commands of the pipeline (hooks, gates, git, the reviewer child), each in its ow
 | [`Exec`](#interface-Exec) | type | ×11 | ×70 |  | `packages/agent-factory/src/base/run.ts:69` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×17 |  | `packages/agent-factory/src/base/run.ts:53-67` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:174-204` |
-| [`isSandboxCall`](#interface-isSandboxCall) | function | ×3 | ×3 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:27-29` |
 | [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:74-76` |
+| [`isSandboxCall`](#interface-isSandboxCall) | function | ×2 | ×2 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:27-29` |
 | [`timedOut`](#interface-timedOut) | function | ×2 | ×3 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:83-86` |
 | [`inheritableEnv`](#interface-inheritableEnv) | function | ×1 | ×1 | `env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables. | `packages/agent-factory/src/base/run.ts:32-37` |
 | [`timeoutText`](#interface-timeoutText) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:78-80` |
@@ -125,16 +125,6 @@ export interface CommandResult
 export class CommandRunner
 ```
 
-<a id="interface-isSandboxCall"></a>
-
-**`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:27-29` · function · ×3 files · ×3 uses
-
-```ts
-export function isSandboxCall(): boolean
-```
-
-Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call.
-
 <a id="interface-recordTimeoutsIn"></a>
 
 **`recordTimeoutsIn`** · `packages/agent-factory/src/base/run.ts:74-76` · function · ×3 files · ×4 uses
@@ -144,6 +134,16 @@ export function recordTimeoutsIn(record: (timeout: Timeout) => void): void
 ```
 
 Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner).
+
+<a id="interface-isSandboxCall"></a>
+
+**`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:27-29` · function · ×2 files · ×2 uses
+
+```ts
+export function isSandboxCall(): boolean
+```
+
+Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call.
 
 <a id="interface-timedOut"></a>
 

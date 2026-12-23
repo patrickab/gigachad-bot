@@ -1,0 +1,451 @@
+/**
+ * Tests of `repo-map populate` end to end: ../cli.ts runs as a child process on a temp git repository.
+ *
+ * - Fake `repomix` and fake `factory` (bun scripts of the test) go first on PATH; the real ones never run
+ *   - The fake factory plays both kinds of scout through repo-map, except the paths in FAKE_FACTORY_OMIT:
+ *     - a call with `writes` is an overviews scout: a structured overview for each of its directories (writeOverview)
+ *     - any other call is a notes scout: a note for each file of its pack's content hash header (writeNote)
+ *   - It logs one line per call: the kind of scout it played
+ * - repo-map's store root (MEMORY_STORE_ROOT) and the system temp directory (TMPDIR) point into the test's world
+ */
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
+import { noteStates, readRepository } from "../index.ts";
+
+const TEST_TIMEOUT_MS = 60_000;
+const CLI_PATH = join(import.meta.dir, "../cli.ts");
+const EXIT_FAILED = 1;
+const EXIT_USAGE = 2;
+/** Every fake file is 100 tokens, so a target of 100 gives more than one group for the repository below. */
+const TARGET_TOKENS = "100";
+const REPOSITORY_FILES = {
+  "lib/c.ts": "export const c = 3;\n",
+  "src/a.ts": "export const a = 1;\n",
+  "src/b.ts": "export const b = 2;\n",
+};
+const MODULE_MAP_RELATIVE_PATH = join(".docs", "module-map.md");
+const RENDERED_PAGES_RELATIVE_PATH = join(".docs", "map");
+/** The directories of the map of REPOSITORY_FILES, the root as "". */
+const REPOSITORY_DIRECTORIES = ["", "lib", "src"];
+
+interface CommandRun {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+}
+
+let world: string;
+let repositoryDir: string;
+let binDirectory: string;
+let systemTempDirectory: string;
+let factoryCallLogPath: string;
+const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
+
+beforeEach(() => {
+  world = mkdtempSync(join(tmpdir(), "populate-test-"));
+  repositoryDir = join(world, "repository");
+  binDirectory = join(world, "bin");
+  systemTempDirectory = join(world, "tmp");
+  factoryCallLogPath = join(world, "factory-calls.log");
+  for (const directory of [repositoryDir, binDirectory, systemTempDirectory, join(world, "store")]) mkdirSync(directory);
+  writeFileSync(factoryCallLogPath, "");
+  writeFakeRepomix();
+  writeFakeFactory();
+  process.env.MEMORY_STORE_ROOT = join(world, "store");
+});
+
+afterEach(() => {
+  if (savedStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
+  else process.env.MEMORY_STORE_ROOT = savedStoreRoot;
+  rmSync(world, { recursive: true, force: true });
+});
+
+describe("repo-map populate", () => {
+  test("a full run writes every note, every overview and the module map, removes its work directory and exits 0", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+
+    const result = await runCli([repositoryDir, "--target", TARGET_TOKENS]);
+
+    expect(result.exitCode).toBe(0);
+    expect(await unwrittenPaths()).toEqual([]);
+    expect(await directoriesWithoutCurrentStructuredOverview()).toEqual([]);
+    expect(readFileSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH), "utf8")).toContain("src/");
+    expect(readdirSync(systemTempDirectory)).toEqual([]);
+    expect(untrackedOrChangedPaths()).toEqual([".docs/"]);
+  }, TEST_TIMEOUT_MS);
+
+  test("a second run on the populated repository starts no scout and still renders", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+    await runCli([repositoryDir, "--target", TARGET_TOKENS]);
+    const firstRunCallCount = factoryCallCount();
+    expect(firstRunCallCount).toBeGreaterThan(0);
+    rmSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH));
+
+    const result = await runCli([repositoryDir, "--target", TARGET_TOKENS]);
+
+    expect(result.exitCode).toBe(0);
+    expect(factoryCallCount()).toBe(firstRunCallCount);
+    expect(existsSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH))).toBe(true);
+  }, TEST_TIMEOUT_MS);
+
+  test("--rewrite on a populated repository starts scouts again and gives every note another version", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+    await runCli([repositoryDir, "--target", TARGET_TOKENS]);
+    const versionsBefore = await noteVersions();
+    const callCountBefore = factoryCallCount();
+
+    const plainRun = await runCli([repositoryDir, "--target", TARGET_TOKENS]);
+    const callCountAfterPlainRun = factoryCallCount();
+    const rewriteRun = await runCli([repositoryDir, "--target", TARGET_TOKENS, "--rewrite"]);
+
+    expect(plainRun.exitCode).toBe(0);
+    expect(callCountAfterPlainRun).toBe(callCountBefore);
+    expect(rewriteRun.exitCode).toBe(0);
+    expect(factoryCallCount()).toBeGreaterThan(callCountAfterPlainRun);
+    const versionsAfter = await noteVersions();
+    for (const path of Object.keys(REPOSITORY_FILES)) {
+      expect(versionsBefore.get(path)).toBeDefined();
+      expect(versionsAfter.get(path)).not.toBe(versionsBefore.get(path));
+    }
+  }, TEST_TIMEOUT_MS);
+
+  test("a full run renders the map pages and names them; a rerun on the unchanged map rewrites none", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+
+    const firstRun = await runCli([repositoryDir, "--target", TARGET_TOKENS]);
+    const pagePaths = renderedPagePaths();
+    const modificationTimesAfterFirstRun = renderedFileModificationTimes();
+    const secondRun = await runCli([repositoryDir, "--target", TARGET_TOKENS]);
+
+    expect(firstRun.exitCode).toBe(0);
+    expect(existsSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH))).toBe(true);
+    expect(pagePaths.length).toBeGreaterThan(0);
+    for (const pagePath of pagePaths) expect(firstRun.stdout).toContain(pagePath);
+    expect(secondRun.exitCode).toBe(0);
+    expect(renderedFileModificationTimes()).toEqual(modificationTimesAfterFirstRun);
+  }, TEST_TIMEOUT_MS);
+
+  test("--rewrite on a populated repository starts overviews scouts and gives every directory another overview version", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+    await runCli([repositoryDir, "--target", TARGET_TOKENS]);
+    const versionsBefore = await overviewVersions();
+    const overviewCallsBefore = factoryCallKinds().filter((kind) => kind === "overviews").length;
+
+    const result = await runCli([repositoryDir, "--target", TARGET_TOKENS, "--rewrite"]);
+
+    expect(result.exitCode).toBe(0);
+    expect(factoryCallKinds().filter((kind) => kind === "overviews").length).toBeGreaterThan(overviewCallsBefore);
+    const versionsAfter = await overviewVersions();
+    for (const directory of REPOSITORY_DIRECTORIES) {
+      expect(versionsBefore.get(directory)).toBeDefined();
+      expect(versionsAfter.get(directory)).not.toBe(versionsBefore.get(directory));
+    }
+  }, TEST_TIMEOUT_MS);
+
+  test("--dry-run calls no factory, writes nothing into the repository and prints the groups of both passes", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+
+    const result = await runCli([repositoryDir, "--target", TARGET_TOKENS, "--dry-run"]);
+
+    expect(result.exitCode).toBe(0);
+    expect(factoryCallCount()).toBe(0);
+    expect(untrackedOrChangedPaths()).toEqual([]);
+    expect(result.stdout).toContain("lib/");
+    expect(result.stdout).toContain("src/");
+    const overviewsOnly = await runCli([repositoryDir, "--dry-run", "--only", "overviews"]);
+    for (const directory of ["lib", "src"]) expect(overviewsOnly.stdout).toContain(directory);
+    for (const line of overviewsOnly.stdout.split("\n").filter(Boolean)) expect(result.stdout).toContain(line);
+  }, TEST_TIMEOUT_MS);
+
+  test("--only notes starts no overviews scout", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+
+    const result = await runCli([repositoryDir, "--target", TARGET_TOKENS, "--only", "notes"]);
+
+    expect(result.exitCode).toBe(0);
+    expect(await unwrittenPaths()).toEqual([]);
+    expect(factoryCallKinds()).not.toContain("overviews");
+    expect(factoryCallKinds()).toContain("notes");
+  }, TEST_TIMEOUT_MS);
+
+  test("--only overviews starts no notes scout and runs without repomix on PATH", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+    rmSync(join(binDirectory, "repomix"));
+
+    const result = await runCli([repositoryDir, "--only", "overviews"]);
+
+    expect(result.exitCode).toBe(0);
+    expect(await directoriesWithoutCurrentStructuredOverview()).toEqual([]);
+    expect(factoryCallKinds()).not.toContain("notes");
+    expect(factoryCallKinds()).toContain("overviews");
+  }, TEST_TIMEOUT_MS);
+
+  test("a directory still missed after its retry fails the run, is named in the report and the overviews written stay", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+
+    const result = await runCli([repositoryDir, "--only", "overviews"], { FAKE_FACTORY_OMIT: "lib" });
+
+    expect(result.exitCode).toBe(EXIT_FAILED);
+    expect(result.stdout).toContain("lib");
+    const missing = await directoriesWithoutCurrentStructuredOverview();
+    expect(missing).toContain("lib");
+    expect(missing).not.toContain("src");
+    expect(existsSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH))).toBe(true);
+  }, TEST_TIMEOUT_MS);
+
+  test.each([
+    ["an unknown --only value", ["--only", "render"]],
+    ["a non-positive --overview-target", ["--overview-target", "0"]],
+  ])("%s ends with a usage error", async (_, flags) => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+
+    const result = await runCli([repositoryDir, ...flags]);
+
+    expect(result.exitCode).toBe(EXIT_USAGE);
+    expect(factoryCallCount()).toBe(0);
+  }, TEST_TIMEOUT_MS);
+
+  test("files still missed after the retry fail the run, keep the written notes and are named in the report", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+
+    const result = await runCli([repositoryDir, "--target", TARGET_TOKENS], { FAKE_FACTORY_OMIT: "src/a.ts" });
+
+    expect(result.exitCode).toBe(EXIT_FAILED);
+    expect(await unwrittenPaths()).toEqual(["src/a.ts"]);
+    expect(result.stdout).toContain("src/a.ts");
+    expect(existsSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH))).toBe(true);
+  }, TEST_TIMEOUT_MS);
+
+  test("a directory that is no git repository fails with an explicit message", async () => {
+    const result = await runCli([repositoryDir]);
+
+    expect(result.exitCode).toBe(EXIT_USAGE);
+    expect(result.stderr).toContain("no git repository");
+  }, TEST_TIMEOUT_MS);
+
+  test("--path limits both passes to the given directory", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+
+    const result = await runCli([repositoryDir, "--path", "src/"]);
+
+    expect(result.exitCode).toBe(0);
+    expect(await unwrittenPaths()).toEqual(["lib/c.ts"]);
+    const versions = await overviewVersions();
+    expect(REPOSITORY_DIRECTORIES.filter((path) => versions.get(path) !== undefined)).toEqual(["src"]);
+  }, TEST_TIMEOUT_MS);
+
+  test("a --path outside the map is a usage error and starts no scout", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+
+    const result = await runCli([repositoryDir, "--path", "gone"]);
+
+    expect(result.exitCode).toBe(EXIT_USAGE);
+    expect(result.stderr).toContain("gone");
+    expect(factoryCallCount()).toBe(0);
+  }, TEST_TIMEOUT_MS);
+
+  test("a missing repomix fails with an explicit message", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+    rmSync(join(binDirectory, "repomix"));
+
+    const result = await runCli([repositoryDir]);
+
+    expect(result.exitCode).toBe(EXIT_USAGE);
+    expect(result.stderr).toContain("repomix is not on PATH");
+  }, TEST_TIMEOUT_MS);
+});
+
+/** Runs ts/cli.ts with the fakes first on PATH and every other `repomix` or `factory` taken off it. */
+async function runCli(args: string[], extraEnvironment: Record<string, string> = {}): Promise<CommandRun> {
+  const cli = Bun.spawn([process.execPath, CLI_PATH, "populate", ...args], {
+    env: {
+      ...process.env,
+      PATH: [binDirectory, ...pathWithoutRealTools()].join(delimiter),
+      TMPDIR: systemTempDirectory,
+      ...extraEnvironment,
+    },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [exitCode, stdout, stderr] = await Promise.all([
+    cli.exited,
+    new Response(cli.stdout).text(),
+    new Response(cli.stderr).text(),
+  ]);
+  return { exitCode, stdout, stderr };
+}
+
+function pathWithoutRealTools(): string[] {
+  const directories = (process.env.PATH ?? "").split(delimiter);
+  const holdsRealTool = (directory: string) => existsSync(join(directory, "repomix")) || existsSync(join(directory, "factory"));
+  return directories.filter((directory) => !holdsRealTool(directory));
+}
+
+async function unwrittenPaths(): Promise<string[]> {
+  const entries = await noteStates(repositoryDir, Object.keys(REPOSITORY_FILES));
+  const unwritten = entries.filter((entry) => entry.status.state === "unexplored" || entry.status.state === "stale");
+  return unwritten.map((entry) => entry.path);
+}
+
+async function noteVersions(): Promise<Map<string, string | undefined>> {
+  const entries = await noteStates(repositoryDir, Object.keys(REPOSITORY_FILES));
+  return new Map(entries.map((entry) => [entry.path, entry.note?.version]));
+}
+
+/** The kind of scout of each factory call ("notes" or "overviews"), in call order. */
+function factoryCallKinds(): string[] {
+  return readFileSync(factoryCallLogPath, "utf8").split("\n").filter(Boolean);
+}
+
+function factoryCallCount(): number {
+  return factoryCallKinds().length;
+}
+
+async function overviewVersions(): Promise<Map<string, string | undefined>> {
+  const { directories } = await readRepository(repositoryDir);
+  return new Map(directories.map((directory) => [directory.path, directory.overview?.version]));
+}
+
+/** The directories of the map that have no structured overview, or a stale one. */
+async function directoriesWithoutCurrentStructuredOverview(): Promise<string[]> {
+  const { directories } = await readRepository(repositoryDir);
+  expect(directories.map((directory) => directory.path)).toEqual(REPOSITORY_DIRECTORIES);
+  const isCurrentStructured = (overview: (typeof directories)[number]["overview"]) =>
+    overview !== null && overview.parts.summary !== null && overview.stale.length === 0;
+  return directories.filter((directory) => !isCurrentStructured(directory.overview)).map((directory) => directory.path);
+}
+
+/** The page files under .docs/map/, relative to .docs/ as the render reports them. */
+function renderedPagePaths(): string[] {
+  const pagesDirectory = join(repositoryDir, RENDERED_PAGES_RELATIVE_PATH);
+  const pageFiles = readdirSync(pagesDirectory, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+  const docsDirectory = join(repositoryDir, ".docs");
+  return pageFiles.map((entry) => join(entry.parentPath, entry.name).slice(docsDirectory.length + 1)).sort();
+}
+
+/** Rendered file (relative to .docs/) -> its modification time in milliseconds. */
+function renderedFileModificationTimes(): Record<string, number> {
+  const renderedPaths = ["module-map.md", ...renderedPagePaths()];
+  const modificationTimes = renderedPaths.map((path) => [path, statSync(join(repositoryDir, ".docs", path)).mtimeMs]);
+  return Object.fromEntries(modificationTimes);
+}
+
+function untrackedOrChangedPaths(): string[] {
+  const status = git(repositoryDir, "status", "--porcelain");
+  return status.split("\n").filter(Boolean).map((line) => line.slice(3));
+}
+
+/** A bun script playing `repomix`: a token count tree of 100 tokens per file, or a pack of the files. */
+function writeFakeRepomix(): void {
+  writeExecutable(
+    "repomix",
+    `#!${process.execPath}
+import { writeFileSync } from "node:fs";
+
+const args = process.argv.slice(2);
+const outputPath = args[args.indexOf("--output") + 1];
+const paths = (await Bun.stdin.text()).split("\\n").filter(Boolean);
+
+if (!args.includes("--token-count-tree")) {
+  const packed = paths.map((path) => '<file path="' + path + '">\\n' + Bun.file(path).size + "\\n</file>");
+  writeFileSync(outputPath, packed.join("\\n") + "\\n");
+  process.exit(0);
+}
+
+writeFileSync(outputPath, "");
+const root = {};
+for (const path of paths) {
+  const segments = path.split("/");
+  let node = root;
+  for (const directory of segments.slice(0, -1)) node = node[directory + "/"] ??= {};
+  node[segments.at(-1)] = null;
+}
+const lines = ["🔢 Token Count Tree:", "────────────────────"];
+function addLines(node, depth) {
+  for (const name of Object.keys(node).sort()) {
+    lines.push("    ".repeat(depth) + "├── " + name + " (100 tokens)");
+    if (node[name] !== null) addLines(node[name], depth + 1);
+  }
+}
+addLines(root, 0);
+console.log(lines.join("\\n") + "\\n");
+`,
+  );
+}
+
+/** A bun script playing `factory scouts.start - --call`: a notes or an overviews scout, skipping FAKE_FACTORY_OMIT. */
+function writeFakeFactory(): void {
+  const repoMapEntry = join(import.meta.dir, "../index.ts");
+  writeExecutable(
+    "factory",
+    `#!${process.execPath}
+import { appendFileSync, readFileSync } from "node:fs";
+import { readRepository, repoStoreName, writeNote, writeOverview } from ${JSON.stringify(repoMapEntry)};
+
+const params = JSON.parse(await Bun.stdin.text());
+const isOverviewsScout = params.writes !== undefined;
+appendFileSync(${JSON.stringify(factoryCallLogPath)}, (isOverviewsScout ? "overviews" : "notes") + "\\n");
+const omitted = new Set((process.env.FAKE_FACTORY_OMIT ?? "").split(",").filter(Boolean));
+
+if (isOverviewsScout) {
+  const store = await repoStoreName(params.repo);
+  for (const writesEntry of params.writes) {
+    const directory = writesEntry === "." ? "" : writesEntry;
+    if (omitted.has(directory)) continue;
+    const { directories } = await readRepository(params.repo);
+    const base = directories.find((view) => view.path === directory)?.overview?.version ?? null;
+    const parts = { summary: "Fake overview of " + directory, description: "Written by the fake scout." };
+    const result = await writeOverview({ store, repositoryDir: params.repo, directory, base, author: { role: "scout", id: "fake" }, parts });
+    if (!result.ok) throw new Error("overview of " + directory + " refused");
+  }
+} else {
+  const firstPartPath = params.concern.match(/^- (\\S*part-001\\.txt)$/m)[1];
+  const headerLines = readFileSync(firstPartPath, "utf8").split("\\n").slice(1);
+  const hashedFiles = headerLines.slice(0, headerLines.findIndex((line) => !line.includes("\\t"))).map((line) => line.split("\\t"));
+  for (const [path, contentHash] of hashedFiles) {
+    if (omitted.has(path)) continue;
+    await writeNote({
+      repositoryDir: params.repo, path, contentHash, author: { role: "scout", id: "fake" },
+      summary: "Fake note of " + path, description: "", consumes: [], provides: [],
+    });
+  }
+}
+const scout = { id: crypto.randomUUID(), state: "done", error: null, interrupted: false, usage: { cost: 0.5 }, report: null };
+console.log(JSON.stringify({ result: { scout, timedOut: false, joined: false } }));
+`,
+  );
+}
+
+function writeExecutable(name: string, script: string): void {
+  const scriptPath = join(binDirectory, name);
+  writeFileSync(scriptPath, script);
+  chmodSync(scriptPath, 0o755);
+}
+
+function createGitRepository(directory: string, files: Record<string, string>): void {
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(join(directory, path, ".."), { recursive: true });
+    writeFileSync(join(directory, path), content);
+  }
+  git(directory, "init", "--quiet");
+  git(directory, "add", ".");
+  git(directory, "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "init");
+}
+
+function git(directory: string, ...args: string[]): string {
+  const result = Bun.spawnSync(["git", ...args], { cwd: directory });
+  if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr.toString()}`);
+  return result.stdout.toString();
+}

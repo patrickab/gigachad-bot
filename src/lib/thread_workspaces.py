@@ -19,6 +19,12 @@
 - The context file (deviation `contextFiles`) lives under `$XDG_STATE_HOME/gigachad-bot/thread-workspaces/`, outside
   the worktree, one per workspace; forks share it through their copied config record. It is removed only once the
   workspace ended (or never got a thread): the engine reads it at every turn of an open workspace's threads
+- A thread whose work landed goes on (`workspace_for_turn`): its next message opens a fresh workspace from the target,
+  moves the engine's session into that folder and makes the thread its opener. A fork of a landed thread gets one of its
+  own. The binding changes last, so a failure in between leaves the landed one and the next message tries again
+  - The agent must learn that its old worktree is gone, for its history is full of paths into it: `continuation_untold`
+    is set with the new binding and cleared once a message saying so was sent, so a refused send does not lose the note
+  - A released workspace may hold work its target lacks, on its branch: a fresh one would leave it behind, so it refuses
 - After a landing the factory runs the full gates on the landed commit (`full_run`, contract workspace-full-run); a factory
   release without them answers no `fullRun`, read as None
 - A bound workspace the factory no longer knows (`workspaces.get` answers `not_found`) counts as released, described
@@ -46,7 +52,8 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ValidationError
 
 from config import state_dir
-from lib import factory_cli, workspace_preview
+from lib import engine, factory_cli, thread_owners, workspace_preview
+from lib.thread_configs import ThreadConfigs
 from lib.thread_ui_parts import ThreadUiParts, UiPart
 from lib.upstream import UpstreamContractError
 
@@ -80,6 +87,8 @@ MAX_FIX_ATTEMPTS = 2
 # fix: `starting` (the landing) -> `landing` (until it ends) -> `asking` -> `waiting` -> `starting` again
 FollowUpStep = Literal["requested", "asking", "waiting", "starting", "landing"]
 _LOCK_PREFIX = "workspace_follow_ups."
+# Told apart from the thread's follow-up, whose lock takes the bare thread id.
+_CONTINUATION_LOCK_SUFFIX = ".continuation"
 
 
 class NoThreadWorkspace(Exception):
@@ -87,7 +96,7 @@ class NoThreadWorkspace(Exception):
 
 
 class WorkspaceEnded(Exception):
-    """The thread's workspace landed or was released: no turn or `!` command starts in it; the message says why."""
+    """The thread's workspace ended and no turn or `!` command can start now; the message says why."""
 
 
 class FollowUpPending(Exception):
@@ -300,7 +309,46 @@ async def running_workspace_of(pool: ConnectionPool, thread_id: str) -> ThreadWo
     workspace = await workspace_of(pool, thread_id)
     if workspace is None or not workspace.is_ended:
         return workspace
-    raise WorkspaceEnded(f"{_end_reason(workspace)} Start a new session to continue.")
+    raise WorkspaceEnded(f"{_end_reason(workspace)} {_way_on(workspace)}")
+
+
+async def workspace_for_turn(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
+    """The workspace the thread's next turn runs in; None when it has none.
+
+    A landed workspace is replaced by a fresh one; `WorkspaceEnded` for a released one and while a turn still runs.
+    """
+    workspace = await workspace_of(pool, thread_id)
+    if workspace is None or not workspace.is_ended:
+        return workspace
+    if workspace.state != "landed":
+        raise WorkspaceEnded(f"{_end_reason(workspace)} {_way_on(workspace)}")
+    async with follow_up_lock(pool, f"{thread_id}{_CONTINUATION_LOCK_SUFFIX}") as is_locked:
+        if not is_locked:
+            raise WorkspaceEnded("A fresh workspace is being opened for this session. Send again in a moment.")
+        binding = await _require_binding(pool, thread_id)
+        if binding.workspace_id != workspace.id:  # another send opened it before this one got the lock
+            return await workspace_of(pool, thread_id)
+        return await _continue_in_fresh_workspace(pool, thread_id, workspace)
+
+
+async def _continue_in_fresh_workspace(pool: ConnectionPool, thread_id: str, landed: ThreadWorkspace) -> ThreadWorkspace:
+    summary = await engine.get_thread(thread_id)
+    if summary.status not in engine.TURN_STARTING_STATUSES:
+        raise WorkspaceEnded(f"{_end_reason(landed)} Send again once the running turn has ended.")
+    owner = await asyncio.to_thread(thread_owners.owner_of, pool, thread_id)
+    opened = await open_workspace(Path(landed.repo), landed.title, str(owner))
+    if opened is None:
+        raise WorkspaceEnded(f"{_end_reason(landed)} `{landed.repo}` is no longer registered with the factory.")
+    try:
+        await engine.move_thread(thread_id, opened.folder)
+        contexts = str(_context_file_of(landed.id).parent)
+        await asyncio.to_thread(ThreadConfigs(pool).replace_context_file, thread_id, contexts, str(opened.context_file))
+        await asyncio.to_thread(_rebind, pool, thread_id, landed.id, opened.workspace)
+    except BaseException:
+        await release_unbound(opened.workspace.id)
+        raise
+    await tell(pool, thread_id, f"This session continues on branch `{opened.workspace.branch}`, fresh from `{landed.target}`.")
+    return opened.workspace
 
 
 async def conflict_to_tell(pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace) -> WorkspaceConflict | None:
@@ -319,6 +367,25 @@ async def conflict_to_tell(pool: ConnectionPool, thread_id: str, workspace: Thre
 async def untell_conflict(pool: ConnectionPool, thread_id: str, conflict: WorkspaceConflict) -> None:
     """Forget that *conflict* was told: the send carrying it did not reach the agent."""
     await asyncio.to_thread(_unmark_told, pool, thread_id, conflict)
+
+
+async def is_continuation_untold(pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace) -> bool:
+    """Whether the thread's agent was not told yet that it works in *workspace* now, its old worktree gone."""
+    return await asyncio.to_thread(_is_continuation_untold, pool, thread_id, workspace.id)
+
+
+async def mark_continuation_told(pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace) -> None:
+    """Record that a message with `continuation_message` of *workspace* reached the thread's agent."""
+    await asyncio.to_thread(_mark_continuation_told, pool, thread_id, workspace.id)
+
+
+def continuation_message(workspace: ThreadWorkspace) -> str:
+    """The note that tells the agent it works in a fresh worktree now, put before the user's message."""
+    return (
+        f"The earlier work of this session landed on `{workspace.target}` and its worktree is gone. "
+        f"You now work in `{workspace.path}` on branch `{workspace.branch}`, forked from the current `{workspace.target}`. "
+        "Never read or write under the old worktree's path: another session may use it. Read files again before you edit them."
+    )
 
 
 def conflict_message(conflict: WorkspaceConflict) -> str:
@@ -560,9 +627,9 @@ async def _reconciled(pool: ConnectionPool, thread_id: str, workspace: ThreadWor
     try:
         await asyncio.to_thread(workspace_preview.forget, workspace.id)
         _context_file_of(workspace.id).unlink(missing_ok=True)
-        await tell(pool, thread_id, f"{_end_reason(workspace)} No further turns run in it.")
+        await tell(pool, thread_id, f"{_end_reason(workspace)} {_way_on(workspace)}")
     except BaseException:
-        await asyncio.to_thread(_unclaim_end, pool, thread_id)
+        await asyncio.to_thread(_unclaim_end, pool, thread_id, workspace.id)
         raise
     return workspace
 
@@ -586,6 +653,12 @@ def _end_reason(workspace: ThreadWorkspace) -> str:
         landed_as = f" as commit {commit}" if commit else ""
         return f"The work of this session landed on `{workspace.target}`{landed_as}; its workspace has ended."
     return f"This session's workspace was released; its work stays on branch `{workspace.branch}`."
+
+
+def _way_on(workspace: ThreadWorkspace) -> str:
+    if workspace.state == "landed":
+        return f"Your next message continues on a fresh branch from `{workspace.target}`."
+    return "Start a new session to continue."
 
 
 def _thread_workspace(view: dict[str, Any]) -> ThreadWorkspace:
@@ -668,11 +741,45 @@ def _insert_binding(pool: ConnectionPool, thread_id: str, workspace: ThreadWorks
         )
 
 
+def _rebind(pool: ConnectionPool, thread_id: str, landed_id: str, workspace: ThreadWorkspace) -> None:
+    """Make the thread the opener of *workspace*, with nothing told or pending, in place of the landed one.
+
+    `WorkspaceEnded` when its row is gone: nothing would ever release a workspace no thread is bound to.
+    """
+    with pool.connection() as connection:
+        cursor = connection.execute(
+            "UPDATE thread_workspaces SET workspace_id = %s, is_opener = true, ended_state = NULL, told_conflict = NULL,"
+            " follow_up = NULL, continuation_untold = true, title = %s, repo = %s, branch = %s, target = %s"
+            " WHERE thread_id = %s AND workspace_id = %s",
+            (workspace.id, workspace.title, workspace.repo, workspace.branch, workspace.target, thread_id, landed_id),
+        )
+    if cursor.rowcount != 1:
+        raise WorkspaceEnded("This session was removed while its fresh workspace was being opened.")
+
+
+def _is_continuation_untold(pool: ConnectionPool, thread_id: str, workspace_id: str) -> bool:
+    with pool.connection() as connection:
+        row = connection.execute(
+            "SELECT continuation_untold FROM thread_workspaces WHERE thread_id = %s AND workspace_id = %s",
+            (thread_id, workspace_id),
+        ).fetchone()
+    return row is not None and row[0]
+
+
+def _mark_continuation_told(pool: ConnectionPool, thread_id: str, workspace_id: str) -> None:
+    with pool.connection() as connection:
+        connection.execute(
+            "UPDATE thread_workspaces SET continuation_untold = false WHERE thread_id = %s AND workspace_id = %s",
+            (thread_id, workspace_id),
+        )
+
+
 def _copy_binding(pool: ConnectionPool, thread_id: str, parent_thread_id: str) -> None:
     with pool.connection() as connection:
         connection.execute(
-            "INSERT INTO thread_workspaces (thread_id, workspace_id, is_opener, ended_state, title, repo, branch, target)"
-            " SELECT %s, workspace_id, false, ended_state, title, repo, branch, target"
+            "INSERT INTO thread_workspaces"
+            " (thread_id, workspace_id, is_opener, ended_state, continuation_untold, title, repo, branch, target)"
+            " SELECT %s, workspace_id, false, ended_state, continuation_untold, title, repo, branch, target"
             " FROM thread_workspaces WHERE thread_id = %s",
             (thread_id, parent_thread_id),
         )
@@ -731,11 +838,15 @@ def _delete_follow_up(pool: ConnectionPool, thread_id: str) -> None:
 
 
 def _claim_end(pool: ConnectionPool, thread_id: str, ended: ThreadWorkspace) -> bool:
-    """Record that the thread learns its workspace ended, which has no follow-up then; whether this call was the first to."""
+    """Record that the thread learns its workspace ended, which has no follow-up then; whether this call was the first to.
+
+    Not for a thread that was moved to another workspace since *ended* was read.
+    """
     with pool.connection() as connection:
         cursor = connection.execute(
-            "UPDATE thread_workspaces SET ended_state = %s WHERE thread_id = %s AND ended_state IS NULL",
-            (ended.state, thread_id),
+            "UPDATE thread_workspaces SET ended_state = %s"
+            " WHERE thread_id = %s AND workspace_id = %s AND ended_state IS NULL",
+            (ended.state, thread_id, ended.id),
         )
         connection.execute(
             "UPDATE thread_workspaces SET follow_up = NULL WHERE workspace_id = %s AND follow_up IS NOT NULL", (ended.id,)
@@ -743,9 +854,12 @@ def _claim_end(pool: ConnectionPool, thread_id: str, ended: ThreadWorkspace) -> 
     return cursor.rowcount == 1
 
 
-def _unclaim_end(pool: ConnectionPool, thread_id: str) -> None:
+def _unclaim_end(pool: ConnectionPool, thread_id: str, workspace_id: str) -> None:
     with pool.connection() as connection:
-        connection.execute("UPDATE thread_workspaces SET ended_state = NULL WHERE thread_id = %s", (thread_id,))
+        connection.execute(
+            "UPDATE thread_workspaces SET ended_state = NULL WHERE thread_id = %s AND workspace_id = %s",
+            (thread_id, workspace_id),
+        )
 
 
 def _mark_told(pool: ConnectionPool, thread_id: str, conflict: WorkspaceConflict | None) -> bool:

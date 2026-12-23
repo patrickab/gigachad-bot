@@ -137,6 +137,11 @@ const WRITE_PARAMS = obj({
   directory: opt(str({ description: `Overview: the directory (${DIRECTORY_HINT})` })),
   base: opt(str({ description: "Overview: the version you read; omit when it had none" })),
   boundaries: opt(lines("Overview: what the directory must not depend on and who may depend on it")),
+  whereToChange: opt(
+    arr(obj({ change: str(), paths: arr(str(), { minItems: 1 }) }), {
+      description: "Overview: rows {change, paths}, a kind of change and the files or directories inside the directory to start at",
+    }),
+  ),
   file: opt(NOTE_REQUIRED_FIELDS.file),
   contentHash: opt(NOTE_REQUIRED_FIELDS.contentHash),
   summary: opt(NOTE_REQUIRED_FIELDS.summary),
@@ -151,12 +156,12 @@ const WRITE_PARAMS = obj({
 });
 type WriteParams = Static<typeof WRITE_PARAMS>;
 type WriteField = keyof WriteParams;
-type OverviewParams = { directory: string } & Pick<WriteParams, "base" | "summary" | "description" | "boundaries">;
+type OverviewParams = { directory: string } & Pick<WriteParams, "base" | "summary" | "description" | "boundaries" | "whereToChange">;
 type NoteParams = Static<typeof NOTE_PARAMS>;
 
 /** The fields each mode of `map_write` requires and allows; a call names exactly one mode's. */
 const WRITE_MODES = {
-  overview: { required: ["directory", "summary"], optional: ["base", "description", "boundaries"] },
+  overview: { required: ["directory", "summary"], optional: ["base", "description", "boundaries", "whereToChange"] },
   overviewConfirm: { required: ["directory"], optional: ["base"] },
   note: { required: ["file", "contentHash", "summary", "description", "consumes", "provides"], optional: ["invariants", "state", "facts", "entry"] },
   notes: { required: ["notes"], optional: [] },
@@ -201,7 +206,7 @@ async function writeMap(params: WriteParams, context: MapToolContext): Promise<M
   if (mode === "note") return writeFileNote(params as NoteParams, context);
   if (mode === "notes") return writeFileNotes(params.notes!, context);
   if (mode === "confirm") return confirmFileNotes(params.confirm!, context);
-  return toolError("map_write: give exactly one mode's fields: overview {directory, base?, summary, description?, boundaries?}, its confirm {directory, base?}, note {file, contentHash, summary, description, consumes, provides, invariants?, state?, facts?, entry?}, {notes} or {confirm}. Nothing was written");
+  return toolError("map_write: give exactly one mode's fields: overview {directory, base?, summary, description?, boundaries?, whereToChange?}, its confirm {directory, base?}, note {file, contentHash, summary, description, consumes, provides, invariants?, state?, facts?, entry?}, {notes} or {confirm}. Nothing was written");
 }
 
 async function writeDirectoryOverview(params: OverviewParams, context: MapToolContext): Promise<MapToolResult> {
@@ -214,8 +219,8 @@ async function writeDirectoryOverview(params: OverviewParams, context: MapToolCo
     const allowed = writes.length === 0 ? "no directory" : writes.map(directoryName).join(", ");
     return toolError(`map_write: you may write only ${allowed}; not ${directoryName(directory)}. Nothing was written`);
   }
-  const { summary, description, boundaries } = params;
-  const parts = summary === undefined ? undefined : { summary, description, boundaries };
+  const { summary, description, boundaries, whereToChange } = params;
+  const parts = summary === undefined ? undefined : { summary, description, boundaries, whereToChange };
   let written: WriteResult;
   try {
     written = await writeOverview({ store, repositoryDir: cwd, directory, base: params.base ?? null, author, parts, commit });
@@ -330,7 +335,7 @@ export const MAP_TOOL_SPECS = {
   map_write: {
     label: "Map write",
     description: `Write the repository's map, in exactly one mode; a refused call writes nothing.
-- Overview {directory, base?, summary, description?, boundaries?}: the directory's overview, written whole
+- Overview {directory, base?, summary, description?, boundaries?, whereToChange?}: the directory's overview, written whole
   - \`base\`: the overview's version you read (map_read or your context shows it); omit when the directory had no overview
   - {directory, base?} alone: confirms the current overview as still true
   - Refused when the overview changed since \`base\`: the answer holds the newer one

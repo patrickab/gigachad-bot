@@ -605,3 +605,20 @@ def test_an_ended_workspace_has_no_follow_up(client, pool, factory, fake_engine)
 
     assert _workspace(client)["follow_up"] is None
     assert thread_workspaces.pending_follow_ups(pool) == {}
+
+
+def test_a_merge_that_landed_meanwhile_is_not_sent_to_the_agent_for_a_fix(client, pool, factory, fake_engine, monkeypatch):
+    _click_merge(client)
+    factory.fail_landing()
+
+    async def land_from_outside(thread_id: str) -> engine.ThreadSummary:
+        landed = {"state": "landed", "path": None, "lastLand": {"ok": True, "commit": "c0ffee"}}
+        factory.view_of(f"ws-{THREAD}").update(landed)
+        return await fake_engine.get_thread(thread_id)
+
+    monkeypatch.setattr(engine, "get_thread", land_from_outside)
+    _advance(pool)
+
+    assert fake_engine.sent == []
+    assert "workspaces.open" not in factory.calls
+    assert thread_workspaces.pending_follow_ups(pool) == {}

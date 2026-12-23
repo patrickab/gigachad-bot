@@ -28,6 +28,7 @@ import marks from "./marks";
 import { ModelList } from "./models";
 import modelSwitch from "./modelSwitch";
 import { SESSION_METHODS } from "./protocol";
+import moveSession from "./moveSession";
 import runUsage from "./runUsage";
 import search from "./search";
 import type { ServiceApi, ServiceModule } from "./server";
@@ -64,6 +65,7 @@ const OPERATION_GROUPS: readonly OperationGroup[] = [
   contextEdits,
   injectedContext,
   setAgent,
+  moveSession,
   images,
   lifecycle,
   runUsage,

@@ -15,6 +15,7 @@ Reading a Pi session file: its header, its entries and the active branch, as Pi 
 - [`packages/harness-bridge/src/pi/service/checkpoints.ts`](service/checkpoints.ts.md)
 - [`packages/harness-bridge/src/pi/service/fork.ts`](service/fork.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](service/liveSession.ts.md)
+- [`packages/harness-bridge/src/pi/service/moveSession.ts`](service/moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](service/runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionFiles.ts`](service/sessionFiles.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
@@ -27,9 +28,9 @@ Reading a Pi session file: its header, its entries and the active branch, as Pi 
 | [`PiEntry`](#interface-PiEntry) | type | ×5 | ×31 |  | `packages/harness-bridge/src/pi/sessionFile.ts:113` |
 | [`activeBranch`](#interface-activeBranch) | function | ×4 | ×5 | The entries from the root to the leaf (the last entry), following `parentId`; `[]` for no entries. | `packages/harness-bridge/src/pi/sessionFile.ts:131-141` |
 | [`PiAssistantMessage`](#interface-PiAssistantMessage) | type | ×3 | ×8 |  | `packages/harness-bridge/src/pi/sessionFile.ts:40-49` |
+| [`PiSessionHeader`](#interface-PiSessionHeader) | type | ×3 | ×5 |  | `packages/harness-bridge/src/pi/sessionFile.ts:12-19` |
 | [`PiImageBlock`](#interface-PiImageBlock) | type | ×2 | ×8 | `data`: base64. | `packages/harness-bridge/src/pi/sessionFile.ts:23` |
 | [`PiMessage`](#interface-PiMessage) | type | ×2 | ×11 |  | `packages/harness-bridge/src/pi/sessionFile.ts:87` |
-| [`PiSessionHeader`](#interface-PiSessionHeader) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/sessionFile.ts:12-19` |
 | [`PiUsage`](#interface-PiUsage) | type | ×2 | ×8 |  | `packages/harness-bridge/src/pi/sessionFile.ts:27-34` |
 | [`parseEntries`](#interface-parseEntries) | function | ×2 | ×3 | The entries on the lines of a part of a session file, in file order. | `packages/harness-bridge/src/pi/sessionFile.ts:126-128` |
 | [`PiCustomEntry`](#interface-PiCustomEntry) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/sessionFile.ts:101` |
@@ -75,6 +76,14 @@ The entries from the root to the leaf (the last entry), following `parentId`; `[
 export type PiAssistantMessage
 ```
 
+<a id="interface-PiSessionHeader"></a>
+
+**`PiSessionHeader`** · `packages/harness-bridge/src/pi/sessionFile.ts:12-19` · type · ×3 files · ×5 uses
+
+```ts
+export type PiSessionHeader
+```
+
 <a id="interface-PiImageBlock"></a>
 
 **`PiImageBlock`** · `packages/harness-bridge/src/pi/sessionFile.ts:23` · type · ×2 files · ×8 uses
@@ -91,14 +100,6 @@ export type PiImageBlock
 
 ```ts
 export type PiMessage
-```
-
-<a id="interface-PiSessionHeader"></a>
-
-**`PiSessionHeader`** · `packages/harness-bridge/src/pi/sessionFile.ts:12-19` · type · ×2 files · ×4 uses
-
-```ts
-export type PiSessionHeader
 ```
 
 <a id="interface-PiUsage"></a>

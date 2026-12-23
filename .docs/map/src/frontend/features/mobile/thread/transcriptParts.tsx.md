@@ -25,7 +25,7 @@ The phone's transcript building blocks (contract mobile-ui): messages as markdow
 | --- | --- | --- | --- | --- | --- |
 | [`AssistantMessage`](#interface-AssistantMessage) | function | ×1 | ×1 | The agent's reply as markdown; `streaming` while it is still being written. | `src/frontend/features/mobile/thread/transcriptParts.tsx:63-69` |
 | [`ToolCallRow`](#interface-ToolCallRow) | function | ×1 | ×1 | One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. | `src/frontend/features/mobile/thread/transcriptParts.tsx:167-182` |
-| [`TranscriptItemView`](#interface-TranscriptItemView) | constant | ×1 | ×2 | One thread item at phone width; `isThreadRunning` marks a tool call without answer as running. | `src/frontend/features/mobile/thread/transcriptParts.tsx:227-270` |
+| [`TranscriptItemView`](#interface-TranscriptItemView) | constant | ×1 | ×2 | One thread item at phone width; `isThreadRunning` marks a tool call without answer as running. | `src/frontend/features/mobile/thread/transcriptParts.tsx:233-276` |
 | [`UserMessage`](#interface-UserMessage) | function | ×1 | ×1 | The user's message: a right-aligned bubble with its markdown, attached images and context labels. | `src/frontend/features/mobile/thread/transcriptParts.tsx:44-60` |
 | [`ReasoningBlock`](#interface-ReasoningBlock) | function | ×0 | ×0 | Reasoning, folded to one "Thinking" row. | `src/frontend/features/mobile/thread/transcriptParts.tsx:102-108` |
 | [`ToolCallRowProps`](#interface-ToolCallRowProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:110-122` |
@@ -53,7 +53,7 @@ One tool call as a single row; a tap opens its input (a codemode call's script),
 
 <a id="interface-TranscriptItemView"></a>
 
-**`TranscriptItemView`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:227-270` · constant · ×1 files · ×2 uses
+**`TranscriptItemView`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:233-276` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const TranscriptItemView

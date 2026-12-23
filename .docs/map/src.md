@@ -18,3 +18,7 @@ The backend's settings, read from the environment, sit at this level because bot
 | [`frontend/`](src/frontend.md)  | ? |
 | [`lib/`](src/lib.md)            | The backend's libraries: storage, model calls, agent threads, factory access, previews, files and documents. |
 | [`config.py`](src/config.py.md) | Backend settings from the environment: storage roots, state directory, CORS, production and preview checks. |
+
+## Imported by
+
+- [`templates/latex/`](templates/latex.md)

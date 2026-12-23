@@ -30,6 +30,7 @@ Facts:
 
 - [`src/frontend/features/pi/ShellOutput.tsx`](../pi/ShellOutput.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../pi/ThreadTranscript.tsx.md)
+- [`src/frontend/features/pi/ThreadWidgets.tsx`](../pi/ThreadWidgets.tsx.md)
 - [`src/frontend/features/pi/openFile.tsx`](../pi/openFile.tsx.md)
 - [`src/frontend/features/pi/renderers.ts`](../pi/renderers.ts.md)
 
@@ -39,8 +40,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`HarnessItem`](#interface-HarnessItem) | type | ×2 | ×3 |  | `src/frontend/features/threads/renderers.ts:10` |
 | [`registerItemRenderer`](#interface-registerItemRenderer) | function | ×2 | ×2 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
+| [`registerUiPartRenderer`](#interface-registerUiPartRenderer) | function | ×2 | ×4 | Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool. | `src/frontend/features/threads/renderers.ts:41-43` |
 | [`UiPartItem`](#interface-UiPartItem) | type | ×1 | ×1 |  | `src/frontend/features/threads/renderers.ts:11` |
-| [`registerUiPartRenderer`](#interface-registerUiPartRenderer) | function | ×1 | ×1 | Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool. | `src/frontend/features/threads/renderers.ts:41-43` |
 | [`renderHarnessItem`](#interface-renderHarnessItem) | function | ×1 | ×1 | `item` through the last renderer matching it, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/threads/renderers.ts:35-38` |
 | [`renderUiPart`](#interface-renderUiPart) | function | ×1 | ×1 | `part` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/threads/renderers.ts:46-49` |
 | [`ItemMatch`](#interface-ItemMatch) | interface | ×0 | ×0 |  | `src/frontend/features/threads/renderers.ts:13-16` |
@@ -65,6 +66,16 @@ export function registerItemRenderer(match: ItemMatch, render: ItemRenderer): vo
 
 Render harness items matching `match` with `render`, ahead of every earlier registration.
 
+<a id="interface-registerUiPartRenderer"></a>
+
+**`registerUiPartRenderer`** · `src/frontend/features/threads/renderers.ts:41-43` · function · ×2 files · ×4 uses
+
+```ts
+export function registerUiPartRenderer(tool: string, render: UiPartRenderer): void
+```
+
+Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool.
+
 <a id="interface-UiPartItem"></a>
 
 **`UiPartItem`** · `src/frontend/features/threads/renderers.ts:11` · type · ×1 files · ×1 uses
@@ -72,16 +83,6 @@ Render harness items matching `match` with `render`, ahead of every earlier regi
 ```ts
 export type UiPartItem
 ```
-
-<a id="interface-registerUiPartRenderer"></a>
-
-**`registerUiPartRenderer`** · `src/frontend/features/threads/renderers.ts:41-43` · function · ×1 files · ×1 uses
-
-```ts
-export function registerUiPartRenderer(tool: string, render: UiPartRenderer): void
-```
-
-Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool.
 
 <a id="interface-renderHarnessItem"></a>
 

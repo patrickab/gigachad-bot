@@ -1,8 +1,9 @@
 // `setAgent` against a session's resting Pi process, on the fake Pi's native mode with throwaway agent and state dirs:
 // an idle process is closed so the next turn starts from the new setup, a process running a turn is left alive.
+// `moveSession` likewise: the next turn's process runs in the new workspace, with the conversation kept.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readlink, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -117,6 +118,45 @@ test(
     expect(await isAlive(runningPid!)).toBe(true);
     expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
     expect(await pidsMatching(session)).toEqual([runningPid!]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "moveSession continues the conversation in the new workspace, also once the old one is gone",
+  async () => {
+    const oldWorkspace = join(root, "landed");
+    const newWorkspace = join(root, "fresh");
+    await Promise.all([mkdir(oldWorkspace), mkdir(newWorkspace)]);
+    const { id } = await engine.createSession({ agent: markedDefinition(), harness: PI_BARE, model: MODEL, workspace: oldWorkspace });
+    await loadedInstructionsOf(id);
+    const { items: itemsBefore } = await engine.transcript(id);
+    await rm(oldWorkspace, { recursive: true });
+
+    expect(await engine.moveSession(id, newWorkspace)).toMatchObject({ id, workspace: newWorkspace });
+
+    expect((await engine.transcript(id)).items).toEqual(itemsBefore);
+    await loadedInstructionsOf(id);
+    const [pid] = await pidsMatching(id);
+    expect(await readlink(`/proc/${pid}/cwd`)).toBe(await realpath(newWorkspace));
+    expect((await engine.transcript(id)).items.slice(0, itemsBefore.length)).toEqual(itemsBefore);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "moveSession is refused during a running turn and for a folder that does not exist",
+  async () => {
+    const session = await newSession();
+    await expect(engine.moveSession(session, join(root, "absent"))).rejects.toMatchObject({ code: "invalid_input" });
+
+    const started = turnStarted(session);
+    const slowReply = fakePiPrompt(streamedText(["a slow", " reply"], { pauseMs: 300 }));
+    const turn = await engine.send(session, { message: [{ type: "text", text: slowReply }] });
+    await started;
+    await expect(engine.moveSession(session, root)).rejects.toMatchObject({ code: "conflict" });
+    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+    expect(await engine.getSession(session)).toMatchObject({ workspace });
   },
   TURN_TIMEOUT_MS,
 );

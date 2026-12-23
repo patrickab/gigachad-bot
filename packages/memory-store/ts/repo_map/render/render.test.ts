@@ -304,16 +304,15 @@ describe("renderMap", () => {
     for (const page of readOutDir(outDir).values()) expect(page).not.toMatch(/ \n/);
   });
 
-  test("module-map.md lists the entry points, and no page shows the root's where-to-change row", async () => {
+  test("module-map.md lists the entry points, and only the root's page shows its where-to-change row", async () => {
     const world = await createWorld();
     const { outDir } = await renderMap(world.repositoryDir, world.options);
     const pages = readOutDir(outDir);
 
     expect(pages.get("module-map.md")).toContain("[`app/main.ts`](map/app/main.ts.md) — Run the app from here.");
-    for (const page of pages.values()) {
-      expect(page).not.toContain("Where to change");
-      expect(page).not.toContain("Change the start");
-    }
+    const pagesWithRow = [...pages.values()].filter((page) => page.includes("## Where to change"));
+    expect(pagesWithRow).toHaveLength(1);
+    expect(pagesWithRow[0]).toContain("- Change the start: `app/gone.ts`, `app/main.ts`");
   });
 
   test("a description is shown only where it adds to the one line, on a directory page and on a file page", async () => {

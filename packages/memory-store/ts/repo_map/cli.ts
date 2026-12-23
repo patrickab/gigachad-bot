@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * ★ The command repo-map: `repo-map guidance [<repo-path>]`, `repo-map render <name or path> [--out <dir>]`,
- *   `repo-map affected-tests <name or path> [flags] [<changed path>...]`, else the viewer `repo-map [<name>|<path>] [flags]`.
+ *   `repo-map populate <name or path> [flags]`, `repo-map affected-tests <name or path> [flags] [<changed path>...]`, else the viewer `repo-map [<name>|<path>] [flags]`.
  *
  * - The keys of SUBCOMMAND_MODULES are the reserved first arguments; every other invocation, including one whose first
  *   argument is `visualize` or another former subcommand name, goes to the viewer (ts/cli/visualize.ts) as a
@@ -21,6 +21,7 @@ interface Command {
 /** The reserved first arguments and the module each loads. */
 const SUBCOMMAND_MODULES: Record<string, () => Promise<Command>> = {
   guidance: () => import("./cli/guidance.ts"),
+  populate: () => import("./cli/populate.ts"),
   render: () => import("./cli/render.ts"),
   "affected-tests": () => import("./cli/affected-tests.ts"),
 };

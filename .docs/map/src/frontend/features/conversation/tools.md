@@ -12,7 +12,6 @@
 | --------------------------------------------------- | --- |
 | [`CodemodeTool.tsx`](tools/CodemodeTool.tsx.md)     | The `codemode` tool's row (contract codemode-calls): the default tool row with the script as highlighted JavaScript in… |
 | [`DiffView.tsx`](tools/DiffView.tsx.md)             | Ported from kahme247/ompweb components/MessageView-diff-view.tsx (MIT, Copyright (c) 2026 agegr). |
-| [`HtmlFrame.tsx`](tools/HtmlFrame.tsx.md)           | Shows an untrusted HTML document from an agent's tool inline in a tool row. |
 | [`ProcessDetails.tsx`](tools/ProcessDetails.tsx.md) | Ported from kahme247/ompweb components/ChatWindow-transcript-group-row.tsx (MIT, Copyright (c) 2026 agegr). |
 | [`ToolCallRow.tsx`](tools/ToolCallRow.tsx.md)       | Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr). The default tool row of the Pi… |
 | [`format.ts`](tools/format.ts.md)                   | Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyright (c) 2026 agegr). |
@@ -24,6 +23,7 @@
 
 ## Imports from
 
+- [`src/frontend/components/content/`](../../components/content.md)
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
