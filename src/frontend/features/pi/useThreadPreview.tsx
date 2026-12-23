@@ -1,8 +1,9 @@
 // A thread's workspace preview in the Pi tab (contract thread-workspaces): the pinned `Preview` panel and "open as app".
 // - Reads the thread's shared workspace state (`features/threads/threadWorkspace.ts`) and adds no poll of its own; a thread
 //   without a workspace, whose repo has no preview or whose workspace ended shows nothing
-// - Selecting keeps the preview warm (the backend runs the two most recently selected per repo): the tab coming to the front
-//   selects it once per activation, a background tab never does; every answer is `set` on the shared resource
+// - Selecting keeps the preview warm (the backend runs the two most recently selected per repo and stops one not selected for
+//   15 minutes): the tab coming to the front selects it, and again every `KEEP_ALIVE_MS` and on the page's return while it is in
+//   view, unless the preview failed (a selection would restart it). A background tab or hidden page never does; every answer is `set` on the shared resource
 // - `PiTab.tsx`'s `ThreadTab` puts `panel` into `ThreadView`'s `aside`; the whole-window view is a portal of the same node
 "use client"
 
@@ -14,6 +15,9 @@ import { selectThreadPreview, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { PreviewAppView } from "./PreviewAppView"
 import { PreviewBody, PreviewTab, type PreviewActions } from "./ThreadPreviewPanel"
+
+/** Well below the backend's `IDLE_SECONDS`, so a preview in view never counts as idle. */
+export const KEEP_ALIVE_MS = 5 * 60_000
 
 export interface ThreadPreview {
   /** The preview's pinned tab and, while open, its whole-window view; renders nothing for a thread without a preview. */
@@ -40,6 +44,20 @@ function useSelectOnActivation(threadId: string, isWorkspaceOpen: boolean, selec
   }, [threadId, isActive, isWorkspaceOpen, select])
 }
 
+/** Select the preview again while the user has it in view, so the backend does not stop it as idle. */
+function useKeepAlive(isKept: boolean, select: () => void): void {
+  useEffect(() => {
+    if (!isKept) return
+    const selectInView = () => { if (document.visibilityState === "visible") select() }
+    const timer = setInterval(selectInView, KEEP_ALIVE_MS)
+    document.addEventListener("visibilitychange", selectInView)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", selectInView)
+    }
+  }, [isKept, select])
+}
+
 function ThreadPreviewTab({ threadId }: { threadId: string }) {
   const { state } = useThreadWorkspaceState(threadId)
   const isActive = useTabActive()
@@ -54,6 +72,7 @@ function ThreadPreviewTab({ threadId }: { threadId: string }) {
   useSelectOnActivation(threadId, isWorkspaceOpen, select)
 
   const preview = state?.preview
+  useKeepAlive(isActive && isWorkspaceOpen && !!preview && preview.state !== "failed", select)
   if (!isWorkspaceOpen || !preview) return null
   const isAppShown = isAppOpen && preview.app && isActive
   const actions: PreviewActions = {
