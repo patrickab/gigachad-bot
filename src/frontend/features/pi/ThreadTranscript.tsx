@@ -109,6 +109,12 @@ function splitSkill(text: string): { skill?: SkillBlock; text: string } {
   return match ? { skill: { raw: match[1], name: match[2], body: match[3] }, text: match[4] ?? "" } : { text }
 }
 
+/** A prompt as the user typed it: a skill it loaded as its call. */
+export function typedPrompt(sent: string): string {
+  const { skill, text } = splitSkill(sent)
+  return skill ? `/skill:${skill.name} ${text}`.trimEnd() : text
+}
+
 function turnLabel(prompt: UserItem): string {
   const { skill, text } = splitSkill(prompt.text)
   return clip(text) || (skill ? `/skill:${skill.name}` : "(empty)")

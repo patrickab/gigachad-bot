@@ -15,6 +15,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchPiFiles: vi.fn(async () => ["src/app.ts"]),
+  fetchSkills: vi.fn(async () => [{ name: "repomix", description: "Regenerate the docs" }]),
   pastePiVideo: vi.fn(async (video: File) => `.pi/pastes/20261119-120000-${video.name}`),
 }))
 
@@ -140,6 +141,20 @@ describe("PiComposer", () => {
       typeInto(textbox, "@app")
       await act(() => vi.advanceTimersByTimeAsync(100))
       expect(screen.getByRole("option", { name: /src\/app\.ts/ })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("completes / with the user's skill library, also without a session's commands", async () => {
+    vi.useFakeTimers()
+    try {
+      const { textbox } = renderComposer()
+      await act(() => vi.advanceTimersByTimeAsync(0))
+      textbox.focus()
+      typeInto(textbox, "/repo")
+      await act(() => vi.advanceTimersByTimeAsync(100))
+      expect(screen.getByRole("option", { name: /\/skill:repomix.*Regenerate the docs/ })).toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }

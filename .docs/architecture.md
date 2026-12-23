@@ -221,6 +221,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
   4. The thread's deviations
 - pi-host alone resolves; the backend asks it. It resolves again before every turn, so an edited file reaches existing threads. A running turn is never changed.
 - A thread's harness never changes.
+- The user's skill library (harness-bridge `listSkills`, `readSkill`: `~/.os/chezmoi/dot_agents/skills`, helper files from its deployed copy `~/.agents/skills`) is no part of a place, so it costs no context: `thread_sends.send` puts a skill into the message that calls it with `/skill:<name>`.
 
 ### Tool server
 

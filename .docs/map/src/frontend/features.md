@@ -65,8 +65,8 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MobileScreen`](features/mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×8 | ×22 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:36-55` |
-| [`ChatReveal`](features/chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:27-32` |
-| [`ChatRevealHit`](features/chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×3 | ×3 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:17-21` |
+| [`ChatReveal`](features/chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:28-33` |
+| [`ChatRevealHit`](features/chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×3 | ×3 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:18-22` |
 | [`SESSIONS_HREF`](features/mobile/routes.ts.md#interface-SESSIONS_HREF) | constant | ×3 | ×5 |  | `src/frontend/features/mobile/routes.ts:8` |
 | [`CANVASES_HREF`](features/mobile/routes.ts.md#interface-CANVASES_HREF) | constant | ×2 | ×3 |  | `src/frontend/features/mobile/routes.ts:9` |
 | [`ChatStore`](features/chat/chatStore.ts.md#interface-ChatStore) | interface | ×2 | ×2 |  | `src/frontend/features/chat/chatStore.ts:13-24` |
@@ -83,8 +83,8 @@
 | [`CanvasCaptureContext`](features/editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
 | [`CanvasList`](features/mobile/canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 | Every global and project canvas, grouped by project. | `src/frontend/features/mobile/canvas/CanvasList.tsx:30-41` |
 | [`CanvasViewer`](features/mobile/canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 | One canvas, read-only, fitted to the screen on first show. | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:50-128` |
-| [`ChatContainer`](features/chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:121-304` |
-| [`ChatContainerProps`](features/chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:55-86` |
+| [`ChatContainer`](features/chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:124-310` |
+| [`ChatContainerProps`](features/chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:56-89` |
 | [`ChatContextUsage`](features/chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:23-42` |
 | [`ChatConversation`](features/mobile/chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:82-114` |
 | [`ChatInputHandle`](features/chat/composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:79-86` |
@@ -123,7 +123,7 @@
 | [`PdfFileView`](features/mobile/files/PdfFileView.tsx.md#interface-PdfFileView) | function | ×1 | ×1 | A PDF at phone width with pinch and button zoom. | `src/frontend/features/mobile/files/PdfFileView.tsx:27-80` |
 | [`PdfFileView`](features/mobile/files/PdfFileView.tsx.md#interface-PdfFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/PdfFileView.tsx | `src/frontend/features/mobile/files/index.ts:4` |
 | [`PhoneOffer`](features/mobile/PhoneOffer.tsx.md#interface-PhoneOffer) | function | ×1 | ×1 | Banner offering the phone UI on phone-sized screens, until dismissed. | `src/frontend/features/mobile/PhoneOffer.tsx:26-51` |
-| [`PiInsertion`](features/pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×1 | ×1 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:84-89` |
+| [`PiInsertion`](features/pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×1 | ×1 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:85-90` |
 | [`PiSessionPicker`](features/pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:143-268` |
 | [`PiTab`](features/pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:137-176` |
 | [`PiThinkingSelector`](features/pi/PiTopBar.tsx.md#interface-PiThinkingSelector) | function | ×1 | ×1 | The session's thinking level: the model's ladder as a labelled pill, `◐ high`, so it reads like the harness and model… | `src/frontend/features/pi/PiTopBar.tsx:87-90` |
@@ -175,6 +175,7 @@
 | [`useReasoningLevels`](features/settings/ReasoningSelector.tsx.md#interface-useReasoningLevels) | function | ×1 | ×1 | Reasoning levels `model` accepts, `[]` when it can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:28-30` |
 | [`useSharedResource`](features/sharing/useSharedResource.ts.md#interface-useSharedResource) | function | ×1 | ×1 | What a share link opens: undefined while loading, null for an unknown, rotated or revoked link. | `src/frontend/features/sharing/useSharedResource.ts:8-11` |
 | [`useSidebar`](features/navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarContext.tsx:32-34` |
+| [`useSkillCommands`](features/pi/useSkillCommands.ts.md#interface-useSkillCommands) | function | ×1 | ×1 | What `/` and `@` offer in a composer: `sessionCommands` (null before a session exists: no builtins either) with the… | `src/frontend/features/pi/useSkillCommands.ts:23-30` |
 | [`useThreadSelector`](features/threads/useThread.ts.md#interface-useThreadSelector) | function | ×1 | ×1 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:60-65` |
 | [`useTopBarSlot`](features/navigation/TopBarSlots.tsx.md#interface-useTopBarSlot) | function | ×1 | ×4 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:38-40` |
 
@@ -186,7 +187,7 @@ export function MobileScreen({ title, back, actions, children }: MobileScreenPro
 
 One phone page: header, a self-scrolling body, and the channel nav when it has no back link.
 
-**`ChatReveal`** · `src/frontend/features/chat/ChatContainer.tsx:27-32` · interface · ×4 files · ×4 uses
+**`ChatReveal`** · `src/frontend/features/chat/ChatContainer.tsx:28-33` · interface · ×4 files · ×4 uses
 
 ```tsx
 export interface ChatReveal
@@ -195,7 +196,7 @@ export interface ChatReveal
 Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires it for the same index.
 With a `hit` it scrolls to the match and paints the query's matches until a reveal without one, or another chat.
 
-**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:17-21` · interface · ×3 files · ×3 uses
+**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:18-22` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface ChatRevealHit
@@ -328,7 +329,7 @@ export function CanvasViewer({ document }: { document: CanvasDocument })
 
 One canvas, read-only, fitted to the screen on first show.
 
-**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:121-304` · function · ×1 files · ×1 uses
+**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:124-310` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatContainer({
@@ -350,12 +351,13 @@ export function ChatContainer({
   attachmentActions,
   attachMenuItems,
   composerLeading,
+  composerCommands,
   composerNotice,
   onChatColumnChange,
 }: ChatContainerProps)
 ```
 
-**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:55-86` · interface · ×1 files · ×1 uses
+**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:56-89` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ChatContainerProps
@@ -662,7 +664,7 @@ export function PhoneOffer()
 
 Banner offering the phone UI on phone-sized screens, until dismissed.
 
-**`PiInsertion`** · `src/frontend/features/pi/PiComposer.tsx:84-89` · interface · ×1 files · ×1 uses
+**`PiInsertion`** · `src/frontend/features/pi/PiComposer.tsx:85-90` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface PiInsertion
@@ -1208,6 +1210,14 @@ What a share link opens: undefined while loading, null for an unknown, rotated o
 ```tsx
 export function useSidebar()
 ```
+
+**`useSkillCommands`** · `src/frontend/features/pi/useSkillCommands.ts:23-30` · function · ×1 files · ×1 uses
+
+```ts
+export function useSkillCommands(sessionCommands: readonly PiCommand[] | null, files: readonly string[], enabled = true): ComposerCommands
+```
+
+What `/` and `@` offer in a composer: `sessionCommands` (null before a session exists: no builtins either) with the skill library, and `files`. Without a library until it is read, or when that fails.
 
 **`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:60-65` · function · ×1 files · ×1 uses
 

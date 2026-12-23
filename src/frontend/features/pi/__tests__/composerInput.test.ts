@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { commandNames, composerAction, draftOf, fileCompletions, piCompletions } from "../composerInput"
+import { commandNames, composerAction, draftOf, fileCompletions, piCompletions, withSkills } from "../composerInput"
 
 describe("composerAction", () => {
   it.each([
@@ -58,11 +58,24 @@ describe("piCompletions", () => {
     const labels = (await complete("/", 1)).map((item) => item.label)
     expect(labels).toEqual(["/compact", "/review"])
     expect((await complete("/comp", 5)).map((item) => item.label)).toEqual(["/compact"])
+    // Before a session there is nothing to compact
+    expect((await piCompletions([{ name: "review", source: "prompt" }], [], false)("/", 1)).map((item) => item.label)).toEqual(["/review"])
   })
 })
 
 describe("commandNames", () => {
   it("lists builtins, Pi's commands and the highlight-only reload", () => {
     expect(commandNames([{ name: "review", source: "prompt" }])).toEqual(["compact", "review", "reload"])
+  })
+})
+
+describe("withSkills", () => {
+  it("offers the skill library after the session's commands, a skill the session offers once", async () => {
+    const commands = withSkills(
+      [{ name: "skill:review", description: "the session's", source: "skill" }],
+      [{ name: "repomix", description: "Regenerate the docs" }, { name: "review", description: null }],
+    )
+    expect(commands.map(({ name, description }) => [name, description])).toEqual([["skill:review", "the session's"], ["skill:repomix", "Regenerate the docs"]])
+    expect((await piCompletions(commands, [])("/repomix", 8)).map((item) => item.insert)).toEqual(["/skill:repomix "])
   })
 })

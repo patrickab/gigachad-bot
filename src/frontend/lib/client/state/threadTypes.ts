@@ -7,7 +7,7 @@ import type {
 
 export type {
   Capability, Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Cursor, Harness, ImportedFrom, Json, Model, ModelRef,
-  NestedToolCall, NoticeAction, NoticeLevel, OutgoingImage, PendingMessage, SendMode, ThinkingLevel, ThreadCommand, ThreadContextFold, ThreadId, ThreadImage, ThreadItem,
+  NestedToolCall, NoticeAction, NoticeLevel, OutgoingImage, PendingMessage, SendMode, SkillSummary, ThinkingLevel, ThreadCommand, ThreadContextFold, ThreadId, ThreadImage, ThreadItem,
   ThreadSearchResult, ThreadStatus, ThreadSummary, ThreadUsage, ToolResult, ToolStatusLine, TurnId, UiPart, UsageMeter,
 } from "@/lib/domain/threads"
 

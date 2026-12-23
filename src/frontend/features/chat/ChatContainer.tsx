@@ -11,6 +11,7 @@ import { TurnEditsPaused } from "@/features/conversation/TurnQuestion"
 import { ChatPairBody, chatPairPreview, pairLabel } from "./ChatPair"
 import { findAttachment } from "@/features/chat/attachments"
 import { keyPairs, pairMessages, type Pair } from "@/lib/domain/pairs"
+import type { CompleteDraft } from "./composer/CompletionMenu"
 import { ComposerDock, useComposerDock } from "./ComposerDock"
 
 /** A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. */
@@ -79,6 +80,8 @@ export interface ChatContainerProps {
   attachMenuItems?: AttachMenuItem[]
   /** Extra controls of the composer's action row, after the "+" menu. */
   composerLeading?: ReactNode
+  /** The composer's `/` commands while its next message goes to an agent, none for the chat's own model. */
+  composerCommands?: { complete: CompleteDraft; commandNames: readonly string[] }
   /** Note under the draft, e.g. why the last attach failed. */
   composerNotice?: string
   /** Expose the message column for top-bar overlap measurement. */
@@ -137,6 +140,7 @@ export function ChatContainer({
   attachmentActions,
   attachMenuItems,
   composerLeading,
+  composerCommands,
   composerNotice,
   onChatColumnChange,
 }: ChatContainerProps) {
@@ -288,6 +292,8 @@ export function ChatContainer({
             context={context}
             attachMenuItems={attachMenuItems}
             leading={composerLeading}
+            complete={composerCommands?.complete}
+            commandNames={composerCommands?.commandNames}
             hint={composerNotice}
           />
         </ComposerDock>

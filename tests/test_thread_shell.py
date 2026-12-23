@@ -152,3 +152,26 @@ def test_a_read_only_import_refuses_a_run(fake, user):
 
     assert response.status_code == 409
     assert _client(user).get(f"/api/threads/{READ_ONLY}/ui-parts").json() == {"parts": []}
+
+
+def test_a_skill_call_sends_the_skill_first_then_the_output_and_the_request(fake, user, monkeypatch):
+    async def library_skill(name: str) -> engine.Skill | None:
+        if name != "review":
+            return None
+        return engine.Skill(name=name, description=None, path="/lib/review/SKILL.md", directory="/lib/review", content="Read it.")
+
+    monkeypatch.setattr(engine, "skill", library_skill)
+    block = '<skill name="review" location="/lib/review/SKILL.md">\nReferences are relative to /lib/review.\n\nRead it.\n</skill>'
+    _shell(user, "echo out", context=True)
+
+    _send(user, "/skill:review the last\ncommit")
+    _send(user, "/skill:review")
+    _send(user, "/skill:unknown now")
+    _send(user, "see /skill:review")
+
+    assert fake.sent_texts == [
+        f"{block}\n\nRan `echo out`\n```\nout\n\n```\n\nthe last\ncommit",
+        block,
+        "/skill:unknown now",
+        "see /skill:review",
+    ]

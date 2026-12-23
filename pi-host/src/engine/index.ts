@@ -4,7 +4,8 @@
  * - Consumes: by default harness-bridge's Pi engine (`connectPi` with its defaults) with the moved and frozen threads of
  *   the threads store (`piThreads.ts`, `threadsStore.ts`, contract pi-only-engine); tests pass their own `connect`
  * - Provides: `POST /engine/call`, `GET /engine/images/{imageId}`, `WS /engine/events` (contract engine-host-api);
- *   `POST /engine/resolve` (contract thread-config); `server.ts` mounts them behind the full token and the Origin check
+ *   `POST /engine/resolve` (contract thread-config); `GET /engine/skills` and `GET /engine/skills/{name}`, the user's
+ *   skill library (`listSkills`, `readSkill`), which needs no engine; `server.ts` mounts them behind the full token and the Origin check
  *
  * Calls pass through unreshaped apart from the contract's JSON
  * forms: base64 image data in, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
@@ -57,7 +58,7 @@
  * `onSessionDeleted` set (`server.ts` hands it the browser sessions' `close`), after the tokens were revoked.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
-import { EngineError, type AgentDefinition, type Engine, type ErrorCode, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
+import { EngineError, listSkills, readSkill, type AgentDefinition, type Engine, type ErrorCode, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 import type { ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
@@ -108,6 +109,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   unauthorized: 502,
 };
 
+const SKILLS_PATH = "/engine/skills";
 const IMAGE_PATH = /^\/engine\/images\/([^/]+)$/;
 export const EVENTS_PATH = "/engine/events";
 
@@ -155,7 +157,8 @@ async function connectPiThreads(): Promise<Engine> {
  * from `rolesDirectory`; `globalPlaceFile` is the global place file (undefined: harness-bridge's default, null: none);
  * `pinnedModel` replaces the model of every thread start and model change, with a thinking level it has;
  * `factoryGrants` holds agent-factory's grants; `configVersions` each thread's last applied config version
- * (default: in memory); `ownThreadsFile` lists the only threads that may be changed (unset or empty: every thread may).
+ * (default: in memory); `ownThreadsFile` lists the only threads that may be changed (unset or empty: every thread may);
+ * `skillLibrary` is the folder of the user's skills (default: harness-bridge's).
  */
 export interface EngineBridgeOptions {
   connect?: () => Promise<Engine>;
@@ -165,6 +168,7 @@ export interface EngineBridgeOptions {
   factoryGrants?: FactoryGrants;
   configVersions?: ConfigVersions;
   ownThreadsFile?: string;
+  skillLibrary?: string;
 }
 
 export function createEngineBridge({
@@ -175,6 +179,7 @@ export function createEngineBridge({
   factoryGrants = createFactoryGrants(),
   configVersions = configVersionStore(),
   ownThreadsFile = process.env.GIGACHAD_OWN_THREADS_FILE,
+  skillLibrary,
 }: EngineBridgeOptions = {}): EngineBridge {
   const ownThreadsGuard = ownThreadsFile ? createOwnThreadsGuard(ownThreadsFile) : undefined;
   const placeOptions: PlaceOptions = { rolesDirectory, globalPlaceFile };
@@ -388,6 +393,11 @@ export function createEngineBridge({
       if (url.pathname === RESOLVE_PATH) {
         if (request.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
         return answering(() => resolveRoute(request));
+      }
+      if (url.pathname === SKILLS_PATH || url.pathname.startsWith(`${SKILLS_PATH}/`)) {
+        if (request.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+        const name = decodeURIComponent(url.pathname.slice(SKILLS_PATH.length + 1));
+        return answering(async () => Response.json(name === "" ? await listSkills(skillLibrary) : await readSkill(name, skillLibrary)));
       }
       const image = IMAGE_PATH.exec(url.pathname);
       if (!image) return undefined;

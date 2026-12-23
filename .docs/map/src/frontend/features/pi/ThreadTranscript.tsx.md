@@ -58,15 +58,16 @@ The one rendering of a thread's items (contract thread-view): turn cards, tool r
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:535-588` |
+| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:541-594` |
 | [`ThreadTranscriptSearch`](#interface-ThreadTranscriptSearch) | type | ×2 | ×2 | Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above… | `src/frontend/features/pi/ThreadTranscript.tsx:83` |
 | [`ThreadTurnActions`](#interface-ThreadTurnActions) | interface | ×2 | ×4 | What a settled turn offers besides reading it; an absent action shows no button. | `src/frontend/features/pi/ThreadTranscript.tsx:75-80` |
 | [`Transcript`](../../lib/client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×2 | ×4 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/features/pi/ThreadTranscript.tsx:65` |
 | [`UserItem`](#interface-UserItem) | type | ×1 | ×1 |  | `src/frontend/features/pi/ThreadTranscript.tsx:67` |
+| [`typedPrompt`](#interface-typedPrompt) | function | ×1 | ×2 | A prompt as the user typed it: a skill it loaded as its call. | `src/frontend/features/pi/ThreadTranscript.tsx:113-116` |
 
 <a id="interface-ThreadTranscript"></a>
 
-**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:535-588` · function · ×4 files · ×5 uses
+**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:541-594` · function · ×4 files · ×5 uses
 
 ```tsx
 export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, interactive = false }: {
@@ -117,3 +118,13 @@ Defined in [`src/frontend/lib/client/state/threadTypes.ts`](../../lib/client/sta
 ```tsx
 export type UserItem
 ```
+
+<a id="interface-typedPrompt"></a>
+
+**`typedPrompt`** · `src/frontend/features/pi/ThreadTranscript.tsx:113-116` · function · ×1 files · ×2 uses
+
+```tsx
+export function typedPrompt(sent: string): string
+```
+
+A prompt as the user typed it: a skill it loaded as its call.

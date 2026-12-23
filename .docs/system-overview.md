@@ -70,6 +70,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 
 - While the agent runs you can steer it, hold a follow-up until the turn ends, or interrupt.
 - Fork a thread at any turn, or edit a turn to rewind there. Rewinding restores the files.
+- `/` lists the session's commands and your own skills (`/skill:<name>`). A skill costs no context until you call it.
 - `/btw` asks a side question without touching the thread. `!` runs a shell command and shows the agent its output, `!!` keeps it to yourself.
 - An agent that needs a secret asks for it. You answer with a password-manager reference or a value, and the agent never sees it.
 - Take over the agent's browser from the Browser panel when it is stuck, for example at a login.

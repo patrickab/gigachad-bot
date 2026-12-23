@@ -29,6 +29,7 @@ One tab's content: its chat, or the workspace item it shows (canvas, document, P
 - [`src/frontend/features/pi/MemoryTool.tsx`](../../features/pi/MemoryTool.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../../features/pi/PiWorkspacePicker.tsx.md)
+- [`src/frontend/features/pi/useSkillCommands.ts`](../../features/pi/useSkillCommands.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 
@@ -40,13 +41,13 @@ One tab's content: its chat, or the workspace item it shows (canvas, document, P
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts. Memoized on this… | `src/frontend/app/_components/TabContent.tsx:63-65` |
-| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it. | `src/frontend/app/_components/TabContent.tsx:68-72` |
-| [`measureSidebarInsets`](#interface-measureSidebarInsets) | function | ×0 | ×0 | Keep `--under-left` and `--under-right` on the tab's main area: the px between it and the app's left edge (the… | `src/frontend/app/_components/TabContent.tsx:45-57` |
+| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts. Memoized on this… | `src/frontend/app/_components/TabContent.tsx:66-68` |
+| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it. | `src/frontend/app/_components/TabContent.tsx:71-75` |
+| [`measureSidebarInsets`](#interface-measureSidebarInsets) | function | ×0 | ×0 | Keep `--under-left` and `--under-right` on the tab's main area: the px between it and the app's left edge (the… | `src/frontend/app/_components/TabContent.tsx:48-60` |
 
 <a id="interface-TabContent"></a>
 
-**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:63-65` · constant · ×1 files · ×1 uses
+**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:66-68` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const TabContent
@@ -57,7 +58,7 @@ Memoized on this hook-free wrapper (see `AppSidebar`), so a tab switch or a hist
 
 <a id="interface-TabChat"></a>
 
-**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:68-72` · function · ×0 files · ×0 uses
+**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:71-75` · function · ×0 files · ×0 uses
 
 ```tsx
 export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatContainerProps, "messages" | "isStreaming" | "onCancel">)
@@ -67,7 +68,7 @@ The tab's chat on its store: the only subscriber of the messages, so a token fra
 
 <a id="interface-measureSidebarInsets"></a>
 
-**`measureSidebarInsets`** · `src/frontend/app/_components/TabContent.tsx:45-57` · function · ×0 files · ×0 uses
+**`measureSidebarInsets`** · `src/frontend/app/_components/TabContent.tsx:48-60` · function · ×0 files · ×0 uses
 
 ```tsx
 export function measureSidebarInsets(main: HTMLElement): (() => void) | undefined

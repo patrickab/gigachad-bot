@@ -6,7 +6,7 @@
  */
 import { afterEach, expect, test } from "bun:test";
 import type { Server } from "bun";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { EngineError, type Engine, type EngineEvent, type ErrorCode, type HarnessId, type SessionId } from "harness-bridge";
@@ -643,4 +643,21 @@ test("image bytes are served with the requested content type", async () => {
 
   expect(response.headers.get("content-type")).toBe("image/png");
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+});
+
+test("serves the user's skill library without connecting an engine", async () => {
+  const skillLibrary = temporaryFolder();
+  mkdirSync(join(skillLibrary, "review"));
+  writeFileSync(join(skillLibrary, "review", "SKILL.md"), "---\nname: review\ndescription: Reviews\n---\nRead it.");
+  const connect = async (): Promise<Engine> => {
+    throw new Error("the skill library needs no engine");
+  };
+  const address = serve(createEngineBridge({ connect, skillLibrary }));
+  const get = (path: string) => fetch(`http://${address}/engine/skills${path}`);
+
+  expect(await (await get("")).json()).toEqual([{ name: "review", description: "Reviews" }]);
+  expect(await (await get("/review")).json()).toMatchObject({ content: "Read it.", directory: join(skillLibrary, "review") });
+  const unknown = await get("/absent");
+  expect(unknown.status).toBe(404);
+  expect(await unknown.json()).toMatchObject({ error: { code: "not_found" } });
 });

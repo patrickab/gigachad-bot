@@ -3,6 +3,7 @@
 The only seam between gigachad-bot / agent-factory and an agent engine (the Pi engine).
 
 - `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`), the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below, and the places API (`resolvePlace`, `piAgentDir`, `PlaceError`), which layers global, role, project and thread config into one definition, documented under "Places" below
+- The skill library (`listSkills`, `readSkill`): the skills a user calls by name, read from their folder (`src/skills/skills.ts`); no session loads them, so they cost no context until one is called
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
 - `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below
 - `harness-bridge/tools`: the tool server kit, documented below

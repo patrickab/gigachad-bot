@@ -29,6 +29,7 @@ export interface ComposerCompletion extends MenuItem {
 export type CompleteDraft = (text: string, caret: number) => Promise<ComposerCompletion[]>
 
 const REQUEST_DELAY_MS = 80
+const NO_ITEMS: ComposerCompletion[] = []
 
 /**
  * Suggestion state for a composer's draft editor.
@@ -36,10 +37,11 @@ const REQUEST_DELAY_MS = 80
  * - `request` after every edit, debounced, only the latest answer shows
  * - `handleKey` drives the open menu (arrows, Enter/Tab apply) and reports whether it took the key; Escape closes it through an escape layer
  * - Applying edits the draft like typing, so the owner's `onChange` asks again: a directory keeps the menu open for its contents
- * - A new `complete` (its source loaded more) answers the open query again
+ * - A new `complete` (its source loaded more) answers the open query again; without one no menu shows
  */
 export function useCompletions(complete: CompleteDraft | undefined, editorRef: RefObject<ComposerEditorHandle | null>) {
-  const [items, setItems] = useState<ComposerCompletion[]>([])
+  const [answered, setItems] = useState<ComposerCompletion[]>(NO_ITEMS)
+  const items = complete ? answered : NO_ITEMS
   const [activeIndex, setActiveIndex] = useState(0)
   const { run: runCompletion, cancel: dropCompletion } = useLatestRequest()
   const timerRef = useRef<number | undefined>(undefined)

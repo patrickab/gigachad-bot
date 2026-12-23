@@ -327,6 +327,9 @@ export type ThreadSearchResult = Omit<Schemas["ThreadSearchResult"], "hits"> & {
 /** Narrowed: the schema allows a null `description`, the command menu expects text. */
 export type ThreadCommand = Schemas["HarnessCommand"] & { description: string }
 
+/** A skill of the user's library, called as `/skill:<name>`. */
+export type SkillSummary = Schemas["SkillSummary"]
+
 /** `prompt` starts a turn, `steer` lands in the running one, `followUp` waits for it to end. */
 export type SendMode = Schemas["SendBody"]["mode"]
 

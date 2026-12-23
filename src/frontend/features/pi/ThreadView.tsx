@@ -45,7 +45,7 @@ import type { ContextBreakdown } from "./contextUsage"
 import { useLiveOpenFileRequests } from "./openFile"
 import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
 import type { HarnessChoice, PiModelControls, PiTopBarHeader, PiUsageStats } from "./PiTopBar"
-import { ThreadTranscript, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
+import { ThreadTranscript, typedPrompt, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
 import type { ExtensionDialog, PiCommand, PiModel } from "./types"
 import { describeError } from "@/lib/utils"
 
@@ -161,7 +161,7 @@ function commandCallOf(text: string, commands: PiCommand[]): { name: string; arg
 
 /** The thread's pending messages as the composer's queue: steers as steering, follow-ups after the ones the view holds. */
 function composerQueue(pending: PendingMessage[], heldFollowUps: string[]): { steering: string[]; followUp: string[] } {
-  const textsOf = (delivery: PendingMessage["delivery"]) => pending.filter((message) => message.delivery === delivery).map(({ text }) => text)
+  const textsOf = (delivery: PendingMessage["delivery"]) => pending.filter((message) => message.delivery === delivery).map(({ text }) => typedPrompt(text))
   return { steering: textsOf("steer"), followUp: [...heldFollowUps, ...textsOf("queue")] }
 }
 
@@ -353,7 +353,7 @@ export function ThreadView({
       onFork: onFork && ((checkpointId) => void Promise.resolve(onFork(checkpointId)).catch(showError)),
       onEdit: onEdit && ((prompt, text) => void Promise.resolve(onEdit(prompt, text)).catch((reason) => {
         showError(reason)
-        setDraft((current) => current || text)
+        setDraft((current) => current || typedPrompt(text))
       })),
     }
   }, [turnActions, showError, setDraft])

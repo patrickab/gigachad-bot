@@ -237,6 +237,18 @@ describe("the factory tool's visibility", () => {
     expect(pi.toolExposure("factory")).toBe("direct");
   });
 
+  test("a skill call the sender already expanded asks for the factory like the typed one", async () => {
+    const block = (name: string) => `<skill name="${name}" location="/lib/${name}/SKILL.md">\nReferences are relative to /lib/${name}.\n\nText\n</skill>\n\ngo on`;
+    for (const name of ["factory", "brainstorm"]) {
+      const pi = session(repo);
+      await pi.emit("input", { text: block("grilling") });
+      expect(pi.toolExposure("factory")).toBe("hidden");
+      await pi.emit("input", { text: block(name) });
+      expect(pi.toolExposure("factory")).toBe("direct");
+      expect(pi.toolExposure("map_read")).toBe("direct");
+    }
+  });
+
   test("a factory pi declares the tool from the start", () => {
     process.env[ASSIGNMENT_ENV] = join(scratch, "absent-assignment.json");
     expect(session(repo).toolExposure("factory")).toBe("direct");

@@ -5,7 +5,8 @@
  * - Each Pi event is registered once here and runs the current kind's handler; `/factory` goes by its verb
  * - What serves both kinds stays here: the card renderers and the `factory` tool with the scout tracker
  * - A supervisor session hides the `factory` tool and its own `map_read` until the user asks for the factory with
- *   `/skill:factory` (or `/skill:brainstorm`, whose approved plans land in the factory); from then on they stay
+ *   `/skill:factory` (or `/skill:brainstorm`, whose approved plans land in the factory); from then on they stay.
+ *   gigachad sends such a call already expanded, as a text opening with `<skill name="factory" ...>`: it counts too
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { registerCardRenderers } from "./cards-tui.ts";
@@ -17,6 +18,9 @@ import { createTaskSession } from "./task-session.ts";
 import { isTaskSession, registerFactoryTool } from "./tool.ts";
 
 type SessionKind = "task" | "supervisor";
+
+/** A message calling a skill that needs the factory: as typed, or expanded to the skill's block by the sender. */
+const FACTORY_SKILL_CALL = /^(?:\/skill:(?:factory|brainstorm)(?=\s|$)|<skill name="(?:factory|brainstorm)")/;
 
 export default function (pi: ExtensionAPI) {
   let kind: SessionKind = isFactoryPi() ? "task" : "supervisor";
@@ -71,7 +75,7 @@ export default function (pi: ExtensionAPI) {
     if (kind === "task") return task.input(event, ctx);
     // `/skill:factory` (or `/skill:brainstorm`, whose approved plans land in the factory) is the user asking for
     // the factory: the tool and the supervisor's `map_read` join the model's set for the rest of the session.
-    if (factorySkillSeen || !/^\/skill:(factory|brainstorm)(\s|$)/.test(String(event.text ?? "").trim())) return;
+    if (factorySkillSeen || !FACTORY_SKILL_CALL.test(String(event.text ?? "").trim())) return;
     factorySkillSeen = true;
     registerFactoryTool(pi, task.scouts, cards);
     registerSupervisorMapRead(pi);

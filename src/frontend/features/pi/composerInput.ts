@@ -3,6 +3,7 @@
 import { MessageSquareText, Puzzle, Shrink, Sparkles, type LucideIcon } from "lucide-react"
 import type { CompleteDraft, ComposerCompletion } from "@/features/chat/composer/CompletionMenu"
 import { fuzzyPathScore, fuzzyScore, rankByScore } from "@/lib/fuzzy"
+import type { SkillSummary } from "@/lib/domain/threads"
 import type { PiCommand } from "./types"
 
 /**
@@ -26,8 +27,16 @@ const MAX_FILE_COMPLETIONS = 50
 /** Shown as a command in the draft though `/` does not offer it. */
 const HIGHLIGHT_ONLY_COMMANDS = ["reload"]
 
-/** The names a `/` command token is highlighted for: what `/` offers (builtins, Pi's commands, `skill:<name>`), plus `reload`. */
-export function commandNames(commands: readonly PiCommand[]): string[] {
+/** `commands` and the user's skill library as `skill:<name>`; a skill the session itself offers stays the session's. */
+export function withSkills(commands: readonly PiCommand[], skills: readonly SkillSummary[]): PiCommand[] {
+  const offered = new Set(commands.map((command) => command.name))
+  const called = skills.map(({ name, description }): PiCommand => ({ name: `skill:${name}`, description: description ?? undefined, source: "skill" }))
+  return [...commands, ...called.filter((skill) => !offered.has(skill.name))]
+}
+
+/** The names a `/` command token is highlighted for: what `/` offers (builtins, Pi's commands, `skill:<name>`), plus `reload`; without a session `commands` only. */
+export function commandNames(commands: readonly PiCommand[], hasSession = true): string[] {
+  if (!hasSession) return commands.map((command) => command.name)
   return [...BUILTIN_COMMANDS.map((command) => command.name), ...commands.map((command) => command.name), ...HIGHLIGHT_ONLY_COMMANDS]
 }
 
@@ -58,10 +67,10 @@ function commandCompletion(name: string, detail: string | undefined, icon: Lucid
 }
 
 /** `/` suggestions while the draft is one word starting with `/`, ranked by fuzzy score. */
-function slashCompletions(text: string, commands: readonly PiCommand[]): ComposerCompletion[] {
+function slashCompletions(text: string, commands: readonly PiCommand[], hasSession: boolean): ComposerCompletion[] {
   const query = text.slice(1).toLowerCase()
   const entries = [
-    ...BUILTIN_COMMANDS.map((command) => ({ name: command.name, completion: commandCompletion(command.name, command.description, command.icon, text) })),
+    ...(hasSession ? BUILTIN_COMMANDS : []).map((command) => ({ name: command.name, completion: commandCompletion(command.name, command.description, command.icon, text) })),
     ...commands.map((command) => ({ name: command.name, completion: commandCompletion(command.name, command.description, COMMAND_ICONS[command.source], text) })),
   ]
   return entries
@@ -84,10 +93,10 @@ export function fileCompletions(text: string, caret: number, files: readonly str
   })
 }
 
-/** The composer's suggestions: Pi's commands for a lone `/word`, else the repo's files after `@`. */
-export function piCompletions(commands: readonly PiCommand[], files: readonly string[]): CompleteDraft {
+/** The composer's suggestions: Pi's commands for a lone `/word`, else the repo's files after `@`. The builtins act on a session: none without one. */
+export function piCompletions(commands: readonly PiCommand[], files: readonly string[], hasSession = true): CompleteDraft {
   return async (text, caret) => {
-    if (text.startsWith("/") && !/\s/.test(text)) return slashCompletions(text, commands)
+    if (text.startsWith("/") && !/\s/.test(text)) return slashCompletions(text, commands, hasSession)
     return fileCompletions(text, caret, files)
   }
 }

@@ -14,6 +14,7 @@
 | [`pi/`](src/pi.md)                                  | ? |
 | [`places/`](src/places.md)                          | ? |
 | [`roles/`](src/roles.md)                            | ? |
+| [`skills/`](src/skills.md)                          | ? |
 | [`tools/`](src/tools.md)                            | ? |
 | [`contextBreakdown.ts`](src/contextBreakdown.ts.md) | Pure mapping of a session's used tokens onto the parts of a context breakdown for the Pi engine. |
 | [`contract.ts`](src/contract.ts.md)                 | The engine contract: every type a consumer or adapter of harness-bridge compiles against, plus EngineError. |
