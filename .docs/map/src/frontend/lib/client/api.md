@@ -61,10 +61,10 @@
 | [`ThreadListFilter`](api/threads.ts.md#interface-ThreadListFilter) | interface | ×4 | ×9 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
 | [`attachReference`](api/references.ts.md#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, re-read on every send. | `src/frontend/lib/client/api/references.ts:22-27` |
 | [`canvasEndpoint`](api/canvases.ts.md#interface-canvasEndpoint) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
+| [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | function | ×4 | ×4 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:75-79` |
 | [`mediaSource`](api/uploads.ts.md#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:60-63` |
 | [`writeDocument`](api/documents.ts.md#interface-writeDocument) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/documents.ts:62-64` |
 | [`archiveThread`](api/threads.ts.md#interface-archiveThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:143-145` |
-| [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | function | ×3 | ×3 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:75-79` |
 | [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/chat.ts:50-54` |
 | [`prepareWorkbench`](api/workbench.ts.md#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:17-19` |
 | [`uploadFile`](api/uploads.ts.md#interface-uploadFile) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/uploads.ts:81-88` |
@@ -370,6 +370,14 @@ Attach any document as a live reference, re-read on every send.
 export function canvasEndpoint(canvasKey: string): CanvasEndpoint
 ```
 
+**`fetchThreadItems`** · `src/frontend/lib/client/api/threads.ts:75-79` · function · ×4 files · ×4 uses
+
+```ts
+export async function fetchThreadItems(threadId: ThreadId, signal?: AbortSignal): Promise<TranscriptItem[]>
+```
+
+The whole persisted transcript, oldest first.
+
 **`mediaSource`** · `src/frontend/lib/client/api/uploads.ts:60-63` · function · ×4 files · ×7 uses
 
 ```ts
@@ -389,14 +397,6 @@ export async function writeDocument(slug: string, name: string, content: string 
 ```ts
 export function archiveThread(threadId: ThreadId, archived: boolean): Promise<void>
 ```
-
-**`fetchThreadItems`** · `src/frontend/lib/client/api/threads.ts:75-79` · function · ×3 files · ×3 uses
-
-```ts
-export async function fetchThreadItems(threadId: ThreadId, signal?: AbortSignal): Promise<TranscriptItem[]>
-```
-
-The whole persisted transcript, oldest first.
 
 **`loadChatHistory`** · `src/frontend/lib/client/api/chat.ts:50-54` · function · ×3 files · ×3 uses
 

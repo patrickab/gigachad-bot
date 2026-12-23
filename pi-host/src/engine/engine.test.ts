@@ -203,6 +203,7 @@ test("each EngineError code answers the contract's status and error body", async
     unsupported: 409,
     cursor_expired: 410,
     unavailable: 503,
+    outdated: 503,
     unauthorized: 502,
   };
   for (const [code, status] of Object.entries(statusByCode) as [ErrorCode, number][]) {

@@ -23,9 +23,9 @@ Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`fetchThreadItems`](#interface-fetchThreadItems) | function | ×5 | ×5 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:75-79` |
 | [`sendToThread`](#interface-sendToThread) | function | ×5 | ×5 |  | `src/frontend/lib/client/api/threads.ts:118-120` |
 | [`ThreadListFilter`](#interface-ThreadListFilter) | interface | ×4 | ×9 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
-| [`fetchThreadItems`](#interface-fetchThreadItems) | function | ×4 | ×4 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:75-79` |
 | [`archiveThread`](#interface-archiveThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:143-145` |
 | [`fetchThreadHistory`](#interface-fetchThreadHistory) | function | ×3 | ×3 | An imported thread's history before the import, read from its original file (contract imported-threads). | `src/frontend/lib/client/api/threads.ts:112-116` |
 | [`deleteThread`](#interface-deleteThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:147-149` |
@@ -67,6 +67,16 @@ Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): th
 | [`ThreadShellRun`](#interface-ThreadShellRun) | type | ×0 | ×0 | A finished `!`/`!!` command; `exitCode` is null when it was killed for its timeout. | `src/frontend/lib/client/api/threads.ts:123` |
 | [`withImagesOnApiBase`](#interface-withImagesOnApiBase) | function | ×0 | ×0 | Items with their image URLs on `getApiBase()`: the backend answers bare `/api/...` paths, the desktop app's origin… | `src/frontend/lib/client/api/threads.ts:94-102` |
 
+<a id="interface-fetchThreadItems"></a>
+
+**`fetchThreadItems`** · `src/frontend/lib/client/api/threads.ts:75-79` · function · ×5 files · ×5 uses
+
+```ts
+export async function fetchThreadItems(threadId: ThreadId, signal?: AbortSignal): Promise<TranscriptItem[]>
+```
+
+The whole persisted transcript, oldest first.
+
 <a id="interface-sendToThread"></a>
 
 **`sendToThread`** · `src/frontend/lib/client/api/threads.ts:118-120` · function · ×5 files · ×5 uses
@@ -82,16 +92,6 @@ export function sendToThread(threadId: ThreadId, text: string, images: OutgoingI
 ```ts
 export interface ThreadListFilter
 ```
-
-<a id="interface-fetchThreadItems"></a>
-
-**`fetchThreadItems`** · `src/frontend/lib/client/api/threads.ts:75-79` · function · ×4 files · ×4 uses
-
-```ts
-export async function fetchThreadItems(threadId: ThreadId, signal?: AbortSignal): Promise<TranscriptItem[]>
-```
-
-The whole persisted transcript, oldest first.
 
 <a id="interface-archiveThread"></a>
 

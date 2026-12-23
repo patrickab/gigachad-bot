@@ -235,8 +235,8 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 | [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×18 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×14 | ×34 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:22` |
 | [`fileViewerRawUrl`](urls.ts.md#interface-fileViewerRawUrl) | re-export | ×11 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
+| [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×10 | ×13 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ThreadItem`](../domain/threads.ts.md#interface-ThreadItem) | re-export | ×10 | ×49 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:27` |
-| [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×9 | ×10 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×9 | ×14 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ThreadSummary`](../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×14 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:27` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | re-export | ×8 | ×9 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:22` |
@@ -295,6 +295,7 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 | [`deleteSessionRow`](state/sessionRows.ts.md#interface-deleteSessionRow) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:25` |
 | [`fetchLegacySessionItems`](api/threads.ts.md#interface-fetchLegacySessionItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchRootDiffFiles`](api/git.ts.md#interface-fetchRootDiffFiles) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
+| [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fileRootsEnabledResource`](state/resources.ts.md#interface-fileRootsEnabledResource) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:24` |
 | [`interruptThread`](api/threads.ts.md#interface-interruptThread) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`leaveConnectionPool`](http/request.ts.md#interface-leaveConnectionPool) | re-export | ×2 | ×2 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
@@ -410,7 +411,6 @@ The frontend's UI-free data layer (contract client-data-layer): every feature re
 | [`fetchThreadCommands`](api/threads.ts.md#interface-fetchThreadCommands) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadContextBreakdown`](api/threads.ts.md#interface-fetchThreadContextBreakdown) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadDefaults`](api/threads.ts.md#interface-fetchThreadDefaults) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadSecrets`](api/threads.ts.md#interface-fetchThreadSecrets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchUsageReport`](api/threads.ts.md#interface-fetchUsageReport) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchUserSettings`](api/system.ts.md#interface-fetchUserSettings) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
@@ -558,17 +558,17 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](state/liveThread.ts.m
 
 Defined in [`src/frontend/lib/client/urls.ts`](urls.ts.md#interface-fileViewerRawUrl)
 
+<a id="interface-ApiError"></a>
+
+**`ApiError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×10 files · ×13 uses
+
+Defined in [`src/frontend/lib/client/http/request.ts`](http/request.ts.md#interface-ApiError)
+
 <a id="interface-ThreadItem"></a>
 
 **`ThreadItem`** · `src/frontend/lib/client/index.ts:27` · re-export · ×10 files · ×49 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ThreadItem)
-
-<a id="interface-ApiError"></a>
-
-**`ApiError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×9 files · ×10 uses
-
-Defined in [`src/frontend/lib/client/http/request.ts`](http/request.ts.md#interface-ApiError)
 
 <a id="interface-loadFileViewerText"></a>
 
@@ -917,6 +917,12 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interfac
 **`fetchRootDiffFiles`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/git.ts`](api/git.ts.md#interface-fetchRootDiffFiles)
+
+<a id="interface-fetchThreadItems"></a>
+
+**`fetchThreadItems`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchThreadItems)
 
 <a id="interface-fileRootsEnabledResource"></a>
 
@@ -1607,12 +1613,6 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interfac
 **`fetchThreadDefaults`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchThreadDefaults)
-
-<a id="interface-fetchThreadItems"></a>
-
-**`fetchThreadItems`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchThreadItems)
 
 <a id="interface-fetchThreadSecrets"></a>
 

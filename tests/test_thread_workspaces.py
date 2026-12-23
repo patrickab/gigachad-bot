@@ -120,6 +120,7 @@ class FakeEngine:
         self.worktree = True
         self.create_failure: Exception | None = None
         self.move_failure: Exception | None = None
+        self.is_outdated = False
         self.on_move: "Callable[[str], None]" = lambda _thread_id: None
         self.send_failure: Exception | None = None
         self.cwd_by_thread: dict[str, str] = {}
@@ -142,6 +143,13 @@ class FakeEngine:
         fork_id = f"{thread_id}-fork"
         self.cwd_by_thread[fork_id] = self.cwd_by_thread[thread_id]
         return _summary(fork_id, self.cwd_by_thread[thread_id])
+
+    async def require_move(self, thread_id: str) -> None:
+        if self.is_outdated:
+            raise engine.EngineOutdated("no method")
+
+    async def list_sessions(self) -> list[engine.ThreadSummary]:
+        return [_summary("busy", "/w", "running"), _summary("idle", "/w")]
 
     async def move_thread(self, thread_id: str, folder: Path) -> engine.ThreadSummary:
         if self.move_failure is not None:
@@ -218,6 +226,8 @@ def fake_engine(monkeypatch) -> FakeEngine:
         "create_thread",
         "get_thread",
         "fork",
+        "require_move",
+        "list_sessions",
         "move_thread",
         "checkpoints",
         "send",
@@ -417,6 +427,21 @@ def test_a_failed_move_releases_the_fresh_workspace_and_the_next_message_tries_a
 
     factory.view = landed_view
     fake_engine.move_failure = None
+    assert _send(client, thread_id, "go on").status_code == 204
+    assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
+
+
+def test_an_outdated_engine_refuses_the_message_without_opening_a_workspace(client, folders, fake_engine, factory):
+    thread_id = _start(client, folders)
+    factory.end("landed")
+    fake_engine.is_outdated = True
+
+    refused = _send(client, thread_id, "go on")
+
+    message = "The engine must be updated before this session can go on, and 1 session is still running"
+    assert (refused.status_code, refused.json()["detail"]) == (503, {"code": "engine_outdated", "message": message})
+    assert factory.actions().count("workspaces.open") == 1  # the start
+    fake_engine.is_outdated = False
     assert _send(client, thread_id, "go on").status_code == 204
     assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
 

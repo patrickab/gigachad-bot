@@ -299,6 +299,7 @@ async def test_items_reads_the_whole_transcript_in_one_call(monkeypatch):
         ("not_found", engine.ThreadNotFound),
         ("unsupported", engine.CapabilityUnsupported),
         ("unavailable", engine.EngineUnavailable),
+        ("outdated", engine.EngineOutdated),
         ("conflict", engine.EngineRejected),
         ("invalid_input", engine.EngineRejected),
         ("cursor_expired", engine.EngineRejected),
@@ -314,6 +315,23 @@ async def test_each_error_code_raises_its_exception(monkeypatch, code, exception
 
     if isinstance(raised.value, engine.EngineRejected):
         assert (raised.value.status, raised.value.code) == (status, code)
+
+
+async def test_an_engine_that_can_move_threads_passes_the_check(monkeypatch):
+    refusal = {"error": {"code": "invalid_input", "message": "folder is empty"}}
+    fake = _fake(monkeypatch, {"moveSession": (engine.ERROR_STATUS["invalid_input"], refusal)})
+
+    await engine.require_move(THREAD_ID)
+
+    assert fake.calls == [("moveSession", [THREAD_ID, ""])]
+
+
+@pytest.mark.parametrize(("code", "exception"), [("outdated", engine.EngineOutdated), ("conflict", engine.EngineRejected)])
+async def test_the_move_check_raises_every_other_refusal(monkeypatch, code, exception):
+    _fake(monkeypatch, {"moveSession": (engine.ERROR_STATUS[code], {"error": {"code": code, "message": "refused"}})})
+
+    with pytest.raises(exception):
+        await engine.require_move(THREAD_ID)
 
 
 async def test_an_unreachable_pi_host_is_unavailable(monkeypatch):

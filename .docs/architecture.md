@@ -249,6 +249,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 - Review and Merge carry on by themselves (`lib/workspace_follow_ups.py`), with no browser open and across restarts: a review first asks the agent for a brief, a failed landing goes back to the agent. Each step is claimed on the thread's row before it runs, so it happens at most once.
 - Only a landing, or archiving or deleting the opening thread, ends a workspace; its age never does. The folder of a landed one is gone.
 - After a landing the thread's next message opens a fresh workspace from the target and moves the engine session there (`workspace_for_turn`, `moveSession`), so one conversation spans many merges. The binding changes last: a failure in between leaves the landed one and the next message retries. The agent is told, since its history names a folder another session may hold by now.
+- An engine older than the code cannot move sessions, and is replaced only once no session runs a turn. The send is refused before a workspace is opened, and the browser holds the message and repeats it until it goes out. A page reload loses it, as it does held follow-ups.
 - A released workspace is never replaced: its branch may hold work the target lacks. A workspace the factory no longer knows counts as released.
 
 ## Agent factory

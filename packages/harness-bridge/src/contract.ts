@@ -27,6 +27,8 @@ export type ErrorCode =
   | "invalid_input"
   | "unauthorized"
   | "unavailable"
+  /** The running service is an older version lacking the operation; it is replaced once it runs no turn, so repeat the call. */
+  | "outdated"
   | "conflict"
   | "cursor_expired";
 

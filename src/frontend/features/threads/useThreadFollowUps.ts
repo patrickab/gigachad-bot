@@ -5,16 +5,40 @@
 // - A turn has ended when the loaded thread is idle or failed and its `revision` moved since the last send (bumped by
 //   every applied `turn.ended` and every reload), so a prompt whose turn ends within one event batch still counts;
 //   the revision of the last send is forgotten when the queue lets the thread go, as its revisions restart then
-// - Never sent while the thread runs or waits on a dialog; a failed send puts the text back in front for the next turn end
+// - Never sent while the thread runs or waits on a dialog; a failed send puts the text back in front, `waiting` says why
+// - Repeated every `RETRY_MS` until it goes out: a send refused `engine_outdated` (the engine must be replaced first,
+//   which happens once no session runs) and one that failed while a service was unreachable
+//   - The latter may have arrived all the same: it is repeated only once the thread's items show that it did not
+// - Any other failure is final: the text waits for the next turn end or for `takeBack`
 // - `takeBack` returns the unsent texts and forgets them (an interrupt puts them into the composer)
 import { useMemo, useSyncExternalStore } from "react"
-import { sendToThread, liveThread, type LiveThreadState, type OutgoingImage } from "@/lib/client"
+import { ApiError, fetchThreadItems, sendToThread, liveThread, type LiveThreadState, type OutgoingImage } from "@/lib/client"
 import { createStore, type Store } from "@/lib/store"
+import { describeError } from "@/lib/utils"
+
+const RETRY_MS = 10_000
+/** Bad gateway, service unavailable, gateway timeout: a service behind the backend was away. */
+const UNREACHABLE_STATUSES = [502, 503, 504]
+
+/** Whether a send failed only because the engine must be replaced first: hold the message, it goes out afterwards. */
+export function isEngineOutdated(reason: unknown): reason is ApiError {
+  return reason instanceof ApiError && reason.code === "engine_outdated"
+}
+
+/** Whether a send got no answer from the engine: it may have arrived or not. */
+function isUnreachable(reason: unknown): boolean {
+  if (reason instanceof ApiError) return UNREACHABLE_STATUSES.includes(reason.status) && !isEngineOutdated(reason)
+  return reason instanceof TypeError // fetch's network failure
+}
 
 /** The shape `ThreadView` takes as `followUps` (`features/pi` may not be imported from here). */
 export interface HeldFollowUps {
   /** The held texts, oldest first. */
   texts: string[]
+  /** Why the oldest text did not go out and whether it is repeated, as shown to the user; null when no send failed. */
+  waiting: string | null
+  /** A send is in flight: `takeBack` cannot return its text. */
+  isSending: boolean
   hold: (text: string, images: OutgoingImage[]) => void
   /** Hand every unsent text back and forget it. */
   takeBack: () => string[]
@@ -23,10 +47,21 @@ export interface HeldFollowUps {
 interface HeldFollowUp {
   text: string
   images: OutgoingImage[]
+  /** The thread's items before the first attempt to send it. */
+  knownItemIds?: ReadonlySet<string>
+  /** The last attempt may have arrived: not to be sent again before the thread's items were checked. */
+  isUncertain?: boolean
 }
 
-interface FollowUpQueue extends Omit<HeldFollowUps, "texts"> {
-  held: Store<HeldFollowUp[]>
+interface QueueState {
+  held: HeldFollowUp[]
+  /** The one being sent, no longer in `held`. */
+  sending: HeldFollowUp | null
+  waiting: string | null
+}
+
+interface FollowUpQueue extends Pick<HeldFollowUps, "hold" | "takeBack"> {
+  store: Store<QueueState>
 }
 
 const queues = new Map<string, FollowUpQueue>()
@@ -45,15 +80,25 @@ function isTurnOver(state: LiveThreadState): boolean {
   return state.isLoaded && (status === "idle" || status === "failed")
 }
 
+/** Whether a user message with the follow-up's text joined the thread since its first attempt. */
+async function isInThread(threadId: string, { text, knownItemIds }: HeldFollowUp): Promise<boolean> {
+  const items = await fetchThreadItems(threadId)
+  return items.some((item) => item.type === "user" && !knownItemIds?.has(item.id)
+    && item.content.some((part) => part.type === "text" && part.text.includes(text)))
+}
+
 function createFollowUpQueue(threadId: string): FollowUpQueue {
-  const held = createStore<HeldFollowUp[]>([])
+  const store = createStore<QueueState>({ held: [], sending: null, waiting: null })
   const live = liveThread(threadId)
-  let isSending = false
   let revisionAtLastSend: number | null = null
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
   let release: (() => void) | null = null
   let unsubscribe: (() => void) | null = null
 
+  const update = (change: Partial<QueueState>) => store.set({ ...store.get(), ...change })
+
   const stopWatching = () => {
+    clearTimeout(retryTimer)
     unsubscribe?.()
     release?.()
     unsubscribe = null
@@ -62,19 +107,53 @@ function createFollowUpQueue(threadId: string): FollowUpQueue {
     revisionAtLastSend = null
   }
 
+  const scheduleRetry = () => {
+    clearTimeout(retryTimer)
+    retryTimer = setTimeout(() => void retry(), RETRY_MS)
+  }
+
+  const retry = async () => {
+    const next = store.get().held.at(0)
+    if (next?.isUncertain) {
+      const hasArrived = await isInThread(threadId, next).catch(() => null)
+      const { held } = store.get()
+      if (held.at(0) !== next) return // taken back meanwhile
+      if (hasArrived === null) return scheduleRetry()
+      const rest = held.slice(1)
+      if (hasArrived) {
+        update({ held: rest, waiting: null })
+        if (rest.length === 0) stopWatching()
+        else sendNextIfTurnEnded()
+        return
+      }
+      update({ held: [{ ...next, isUncertain: false }, ...rest] })
+    }
+    revisionAtLastSend = null
+    sendNextIfTurnEnded()
+  }
+
+  const putBack = (failed: HeldFollowUp, reason: unknown) => {
+    const isUncertain = isUnreachable(reason)
+    const isRepeated = isUncertain || isEngineOutdated(reason)
+    const waiting = `${describeError(reason).replace(/\.$/, "")}. Your message ${isRepeated ? "is sent again automatically" : "was not sent"}.`
+    store.set({ held: [{ ...failed, isUncertain }, ...store.get().held], sending: null, waiting })
+    if (isRepeated) scheduleRetry()
+  }
+
   const sendNextIfTurnEnded = () => {
     const state = live.store.get()
+    const { held, sending } = store.get()
     const hasTurnEndedSinceLastSend = isTurnOver(state) && state.revision !== revisionAtLastSend
-    if (isSending || held.get().length === 0 || !hasTurnEndedSinceLastSend) return
-    const [next, ...rest] = held.get()
-    isSending = true
+    if (sending || held.length === 0 || held[0].isUncertain || !hasTurnEndedSinceLastSend) return
+    const [first, ...rest] = held
+    const next = { ...first, knownItemIds: first.knownItemIds ?? new Set(state.thread.transcript.items.map(({ itemId }) => itemId)) }
+    clearTimeout(retryTimer)
     revisionAtLastSend = state.revision
-    held.set(rest)
+    update({ held: rest, sending: next })
     sendToThread(threadId, next.text, next.images, "prompt")
-      .catch(() => held.set([next, ...held.get()]))
+      .then(() => update({ sending: null, waiting: null }), (reason: unknown) => putBack(next, reason))
       .finally(() => {
-        isSending = false
-        if (held.get().length === 0) stopWatching()
+        if (store.get().held.length === 0) stopWatching()
       })
   }
 
@@ -85,17 +164,18 @@ function createFollowUpQueue(threadId: string): FollowUpQueue {
   }
 
   return {
-    held,
+    store,
     hold: (text, images) => {
-      held.set([...held.get(), { text, images }])
+      update({ held: [...store.get().held, { text, images }] })
       startWatching()
       sendNextIfTurnEnded()
     },
     takeBack: () => {
-      const texts = held.get().map((followUp) => followUp.text)
-      held.set([])
-      if (!isSending) stopWatching()
-      return texts
+      const { held, sending, waiting } = store.get()
+      // The notice stays with a text in flight: a refusal lists it again
+      update({ held: [], waiting: sending ? waiting : null })
+      if (!sending) stopWatching()
+      return held.map((followUp) => followUp.text)
     },
   }
 }
@@ -103,7 +183,9 @@ function createFollowUpQueue(threadId: string): FollowUpQueue {
 /** The thread's held follow-ups for `ThreadView`, shared by every view of the thread. */
 export function useThreadFollowUps(threadId: string): HeldFollowUps {
   const queue = followUpQueue(threadId)
-  const held = useSyncExternalStore(queue.held.subscribe, queue.held.get, queue.held.get)
-  const texts = useMemo(() => held.map((followUp) => followUp.text), [held])
-  return useMemo(() => ({ texts, hold: queue.hold, takeBack: queue.takeBack }), [texts, queue])
+  const { held, sending, waiting } = useSyncExternalStore(queue.store.subscribe, queue.store.get, queue.store.get)
+  return useMemo(() => {
+    const listed = waiting !== null && sending ? [sending, ...held] : held
+    return { texts: listed.map((followUp) => followUp.text), waiting, isSending: sending !== null, hold: queue.hold, takeBack: queue.takeBack }
+  }, [held, sending, waiting, queue])
 }

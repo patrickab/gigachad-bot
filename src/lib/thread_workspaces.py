@@ -335,6 +335,7 @@ async def _continue_in_fresh_workspace(pool: ConnectionPool, thread_id: str, lan
     summary = await engine.get_thread(thread_id)
     if summary.status not in engine.TURN_STARTING_STATUSES:
         raise WorkspaceEnded(f"{_end_reason(landed)} Send again once the running turn has ended.")
+    await engine.require_move(thread_id)  # an outdated engine is asked again and again: no worktree per attempt
     owner = await asyncio.to_thread(thread_owners.owner_of, pool, thread_id)
     opened = await open_workspace(Path(landed.repo), landed.title, str(owner))
     if opened is None:

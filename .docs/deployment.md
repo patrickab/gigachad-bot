@@ -173,6 +173,7 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 `gigachad-bot-pi-host.service`:
 
 - Runner: `deploy/run-production-pi-host.sh` → `run-pi-host.sh`, `PI_HOST_PORT=8301` from the unit.
+- Development's pi-host (`run.sh`) restarts by itself once a commit in the main checkout changed `pi-host/`, `packages/` or `bun.lock`. For an uncommitted edit, `kill` the process listening on 8300: `run.sh` starts it again.
 - Unit `PATH` includes mise shims (`pi`) and linuxbrew (`bun`).
 - Loads `~/.secrets` (gateway API-key providers) and `$ENV`; installs `pi-host/`'s locked dependencies when missing or older than its manifest or lockfile.
 - Serves the completion gateway, the engine bridge to the Pi engine (with the moved and frozen threads of the threads store, below), the MCP tool server and auth; it runs no Pi session (threads run in the Pi engine's own unit) and no factory action (the backend runs the factory CLI).

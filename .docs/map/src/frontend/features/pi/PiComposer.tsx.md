@@ -34,7 +34,7 @@ The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands,
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PiInsertion`](#interface-PiInsertion) | interface | ×5 | ×6 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:84-89` |
-| [`Notice`](#interface-Notice) | interface | ×2 | ×6 |  | `src/frontend/features/pi/PiComposer.tsx:19-25` |
+| [`Notice`](#interface-Notice) | interface | ×2 | ×7 |  | `src/frontend/features/pi/PiComposer.tsx:19-25` |
 | [`PiComposer`](#interface-PiComposer) | function | ×2 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:151-274` |
 | [`PiSubmit`](#interface-PiSubmit) | interface | ×2 | ×10 | One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter… | `src/frontend/features/pi/PiComposer.tsx:39-43` |
 | [`imageOf`](#interface-imageOf) | function | ×1 | ×1 | `attachment` (an image) as a Pi image block. | `src/frontend/features/pi/PiComposer.tsx:60-69` |
@@ -55,7 +55,7 @@ Text or files put into the composer from outside (a quoted selection, a canvas s
 
 <a id="interface-Notice"></a>
 
-**`Notice`** · `src/frontend/features/pi/PiComposer.tsx:19-25` · interface · ×2 files · ×6 uses
+**`Notice`** · `src/frontend/features/pi/PiComposer.tsx:19-25` · interface · ×2 files · ×7 uses
 
 ```tsx
 export interface Notice
