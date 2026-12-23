@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts the backend (development or --prod) with its PostgreSQL container, C4 service, Jupyter service and plugin service; any one
-# ending stops the rest. Used by run.sh and gigachad-bot.service. Sources deploy/lib.sh and deploy/load-env.sh.
+# ending stops the rest, except development's PostgreSQL container, which keeps running. Used by run.sh and gigachad-bot.service.
+# Sources deploy/lib.sh and deploy/load-env.sh.
 set -euo pipefail
 
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -58,8 +59,10 @@ postgres_is_running() {
     [[ $'\n'"$services"$'\n' == *$'\npostgres\n'* ]]
 }
 
+# Only production's: the previews and app slots of either profile keep their databases on the development server, and
+# a quick restart would find it still running while the ended run stops it.
 stop_postgres() {
-    if [[ "$postgres_started" == true ]]; then
+    if [[ "$profile" == production && "$postgres_started" == true ]]; then
         printf 'Stopping PostgreSQL container for %s\n' "$profile"
         compose stop postgres || true
     fi
@@ -70,11 +73,18 @@ stop_postgres() {
 # or without its reloader, until killed by hand.
 stop_children() {
     local pid
-    for pid in "$backend_pid" "$c4_pid" "$jupyter_pid" "$plugins_pid"; do
+    # The backend first, its shutdown may still use the others, which then stop side by side.
+    if [[ -n "$backend_pid" ]]; then
+        stop_tree 10 "$backend_pid"
+        wait "$backend_pid" 2>/dev/null || true
+    fi
+    local -a stops=()
+    for pid in "$c4_pid" "$jupyter_pid" "$plugins_pid"; do
         [[ -n "$pid" ]] || continue
-        stop_tree 10 "$pid"
-        wait "$pid" 2>/dev/null || true
+        stop_tree 10 "$pid" &
+        stops+=($!)
     done
+    ((${#stops[@]} == 0)) || wait "${stops[@]}" || true
     backend_pid=''
     c4_pid=''
     jupyter_pid=''
@@ -264,7 +274,7 @@ else
     printf 'Starting development backend on http://127.0.0.1:%s\n' "$port"
     # Watch only Python packages: src/ also holds frontend/ and c4/ with node_modules and .next build output.
     # Open websockets (editor file watches, terminals) would hold a reload until the worker is killed
-    uvicorn src.backend.server:app --host 127.0.0.1 --port "$port" --reload --reload-dir src/backend --reload-dir src/lib --timeout-graceful-shutdown 3 &
+    uvicorn src.backend.server:app --host 127.0.0.1 --port "$port" --reload --reload-dir src/backend --reload-dir src/lib --timeout-graceful-shutdown 1 &
 fi
 backend_pid=$!
 

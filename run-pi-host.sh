@@ -6,7 +6,7 @@
 # instance does not collide. Only a pi-host this script started is stopped on exit; one that ends by itself, whatever
 # its status, is a failure, so the caller starts it again.
 # PI_HOST_FOLLOW_COMMITS=1 (run.sh) also ends it once a commit in this checkout (a landing) changed its sources, so the
-# caller starts the new code; uncommitted edits need a restart by hand. Not `bun --watch`: it misses files under
+# caller starts the new code (status 75: at once); uncommitted edits need a restart by hand. Not `bun --watch`: it misses files under
 # packages/ that git replaces. Production's pi-host is restarted by the deploy.
 #
 # pi-host also serves the gigachad tool server (MCP, pi-host/src/tools/) on 127.0.0.1:$GIGACHAD_TOOLS_PORT and calls
@@ -98,15 +98,17 @@ if [[ "$child_exited" == true ]]; then
     exit 1
 fi
 
+failure=1
 if [[ "${PI_HOST_FOLLOW_COMMITS:-0}" == 1 ]]; then
     while kill -0 "$owned_pid" 2>/dev/null; do
         # In the background: bash handles TERM only once a foreground command ended
-        sleep 5 &
+        sleep 2 &
         wait $! || true
         # A failed read (git busy) is no change
         sources="$(committed_sources 2>/dev/null)" || continue
         [[ "$sources" == "$started_sources" ]] && continue
         printf 'A commit changed the sources of pi-host, ending it for a restart\n'
+        failure=75
         kill -TERM "$owned_pid" 2>/dev/null || true
         break
     done
@@ -116,4 +118,4 @@ status=0
 wait "$owned_pid" || status=$?
 owned_pid=''
 printf 'pi-host ended with status %s\n' "$status" >&2
-exit 1
+exit "$failure"

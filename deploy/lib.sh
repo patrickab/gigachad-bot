@@ -20,17 +20,21 @@ wait_until() {
 
 # Prints every descendant of `pid`, deepest first.
 descendants() {
-    local child
-    for child in $(pgrep -P "$1" 2>/dev/null); do
-        descendants "$child"
-        printf '%s\n' "$child"
-    done
+    ps -eo pid=,ppid= | awk -v root="$1" '
+        { children[$2] = children[$2] " " $1 }
+        function walk(pid, list, count, i) {
+            count = split(children[pid], list, " ")
+            for (i = 1; i <= count; i++) { walk(list[i]); print list[i] }
+        }
+        END { walk(root) }'
 }
 
 # Whether `pid` still runs: an exited child its parent has not reaped yet (a zombie) does not.
 running() {
-    local state
-    state=$(ps -o stat= -p "$1" 2>/dev/null) && [[ "$state" != Z* ]]
+    local stat
+    { read -r stat <"/proc/$1/stat"; } 2>/dev/null || return 1
+    stat=${stat##*) }  # the state follows the command name, which may hold spaces and brackets
+    [[ "$stat" != Z* ]]
 }
 
 # Waits up to 2 seconds until none of `pids` runs: SIGKILL takes effect asynchronously. The bound keeps a

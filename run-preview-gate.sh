@@ -28,4 +28,4 @@ if port_open "127.0.0.1:$port"; then
     printf 'Reusing the preview gate already listening on 127.0.0.1:%s\n' "$port"
     exit 0
 fi
-exec "$root_dir/.venv/bin/uvicorn" backend.preview_gate:app --app-dir "$root_dir/src" --host 127.0.0.1 --port "$port" --no-access-log
+exec "$root_dir/.venv/bin/uvicorn" backend.preview_gate:app --app-dir "$root_dir/src" --host 127.0.0.1 --port "$port" --no-access-log --timeout-graceful-shutdown 3

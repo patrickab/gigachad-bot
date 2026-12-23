@@ -116,10 +116,8 @@ preview:
   # so edits reload. `setup` replaces the section's setup, `argv` the argv of the processes it names (the frontend's
   # `next dev` reloads as it is). `{worktree_path}` is the worktree, `{repo_path}` stays the main checkout.
   live:
-    # No frontend build cache is seeded from the main checkout. Measured on Next 16.3 (process start to the first 200 of
-    # the preview page, fresh worktree, two cold starts each): no `.next` 16.5 s and 11.1 s; the main checkout's `.next`
-    # copied in 12.1 s and 11.2 s, as it holds no Turbopack cache (next.config.mjs keeps it off). With that cache on, a
-    # seed is reused only at the path it was built at (5.5 s); moved to another worktree path it is ignored (19.4 s, 19.2 s).
+    # No frontend build cache is seeded from the main checkout: the disk cache is off (next.config.mjs), and Turbopack would
+    # reuse one only in the folder and under the NEXT_PUBLIC_* values it was made with.
     setup:
       # The worktree's own root workspace packages, when its lockfile moved away from the main checkout's.
       - [bash, -c, 'cmp -s "$1/bun.lock" bun.lock || bun install --frozen-lockfile', _, "{repo_path}"]
@@ -129,7 +127,7 @@ preview:
       # breaks on the first reload.
       pi_host: [bun, --cwd, "{worktree_path}/pi-host", --watch, src/server.ts]
       # Watch only the Python packages, like run-backend.sh: src/ also holds node_modules and .next build output.
-      backend: ["{repo_path}/.venv/bin/python3", -m, uvicorn, src.backend.server:app, --host, 127.0.0.1, --port, "{port.backend}", --reload, --reload-dir, src/backend, --reload-dir, src/lib, --timeout-graceful-shutdown, "3"]
+      backend: ["{repo_path}/.venv/bin/python3", -m, uvicorn, src.backend.server:app, --host, 127.0.0.1, --port, "{port.backend}", --reload, --reload-dir, src/backend, --reload-dir, src/lib, --timeout-graceful-shutdown, "1"]
     # The owner's data: a copy of the development database without uploaded files (and all that references them, in
     # gigachad the share links), which are too big to copy.
     database: copy
