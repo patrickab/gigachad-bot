@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { Json, SessionId } from "harness-bridge";
 import type { Tool, ToolContext, ToolResult } from "harness-bridge/tools";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { PhotonImage } from "@silvia-odwyer/photon-node";
 import { createBrowserTools } from "../../src/tools/browser";
-import { type AgentBrowser, type BrowserCommandOutput, createBrowserSessions } from "../../src/tools/browserSessions";
+import { type AgentBrowser, type BrowserCommandOutput, createBrowserSessions, gpuSettings } from "../../src/tools/browserSessions";
 
 const TEST_SESSION = "browser-test-session" as SessionId;
 
@@ -277,5 +277,24 @@ describe("idle release", () => {
     nowMs = IDLE_RELEASE_MS;
     await otherHost.releaseIdle();
     expect(agentBrowser.isRunning).toBe(true);
+  });
+});
+
+describe("drawing on the GPU", () => {
+  let devices: string;
+  beforeEach(async () => {
+    devices = await mkdtemp(join(tmpdir(), "gpu-devices-"));
+  });
+  afterEach(() => rm(devices, { recursive: true, force: true }));
+
+  test("Chrome gets GPU arguments where a render device can be opened", async () => {
+    await writeFile(join(devices, "renderD128"), "");
+    expect(gpuSettings(devices).AGENT_BROWSER_ARGS).toContain("--use-angle=gl-egl");
+  });
+
+  test("Chrome keeps its defaults without a render device", async () => {
+    await writeFile(join(devices, "card0"), "");
+    expect(gpuSettings(devices)).toEqual({});
+    expect(gpuSettings(join(devices, "missing"))).toEqual({});
   });
 });

@@ -15,7 +15,7 @@
 // - Control bookkeeping lives in memory: a human (one stream socket) or the agent may run action commands; `run`
 //   refuses an action command while a human holds control
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { accessSync, constants, existsSync, readdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
@@ -95,6 +95,9 @@ const SESSION_HASH_LENGTH = 16;
 const DEFAULT_VIEWPORT: Viewport = { width: 1440, height: 900 };
 const DEFAULT_IDLE_RELEASE_MS = 10 * 60_000;
 const BROWSER_SETTINGS = { AGENT_BROWSER_STREAM_QUALITY: "85", NO_COLOR: "1" };
+/** Headless Chrome draws on the CPU unless told otherwise: an animated page then costs several cores and streams at a third of the frames. */
+const GPU_CHROME_ARGS = ["--use-angle=gl-egl", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"];
+const GPU_DEVICE_DIRECTORY = "/dev/dri";
 
 type Viewport = { width: number; height: number };
 type ControlState = { humanHolderId: string | undefined; actingCount: number; lastAgentActionAt: string | null };
@@ -105,12 +108,27 @@ export const browserSessions: AgentBrowser = createBrowserSessions({
   profileRoot: join(toolsStateDir, "browser"),
 });
 
+/** agent-browser's settings that let Chrome draw on the GPU; none where this user can open no render device. */
+export function gpuSettings(deviceDirectory = GPU_DEVICE_DIRECTORY): Record<string, string> {
+  const canOpen = (device: string) => {
+    try {
+      accessSync(join(deviceDirectory, device), constants.R_OK | constants.W_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const devices = existsSync(deviceDirectory) ? readdirSync(deviceDirectory) : [];
+  const hasGpu = devices.some((device) => device.startsWith("renderD") && canOpen(device));
+  return hasGpu ? { AGENT_BROWSER_ARGS: GPU_CHROME_ARGS.join(",") } : {};
+}
+
 /** Runs `binary` in its own systemd user scope where available, with the child allowlist plus agent-browser's settings. */
 export function scopedAgentBrowserRunner(binary: string): BrowserCommandRunner {
   return async (args, signal) => {
     const systemdRun = Bun.which("systemd-run");
     const argv = systemdRun ? [systemdRun, "--user", "--scope", "--quiet", "--collect", binary, ...args] : [binary, ...args];
-    const child = Bun.spawn(argv, { env: { ...childEnv([]), ...BROWSER_SETTINGS }, stdout: "pipe", stderr: "pipe", signal });
+    const child = Bun.spawn(argv, { env: { ...childEnv([]), ...BROWSER_SETTINGS, ...gpuSettings() }, stdout: "pipe", stderr: "pipe", signal });
     const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     return { stdout, stderr, exitCode };
   };
