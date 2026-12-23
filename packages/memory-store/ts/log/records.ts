@@ -268,8 +268,6 @@ const OP_NEEDS: Record<SchemaOp, string> = {
 
 const isRefusedWhenMissing = (defined: Field): boolean => !defined.nullable && (defined.required || defined.initial === undefined);
 
-const LOCAL_QUEUES = new Map<string, Promise<unknown>>();
-
 const idNumber = (id: string | undefined): number => Number(id?.slice(id.lastIndexOf("-") + 1) ?? 0) || 0;
 
 export class Log<F extends Fields = Fields, S = unknown> {
@@ -457,18 +455,9 @@ export class Log<F extends Fields = Fields, S = unknown> {
     return shown.render([item]);
   }
 
-  /**
-   * Runs `act` under the log's lock file, queued behind this process's other holders: `withLock` alone lets two
-   * holders of one process race, since a waiter may take a lock file for stale in the instant its holder replaces it.
-   */
+  /** Runs `act` under the log's lock file, queued behind this process's other holders by `withLock`. */
   private locked<T>(act: () => Promise<T>): Promise<T> {
-    const previous = LOCAL_QUEUES.get(this.lockPath) ?? Promise.resolve();
-    const run = previous.then(() => withLock(this.lockPath, `log ${this.file} is busy`, LOCK_WAIT_MS, act));
-    const tail = run.catch(() => undefined);
-    LOCAL_QUEUES.set(this.lockPath, tail);
-    return run.finally(() => {
-      if (LOCAL_QUEUES.get(this.lockPath) === tail) LOCAL_QUEUES.delete(this.lockPath);
-    });
+    return withLock(this.lockPath, `log ${this.file} is busy`, LOCK_WAIT_MS, act);
   }
 
   schema(schemaName: string): Schema {

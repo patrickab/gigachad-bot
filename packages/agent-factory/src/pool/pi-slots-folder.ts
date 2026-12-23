@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import { accessSync, constants, existsSync, readdirSync, realpathSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { abortLeftoverRebase, dropPackageSnapshots, git, nulList } from "../base/git.ts";
+import { abortLeftoverRebase, git, nulList, removeWorktree } from "../base/git.ts";
 import type { WaveDependency } from "../answers.ts";
 import { runAfterCreate } from "../base/config.ts";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
@@ -68,11 +68,9 @@ export async function refreshSlotPackages(dir: string): Promise<string[]> {
 export async function removeSlotFolder(repo: string, dir: string): Promise<void> {
   if (existsSync(dir)) {
     await step("abort leftover rebase", () => abortLeftoverRebase(runCommand, dir));
-    await step("drop package snapshots", () => dropPackageSnapshots(runCommand, dir));
     await step("remove .venv", () => rm(join(dir, ".venv"), { recursive: true, force: true }));
-    await step("git worktree remove", () => git(runCommand, repo, ["worktree", "remove", "--force", dir]));
   }
-  await step("git worktree prune", () => git(runCommand, repo, ["worktree", "prune"]));
+  await step("remove worktree", () => removeWorktree(runCommand, repo, dir));
 }
 
 /** Runs `action`; a failure becomes FactoryError `failed` naming `name`, a FactoryError passes as it is. */

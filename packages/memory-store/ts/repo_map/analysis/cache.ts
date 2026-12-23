@@ -3,8 +3,7 @@
  *
  * - Layout: one file per entry, `extractions-2/<first two hex digits of the key>/<key>.json`; 256 shard directories
  *   - A lookup reads only its own entry, so a read of a few paths costs a few small file reads however full the cache
- *   - The directory name carries the layout's format: a cache of another format (the former single
- *     `extractions.json`, removed at the first write) is never read
+ *   - The directory name carries the layout's format: a cache of another format is never read
  * - Checkpoint: every new extraction is written on the calling thread as soon as it is back, whether parsed there or
  *   on a parse worker (./pool.ts). A kill (SIGKILL, no handler runs) loses at most the extractions in progress: one on
  *   the calling thread, else the files the workers hold, at most `REPO_MAP_PARSE_WORKERS` x `FILES_HELD_PER_WORKER`
@@ -43,7 +42,6 @@ export const CORE_EXTRACTION_VERSION = 2;
 export const CACHE_DIRECTORY = ".repo-map-cache";
 /** Bump the number when the layout of an entry changes; a directory of another format is never read. */
 const ENTRIES_DIRECTORY = "extractions-2";
-const LEGACY_CACHE_FILE = "extractions.json";
 
 const SHARD_KEY_DIGITS = 2;
 const SHARD_COUNT = 16 ** SHARD_KEY_DIGITS;
@@ -93,7 +91,6 @@ class DirectoryExtractionCache implements ExtractionCache {
   private readonly usedFiles = new Set<string>();
   /** Per shard directory this analysis wrote to: its files as last listed plus this analysis's writes since. */
   private readonly shardCounts = new Map<string, ShardCount>();
-  private hasRemovedLegacyFile = false;
 
   constructor(private readonly storeDirectory: string) {}
 
@@ -112,7 +109,6 @@ class DirectoryExtractionCache implements ExtractionCache {
     const file = entryPathOf(this.storeDirectory, key);
     const shardDirectory = dirname(file);
     this.usedFiles.add(file);
-    this.removeLegacyFileOnce();
     const countBefore = this.shardCounts.get(shardDirectory) ?? countOrCreateShard(shardDirectory);
     if (!writeAtomically(file, JSON.stringify(extraction))) {
       this.shardCounts.delete(shardDirectory); // a vanished shard is created again at the next write
@@ -125,12 +121,6 @@ class DirectoryExtractionCache implements ExtractionCache {
     const isTrimmable = isOverBound && count.trimmableFileCount > 0;
     this.shardCounts.set(shardDirectory, isTrimmable ? trimShard(shardDirectory, this.usedFiles) : count);
     return extraction;
-  }
-
-  private removeLegacyFileOnce(): void {
-    if (this.hasRemovedLegacyFile) return;
-    this.hasRemovedLegacyFile = true;
-    ignoreFailure(() => rmSync(join(this.storeDirectory, CACHE_DIRECTORY, LEGACY_CACHE_FILE), { force: true }));
   }
 }
 

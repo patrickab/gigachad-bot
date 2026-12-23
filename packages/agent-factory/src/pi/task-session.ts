@@ -4,8 +4,12 @@
  * - After every coder turn (`agent_before_settle`): gates, protected paths, review. The merge starts in `agent_settled`,
  *   the first place that knows whether the run was aborted; it is not awaited there: Pi defers every prompt,
  *   `/factory cancel` included, until those handlers return
+ * - What a message does by the task's state is `routeMessage`'s (`task/ops.ts`): `input` takes its route and refuses
+ *   with a notification, `before_agent_start` applies it to the user message's run
  * - The verbs, the round's end and the rest after a run are `task/ops.ts`'s, shared with thread coders
  *   (`task/thread-task.ts`); `sessionWave` and `retitleSessionTask` serve both (the task runner imports them)
+ * - `factory_note` and `factory_ask_supervisor` check a call through `decideNote`/`decideAsk` (`task/tool-outbox.ts`,
+ *   shared with thread coders); only the ask's two Pi checks (alone in its message, no queued message) are this file's
  * - `factory.yaml` and the role prompts come from the task's base commit, never from the tree the coder edits
  * - The coder's scouts (`scout-tool.ts`) are owed to it: its turn end waits for their reports
  * - Output limits (`task/output-limits.ts`), read from the branch: a turn end tells the agent to report or stop; after
@@ -42,19 +46,18 @@ import { withContractsLock } from "../wave/contracts.ts";
 import { snapshotCommit } from "../base/git.ts";
 import * as syncFacts from "../plan/sync-facts.ts";
 import { boundarySync, SYNC_MESSAGE_TYPE, worktreeRefusal } from "../task/worktree-sync.ts";
-import { DONE_REFUSAL, refusesDone } from "../task/launch.ts";
+import { DONE_REFUSAL } from "../task/launch.ts";
 import { dueTelling, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, tellingDraft } from "../task/output-limits.ts";
 import {
   askSupervisor,
   conflictMessage,
   endRound,
-  endState,
   finishMerge,
   newTaskSession,
-  openRun,
   record,
   resumeAnswered,
   resumeTask,
+  routeMessage,
   runTaskVerb,
   settleRun,
   startRun,
@@ -63,8 +66,8 @@ import {
   worktreeSection,
   type CommitAsk,
   type OpResult,
+  type MessageRoute,
   type OpsDeps,
-  type RunOpening,
 } from "../task/ops.ts";
 import { recordTimeoutsIn, runCommand } from "../base/run.ts";
 import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
@@ -72,7 +75,8 @@ import { applyEntry, isResting, messageText, rebuild } from "../task/state.ts";
 import { testFiles } from "../task/task-shape.ts";
 import { sessionTask, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { errorText, FactoryError, isRecord, short } from "../base/util.ts";
-import { DECISION_ASK_PARAMS, decisionAsk, renderDecisionAsk } from "../base/decision-ask.ts";
+import { DECISION_ASK_PARAMS } from "../base/decision-ask.ts";
+import { decideAsk, decideNote } from "../task/tool-outbox.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
 import { appendWaveEvents, readWave } from "../wave/wave-store.ts";
 import { handOver } from "../wave/wave-update.ts";
@@ -210,8 +214,8 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
   const scouts = createScoutTracker({ isCoder: () => session.snapshot !== undefined, holds: () => session.snapshot?.state === "running" && commitAsk === undefined });
   /** The state the last `agent_before_settle` pipeline ended in, until `agent_settled` has acted on it. */
   let roundEnd: State | undefined;
-  /** What the `input` handler checked for the user message whose run `before_agent_start` opens next. */
-  let opened: RunOpening | undefined;
+  /** The route the `input` handler took for the user message whose run `before_agent_start` starts next. */
+  let routed: MessageRoute | undefined;
   /** The commit message ask of a passed round awaiting the coder's answer. */
   let commitAsk: CommitAsk | undefined;
   let taskTools = false;
@@ -295,17 +299,14 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       parameters: ASK_PARAMS,
       async execute(_toolCallId, params: Static<typeof ASK_PARAMS>, _signal, _onUpdate, ctx) {
         const fail = (text: string) => toolError(`factory_ask_supervisor: ${text}`);
-        if (session.snapshot?.state !== "running") return fail("only the coder of a running task may ask");
-        let ask;
-        try {
-          ask = decisionAsk(params);
-        } catch (error) {
-          return fail(errorText(error));
-        }
-        const question = ask ? renderDecisionAsk(ask) : params.question;
+        const current = session.snapshot;
+        const outcome = decideAsk(params, current);
+        if ("refusal" in outcome) return fail(outcome.refusal);
+        const { question, ask } = outcome;
         if (lastAssistantToolCalls(ctx.sessionManager.getBranch()) > 1) return fail("call it alone, with no other tool call in the same message: the turn could not end with it");
         if (ctx.hasPendingMessages()) return fail("a message is queued for you: read it first, then ask if the question still stands");
-        askSupervisor(deps(ctx), session.snapshot, question, ask ?? undefined);
+        // decideAsk accepts only a running task's snapshot.
+        askSupervisor(deps(ctx), current!, question, ask ?? undefined);
         return { ...toolText("Question recorded. Stop now: the answer arrives as the next message.", { question }), terminate: true };
       },
     });
@@ -318,25 +319,17 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       parameters: NOTE_PARAMS,
       async execute(_toolCallId, { kind, text, task, point }: Static<typeof NOTE_PARAMS>, _signal, _onUpdate, ctx) {
         const fail = (text: string) => toolError(`factory_note: ${text}`);
-        if (session.snapshot === undefined) return fail("only the coder of a task may note");
-        if (text.trim() === "") return fail("text must not be empty");
-        if (point !== undefined && kind !== "left") return fail("point names a listed point of a left note only: leave it out");
-        if (kind !== "handover") {
-          if (task !== undefined) return fail("task names the receiver of a handover only: leave it out");
-          if (kind === "left") {
-            if (point === undefined || point.trim() === "") return fail("a left note needs point: the id of the listed point you leave");
-            if (!session.snapshot.task.request.includes(`[${point}]`)) return fail(`your request lists no point [${point}]`);
-            record(deps(ctx), "factory-note", { kind, text, point });
-            return toolText(`Noted: point ${point} stays open with your reason.`, { kind, text, point });
-          }
-          record(deps(ctx), "factory-note", { kind, text });
-          return toolText("Noted: the supervisor gets it with the wave's report.", { kind, text });
+        const outcome = decideNote({ kind, text, task, point }, session.snapshot, await sessionRecord(ctx));
+        if ("refusal" in outcome) return fail(outcome.refusal);
+        if ("note" in outcome) {
+          record(deps(ctx), "factory-note", outcome.note);
+          const { point: left } = outcome.note;
+          if (left !== undefined) return toolText(`Noted: point ${left} stays open with your reason.`, outcome.note);
+          return toolText("Noted: the supervisor gets it with the wave's report.", outcome.note);
         }
-        if (task === undefined || task.trim() === "") return fail("a handover needs task: the key of the wave's task it goes to");
-        const taskRecord = await sessionRecord(ctx);
-        if (taskRecord?.wave == null) return fail("this task belongs to no wave: name the point in your last message");
+        const { wave, from, receiver, text: handed } = outcome.handover;
         try {
-          return toolText(`Handed over: ${await handOver(taskRecord.wave, taskRecord.id, task.trim(), text)}.`, { kind, text, task });
+          return toolText(`Handed over: ${await handOver(wave, from, receiver, handed)}.`, { kind, text, task });
         } catch (error) {
           return fail(errorText(error));
         }
@@ -385,49 +378,43 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     async input(event, ctx) {
       const atRest = session.snapshot;
       if (!atRest) return;
-      if (atRest.state === "merging") {
-        ctx.ui.notify("factory: a merge is running, send the message when it has ended", "warning");
-        return { action: "handled" };
-      }
-      // The answer to the coder's question continues its round: no rebase, so the worktree stays as the coder left it.
-      if (atRest.state === "waiting_answer") return;
-      if (!isResting(atRest.state)) return;
-      if (refusesDone(atRest.state, (await sessionRecord(ctx))?.wave ?? null)) {
-        ctx.ui.notify(`factory: this task ${DONE_REFUSAL}`, "error");
-        return { action: "handled" };
-      }
-      const ops = deps(ctx);
+      let route: MessageRoute;
       try {
-        opened = await openRun(ops, atRest);
+        route = await routeMessage(deps(ctx), atRest, async () => (await sessionRecord(ctx))?.wave ?? null);
       } catch (error) {
         ctx.ui.notify(`factory: the message starts no run: ${errorText(error)}`, "error");
         return { action: "handled" };
       }
-      if (opened.failed !== undefined) {
-        const { failed } = opened;
-        opened = undefined;
-        endState(ops, atRest, "blocked", failed);
-        ctx.ui.notify(`factory: the message starts no run: ${failed}`, "error");
+      if (route.kind === "merging") {
+        ctx.ui.notify("factory: a merge is running, send the message when it has ended", "warning");
         return { action: "handled" };
       }
+      if (route.kind === "done") {
+        ctx.ui.notify(`factory: this task ${DONE_REFUSAL}`, "error");
+        return { action: "handled" };
+      }
+      if (route.kind === "blocked") {
+        ctx.ui.notify(`factory: the message starts no run: ${route.reason}`, "error");
+        return { action: "handled" };
+      }
+      routed = route;
     },
 
     async beforeAgentStart(event, ctx) {
       const atRest = session.snapshot;
       if (!atRest) return;
-      const opening = opened ?? {};
-      opened = undefined;
+      const route = event.messageType === "user" ? routed : undefined;
+      routed = undefined;
       const ops = deps(ctx);
-      const answers = event.messageType === "user" && atRest.state === "waiting_answer";
-      const opens = event.messageType === "user" && !answers && isResting(atRest.state);
-      if (answers) resumeAnswered(ops, atRest);
-      if (opens) startRun(ops, atRest, "message", opening);
+      const opening = route?.kind === "opens" ? route.opening : undefined;
+      if (route?.kind === "answer") resumeAnswered(ops, atRest);
+      if (opening !== undefined) startRun(ops, atRest, "message", opening);
       // A `factory.yaml` that does not parse is reported by the round, not here.
       const taskFilesNow = await taskFiles(ops, atRest.task).catch(() => undefined);
       if (taskFilesNow?.prompts.coder) event.systemPromptOptions.sections[ROLE_SECTION] = taskFilesNow.prompts.coder;
       event.systemPromptOptions.sections[WORKTREE_SECTION] = await worktreeSection(ctx.cwd);
       // The user's message and the conflict both reach the coder in this run.
-      if (opens && opening.conflict !== undefined) return { message: conflictMessage(atRest.round, opening.conflict) };
+      if (opening?.conflict !== undefined) return { message: conflictMessage(atRest.round, opening.conflict) };
       const synced = await syncedMessage(ctx);
       if (synced !== undefined) return { message: { customType: synced.customType, content: synced.content, display: synced.display } };
     },

@@ -24,4 +24,4 @@ export {
   type UserMemoryErrorCode,
   type UserMemoryOptions,
 } from "./topics.ts";
-export type { SyncResult } from "../render/sync.ts";
+export type { SyncResult } from "../plugin-kit.ts";

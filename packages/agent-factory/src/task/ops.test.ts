@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadTaskFiles } from "../base/config.ts";
 import { landHooksDir, type LandHook } from "./land-hook.ts";
-import { applyReviewed, askSupervisor, cancelTask, finishMerge, openRun, newTaskSession, pipelineSteps, record, resumeAnswered, resumeTask, startTask, type CoderMessage, type OpsDeps } from "./ops.ts";
+import { applyReviewed, askSupervisor, cancelTask, finishMerge, openRun, newTaskSession, pipelineSteps, record, resumeAnswered, resumeTask, routeMessage, startTask, type CoderMessage, type OpsDeps } from "./ops.ts";
 import { CommandRunner } from "../base/run.ts";
 import { runRound } from "./pipeline.ts";
 import { readAgentContexts, recordContext } from "../agents/agent-contexts.ts";
@@ -327,6 +327,42 @@ describe("applyReviewed", () => {
     expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["major"]))).toEqual({ ok: false, error: "the task is not reviewing round 1" });
     expect(pi.states()).toEqual(["reviewing/test", "running/review"]);
     expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, "{bad")).toMatchObject({ ok: false });
+  });
+});
+
+describe("routeMessage", () => {
+  const WAVE = "30000000-0000-4000-8000-000000000003";
+
+  /** A task in `state` on a worktree based on `main`; `factoryYaml` replaces its committed `factory.yaml`. */
+  function taskIn(state: State, factoryYaml?: string) {
+    if (factoryYaml !== undefined) {
+      writeFileSync(join(repo, "factory.yaml"), factoryYaml);
+      gitIn(repo, "commit", "--quiet", "-am", "factory.yaml");
+    }
+    const pi = fake(addTaskWorktree());
+    const task: Task = { title: "t", request: "r", settings, agents: TASK_AGENTS, branch: "task", mainBranch: "main", baseSha: gitIn(repo, "rev-parse", "main") };
+    record(pi.deps, "factory-task", task);
+    record(pi.deps, "factory-state", { state, round: 1, reason: "test" });
+    return pi;
+  }
+
+  test.each([
+    ["merging is refused", "merging", WAVE, undefined, { kind: "merging" }, []],
+    ["waiting_answer resumes the round", "waiting_answer", WAVE, undefined, { kind: "answer" }, []],
+    ["a running task takes the message into its round", "running", WAVE, undefined, { kind: "into_round" }, []],
+    ["a done task of a wave is refused", "done", WAVE, undefined, { kind: "done" }, []],
+    ["a done task outside a wave opens a run", "done", null, undefined, { kind: "opens", opening: {} }, []],
+    ["a blocked task opens a run", "blocked", WAVE, undefined, { kind: "opens", opening: {} }, []],
+    ["a failed opening leaves the task blocked with its reason", "blocked", null, "task_gate: []\n", { kind: "blocked" }, ["blocked/infra:"]],
+  ] as const)("%s", async (_name, state, wave, factoryYaml, expected, addedStates) => {
+    const pi = taskIn(state, factoryYaml);
+    const before = pi.states().length;
+    const route = await routeMessage(pi.deps, pi.deps.session.snapshot!, async () => wave);
+    expect(route).toMatchObject(expected);
+    const added = pi.states().slice(before);
+    expect(added.length).toBe(addedStates.length);
+    addedStates.forEach((prefix, index) => expect(added[index]).toStartWith(prefix));
+    if (route.kind === "blocked") expect(`blocked/${route.reason}`).toBe(added[0]!);
   });
 });
 

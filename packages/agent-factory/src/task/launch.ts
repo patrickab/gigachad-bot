@@ -6,14 +6,13 @@
  *   the inbox of a live one
  * - `deleteTask` removes through git only the task's own branch, never another
  */
-import { existsSync } from "node:fs";
 import { appendFile, mkdir, readFile, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { compose } from "../agents/context-launcher.ts";
 import type { ContextPartRecord } from "../agents/agent-contexts.ts";
 import { taskMap, type DeliveredOverview } from "../agents/context-map.ts";
 import type { Settings, State, StoredSettings, TaskRole, ThinkingLevel, Tier } from "../answers.ts";
-import { dropPackageSnapshots, git, mergeTrees, primaryCheckout, worktreePath } from "../base/git.ts";
+import { git, mergeTrees, primaryCheckout, removeWorktree, worktreePath } from "../base/git.ts";
 import { inboxReadPath, lastFactoryState, readFactoryStates, readInboxOffset, takeInboxLine, withdrawInboxLine } from "./session-inbox.ts";
 import { runCommand, type Exec } from "../base/run.ts";
 import { factoryHome, loadSettings, repoDirName, resolveSettings, roleTier, taskCoderTier } from "../base/settings.ts";
@@ -76,12 +75,9 @@ async function worktreeOfBranch(repo: string, branch: string): Promise<string | 
 }
 
 /** Best effort, through git only: removes the worktree at `path` and deletes `branch`, the task's own branch, when given. */
-async function removeWorktree(repo: string, path: string | undefined, branch: string | undefined): Promise<void> {
-  if (path !== undefined && existsSync(path)) {
-    await dropPackageSnapshots(runCommand, path);
-    await runCommand(["git", "worktree", "remove", "--force", path], { cwd: repo });
-  }
-  await runCommand(["git", "worktree", "prune"], { cwd: repo });
+async function removeTaskWorktree(repo: string, path: string | undefined, branch: string | undefined): Promise<void> {
+  if (path !== undefined) await removeWorktree(runCommand, repo, path).catch(() => undefined);
+  else await runCommand(["git", "worktree", "prune"], { cwd: repo });
   if (branch !== undefined && (await localBranchExists(repo, branch))) await runCommand(["git", "branch", "-D", branch], { cwd: repo });
 }
 
@@ -100,7 +96,7 @@ export async function createWorktree(exec: Exec, repo: string, name: string, bas
     await git(exec, repo, ["worktree", "add", "-b", name, path, base]);
     return path;
   } catch (error) {
-    await removeWorktree(repo, await worktreeOfBranch(repo, name), name).catch(() => undefined);
+    await removeTaskWorktree(repo, await worktreeOfBranch(repo, name), name).catch(() => undefined);
     throw error;
   }
 }
@@ -249,7 +245,7 @@ export async function launchTask(input: LaunchInput): Promise<TaskRecord> {
       await stopRunners(record).catch(() => undefined);
       await removeTask(id).catch(() => undefined);
     }
-    await removeWorktree(repo, undefined, name).catch(() => undefined);
+    await removeTaskWorktree(repo, undefined, name).catch(() => undefined);
     throw aborted() ? new Error("the start was aborted") : error;
   }
 }
@@ -421,7 +417,7 @@ export async function unmergedWork(record: TaskRecord, target: string | undefine
  */
 export async function deleteTask(record: TaskRecord): Promise<void> {
   const { branch } = record;
-  await removeWorktree(record.repo, undefined, branch);
+  await removeTaskWorktree(record.repo, undefined, branch);
   if (await localBranchExists(record.repo, branch)) throw new Error(`${record.repo}: the branch ${branch} could not be deleted`);
   await removeTask(record.id);
   await rm(taskInboxPath(record.id), { force: true });

@@ -32,7 +32,9 @@ export const WAVE_TIERS: readonly Tier[] = ["small", "big", "huge"];
 export const TASK_TIERS: Record<TaskRole, readonly Tier[]> = { coder: ["mini", "small", "big"], documenter: ["mini", "small", "big"] };
 
 export type Scope = "repo" | "task" | "wave";
-const MODEL = opt(str({ pattern: "^[^/\\s]+/\\S+$", description: "provider/model; absent: Pi's session model" }));
+/** A `provider/model` id, as a schema pattern; `models.ts` checks the models list with the same pattern. */
+export const MODEL_ID_PATTERN = "^[^/\\s]+/\\S+$";
+const MODEL = opt(str({ pattern: MODEL_ID_PATTERN, description: "provider/model; absent: Pi's session model" }));
 const TIER = oneOf(WAVE_TIERS);
 const ALL: Scope[] = ["repo", "task", "wave"];
 

@@ -9,7 +9,7 @@
  * - Calls no model and performs no git action; nothing is caught, so a failure rejects and a rerun converges
  */
 import { resolve } from "node:path";
-import { type SyncResult, syncPages } from "../../index.ts";
+import { type SyncResult, syncPages } from "../../plugin-kit.ts";
 import { readRepository } from "../notes/snapshot.ts";
 import type { StoreOptions } from "../types.ts";
 import { renderedPagesOf } from "./pages.ts";

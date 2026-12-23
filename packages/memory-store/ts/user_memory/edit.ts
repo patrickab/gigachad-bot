@@ -19,11 +19,17 @@
  */
 import { lstat, mkdir, rename } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { withLock } from "../lock.ts";
-import type { Change } from "../log/records.ts";
-import { LOCKS_DIR, isMemoryStore, resolveRoot, shown } from "../store/paths.ts";
-import { createMemoryStore } from "../store/write.ts";
-import { ifMissing, isBusy } from "../util.ts";
+import {
+  LOCKS_DIR,
+  createMemoryStore,
+  ifMissing,
+  isBusy,
+  isMemoryStore,
+  resolveRoot,
+  shown,
+  withLock,
+  type Change,
+} from "../plugin-kit.ts";
 import {
   INBOX,
   INBOX_DESCRIPTOR,
@@ -90,23 +96,13 @@ export async function editTopics(edits: TopicEdit[], options: UserMemoryOptions 
   }
 }
 
-const lockQueues = new Map<string, Promise<unknown>>();
-
-/** Runs `act` holding the writer lock; this process's callers queue, since the pid lock is per process. */
+/** Runs `act` holding the writer lock; `withLock` queues the callers of this process. */
 async function withWriterLock<T>(root: string, act: () => Promise<T>): Promise<T> {
   const locksDir = join(root, LOCKS_DIR);
   await mkdir(locksDir, { recursive: true, mode: DIRECTORY_MODE });
   const lockPath = join(locksDir, WRITER_LOCK_NAME);
   const busy = `the user memory in ${root} is locked by another writer`;
-  const previous = lockQueues.get(lockPath) ?? Promise.resolve();
-  const run = previous.then(() => withLock(lockPath, busy, WRITER_LOCK_WAIT_MS, act));
-  const tail = run.catch(() => undefined);
-  lockQueues.set(lockPath, tail);
-  try {
-    return await run;
-  } finally {
-    if (lockQueues.get(lockPath) === tail) lockQueues.delete(lockPath);
-  }
+  return withLock(lockPath, busy, WRITER_LOCK_WAIT_MS, act);
 }
 
 type GroupFailure = { index: number; error: UserMemoryError };

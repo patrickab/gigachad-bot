@@ -4,7 +4,7 @@
  * - A text is lines joined by `\n`, without trailing newline and without blank line
  * - Pure, no I/O: `tools.ts` and `prompt.ts` format through it and nowhere else
  */
-import { renderTree, type TreeNode } from "../render/tree.ts";
+import { renderTree, type TreeNode } from "../plugin-kit.ts";
 import type { EditResult, Topic, TopicNode, UserMemoryErrorCode } from "./topics.ts";
 
 export const NO_TOPICS = "no topics";

@@ -2,8 +2,9 @@
  * Git facts a factory task needs, as thin calls over the command runner (`Exec`).
  * - Nothing here but `removeUntracked` writes the checkout's own index or its files: staging goes through a scratch
  *   index. `removeUntracked` leaves ignored files alone
+ * - `removeWorktree` is the only code that runs `git worktree remove`: every removal drops the package snapshots first
  */
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync, statSync } from "node:fs";
 import { copyFile, mkdtemp, rm, stat, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -346,6 +347,27 @@ export async function commitTitlesIfPresent(exec: Exec, root: string, commits: r
  */
 export async function dropPackageSnapshots(exec: Exec, path: string): Promise<void> {
   if (existsSync(path) && onPath("agent-subvol") !== null) await exec(["agent-subvol", "drop", path], { cwd: dirname(path) });
+}
+
+/**
+ * Removes the worktree `path` of `repo` whatever it holds: its package snapshots, its folder (also one git left behind)
+ * and git's note of it. A path that does not exist is no error; throws when the folder or the note stays.
+ * - Refuses a repository's main working tree (its `.git` is a directory): the folder would go with its repository
+ */
+export async function removeWorktree(exec: Exec, repo: string, path: string): Promise<void> {
+  if (isMainWorkingTree(path)) throw new Error(`${path} is a repository's main working tree, not a linked worktree: it is not removed`);
+  if (existsSync(path)) {
+    await dropPackageSnapshots(exec, path);
+    // Its failure is not final: a folder git does not know as a worktree is deleted below.
+    await exec(["git", "worktree", "remove", "--force", "--force", path], { cwd: repo });
+    await rm(path, { recursive: true, force: true });
+  }
+  await git(exec, repo, ["worktree", "prune"]);
+}
+
+/** Whether `path` holds a repository of its own (`.git` a directory), where a linked worktree has a `.git` file. */
+function isMainWorkingTree(path: string): boolean {
+  return statSync(join(path, ".git"), { throwIfNoEntry: false })?.isDirectory() ?? false;
 }
 
 /** Where a worktree named `name` of `repo` lies when `agent-worktree` does not choose. */

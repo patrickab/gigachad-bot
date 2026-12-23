@@ -6,7 +6,7 @@
  *   an unexplored file is `- <name> — ?`; a folder line is its name with '/' only
  * - Shows only the summary an entry carries: no summary is derived here
  */
-import { renderTree, type TreeNode } from "../../index.ts";
+import { renderTree, type TreeNode } from "../../plugin-kit.ts";
 import { stateMarker } from "../notes/render.ts";
 import type { FileEntry } from "../notes/types.ts";
 import { type DirectoryPath, RepoMapError } from "../types.ts";

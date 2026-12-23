@@ -16,7 +16,7 @@
  * - `interfaceLocation` is the one location text of a row, the rendered pages (ts/render/pages.ts) use it too
  */
 
-import { type TreeNode, renderTree } from "../../index.ts";
+import { type TreeNode, renderTree } from "../../plugin-kit.ts";
 import { renderNote, stateMarker } from "../notes/render.ts";
 import type { FileInterface } from "../notes/types.ts";
 import type { DirectoryPath, Overview, StaleReason } from "../types.ts";

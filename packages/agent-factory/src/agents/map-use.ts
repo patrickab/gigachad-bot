@@ -10,17 +10,13 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { choice, line, Log, record } from "memory-store";
-import type { DirectoryState, Overview } from "memory-store/repo-map";
+import type { DirectoryState } from "memory-store/repo-map";
 import type { AgentRole } from "./agent-roles.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { ifMissing, writeAtomic } from "../base/util.ts";
 
 /** Of a directory's overview at the moment of use: none = the directory has no overview. */
 export type OverviewState = "current" | "stale" | "none";
-export function overviewState(overview: Overview | null): OverviewState {
-  if (overview === null) return "none";
-  return overview.stale.length === 0 ? "current" : "stale";
-}
 
 /** A map view's `DirectoryState` as this log records it. */
 export function directoryOverviewState(state: DirectoryState): OverviewState {

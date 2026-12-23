@@ -12,7 +12,7 @@ import { existsSync } from "node:fs";
 import { appendFile, mkdir, readdir, readFile, rm, symlink } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { WaveDependency } from "../answers.ts";
-import { git, primaryCheckout } from "./git.ts";
+import { git, primaryCheckout, removeWorktree } from "./git.ts";
 import { withLock } from "./lock.ts";
 import { runCommand } from "./run.ts";
 import { factoryHome } from "./settings.ts";
@@ -82,7 +82,7 @@ async function ensureCheckout(plan: string, dependency: WaveDependency): Promise
 async function removeCheckout(path: string): Promise<void> {
   await chmodTree(path, "u+w");
   const { primary } = await primaryCheckout(runCommand, path);
-  await git(runCommand, primary, ["worktree", "remove", "--force", "--force", path]);
+  await removeWorktree(runCommand, primary, path);
 }
 
 async function chmodTree(path: string, mode: string): Promise<void> {

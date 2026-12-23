@@ -6,7 +6,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { CACHE_DIRECTORY, cacheEntryPath, MAX_CACHE_ENTRIES, MAX_ENTRIES_PER_SHARD, openExtractionCache } from "./cache.ts";
 import { extract } from "./extract.ts";
 import { analyseFiles } from "./index.ts";
@@ -78,15 +78,6 @@ test.each<[string, (store: string) => void]>([
   ["an entry that is not JSON", (store) => writeFileSync(entryPath(store), "{ half")],
   ["a damaged entry", (store) => writeFileSync(entryPath(store), JSON.stringify({ outcome: "ok" }))],
   ["an entry of another key", (store) => renameSync(entryPath(store), join(dirname(entryPath(store)), "another key.json"))],
-  [
-    "a cache of the former single-file layout",
-    (store) => {
-      const extraction = readFileSync(entryPath(store), "utf8").replaceAll('"name":"run"', '"name":"fromCache"');
-      rmSync(entryPath(store));
-      const formerFile = { format: 1, entries: [[basename(entryPath(store), ".json"), JSON.parse(extraction)]] };
-      writeFileSync(join(store, CACHE_DIRECTORY, "extractions.json"), JSON.stringify(formerFile));
-    },
-  ],
 ])("%s gives the uncached result", async (_case, damage) => {
   const uncached = await analyse(null);
   const store = temporaryStore();

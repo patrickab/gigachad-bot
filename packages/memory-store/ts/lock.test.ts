@@ -1,3 +1,7 @@
+/**
+ * Tests of the pid locks in `lock.ts`: lock files, `withLock`'s queue of in-process callers, and exclusion across processes.
+ * - Each test owns a temp directory; a live foreign holder is faked with pid 1's lock line
+ */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -92,6 +96,79 @@ describe("withLock", () => {
     await expectBusy(withLock(path, "held", 30_000, act, controller.signal));
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(actRuns).toBe(0);
+  });
+});
+
+describe("withLock within one process", () => {
+  test("callers of one path run one at a time in call order", async () => {
+    const path = join(directory, "a.pidlock");
+    const names = ["a", "b", "c", "d"];
+    const started: string[] = [];
+    const release = new Map<string, () => void>();
+    let runningActs = 0;
+    let maxRunningActs = 0;
+    let nextStart = Promise.withResolvers<string>();
+    // Each act runs until the test releases it, far longer than the 20 ms poll of a lock-file waiter.
+    const caller = (name: string) => withLock(path, "held", 10_000, async () => {
+      runningActs += 1;
+      maxRunningActs = Math.max(maxRunningActs, runningActs);
+      started.push(name);
+      const { promise, resolve } = Promise.withResolvers<void>();
+      release.set(name, resolve);
+      nextStart.resolve(name);
+      await promise;
+      runningActs -= 1;
+    });
+    const calls = [caller("a")];
+    expect(await nextStart.promise).toBe("a");
+    calls.push(...names.slice(1).map(caller));
+    await Bun.sleep(50); // the later callers would poll the held lock file here if they were not queued
+    for (const name of names) {
+      nextStart = Promise.withResolvers<string>();
+      release.get(name)!();
+      if (name !== names.at(-1)) await nextStart.promise;
+    }
+    await Promise.all(calls);
+    expect(started).toEqual(names);
+    expect(maxRunningActs).toBe(1);
+  });
+
+  test("a caller that rejects does not reject the ones behind it", async () => {
+    const path = join(directory, "a.pidlock");
+    const failure = new Error("act failed");
+    const first = withLock(path, "held", 1000, async () => { throw failure; });
+    const second = withLock(path, "held", 1000, async () => "second");
+    await expect(first).rejects.toBe(failure);
+    expect(await second).toBe("second");
+  });
+
+  test("a wait limit shorter than the work queued ahead in this process still runs", async () => {
+    const path = join(directory, "a.pidlock");
+    const slow = withLock(path, "held", 1000, () => Bun.sleep(200));
+    const quick = withLock(path, "held", 10, async () => "ran");
+    await slow;
+    expect(await quick).toBe("ran");
+  });
+
+  test("an abort while queued rejects at once, skips its act and keeps the order behind it", async () => {
+    const path = join(directory, "a.pidlock");
+    const events: string[] = [];
+    let releaseFirst!: () => void;
+    const firstMayEnd = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    const first = withLock(path, "held", 1000, async () => {
+      await firstMayEnd;
+      events.push("first");
+    });
+    const controller = new AbortController();
+    const aborted = withLock(path, "held", 1000, async () => { events.push("aborted"); }, controller.signal);
+    const third = withLock(path, "held", 1000, async () => { events.push("third"); });
+    const fourth = withLock(path, "held", 1000, async () => { events.push("fourth"); });
+    controller.abort();
+    await expectBusy(aborted, "held");
+    expect(events).toEqual([]);
+    releaseFirst();
+    await Promise.all([first, third, fourth]);
+    expect(events).toEqual(["first", "third", "fourth"]);
   });
 });
 

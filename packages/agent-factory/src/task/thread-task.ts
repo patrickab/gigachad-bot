@@ -12,7 +12,8 @@
  * - Workspace: the session's folder pointed at the leased slot, so the thread's path holds in any slot
  * - The task log (the session file: Pi's header and the factory's entries) has one writer, this process; no transcript
  *   item goes there
- * - A message for the coder is delivered at once: a new run, steered into the active run, or, inside a run end, the
+ * - What a message does by the task's state is `routeMessage`'s (`ops.ts`); this host refuses with an `OpResult`.
+ *   A message for the coder is delivered at once: a new run, steered into the active run, or, inside a run end, the
  *   `continue` of that run end. A message a run end drops (the task rests) stays in the log only
  * - At a run end: the tool outbox is drained (notes recorded; an ask makes the task wait and ends the run), then the
  *   round's steps and, for a passed round, its merge run before the hook answers
@@ -43,7 +44,7 @@ import { moveSession, sessionFolder } from "../base/session-move.ts";
 import { threadHarness } from "../base/settings.ts";
 import { errorText, jsonLines, writeAtomic } from "../base/util.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
-import { DONE_REFUSAL, MERGING_REFUSAL, refusesDone, TASK_ID_VALUE } from "./launch.ts";
+import { DONE_REFUSAL, MERGING_REFUSAL, TASK_ID_VALUE } from "./launch.ts";
 import {
   askSupervisor,
   conflictMessage,
@@ -51,10 +52,10 @@ import {
   endState,
   finishMerge,
   newTaskSession,
-  openRun,
   record,
   resumeAnswered,
   resumeTask,
+  routeMessage,
   runTaskVerb,
   settleRun,
   startRun,
@@ -403,22 +404,17 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
   async function message(text: string): Promise<OpResult> {
     const atRest = taskSession.snapshot;
     if (atRest === undefined) return { ok: false, error: "this session holds no task" };
-    if (atRest.state === "merging") return { ok: false, error: `the task ${MERGING_REFUSAL}` };
-    // The answer to the coder's question continues its round: no rebase, so the worktree stays as the coder left it.
-    if (atRest.state === "waiting_answer") resumeAnswered(deps, atRest);
-    if (atRest.state === "waiting_answer" || !isResting(atRest.state)) {
-      deliver(text);
-      return { ok: true };
+    const route = await routeMessage(deps, atRest, async () => (await input.wave())?.id ?? null);
+    if (route.kind === "merging") return { ok: false, error: `the task ${MERGING_REFUSAL}` };
+    if (route.kind === "done") return { ok: false, error: `this task ${DONE_REFUSAL}` };
+    if (route.kind === "blocked") return { ok: false, error: `the message starts no run: ${route.reason}` };
+    if (route.kind === "answer") resumeAnswered(deps, atRest);
+    if (route.kind === "opens") {
+      const { opening } = route;
+      startRun(deps, atRest, "message", opening);
+      // The message and the conflict both reach the coder in this run.
+      if (opening.conflict !== undefined) deps.sendMessage(conflictMessage(atRest.round, opening.conflict), { triggerTurn: true });
     }
-    if (refusesDone(atRest.state, (await input.wave())?.id ?? null)) return { ok: false, error: `this task ${DONE_REFUSAL}` };
-    const opening = await openRun(deps, atRest);
-    if (opening.failed !== undefined) {
-      endState(deps, atRest, "blocked", opening.failed);
-      return { ok: false, error: `the message starts no run: ${opening.failed}` };
-    }
-    startRun(deps, atRest, "message", opening);
-    // The message and the conflict both reach the coder in this run.
-    if (opening.conflict !== undefined) deps.sendMessage(conflictMessage(atRest.round, opening.conflict), { triggerTurn: true });
     deliver(text);
     return { ok: true };
   }

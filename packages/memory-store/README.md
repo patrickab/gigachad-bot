@@ -119,7 +119,7 @@ console.log(await readMemories("my-project", ["map/auth"], { ...options, ids: fa
 
 ## Repo map
 
-A repository's map (notes per file, overviews per directory, the import graph from tree-sitter), its CLI `repo-map`, the explorer server and the explorer desktop app. It has its own entry beside the library's: `import { ... } from "memory-store/repo-map"` (`ts/repo_map/index.ts`); nothing of it is exported from `memory-store`. It uses the library only through relative imports of `ts/index.ts`.
+A repository's map (notes per file, overviews per directory, the import graph from tree-sitter), its CLI `repo-map`, the explorer server and the explorer desktop app. It has its own entry beside the library's: `import { ... } from "memory-store/repo-map"` (`ts/repo_map/index.ts`); nothing of it is exported from `memory-store`. Both plugins, repo-map and user memory, import the library only through `ts/plugin-kit.ts`: the root entry plus a few internal path helpers, not part of the package's API. `ts/plugin-kit.test.ts` fails on any plugin import that goes around it.
 
 | Path | What |
 |---|---|
@@ -131,7 +131,7 @@ A repository's map (notes per file, overviews per directory, the import graph fr
 
 ## User memory
 
-A user's memory as a tree of topics, each topic an append-only log of facts, so every change keeps who made it (`by`) and why. It has its own entry beside the library's: `import { ... } from "memory-store/user-memory"` (`ts/user_memory/index.ts`); nothing of it is exported from `memory-store`.
+A user's memory as a tree of topics, each topic an append-only log of facts, so every change keeps who made it (`by`) and why. It has its own entry beside the library's: `import { ... } from "memory-store/user-memory"` (`ts/user_memory/index.ts`); nothing of it is exported from `memory-store`. It imports the library only through `ts/plugin-kit.ts`.
 
 **Where it lives**
 - The memory_store `user` of the root (`UserMemoryOptions`: `{ root? }`, same meaning and default as `StoreOptions`); the first write creates it, reads of a missing store answer an empty tree
