@@ -135,6 +135,7 @@
 | [`BranchMeta`](domain/histories.ts.md#interface-BranchMeta) | type | ×4 | ×10 | `qa_count` is null when the chat's messages are malformed. | `src/frontend/lib/domain/histories.ts:11` |
 | [`Checkpoint`](domain/threads.ts.md#interface-Checkpoint) | type | ×4 | ×8 | The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. | `src/frontend/lib/domain/threads.ts:188` |
 | [`DiffStatus`](domain/files.ts.md#interface-DiffStatus) | type | ×4 | ×5 |  | `src/frontend/lib/domain/files.ts:46` |
+| [`FALLBACK_ASPECT`](domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`FactoryUsage`](domain/factory.ts.md#interface-FactoryUsage) | type | ×4 | ×8 | Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens. | `src/frontend/lib/domain/factory.ts:162` |
 | [`ModelDefaults`](domain/types.ts.md#interface-ModelDefaults) | type | ×4 | ×10 |  | `src/frontend/lib/domain/types.ts:191` |
 | [`OpenSecretRequest`](domain/threads.ts.md#interface-OpenSecretRequest) | type | ×4 | ×5 | A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the… | `src/frontend/lib/domain/threads.ts:365` |
@@ -164,7 +165,6 @@
 | [`Capability`](domain/threads.ts.md#interface-Capability) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:31-54` |
 | [`ContextUsage`](domain/threads.ts.md#interface-ContextUsage) | interface | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:182-185` |
 | [`EngineEvent`](domain/threads.ts.md#interface-EngineEvent) | type | ×3 | ×5 |  | `src/frontend/lib/domain/threads.ts:209-219` |
-| [`FALLBACK_ASPECT`](domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×3 | ×4 |  | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`FactoryAgentRow`](domain/factory.ts.md#interface-FactoryAgentRow) | type | ×3 | ×5 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:342` |
 | [`FactoryTaskDiff`](domain/factory.ts.md#interface-FactoryTaskDiff) | type | ×3 | ×4 | The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it… | `src/frontend/lib/domain/factory.ts:241` |
 | [`KernelSpecs`](domain/jupyter.ts.md#interface-KernelSpecs) | type | ×3 | ×7 | `default`: the spec a notebook opens with when it names none. | `src/frontend/lib/domain/jupyter.ts:11` |
@@ -721,6 +721,12 @@ The state captured when `turn` completed: rewinding to it keeps that turn and dr
 export type DiffStatus
 ```
 
+**`FALLBACK_ASPECT`** · `src/frontend/lib/domain/canvasDocument.ts:9` · constant · ×4 files · ×5 uses
+
+```ts
+export const FALLBACK_ASPECT
+```
+
 **`FactoryUsage`** · `src/frontend/lib/domain/factory.ts:162` · type · ×4 files · ×8 uses
 
 ```ts
@@ -937,12 +943,6 @@ export interface ContextUsage
 
 ```ts
 export type EngineEvent
-```
-
-**`FALLBACK_ASPECT`** · `src/frontend/lib/domain/canvasDocument.ts:9` · constant · ×3 files · ×4 uses
-
-```ts
-export const FALLBACK_ASPECT
 ```
 
 **`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:342` · type · ×3 files · ×5 uses

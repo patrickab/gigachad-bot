@@ -102,7 +102,7 @@
 | [`NeovimCommand`](editor/neovimProtocol.ts.md#interface-NeovimCommand) | type | ×1 | ×1 | What the app asks of a running session. | `src/frontend/features/editor/neovimProtocol.ts:4-18` |
 | [`NeovimSelection`](editor/NeovimEditor.tsx.md#interface-NeovimSelection) | type | ×1 | ×1 | Lines picked in visual mode with the ask keymap, 1-based and inclusive, `text` is those full lines of the file at… | `src/frontend/features/editor/NeovimEditor.tsx:47` |
 | [`NeovimStopped`](editor/NeovimEditor.tsx.md#interface-NeovimStopped) | function | ×1 | ×1 | Neovim's stopped page: an optional `message` over one button, filling its positioned parent. | `src/frontend/features/editor/NeovimEditor.tsx:326-335` |
-| [`RawFileView`](editor/RawFileView.tsx.md#interface-RawFileView) | function | ×1 | ×1 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:7-15` |
+| [`RawFileView`](editor/RawFileView.tsx.md#interface-RawFileView) | function | ×1 | ×1 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:9-16` |
 | [`ShellTerminals`](editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
 | [`followFileLink`](editor/useEditorView.ts.md#interface-followFileLink) | function | ×1 | ×1 | A click on a rendered `#file:&lt;path>` link hands `&lt;path>` to `onNavigate` instead of changing the URL hash. | `src/frontend/features/editor/useEditorView.ts:27-32` |
 | [`isToolArtifact`](editor/useEditorView.ts.md#interface-isToolArtifact) | function | ×1 | ×1 | Plots, mind maps and diagrams open rendered, their text is the secondary view. | `src/frontend/features/editor/useEditorView.ts:19-21` |
@@ -445,7 +445,7 @@ export function NeovimStopped({ message, action, onAction }: { message?: string;
 
 Neovim's stopped page: an optional `message` over one button, filling its positioned parent.
 
-**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:7-15` · function · ×1 files · ×1 uses
+**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:9-16` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RawFileView({ path, kind }: { path: string; kind: "image" | "pdf" })

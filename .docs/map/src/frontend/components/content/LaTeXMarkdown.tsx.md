@@ -8,12 +8,14 @@ Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file link
 
 ## Imports
 
+- [`src/frontend/components/content/MissingFile.tsx`](MissingFile.tsx.md)
 - [`src/frontend/contexts/HostScaleContext.ts`](../../contexts/HostScaleContext.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
 - [`src/frontend/hooks/useViewportReframe.ts`](../../hooks/useViewportReframe.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/viewport.ts`](../../lib/domain/viewport.ts.md)
 - [`src/frontend/lib/fileLinks.ts`](../../lib/fileLinks.ts.md)
+- [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/packages/chat-ui/src/code.css`](../../packages/chat-ui/src/code.css.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](../../packages/chat-ui/src/index.ts.md)
 - [`src/frontend/packages/chat-ui/src/markdown.css`](../../packages/chat-ui/src/markdown.css.md)
@@ -64,12 +66,12 @@ Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file link
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×33 | ×49 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:122` |
-| [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:69-73` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×33 | ×49 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:131` |
+| [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:78-82` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:122` · constant · ×33 files · ×49 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:131` · constant · ×33 files · ×49 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -79,7 +81,7 @@ Render markdown with KaTeX math, diagrams and optional checkbox toggling via `on
 
 <a id="interface-FileLinks"></a>
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:69-73` · interface · ×10 files · ×18 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:78-82` · interface · ×10 files · ×18 uses
 
 ```tsx
 export interface FileLinks

@@ -100,10 +100,10 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×103 | ×278 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×104 | ×279 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×51 | ×75 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
+| [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×31 | ×46 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×27 | ×36 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
-| [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×26 | ×41 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×20 | ×73 |  | `src/frontend/lib/domain/types.ts:19-34` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | function | ×18 | ×34 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×18 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
@@ -188,6 +188,7 @@
 | [`ConnectionState`](lib/client/streams/connection.ts.md#interface-ConnectionState) | re-export | ×4 | ×6 | from src/frontend/lib/client/streams/connection.ts | `src/frontend/lib/client/index.ts:15` |
 | [`ConnectionState`](lib/client/streams/connection.ts.md#interface-ConnectionState) | type | ×4 | ×6 |  | `src/frontend/lib/client/streams/connection.ts:11` |
 | [`DiffStatus`](lib/domain/files.ts.md#interface-DiffStatus) | type | ×4 | ×5 |  | `src/frontend/lib/domain/files.ts:46` |
+| [`FALLBACK_ASPECT`](lib/domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`FactoryUsage`](lib/domain/factory.ts.md#interface-FactoryUsage) | type | ×4 | ×8 | Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens. | `src/frontend/lib/domain/factory.ts:162` |
 | [`OutgoingImage`](lib/domain/threads.ts.md#interface-OutgoingImage) | re-export | ×4 | ×6 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`OutgoingImage`](lib/domain/threads.ts.md#interface-OutgoingImage) | type | ×4 | ×6 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:332` |
@@ -243,7 +244,6 @@
 | [`BranchMeta`](lib/domain/histories.ts.md#interface-BranchMeta) | type | ×3 | ×8 | `qa_count` is null when the chat's messages are malformed. | `src/frontend/lib/domain/histories.ts:11` |
 | [`CheckpointId`](lib/domain/threads.ts.md#interface-CheckpointId) | re-export | ×3 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`CheckpointId`](lib/domain/threads.ts.md#interface-CheckpointId) | type | ×3 | ×5 |  | `src/frontend/lib/domain/threads.ts:24` |
-| [`FALLBACK_ASPECT`](lib/domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×3 | ×4 |  | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`FactoryAgentRow`](lib/domain/factory.ts.md#interface-FactoryAgentRow) | type | ×3 | ×5 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:342` |
 | [`Harness`](lib/domain/threads.ts.md#interface-Harness) | re-export | ×3 | ×6 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`Harness`](lib/domain/threads.ts.md#interface-Harness) | type | ×3 | ×6 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:61` |
@@ -1059,7 +1059,7 @@
 | [`writeReference`](lib/client/api/references.ts.md#interface-writeReference) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/references.ts | `src/frontend/lib/client/index.ts:12` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×103 files · ×278 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×104 files · ×279 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -1073,6 +1073,14 @@ export function errorMessage(cause: unknown, fallback: string): string
 
 Message of `cause` when it is an `Error` with a non-empty message, else `fallback`.
 
+**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×31 files · ×46 uses
+
+```ts
+export function baseName(path: string): string
+```
+
+Return the last segment of a slash-separated path.
+
 **`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×27 files · ×36 uses
 
 ```ts
@@ -1080,14 +1088,6 @@ export function describeError(error: unknown): string
 ```
 
 Message of an `Error`, else the string form of `error`.
-
-**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×26 files · ×41 uses
-
-```ts
-export function baseName(path: string): string
-```
-
-Return the last segment of a slash-separated path.
 
 **`Attachment`** · `src/frontend/lib/domain/types.ts:19-34` · interface · ×20 files · ×73 uses
 
@@ -1659,6 +1659,12 @@ export type ConnectionState
 export type DiffStatus
 ```
 
+**`FALLBACK_ASPECT`** · `src/frontend/lib/domain/canvasDocument.ts:9` · constant · ×4 files · ×5 uses
+
+```ts
+export const FALLBACK_ASPECT
+```
+
 **`FactoryUsage`** · `src/frontend/lib/domain/factory.ts:162` · type · ×4 files · ×8 uses
 
 ```ts
@@ -2048,12 +2054,6 @@ Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#inter
 
 ```ts
 export type CheckpointId
-```
-
-**`FALLBACK_ASPECT`** · `src/frontend/lib/domain/canvasDocument.ts:9` · constant · ×3 files · ×4 uses
-
-```ts
-export const FALLBACK_ASPECT
 ```
 
 **`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:342` · type · ×3 files · ×5 uses

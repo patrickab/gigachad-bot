@@ -24,7 +24,7 @@ Which browser origins may reach the host (terminals, file watching, Jupyter kern
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×6 | ×8 |  | `src/backend/websocket_origin.py:18` |
+| [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×6 | ×9 |  | `src/backend/websocket_origin.py:18` |
 | [`is_allowed_websocket`](#interface-is_allowed_websocket) | function | ×6 | ×7 | Whether *websocket* may be accepted: its `Origin` is trusted and, when given, the *identity* holds host access. | `src/backend/websocket_origin.py:37-39` |
 | [`require_trusted_request`](#interface-require_trusted_request) | function | ×1 | ×1 | Dependency answering 403 to a request that is not `is_trusted_request`. | `src/backend/websocket_origin.py:53-56` |
 | [`is_trusted_origin`](#interface-is_trusted_origin) | function | ×0 | ×0 | Allow-listed origins, or loopback ones while CORS is the `*` default. | `src/backend/websocket_origin.py:22-34` |
@@ -32,7 +32,7 @@ Which browser origins may reach the host (terminals, file watching, Jupyter kern
 
 <a id="interface-POLICY_VIOLATION"></a>
 
-**`POLICY_VIOLATION`** · `src/backend/websocket_origin.py:18` · constant · ×6 files · ×8 uses
+**`POLICY_VIOLATION`** · `src/backend/websocket_origin.py:18` · constant · ×6 files · ×9 uses
 
 ```python
 POLICY_VIOLATION

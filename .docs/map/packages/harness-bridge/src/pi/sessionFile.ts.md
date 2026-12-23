@@ -24,7 +24,7 @@ Reading a Pi session file: its header, its entries and the active branch, as Pi 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEntry`](#interface-PiEntry) | type | ×5 | ×30 |  | `packages/harness-bridge/src/pi/sessionFile.ts:113` |
+| [`PiEntry`](#interface-PiEntry) | type | ×5 | ×31 |  | `packages/harness-bridge/src/pi/sessionFile.ts:113` |
 | [`activeBranch`](#interface-activeBranch) | function | ×4 | ×5 | The entries from the root to the leaf (the last entry), following `parentId`; `[]` for no entries. | `packages/harness-bridge/src/pi/sessionFile.ts:131-141` |
 | [`PiAssistantMessage`](#interface-PiAssistantMessage) | type | ×3 | ×8 |  | `packages/harness-bridge/src/pi/sessionFile.ts:40-49` |
 | [`PiImageBlock`](#interface-PiImageBlock) | type | ×2 | ×8 | `data`: base64. | `packages/harness-bridge/src/pi/sessionFile.ts:23` |
@@ -51,7 +51,7 @@ Reading a Pi session file: its header, its entries and the active branch, as Pi 
 
 <a id="interface-PiEntry"></a>
 
-**`PiEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:113` · type · ×5 files · ×30 uses
+**`PiEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:113` · type · ×5 files · ×31 uses
 
 ```ts
 export type PiEntry

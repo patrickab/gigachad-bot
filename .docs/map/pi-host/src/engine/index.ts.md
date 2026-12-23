@@ -55,6 +55,7 @@ Facts:
 ## Imports
 
 - [`pi-host/src/engine/factoryGrants.ts`](factoryGrants.ts.md)
+- [`pi-host/src/engine/ownThreads.ts`](ownThreads.ts.md)
 - [`pi-host/src/engine/piThreads.ts`](piThreads.ts.md)
 - [`pi-host/src/engine/roleDefinition.ts`](roleDefinition.ts.md)
 - [`pi-host/src/engine/threadSetup.ts`](threadSetup.ts.md)
@@ -70,15 +71,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `pi-host/src/engine/index.ts:104` |
-| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `pi-host/src/engine/index.ts:119-138` |
-| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `pi-host/src/engine/index.ts:113-115` |
-| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `pi-host/src/engine/index.ts:160-426` |
-| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `pi-host/src/engine/index.ts:151-158` |
+| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `pi-host/src/engine/index.ts:110` |
+| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `pi-host/src/engine/index.ts:125-144` |
+| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `pi-host/src/engine/index.ts:119-121` |
+| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `pi-host/src/engine/index.ts:168-447` |
+| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `pi-host/src/engine/index.ts:158-166` |
 
 <a id="interface-EVENTS_PATH"></a>
 
-**`EVENTS_PATH`** · `pi-host/src/engine/index.ts:104` · constant · ×1 files · ×1 uses
+**`EVENTS_PATH`** · `pi-host/src/engine/index.ts:110` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EVENTS_PATH
@@ -86,7 +87,7 @@ export const EVENTS_PATH
 
 <a id="interface-EngineBridge"></a>
 
-**`EngineBridge`** · `pi-host/src/engine/index.ts:119-138` · type · ×1 files · ×1 uses
+**`EngineBridge`** · `pi-host/src/engine/index.ts:125-144` · type · ×1 files · ×1 uses
 
 ```ts
 export type EngineBridge
@@ -94,7 +95,7 @@ export type EngineBridge
 
 <a id="interface-EngineSocketData"></a>
 
-**`EngineSocketData`** · `pi-host/src/engine/index.ts:113-115` · type · ×1 files · ×4 uses
+**`EngineSocketData`** · `pi-host/src/engine/index.ts:119-121` · type · ×1 files · ×4 uses
 
 ```ts
 export type EngineSocketData
@@ -105,7 +106,7 @@ engine iteration.
 
 <a id="interface-createEngineBridge"></a>
 
-**`createEngineBridge`** · `pi-host/src/engine/index.ts:160-426` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `pi-host/src/engine/index.ts:168-447` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -115,12 +116,13 @@ export function createEngineBridge({
   pinnedModel = PREVIEW_MODEL,
   factoryGrants = createFactoryGrants(),
   configVersions = configVersionStore(),
+  ownThreadsFile = process.env.GIGACHAD_OWN_THREADS_FILE,
 }: EngineBridgeOptions = {}): EngineBridge
 ```
 
 <a id="interface-EngineBridgeOptions"></a>
 
-**`EngineBridgeOptions`** · `pi-host/src/engine/index.ts:151-158` · interface · ×0 files · ×0 uses
+**`EngineBridgeOptions`** · `pi-host/src/engine/index.ts:158-166` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface EngineBridgeOptions
@@ -128,5 +130,6 @@ export interface EngineBridgeOptions
 
 A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read
 from `rolesDirectory`; `globalPlaceFile` is the global place file (undefined: harness-bridge's default, null: none);
-`pinnedModel` replaces the model of every thread start and model change; `factoryGrants` holds agent-factory's
-grants; `configVersions` each thread's last applied config version (default: in memory).
+`pinnedModel` replaces the model of every thread start and model change, with a thinking level it has;
+`factoryGrants` holds agent-factory's grants; `configVersions` each thread's last applied config version
+(default: in memory); `ownThreadsFile` lists the only threads that may be changed (unset or empty: every thread may).

@@ -8,9 +8,11 @@ Renders one sandbox output of a chat tool run: Plotly figures, images, tables, t
 
 ## Imports
 
+- [`src/frontend/components/content/MissingFile.tsx`](../../../components/content/MissingFile.tsx.md)
 - [`src/frontend/components/content/PlotElement.tsx`](../../../components/content/PlotElement.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
+- [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 
 ## Imported by
 
@@ -20,11 +22,11 @@ Renders one sandbox output of a chat tool run: Plotly figures, images, tables, t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SandboxOutputElement`](#interface-SandboxOutputElement) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/SandboxOutputElement.tsx:82` |
+| [`SandboxOutputElement`](#interface-SandboxOutputElement) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/SandboxOutputElement.tsx:83` |
 
 <a id="interface-SandboxOutputElement"></a>
 
-**`SandboxOutputElement`** · `src/frontend/features/chat/messages/SandboxOutputElement.tsx:82` · constant · ×1 files · ×1 uses
+**`SandboxOutputElement`** · `src/frontend/features/chat/messages/SandboxOutputElement.tsx:83` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const SandboxOutputElement

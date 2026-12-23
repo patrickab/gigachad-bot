@@ -10,6 +10,7 @@ Hover card previewing an attachment above its chip or history entry, sized again
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/content/LazyPdfViewer.tsx`](../../../components/content/LazyPdfViewer.tsx.md)
+- [`src/frontend/components/content/MissingFile.tsx`](../../../components/content/MissingFile.tsx.md)
 - [`src/frontend/features/chat/preview/AttachmentView.tsx`](AttachmentView.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
