@@ -70,7 +70,7 @@ Git facts a factory task needs, as thin calls over the command runner (`Exec`).
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×39 | ×172 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
+| [`git`](#interface-git) | function | ×39 | ×173 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
 | [`primaryCheckout`](#interface-primaryCheckout) | function | ×9 | ×14 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:94-97` |
 | [`isAncestor`](#interface-isAncestor) | function | ×8 | ×11 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:157-161` |
 | [`nulList`](#interface-nulList) | function | ×8 | ×14 |  | `packages/agent-factory/src/base/git.ts:52-54` |
@@ -78,7 +78,7 @@ Git facts a factory task needs, as thin calls over the command runner (`Exec`).
 | [`snapshotCommit`](#interface-snapshotCommit) | function | ×7 | ×7 | The working tree of `root` (`snapshotTree`) as a commit on HEAD; no branch, index or file is touched. | `packages/agent-factory/src/base/git.ts:132-136` |
 | [`taskBase`](#interface-taskBase) | function | ×6 | ×12 | The commit the task's own change sits on: its stack commit, else the merge base of HEAD and its target branch. What is… | `packages/agent-factory/src/base/git.ts:183-185` |
 | [`treeDiff`](#interface-treeDiff) | function | ×6 | ×6 | The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. | `packages/agent-factory/src/base/git.ts:245-257` |
-| [`TaskDiff`](#interface-TaskDiff) | interface | ×5 | ×7 |  | `packages/agent-factory/src/base/git.ts:235-242` |
+| [`TaskDiff`](#interface-TaskDiff) | interface | ×5 | ×8 |  | `packages/agent-factory/src/base/git.ts:235-242` |
 | [`removeWorktree`](#interface-removeWorktree) | function | ×5 | ×6 | Removes the worktree `path` of `repo` whatever it holds: its package snapshots, its folder (also one git left behind)… | `packages/agent-factory/src/base/git.ts:361-369` |
 | [`snapshotTree`](#interface-snapshotTree) | function | ×5 | ×8 | Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out. Staged in a… | `packages/agent-factory/src/base/git.ts:112-129` |
 | [`checkedOutBranch`](#interface-checkedOutBranch) | function | ×4 | ×4 | The short name of the branch checked out in `cwd`: a linked worktree answers its own. | `packages/agent-factory/src/base/git.ts:45-50` |
@@ -108,7 +108,7 @@ Git facts a factory task needs, as thin calls over the command runner (`Exec`).
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/base/git.ts:26-33` · function · ×39 files · ×172 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:26-33` · function · ×39 files · ×173 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -187,7 +187,7 @@ The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCK
 
 <a id="interface-TaskDiff"></a>
 
-**`TaskDiff`** · `packages/agent-factory/src/base/git.ts:235-242` · interface · ×5 files · ×7 uses
+**`TaskDiff`** · `packages/agent-factory/src/base/git.ts:235-242` · interface · ×5 files · ×8 uses
 
 ```ts
 export interface TaskDiff

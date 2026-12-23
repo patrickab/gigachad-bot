@@ -28,14 +28,15 @@ What is read of a task's Pi session from outside it: its session file's entries 
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-full-run.ts`](../workspace/workspace-full-run.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`TASK_SESSION_ENV`](#interface-TASK_SESSION_ENV) | constant | ×5 | ×5 | Set to `1` in the environment of the Pi a runner starts: that Pi holds a task's session (`tool.ts` reads it). | `packages/agent-factory/src/task/session-inbox.ts:14` |
+| [`lastFactoryState`](#interface-lastFactoryState) | function | ×5 | ×8 | The data of the last `factory-state` entry of the session file, `undefined` before the first. | `packages/agent-factory/src/task/session-inbox.ts:40-42` |
 | [`sessionEntries`](#interface-sessionEntries) | function | ×5 | ×7 | The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line… | `packages/agent-factory/src/task/session-inbox.ts:21-26` |
-| [`lastFactoryState`](#interface-lastFactoryState) | function | ×4 | ×7 | The data of the last `factory-state` entry of the session file, `undefined` before the first. | `packages/agent-factory/src/task/session-inbox.ts:40-42` |
 | [`readFactoryStates`](#interface-readFactoryStates) | function | ×4 | ×7 | The `factory-state` entries of the session file so far: how many, and the data of the last one. | `packages/agent-factory/src/task/session-inbox.ts:29-32` |
 | [`readInboxOffset`](#interface-readInboxOffset) | function | ×4 | ×5 |  | `packages/agent-factory/src/task/session-inbox.ts:49-53` |
 | [`writeInboxOffset`](#interface-writeInboxOffset) | function | ×3 | ×3 | Atomic: a reader never sees a torn offset. | `packages/agent-factory/src/task/session-inbox.ts:56-58` |
@@ -55,6 +56,16 @@ export const TASK_SESSION_ENV
 
 Set to `1` in the environment of the Pi a runner starts: that Pi holds a task's session (`tool.ts` reads it).
 
+<a id="interface-lastFactoryState"></a>
+
+**`lastFactoryState`** · `packages/agent-factory/src/task/session-inbox.ts:40-42` · function · ×5 files · ×8 uses
+
+```ts
+export async function lastFactoryState(sessionDir: string, sessionId: string): Promise<StateData | undefined>
+```
+
+The data of the last `factory-state` entry of the session file, `undefined` before the first.
+
 <a id="interface-sessionEntries"></a>
 
 **`sessionEntries`** · `packages/agent-factory/src/task/session-inbox.ts:21-26` · function · ×5 files · ×7 uses
@@ -66,16 +77,6 @@ export async function sessionEntries(path: string | null, customType?: string): 
 The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line
 is skipped. With `customType` a line is parsed only if it holds the type's name: most of a session is tool output, and
 every state read would parse all of it.
-
-<a id="interface-lastFactoryState"></a>
-
-**`lastFactoryState`** · `packages/agent-factory/src/task/session-inbox.ts:40-42` · function · ×4 files · ×7 uses
-
-```ts
-export async function lastFactoryState(sessionDir: string, sessionId: string): Promise<StateData | undefined>
-```
-
-The data of the last `factory-state` entry of the session file, `undefined` before the first.
 
 <a id="interface-readFactoryStates"></a>
 

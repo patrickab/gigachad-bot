@@ -43,6 +43,7 @@ Factory task state, without Pi, git or I/O.
 - [`packages/agent-factory/src/task/worktree-sync.ts`](worktree-sync.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/views/task-detail.ts`](../views/task-detail.ts.md)
+- [`packages/agent-factory/src/wave/gates-prove.ts`](../wave/gates-prove.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-cancel.ts`](../wave/wave-cancel.ts.md)
@@ -52,6 +53,7 @@ Factory task state, without Pi, git or I/O.
 - [`packages/agent-factory/src/wave/wave-table.ts`](../wave/wave-table.ts.md)
 - [`packages/agent-factory/src/wave/wave-tasks.ts`](../wave/wave-tasks.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-full-run.ts`](../workspace/workspace-full-run.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
 
@@ -59,7 +61,7 @@ Factory task state, without Pi, git or I/O.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isFinal`](#interface-isFinal) | constant | ×13 | ×16 |  | `packages/agent-factory/src/task/state.ts:30` |
+| [`isFinal`](#interface-isFinal) | constant | ×14 | ×17 |  | `packages/agent-factory/src/task/state.ts:30` |
 | [`rebuild`](#interface-rebuild) | function | ×7 | ×9 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:299-307` |
 | [`Snapshot`](#interface-Snapshot) | interface | ×6 | ×27 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:136-184` |
 | [`isResting`](#interface-isResting) | constant | ×6 | ×11 |  | `packages/agent-factory/src/task/state.ts:28` |
@@ -76,6 +78,7 @@ Factory task state, without Pi, git or I/O.
 | [`StateData`](#interface-StateData) | interface | ×3 | ×5 |  | `packages/agent-factory/src/task/state.ts:110-114` |
 | [`Trigger`](#interface-Trigger) | type | ×3 | ×5 |  | `packages/agent-factory/src/task/state.ts:32` |
 | [`COMMIT_ASK_TYPE`](#interface-COMMIT_ASK_TYPE) | constant | ×2 | ×2 | The `custom_message` that asks the coder for the commit message once the last round passed. | `packages/agent-factory/src/task/state.ts:188` |
+| [`INFRA_EXIT`](#interface-INFRA_EXIT) | constant | ×2 | ×3 | Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. | `packages/agent-factory/src/task/state.ts:372` |
 | [`ReviewStatus`](#interface-ReviewStatus) | type | ×2 | ×3 |  | `packages/agent-factory/src/task/state.ts:33` |
 | [`StartPayload`](#interface-StartPayload) | interface | ×2 | ×4 |  | `packages/agent-factory/src/task/state.ts:40-55` |
 | [`applyEntry`](#interface-applyEntry) | function | ×2 | ×3 |  | `packages/agent-factory/src/task/state.ts:293-296` |
@@ -91,7 +94,6 @@ Factory task state, without Pi, git or I/O.
 | [`EntryType`](#interface-EntryType) | type | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:211` |
 | [`FEEDBACK_TYPE`](#interface-FEEDBACK_TYPE) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:186` |
 | [`FeedbackDraft`](#interface-FeedbackDraft) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:221-227` |
-| [`INFRA_EXIT`](#interface-INFRA_EXIT) | constant | ×1 | ×2 | Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. | `packages/agent-factory/src/task/state.ts:372` |
 | [`OUTPUT_TAIL_CHARS`](#interface-OUTPUT_TAIL_CHARS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:192` |
 | [`RETRY_PROMPT`](#interface-RETRY_PROMPT) | constant | ×1 | ×1 | The prompt of `/factory retry`. | `packages/agent-factory/src/task/state.ts:190` |
 | [`RoundData`](#interface-RoundData) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:68-71` |
@@ -118,7 +120,7 @@ Factory task state, without Pi, git or I/O.
 
 <a id="interface-isFinal"></a>
 
-**`isFinal`** · `packages/agent-factory/src/task/state.ts:30` · constant · ×13 files · ×16 uses
+**`isFinal`** · `packages/agent-factory/src/task/state.ts:30` · constant · ×14 files · ×17 uses
 
 ```ts
 export const isFinal
@@ -272,6 +274,16 @@ export const COMMIT_ASK_TYPE
 
 The `custom_message` that asks the coder for the commit message once the last round passed.
 
+<a id="interface-INFRA_EXIT"></a>
+
+**`INFRA_EXIT`** · `packages/agent-factory/src/task/state.ts:372` · constant · ×2 files · ×3 uses
+
+```ts
+export const INFRA_EXIT
+```
+
+Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix.
+
 <a id="interface-ReviewStatus"></a>
 
 **`ReviewStatus`** · `packages/agent-factory/src/task/state.ts:33` · type · ×2 files · ×3 uses
@@ -398,16 +410,6 @@ export const FEEDBACK_TYPE
 ```ts
 export interface FeedbackDraft
 ```
-
-<a id="interface-INFRA_EXIT"></a>
-
-**`INFRA_EXIT`** · `packages/agent-factory/src/task/state.ts:372` · constant · ×1 files · ×2 uses
-
-```ts
-export const INFRA_EXIT
-```
-
-Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix.
 
 <a id="interface-OUTPUT_TAIL_CHARS"></a>
 

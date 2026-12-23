@@ -145,6 +145,7 @@ Small helpers every factory module shares: the error clients see, error text, re
 - [`packages/agent-factory/src/wave/wave-update.ts`](../wave/wave-update.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
 - [`packages/agent-factory/src/wave/wave-wait.ts`](../wave/wave-wait.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-full-run.ts`](../workspace/workspace-full-run.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review.ts`](../workspace/workspace-review.ts.md)
@@ -155,14 +156,14 @@ Small helpers every factory module shares: the error clients see, error text, re
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×82 | ×288 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×53 | ×123 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×35 | ×161 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
+| [`FactoryError`](#interface-FactoryError) | class | ×82 | ×290 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`errorText`](#interface-errorText) | function | ×54 | ×125 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`short`](#interface-short) | function | ×36 | ×166 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×24 | ×30 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×22 | ×46 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×22 | ×57 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×15 | ×29 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:78-80` |
-| [`nonEmpty`](#interface-nonEmpty) | function | ×12 | ×22 |  | `packages/agent-factory/src/base/util.ts:152-154` |
+| [`nonEmpty`](#interface-nonEmpty) | function | ×13 | ×23 |  | `packages/agent-factory/src/base/util.ts:152-154` |
 | [`outputTail`](#interface-outputTail) | function | ×12 | ×21 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:62-64` |
 | [`isBusy`](#interface-isBusy) | re-export | ×10 | ×11 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`plural`](#interface-plural) | function | ×10 | ×40 |  | `packages/agent-factory/src/base/util.ts:82-84` |
@@ -188,7 +189,7 @@ Small helpers every factory module shares: the error clients see, error text, re
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×82 files · ×288 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×82 files · ×290 uses
 
 ```ts
 export class FactoryError extends Error
@@ -198,7 +199,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×53 files · ×123 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×54 files · ×125 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -206,7 +207,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:96-98` · function · ×35 files · ×161 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:96-98` · function · ×36 files · ×166 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -242,7 +243,7 @@ One line: each newline with the whitespace around it becomes one space (git outp
 
 <a id="interface-nonEmpty"></a>
 
-**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:152-154` · function · ×12 files · ×22 uses
+**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:152-154` · function · ×13 files · ×23 uses
 
 ```ts
 export function nonEmpty(value: unknown): string | undefined

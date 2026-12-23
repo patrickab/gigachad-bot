@@ -104,7 +104,7 @@ A wave's record: its declaration types, its events and the fold from them to its
 | [`WaveConflict`](#interface-WaveConflict) | type | ×1 | ×2 | A rebase onto the target that conflicted (`wave-review.ts`): the wave builds again with the task `key`, whose worktree… | `packages/agent-factory/src/wave/wave-record.ts:99` |
 | [`activeStages`](#interface-activeStages) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-record.ts:64-66` |
 | [`applyWaveEvent`](#interface-applyWaveEvent) | function | ×1 | ×1 | Applies one event to `fold` in place. | `packages/agent-factory/src/wave/wave-record.ts:337-453` |
-| [`gateStepPassed`](#interface-gateStepPassed) | function | ×1 | ×1 | Whether a gate step passed: exit 0, not killed. | `packages/agent-factory/src/wave/wave-record.ts:317-319` |
+| [`gateStepPassed`](#interface-gateStepPassed) | function | ×1 | ×2 | Whether a gate step passed: exit 0, not killed. | `packages/agent-factory/src/wave/wave-record.ts:317-319` |
 | [`givenTaskCount`](#interface-givenTaskCount) | function | ×1 | ×1 | How many tasks the wave was given: the factory's fix, conflict and minors tasks do not count. | `packages/agent-factory/src/wave/wave-record.ts:288-290` |
 | [`hasClosingMinorsTask`](#interface-hasClosingMinorsTask) | constant | ×1 | ×2 | Whether the wave has its closing minors task: from then on its review runs its gates only and it merges. | `packages/agent-factory/src/wave/wave-record.ts:293` |
 | [`initialFold`](#interface-initialFold) | function | ×1 | ×1 | A declared wave's state: `building` (`orchestrating` with a goal), `queued` with `after`. | `packages/agent-factory/src/wave/wave-record.ts:304-309` |
@@ -404,7 +404,7 @@ Applies one event to `fold` in place.
 
 <a id="interface-gateStepPassed"></a>
 
-**`gateStepPassed`** · `packages/agent-factory/src/wave/wave-record.ts:317-319` · function · ×1 files · ×1 uses
+**`gateStepPassed`** · `packages/agent-factory/src/wave/wave-record.ts:317-319` · function · ×1 files · ×2 uses
 
 ```ts
 export function gateStepPassed(step: GateStep): boolean

@@ -52,13 +52,14 @@ The factory's own list of tasks, kept outside any Pi session: one JSON file per 
 - [`packages/agent-factory/src/wave/wave-update.ts`](../wave/wave-update.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
 - [`packages/agent-factory/src/wave/wave-wait.ts`](../wave/wave-wait.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-full-run.ts`](../workspace/workspace-full-run.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskRecord`](#interface-TaskRecord) | interface | ×20 | ×68 |  | `packages/agent-factory/src/task/tasks.ts:14-50` |
-| [`listTasks`](#interface-listTasks) | function | ×11 | ×15 | Every task, oldest first; only those of `repo` when given. Files that are no valid task record are skipped. | `packages/agent-factory/src/task/tasks.ts:113-121` |
+| [`TaskRecord`](#interface-TaskRecord) | interface | ×21 | ×69 |  | `packages/agent-factory/src/task/tasks.ts:14-50` |
+| [`listTasks`](#interface-listTasks) | function | ×12 | ×16 | Every task, oldest first; only those of `repo` when given. Files that are no valid task record are skipped. | `packages/agent-factory/src/task/tasks.ts:113-121` |
 | [`tasksById`](#interface-tasksById) | function | ×11 | ×12 | Every task record by its id. | `packages/agent-factory/src/task/tasks.ts:124-126` |
 | [`readTask`](#interface-readTask) | function | ×8 | ×11 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:100-110` |
 | [`writeTask`](#interface-writeTask) | function | ×4 | ×8 |  | `packages/agent-factory/src/task/tasks.ts:95-97` |
@@ -75,7 +76,7 @@ The factory's own list of tasks, kept outside any Pi session: one JSON file per 
 
 <a id="interface-TaskRecord"></a>
 
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:14-50` · interface · ×20 files · ×68 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:14-50` · interface · ×21 files · ×69 uses
 
 ```ts
 export interface TaskRecord
@@ -83,7 +84,7 @@ export interface TaskRecord
 
 <a id="interface-listTasks"></a>
 
-**`listTasks`** · `packages/agent-factory/src/task/tasks.ts:113-121` · function · ×11 files · ×15 uses
+**`listTasks`** · `packages/agent-factory/src/task/tasks.ts:113-121` · function · ×12 files · ×16 uses
 
 ```ts
 export async function listTasks(repo?: string): Promise<TaskRecord[]>
