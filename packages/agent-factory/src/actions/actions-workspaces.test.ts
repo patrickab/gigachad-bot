@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { offeredActions } from "./factory-tool.ts";
 
 const CLI_PATH = join(import.meta.dirname, "..", "cli.ts");
-const WORKSPACE_ACTIONS = ["workspaces.open", "workspaces.get", "workspaces.list", "workspaces.sync", "workspaces.land", "workspaces.review", "workspaces.rename", "workspaces.release"];
+const WORKSPACE_ACTIONS = ["workspaces.open", "workspaces.get", "workspaces.list", "workspaces.sync", "workspaces.land", "workspaces.review", "workspaces.rename", "workspaces.release", "workspaces.commitMessage"];
 
 test("help over the CLI names workspaces.open with its params", async () => {
   const child = Bun.spawn(["bun", CLI_PATH, "help", JSON.stringify({ about: "workspaces.open" }), "--call"], { stdout: "pipe", stderr: "pipe" });
@@ -14,6 +14,6 @@ test("help over the CLI names workspaces.open with its params", async () => {
   expect(answer.result.text.split("\n")[0]).toStartWith("workspaces.open {repo, title, owner?}");
 });
 
-test("the supervisor's factory tool offers all eight workspaces actions", () => {
+test("the supervisor's factory tool offers every workspaces action", () => {
   expect(offeredActions("supervisor")).toEqual(expect.arrayContaining(WORKSPACE_ACTIONS));
 });

@@ -61,10 +61,19 @@ handoff:
   - each test the task lists under `Tests` would fail without the behaviour; a hollow one is a major finding
   - every list that enumerates a value the change added holds it
   - the header comment of each changed file still describes it
-  - rule of three: logic the change holds three times, or adds as the third copy of what the code holds twice, is a finding that names the abstraction and where it belongs; two copies are no finding
-  - an abstraction with one case behind it, built for cases the change does not contain, is a finding
-  - repetition you only expect from later work is at most a minor finding, for the orchestrator to weigh
-  - a blocker or major finding carries an executed failing scenario where one exists, and the smallest fix
+  - structure and efficiency: a finding is a problem the change adds or makes worse, never one it only stands next to
+    - reuse: a helper, component or type the code already offers for the job is used, not written again; the finding names it with its path
+    - rule of three: logic the change holds three times, or adds as the third copy of what the code holds twice, is a finding that names the abstraction and where it belongs; two copies of logic nothing offers for reuse are no finding
+    - simplest design: an abstraction with one case behind it, built for cases the change does not contain, a layer that only passes through, or an option or state nothing uses is a finding that names what to remove
+    - right module: code sits in the module that owns its concern, and one fact has one owner; the finding names the module
+    - boundaries: no import against the layering the repository documents or its code keeps, no reach into another module's internals, no new import cycle
+    - readable: a function or file that takes on a second, unrelated job, or a name that says something else than the code does, is a finding that names the split or the name
+    - no needless work: a query or request per item where one serves all, data loaded and not used or already at hand, a render or subscription for state the view does not show, a result computed again though its inputs did not change
+  - severity of a structure or efficiency finding:
+    - major, as a missed requirement, only when you can name the concrete cost and a smaller or clearer design that avoids it: a documented rule or boundary is broken, a second owner of a fact or a rewritten helper can drift apart and give wrong behaviour, a later change has to be made in several places, or the needless work grows with the data, or is noticeable on a frequent path (each request, keystroke, streamed event)
+    - minor: a real but local cost, such as needless work that is small and bounded, or repetition you only expect from later work
+    - no finding: taste, meaning another design that is only different, a style no rule of the repository asks for, a speedup nobody would notice
+  - a blocker or major finding carries an executed failing scenario where one exists (a structure finding: its concrete cost), and the smallest fix
 - A wave's final review that says its change is user-visible, with the preview of the wave branch running: check it there with the `browser` tool, the only thing you drive; a task review runs no preview
   - exercise the changed behaviour the way the owner would: open the view, click, type, send, and see what it shows
   - read the browser's `console` and `errors` after each check

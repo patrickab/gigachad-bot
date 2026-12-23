@@ -820,7 +820,24 @@ export type WorkspaceView = {
   conflict: { files: string[]; target: string } | null;
   /** `failed`: any other refusal (a git operation in progress, the primary checkout's files collide); `detail` says what and the way out. */
   lastLand: { ok: true; commit: string } | { ok: false; reason: "conflict" | "gates" | "empty" | "moved" | "failed"; detail: string } | null;
-  review: { state: "running" } | { state: "done"; verdict: "approve" | "changes"; findings: string[] } | null;
+  /** `brief`: the user's intent as the outside agent wrote it for this review; absent when it gave none. */
+  review: { state: "running"; brief?: string } | { state: "done"; verdict: "approve" | "changes"; findings: string[]; brief?: string } | null;
+  /** The message the user agreed to, committed as it is by the landing; absent while none is stored. */
+  commitMessage?: string;
+  /**
+   * The full gates on the landed commit; null before the landing and when the repository has no `merge_gates`, absent
+   * in an answer of an older release. It moves on after `state` is `landed`.
+   */
+  fullRun: {
+    /** The proof's id. */
+    proof: string;
+    /** `failed`: a gate failed. `error`: the run itself broke (environment, worktree, interrupted runner): no fix task. A flaky pass is `passed`. */
+    state: "running" | "passed" | "failed" | "error";
+    /** The command of the failed gate, or what broke; null while running or passed. */
+    failing: string | null;
+    /** The task that repairs the target; null unless `failed`, and when its start failed. */
+    fixTask: { id: string; title: string } | null;
+  } | null;
   createdAt: string;
   /** Moves on every `workspaces.*` call naming the workspace. */
   lastActiveAt: string;

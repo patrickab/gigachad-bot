@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { openThreadBrowser, type BrowserConnection, type BrowserInput, type ThreadBrowserSession } from "../threadBrowser"
+import { openThreadBrowser, type BrowserConnection, type BrowserInput, type BrowserPage, type ThreadBrowserSession } from "../threadBrowser"
 
 vi.mock("../../urls", () => ({ threadBrowserUrl: (threadId: string) => `ws://backend/threads/${threadId}/browser` }))
 
@@ -53,9 +53,10 @@ function status(isHeldByYou: boolean) {
 
 const sessions: ThreadBrowserSession[] = []
 const connections: BrowserConnection[] = []
+const pages: BrowserPage[][] = []
 
 function open(onFrame: () => void | Promise<void> = () => {}): { session: ThreadBrowserSession; socket: FakeSocket } {
-  const session = openThreadBrowser("thread-1", { onFrame, onStatus: () => {}, onConnection: (connection) => connections.push(connection) })
+  const session = openThreadBrowser("thread-1", { onFrame, onStatus: () => {}, onPages: (open) => pages.push(open), onConnection: (connection) => connections.push(connection) })
   sessions.push(session)
   const socket = FakeSocket.instances.at(-1)!
   socket.open()
@@ -71,6 +72,7 @@ afterEach(() => {
   for (const session of sessions.splice(0)) session.close()
   FakeSocket.instances = []
   connections.length = 0
+  pages.length = 0
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -151,5 +153,14 @@ describe("openThreadBrowser", () => {
 
     expect(FakeSocket.instances).toHaveLength(2)
     expect(connections.at(-1)).toEqual({ state: "refused", closeReason: "not your thread" })
+  })
+
+  it("reports the pages the agent has open", () => {
+    const { socket } = open()
+    socket.receive({ type: "tabs", tabs: [{ tabId: "t1", title: "Docs", url: "https://a.example/", active: true }, { tabId: "t2", url: "https://b.example/", active: false }, { bad: 1 }] })
+    expect(pages).toEqual([[
+      { id: "t1", title: "Docs", url: "https://a.example/", isActive: true },
+      { id: "t2", title: "", url: "https://b.example/", isActive: false },
+    ]])
   })
 })

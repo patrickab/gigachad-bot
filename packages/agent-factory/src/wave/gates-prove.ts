@@ -6,6 +6,8 @@
  *   an `end` it is `running` while its runner holds `<id>.runner.lock`, else `interrupted`
  * - No `FACTORY_BASE` nor `FACTORY_CHANGED`: `merge_gates` run in full (contract task-gate-env). One rerun per step:
  *   passing then, the proof is `flaky`
+ * - A failing end is a gate's or the environment's (`failureCause`), read from the stored steps: proofs of older
+ *   releases tell it too
  * - The worktree is removed (forced: gate output is scratch) before the `end` is written
  * - Its end, failing too, pokes the ended wave of a plan on its branch: a landing waits for it (`landPlan`)
  * - A passing end pokes the repository's waves blocked by gates: their runner retries one whose target tip it proved
@@ -26,6 +28,7 @@ import { jobsOf, readJob, runJob, startJob, type Job, type JobKind } from "../ba
 import { json, line, Log, record } from "memory-store";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { requireTarget } from "../task/launch.ts";
+import { INFRA_EXIT } from "../task/state.ts";
 import { gateStepPassed, isBlockedByGates, waveFinal, type WaveFile } from "./wave-record.ts";
 import { pokeWave, listWaves } from "./wave-store.ts";
 import { byId, errorText, FactoryError, ifMissing, outputTail } from "../base/util.ts";
@@ -43,6 +46,9 @@ export interface ProofDeclaration {
   createdAt: string;
 }
 
+/** `environment`: the worktree, a hook, or a gate that ended with `INFRA_EXIT`; the proof says nothing about the commit. */
+export type FailureCause = "gate" | "environment";
+
 export interface ProofStep {
   command: string;
   passed: boolean;
@@ -55,8 +61,8 @@ export interface ProofView extends ProofDeclaration {
   state: ProofState;
   steps: ProofStep[];
   flaky: string[];
-  /** The failing step (`hooks.after_create ...` for a hook), its output's tail and the path of its full output. */
-  failing: { step: string; tail: string; log: string } | null;
+  /** The failing step (`hooks.after_create ...` for a hook), what failed, its output's tail and the path of its full output. */
+  failing: { step: string; cause: FailureCause; tail: string; log: string } | null;
   endedAt: string | null;
   running: boolean;
   /** `running` in its record, no runner lives: it never ends. */
@@ -121,11 +127,18 @@ function viewOfJob({ record, state }: Job<ProofRecord>): ProofView {
     state: end?.state ?? "running",
     steps,
     flaky: [...new Set(steps.flatMap((step) => step.flaky))],
-    failing: end?.state === "failing" ? { step: end.step ?? "", tail: end.tail ?? "", log: end.log ?? "" } : null,
+    failing: end?.state === "failing" ? { step: end.step ?? "", cause: failureCause(end.steps), tail: end.tail ?? "", log: end.log ?? "" } : null,
     endedAt: end?.at ?? null,
     running: state === "running",
     interrupted: state === "interrupted",
   };
+}
+
+/** Why a proof with these `steps` failed: the gates stop at the first failing one, and none failed when the proof broke around them. */
+function failureCause(steps: readonly GateStep[]): FailureCause {
+  const last = steps.at(-1);
+  const isGateFailure = last !== undefined && !gateStepPassed(last) && (last.killed || last.exitCode !== INFRA_EXIT);
+  return isGateFailure ? "gate" : "environment";
 }
 
 /** A stored gate step as the proof's view shows it. */
@@ -166,11 +179,10 @@ async function removeLeftovers(repo: string): Promise<void> {
 
 /**
  * Starts a proof of `branch`'s tip `commit` in `repo` whose worktree links `dependencies` (null: none); its runner pokes
- * the waves waiting for it when it ends.
+ * the waves waiting for it when it ends. A caller that names the proof before it starts gives its `id`.
  */
-export async function startProof(repo: string, branch: string, commit: string, origin: string | null, dependencies: SlotDependencies | null, env: RunnerEnv): Promise<string> {
+export async function startProof(repo: string, branch: string, commit: string, origin: string | null, dependencies: SlotDependencies | null, env: RunnerEnv, id: string = crypto.randomUUID()): Promise<string> {
   await removeLeftovers(repo);
-  const id = crypto.randomUUID();
   let isDeclared = false;
   const declare = async () => {
     await proofLog(id).add({ repo, branch, commit, origin: origin ?? "", dependencies }, "factory");

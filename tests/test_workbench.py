@@ -1,3 +1,5 @@
+"""Tests of the workbench: preparing, creating, promoting and naming documents, and pasting images."""
+
 from datetime import datetime
 import json
 
@@ -21,8 +23,11 @@ from lib.disk_files import DiskFiles
 from lib.project_store import ProjectStore
 from lib.storage_namespace import WORKBENCH_CHATS
 from lib.workbench.links import Link, SessionLinks
-from tests.conftest import PRESENTATION_SOURCE, mounted_roots, request_identity, route_client
-from tests.fakes import MemoryAssetStore, MemoryDataStore, MirroringAssets, RecordingScope, StoredAsset
+from tests.fakes import MemoryAssetStore, MemoryDataStore, MirroringAssets, StoredAsset
+from tests.support.file_roots import mounted_roots
+from tests.support.latex_templates import PRESENTATION_SOURCE, template_sets_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_client
+from tests.support.scope import RecordingScope
 
 
 @pytest.fixture

@@ -1,3 +1,5 @@
+"""Tests of the LaTeX builds and routes: errors, published PDFs, root resolution and new files. A fake latexmk stands in for TeX."""
+
 import hashlib
 from pathlib import Path
 import stat
@@ -8,7 +10,9 @@ from backend.identity import get_request_identity
 from backend.routes import latex as latex_route
 from backend.routes.deps import get_file_roots
 from lib import latex
-from tests.conftest import mounted_roots, request_identity, route_client
+from tests.support.file_roots import mounted_roots
+from tests.support.latex import document_fixture, scope_fixture, tex_client_fixture, vault_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_client
 
 PDFLATEX_FAILURE = r"""This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023) (preloaded format=pdflatex)
  restricted \write18 enabled.
@@ -156,7 +160,8 @@ def test_build_runs_latexmk_in_the_files_directory_with_the_engine_from_the_magi
     directory, arguments = invocation.read_text(encoding="utf-8").splitlines()
     assert directory == str(document.parent)
     assert arguments == (
-        f"-g -pdfxe -interaction=nonstopmode -halt-on-error -file-line-error -synctex=1 -outdir={document.parent}/.latex-build main.tex"
+        f"-g -pdfxe -interaction=nonstopmode -halt-on-error -file-line-error -synctex=1"
+        f" -outdir={document.parent}/.latex-build main.tex"
     )
 
 
@@ -168,7 +173,8 @@ def test_every_build_publishes_its_pdf_under_its_own_path_and_keeps_the_newest_t
     fake_latexmk(
         bin_directory,
         monkeypatch,
-        f'n=$(($(cat "{counter}" 2>/dev/null || echo 0) + 1))\necho $n > "{counter}"\nmkdir -p .latex-build && echo "pdf $n" > .latex-build/main.pdf',
+        f'n=$(($(cat "{counter}" 2>/dev/null || echo 0) + 1))\necho $n > "{counter}"\n'
+        'mkdir -p .latex-build && echo "pdf $n" > .latex-build/main.pdf',
     )
 
     paths = [Path(tex_client.post("/api/latex/build", json={"path": str(document)}).json()["pdf_path"]) for _ in range(4)]
@@ -349,7 +355,9 @@ def test_choosing_a_root_writes_the_magic_comment_and_records_the_change(tex_cli
 
 
 def test_choosing_a_root_refuses_files_that_are_not_tex_or_not_root_documents(tex_client, vault, scope):
-    write_files(vault, {"paper/a.tex": ROOT_SOURCE, "paper/chapter.tex": BODY_SOURCE, "paper/refs.bib": "", "paper/other.tex": BODY_SOURCE})
+    write_files(
+        vault, {"paper/a.tex": ROOT_SOURCE, "paper/chapter.tex": BODY_SOURCE, "paper/refs.bib": "", "paper/other.tex": BODY_SOURCE}
+    )
     paper = vault / "paper"
 
     def choose(path: str, root: str) -> int:
@@ -417,8 +425,10 @@ BEGIN = b"\\begin{document}\n\\end{document}\n"
 @pytest.mark.parametrize(("preamble", "inserted"), [
     (b"\\documentclass{article}\n", b"\\documentclass{article}\n\\usepackage{graphicx}\n"),
     (b"\\documentclass[a4paper,\n 11pt]{article}\n", b"\\documentclass[a4paper,\n 11pt]{article}\n\\usepackage{graphicx}\n"),
-    (b"\\documentclass{article}\n% \\usepackage{graphicx}\n", b"\\documentclass{article}\n% \\usepackage{graphicx}\n\\usepackage{graphicx}\n"),
-    (b"\\documentclass{article}\n\\usepackage{my-graphicx}\n", b"\\documentclass{article}\n\\usepackage{my-graphicx}\n\\usepackage{graphicx}\n"),
+    (b"\\documentclass{article}\n% \\usepackage{graphicx}\n",
+     b"\\documentclass{article}\n% \\usepackage{graphicx}\n\\usepackage{graphicx}\n"),
+    (b"\\documentclass{article}\n\\usepackage{my-graphicx}\n",
+     b"\\documentclass{article}\n\\usepackage{my-graphicx}\n\\usepackage{graphicx}\n"),
     (b"\\documentclass{article}\r\n", b"\\documentclass{article}\r\n\\usepackage{graphicx}\r\n"),
     (b"\\documentclass{article}\n\\usepackage[draft]{xcolor,graphicx}\n", None),
     (b"\\documentclass{article}\n\\usepackage[\n draft]{xcolor,\n graphicx}\n", None),

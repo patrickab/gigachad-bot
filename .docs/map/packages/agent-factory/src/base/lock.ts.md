@@ -40,6 +40,7 @@ Processes and the pid locks of the factory's runners (a task's, a wave's, a proo
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
 - [`packages/agent-factory/src/wave/wave-test-kit.ts`](../wave/wave-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-full-run.ts`](../workspace/workspace-full-run.ts.md)
 - [`packages/agent-factory/src/workspace/workspaces.ts`](../workspace/workspaces.ts.md)
 
 ## Interfaces
@@ -47,9 +48,9 @@ Processes and the pid locks of the factory's runners (a task's, a wave's, a proo
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`unlockFile`](#interface-unlockFile) | re-export | ×12 | ×17 |  | `packages/agent-factory/src/base/lock.ts:18` |
-| [`withLock`](#interface-withLock) | re-export | ×11 | ×12 |  | `packages/agent-factory/src/base/lock.ts:18` |
+| [`withLock`](#interface-withLock) | re-export | ×12 | ×14 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`lockFile`](#interface-lockFile) | re-export | ×8 | ×8 |  | `packages/agent-factory/src/base/lock.ts:18` |
-| [`lockHeld`](#interface-lockHeld) | re-export | ×7 | ×11 |  | `packages/agent-factory/src/base/lock.ts:18` |
+| [`lockHeld`](#interface-lockHeld) | re-export | ×8 | ×12 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`startRunner`](#interface-startRunner) | function | ×5 | ×5 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `inheritableEnv` of `env`… | `packages/agent-factory/src/base/lock.ts:47-59` |
 | [`lockRunner`](#interface-lockRunner) | function | ×4 | ×4 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:30-34` |
 | [`handLockFile`](#interface-handLockFile) | function | ×1 | ×1 | Passes the lock file `path` to the process `pid` (a runner this process spawned); only while this process holds it. | `packages/agent-factory/src/base/lock.ts:37-40` |
@@ -62,7 +63,7 @@ Processes and the pid locks of the factory's runners (a task's, a wave's, a proo
 
 <a id="interface-withLock"></a>
 
-**`withLock`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×11 files · ×12 uses
+**`withLock`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×12 files · ×14 uses
 
 <a id="interface-lockFile"></a>
 
@@ -70,7 +71,7 @@ Processes and the pid locks of the factory's runners (a task's, a wave's, a proo
 
 <a id="interface-lockHeld"></a>
 
-**`lockHeld`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×7 files · ×11 uses
+**`lockHeld`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×8 files · ×12 uses
 
 <a id="interface-startRunner"></a>
 

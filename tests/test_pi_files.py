@@ -10,7 +10,8 @@ from backend.routes.deps import get_file_roots
 from backend.routes.pi import router
 import config
 from lib import repository_index
-from tests.conftest import mounted_roots, request_identity, route_client
+from tests.support.file_roots import mounted_roots
+from tests.support.routes import request_identity, route_client
 
 
 @pytest.fixture

@@ -29,6 +29,14 @@ export interface BrowserFrame {
   deviceHeight: number
 }
 
+/** A page the agent has open in its browser; the stream shows the active one. */
+export interface BrowserPage {
+  id: string
+  title: string
+  url: string
+  isActive: boolean
+}
+
 export type MouseButton = "left" | "middle" | "right"
 
 /** Owner input in page coordinates, the shapes agent-browser's stream takes. */
@@ -53,6 +61,8 @@ export interface ThreadBrowserListener {
   onFrame(frame: BrowserFrame): void | Promise<void>
   /** The control status; null while disconnected. */
   onStatus(status: BrowserStatus | null): void
+  /** The pages open in the agent's browser, on every change. */
+  onPages(pages: BrowserPage[]): void
   onConnection(connection: BrowserConnection): void
 }
 
@@ -93,6 +103,14 @@ function parseFrame(message: Record<string, unknown>): BrowserFrame | null {
   const { deviceWidth, deviceHeight } = metadata
   if (typeof deviceWidth !== "number" || typeof deviceHeight !== "number") return null
   return { seq, jpegBase64: data, deviceWidth, deviceHeight }
+}
+
+function parsePages(message: Record<string, unknown>): BrowserPage[] {
+  const tabs = Array.isArray(message.tabs) ? message.tabs : []
+  return tabs.flatMap((tab: unknown) => {
+    if (!isRecord(tab) || typeof tab.tabId !== "string" || typeof tab.url !== "string") return []
+    return [{ id: tab.tabId, title: typeof tab.title === "string" ? tab.title : "", url: tab.url, isActive: tab.active === true }]
+  })
 }
 
 function parseStatus(message: Record<string, unknown>): BrowserStatus | null {
@@ -137,6 +155,8 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
       if (!status) return
       isHeldByYou = status.isHeldByYou
       listener.onStatus(status)
+    } else if (message?.type === "tabs") {
+      listener.onPages(parsePages(message))
     }
   }
 

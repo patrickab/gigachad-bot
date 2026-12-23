@@ -8,8 +8,8 @@ import pytest
 from backend.routes import chat as chat_route
 from config import MODEL_DEFAULT_KEYS, TEST_MODEL
 from lib import completions, toolcalling, tools
-from tests.conftest import route_client
 from tests.fakes import text_chunk, tool_chunk
+from tests.support.routes import route_client
 
 
 def _chat_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:

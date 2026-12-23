@@ -18,7 +18,8 @@ from backend.routes import threads, tool_server
 from lib import pi_host
 from lib.thread_owners import ThreadOwners
 from lib.thread_secrets import ThreadSecrets
-from tests.conftest import create_user, route_client
+from tests.conftest import create_user
+from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

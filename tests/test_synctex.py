@@ -1,9 +1,12 @@
+"""Tests of the way between PDF points and source lines, with real and faked synctex output."""
+
 from pathlib import Path
 import shutil
 
 import pytest
 
 from lib import synctex
+from tests.support.latex import document_fixture, scope_fixture, tex_client_fixture, vault_fixture  # noqa: F401
 from tests.test_latex import write_files
 
 SYNCTEX_DOCUMENT = (

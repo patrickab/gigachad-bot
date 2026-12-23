@@ -28,7 +28,9 @@ from lib.project_rename import PostgresKeyRelocator, PostgresProjectRenamer
 from lib.project_store import ProjectStore
 from lib.references import References
 from lib.storage_namespace import WORKBENCH_CHATS
-from tests.conftest import create_user_and_device, mounted_roots
+from tests.conftest import create_user_and_device
+from tests.support.documents import documents_root_fixture  # noqa: F401
+from tests.support.file_roots import mounted_roots
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
 
@@ -265,7 +267,7 @@ def test_renaming_a_mounted_file_onto_an_existing_one_is_a_conflict(alice, tmp_p
 
 
 def test_a_project_never_shows_two_files_under_one_name(alice, tmp_path):
-    folder, source = mounted_file(tmp_path)
+    _folder, source = mounted_file(tmp_path)
     elsewhere = tmp_path.resolve() / "chapter"
     elsewhere.mkdir()
     (elsewhere / "ideas.md").write_text("taken", encoding="utf-8")

@@ -27,8 +27,9 @@ from lib.thread_configs import Deviations, ThreadConfig
 from lib.thread_imports import ImportedThread
 from lib.thread_owners import ThreadNotOwned
 from lib.workbench.links import SessionLinks
-from tests.conftest import mounted_roots, request_identity, route_client
 from tests.fakes import MemoryAssetStore, MemoryDataStore, MirroringAssets, StoredAsset
+from tests.support.file_roots import mounted_roots
+from tests.support.routes import request_identity, route_client
 
 
 class RevisionedDocs(MemoryDataStore):

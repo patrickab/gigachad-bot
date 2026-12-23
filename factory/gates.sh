@@ -5,33 +5,48 @@
 #   factory/gates.sh STEP...              some of: lint types python frontend pi-host openapi desktop
 #   factory/gates.sh --changed [STEP...]  only the steps (and frontend tests) the change since the target branch reaches,
 #                                         desktop included when no step is named
-#   factory/gates.sh TEST_FILE...         only these test files, paths from the repository root: `tests/*.py` (pytest, with
-#                                         the throwaway database), `src/frontend/**` (vitest), `pi-host/**` (bun test).
-#                                         Prints each step's full output
-#   factory/gates.sh --reuse ...          skip a step that passed on this exact tree before (the factory's gates)
+#   factory/gates.sh --affected           the type checks, openapi and only the tests the change affects: what blocks a merge
+#   factory/gates.sh TEST...              only these tests, paths from the repository root: `tests/*.py` or a pytest node
+#                                         id in one (with the throwaway database), `src/frontend/**` (vitest),
+#                                         `pi-host/**` and `packages/**` (bun test). Prints each step's full output
+#   factory/gates.sh packages/NAME:SCRIPT one package.json script of a package (`packages/harness-bridge:types`)
+#   factory/gates.sh --fix ...            ruff and eslint first repair the changed files, then `lint` checks what is left
+#   factory/gates.sh --reuse ...          skip a step that passed on the same files before (the factory's gates)
+#   factory/gates.sh --dry-run ...        print each step's commands instead of running them
 #
 # - Hermetic: the steps run under `env -i` with only HOME, USER, PATH, LANG, TERM and TMPDIR, so nothing a parent
 #   exports (run.sh's GIGACHAD_*, the production unit, a Pi session, the factory engine) changes a result
 # - Steps run in parallel (vitest on half the cores then), at low priority (`nice`): the app, its backend and pi-host
 #   stay responsive while a check runs
-# - Output, once all ended: a passed step is one line, a failed one the summary of its failures (`summary`: failing
-#   tests with their error, type and lint errors), at most 50 lines, and the path of its full log, kept in
+# - Output, once all ended: a passed step is one line (and one per flaky run), a failed one the summary of its failures
+#   (`summary`: failing tests with their error, type and lint errors), at most 50 lines, and the path of its full log, kept in
 #   `<git common dir>/check-logs/` (the last 20 runs). The factory hands this output to the coder
+# - The last lines of a failed run name per failed step the command that reruns only what failed (`rerun: ...`). A
+#   failure no test or script can be named for, or too many to name in the output the factory keeps, reruns its whole step
 # - Exit 0 passed, 1 a step failed, 75 (EX_TEMPFAIL) the environment is broken (missing tools or packages, an empty
 #   submodule): the factory blocks the task as `infra` instead of asking the coder to fix it. Last line: the reason
 # - --changed: the change is the diff from the merge base with the target branch (the repo's default branch, origin's
 #   HEAD, else local `main`, else `master`) to the working tree, untracked files included. Paths map to steps
-#   (`select_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
+#   (`set_reached_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
 #   change reaches: `types` the TypeScript projects it touches, `lint` eslint on the changed frontend files (all of them
 #   when eslint's config or the packages changed), vitest the tests the changed files import (`vitest --changed`,
 #   all when a package or config file changed)
-# - --reuse: a step that passed records the tree it passed on (working tree with untracked files), the step and the
-#   merge base in `<git common dir>/check-passed`. Run again on the same, it is skipped: a factory merge whose rebase
-#   moved nothing does not repeat the lint and types its last round passed
+# - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
+#   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types
+#   - Keeps desktop for a change that reaches it: no test stands in for the build
+#   - A path the graph cannot judge (`is_judged_by_imports`) runs the steps --changed maps it to in full, tests a graph
+#     misses because they load code by path or package name are searched for (`unseen_users`)
+#   - In doubt a test runs: most files of packages/agent-factory start runners by path, so its suite runs nearly whole
+# - --fix repairs before any step starts, so every step checks the repaired files. It never fails by itself
+# - --reuse: a step that passed is recorded in `<git common dir>/check-passed` under a hash of the files whose change
+#   reaches it (untracked ones included), shared configuration (`SHARED_INPUTS`) and the step's scope. Run again on the
+#   same, it is skipped: a fix in the backend repeats no frontend test. A run narrowed to some tests has a scope of its
+#   own, so its pass never counts for the whole step. A step's test that starts to read a file outside its paths needs a
+#   line in `set_reached_steps`
 # - pytest runs on a worker per core but one (inside a factory test slot: on the slot's FACTORY_TEST_JOBS, vitest
 #   too), each with a database of its own. Flaky tests: failed pytest tests run once more, alone
-#   (`--last-failed`), vitest retries a failed test once. A test that
-#   passes on the rerun passes the step, the output says it was flaky
+#   (`--last-failed`), vitest and bun retry a failed test once, a failed test file of a package runs once more, alone
+#   (`test_package`). What passes on the rerun passes the step, a `flaky:` line below the step's says so
 # - Postgres-backed tests run against a throwaway database (`gigachad_check_<random>`, dropped on exit) on the
 #   development PostgreSQL, else the production one, whichever is up with its password in ~/.secrets. Without either
 #   they skip and the run says so. POSTGRES_TEST_DATABASE_URL, when set, is used as is
@@ -76,37 +91,53 @@ fi
 cd -- "$root"
 source deploy/lib.sh
 
-changed_mode=0
-reuse=0
-dry_run=0
+changed_mode=0 affected_mode=0 fix=0 reuse=0 dry_run=0
 while [[ ${1:-} == --* ]]; do
     case "$1" in
         --changed) changed_mode=1 ;;
+        --affected) changed_mode=1 affected_mode=1 ;;
+        --fix) fix=1 ;;
         --reuse) reuse=1 ;;
-        --dry-run) dry_run=1 ;;  # test steps append their command to $TMPDIR/gates-dry-run, not run
+        --dry-run) dry_run=1 ;;
         *) printf 'unknown option %s\n' "$1" >&2; exit 2 ;;
     esac
     shift
 done
-# Arguments that are files are test files: each runs in the step that owns its folder, alone.
-steps=() python_files=() frontend_files=() pi_host_files=()
-# What the packages step checks: every package unless --changed narrows it.
+
+# The step that runs argument $1: a step's name, a test, or a package's script. Fails when none does.
+step_of() {
+    case "$1" in
+        tests/*.py|tests/*.py::*) [[ -f ${1%%::*} ]] && echo python ;;
+        src/frontend/*) [[ -f $1 ]] && echo frontend ;;
+        pi-host/*) [[ -f $1 ]] && echo pi-host ;;
+        packages/*.test.*) [[ -f $1 ]] && echo packages ;;
+        packages/*:*) grep -qs "^ *\"${1##*:}\":" "${1%:*}/package.json" && echo packages ;;
+        *) [[ " ${known_steps[*]} " == *" $1 "* ]] && echo "$1" ;;
+    esac
+}
+
+# Arguments that are not a step's name narrow the step that owns them to what they name.
+steps=() python_tests=() frontend_files=() pi_host_files=() package_targets=()
+# The packages the packages step checks in full: every one unless --changed or --affected narrows it.
 package_dirs=(packages/*/)
 for arg in "$@"; do
-    if [[ -f $arg ]]; then
-        case "$arg" in
-            tests/*.py) python_files+=("$arg"); step=python ;;
-            src/frontend/*) frontend_files+=("${arg#src/frontend/}"); step=frontend ;;
-            pi-host/*) pi_host_files+=("${arg#pi-host/}"); step=pi-host ;;
-            *) printf 'no step runs %s (a test file is under tests/, src/frontend/ or pi-host/)\n' "$arg" >&2; exit 2 ;;
-        esac
-    else
-        step="$arg"
-        [[ " ${known_steps[*]} " == *" $step "* ]] || { printf 'unknown step or file %s (steps: %s)\n' "$step" "${known_steps[*]}" >&2; exit 2; }
-    fi
+    step="$(step_of "$arg")" || {
+        printf 'unknown step or test %s (steps: %s; tests are under tests/, src/frontend/, pi-host/ or packages/)\n' "$arg" "${known_steps[*]}" >&2
+        exit 2
+    }
+    case "$arg" in
+        tests/*) python_tests+=("$arg") ;;
+        src/frontend/*) frontend_files+=("${arg#src/frontend/}") ;;
+        pi-host/*) pi_host_files+=("./${arg#pi-host/}") ;;  # without ./ bun takes a path as a substring to match
+        packages/*) package_targets+=("$arg") ;;
+    esac
     [[ " ${steps[*]} " == *" $step "* ]] || steps+=("$step")
 done
-test_files=$((${#python_files[@]} + ${#frontend_files[@]} + ${#pi_host_files[@]}))
+named_tests=$((${#python_tests[@]} + ${#frontend_files[@]} + ${#pi_host_files[@]} + ${#package_targets[@]}))
+if [[ $affected_mode -eq 1 && $named_tests -gt 0 ]]; then
+    printf -- '--affected selects the tests itself: name none\n' >&2
+    exit 2
+fi
 if [[ ${#steps[@]} -eq 0 ]]; then
     if [[ $changed_mode -eq 1 ]]; then steps=("${known_steps[@]}"); else steps=("${all_steps[@]}"); fi
 fi
@@ -130,23 +161,51 @@ changed_paths() {
     { git diff --name-only --no-renames "$1"; git ls-files --others --exclude-standard; } | sort -u
 }
 
-# The steps the changed paths on stdin reach. A path no rule knows reaches every step but desktop.
+# Sets `reached_steps` to the steps a change of path $1 reaches. A path no rule knows reaches every step but desktop.
+set_reached_steps() {
+    case "$1" in
+        .docs/*|docs/*|README.md|CONTEXT.md|LICENSE|"") reached_steps="" ;;
+        src/desktop/*) reached_steps="desktop" ;;
+        src/frontend/next.config.mjs|src/frontend/lib/platform/*) reached_steps="lint types frontend desktop" ;;
+        src/frontend/lib/client/generated/*|src/frontend/package.json|src/frontend/package-lock.json)
+            reached_steps="lint types frontend openapi" ;;
+        src/frontend/*) reached_steps="lint types frontend" ;;
+        pi-host/*|pi-extensions/*) reached_steps="types pi-host" ;;
+        # tests/test_gates_selection.py runs the import graph's command.
+        packages/memory-store/ts/repo_map/*.ts) reached_steps="packages types pi-host python" ;;
+        packages/*) reached_steps="packages types pi-host" ;;
+        src/*.py) reached_steps="lint types python openapi" ;;
+        tests/*.py) reached_steps="lint python" ;;
+        db/*) reached_steps="python" ;;
+        *) reached_steps="${all_steps[*]}" ;;
+    esac
+}
+
+# The steps the changed paths on stdin reach.
 select_steps() {
-    local path wanted=""
+    local path reached_steps wanted=""
     while IFS= read -r path; do
-        case "$path" in
-            .docs/*|docs/*|README.md|CONTEXT.md|LICENSE) ;;
-            src/desktop/*) wanted+=" desktop" ;;
-            src/frontend/next.config.mjs|src/frontend/lib/platform/*) wanted+=" lint types frontend desktop" ;;
-            src/frontend/lib/client/generated/*|src/frontend/package.json|src/frontend/package-lock.json)
-                wanted+=" lint types frontend openapi" ;;
-            src/frontend/*) wanted+=" lint types frontend" ;;
-            pi-host/*|pi-extensions/*) wanted+=" types pi-host" ;;
-            packages/*) wanted+=" packages types pi-host" ;;
-            *) wanted+=" ${all_steps[*]}" ;;
-        esac
+        set_reached_steps "$path"
+        wanted+=" $reached_steps"
     done
     printf '%s\n' "$wanted"
+}
+
+# The packages the changed paths on stdin reach, all of them for a path outside the parts `select_steps` knows.
+reached_package_dirs() {
+    local paths dir
+    paths="$(cat)"
+    if has_path_of_no_part "$paths"; then
+        printf '%s\n' packages/*/
+        return
+    fi
+    while IFS= read -r dir; do
+        [[ ! -d $dir ]] || printf '%s/\n' "$dir"
+    done < <(grep -oE '^packages/[^/]+' <<<"$paths" | sort -u)
+}
+
+has_path_of_no_part() {
+    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|pi-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$)' <<<"$1"
 }
 
 base=""
@@ -159,24 +218,29 @@ if [[ $changed_mode -eq 1 ]]; then
     if [[ -n $base ]]; then
         paths="$(changed_paths "$base")"
         wanted="$(select_steps <<<"$paths")"
+        if [[ $affected_mode -eq 1 ]]; then
+            [[ -z ${wanted// /} ]] || wanted+=" types packages openapi"
+            wanted="${wanted//lint/}"
+        fi
         selected=()
         for step in "${steps[@]}"; do
             [[ " $wanted " == *" $step "* ]] && selected+=("$step")
         done
         steps=("${selected[@]}")
+    fi
+    if [[ -n $base && $affected_mode -eq 0 ]]; then
         # vitest follows imports, not packages or config: a change to those runs every frontend test.
         grep -qE '^src/frontend/([^/]+\.(json|ts|mjs|js)|packages/)' <<<"$paths" || frontend_all=0
-        # A path outside the three projects (a step's "every step" rule) keeps every project and every file.
-        package_dirs=()
-        while IFS= read -r dir; do
-            [[ -d $dir ]] && package_dirs+=("$dir/")
-        done < <(grep -oE '^packages/[^/]+' <<<"$paths" | sort -u)
-        if ! grep -qvE '^(src/frontend/|src/desktop/|pi-host/|pi-extensions/|packages/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$)' <<<"$paths"; then
-            type_projects=()
-            grep -q '^src/frontend/' <<<"$paths" && type_projects+=(frontend)
-            grep -qE '^(pi-host|packages)/' <<<"$paths" && type_projects+=(pi-host)
-            # The extensions compile against pi-host's packages and types.
-            grep -qE '^(pi-host|pi-extensions|packages)/' <<<"$paths" && type_projects+=(pi-extensions)
+        mapfile -t package_dirs < <(reached_package_dirs <<<"$paths")
+        # A path of no known part (a step's "every step" rule) keeps every project and every file.
+        if ! has_path_of_no_part "$paths"; then
+            if ! grep -qE '^src/.*\.py$' <<<"$paths"; then
+                type_projects=()
+                grep -q '^src/frontend/' <<<"$paths" && type_projects+=(frontend)
+                grep -qE '^(pi-host|packages)/' <<<"$paths" && type_projects+=(pi-host)
+                # The extensions compile against pi-host's packages and types.
+                grep -qE '^(pi-host|pi-extensions|packages)/' <<<"$paths" && type_projects+=(pi-extensions)
+            fi
             if [[ $frontend_all -eq 0 ]]; then
                 eslint_files=()
                 while IFS= read -r path; do
@@ -284,6 +348,141 @@ python_bin() {
 }
 python="$(python_bin)"
 
+# The steps whose tests --affected narrowed to the files in their list, which may be empty.
+narrowed_steps=()
+# The affected test files of packages that `package_dirs` does not run in full.
+package_tests=()
+
+is_narrowed() {
+    [[ " ${narrowed_steps[*]} " == *" $1 "* ]]
+}
+
+# Whether --affected left step $1 no test: it passes then, while pytest would fail on an empty selection.
+has_no_affected_test() {
+    is_narrowed "$1" && [[ $2 -eq 0 ]] && echo 'no affected test'
+}
+
+# Whether the import graph can say which tests a change of file $1 affects. Not for configuration, what a test runner
+# loads by itself, fixtures, a deleted or an untracked file, nor anything but Python and TypeScript sources.
+is_judged_by_imports() {
+    [[ ! $1 =~ /fixtures/|(^|/)(conftest|__init__)\.py$|/test-preload\.ts$|\.config\.|^src/frontend/[^/]+$ ]] || return 1
+    [[ $1 =~ ^(src|tests)/.*\.py$|^(src/frontend|pi-host|packages)/.*\.(ts|tsx|mts|js|jsx|mjs)$ ]] || return 1
+    [[ -f $1 ]] && git ls-files --error-unmatch -- "$1" >/dev/null 2>&1
+}
+
+is_test_path() {
+    [[ $1 =~ \.test\.[a-z]+$|(^|/)(test|tests|__tests__)/ ]]
+}
+
+# The folder whose tests run together and that file $1 belongs to; tests/ holds those of the Python sources.
+test_root() {
+    case "$1" in
+        packages/*) cut -d/ -f1,2 <<<"$1" ;;
+        src/frontend/*) echo src/frontend ;;
+        pi-host/*) echo pi-host ;;
+        *) echo tests ;;
+    esac
+}
+
+# The files under pathspecs $2... that match pattern $1, untracked ones included. No match is no error.
+files_matching() {
+    git grep --untracked -lE -e "$1" -- "${@:2}" || [[ $? -eq 1 ]]
+}
+
+# The files that use the changed sources $@ in ways the import graph does not see. They count as changed too:
+# - TypeScript files of the same folder that find modules by their path, to start or read them
+# - files that import a changed package by its name, and those that import the packages of these files
+# - Python tests that read the source tree or start its modules
+unseen_users() {
+    local path package root users packages=() roots=" "
+    local finds_modules_by_path='\bimport\.meta\.(dir|dirname|url|path|filename)\b|\b__dirname\b|\bimport\([^"'\''`)]'
+    local loads_python_unseen='import_module|parents\[[0-9]\] / "src"|import .*\bSRC\b|"bash", "factory/gates'
+    for path in "$@"; do
+        is_test_path "$path" && continue
+        root="$(test_root "$path")"
+        if [[ $roots != *" $root "* ]]; then
+            roots+="$root "
+            [[ $root != packages/* ]] || packages+=("${root#packages/}")
+            if [[ $root != tests ]]; then
+                files_matching "$finds_modules_by_path" "$root/*.ts" "$root/*.tsx" "$root/*.mjs" || return
+            fi
+        fi
+        if [[ " $(select_steps <<<"$path") " == *" python "* && $roots != *" python "* ]]; then
+            roots+="python "
+            files_matching "$loads_python_unseen" 'tests/test_*.py' || return
+        fi
+    done
+    # The loop reads what it appends: a package reached through another one.
+    local seen=" ${packages[*]} " index
+    for ((index = 0; index < ${#packages[@]}; index++)); do
+        users="$(files_matching "[\"']${packages[index]}(/[^\"']*)?[\"']" 'pi-host/*.ts' 'pi-extensions/*.ts' 'packages/*.ts')" || return
+        while IFS= read -r path; do
+            printf '%s\n' "$path"
+            [[ $path == packages/* ]] && ! is_test_path "$path" || continue
+            package="$(cut -d/ -f2 <<<"$path")"
+            [[ $seen == *" $package "* ]] || { seen+="$package " packages+=("$package"); }
+        done <<<"$users"
+    done
+}
+
+# The files the import graph lists for the changed files $@, one per line. Fails when it cannot tell, with the reason.
+files_affected_by() {
+    local answer
+    answer="$(bun packages/memory-store/ts/repo_map/cli.ts affected-tests . --format json "$@")" || return
+    "$python" -c '
+import json, sys
+answer = json.load(sys.stdin)
+if answer["all"]:
+    sys.exit(answer["reason"])
+print(*answer["tests"], sep="\n")
+' <<<"$answer"
+}
+
+# Narrows the test steps to the tests that $paths, the changed ones, affect. A path the import graph cannot judge keeps
+# the steps `select_steps` names for it whole; when the graph cannot tell, every path does.
+narrow_to_affected_tests() {
+    local path file step roots users affected="" judged=() whole_paths="" whole_steps
+    while IFS= read -r path; do
+        if is_judged_by_imports "$path"; then judged+=("$path"); else whole_paths+="$path"$'\n'; fi
+    done <<<"$paths"
+    if [[ ${#judged[@]} -gt 0 ]]; then
+        users="$(unseen_users "${judged[@]}" | sort -u)" || {
+            printf 'searching the files that use the changed ones failed\n' >&2
+            exit 1
+        }
+        while IFS= read -r path; do
+            if is_judged_by_imports "$path"; then judged+=("$path"); fi
+        done <<<"$users"
+        if ! affected="$(files_affected_by "${judged[@]}")"; then
+            printf 'note: the import graph cannot tell the affected tests, the steps the change reaches run in full\n' >&2
+            whole_paths="$paths"
+        fi
+    fi
+    whole_steps=" $(select_steps <<<"${whole_paths%$'\n'}") "
+    mapfile -t package_dirs < <(reached_package_dirs <<<"${whole_paths%$'\n'}")
+    narrowed_steps=(packages)
+    for step in python frontend pi-host; do
+        [[ $whole_steps == *" $step "* ]] || narrowed_steps+=("$step")
+    done
+
+    # Files that parse with errors are in every answer: a folder no changed file reaches drops out.
+    roots=" $(for path in "${judged[@]}"; do test_root "$path"; done | sort -u | tr '\n' ' ')"
+    while IFS= read -r file; do
+        [[ $roots == *" $(test_root "$file") "* ]] || continue
+        case "$file" in
+            tests/test_*.py|tests/*/test_*.py) ! is_narrowed python || python_tests+=("$file") ;;
+            src/frontend/*.test.*) ! is_narrowed frontend || frontend_files+=("${file#src/frontend/}") ;;
+            pi-host/*.test.*) ! is_narrowed pi-host || pi_host_files+=("./${file#pi-host/}") ;;
+            packages/*.test.*) [[ " ${package_dirs[*]} " == *" $(test_root "$file")/ "* ]] || package_tests+=("$file") ;;
+        esac
+    done <<<"$affected"
+}
+
+if [[ $affected_mode -eq 1 && -n $base ]]; then
+    need_node_modules . >&2 || exit "$INFRA"
+    narrow_to_affected_tests
+fi
+
 # A throwaway database for the Postgres-backed tests, its URL on stdout, nothing when no PostgreSQL is up.
 throwaway_database() {
     local profile url
@@ -320,34 +519,63 @@ with psycopg.connect(make_conninfo(url, dbname="postgres"), autocommit=True) as 
 PY
 }
 
+# Runs a command; --dry-run prints it instead.
+run() {
+    if [[ $dry_run -eq 1 ]]; then printf '%s\n' "$*"; else "$@"; fi
+}
+
 # Runs a test command through `factory slot -- ...` (the machine's shared test slots) when the `factory` command has
-# `slot` and the caller does not hold one (FACTORY_SLOT_HELD); else as it is. --dry-run prints the command.
+# `slot` and the caller does not hold one (FACTORY_SLOT_HELD); else as it is.
 slot_run() {
     local prefix=()
     if [[ -z ${FACTORY_SLOT_HELD:-} ]] && command -v factory >/dev/null 2>&1 && [[ $(factory --help 2>/dev/null) == *'factory slot'* ]]; then
         prefix=(factory slot --)
     fi
-    if [[ $dry_run -eq 1 ]]; then
-        printf '%s\n' "${prefix[*]:+${prefix[*]} }$*" >>"${TMPDIR:-/tmp}/gates-dry-run"
-        return 0
+    run "${prefix[@]}" "$@"
+}
+
+# Lets ruff and eslint repair the files that changed since the target branch; the lint step reports what is left.
+fix_changed_files() {
+    local target path python_files=() frontend_sources=()
+    target="${base:-$(change_base)}"
+    [[ -n $target ]] || return 0
+    while IFS= read -r path; do
+        [[ -f $path ]] || continue
+        case "$path" in
+            packages/*) ;;
+            *.py) python_files+=("$path") ;;
+            src/frontend/*.ts|src/frontend/*.tsx|src/frontend/*.js|src/frontend/*.jsx|src/frontend/*.mjs|src/frontend/*.cjs)
+                frontend_sources+=("${path#src/frontend/}") ;;
+        esac
+    done < <(changed_paths "$target")
+    if [[ ${#python_files[@]} -gt 0 ]]; then
+        run "$python" -m ruff check --fix "${python_files[@]}" || true
     fi
-    "${prefix[@]}" "$@"
+    if [[ ${#frontend_sources[@]} -gt 0 ]]; then
+        need_node_modules src/frontend || return 0
+        (cd src/frontend && run node_modules/.bin/eslint --fix --no-warn-ignored "${frontend_sources[@]}") || true
+    fi
+}
+
+# Ruff checks the files changed since this commit.
+lint_base() {
+    git merge-base HEAD origin/master 2>/dev/null || git rev-parse HEAD
 }
 
 step_lint() {
     local base files=()
     need_node_modules src/frontend || return
-    base="$(git merge-base HEAD origin/master 2>/dev/null || git rev-parse HEAD)"
+    base="$(lint_base)"
     while IFS= read -r file; do
         [[ -f $file ]] && files+=("$file")
     # packages/ are TypeScript packages; their Python files are parser fixtures, some invalid on purpose.
     done < <({ git diff --name-only "$base" -- '*.py' ':!packages/**'; git ls-files --others --exclude-standard -- '*.py' ':!packages/**'; } | sort -u)
     local status=0
     if [[ ${#files[@]} -gt 0 ]]; then
-        "$python" -m ruff check "${files[@]}" || status=1
+        run "$python" -m ruff check "${files[@]}" || status=1
     fi
     if [[ ${#eslint_files[@]} -gt 0 ]]; then
-        (cd src/frontend && node_modules/.bin/eslint --no-warn-ignored "${eslint_files[@]}") || status=1
+        (cd src/frontend && run node_modules/.bin/eslint --no-warn-ignored "${eslint_files[@]}") || status=1
     fi
     return "$status"
 }
@@ -357,11 +585,11 @@ step_types() {
     for project in "${type_projects[@]}"; do
         case "$project" in
             frontend) need_node_modules src/frontend || return
-                (cd src/frontend && node_modules/.bin/tsc --noEmit -p .) || status=1 ;;
+                (cd src/frontend && run node_modules/.bin/tsc --noEmit -p .) || status=1 ;;
             pi-host) need_node_modules . || return
-                (cd pi-host && ../node_modules/.bin/tsc --noEmit) || status=1 ;;
+                (cd pi-host && run ../node_modules/.bin/tsc --noEmit) || status=1 ;;
             pi-extensions) need_node_modules . || return
-                (cd pi-host && ../node_modules/.bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
+                (cd pi-host && run ../node_modules/.bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
         esac
     done
     printf 'checked: %s\n' "${type_projects[*]:-nothing}"
@@ -369,7 +597,8 @@ step_types() {
 }
 
 step_python() {
-    local url="${POSTGRES_TEST_DATABASE_URL:-}" status=0 cache workers
+    local url="${POSTGRES_TEST_DATABASE_URL:-}" status=0 cache workers selection
+    has_no_affected_test python ${#python_tests[@]} && return
     workers="${FACTORY_TEST_JOBS:-$(($(nproc) > 2 ? $(nproc) - 1 : 1))}"
     if [[ -z $url && $dry_run -eq 0 ]]; then
         url="$(throwaway_database)"
@@ -383,11 +612,9 @@ step_python() {
     cache="$(mktemp -d)"
     # One worker per core but one, each on a database of its own (tests/conftest.py). The factory's merge queue runs
     # one test suite per repository at a time, so it may take the machine.
-    if [[ ${#python_files[@]} -gt 0 ]]; then
-        slot_run env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" "${python_files[@]}" || status=$?
-    else
-        slot_run env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" -n "$workers" --dist loadfile || status=$?
-    fi
+    selection=("${python_tests[@]}")
+    [[ $named_tests -gt 0 ]] || selection+=(-n "$workers" --dist loadfile)
+    slot_run env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" "${selection[@]}" || status=$?
     # Exit 1 is failed tests: those run once more, alone. Anything else (collection, usage) is not flaky.
     if [[ $status -eq 1 ]]; then
         printf '\n-- rerunning the failed tests once\n'
@@ -395,12 +622,17 @@ step_python() {
         slot_run env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" --last-failed || status=$?
         [[ $status -eq 0 ]] && printf 'flaky: the failed tests passed on the rerun\n'
     fi
+    # The node ids for `failed_targets`: pytest's output cuts them short, its cache does not.
+    if [[ $status -ne 0 && -f $cache/v/cache/lastfailed ]]; then
+        "$python" -c 'import json, sys; print(*json.load(sys.stdin), sep="\n")' <"$cache/v/cache/lastfailed" >"$logs/python-failed-tests"
+    fi
     rm -rf "$cache"
     return "$status"
 }
 
 step_frontend() {
     local args=(run --retry=1)
+    has_no_affected_test frontend ${#frontend_files[@]} && return
     need_node_modules src/frontend || return
     if [[ ${#frontend_files[@]} -gt 0 ]]; then
         args+=("${frontend_files[@]}")
@@ -416,28 +648,135 @@ step_frontend() {
 
 step_pi_host() {
     local status=0
+    has_no_affected_test pi-host ${#pi_host_files[@]} && return
     need_node_modules . || return
     (cd pi-host && slot_run bun test "${pi_host_files[@]}") || status=1
     return "$status"
 }
 
-# Each package's types and tests, in the package's folder (packages come from the root install).
-step_packages() {
-    local status=0 dir
-    need_node_modules . || return
-    for dir in "${package_dirs[@]}"; do
-        [[ -f $dir/package.json ]] || continue
-        printf -- '-- %s\n' "${dir%/}"
-        # A package with a `gates` script owns its checks (agent-factory: types, README size, tests without scenarios).
-        if grep -q '"gates":' "$dir/package.json"; then
-            # Its tests start a Pi engine service from a temp HOME: mise still has to find its tools and trust its config there.
-            (cd "$dir" && MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}" \
-                MISE_TRUSTED_CONFIG_PATHS="$HOME/.config/mise" slot_run bun run gates) || status=1
-            continue
+# Runs $1, a package's test file or `packages/NAME:SCRIPT`, in the package's folder.
+run_package_target() {
+    local target="$1" path
+    path="${target#packages/*/}"
+    case "$target" in
+        *.test.*) test_package "$target" "./$path" ;;
+        *:test) test_package "$target" ;;
+        *:types) run_in_package "$target" run bun run types ;;
+        *) run_in_package "$target" slot_run bun run "${target##*:}" ;;
+    esac
+}
+
+# A package with a `gates` script owns its checks (agent-factory: types, README size, tests without scenarios).
+owns_its_checks() {
+    grep -q '"gates":' "$1/package.json"
+}
+
+# Runs package folder $1's test files $2... as its full test run does: agent-factory's without the scenarios and each
+# file in a process of its own.
+run_package_tests() {
+    local dir="$1" file files=() target="$1:test" options=()
+    for file in "${@:2}"; do
+        [[ $file == "$dir"/src/scenarios/* ]] || files+=("./${file#"$dir"/}")
+    done
+    [[ ${#files[@]} -gt 0 ]] || return 0
+    if owns_its_checks "$dir"; then
+        target="$dir:gates"
+        options+=(--parallel="${FACTORY_TEST_JOBS:-$(nproc)}")
+    fi
+    test_package "$target" "${options[@]}" "${files[@]}"
+}
+
+# Printed before failed test files run again; what failed above it is settled by the runs below (`failed_bun_targets`).
+RERUN_MARK='-- running the failed test files again, each alone'
+
+# Runs `bun test` with arguments $2... for target $1. Its failed test files run once more, each alone, and it passes when
+# all of them pass then: --retry repeats a failed test, but not an error between tests, as a loaded machine causes.
+test_package() {
+    local target="$1" output status=0 file files=() flaky=()
+    # A file, not a pipe: a process that a test leaves behind would keep a pipe open.
+    output="$(mktemp)"
+    run_in_package "$target" slot_run bun test --retry=1 "${@:2}" >"$output" 2>&1 || status=1
+    # Without its last line the run broke off, by a test that exits the process: the files after it never ran.
+    if [[ $status -ne 0 ]] && ! grep -qE '^Ran [0-9]+ tests? across ' "$output"; then
+        printf -- '-- broke off: %s\n' "$target" >>"$output"  # read by `failed_bun_targets`
+    fi
+    cat "$output"
+    mapfile -t files < <(failed_bun_targets packages <"$output" | sort -u)
+    if [[ $status -ne 0 ]] && are_test_files "${files[@]}"; then
+        printf '\n%s\n' "$RERUN_MARK"
+        status=0
+        for file in "${files[@]}"; do
+            if run_in_package "$file" slot_run bun test --retry=1 "./${file#packages/*/}"; then flaky+=("$file"); else status=1; fi
+        done
+        [[ ${#flaky[@]} -eq 0 ]] || printf 'flaky: passed when run again alone: %s\n' "${flaky[*]}"
+    fi
+    rm -f "$output"
+    return "$status"
+}
+
+# Whether the targets $@ are test files, at least one: a package or its script cannot be settled by running files again.
+are_test_files() {
+    local target
+    [[ $# -gt 0 ]] || return 1
+    for target in "$@"; do
+        [[ $target == *.test.* && -f $target ]] || return 1
+    done
+}
+
+# Runs the command $2... in the folder of the package that target $1 names, and names the target when it fails.
+run_in_package() {
+    local target="$1" name command=("${@:2}")
+    name="$(cut -d/ -f2 <<<"${target%:*}")"
+    printf -- '-- packages/%s\n' "$name"
+    # Tests start a Pi engine service from a temp HOME: mise still has to find its tools and trust its config there.
+    (cd "packages/$name" && MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}" \
+        MISE_TRUSTED_CONFIG_PATHS="$HOME/.config/mise" "${command[@]}") && return 0
+    printf -- '-- failed: %s\n' "$target"  # read by `failed_bun_targets`
+    return 1
+}
+
+# The test files of package folder $1 on disk: new ones git does not track yet too, deleted ones not.
+package_test_files() {
+    local files file
+    files="$(git ls-files --cached --others --exclude-standard -- "$1/*.test.*")" || return
+    while IFS= read -r file; do
+        [[ ! -f $file ]] || printf '%s\n' "$file"
+    done <<<"$files"
+}
+
+# With --affected: every package's types, the tests of those in `package_dirs` and the affected tests of the others.
+affected_package_checks() {
+    local status=0 manifest dir files tests
+    for manifest in packages/*/package.json; do
+        dir="${manifest%/package.json}"
+        run_package_target "$dir:types" || status=1
+        if [[ " ${package_dirs[*]} " == *" $dir/ "* ]]; then
+            files="$(package_test_files "$dir")" || return
+            mapfile -t tests < <(printf '%s' "$files")
+        else
+            mapfile -t tests < <(printf '%s\n' "${package_tests[@]}" | grep "^$dir/")
         fi
-        [[ $dry_run -eq 1 ]] || (cd "$dir" && bun run types) || status=1
-        # A failed test runs once more, as vitest's do in the frontend step.
-        (cd "$dir" && slot_run bun test --retry=1) || status=1
+        run_package_tests "$dir" "${tests[@]}" || status=1
+    done
+    return "$status"
+}
+
+# Each package's types and tests (packages come from the root install), or only the targets the arguments name.
+step_packages() {
+    local status=0 dir target targets=("${package_targets[@]}")
+    need_node_modules . || return
+    if [[ $affected_mode -eq 1 ]]; then
+        affected_package_checks
+        return
+    fi
+    if [[ ${#targets[@]} -eq 0 ]]; then
+        for dir in "${package_dirs[@]%/}"; do
+            [[ -f $dir/package.json ]] || continue
+            if owns_its_checks "$dir"; then targets+=("$dir:gates"); else targets+=("$dir:types" "$dir:test"); fi
+        done
+    fi
+    for target in "${targets[@]}"; do
+        run_package_target "$target" || status=1
     done
     return "$status"
 }
@@ -446,7 +785,7 @@ step_packages() {
 step_openapi() {
     local fix='npm --prefix src/frontend run openapi:generate'
     need_node_modules src/frontend || return
-    (cd src/frontend && PYTHON="$python" npm run --silent openapi:generate -- --check) && return 0
+    (cd src/frontend && PYTHON="$python" run npm run --silent openapi:generate -- --check) && return 0
     printf 'src/frontend/lib/client/generated/openapi.ts is not what the backend generates: run `%s` and commit it\n' "$fix"
     return 1
 }
@@ -491,13 +830,54 @@ working_tree() {
     rm -f "$index"
 }
 
+# What of step $1 this run covers. A pass of a narrower run never counts for a wider one.
+step_scope() {
+    is_narrowed "$1" && printf 'affected tests only\n'
+    case "$1" in
+        lint) printf '%s\n' "${eslint_files[@]}" "$(lint_base)" ;;
+        types) printf '%s\n' "${type_projects[@]}" ;;
+        python) printf '%s\n' "${python_tests[@]}" ;;
+        frontend) printf '%s\n' "${frontend_files[@]}"; [[ $frontend_all -eq 1 ]] || printf 'since %s\n' "$base" ;;
+        pi-host) printf '%s\n' "${pi_host_files[@]}" ;;
+        packages) printf '%s\n' "${package_dirs[@]}" "${package_targets[@]}" "${package_tests[@]}" ;;
+    esac
+}
+
+# Files every step's result may depend on: this script, manifests, lockfiles and tool configuration.
+SHARED_INPUTS='^factory|(^|/)(package(-lock)?\.json|bun\.lock|bunfig\.toml|uv\.lock|pyproject\.toml|mise\.toml|tsconfig[^/]*\.json|[^/]+\.config\.[a-z]+)$'
+
+# The lines of a `git ls-tree -r` on stdin whose files step $1 may read: those whose change reaches it. The desktop
+# build reads most of the frontend, which `set_reached_steps` does not map to it: it gets the whole tree.
+step_inputs() {
+    local line path reached_steps
+    [[ $1 != desktop ]] || { cat; return; }
+    while IFS= read -r line; do
+        path="${line#*$'\t'}"
+        set_reached_steps "$path"
+        if [[ " $reached_steps " == *" $1 "* || $path =~ $SHARED_INPUTS ]]; then printf '%s\n' "$line"; fi
+    done
+}
+
+# Sets `step_keys`: per step the hash of the files it may read, as they are now, and of its scope.
+declare -A step_keys
+compute_step_keys() {
+    local tree step
+    tree="$(git ls-tree -r "$(working_tree)")"
+    for step in "${steps[@]}"; do
+        step_keys[$step]="$({ step_inputs "$step" <<<"$tree"; step_scope "$step"; } | sha256sum | cut -d' ' -f1)"
+    done
+}
+
 passed_dir="$(git rev-parse --git-common-dir)/check-passed"
-passed_key=""
 if [[ $reuse -eq 1 ]]; then
     mkdir -p "$passed_dir"
     find "$passed_dir" -type f -mtime +7 -delete 2>/dev/null || true
-    passed_key="$(working_tree)-${base:-all}"
+    compute_step_keys
 fi
+
+has_passed_before() {
+    [[ $reuse -eq 1 && -e $passed_dir/${step_keys[$1]}-$1 ]]
+}
 
 # The failures in step $1's log $2: the lines that name them, each once, at most 50. The log's end when none match.
 summary() {
@@ -507,11 +887,86 @@ summary() {
         frontend) pattern='^ FAIL |AssertionError|^(Type|Reference|Syntax)?Error:|^Expected|^Received|Tests +[0-9]' ;;
         types) pattern='error TS[0-9]+' ;;
         lint) pattern='^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
-        pi-host|packages) pattern='^-- packages/|^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
+        pi-host|packages) pattern='^-- (packages/|running the failed|broke off)|^flaky: |^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
         openapi) pattern='^Traceback|Error|not up-to-date|openapi\.ts is not' ;;
         desktop) pattern='^error|^ +--> |Failed to compile|Type error|Error:' ;;
     esac
     { grep -E "$pattern" "$2" || tail -n 30 "$2"; } | awk '!seen[$0]++' | head -n 50
+}
+
+# The test files and package scripts that failed in the log on stdin of `bun test` runs, $1 the folder they start in.
+# - bun prints a file's name (`src/x.test.ts:`) above its results, and all failures again, without files, at the end
+# - agent-factory's own test runner prints `== src/x.test.ts: failed`
+# - bun names a script that failed inside `gates`, but not one that exits 2, as tsc does: its errors stand for `types`
+# - with --parallel, bun names a file whose process died only in a `✗` line
+# - a failed package command that named neither, or broke off, counts as a whole
+# - failures above $RERUN_MARK do not count: the files ran again below it
+failed_bun_targets() {
+    awk -v folder="$1" -v rerun_mark="$RERUN_MARK" '
+        function add(target) { pending[++pending_count] = target; is_named = 1 }
+        function print_pending(  i) { for (i = 1; i <= pending_count; i++) print pending[i]; pending_count = 0 }
+        END { print_pending() }
+        $0 == rerun_mark { pending_count = 0 }
+        /^-- packages\// { print_pending(); folder = $2; file = ""; is_named = 0 }
+        /^[^ ]+\.test\.[a-z]+:$/ { file = folder "/" substr($0, 1, length($0) - 1) }
+        /^[0-9]+ tests? failed:$/ { file = "" }
+        /^(\(fail\)|# Unhandled error)/ && file != "" { add(file) }
+        /^✗ [^ ]+\.test\.[a-z]+ \(worker crashed/ { add(folder "/" $2) }
+        /^== [^ ]+: failed$/ { add(folder "/" substr($2, 1, length($2) - 1)) }
+        /^error: script "[^"]+" exited/ && $3 != "\"gates\"" { gsub(/"/, "", $3); add(folder ":" $3) }
+        /^([^ ]+\([0-9]+,[0-9]+\): )?error TS[0-9]+/ { add(folder ":types") }
+        /^-- failed: / && !is_named { add($3) }
+        /^-- broke off: / { add($4) }
+    '
+}
+
+# What failed in step $1, one argument of this script per line, nothing when its log $2 names no test.
+failed_targets() {
+    case "$1" in
+        python) cat "$logs/python-failed-tests" 2>/dev/null ;;
+        frontend) sed -nE 's|^ FAIL +([^ ]+) .*|src/frontend/\1|p' "$2" ;;
+        pi-host|packages) failed_bun_targets "$1" <"$2" ;;
+    esac
+}
+
+# The factory hands on only the output's last 1000 characters (`outputTail`): the `failed:` line, at most 80, and all
+# rerun lines fit in them together.
+RERUN_CHARS=900
+# Room for the line that reruns a whole step.
+STEP_RERUN_CHARS=40
+
+rerun_line() {
+    printf 'rerun: factory/gates.sh'
+    printf ' %q' "$@"
+}
+
+# The line that reruns only what failed in step $1, its log $2. Longer than $3 characters, it names pytest tests by file,
+# then the whole step.
+rerun_command() {
+    local step="$1" max_chars="$3" target line targets=()
+    while IFS= read -r target; do
+        # Test output can look like a file name: only what this script accepts is printed.
+        [[ $(step_of "$target") == "$step" ]] && targets+=("$target")
+    done < <(failed_targets "$step" "$2" | awk '!seen[$0]++')
+    [[ ${#targets[@]} -gt 0 ]] || targets=("$step")
+    line="$(rerun_line "${targets[@]}")"
+    if [[ $step == python && ${#line} -gt $max_chars ]]; then
+        mapfile -t targets < <(printf '%s\n' "${targets[@]%%::*}" | sort -u)
+        line="$(rerun_line "${targets[@]}")"
+    fi
+    [[ ${#line} -le $max_chars ]] || line="$(rerun_line "$step")"
+    printf '%s\n' "$line"
+}
+
+# One rerun line per failed step ($@), each leaving room for the steps after it.
+rerun_commands() {
+    local chars_left="$RERUN_CHARS" steps_after=$# step line
+    for step in "$@"; do
+        steps_after=$((steps_after - 1))
+        line="$(rerun_command "$step" "$logs/$step" $((chars_left - steps_after * STEP_RERUN_CHARS)))"
+        chars_left=$((chars_left - ${#line} - 1))
+        printf '%s\n' "$line"
+    done
 }
 
 logs="$(mktemp -d)"
@@ -521,14 +976,19 @@ declare -A pids
 # The desktop build rewrites next-env.d.ts and .next/types, which the types step reads: it starts after the others end.
 start_step() {
     local step=$1
-    if [[ -n $passed_key && -e $passed_dir/$passed_key-$step ]]; then
-        printf 'passed on this tree before, skipped\n' >"$logs/$step"
+    if has_passed_before "$step"; then
+        printf 'passed on these files before, skipped\n' >"$logs/$step"
         (exit 0) &
     else
         ("step_${step//-/_}") >"$logs/$step" 2>&1 &
     fi
     pids[$step]=$!
 }
+# Before any step starts: they check, and --reuse records, the repaired files.
+if [[ $fix -eq 1 && " ${steps[*]} " == *" lint "* ]] && ! has_passed_before lint; then
+    fix_changed_files >"$logs/fix" 2>&1
+    [[ $reuse -eq 0 ]] || compute_step_keys
+fi
 for step in "${steps[@]}"; do
     [[ $step == desktop ]] || start_step "$step"
 done
@@ -543,8 +1003,8 @@ for step in "${steps[@]}"; do
         reasons+=("$(tail -n 1 "$logs/$step")")
     elif [[ $code -ne 0 ]]; then
         failed+=("$step")
-    elif [[ -n $passed_key ]]; then
-        touch "$passed_dir/$passed_key-$step"
+    elif [[ $reuse -eq 1 && $dry_run -eq 0 ]]; then
+        touch "$passed_dir/${step_keys[$step]}-$step"
     fi
 done
 if [[ $dry_run -eq 0 ]]; then
@@ -553,13 +1013,16 @@ if [[ $dry_run -eq 0 ]]; then
     ls -1dt "$(dirname "$kept")"/*/ 2>/dev/null | tail -n +21 | xargs -r rm -rf
 fi
 for step in "${steps[@]}"; do
-    [[ " ${failed[*]} ${broken[*]} " == *" $step "* ]] || printf '== %s: %s\n' "$step" "$(tail -n 1 "$logs/$step" | grep -q 'passed on this tree before' && echo 'passed before on this tree' || echo passed)"
+    [[ " ${failed[*]} ${broken[*]} " == *" $step "* ]] || printf '== %s: %s\n' "$step" "$(tail -n 1 "$logs/$step" | grep -q 'passed on these files before' && echo 'passed before on these files' || echo passed)"
+    [[ " ${failed[*]} ${broken[*]} " == *" $step "* ]] || grep '^flaky: ' "$logs/$step" || true
 done
 for step in "${failed[@]}"; do
     printf '\n== %s: failed\n%s\n(full log: %s)\n' "$step" "$(summary "$step" "$logs/$step")" "$kept/$step"
 done
-# Named test files: the reader wants what they printed, not only the verdict.
-if [[ $test_files -gt 0 ]]; then
+if [[ $dry_run -eq 1 ]]; then
+    (cd "$logs" && for log in *; do printf '\n-- %s\n%s\n' "$log" "$(<"$log")"; done)
+# Named tests: the reader wants what they printed, not only the verdict.
+elif [[ $named_tests -gt 0 ]]; then
     for step in "${steps[@]}"; do printf '\n-- %s\n%s\n' "$step" "$(tail -n 200 "$logs/$step")"; done
 fi
 for step in "${broken[@]}"; do
@@ -572,6 +1035,7 @@ fi
 
 if [[ ${#failed[@]} -gt 0 ]]; then
     printf '\nfailed: %s\n' "${failed[*]}" >&2
+    rerun_commands "${failed[@]}" >&2
     exit 1
 fi
 printf '\nall passed: %s\n' "${steps[*]}"

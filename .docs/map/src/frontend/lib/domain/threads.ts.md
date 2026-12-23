@@ -85,7 +85,7 @@ Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-ap
 | [`NoticeLevel`](#interface-NoticeLevel) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:113` |
 | [`SHELL_UI_PART_TOOL`](#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:424` |
 | [`ThreadContextFold`](#interface-ThreadContextFold) | type | ×2 | ×1 | A range of the conversation the harness folded into `summary`; `children` are the earlier folds it covers, oldest first. | `src/frontend/lib/domain/threads.ts:262-273` |
-| [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×2 | ×6 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has. | `src/frontend/lib/domain/threads.ts:338` |
+| [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×2 | ×8 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:338` |
 | [`ToolNotice`](#interface-ToolNotice) | interface | ×2 | ×2 | A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. | `src/frontend/lib/domain/threads.ts:174-180` |
 | [`TranscriptItem`](#interface-TranscriptItem) | type | ×2 | ×6 |  | `src/frontend/lib/domain/threads.ts:141-162` |
 | [`codemodeScriptOf`](#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:490-493` |
@@ -477,13 +477,13 @@ A range of the conversation the harness folded into `summary`; `children` are th
 
 <a id="interface-ThreadWorkspace"></a>
 
-**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:338` · type · ×2 files · ×6 uses
+**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:338` · type · ×2 files · ×8 uses
 
 ```ts
 export type ThreadWorkspace
 ```
 
-The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has.
+The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what the backend does next by itself (`follow_up`).
 
 <a id="interface-ToolNotice"></a>
 

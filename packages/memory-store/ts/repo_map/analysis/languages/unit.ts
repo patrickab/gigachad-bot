@@ -2,6 +2,7 @@
  * The shape of a language unit: what the generic layer (ts/analysis/extract.ts, ts/analysis/resolve.ts) needs to read
  * one language. A unit is data plus at most small pure functions; it parses nothing, reads no file and imports nothing
  * of web-tree-sitter. The shape is not final: a language that needs more extends it by an additive optional field.
+ * Also holds `directoriesAbove`, the shared path helper that the module map and ts/affected-tests.ts import too.
  *
  * ## Fields
  *
@@ -71,6 +72,12 @@
  */
 import type { LanguageId } from "../types.ts";
 import type { InterfaceKind } from "../../notes/types.ts";
+
+/** `a/b/c.py` -> `.`, `a`, `a/b`. */
+export function directoriesAbove(path: string): string[] {
+  const directorySegments = path.split("/").slice(0, -1);
+  return [".", ...directorySegments.map((_segment, depth) => directorySegments.slice(0, depth + 1).join("/"))];
+}
 
 export interface LanguageUnit {
   id: LanguageId;

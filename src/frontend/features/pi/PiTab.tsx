@@ -39,6 +39,7 @@ import { useThreadBrowser } from "./useThreadBrowser"
 import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
 import { useThreadFactory, type ThreadFactory } from "./useThreadFactory"
 import { useThreadPreview } from "./useThreadPreview"
+import { ThreadWidgets } from "./ThreadWidgets"
 import { useThreadRoster } from "./useThreadRoster"
 import { useThreadSideQuestion } from "./useThreadSideQuestion"
 import { useThreadSubagents } from "./useThreadSubagents"
@@ -229,25 +230,27 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
   const preview = useThreadPreview(threadId)
   const composerRoster = useMemo(() => <ThreadRoster threadId={threadId} />, [threadId])
   return (
-    <ThreadTabView
-      threadId={threadId}
-      cwd={cwd ?? repo}
-      files={{ repo }}
-      layout="tab"
-      renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} />}
-      composerLeading={(header) => <span className="flex min-w-0 items-center"><PiRepoLabel repo={repo} tone={header.tone} />{workspace.controls}</span>}
-      composerTrailing={() => <ThreadUsageReadout threadId={threadId} factoryCost={factory.header.cost} />}
-      firstSubmit={firstSubmit}
-      onFirstSubmitted={onFirstSubmitted}
-      pendingPrompt={pendingPrompt}
-      onPromptShown={onPromptShown}
-      onShell={onShell}
-      onSideQuestion={sideQuestion.onSideQuestion}
-      followUps={followUps}
-      turnActions={turnActions}
-      composerRoster={composerRoster}
-      aside={<>{factory.aside}{sideQuestion.panel}{browser.panel}{preview.panel}{workspace.panel}</>}
-    />
+    <ThreadWidgets threadId={threadId}>
+      <ThreadTabView
+        threadId={threadId}
+        cwd={cwd ?? repo}
+        files={{ repo }}
+        layout="tab"
+        renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} />}
+        composerLeading={(header) => <span className="flex min-w-0 items-center"><PiRepoLabel repo={repo} tone={header.tone} />{workspace.controls}</span>}
+        composerTrailing={() => <ThreadUsageReadout threadId={threadId} factoryCost={factory.header.cost} />}
+        firstSubmit={firstSubmit}
+        onFirstSubmitted={onFirstSubmitted}
+        pendingPrompt={pendingPrompt}
+        onPromptShown={onPromptShown}
+        onShell={onShell}
+        onSideQuestion={sideQuestion.onSideQuestion}
+        followUps={followUps}
+        turnActions={turnActions}
+        composerRoster={composerRoster}
+        aside={<>{factory.aside}{sideQuestion.panel}{browser.panel}{preview.panel}{workspace.panel}</>}
+      />
+    </ThreadWidgets>
   )
 }
 

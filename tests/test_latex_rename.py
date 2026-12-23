@@ -17,8 +17,10 @@ from lib.chat_store import ChatStore
 from lib.disk_files import DiskFiles
 from lib.project_store import ProjectStore
 from lib.references import References
-from tests.conftest import mounted_roots, route_client
-from tests.fakes import MemoryAssetStore, MemoryDataStore, RecordingScope
+from tests.fakes import MemoryAssetStore, MemoryDataStore
+from tests.support.file_roots import mounted_roots
+from tests.support.routes import route_client
+from tests.support.scope import RecordingScope
 
 PAPER = "\\documentclass{article}\n\\begin{document}\n\\includegraphics{imgs/a}\n\\end{document}\n"
 

@@ -68,6 +68,7 @@ FastAPI dependencies shared by the routes: per-request user stores, services and
 - [`src/backend/routes/threads.py`](threads.py.md)
 - [`src/backend/routes/tool_server.py`](tool_server.py.md)
 - [`src/backend/routes/workbench.py`](workbench.py.md)
+- [`src/backend/server.py`](../server.py.md)
 
 ## Interfaces
 
@@ -82,11 +83,12 @@ FastAPI dependencies shared by the routes: per-request user stores, services and
 | [`get_model_provider_store`](#interface-get_model_provider_store) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:181-182` |
 | [`get_thread_imports`](#interface-get_thread_imports) | function | ×3 | ×5 |  | `src/backend/routes/deps.py:80-81` |
 | [`get_thread_owners`](#interface-get_thread_owners) | function | ×3 | ×6 |  | `src/backend/routes/deps.py:76-77` |
+| [`is_foreign_thread`](#interface-is_foreign_thread) | function | ×3 | ×3 | Whether this process is a preview that did not create the thread; an unreadable list makes every thread foreign. | `src/backend/routes/deps.py:123-134` |
 | [`resolve_allowed`](#interface-resolve_allowed) | function | ×3 | ×10 | The live file-root file at *path*, 403 outside the allowed roots and 404 when no file lives there. | `src/backend/routes/deps.py:255-258` |
 | [`ExtractionPublisher`](#interface-ExtractionPublisher) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:58` |
 | [`Secrets`](#interface-Secrets) | constant | ×2 | ×4 |  | `src/backend/routes/deps.py:88` |
 | [`ToolStatus`](#interface-ToolStatus) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:102` |
-| [`UiParts`](#interface-UiParts) | constant | ×2 | ×4 |  | `src/backend/routes/deps.py:95` |
+| [`UiParts`](#interface-UiParts) | constant | ×2 | ×3 |  | `src/backend/routes/deps.py:95` |
 | [`changes_thread`](#interface-changes_thread) | constant | ×2 | ×15 |  | `src/backend/routes/deps.py:142` |
 | [`get_architecture_store`](#interface-get_architecture_store) | function | ×2 | ×6 | The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy. | `src/backend/routes/deps.py:265-271` |
 | [`get_chat_cleanup`](#interface-get_chat_cleanup) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:219-223` |
@@ -94,7 +96,6 @@ FastAPI dependencies shared by the routes: per-request user stores, services and
 | [`get_pool`](#interface-get_pool) | function | ×2 | ×2 | The backend's Postgres pool, for libraries that take it per call (`lib.thread_workspaces`). | `src/backend/routes/deps.py:67-69` |
 | [`get_references`](#interface-get_references) | function | ×2 | ×3 |  | `src/backend/routes/deps.py:212-216` |
 | [`get_relocate`](#interface-get_relocate) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:233-234` |
-| [`is_foreign_thread`](#interface-is_foreign_thread) | function | ×2 | ×2 | Whether this process is a preview that did not create the thread; an unreadable list makes every thread foreign. | `src/backend/routes/deps.py:123-134` |
 | [`owned_thread`](#interface-owned_thread) | function | ×2 | ×2 | The path's thread id once the request's user owns it; another user's and unknown threads answer the same 404. | `src/backend/routes/deps.py:112-120` |
 | [`FOREIGN_THREAD`](#interface-FOREIGN_THREAD) | constant | ×1 | ×1 |  | `src/backend/routes/deps.py:61-63` |
 | [`get_canvas_store`](#interface-get_canvas_store) | function | ×1 | ×2 |  | `src/backend/routes/deps.py:161-162` |
@@ -191,6 +192,16 @@ def get_thread_imports() -> ThreadImports
 def get_thread_owners(identity: RequestIdentity = Depends(get_request_identity)) -> ThreadOwners
 ```
 
+<a id="interface-is_foreign_thread"></a>
+
+**`is_foreign_thread`** · `src/backend/routes/deps.py:123-134` · function · ×3 files · ×3 uses
+
+```python
+def is_foreign_thread(thread_id: str) -> bool
+```
+
+Whether this process is a preview that did not create the thread; an unreadable list makes every thread foreign.
+
 <a id="interface-resolve_allowed"></a>
 
 **`resolve_allowed`** · `src/backend/routes/deps.py:255-258` · function · ×3 files · ×10 uses
@@ -227,7 +238,7 @@ ToolStatus
 
 <a id="interface-UiParts"></a>
 
-**`UiParts`** · `src/backend/routes/deps.py:95` · constant · ×2 files · ×4 uses
+**`UiParts`** · `src/backend/routes/deps.py:95` · constant · ×2 files · ×3 uses
 
 ```python
 UiParts
@@ -306,16 +317,6 @@ def get_references(
 ```python
 def get_relocate(scope: UserScope = Depends(get_user_scope)) -> Relocate
 ```
-
-<a id="interface-is_foreign_thread"></a>
-
-**`is_foreign_thread`** · `src/backend/routes/deps.py:123-134` · function · ×2 files · ×2 uses
-
-```python
-def is_foreign_thread(thread_id: str) -> bool
-```
-
-Whether this process is a preview that did not create the thread; an unreadable list makes every thread foreign.
 
 <a id="interface-owned_thread"></a>
 

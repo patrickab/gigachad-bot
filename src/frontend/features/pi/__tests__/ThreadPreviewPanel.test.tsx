@@ -16,7 +16,7 @@ const PREVIEW_URL = "http://preview.test/app"
 
 const OPEN_WORKSPACE: NonNullable<ThreadWorkspaceState["workspace"]> = {
   id: "workspace-1", title: "Work", repo: "/git/repo", branch: "work", target: "master", path: "/git/worktrees/repo/work",
-  state: "open", behind: 0, conflict: null, last_land: null, review: null,
+  state: "open", behind: 0, conflict: null, last_land: null, review: null, follow_up: null,
 }
 
 function preview(overrides: Partial<WorkspacePreview> = {}): WorkspacePreview {

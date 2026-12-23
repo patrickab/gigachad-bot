@@ -2709,6 +2709,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/widgets/{widget_id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Widget Page
+         * @description A widget's newest version as a page of its own; the sandbox gives it an opaque origin, so it reaches nothing of the app.
+         */
+        get: operations["get_widget_page_api_threads__thread_id__widgets__widget_id__page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/widgets/{widget_id}/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Widget Error
+         * @description A script error of the shown widget; the agent gets it with the thread's next send, each one once per version.
+         */
+        post: operations["post_widget_error_api_threads__thread_id__widgets__widget_id__errors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/checkpoints": {
         parameters: {
             query?: never;
@@ -2955,6 +2995,26 @@ export interface paths {
          * @description Store a tool call's output for people in the thread; its subscribed sockets hear `ui_parts_changed`.
          */
         post: operations["post_ui_part_api_internal_tools_threads__thread_id__ui_parts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/widgets/{widget_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Widget
+         * @description The widget's newest version, which an edit changes; 404 when the thread has no such widget.
+         */
+        get: operations["get_widget_api_internal_tools_threads__thread_id__widgets__widget_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4155,6 +4215,19 @@ export interface components {
             enabled: boolean;
             /** Tree */
             tree: components["schemas"]["FileTreeNode"][];
+        };
+        /**
+         * FollowUp
+         * @description What the backend does next by itself: ask for the review's `brief`, or `fix` a failed landing (`attempt` 1 or 2).
+         */
+        FollowUp: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "brief" | "fix";
+            /** Attempt */
+            attempt: number | null;
         };
         /** ForkBody */
         ForkBody: {
@@ -5629,6 +5702,8 @@ export interface components {
             conflict: components["schemas"]["WorkspaceConflict"] | null;
             last_land: components["schemas"]["WorkspaceLanding"] | null;
             review: components["schemas"]["WorkspaceReview"] | null;
+            follow_up: components["schemas"]["FollowUp"] | null;
+            full_run?: components["schemas"]["WorkspaceFullRun"] | null;
         };
         /**
          * ThreadWorkspaceState
@@ -5899,6 +5974,23 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** WidgetErrorBody */
+        WidgetErrorBody: {
+            /** Message */
+            message: string;
+        };
+        /**
+         * WidgetView
+         * @description One version of a page `show_widget` shows.
+         */
+        WidgetView: {
+            /** Widget */
+            widget: string;
+            /** Title */
+            title: string;
+            /** Html */
+            html: string;
+        };
         /**
          * WorkspaceConflict
          * @description The files that conflict with the workspace's target branch.
@@ -5908,6 +6000,33 @@ export interface components {
             files: string[];
             /** Target */
             target: string;
+        };
+        /**
+         * WorkspaceFixTask
+         * @description The factory task that repairs the target after a failed full run.
+         */
+        WorkspaceFixTask: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * WorkspaceFullRun
+         * @description The full gates on the landed commit.
+         *
+         *     - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
+         *     - `failing`: the failed gate's command or what broke
+         */
+        WorkspaceFullRun: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "passed" | "failed" | "error";
+            /** Failing */
+            failing: string | null;
+            fix_task: components["schemas"]["WorkspaceFixTask"] | null;
         };
         /**
          * WorkspaceLanding
@@ -5950,7 +6069,7 @@ export interface components {
         };
         /**
          * WorkspaceReview
-         * @description The workspace's review: running, or done with its verdict and findings.
+         * @description The workspace's review: running, or done with its verdict and findings; `has_brief`: the agent's brief went with it.
          */
         WorkspaceReview: {
             /**
@@ -5962,6 +6081,8 @@ export interface components {
             verdict: ("approve" | "changes") | null;
             /** Findings */
             findings: string[];
+            /** Has Brief */
+            has_brief: boolean;
         };
         /** WorktreeEntry */
         WorktreeEntry: {
@@ -11579,6 +11700,80 @@ export interface operations {
             };
         };
     };
+    get_widget_page_api_threads__thread_id__widgets__widget_id__page_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                widget_id: string;
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_widget_error_api_threads__thread_id__widgets__widget_id__errors_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                widget_id: string;
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetErrorBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_checkpoints_api_threads__thread_id__checkpoints_get: {
         parameters: {
             query?: never;
@@ -12069,6 +12264,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_widget_api_internal_tools_threads__thread_id__widgets__widget_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetView"];
+                };
             };
             /** @description Validation Error */
             422: {

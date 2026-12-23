@@ -1,7 +1,6 @@
-"""In-memory stand-ins for the stores, sandbox and LLM client that tests share."""
+"""In-memory stand-ins for the document and asset stores, sandbox and LLM client that tests share."""
 
 from collections.abc import Iterable
-from contextlib import contextmanager, nullcontext
 import dataclasses
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -20,23 +19,8 @@ from config import TEST_MODEL
 from lib import sandbox_plot, tools
 from lib.agent_sandbox_adapter import SandboxScriptError
 from lib.data_store import Entry, Revision, StorageConflictError, StorageNotFoundError
-from lib.repository_index import Repository
 from lib.sandbox_service import SandboxRuntimeState, SandboxService, SandboxToolResult, write_temp_tar
 from lib.tool_context import ToolContext, ToolOptions
-
-
-class RecordingScope:
-    """`UserScope` stand-in that keeps every recorded change."""
-
-    def __init__(self) -> None:
-        self.changes: list[dict] = []
-
-    @contextmanager
-    def connection(self):
-        yield SimpleNamespace(transaction=nullcontext)
-
-    def record(self, connection, **change) -> None:
-        self.changes.append(change)
 
 
 class MemoryDataStore:
@@ -100,24 +84,6 @@ class MemoryDataStore:
         del recursive
         for existing in [k for k in self._documents if k == key or k.startswith(f"{key}/")]:
             del self._documents[existing]
-
-
-class MemoryRepositoryStore:
-    """`repository_index.RepositoryStore` in a list."""
-
-    def __init__(self) -> None:
-        self.repositories: list[Repository] = []
-
-    def load(self) -> list[Repository]:
-        return list(self.repositories)
-
-    def replace(self, repositories: list[Repository]) -> tuple[int, int]:
-        old, new = {r.name for r in self.repositories}, {r.name for r in repositories}
-        self.repositories = list(repositories)
-        return len(new - old), len(old - new)
-
-    def add(self, repository: Repository) -> None:
-        self.repositories = [r for r in self.repositories if r.name != repository.name] + [repository]
 
 
 @dataclass

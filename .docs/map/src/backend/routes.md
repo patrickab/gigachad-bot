@@ -67,9 +67,18 @@ Most routes declare pydantic response models (schemas.py and per-file models), s
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`UPSTREAM_ERRORS`](routes/upstream.py.md#interface-UPSTREAM_ERRORS) | constant | ×2 | ×2 |  | `src/backend/routes/upstream.py:14` |
+| [`is_foreign_thread`](routes/deps.py.md#interface-is_foreign_thread) | function | ×1 | ×1 | Whether this process is a preview that did not create the thread; an unreadable list makes every thread foreign. | `src/backend/routes/deps.py:123-134` |
 
 **`UPSTREAM_ERRORS`** · `src/backend/routes/upstream.py:14` · constant · ×2 files · ×2 uses
 
 ```python
 UPSTREAM_ERRORS
 ```
+
+**`is_foreign_thread`** · `src/backend/routes/deps.py:123-134` · function · ×1 files · ×1 uses
+
+```python
+def is_foreign_thread(thread_id: str) -> bool
+```
+
+Whether this process is a preview that did not create the thread; an unreadable list makes every thread foreign.

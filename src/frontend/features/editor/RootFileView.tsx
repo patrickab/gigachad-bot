@@ -5,6 +5,8 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { useTabId } from "@/contexts/TabContext"
+import { HtmlFrame } from "@/components/content/HtmlFrame"
+import { TEXT_CODEC, useRootFileDocument } from "@/hooks/useRootFileDocument"
 import { useWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { extOf, isInside, isNotebookPath, kindOf, relativeIn, shortPath } from "@/lib/paths"
 import { fenceCode } from "@gigachad/chat-ui"
@@ -42,6 +44,24 @@ export function RootFileView(props: RootFileViewProps) {
   if (kind === "image" || kind === "pdf") return <FilePanel label={label} onClose={props.onClose}><RawFileView path={props.path} kind={kind} /></FilePanel>
   if (isNotebookPath(props.path)) return <NotebookFileView path={props.path} label={label} onClose={props.onClose} />
   return <TextFileView {...props} label={label} />
+}
+
+const HTML_EXTENSIONS: ReadonlySet<string> = new Set(["html", "htm"])
+// The preview never saves
+const refuseWrite = () => Promise.reject(new Error("A file preview is read-only"))
+
+/** `path` to look at, never to edit: image and PDF as such, HTML as an isolated page, other text rendered; follows the file. */
+export function FilePreview({ path, title }: { path: string; title: string }) {
+  const kind = kindOf(path)
+  return kind === "image" || kind === "pdf" ? <RawFileView path={path} kind={kind} /> : <TextPreview path={path} title={title} />
+}
+
+function TextPreview({ path, title }: { path: string; title: string }) {
+  const { value, loadError, reload } = useRootFileDocument({ path, codec: TEXT_CODEC, write: refuseWrite, blankWhenMissing: false })
+  useEffect(() => { void reload() }, [reload])
+  if (value === null) return <div className="flex flex-1 items-center justify-center text-xs text-ink-faint">{loadError ? LOAD_MESSAGES[loadError] : "Loading…"}</div>
+  if (HTML_EXTENSIONS.has(extOf(path))) return <HtmlFrame html={value} title={title} isFilling />
+  return <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4"><LaTeXMarkdown outline content={asMarkdown(path, value)} /></div>
 }
 
 /** Notebook: the app's notebook editor, without Neovim. */

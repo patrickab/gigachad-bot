@@ -30,7 +30,8 @@ from backend.routes.factory_preview import router
 from lib import factory_cli, factory_preview
 from lib.factory_preview import Preview, PreviewError, PreviewNotConfigured, get_preview, start_preview, stop_preview
 from lib.factory_task_code import FactoryTaskRef
-from tests.conftest import git, is_running, request_identity, requires_proc, route_client, still_running
+from tests.conftest import git, is_running, requires_proc, still_running
+from tests.support.routes import request_identity, route_client
 
 pytestmark = requires_proc
 

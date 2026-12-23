@@ -80,8 +80,8 @@ function fakeUpstream(): Upstream {
   return { port: server.port!, received, socket, query };
 }
 
-function serveRoute(sessions: BrowserStreamSessions): string {
-  const route = createBrowserStream(sessions);
+function serveRoute(sessions: BrowserStreamSessions, options?: { quietMs: number }): string {
+  const route = createBrowserStream(sessions, options);
   const server = Bun.serve<BrowserStreamSocketData>({
     hostname: "127.0.0.1",
     port: 0,
@@ -140,6 +140,26 @@ test("status on open, frames relayed unchanged, acks forwarded, input dropped un
   await until(() => upstream.received.length === 2);
 
   expect(upstream.received).toEqual([{ type: "ack", seq: 1 }, MOUSE]);
+  client.socket.close();
+});
+
+test("a quiet stream holds the ack back until the agent acts again, and never pauses while a human holds control", async () => {
+  const upstream = fakeUpstream();
+  const sessions = fakeSessions(upstream.port);
+  const client = await connect(serveRoute(sessions, { quietMs: 20 }));
+  await upstream.socket;
+  await Bun.sleep(40);
+
+  client.socket.send(JSON.stringify({ type: "ack", seq: 1 }));
+  await Bun.sleep(40);
+  expect(upstream.received).toEqual([]);
+
+  client.socket.send(JSON.stringify({ type: "gigachad.control", take: true }));
+  await until(() => upstream.received.length === 1);
+  await Bun.sleep(40);
+  client.socket.send(JSON.stringify({ type: "ack", seq: 2 }));
+  await until(() => upstream.received.length === 2);
+  expect(upstream.received).toEqual([{ type: "ack", seq: 1 }, { type: "ack", seq: 2 }]);
   client.socket.close();
 });
 

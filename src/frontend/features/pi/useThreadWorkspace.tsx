@@ -3,7 +3,8 @@
 //   `aside`; both read the thread's shared workspace state and show nothing without a workspace
 // - Diff opens the `Diff` tab and reads the workspace's diff again (`readThreadWorkspaceDiff`: its worktree, uncommitted changes
 //   included, against where its branch left the target); closing the tab or the workspace ending drops it
-// - Review comments on the diff go to the thread as one message: steering a running turn, else as a new prompt
+// - Review comments on the diff and the controls' `Fix findings` go to the thread as one message: steering a running turn, else as
+//   a new prompt
 "use client"
 
 import { GitCompare, RefreshCw } from "lucide-react"
@@ -25,7 +26,7 @@ import { ThreadWorkspaceControls } from "./ThreadWorkspaceControls"
 const DIFF_TAB_ORDER = 4
 
 export interface ThreadWorkspace {
-  /** The branch icon and the Diff, Review and Merge buttons for the composer row. */
+  /** The branch icon with the workspace's popover for the composer row. */
   controls: ReactNode
   /** The `Diff` pinned tab while open. */
   panel: ReactNode
@@ -58,16 +59,22 @@ function useWorkspaceDiff(threadId: string, revision: number): { files: BranchDi
 
 const NO_FILES: BranchDiffFile[] = []
 
+/** Send `text` to the thread's agent: steering its running turn, else as a new prompt. */
+export function useSendToThread(threadId: string): (text: string) => Promise<void> {
+  const isRunning = useThreadSelector(threadId, selectIsRunning)
+  return useCallback((text: string) => sendToThread(threadId, text, [], isRunning ? "steer" : "prompt"), [threadId, isRunning])
+}
+
 function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId: string; revision: number; onRefresh: () => void; onClose: () => void }) {
   const { state } = useThreadWorkspaceState(threadId)
-  const isRunning = useThreadSelector(threadId, selectIsRunning)
+  const send = useSendToThread(threadId)
   const { files, error } = useWorkspaceDiff(threadId, revision)
   const shownFiles = files ?? NO_FILES
   const patches = useMemo<Record<string, FilePatch>>(() => Object.fromEntries(shownFiles.map((file) => [file.path, file.patch])), [shownFiles])
   const target: ReviewTarget = {
     canSend: true,
     format: formatBranchReview,
-    send: (text) => sendToThread(threadId, text, [], isRunning ? "steer" : "prompt"),
+    send,
   }
   const review = useReviewSession(`workspace-diff:${threadId}`, target, shownFiles, patches)
   const workspace = state?.workspace
@@ -100,7 +107,8 @@ export function useThreadWorkspace(threadId: string): ThreadWorkspace {
   const [diffRevision, setDiffRevision] = useState<number | null>(null)
   const showDiff = useCallback(() => setDiffRevision((revision) => (revision ?? 0) + 1), [])
   const closeDiff = useCallback(() => setDiffRevision(null), [])
-  const controls = useMemo(() => <ThreadWorkspaceControls threadId={threadId} onDiff={showDiff} />, [threadId, showDiff])
+  const send = useSendToThread(threadId)
+  const controls = useMemo(() => <ThreadWorkspaceControls threadId={threadId} onDiff={showDiff} onSend={send} />, [threadId, showDiff, send])
   const panel = diffRevision === null ? null
     : <WorkspaceDiffTab threadId={threadId} revision={diffRevision} onRefresh={showDiff} onClose={closeDiff} />
   return { controls, panel }

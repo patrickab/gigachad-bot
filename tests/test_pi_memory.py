@@ -9,7 +9,7 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes.pi import router
 from lib import pi_host
-from tests.conftest import request_identity, route_client
+from tests.support.routes import request_identity, route_client
 
 TREE = [
     {

@@ -9,6 +9,10 @@
   it answers 503 with the reason when the preview cannot be set up (no free ports or database, invalid `preview` section)
 - `review`, `land` and `rename` (the branch, so it says what the work is about) of a thread without a workspace
   answer 409; a factory refusal on any route answers as `routes.factory.factory_result` maps it, `{"detail": {code, message, detail?}}`
+- `review` answers at once with a pending `follow_up`: the backend asks the agent for its brief, then starts the review by
+  itself (`lib.workspace_follow_ups`); `review` and `land` answer 409 while a follow-up is pending on the workspace
+- `land` has the landing watched: one that fails on gates or a conflict goes to the agent (`follow_up` kind `fix`) and
+  starts again by itself, so it counts as pending from the click until it is settled
 - Every read reconciles the stored workspace with the factory's (`thread_workspaces.workspace_of`)
 - Outcomes of a review or landing are not pushed: the browser polls `GET`
 - `GET .../diff` answers the workspace's code (its worktree, uncommitted changes included) against where its branch left
@@ -31,7 +35,7 @@ from lib import thread_workspaces, workspace_preview
 from lib.factory_preview import PreviewError
 from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff, task_diff
 from lib.git import GitError
-from lib.thread_workspaces import NoThreadWorkspace, ThreadWorkspace
+from lib.thread_workspaces import FollowUpPending, NoThreadWorkspace, ThreadWorkspace
 from lib.workspace_preview import WorkspacePreview
 
 NO_WORKSPACE = "The thread works in no workspace"
@@ -70,14 +74,14 @@ async def get_workspace(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceSt
 
 @router.post("/{thread_id}/workspace/review", dependencies=[changes_thread])
 async def post_review(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
-    with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE)):
-        workspace = await factory_result(thread_workspaces.review(pool, thread_id))
+    with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE), (FollowUpPending, 409, None)):
+        workspace = await factory_result(thread_workspaces.request_review(pool, thread_id))
     return await _state_of(workspace)
 
 
 @router.post("/{thread_id}/workspace/land", dependencies=[changes_thread])
 async def post_land(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
-    with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE)):
+    with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE), (FollowUpPending, 409, None)):
         workspace = await factory_result(thread_workspaces.land(pool, thread_id))
     return await _state_of(workspace)
 

@@ -13,20 +13,22 @@
  * - An imported name may itself be a module: `from pkg import a` takes pkg/a.py whole when it exists, else the name `a`
  *   of pkg (`submoduleSpecifier`)
  * - Resolution: `a.b` names a/b.py, else a/b/__init__.py; absolute modules from the repository root first, then each
- *   directory down to the importing file's own; one leading dot is the importing file's directory, each further dot
- *   one directory up; nothing outside the repository
+ *   directory down to the importing file's own, then the `src` directory beside each of these, the nearest first (a src
+ *   layout puts `src` on the path, so tests/ imports src/lib/x.py as `lib.x`); one leading dot is the importing file's
+ *   directory, each further dot one directory up; nothing outside the repository
  * - Documentation: the docstring opening the body (string prefix and quotes stripped, first line trimmed, the others
  *   dedented); constants and re-exports have none
  * - Uses: identifiers outside import statements, not after a member dot, not a keyword argument's name; a parameter,
  *   assignment, loop or `as` target of a function, lambda, class or comprehension shadows the name inside it
  */
 import { posix } from "node:path";
-import type { ImportResolution, LanguageUnit } from "./unit.ts";
+import { directoriesAbove, type ImportResolution, type LanguageUnit } from "./unit.ts";
 import type { InterfaceKind } from "../../notes/types.ts";
 
 const VERSION = 4;
 const MODULE_FILE_EXTENSION = ".py";
 const PACKAGE_FILE_NAME = "__init__.py";
+const SOURCE_DIRECTORY_NAME = "src";
 const PRIVATE_PREFIX = "_";
 
 const BODY_WITH_DOCSTRING = `":" @definition.body body: (block . (expression_statement (string) @definition.documentation)?)`;
@@ -135,9 +137,10 @@ function moduleCandidates(importingPath: string, specifier: string): string[] {
     const parentSteps = Array<string>(dotCount - 1).fill("..");
     return moduleCandidatesAt(posix.join(posix.dirname(importingPath), ...parentSteps), moduleSegments);
   }
-  const directorySegments = importingPath.split("/").slice(0, -1);
-  const bases = directorySegments.map((_segment, depth) => directorySegments.slice(0, depth + 1).join("/"));
-  return [".", ...bases].flatMap((base) => moduleCandidatesAt(base, moduleSegments));
+  const directories = directoriesAbove(importingPath);
+  const sourceDirectories = directories.map((directory) => posix.join(directory, SOURCE_DIRECTORY_NAME)).reverse();
+  const bases = new Set([...directories, ...sourceDirectories]);
+  return [...bases].flatMap((base) => moduleCandidatesAt(base, moduleSegments));
 }
 
 const resolution: ImportResolution = {

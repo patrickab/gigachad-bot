@@ -23,7 +23,7 @@ from backend.routes.deps import (
 from backend.server import widen_default_executor
 import lib.extract_queue as extract_queue
 from lib.model_provider_store import DEFAULT_MODEL_DEFAULTS
-from tests.conftest import request_identity
+from tests.support.routes import request_identity
 
 # Long enough to notice a stalled loop, short enough that a regression fails fast.
 _BLOCK_SECONDS = 2

@@ -8,9 +8,11 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads, tool_server
-from lib import engine
+from lib import engine, thread_shell
 from lib.thread_owners import ThreadOwners
-from tests.conftest import create_user, route_client
+from lib.thread_ui_parts import ThreadUiParts
+from tests.conftest import create_user
+from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -102,6 +104,36 @@ def test_another_users_parts_are_not_found(alice, bob):
     assert response.status_code == 404
 
 
+def _widget_part(call_id: str, minute: int, html: str) -> dict:
+    content = {"widget": "w1", "title": "Costs", "html": html}
+    at = f"2025-01-01T10:0{minute}:00Z"
+    return {"session": "s", "role": "", "tool": "show_widget", "callId": call_id, "at": at, "content": content}
+
+
+def test_a_widget_answers_its_newest_version_to_pi_host_and_as_a_sandboxed_page(alice):
+    _post_part("mine", _widget_part("v2", 2, "<p>new</p>"))
+    _post_part("mine", _widget_part("v1", 1, "<p>old</p>"))
+    internal = route_client(tool_server.router)
+
+    assert internal.get("/api/internal/tools/threads/mine/widgets/w1", headers=AUTHORIZED).json() == {
+        "widget": "w1", "title": "Costs", "html": "<p>new</p>",
+    }
+    assert internal.get("/api/internal/tools/threads/other/widgets/w1", headers=AUTHORIZED).status_code == 404
+
+    page = _client(alice).get("/api/threads/mine/widgets/w1/page")
+    assert page.text == "<p>new</p>"
+    policy = page.headers["content-security-policy"]
+    assert policy.startswith("sandbox allow-scripts;")
+    assert "allow-same-origin" not in policy
+    assert _client(alice).get("/api/threads/mine/widgets/nope/page").status_code == 404
+
+
+def test_another_users_widget_page_is_not_found(alice, bob):
+    _post_part("theirs", _widget_part("v1", 1, "<p>private</p>"))
+
+    assert _client(alice).get("/api/threads/theirs/widgets/w1/page").status_code == 404
+
+
 def test_parts_are_gone_with_the_thread(pool, alice, monkeypatch):
     async def deleted(thread_id: str) -> None:
         return None
@@ -134,3 +166,32 @@ def test_a_posted_part_reaches_the_sockets_subscribed_to_the_thread_as_ui_parts_
         _post_part("mine", OLDER_PART)
 
         assert socket.receive_json() == {"type": "ui_parts_changed", "threadId": "mine"}
+
+
+def test_a_widgets_script_error_goes_to_the_agent_once_per_version(pool, alice):
+    _post_part("mine", _widget_part("v1", 1, "<p>old</p>"))
+    client = _client(alice)
+    ui_parts = ThreadUiParts(pool)
+    report = {"message": "x is not defined"}
+
+    assert client.post("/api/threads/mine/widgets/w1/errors", json=report).status_code == 204
+    client.post("/api/threads/mine/widgets/w1/errors", json=report)
+    message = thread_shell.with_context(ui_parts.take_pending_context("mine"), "go on")
+
+    assert message.count("x is not defined") == 1
+    assert message.startswith('Script error in widget w1 ("Costs")')
+    assert message.endswith("go on")
+    client.post("/api/threads/mine/widgets/w1/errors", json=report)
+    assert ui_parts.take_pending_context("mine") == []
+
+    _post_part("mine", _widget_part("v2", 2, "<p>new</p>"))
+    for number in range(5):
+        client.post("/api/threads/mine/widgets/w1/errors", json={"message": f"error {number}"})
+    assert len(ui_parts.take_pending_context("mine")) == 3
+
+
+def test_another_users_widget_takes_no_error(pool, alice, bob):
+    _post_part("theirs", _widget_part("v1", 1, "<p>private</p>"))
+
+    assert _client(alice).post("/api/threads/theirs/widgets/w1/errors", json={"message": "x"}).status_code == 404
+    assert ThreadUiParts(pool).take_pending_context("theirs") == []

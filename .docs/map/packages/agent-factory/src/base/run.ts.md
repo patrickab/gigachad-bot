@@ -67,6 +67,7 @@ Commands of the pipeline (hooks, gates, git, the reviewer child), each in its ow
 - [`packages/agent-factory/src/wave/wave-runner.ts`](../wave/wave-runner.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-start.ts`](../wave/wave-task-start.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-full-run.ts`](../workspace/workspace-full-run.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review.ts`](../workspace/workspace-review.ts.md)
@@ -77,7 +78,7 @@ Commands of the pipeline (hooks, gates, git, the reviewer child), each in its ow
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×45 | ×205 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:172` |
+| [`runCommand`](#interface-runCommand) | constant | ×46 | ×209 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:172` |
 | [`Exec`](#interface-Exec) | type | ×11 | ×70 |  | `packages/agent-factory/src/base/run.ts:69` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×17 |  | `packages/agent-factory/src/base/run.ts:53-67` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:174-204` |
@@ -92,7 +93,7 @@ Commands of the pipeline (hooks, gates, git, the reviewer child), each in its ow
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:172` · constant · ×45 files · ×205 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:172` · constant · ×46 files · ×209 uses
 
 ```ts
 export const runCommand: Exec

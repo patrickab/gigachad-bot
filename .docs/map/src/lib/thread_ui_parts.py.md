@@ -15,6 +15,7 @@ UI-only parts of agent threads: long tool output for people (contract gigachad-t
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
+- [`src/lib/thread_sends.py`](thread_sends.py.md)
 - [`src/lib/thread_shell.py`](thread_shell.py.md)
 - [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
 
@@ -22,14 +23,14 @@ UI-only parts of agent threads: long tool output for people (contract gigachad-t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UiPart`](#interface-UiPart) | class | ×4 | ×8 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:35-42` |
-| [`ThreadUiParts`](#interface-ThreadUiParts) | class | ×2 | ×4 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:45-102` |
+| [`UiPart`](#interface-UiPart) | class | ×4 | ×7 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:35-42` |
+| [`ThreadUiParts`](#interface-ThreadUiParts) | class | ×3 | ×5 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:45-102` |
 | [`PENDING_CONTEXT_KEY`](#interface-PENDING_CONTEXT_KEY) | constant | ×1 | ×1 |  | `src/lib/thread_ui_parts.py:31` |
 | [`CHANNEL`](#interface-CHANNEL) | constant | ×0 | ×0 |  | `src/lib/thread_ui_parts.py:30` |
 
 <a id="interface-UiPart"></a>
 
-**`UiPart`** · `src/lib/thread_ui_parts.py:35-42` · class · ×4 files · ×8 uses
+**`UiPart`** · `src/lib/thread_ui_parts.py:35-42` · class · ×4 files · ×7 uses
 
 ```python
 class UiPart
@@ -39,7 +40,7 @@ One tool call's output for people; `tool_call_id` is the harness's id of the cal
 
 <a id="interface-ThreadUiParts"></a>
 
-**`ThreadUiParts`** · `src/lib/thread_ui_parts.py:45-102` · class · ×2 files · ×4 uses
+**`ThreadUiParts`** · `src/lib/thread_ui_parts.py:45-102` · class · ×3 files · ×5 uses
 
 ```python
 class ThreadUiParts

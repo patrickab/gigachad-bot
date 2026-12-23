@@ -17,7 +17,7 @@ from backend.routes.deps import get_model_provider_store
 from config import OLLAMA_BASE_URL
 from lib import ollama_models
 from lib.model_provider_store import DEFAULT_MODEL_DEFAULTS
-from tests.conftest import request_identity
+from tests.support.routes import request_identity
 
 QWEN = {
     "capabilities": ["completion", "tools", "thinking"],

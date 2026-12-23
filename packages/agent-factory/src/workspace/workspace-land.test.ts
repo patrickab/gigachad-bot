@@ -61,6 +61,29 @@ test(
   TEST_TIMEOUT_MS,
 );
 
+test(
+  "a stored message survives a refused landing and is exactly the landed commit's, no committer run",
+  async () => {
+    const message = "Add b, as agreed\n\nCloses\n#12 with prose.\n\n\n- and a bullet";
+    const repo = await registeredRepo();
+    commitOnMain(repo, "factory.yaml", 'gates: [["test", "-f", "fixed.txt"]]\n');
+    const workspace = await open(repo);
+    await callAction("workspaces.commitMessage", { id: workspace.id, message });
+    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+
+    const refused = await land(workspace);
+    expect(refused).toMatchObject({ state: "open", lastLand: { ok: false, reason: "gates" }, commitMessage: message });
+
+    commitOnMain(repo, "other.txt", "main moved\n");
+    writeFileSync(join(workspace.path!, "fixed.txt"), "fixed\n");
+    const landed = await land(workspace);
+
+    expect(landed).toMatchObject({ state: "landed", lastLand: { ok: true }, costs: [] });
+    expect(git(repo, "log", "-1", "--format=%B", "main")).toBe(message);
+  },
+  TEST_TIMEOUT_MS,
+);
+
 const refusals: [string, "empty" | "conflict" | "gates", (repo: string, path: string) => Record<string, string>, string | null][] = [
   ["no change", "empty", () => ({}), null],
   ["a change conflicting with the target", "conflict", (repo, path) => {
@@ -88,6 +111,48 @@ test.each(refusals)(
     expect(refused).toMatchObject({ state: "open", path: workspace.path, lastLand: { ok: false, reason } });
     for (const [file, content] of Object.entries(files)) expect(readFileSync(join(workspace.path!, file), "utf8")).toBe(content);
     expect(git(repo, "rev-parse", "main")).toBe(mainBefore);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "a file a gate repairs lands repaired",
+  async () => {
+    const repo = await registeredRepo();
+    // The repair fails its step too: what is left to fix by hand refuses nothing.
+    commitOnMain(repo, "factory.yaml", 'gates: [["sh", "-c", "echo repaired > b.txt; exit 3"]]\ntask_gates: [["grep", "-q", "repaired", "b.txt"]]\ngates_at_task_merge: false\n');
+    const workspace = await open(repo);
+    writeFileSync(join(workspace.path!, "b.txt"), "broken\n");
+
+    const landed = await land(workspace);
+
+    expect(landed).toMatchObject({ state: "landed", lastLand: { ok: true } });
+    expect(git(repo, "show", "main:b.txt")).toBe("repaired");
+  },
+  TEST_TIMEOUT_MS,
+);
+
+const PASSING = '[["true"]]';
+const FAILING = '[["sh", "-c", "exit 3"]]';
+const blockingCases: [string, string, "landed" | "open"][] = [
+  ["gates_at_task_merge false, failing gates", `gates: ${FAILING}\ntask_gates: ${PASSING}\ngates_at_task_merge: false\n`, "landed"],
+  ["gates_at_task_merge false, failing task_gates", `gates: ${PASSING}\ntask_gates: ${FAILING}\ngates_at_task_merge: false\n`, "open"],
+  ["gates_at_task_merge false, failing gates and no task_gates", `gates: ${FAILING}\ngates_at_task_merge: false\n`, "open"],
+  ["gates_at_task_merge true, failing gates", `gates: ${FAILING}\ntask_gates: ${PASSING}\ngates_at_task_merge: true\n`, "open"],
+];
+
+test.each(blockingCases)(
+  "%s: the landing ends as its blocking gates say",
+  async (_case, factoryYaml, state) => {
+    const repo = await registeredRepo();
+    commitOnMain(repo, "factory.yaml", factoryYaml);
+    const workspace = await open(repo);
+    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+
+    const ended = await land(workspace);
+
+    const lastLand = state === "landed" ? { ok: true } : { ok: false, reason: "gates" };
+    expect(ended).toMatchObject({ state, lastLand });
   },
   TEST_TIMEOUT_MS,
 );

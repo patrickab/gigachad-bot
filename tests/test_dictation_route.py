@@ -4,7 +4,7 @@ from pathlib import Path
 
 from backend.routes import dictation
 from backend.routes.dictation import dictation_text, router
-from tests.conftest import route_client
+from tests.support.routes import route_client
 
 VOXTYPE_OUTPUT = 'Loading audio file: "/tmp/x.wav"\nProcessing 53248 samples (3.33s)...\n\nHello there.\n'
 

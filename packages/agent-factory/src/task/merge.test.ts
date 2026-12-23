@@ -560,6 +560,17 @@ describe("mergeTask", () => {
       expect(gitIn(worktree, "symbolic-ref", "--short", "HEAD")).toBe("task-rr");
     });
 
+    test("is continued with each commit message as it was written", async () => {
+      const worktree = recorded("task-rv", "f\nboth\n", "h\nboth\n");
+      const message = "task h\n\n#12 stays\n\n\nas do two blank lines";
+      gitIn(worktree, "commit", "--quiet", "--amend", "--cleanup=verbatim", "-m", message);
+      const task = await taskIn(worktree);
+
+      expect(await rebaseWorktree(runner.run, runner.cleanup, worktree, task.mainBranch)).toBeNull();
+
+      expect(gitIn(worktree, "show", "-s", "--format=%B", "HEAD").trimEnd()).toBe(message);
+    });
+
     test("a recorded resolution with a conflict marker is aborted as before", async () => {
       const worktree = recorded("task-rm", "f\nboth\n", "h\nboth\n");
       // git records no resolution that holds a marker: one is put into the recorded resolution of `f.txt` by hand.

@@ -9,4 +9,5 @@
 ## Imports
 
 - [`packages/agent-factory/src/base/job.ts`](../base/job.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-full-run.ts`](workspace-full-run.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](workspace-land.ts.md)

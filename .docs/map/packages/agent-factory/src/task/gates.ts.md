@@ -28,13 +28,14 @@ The one gate runner (contract gate-runner): `runGates` runs a list of gate comma
 - [`packages/agent-factory/src/wave/gates-prove.ts`](../wave/gates-prove.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-review.ts`](../wave/wave-review.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GateStep`](#interface-GateStep) | interface | ×4 | ×9 |  | `packages/agent-factory/src/task/gates.ts:29-41` |
-| [`runGates`](#interface-runGates) | function | ×4 | ×4 | Runs the gates of `list` on `tree` up to the first failing one; a run with a step leaves its gate fact. | `packages/agent-factory/src/task/gates.ts:201-211` |
+| [`runGates`](#interface-runGates) | function | ×5 | ×5 | Runs the gates of `list` on `tree` up to the first failing one; a run with a step leaves its gate fact. | `packages/agent-factory/src/task/gates.ts:201-211` |
+| [`GateStep`](#interface-GateStep) | interface | ×4 | ×10 |  | `packages/agent-factory/src/task/gates.ts:29-41` |
 | [`TestSelection`](#interface-TestSelection) | type | ×3 | ×3 | What a step said it ran: `selected` of `total` test files, or every test for `all`, the reason. | `packages/agent-factory/src/task/gates.ts:44` |
 | [`selectionText`](#interface-selectionText) | function | ×3 | ×3 | A selection for reading: `12/103` or `all: &lt;reason>`. | `packages/agent-factory/src/task/gates.ts:68-70` |
 | [`GateRecord`](#interface-GateRecord) | type | ×2 | ×3 | Whose gate run it is, as its gate fact names it (contract run-facts). | `packages/agent-factory/src/task/gates.ts:80` |
@@ -49,23 +50,23 @@ The one gate runner (contract gate-runner): `runGates` runs a list of gate comma
 | [`testCounts`](#interface-testCounts) | function | ×0 | ×0 | The tests the last summary line of `output` counts; null without one. | `packages/agent-factory/src/task/gates.ts:154-169` |
 | [`testSelection`](#interface-testSelection) | function | ×0 | ×0 | The last valid selection line of `output`; null without one. | `packages/agent-factory/src/task/gates.ts:50-65` |
 
-<a id="interface-GateStep"></a>
-
-**`GateStep`** · `packages/agent-factory/src/task/gates.ts:29-41` · interface · ×4 files · ×9 uses
-
-```ts
-export interface GateStep
-```
-
 <a id="interface-runGates"></a>
 
-**`runGates`** · `packages/agent-factory/src/task/gates.ts:201-211` · function · ×4 files · ×4 uses
+**`runGates`** · `packages/agent-factory/src/task/gates.ts:201-211` · function · ×5 files · ×5 uses
 
 ```ts
 export async function runGates(list: readonly string[][], tree: GateTree): Promise<GateRun>
 ```
 
 Runs the gates of `list` on `tree` up to the first failing one; a run with a step leaves its gate fact.
+
+<a id="interface-GateStep"></a>
+
+**`GateStep`** · `packages/agent-factory/src/task/gates.ts:29-41` · interface · ×4 files · ×10 uses
+
+```ts
+export interface GateStep
+```
 
 <a id="interface-TestSelection"></a>
 

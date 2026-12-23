@@ -48,16 +48,11 @@ from lib.postgres_data_store import PostgresDataStore
 from lib.project_rename import PostgresProjectRenamer
 from lib.project_store import ProjectStore
 from lib.references import References
-from tests.conftest import (
-    SRC,
-    create_user_and_device,
-    mounted_roots,
-    request_identity,
-    requires_proc,
-    route_client,
-    still_running,
-)
-from tests.fakes import MemoryAssetStore, MemoryDataStore, RecordingScope
+from tests.conftest import SRC, create_user_and_device, requires_proc, still_running
+from tests.fakes import MemoryAssetStore, MemoryDataStore
+from tests.support.file_roots import mounted_roots
+from tests.support.routes import request_identity, route_client
+from tests.support.scope import RecordingScope
 
 ORIGIN = "http://localhost:2999"
 SERVER = "/api/jupyter/server"

@@ -9,7 +9,7 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
-from tests.conftest import route_client
+from tests.support.routes import route_client
 
 SESSION_ID = "01a00000-0000-7000-8000-00000000000a"
 PNG = b"\x89PNG\r\n\x1a\nfake"

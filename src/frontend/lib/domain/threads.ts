@@ -334,7 +334,7 @@ export type OutgoingImage = Schemas["OutgoingImage"]
 /** A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). */
 export type ThreadWorkspaceState = Schemas["ThreadWorkspaceState"]
 
-/** The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has. */
+/** The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what the backend does next by itself (`follow_up`). */
 export type ThreadWorkspace = Schemas["ThreadWorkspace"]
 
 /** A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the whole window. */
@@ -445,6 +445,52 @@ export function shellRunOf(content: unknown): ShellRun | null {
     context: content.context === true,
     contextPending: content.contextPending === true,
   }
+}
+
+/** The tool whose UI-only parts are widgets: HTML pages the agent shows the user. */
+export const WIDGET_UI_PART_TOOL = "show_widget"
+export const PREVIEW_UI_PART_TOOL = "show_preview"
+
+/** A file of the thread's working directory the agent showed, by its absolute path. */
+export interface ShownFilePreview {
+  title: string
+  file: string
+}
+
+export function filePreviewOf(content: unknown): ShownFilePreview | null {
+  if (!isRecord(content)) return null
+  const { title, file } = content
+  return typeof title === "string" && typeof file === "string" ? { title, file } : null
+}
+
+export const WIDGET_ERROR_UI_PART_TOOL = "widget_error"
+
+/** A script error of a widget; pending until the thread's next message takes it to the agent. */
+export interface ThreadWidgetError {
+  title: string
+  message: string
+  isPending: boolean
+}
+
+export function widgetErrorOf(content: unknown): ThreadWidgetError | null {
+  if (!isRecord(content)) return null
+  const { title, message, contextPending } = content
+  return typeof title === "string" && typeof message === "string" ? { title, message, isPending: contextPending === true } : null
+}
+
+/** One version of a widget; `widget` is its id in the thread, the newest version counts. */
+export interface ThreadWidget {
+  widget: string
+  title: string
+  html: string
+}
+
+/** The widget version a part's content holds, null for any other content. */
+export function widgetOf(content: unknown): ThreadWidget | null {
+  if (!isRecord(content)) return null
+  const { widget, title, html } = content
+  const isWidget = typeof widget === "string" && typeof title === "string" && typeof html === "string"
+  return isWidget ? { widget, title, html } : null
 }
 
 /** The tool name of the UI-only parts of the `terminal` tool, among them each ended background process's `processExit` part. */

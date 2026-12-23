@@ -12,7 +12,8 @@ from backend.identity import get_request_identity
 from backend.routes.deps import get_file_roots, get_thread_imports, get_thread_owners
 from backend.routes.pi import router
 from lib import engine, pi_host, repository_index, upstream
-from tests.conftest import mounted_roots, request_identity, route_client
+from tests.support.file_roots import mounted_roots
+from tests.support.routes import request_identity, route_client
 
 TOKEN = "secret-token"
 TOPIC = {"path": "work", "descriptor": "Work", "facts": []}

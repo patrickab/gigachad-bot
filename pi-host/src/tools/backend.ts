@@ -16,6 +16,7 @@ import type { ThreadItemPart } from "harness-bridge/tools";
 import type { ThreadConfig } from "../engine/roleDefinition.ts";
 import type { ThreadRecords } from "../engine/threadSetup.ts";
 import { isRecord } from "../json.ts";
+import type { Widget } from "./deps.ts";
 
 export const BACKEND_URL = process.env.GIGACHAD_BACKEND_URL || "http://127.0.0.1:8001";
 
@@ -51,6 +52,8 @@ export type BackendClient = ThreadRecords & {
   resolveSecret(secret: { name: string } | { threadId: string; handle: string }): Promise<string>;
   publishUiPart(threadId: string, part: ThreadUiPart): Promise<void>;
   publishThreadItem(threadId: string, item: ThreadItem): Promise<void>;
+  /** The newest version of a widget of the thread; undefined when it has none. */
+  widget(threadId: string, widget: string): Promise<Widget | undefined>;
 };
 
 export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient {
@@ -83,6 +86,15 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
     },
     async publishThreadItem(threadId, item) {
       await send("POST", `/threads/${encodeURIComponent(threadId)}/items`, item);
+    },
+    async widget(threadId, widget) {
+      try {
+        const path = `/threads/${encodeURIComponent(threadId)}/widgets/${encodeURIComponent(widget)}`;
+        return (await (await send("GET", path)).json()) as Widget;
+      } catch (error) {
+        if (error instanceof BackendError && error.status === HTTP_NOT_FOUND) return undefined;
+        throw error;
+      }
     },
     async threadConfig(threadId) {
       try {

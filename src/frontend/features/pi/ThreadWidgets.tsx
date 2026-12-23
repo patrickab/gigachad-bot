@@ -1,0 +1,171 @@
+// What a thread's agent shows the user, each a row in the transcript and a tab of the file panel: widgets (tool `show_widget`,
+// HTML pages kept with the thread) and files of its working directory (tool `show_preview`)
+// - A file part is `{title, file}`; its tab reads the file itself and follows it on disk
+// - A version is a UI-only part `{widget, title, html}`; a tab always shows the newest one, so an edit updates an open tab
+// - A new version opens and comes to the front by itself only when it arrives live in the thread the user is looking at;
+//   loaded ones and those of a background tab wait for a click on their row
+// - A script error of an open widget goes to the backend, which hands it to the agent with the next message; its row says so
+// - Untrusted pages: framed by `HtmlFrame`, and as a browser tab of their own served in a sandbox (`threadWidgetPageUrl`)
+// - `PiTab.tsx` wraps its thread in `ThreadWidgets`; a transcript outside it shows the rows without the button.
+//   Importing this module registers the row
+"use client"
+
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react"
+import { ExternalLink, FileText, PanelsTopLeft, TriangleAlert, type LucideIcon } from "lucide-react"
+import { useTabActive } from "@/contexts/TabContext"
+import { HtmlFrame } from "@/components/content/HtmlFrame"
+import { PinnedPanel, useRevealPanelTab } from "@/features/editor/FilePanel"
+import { FilePreview } from "@/features/editor/RootFileView"
+import { registerUiPartRenderer } from "@/features/threads/renderers"
+import { useThreadSelector } from "@/features/threads/useThread"
+import { liveThread, reportWidgetError, threadWidgetPageUrl, type LiveThreadState } from "@/lib/client"
+import { filePreviewOf, PREVIEW_UI_PART_TOOL, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, widgetErrorOf, widgetOf, type ShownFilePreview, type ThreadWidget, type UiPart } from "@/lib/domain/threads"
+
+/** The panel's pinned tabs after the preview (3). */
+const WIDGET_TAB_ORDER = 4
+const ROW_ACTION_CLASS = "rounded p-0.5 text-ink-subtle hover:text-ink focus-visible:outline focus-visible:outline-1"
+
+interface WidgetActions {
+  threadId: string
+  /** Open a shown widget or file by its tab id. */
+  open: (tab: string) => void
+}
+
+const WidgetContext = createContext<WidgetActions | null>(null)
+
+const widgetTab = (widget: string) => `widget-${widget}`
+const fileTab = (file: string) => `shown-file-${file}`
+const selectUiParts = (state: LiveThreadState) => state.thread.uiParts
+
+/** The newest version of every widget, by id. */
+function newestWidgets(parts: readonly UiPart[]): Map<string, ThreadWidget> {
+  const widgets = parts.flatMap((part) => (part.tool === WIDGET_UI_PART_TOOL ? widgetOf(part.content) ?? [] : []))
+  return new Map(widgets.map((widget) => [widget.widget, widget]))
+}
+
+/** The files the agent showed, each with its newest title. */
+function shownFiles(parts: readonly UiPart[]): ShownFilePreview[] {
+  const previews = parts.flatMap((part) => (part.tool === PREVIEW_UI_PART_TOOL ? filePreviewOf(part.content) ?? [] : []))
+  return [...new Map(previews.map((preview) => [preview.file, preview])).values()]
+}
+
+/** The tab a part belongs to, null for a part that shows nothing in the panel. */
+function tabOf(part: UiPart): string | null {
+  const widget = part.tool === WIDGET_UI_PART_TOOL ? widgetOf(part.content) : null
+  if (widget) return widgetTab(widget.widget)
+  const preview = part.tool === PREVIEW_UI_PART_TOOL ? filePreviewOf(part.content) : null
+  return preview && fileTab(preview.file)
+}
+
+/** Call `onArrived` with the tab of each widget version or file that arrives in the loaded thread after mounting. */
+function useArrivingTabs(threadId: string, onArrived: (tab: string) => void): void {
+  const arrived = useEffectEvent(onArrived)
+  useEffect(() => {
+    const { store } = liveThread(threadId)
+    // Parts are read apart from the thread's items, so "loaded" alone does not tell an old part from a new one: its time does
+    const mountedAt = Date.now()
+    const handled = new Set<string>()
+    const checkParts = () => {
+      for (const part of selectUiParts(store.get())) {
+        const tab = handled.has(part.callId) ? null : tabOf(part)
+        if (tab === null) continue
+        handled.add(part.callId)
+        if (Date.parse(part.at) > mountedAt) arrived(tab)
+      }
+    }
+    checkParts()
+    return store.subscribe(checkParts)
+  }, [threadId])
+}
+
+/** `children` (the thread's view) with its widgets: `panel` tabs for the opened ones, and what the rows open them with. */
+export function ThreadWidgets({ threadId, children }: { threadId: string; children: ReactNode }) {
+  const parts = useThreadSelector(threadId, selectUiParts)
+  const widgets = useMemo(() => newestWidgets(parts), [parts])
+  const files = useMemo(() => shownFiles(parts), [parts])
+  const [openTabs, setOpenTabs] = useState<readonly string[]>([])
+  const isActive = useTabActive()
+  const revealTab = useRevealPanelTab()
+
+  const open = useCallback((tab: string) => {
+    setOpenTabs((tabs) => (tabs.includes(tab) ? tabs : [...tabs, tab]))
+    revealTab(tab)
+  }, [revealTab])
+  // Losing a report only costs the agent the hint, the user sees the broken page either way
+  const reportError = (widget: string, message: string) => void reportWidgetError(threadId, widget, message).catch(() => {})
+  const close = (closed: string) => setOpenTabs((tabs) => tabs.filter((tab) => tab !== closed))
+  useArrivingTabs(threadId, (tab) => {
+    if (isActive && document.visibilityState === "visible") open(tab)
+  })
+
+  const actions = useMemo(() => ({ threadId, open }), [threadId, open])
+  return (
+    <WidgetContext.Provider value={actions}>
+      {children}
+      {[...widgets.values()].filter((widget) => openTabs.includes(widgetTab(widget.widget))).map(({ widget, title, html }) => (
+        <PinnedPanel key={widget} id={widgetTab(widget)} label={title} icon={PanelsTopLeft} order={WIDGET_TAB_ORDER} onClose={() => close(widgetTab(widget))}>
+          <HtmlFrame html={html} title={title} isFilling onScriptError={(message) => reportError(widget, message)} />
+        </PinnedPanel>
+      ))}
+      {files.filter(({ file }) => openTabs.includes(fileTab(file))).map(({ file, title }) => (
+        <PinnedPanel key={file} id={fileTab(file)} label={title} icon={FileText} order={WIDGET_TAB_ORDER} onClose={() => close(fileTab(file))}>
+          <FilePreview path={file} title={title} />
+        </PinnedPanel>
+      ))}
+    </WidgetContext.Provider>
+  )
+}
+
+/** The row of something the agent showed; `pageUrl` also offers it as a browser tab of its own. */
+function ShownRow({ tab, title, icon: Icon, pageUrl }: { tab: string; title: string; icon: LucideIcon; pageUrl?: (threadId: string) => string }) {
+  const actions = useContext(WidgetContext)
+  return (
+    <div className="my-1 flex items-center gap-1 text-xs text-ink-muted">
+      <button
+        type="button"
+        disabled={!actions}
+        onClick={() => actions?.open(tab)}
+        className="flex min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-left hover:text-ink focus-visible:outline focus-visible:outline-1 disabled:hover:text-ink-muted"
+      >
+        <Icon size={12} aria-hidden="true" className="shrink-0" />
+        <span className="truncate">{title}</span>
+      </button>
+      {actions && pageUrl && (
+        <a
+          href={pageUrl(actions.threadId)}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Open ${title} in a new browser tab`}
+          className={ROW_ACTION_CLASS}
+        >
+          <ExternalLink size={12} aria-hidden="true" />
+        </a>
+      )}
+    </div>
+  )
+}
+
+registerUiPartRenderer(WIDGET_UI_PART_TOOL, (part, next) => {
+  const widget = widgetOf(part.content)
+  if (!widget) return next()
+  return <ShownRow tab={widgetTab(widget.widget)} title={widget.title} icon={PanelsTopLeft} pageUrl={(threadId) => threadWidgetPageUrl(threadId, widget.widget)} />
+})
+
+// No browser tab of its own: the raw file URL is the app's origin, where an untrusted page would reach the app
+registerUiPartRenderer(PREVIEW_UI_PART_TOOL, (part, next) => {
+  const preview = filePreviewOf(part.content)
+  return preview ? <ShownRow tab={fileTab(preview.file)} title={preview.title} icon={FileText} /> : next()
+})
+
+registerUiPartRenderer(WIDGET_ERROR_UI_PART_TOOL, (part, next) => {
+  const error = widgetErrorOf(part.content)
+  if (!error) return next()
+  return (
+    <p className="my-1 flex items-center gap-1.5 px-1 text-xs text-ink-muted">
+      <TriangleAlert size={12} aria-hidden="true" className="shrink-0" />
+      <span className="min-w-0 truncate" title={error.message}>
+        Script error in {error.title}: {error.message}{error.isPending && " (sent with your next message)"}
+      </span>
+    </p>
+  )
+})

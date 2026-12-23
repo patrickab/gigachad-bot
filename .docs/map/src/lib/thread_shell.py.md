@@ -14,6 +14,7 @@ The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not
 ## Imported by
 
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
+- [`src/lib/thread_sends.py`](thread_sends.py.md)
 
 ## Interfaces
 

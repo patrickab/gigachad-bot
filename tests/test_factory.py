@@ -15,7 +15,7 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes.factory import router
 from lib import factory_cli, factory_preview
-from tests.conftest import request_identity, route_client
+from tests.support.routes import request_identity, route_client
 
 TASK_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
 ACTIONS = {"tasks.get": {"summary": "One task", "params": {"type": "object", "required": ["id"], "properties": {}}, "mutates": False}}

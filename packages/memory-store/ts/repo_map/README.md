@@ -274,7 +274,7 @@ An edge goes only to a file of the read's tree, never to the file itself; anythi
   - Forms: `import a.b` (comma lists, `as` ignored), `from a.b import x, y` (also parenthesised over several lines), relative forms with leading dots
   - Module `a.b` is `a/b.py`, else `a/b/__init__.py`; `from M import x` takes submodule `M.x` when it resolves, else `M`; `from M import *` takes `M`
   - Relative: one dot is the file's directory, each further dot one directory up
-  - Absolute: tried against the repository root, then each directory down to the file's own; the first that resolves wins
+  - Absolute: tried against the repository root, then each directory down to the file's own, then the `src` directory beside each of these, the nearest first (a src layout); the first that resolves wins
 - Rust (`rs`)
   - Forms: `use` with `as` and groups, `pub use` (a re-export), `mod x;`; one record per module path
   - `self::` is the file's module directory, each `super::` one up, `crate::` the crate's `src/`; a path of another crate gives no edge
@@ -865,6 +865,8 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 - The changed set: `changedPaths` plus, with `base`, every path that differs between that commit and the working tree (added, changed, deleted, both paths of a rename) and the untracked files git does not ignore
 - The import graph: every tracked file minus rendered paths and `.repomapignore`, test files included (a test file is any file the module tree leaves out as one, helpers and data in a test folder too); its edges are the resolved imports of Source analysis, so a test may reach code through a test helper. Built for this answer only: test files stay out of the map
 - The rule: a test file is affected when it is changed itself or reaches a changed file through imports, at any depth; a file that parsed with errors counts as importing every changed file
+  - A Python file also counts as importing the `__init__.py` files of its directory and those above, a Python test file the `conftest.py` files there too: both run without an import naming them
+  - A test file of another language counts as importing the `vitest.setup.ts` of its directory and those above
 - Documentation never affects a test: a path under `.docs/` or ending in `.md`, `.markdown` or `.txt`, except a test file and a `.txt` whose path holds `requirements` or `constraints`
 - The answer is `all` for the first changed path, in sorted order, that
   - is no file of the graph (untracked, removed, excluded by `.repomapignore`, a directory): configuration, manifests, lockfiles, data

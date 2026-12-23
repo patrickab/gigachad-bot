@@ -25,7 +25,7 @@ The source analysis of repo-map (contract repo-map-source-analysis): language su
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`languageOf`](#interface-languageOf) | function | ×4 | ×4 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:22-24` |
+| [`languageOf`](#interface-languageOf) | function | ×4 | ×5 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:22-24` |
 | [`FileAnalysis`](types.ts.md#interface-FileAnalysis) | re-export | ×2 | ×9 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
 | [`LanguageId`](types.ts.md#interface-LanguageId) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
 | [`NameUse`](types.ts.md#interface-NameUse) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
@@ -35,7 +35,7 @@ The source analysis of repo-map (contract repo-map-source-analysis): language su
 
 <a id="interface-languageOf"></a>
 
-**`languageOf`** · `packages/memory-store/ts/repo_map/analysis/index.ts:22-24` · function · ×4 files · ×4 uses
+**`languageOf`** · `packages/memory-store/ts/repo_map/analysis/index.ts:22-24` · function · ×4 files · ×5 uses
 
 ```ts
 export function languageOf(path: string): LanguageSupport

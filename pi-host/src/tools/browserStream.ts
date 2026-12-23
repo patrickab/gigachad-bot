@@ -10,6 +10,9 @@
  * the session is answered with `gigachad.status`. `gigachad.viewport` `{width, height}` resizes the page to the
  * client's panel (sizes outside `VIEWPORT_LIMITS` are ignored). Closing the socket releases the control it held.
  * An open socket counts as a viewer, which keeps the browser from idle release.
+ * Quiet pause: once the agent has not acted for `quietMs`, the client's `ack` is held back, so agent-browser sends no
+ * further frame and the panel keeps the last one; the agent acting, a control change or a resize lets it go on. While
+ * a human holds control the stream never pauses.
  * Client messages sent before the upstream opened wait for it. A failed start closes the client with 1011, the
  * upstream closing later (idle shutdown, crash) with 1012.
  */
@@ -43,6 +46,10 @@ export type BrowserStreamSocketData = {
     upstream?: WebSocket;
     /** Client messages waiting for the upstream to open; input is re-checked against control when sent. */
     pending: { message: string; isInput: boolean }[];
+    /** When the stream last had a reason to run, epoch ms; quiet `quietMs` after it. */
+    activeAtMs: number;
+    /** The ack held back while quiet: agent-browser paces its frames on acks. */
+    heldAck?: string;
     unsubscribe?: () => void;
     isClosed: boolean;
   };
@@ -63,6 +70,7 @@ export type BrowserStream = {
 
 const CLOSE_START_FAILED = 1011;
 const CLOSE_UPSTREAM_GONE = 1012;
+const DEFAULT_QUIET_MS = 10_000;
 /** A WebSocket close reason holds at most 123 bytes. */
 const MAX_CLOSE_REASON_BYTES = 123;
 /** Page viewport sizes a client may ask for, in CSS pixels. */
@@ -75,14 +83,26 @@ function truncateUtf8(text: string, maxBytes: number): string {
   return new TextDecoder("utf-8").decode(bytes.subarray(0, maxBytes)).replace(/\uFFFD+$/, "");
 }
 
-const FORWARDED_TYPES: ReadonlySet<string> = new Set(["ack", "config"]);
 const INPUT_TYPES: ReadonlySet<string> = new Set(["input_mouse", "input_keyboard", "input_touch"]);
 
 function isWithin(value: unknown, minimum: number, maximum: number): value is number {
   return typeof value === "number" && value >= minimum && value <= maximum;
 }
 
-export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStream {
+export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs = DEFAULT_QUIET_MS } = {}): BrowserStream {
+  function isQuiet(stream: BrowserStreamSocketData["browserStream"]): boolean {
+    const { holder, isAgentActing } = sessions.control(stream.session);
+    return holder === "agent" && !isAgentActing && Date.now() - stream.activeAtMs > quietMs;
+  }
+
+  /** Let the stream run for another `quietMs`, sending the ack it was paused on. */
+  function wake(stream: BrowserStreamSocketData["browserStream"]): void {
+    stream.activeAtMs = Date.now();
+    if (stream.heldAck === undefined) return;
+    forwardUpstream(stream, stream.heldAck, false);
+    stream.heldAck = undefined;
+  }
+
   function sendStatus(ws: BrowserSocket): void {
     const { session, socketId } = ws.data.browserStream;
     const { holder, isAgentActing, lastAgentActionAt } = sessions.control(session);
@@ -142,7 +162,7 @@ export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStr
       const session = url.searchParams.get("session");
       if (!session) return new Response("expected ?session=<id>", { status: 400 });
       const data: BrowserStreamSocketData = {
-        browserStream: { session: session as SessionId, socketId: crypto.randomUUID(), pending: [], isClosed: false },
+        browserStream: { session: session as SessionId, socketId: crypto.randomUUID(), pending: [], activeAtMs: Date.now(), isClosed: false },
       };
       return server.upgrade(request, { data }) ? undefined : new Response("upgrade failed", { status: 400 });
     },
@@ -152,7 +172,9 @@ export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStr
         const stream = ws.data.browserStream;
         sessions.viewerOpened(stream.session);
         stream.unsubscribe = sessions.onControl((session) => {
-          if (session === stream.session && !stream.isClosed) sendStatus(ws);
+          if (session !== stream.session || stream.isClosed) return;
+          wake(stream);
+          sendStatus(ws);
         });
         sendStatus(ws);
         void connectUpstream(ws);
@@ -175,10 +197,16 @@ export function createBrowserStream(sessions: BrowserStreamSessions): BrowserStr
         }
         if (parsed.type === "gigachad.viewport") {
           resizePage(stream.session, parsed.width, parsed.height);
+          wake(stream);
+          return;
+        }
+        if (parsed.type === "ack") {
+          if (isQuiet(stream)) stream.heldAck = text;
+          else forwardUpstream(stream, text, false);
           return;
         }
         const isHeldByThisSocket = sessions.controlHolder(stream.session) === stream.socketId;
-        const isForwarded = FORWARDED_TYPES.has(parsed.type) || (INPUT_TYPES.has(parsed.type) && isHeldByThisSocket);
+        const isForwarded = parsed.type === "config" || (INPUT_TYPES.has(parsed.type) && isHeldByThisSocket);
         if (isForwarded) forwardUpstream(stream, text, INPUT_TYPES.has(parsed.type));
       },
 

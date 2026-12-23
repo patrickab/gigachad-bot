@@ -11,6 +11,7 @@ import { SidePanel } from "@/components/ui/SidePanel"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { kindOf } from "@/lib/paths"
+import { StatusDot } from "@/components/ui/StatusDot"
 import { cn } from "@/lib/utils"
 import type { FileLoadFailure } from "@/hooks/useRootFileDocument"
 
@@ -30,6 +31,8 @@ interface PinnedTab {
   icon: LucideIcon
   /** Pinned tabs sort by it, ascending. */
   order: number
+  /** Something works in the tab: its label carries a dot. */
+  isActive: boolean
   /** Without it the tab has no close button. */
   onClose?: () => void
 }
@@ -77,6 +80,11 @@ function useFilePanelContext(): FilePanelContextValue {
 /** Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). */
 export function useOpenFile(): (path: string, line?: number) => void {
   return useFilePanelContext().openFile
+}
+
+/** Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. */
+export function useRevealPanelTab(): (id: string) => void {
+  return useFilePanelContext().revealTab
 }
 
 /** Image and PDF show as such, every other file as text. */
@@ -232,7 +240,7 @@ interface HeaderOwner {
 
 function PinnedTabLabel({ tab }: { tab: PinnedTab }) {
   const Icon = tab.icon
-  return <><Icon className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{tab.label}</span></>
+  return <><Icon className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{tab.label}</span>{tab.isActive && <StatusDot tone="active" />}</>
 }
 
 function CloseButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -324,11 +332,12 @@ export function FilePanel({ label, onClose, actions, width, bare = false, childr
  * - Opening a file switches to the file's tab, the pinned tabs stay one click away
  * - A new non-null `revealKey` (the newest `/btw` question) shows this tab and expands the panel
  */
-export function PinnedPanel({ id, label, icon, order, onClose, revealKey = null, children }: {
+export function PinnedPanel({ id, label, icon, order, isActive = false, onClose, revealKey = null, children }: {
   id: string
   label: string
   icon: LucideIcon
   order: number
+  isActive?: boolean
   onClose?: () => void
   revealKey?: string | null
   children: ReactNode
@@ -339,8 +348,8 @@ export function PinnedPanel({ id, label, icon, order, onClose, revealKey = null,
   useLayoutEffect(() => { closeRef.current = onClose })
   const isClosable = onClose !== undefined
   useEffect(
-    () => pin({ id, label, icon, order, onClose: isClosable ? () => closeRef.current?.() : undefined }),
-    [id, label, icon, order, isClosable, pin],
+    () => pin({ id, label, icon, order, isActive, onClose: isClosable ? () => closeRef.current?.() : undefined }),
+    [id, label, icon, order, isActive, isClosable, pin],
   )
   useEffect(() => {
     if (revealKey !== null) revealTab(id)

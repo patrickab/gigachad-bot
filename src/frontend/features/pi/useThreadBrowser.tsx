@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
-  openThreadBrowser, type BrowserConnection, type BrowserFrame, type BrowserInput, type BrowserStatus, type LiveThreadState,
+  openThreadBrowser, type BrowserConnection, type BrowserFrame, type BrowserInput, type BrowserPage, type BrowserStatus, type LiveThreadState,
   type ThreadBrowserSession,
 } from "@/lib/client"
 import { useThreadSelector } from "@/features/threads/useThread"
@@ -32,6 +32,8 @@ export interface BrowserView {
   status: BrowserStatus | null
   /** The page size of the last frame in CSS pixels, null before the first frame. */
   deviceSize: DeviceSize | null
+  /** The pages the agent has open; empty while disconnected. */
+  pages: BrowserPage[]
   /** The canvas frames are drawn into. */
   canvasRef: (canvas: HTMLCanvasElement | null) => void
   sendInput: (input: BrowserInput) => void
@@ -46,6 +48,13 @@ const CONNECTING: BrowserConnection = { state: "connecting", closeReason: null }
 
 const selectHasBrowserCall = (state: LiveThreadState) =>
   state.thread.transcript.items.some((item) => item.kind === "toolCall" && BROWSER_TOOL_NAME.test(item.toolName))
+
+/** A browser call of the running turn has no result yet; read from the thread, since the stream is closed while the tab is hidden. */
+const selectIsBrowserCallRunning = (state: LiveThreadState) => {
+  if (state.summary?.status !== "running") return false
+  const lastCall = state.thread.transcript.items.findLast((item) => item.kind === "toolCall")
+  return lastCall !== undefined && BROWSER_TOOL_NAME.test(lastCall.toolName) && !lastCall.result
+}
 
 /** Draw `frame` into `canvas`, sized to the frame's pixels; the canvas's CSS size fits it to the panel. */
 async function drawFrame(canvas: HTMLCanvasElement | null, frame: BrowserFrame): Promise<void> {
@@ -64,6 +73,7 @@ function useBrowserStream(threadId: string, isWanted: boolean): BrowserView {
   const session = useRef<ThreadBrowserSession | null>(null)
   const [connection, setConnection] = useState<BrowserConnection>(CONNECTING)
   const [status, setStatus] = useState<BrowserStatus | null>(null)
+  const [pages, setPages] = useState<BrowserPage[]>([])
   const [deviceSize, setDeviceSize] = useState<DeviceSize | null>(null)
   const viewport = useRef<DeviceSize | null>(null)
 
@@ -78,6 +88,7 @@ function useBrowserStream(threadId: string, isWanted: boolean): BrowserView {
         return drawFrame(canvas.current, frame)
       },
       onStatus: setStatus,
+      onPages: setPages,
       onConnection: setConnection,
     })
     session.current = opened
@@ -86,6 +97,7 @@ function useBrowserStream(threadId: string, isWanted: boolean): BrowserView {
       opened.close()
       session.current = null
       setStatus(null)
+      setPages([])
       setConnection(CONNECTING)
     }
   }, [threadId, isWanted])
@@ -97,16 +109,17 @@ function useBrowserStream(threadId: string, isWanted: boolean): BrowserView {
     viewport.current = size
     session.current?.setViewport(size)
   }, [])
-  return { connection, status, deviceSize, canvasRef, sendInput, setControl, setViewport }
+  return { connection, status, deviceSize, pages, canvasRef, sendInput, setControl, setViewport }
 }
 
 /** The browser tab once the thread called the browser tool; connected while shown. */
 function ThreadBrowserTab({ threadId }: { threadId: string }) {
   const hasBrowserCall = useThreadSelector(threadId, selectHasBrowserCall)
+  const isActing = useThreadSelector(threadId, selectIsBrowserCallRunning)
   const [isShown, setShown] = useState(false)
   const browser = useBrowserStream(threadId, hasBrowserCall && isShown)
   if (!hasBrowserCall) return null
-  return <BrowserTab browser={browser} onShownChange={setShown} />
+  return <BrowserTab browser={browser} isActing={isActing} onShownChange={setShown} />
 }
 
 export function useThreadBrowser(threadId: string): ThreadBrowser {

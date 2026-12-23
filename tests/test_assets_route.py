@@ -4,7 +4,8 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes import assets as assets_route
-from tests.conftest import request_identity, route_client
+from tests.support.documents import documents_root_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

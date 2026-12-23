@@ -291,6 +291,8 @@ async function continueResolved(exec: Exec, cleanup: Exec, root: string, upstrea
       if (!(left > 0)) return rebase;
       left--;
       console.error(`merge: the rebase onto ${mainBranch} in ${root} stopped on conflicts git's rerere resolved, continuing: ${staged.join(", ")}`);
+      // Committed here: `--continue` would clean the message up and drop its lines starting with `#`.
+      await git(exec, root, ["commit", "--quiet", "--no-verify", "--no-gpg-sign", "--cleanup=verbatim", "-C", "REBASE_HEAD"]);
       rebase = await exec(["git", "rebase", "--continue"], { cwd: root, env: { GIT_EDITOR: "true" } });
     }
   } catch (error) {

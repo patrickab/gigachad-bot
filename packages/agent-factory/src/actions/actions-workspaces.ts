@@ -1,6 +1,6 @@
 /**
  * The workspaces namespace (contract `workspaces`): an outside agent's long-lived worktree, opened, read, synced,
- * landed, reviewed, renamed and released over the CLI and the supervisor's `factory` tool.
+ * landed, reviewed, renamed, given its commit message and released over the CLI and the supervisor's `factory` tool.
  * - Every call naming a workspace moves its `lastActiveAt` first; open and list first release the idle ones
  * - A `landing` or `reviewing` record read by get or list has its job resumed first (`resumeWorkspaceJob`):
  *   that is how a job survives a restart
@@ -9,6 +9,7 @@
 import { opt, str } from "@earendil-works/pi-schema";
 import { ANSWER_VERSIONS, type WorkspacesListAnswer } from "../answers.ts";
 import { short } from "../base/util.ts";
+import { COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS } from "../task/commitmsg.ts";
 import { workspaceCard, workspaceSyncCard, workspacesCard } from "../views/cards.ts";
 import { resumeWorkspaceJob, startLand } from "../workspace/workspace-land.ts";
 import { startReview } from "../workspace/workspace-review.ts";
@@ -20,6 +21,7 @@ import {
   releaseIdleWorkspaces,
   releaseWorkspace,
   renameWorkspaceBranch,
+  storeCommitMessage,
   updateWorkspace,
   workspaceView,
   type WorkspaceRecord,
@@ -101,10 +103,11 @@ export const WORKSPACES = namespace({
       view: (sync, params) => workspaceSyncCard(sync, params.id),
     }),
     "workspaces.land": action({
-      summary: "Land the workspace's work on its target: commit, sync, gates, one fast-forward, after_land, then release",
+      summary: "Land the workspace's work on its target: gates for their repairs, commit, sync, blocking gates, one fast-forward, after_land, then release",
       help: [
         "- Answers the WorkspaceView in state landing at once; tasks.wait {workspaces} waits for the outcome in `lastLand`",
-        "- Landed: state landed and the workspace released; refused: state open again, the worktree as before, `lastLand.reason` conflict, gates, empty, moved or failed with its detail",
+        "- Landed: state landed and the workspace released; refused: state open again, the worktree as before but for the repairs of `gates`, `lastLand.reason` conflict, gates, empty, moved or failed with its detail",
+        "- Commits the message workspaces.commitMessage stored; without one the committer writes it from the diff",
         "- Refused unless the workspace is open",
       ].join("\n"),
       params: { id: WORKSPACE_ID },
@@ -116,11 +119,13 @@ export const WORKSPACES = namespace({
       summary: "Have the factory reviewer judge the workspace's diff against its base",
       help: [
         "- Answers the WorkspaceView with review.state running at once; the verdict and findings appear in `review` (tasks.wait {workspaces})",
+        "- `brief`: what the user wanted and which choices were deliberate; the reviewer reads it as intent, never as proof that the code is right, and `review.brief` keeps it. Absent or blank: the reviewer is told there is none",
+        "- Judges correctness and robustness, no UI: it opens no preview, the user checks that",
         "- Read-only: the reviewer never edits the worktree",
       ].join("\n"),
-      params: { id: WORKSPACE_ID },
+      params: { id: WORKSPACE_ID, brief: opt(str({ description: "What the user wanted and which choices were deliberate, for the reviewer" })) },
       mutates: true,
-      run: async (params, { env }) => workspaceView(await startReview((await touchWorkspace(params.id)).id, env ?? process.env)),
+      run: async (params, { env }) => workspaceView(await startReview((await touchWorkspace(params.id)).id, params.brief, env ?? process.env)),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} under review`),
     }),
     "workspaces.rename": action({
@@ -134,6 +139,19 @@ export const WORKSPACES = namespace({
       mutates: true,
       run: async (params) => workspaceView(await renameWorkspaceBranch((await touchWorkspace(params.id)).id, params.branch.trim())),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} renamed to ${workspace.branch}`),
+    }),
+    "workspaces.commitMessage": action({
+      summary: "Store the commit message the user agreed to: the workspace's landing commits exactly it",
+      help: [
+        "- `message`: the title on the first line, then optionally a blank line and the body; any wording, no conventional commit title needed",
+        "- Answers the WorkspaceView with `commitMessage`; a later call replaces it, a refused landing keeps it",
+        `- invalid: no title, no blank line before the body, a control character but the newline, a title over ${COMMIT_TITLE_MAX_CHARS} characters, a body over ${COMMIT_BODY_MAX_LINES} lines or ${COMMIT_BODY_MAX_CHARS} characters`,
+        "- Refused while it lands and once it ended",
+      ].join("\n"),
+      params: { id: WORKSPACE_ID, message: str({ description: "The commit message: title, then optionally a blank line and the body" }) },
+      mutates: true,
+      run: async (params) => workspaceView(await storeCommitMessage((await touchWorkspace(params.id)).id, params.message)),
+      view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} has its commit message`),
     }),
     "workspaces.release": action({
       summary: "Release a workspace: its open work committed to its branch, its pi-slot freed",

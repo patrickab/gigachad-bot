@@ -65,13 +65,21 @@ describe("gates.prove", () => {
     const repo = repoWith(['merge_gates:', '  - [sh, -c, "echo the suite is broken; exit 1"]', "  - [touch, never-run]", ""].join("\n"));
     const { answer, proof } = await prove(repo);
     expect(answer.attention).toEqual([proof.id]);
-    expect(proof.state).toBe("failing");
+    expect([proof.state, proof.failing?.cause]).toEqual(["failing", "gate"]);
     expect(proof.steps).toHaveLength(1);
     expect(readFileSync(proof.failing?.log ?? "", "utf8")).toContain("the suite is broken");
     expectWorktreeGone(repo, proof);
     const [notice] = namespaceNotices({ gates: [proof] });
     expect(notice.key).toBe(`proof:${proof.id}:failing`);
     expect(notice.text).not.toContain(caseDir);
+  });
+
+  test.each([
+    ["a gate that ends with the exit code of a broken environment", "merge_gates: [[sh, -c, 'exit 75']]\n"],
+    ["a failing after_create hook", "hooks: {after_create: [['false']]}\nmerge_gates: [['true']]\n"],
+  ])("failing for its environment: %s", async (_case, yaml) => {
+    const { proof } = await prove(repoWith(yaml));
+    expect([proof.state, proof.failing?.cause]).toEqual(["failing", "environment"]);
   });
 });
 

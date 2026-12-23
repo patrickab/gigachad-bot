@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, commitMessageFallback, parseCommitMessage } from "./commitmsg.ts";
+import { agreedCommitMessage, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS, commitMessageFallback, parseCommitMessage } from "./commitmsg.ts";
 
 const bullets = (count: number, chars = 10) => Array.from({ length: count }, () => `- ${"x".repeat(chars)}`).join("\n");
 
@@ -21,4 +21,21 @@ test("a valid answer is title and bullets, a fenced one too; anything else is nu
   ];
   for (const answer of invalid) expect(parseCommitMessage(answer), answer).toBeNull();
   expect(commitMessageFallback("Add a button")).toEqual({ title: "Add a button", body: "" });
+});
+
+test("an agreed message is kept as given, whatever its form", () => {
+  expect(agreedCommitMessage("Add a button\n")).toEqual({ title: "Add a button", body: "" });
+  expect(agreedCommitMessage("Add a button\n\nProse.\n\n  # indented")).toEqual({ title: "Add a button", body: "Prose.\n\n  # indented" });
+});
+
+test.each([
+  ["empty", ""],
+  ["a body without a title", "\n\nbody"],
+  ["no blank line after the title", "title\nbody"],
+  ["a control character", "title\n\nb\u0000c"],
+  ["a title over the limit", "x".repeat(COMMIT_TITLE_MAX_CHARS + 1)],
+  ["a body of too many lines", `title\n\n${bullets(COMMIT_BODY_MAX_LINES + 1)}`],
+  ["a body of too many characters", `title\n\n${"x".repeat(COMMIT_BODY_MAX_CHARS + 1)}`],
+])("an agreed message is invalid: %s", (_case, text) => {
+  expect(() => agreedCommitMessage(text)).toThrow(expect.objectContaining({ code: "invalid" }));
 });

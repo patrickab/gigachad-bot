@@ -55,16 +55,19 @@ A commit reaches every branch forked from it; each merges its source (target →
 
 ## Workspaces
 
-An outside agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinned pi-slot on a branch off the default branch, set up as a task outside a wave is. It reuses sync, gates, merge and `after_land`: `WorkspaceView` in `src/answers.ts`.
+An agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinned pi-slot, branched off the default branch, set up like a lone task: `WorkspaceView` in `src/answers.ts`.
 
-- `open {repo, title, owner?}`: `owner` an opaque handle; refused with no free pi-slot
-- `sync`: called at the agent's turn boundary, never mid-tool; the factory never touches the worktree. Merges the target's green commits (open work kept); markers set state `conflict`, the answer's `conflict` is the event to deliver. A changed lockfile reinstalls the slot's packages before gates
-- `land`: a detached job: the read-only `committer` (`scout` tier) writes the message from the diff, a task's merge lands one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason` `conflict`, `gates`, `empty`, `moved`, `failed`) keeps the work, state `open`
-- `review`: a detached job judging the diff against `base`. `rename`: `git branch -m`
-- `release`: commits open work to the branch, frees the slot; the branch stays while the target lacks its commits
-- Idle expiry: no `workspaces.*` call naming it for `workspaceIdleDays` (repo setting, default 7) releases it at the next `open` or `list`
-- `tasks.wait {workspaces}` waits for a land or review; `get`, `list`, the wait resume an interrupted one
-- Board: `waves.list` answers `workspaces`, a `workspace` tree row each (`VIEWS.md`)
+- `open {repo, title, owner?}`: `owner` an opaque handle; needs a free pi-slot
+- `sync`: called at the agent's turn boundary, never mid-tool or by the factory. Merges the target's green commits (open work kept); markers set state `conflict`, give the answer's `conflict` to the agent. A changed lockfile reinstalls
+- `land`: detached; `gates` repair the worktree; the stored `commitMessage`, else the `committer`'s (`scout` tier) from the diff; one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason`) keeps work and message, state `open`
+- Then `merge_gates` run on the commit (`fullRun`); a failure starts a fix task
+- `review {id, brief?}`: detached; judges the diff against `base`, not the UI; `brief` is the user's intent, never proof
+- `commitMessage {id, message}`: what the user agreed to, landed as is. Refused while landing and once ended
+- `rename`: `git branch -m`
+- `release`: commits open work, frees the slot; the branch stays until the target has its commits
+- No `workspaces.*` call naming it for `workspaceIdleDays` (default 7): released at the next `open`/`list`
+- `tasks.wait {workspaces}` waits for a land or review; it, `get` and `list` resume an interrupted one
+- Board: `workspaces` of `waves.list` (`VIEWS.md`)
 
 ## The supervisor's loop
 
@@ -82,8 +85,8 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `hooks.after_merge` | run in the primary checkout after a lockfile-changing merge |
 | `hooks.after_land` | once per landing, detached, in the primary checkout; env `FACTORY_REPO`, `FACTORY_BRANCH`, `FACTORY_COMMIT`, `FACTORY_PLAN` |
 | `gates` | fast checks (types, lint): after every coder turn of a wave's task and every task's merge |
-| `task_gates` | optional: extra commands at every task's merge, after `gates` |
-| `gates_at_task_merge` | `false`: a wave task's merge runs `task_gates` only (default `true`) |
+| `task_gates` | extra commands at every task's merge, after `gates` |
+| `gates_at_task_merge` | `false`: a wave task's or workspace's merge runs `task_gates` only (default `true`) |
 | `merge_gates` | every check and suite: once per wave at its review (default: `gates`) |
 | `protected` | globs the coder must not touch (default `.factory/**`) |
 | `push` | push a landed target upstream (default `true`) |

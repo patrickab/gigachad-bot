@@ -8,12 +8,15 @@
  * - `selectAffectedTests` is the pure decision over the graph and the changed set
  *   - The changed paths are looked at in sorted order; documentation is skipped, the first path a row of `all` holds
  *     for gives the reason
+ *   - Python runs the `__init__.py` files above a file, pytest the `conftest.py` files above a test and vitest the
+ *     `vitest.setup.ts` above a test: they count as imported by it
  *   - A graph file that parsed with errors counts as importing every changed file: its imports may be lost
  * - Where the contract names no case the answer is `all`: a wrong answer may cost a slower gate, never a missed test
  * - Reads only: creates nothing but the checkout record of resolveStore and the parse cache
  */
 import { posix } from "node:path";
 import { languageOf, type LanguageId, type ParseOutcome } from "./analysis/index.ts";
+import { directoriesAbove } from "./analysis/languages/unit.ts";
 import { changedPathsSince } from "./git.ts";
 import { isTestFile, readGraphFiles } from "./module-map/tree.ts";
 import { readTreeAnalyses } from "./notes/read.ts";
@@ -42,8 +45,12 @@ export interface GraphFile {
 
 /** The languages whose tests the import graph selects; a language added to ts/analysis answers `all` until added here. */
 const SELECTED_LANGUAGES: ReadonlySet<LanguageId> = new Set(["typescript", "tsx", "javascript", "jsx", "python"]);
+const PACKAGE_FILE_NAME = "__init__.py";
+const PYTEST_SETUP_FILE_NAME = "conftest.py";
+/** vitest's `setupFiles`, by the name the repositories give it. */
+const VITEST_SETUP_FILE_NAME = "vitest.setup.ts";
 /** Files Python and pytest load without an import statement naming them. */
-const FILES_LOADED_WITHOUT_IMPORT: ReadonlySet<string> = new Set(["__init__.py", "conftest.py"]);
+const FILES_LOADED_WITHOUT_IMPORT: ReadonlySet<string> = new Set([PACKAGE_FILE_NAME, PYTEST_SETUP_FILE_NAME]);
 const DOCUMENTATION_FOLDER = ".docs/";
 const DOCUMENTATION_EXTENSIONS: ReadonlySet<string> = new Set([".md", ".markdown", ".txt"]);
 /** Words in the path of a `.txt` that make it a pip manifest, never documentation. */
@@ -135,14 +142,27 @@ function filesParsedWithErrors(graph: ReadonlyMap<string, GraphFile>): string[] 
   return [...graph].filter(([, graphFile]) => isParsedWithErrors(graphFile)).map(([path]) => path);
 }
 
-/** `startPaths` and every graph file that reaches one of them through imports, directly or through any number of files. */
+/** The files of `graph` that loading `path` runs without an import naming them. */
+function filesLoadedWithoutImport(graph: ReadonlyMap<string, GraphFile>, path: string, isTest: boolean): string[] {
+  const fileNames = namesLoadedWithoutImport(path, isTest);
+  return directoriesAbove(path)
+    .flatMap((directory) => fileNames.map((fileName) => posix.join(directory, fileName)))
+    .filter((loadedPath) => loadedPath !== path && graph.has(loadedPath));
+}
+
+function namesLoadedWithoutImport(path: string, isTest: boolean): string[] {
+  if (languageOf(path).language === "python") return isTest ? [PACKAGE_FILE_NAME, PYTEST_SETUP_FILE_NAME] : [PACKAGE_FILE_NAME];
+  return isTest ? [VITEST_SETUP_FILE_NAME] : [];
+}
+
+/** `startPaths` and every graph file that loads one of them, directly or through any number of files. */
 function filesReaching(graph: ReadonlyMap<string, GraphFile>, startPaths: readonly string[]): Set<string> {
   const importersByPath = new Map<string, string[]>();
   for (const [path, graphFile] of graph) {
-    for (const imported of graphFile.imports) {
-      const importers = importersByPath.get(imported) ?? [];
+    for (const loaded of [...graphFile.imports, ...filesLoadedWithoutImport(graph, path, graphFile.isTest)]) {
+      const importers = importersByPath.get(loaded) ?? [];
       importers.push(path);
-      importersByPath.set(imported, importers);
+      importersByPath.set(loaded, importers);
     }
   }
   const reaching = new Set(startPaths);

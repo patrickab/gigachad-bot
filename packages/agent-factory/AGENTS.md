@@ -138,7 +138,7 @@ a model or the network.
   | `src/task/` | One task: its state, record, round pipeline, gates, merge, merge queue, steps that need no wave, runner |
   | `src/wave/` | One wave: its record, store and fold, declaration, queue, task start rules and task steps, gate proofs, the runner and its build and review stages, orchestrator, contracts, the wave's own fix tasks, the wave's look |
   | `src/plan/` | One plan: its store and state, approval, landing and its fix waves, the wave runner's plan stage, architect, brainstorm, points, feedback |
-  | `src/workspace/` | The workspaces of outside agents: their records, sync, land and review steps, and the runners of the land and review jobs |
+  | `src/workspace/` | The workspaces of outside agents: their records, sync, land and review steps, the full run after a landing and its fix task, and the runners of the land and review jobs |
   | `src/stats/` | What a run records for the retro: the plan report, cold resumes, tool failures |
   | `src/views/` | The view models every surface renders: cards, tree rows, widget, details, the agent's text, the answers built from waves and plans, the plan card |
   | `src/notify/` | Notices, their exactly-once delivery record, decisions |
