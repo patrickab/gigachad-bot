@@ -10,7 +10,7 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
-import { useThreadPreview } from "../useThreadPreview"
+import { KEEP_ALIVE_MS, useThreadPreview } from "../useThreadPreview"
 
 const PREVIEW_URL = "http://preview.test/app"
 
@@ -92,6 +92,23 @@ describe("useThreadPreview", () => {
     view.rerender(threadTab(true))
     await waitFor(() => expect(api.selectThreadPreview).toHaveBeenCalledTimes(2))
     expect(api.selectThreadPreview).toHaveBeenCalledWith(threadId)
+  })
+
+  it.each([
+    ["ready", true, 2],
+    ["ready", false, 0],
+    ["failed", true, 1],
+  ] as const)("keeps a %s preview selected while its tab is in view (%s)", async (state, isActive, selections) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      answer({ workspace: OPEN_WORKSPACE, preview: preview({ state }) })
+      renderThreadTab(isActive)
+      await screen.findByRole("tab", { name: /Preview/ })
+      await vi.advanceTimersByTimeAsync(KEEP_ALIVE_MS + 1_000)
+      expect(api.selectThreadPreview).toHaveBeenCalledTimes(selections)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("frames the preview's url once it is ready", async () => {

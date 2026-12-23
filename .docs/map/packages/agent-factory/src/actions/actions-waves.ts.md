@@ -35,11 +35,11 @@ The waves namespace: every `waves.*` action over the wave's steps (`wave-declare
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WAVES`](#interface-WAVES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-waves.ts:28-197` |
+| [`WAVES`](#interface-WAVES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-waves.ts:28-198` |
 
 <a id="interface-WAVES"></a>
 
-**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:28-197` · constant · ×1 files · ×1 uses
+**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:28-198` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WAVES

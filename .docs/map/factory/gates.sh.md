@@ -25,10 +25,10 @@ Provides:
 Invariants:
 - `set_reached_steps` decides both which steps a change runs and which files are in a step's reuse key: a step that reads a file outside its paths needs a line there, or a stale pass is reused
 - A pass of a run narrowed to some tests never counts for the whole step
-- A path the import graph cannot judge, or a graph that cannot answer, runs the reached steps in full
+- A path the import graph cannot judge (an untracked or deleted file among them), or a graph that cannot answer, runs the reached steps in full
 - A rerun line holds only arguments the script itself accepts; a failure nothing can be named for reruns its whole step
 - The `failed:` line and all rerun lines fit in the last 1000 characters of the output, all the factory hands on (ERROR_TAIL_CHARS in packages/agent-factory/src/base/util.ts)
-- The packages step repeats failed files only when the `bun test` run reached its end (its `Ran N tests` line) and everything that failed is an existing test file: else files that never ran would count as passed
+- The packages step repeats failed files only when everything that failed is an existing test file; a `bun test` run of several files that broke off (no `Ran N tests` line) is never repeated: files that never ran would count as passed
 
 State:
 - `<git common dir>/check-passed`: passed steps for --reuse, dropped after 7 days

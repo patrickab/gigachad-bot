@@ -30,7 +30,7 @@ On-demand previews of a factory task's code, and where the browser reaches them.
 | --- | --- | --- | --- | --- | --- |
 | [`PreviewError`](#interface-PreviewError) | class | ×3 | ×7 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/factory_preview.py:94-95` |
 | [`PreviewNotConfigured`](#interface-PreviewNotConfigured) | class | ×2 | ×4 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/factory_preview.py:98-99` |
-| [`_locked`](#interface-_locked) | function | ×2 | ×7 | Hold the previews' lock: one start or stop at a time over all workers, so no two take the same port. | `src/lib/factory_preview.py:531-537` |
+| [`_locked`](#interface-_locked) | function | ×2 | ×8 | Hold the previews' lock: one start or stop at a time over all workers, so no two take the same port. | `src/lib/factory_preview.py:531-537` |
 | [`_state_root`](#interface-_state_root) | function | ×2 | ×2 |  | `src/lib/factory_preview.py:522-523` |
 | [`_task_directory`](#interface-_task_directory) | function | ×2 | ×3 |  | `src/lib/factory_preview.py:526-527` |
 | [`preview_server_url`](#interface-preview_server_url) | function | ×2 | ×2 | The development database: its server holds every preview's database. The backend's own database when… | `src/lib/factory_preview.py:446-449` |
@@ -57,7 +57,7 @@ On-demand previews of a factory task's code, and where the browser reaches them.
 | [`_preview_config`](#interface-_preview_config) | function | ×1 | ×2 | The `preview` section of the workspace's `factory.yaml`, placeholders as written. | `src/lib/factory_preview.py:484-493` |
 | [`_preview_processes`](#interface-_preview_processes) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:339-341` |
 | [`_readable_state`](#interface-_readable_state) | function | ×1 | ×1 | The task's state, None when it cannot be read: one bad file must not block every other preview's start. | `src/lib/factory_preview.py:547-552` |
-| [`_reap`](#interface-_reap) | function | ×1 | ×4 | Collect the ended processes this worker started, so they do not stay behind as zombies. | `src/lib/factory_preview.py:620-624` |
+| [`_reap`](#interface-_reap) | function | ×1 | ×5 | Collect the ended processes this worker started, so they do not stay behind as zombies. | `src/lib/factory_preview.py:620-624` |
 | [`_spawn`](#interface-_spawn) | function | ×1 | ×1 | Start *argv* in *workspace* as the leader of a new session, its output going to *log*. | `src/lib/factory_preview.py:607-617` |
 | [`_start_processes`](#interface-_start_processes) | function | ×1 | ×2 | Run *config*'s setup in *workdir*, then start its processes there, each recorded in *state* as it starts. | `src/lib/factory_preview.py:380-404` |
 | [`_status`](#interface-_status) | function | ×1 | ×2 |  | `src/lib/factory_preview.py:735-750` |
@@ -109,7 +109,7 @@ The workspace's `factory.yaml` has no `preview` section.
 
 <a id="interface-_locked"></a>
 
-**`_locked`** · `src/lib/factory_preview.py:531-537` · function · ×2 files · ×7 uses
+**`_locked`** · `src/lib/factory_preview.py:531-537` · function · ×2 files · ×8 uses
 
 ```python
 def _locked() -> Iterator[None]
@@ -372,7 +372,7 @@ The task's state, None when it cannot be read: one bad file must not block every
 
 <a id="interface-_reap"></a>
 
-**`_reap`** · `src/lib/factory_preview.py:620-624` · function · ×1 files · ×4 uses
+**`_reap`** · `src/lib/factory_preview.py:620-624` · function · ×1 files · ×5 uses
 
 ```python
 def _reap() -> None

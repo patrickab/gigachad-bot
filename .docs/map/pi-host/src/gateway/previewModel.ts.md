@@ -21,9 +21,7 @@ Invariants:
 
 ## Imports
 
-- [`pi-host/src/gateway/models.ts`](models.ts.md)
-- [`pi-host/src/gateway/openai.ts`](openai.ts.md)
-- [`pi-host/src/gateway/runtime.ts`](runtime.ts.md)
+- [`pi-host/src/gateway/completionBridge.ts`](completionBridge.ts.md)
 
 ## Imported by
 
@@ -34,13 +32,13 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PREVIEW_MODEL`](#interface-PREVIEW_MODEL) | constant | ×2 | ×2 | This pi-host's pinned model, undefined when not pinned. | `pi-host/src/gateway/previewModel.ts:41` |
-| [`PREVIEW_MODEL_VARIABLE`](#interface-PREVIEW_MODEL_VARIABLE) | constant | ×0 | ×0 |  | `pi-host/src/gateway/previewModel.ts:19` |
-| [`readPreviewModel`](#interface-readPreviewModel) | function | ×0 | ×0 | The pinned `&lt;provider>/&lt;model id>` from `environment`, undefined when unset or empty; throws for a model Pi lacks. | `pi-host/src/gateway/previewModel.ts:22-38` |
+| [`PREVIEW_MODEL`](#interface-PREVIEW_MODEL) | constant | ×2 | ×2 | This pi-host's pinned model, undefined when not pinned. | `pi-host/src/gateway/previewModel.ts:34` |
+| [`PREVIEW_MODEL_VARIABLE`](#interface-PREVIEW_MODEL_VARIABLE) | constant | ×0 | ×0 |  | `pi-host/src/gateway/previewModel.ts:17` |
+| [`readPreviewModel`](#interface-readPreviewModel) | function | ×0 | ×0 | The pinned `&lt;provider>/&lt;model id>` from `environment`, undefined when unset or empty; throws for a model `bridge` does… | `pi-host/src/gateway/previewModel.ts:20-31` |
 
 <a id="interface-PREVIEW_MODEL"></a>
 
-**`PREVIEW_MODEL`** · `pi-host/src/gateway/previewModel.ts:41` · constant · ×2 files · ×2 uses
+**`PREVIEW_MODEL`** · `pi-host/src/gateway/previewModel.ts:34` · constant · ×2 files · ×2 uses
 
 ```ts
 export const PREVIEW_MODEL: string | undefined
@@ -50,7 +48,7 @@ This pi-host's pinned model, undefined when not pinned.
 
 <a id="interface-PREVIEW_MODEL_VARIABLE"></a>
 
-**`PREVIEW_MODEL_VARIABLE`** · `pi-host/src/gateway/previewModel.ts:19` · constant · ×0 files · ×0 uses
+**`PREVIEW_MODEL_VARIABLE`** · `pi-host/src/gateway/previewModel.ts:17` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PREVIEW_MODEL_VARIABLE
@@ -58,13 +56,13 @@ export const PREVIEW_MODEL_VARIABLE
 
 <a id="interface-readPreviewModel"></a>
 
-**`readPreviewModel`** · `pi-host/src/gateway/previewModel.ts:22-38` · function · ×0 files · ×0 uses
+**`readPreviewModel`** · `pi-host/src/gateway/previewModel.ts:20-31` · function · ×0 files · ×0 uses
 
 ```ts
 export async function readPreviewModel(
   environment: Record<string, string | undefined>,
-  models: () => Promise<Models>,
+  bridge: Pick<CompletionBridge, "serves">,
 ): Promise<string | undefined>
 ```
 
-The pinned `<provider>/<model id>` from `environment`, undefined when unset or empty; throws for a model Pi lacks.
+The pinned `<provider>/<model id>` from `environment`, undefined when unset or empty; throws for a model `bridge` does not serve.

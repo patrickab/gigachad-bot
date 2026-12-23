@@ -1356,6 +1356,10 @@ export const ANSWER_SAMPLES: {
         }
       ]
     },
+    "brainstormRef": {
+      "repo": "/home/me/git/app",
+      "store": "app/brainstorm"
+    },
     "brainstorm": {
       "repo": "/home/me/git/app",
       "store": "app/brainstorm",

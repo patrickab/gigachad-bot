@@ -177,7 +177,7 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 - Loads `~/.secrets` (gateway API-key providers) and `$ENV`; installs `pi-host/`'s locked dependencies when missing or older than its manifest or lockfile.
 - Serves the completion gateway, the engine bridge to the Pi engine (with the moved and frozen threads of the threads store, below), the MCP tool server and auth; it runs no Pi session (threads run in the Pi engine's own unit) and no factory action (the backend runs the factory CLI).
 - Ordered after `gigachad-bot-pi-engine.service` (`Wants`, `After`), so the Pi engine's service answers before pi-host connects.
-- pi-host depends on harness-bridge and memory-store as `workspace:*` (`packages/`): their changes land and deploy as gigachad's own.
+- pi-host depends on completion-bridge, harness-bridge and memory-store as `workspace:*` (`packages/`): their changes land and deploy as gigachad's own.
 - Runs whatever `pi` is installed (no pin, mise updates Pi): `run-pi-host.sh` installs the Pi SDK of `pi --version` at start, and `GET /health` answers `{ok, piVersion}`.
 - Development and production pi-hosts share the token file `~/.local/state/gigachad-bot/pi-host.token` (`PI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, models), like `$ENV` and `~/.secrets`. `src/lib/host_access.py` hides that path.
 

@@ -39,6 +39,8 @@ export interface WaveListing {
   id?: string;
   plan?: string;
   all?: boolean;
+  /** Names the session's brainstorm without its content: building that takes most of a long session's listing. */
+  brief?: boolean;
 }
 
 /** `waves.list`'s answer. */
@@ -61,7 +63,9 @@ export async function listWaveAnswer(listing: WaveListing): Promise<WavesListAns
   const ended = isSessionTotal ? { shownIds: new Set(files.map((file) => file.declaration.id)), filter: { repo, tag } } : undefined;
   const input = await treeInput(found, { origin, repo, ended, window: listing.all === true ? { kind: "all" } : LISTED_WINDOW });
   const now = new Date().toISOString();
-  return { version: ANSWER_VERSIONS["waves.list"], waves: found.map((look) => look.view), orchestrators: orchestratorViews(found), plans: [...input.plans], tree: factoryTree(input, now), agents: agentTable(input, now), brainstorm: input.brainstorm === null ? null : await brainstormAnswer(input.brainstorm), workspaces: [...input.workspaces] };
+  const brainstormRef = input.brainstorm === null ? null : { repo: input.brainstorm.repo, store: input.brainstorm.store };
+  const brainstorm = listing.brief === true ? null : input.brainstorm;
+  return { version: ANSWER_VERSIONS["waves.list"], waves: found.map((look) => look.view), orchestrators: orchestratorViews(found), plans: [...input.plans], tree: factoryTree({ ...input, brainstorm }, now), agents: agentTable(input, now), brainstormRef, brainstorm: brainstorm === null ? null : await brainstormAnswer(brainstorm), workspaces: [...input.workspaces] };
 }
 
 /** The orchestrators of the waves `looks`, those before their first turn or without a plan left out. */
