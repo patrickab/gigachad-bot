@@ -1,4 +1,4 @@
-// React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the merged rows of a filter, kept live
+// React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the rows of a filter, kept live
 // while mounted, and each row's dot with its unread mark, shared by the desktop's Pi lists and the phone's sessions list.
 // - A mark's `label` doubles as its rank in a group (`MARK_RANK`): renaming one changes which mark a group shows
 import { useEffect, useState, useSyncExternalStore } from "react"
@@ -15,7 +15,7 @@ function useReadMarks(): Record<string, string> {
   return useSyncExternalStore(subscribeReadMarks, currentReadMarks, currentReadMarks)
 }
 
-/** The merged rows of `filter`, newest first, kept live. */
+/** The rows of `filter`, newest first, kept live. */
 export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null } {
   const { value, error } = useResource(sessionRowList(filter))
   useEffect(watchSessionRows, [])

@@ -1,13 +1,11 @@
 // The one mapping of a session's used tokens onto the parts of a context breakdown (`contextBreakdown`, capability
-// `contextUsage`), shared by the t3 and the Pi adapter: estimates from the agent definition and the transcript,
-// replaced part by part by what Pi's context-usage extension reported.
-// - Pure and engine-neutral: no wire, process or file. Each adapter finds the definition, the report, the usage and the
-//   transcript items itself (`src/t3/contextBreakdown.ts`, `src/pi/service/contextUsage.ts`) and imports nothing of
-//   the other
+// `contextUsage`) of the Pi engine: estimates from the agent definition and the transcript, replaced part by part by
+// what Pi's context-usage extension reported.
+// - Pure and engine-neutral: no wire, process or file. The adapter finds the definition, the report, the usage and the
+//   transcript items itself (`src/pi/service/contextUsage.ts`)
 // - `conversation` is the used tokens minus the definition's parts, floored at 0
 // - Each part is estimated as ceil(characters / 4) of what the definition holds: the system prompt plus each skill's
-//   name and path, each context file's labelled block, the built-in tool names, each MCP server's entry as JSON;
-//   `KnownSizes` (measured built-in tools, listed MCP tools) replace an estimate where the adapter knows them
+//   name and path, each context file's labelled block, the built-in tool names, each MCP server's entry as JSON
 // - Pi's context-usage extension reports its numbers as a widget `context_usage` whose one line is the event's JSON
 //   (`readPiContextUsage` takes the widget's `{ lines }`); each part it reports replaces the estimate
 //   (`estimated: false`). Its `system` + `skills` categories are `systemPrompt`; a tool item `mcp__<server>__<tool>`
@@ -21,15 +19,14 @@
 // - Detail, each field from the report where it reports it, else estimated:
 //   - Rows (`builtinTools.tools`, `mcpServers[].tools`, `skills`): the report's items (an MCP tool without its
 //     `mcp__<server>__` prefix); estimated rows are the definition's tools and skills, sharing out their part's
-//     estimate by characters so they never sum above it; MCP tool rows only from the report or `KnownSizes`. Largest
-//     first, ties by name; an empty row list is absent
+//     estimate by characters so they never sum above it; MCP tool rows only from the report. Largest first, ties by
+//     name; an empty row list is absent
 //   - `conversationParts`: the report's conversation categories (`summaries` + `other` as `other` when above 0),
 //     each missing one estimated; estimated from the transcript items when the report has none of the five (an
 //     injected context counts as user text: the harness gets it as a user message)
 //   - `compactionReserveTokens`: only from a report whose compaction is enabled
 import type {
   AgentDefinition,
-  BuiltinTool,
   ContextBreakdown,
   ContextUsage,
   Json,
@@ -37,8 +34,6 @@ import type {
   TokenCount,
   TranscriptItem,
 } from "harness-bridge";
-
-import type { McpToolSize } from "./tools/listTools";
 
 /** Rule of thumb converting characters to estimated tokens. */
 export const CHARACTERS_PER_TOKEN = 4;
@@ -59,13 +54,6 @@ export const CONTEXT_USAGE_WIDGET_KEY = "context_usage";
 /** A definition as the breakdown sizes it: each context file as the block the agent gets. */
 export type SizedDefinition = Pick<AgentDefinition, "systemPrompt" | "tools" | "skills" | "mcpServers"> & {
   contextFiles: { path: string; block: string }[];
-};
-
-/** Sizes the adapter knows beyond the definition's text: measured built-in tools and the MCP servers' listed tools. */
-export type KnownSizes = {
-  builtinToolTokens?: Partial<Record<BuiltinTool, number>>;
-  /** By server name; a server missing here keeps the estimate from its definition. */
-  mcpTools?: ReadonlyMap<string, McpToolSize[]>;
 };
 
 type ConversationPartName = (typeof CONVERSATION_PART_NAMES)[number];
@@ -105,23 +93,20 @@ export function breakdownOf(
   definition: SizedDefinition,
   report: PiContextReport | null,
   transcriptItems: readonly TranscriptItem[],
-  sizes?: KnownSizes,
 ): ContextBreakdown;
 export function breakdownOf(
   usage: ContextUsage,
   definition: SizedDefinition | undefined,
   report: PiContextReport | null,
   transcriptItems: readonly TranscriptItem[],
-  sizes?: KnownSizes,
 ): ContextBreakdown | null;
 export function breakdownOf(
   usage: ContextUsage,
   definition: SizedDefinition | undefined,
   report: PiContextReport | null,
   transcriptItems: readonly TranscriptItem[],
-  sizes: KnownSizes = {},
 ): ContextBreakdown | null {
-  const estimate = definition !== undefined ? estimatedParts(definition, sizes) : report !== null ? partsNamedByReport(report) : null;
+  const estimate = definition !== undefined ? estimatedParts(definition) : report !== null ? partsNamedByReport(report) : null;
   if (estimate === null) return null;
   const parts = report === null ? estimate : withReportedParts(estimate, report);
   const estimatedConversation = estimatedConversationParts(transcriptItems);
@@ -165,25 +150,23 @@ export function readPiContextUsage(widgetOutput: Json | undefined): PiContextRep
   };
 }
 
-function estimatedParts(definition: SizedDefinition, sizes: KnownSizes): DefinitionParts {
+function estimatedParts(definition: SizedDefinition): DefinitionParts {
   const skillCharacters = definition.skills.map((skill) => skill.name.length + skill.path.length);
   const systemPrompt = estimatedTokens(definition.systemPrompt.length + sum(skillCharacters));
   const [, ...skillShares] = sharesByCharacters(systemPrompt.tokens, [definition.systemPrompt.length, ...skillCharacters]);
   const toolRows = definition.tools.map((tool) => ({
     name: tool,
-    tokens: sizes.builtinToolTokens?.[tool] ?? estimatedTokens(tool.length).tokens,
+    tokens: estimatedTokens(tool.length).tokens,
     estimated: true,
   }));
   return {
     systemPrompt,
     contextFiles: definition.contextFiles.map((file) => ({ path: file.path, ...estimatedTokens(file.block.length) })),
     builtinTools: { tokens: sumOfTokens(toolRows), estimated: true, ...withRows("tools", largestFirst(toolRows)) },
-    mcpServers: definition.mcpServers.map((server) => {
-      const listed = sizes.mcpTools?.get(server.name);
-      if (listed === undefined) return { name: server.name, ...estimatedTokens(JSON.stringify(server).length) };
-      const rows = listed.map((tool) => ({ name: tool.name, ...estimatedTokens(tool.characters) }));
-      return { name: server.name, tokens: sumOfTokens(rows), estimated: true, ...withRows("tools", largestFirst(rows)) };
-    }),
+    mcpServers: definition.mcpServers.map((server) => ({
+      name: server.name,
+      ...estimatedTokens(JSON.stringify(server).length),
+    })),
     ...withRows("skills", estimatedRows(definition.skills.map((skill) => skill.name), skillShares)),
   };
 }

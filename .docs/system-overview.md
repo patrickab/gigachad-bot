@@ -15,7 +15,7 @@ GigaChad Bot is a self-hosted, local-first LLM workspace for conversations, rese
 | File mount | A backend directory made available for browsing, editing, git review, and worktree selection; not a browser-local folder |
 | Canvas | An infinite drawing workspace with ink, notes, page/image frames, and document windows |
 | Architecture workspace | A project's merged LikeC4 model, editable as diagrams and `.c4` source |
-| Pi thread | A coding-agent conversation: Pi running as an agent thread in the t3 engine, driven through pi-host's engine bridge; distinct from local model chat. Old Pi and OMP sessions become threads when opened |
+| Pi thread | A coding-agent conversation: Pi running as an agent thread in harness-bridge's Pi engine, driven through pi-host's engine bridge; distinct from local model chat. Terminal Pi sessions become threads on their own |
 | Factory task / wave | A task is a Pi coding session that the agent-factory package drives through gates, review and merge in its own git worktree, with an optional preview. A wave is a set of tasks built on one branch, reviewed once and merged as a whole |
 | Workbench | One `.md` file or LaTeX project as Neovim beside its rendered view with a Pi chat drawer; files live on disk and the agent edits them there |
 | Learn session | A LearnHarness teaching session (probe, plan, teach, recall), host-only |
@@ -30,7 +30,7 @@ Implementation, persistence, access boundaries, contracts and failure semantics:
 - Start with `./run.sh` or the individual launchers (agents: [AGENTS.md](../AGENTS.md#dev-server)). UI at `localhost:2999`, API at `127.0.0.1:8001`. LikeC4, pi-host and the preview gate are supporting services, not alternate workspaces.
 - Startup reuses PostgreSQL credentials and data. If `POSTGRES_PASSWORD_DEV` is missing, setup asks before generating credentials and creating the database; declining stops startup without changes. Restore an existing database's original password rather than replacing it.
 - Provider credentials go in private `~/.secrets` or the environment; optional nonsecret configuration in `${XDG_CONFIG_HOME:-$HOME/.config}/gigachad-bot/env`.
-- Pi tabs need `pi` on `PATH`, pi-host and the t3 engine. `run.sh` starts pi-host (`GIGACHAD_PI_HOST=0` skips it) and the factory preview gate (`GIGACHAD_FACTORY=0` skips it).
+- Pi tabs need `pi` on `PATH`, pi-host and the Pi engine. `run.sh` starts the Pi engine, pi-host (`GIGACHAD_PI_HOST=0` skips it) and the factory preview gate (`GIGACHAD_FACTORY=0` skips it).
 - Neovim, per user: host-access identity, `nvim` on backend `PATH`, and an existing `$XDG_CONFIG_HOME/nvim` directory (default `~/.config/nvim`). Otherwise the built-in editor is used.
 - Keep production backend services private. Development launchers are not production deployment. Host-access users can trigger a production redeploy from settings. Remote inference, identity and production setup are in the runbooks indexed in [AGENTS.md](../AGENTS.md#documentation).
 - Failed startup reads show a warning; retry reloads only failed data and keeps drafts.
@@ -132,8 +132,8 @@ Implementation, persistence, access boundaries, contracts and failure semantics:
 - The composer supports prompts, images, interrupt, harness/model/thinking selection, `!`/`!!` shell commands, `/btw` side questions and `/` or `@` completion. Ctrl+Enter sends (Enter adds a line); while the agent runs, Ctrl+Enter steers and Alt+Enter holds a follow-up until the turn ends; Esc or Stop interrupts and returns held follow-ups to the draft.
 - The transcript folds agent-directed content (skills, compactions, factory notices, subagent results) into lines that open to their text. The thread's subagents and declared factory waves sit above the composer. Pi extension toasts and status lines are not shown yet.
 - From an empty chat, the composer's project selector (`None` by default; host access only) starts a Pi thread: no folder is a plain chat, a folder turns the first message into a Pi thread and the tab into a Pi tab. The session picker (Alt+A; host access only) lists running, recent and older threads with full-text search.
-- Old interactive Pi and OMP sessions show in the picker and become threads when opened, continuable where the engine accepts them, read-only otherwise. Factory task sessions stay read-only transcripts in the factory views.
-- Pi features require host access, a running pi-host and the t3 engine. Runs continue while no tab shows them and across backend and pi-host restarts; the t3 engine recovers runs that its own restart interrupted.
+- Terminal Pi sessions show in the picker as threads, adopted by the backend; session files are never imported. Factory task sessions stay read-only transcripts in the factory views.
+- Pi features require host access, a running pi-host and the Pi engine. Runs continue while no tab shows them and across backend and pi-host restarts.
 
 ## Agent factory
 

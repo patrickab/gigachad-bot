@@ -22,7 +22,7 @@ Path notation:
     - 5 lines of duplicated helpers, moved into one new file `src/pi/files.ts` (`8c75f91`)
   - Also corrected: the thinking level reported after a model switch (`0e5f2b5`), Pi's upkeep entries counted as activity (`81616e3`), an idle process closed before Pi's cache warming ends (`1f8877c`), and the order of a turn's end, a defect found during the wave and not about Pi (`e1b0602`)
 - `src/pi` held 47 files (17 in `src/pi`, 30 in `src/pi/service`), 8,750 lines before the wave, and holds 48 files (18 and 30), 8,996 lines after it: the corrections added 270 lines, the cleanup saved 24
-- Every operation of the external API passes the adapter rule's first check, and all but `setAgent` pass the second. What Pi or t3 shaped sits mostly in field vocabularies and comments (see "The external API against the adapter rule"). The wave reworded the comments of findings X1, X2, X3, X8 and X10 (`cb597bd`); the others are follow-ups
+- Every operation of the external API passes the adapter rule's first check, and all but `setAgent` pass the second. What a harness shaped sits mostly in field vocabularies and comments (see "The external API against the adapter rule"). The wave reworded the comments of findings X1, X2, X3, X8 and X10 (`cb597bd`); the others are follow-ups
 
 ## The four questions
 
@@ -190,7 +190,7 @@ Line numbers of engine files in this section are those before the wave.
   - An idle Pi process closes after 30 minutes instead of 10 (`service/lifecycle.ts`), matching Pi's `CACHE_WARMING_MAX_IDLE_AGE_MS` (`packages/ai/src/cache-warming.ts:34`): Pi warms an idle session's prompt cache only in its living process. A `setAgent` on an idle session closes its process at once, so the next turn starts with the new setup (`1f8877c`)
     - Limit: a `setAgent` that arrives in the short moment between a send being recorded and that turn taking the writer lock finds a running turn and closes nothing, so that one turn can still run on the old setup. A caller that waits for `setAgent` to resolve before it sends never meets it
     - A `setAgent` during a running turn closes nothing either: that process keeps the old setup until it closes (finding X7)
-  - The tool server wakes a session through `injectContext` with a required reaction where its harness declares the capability (`pi-bare` on the Pi engine, the bare harnesses on the t3 adapter), and through a steer elsewhere (`6f3f812`, `src/tools/toolServer.ts`)
+  - The tool server wakes a session through `injectContext` with a required reaction where its harness declares the capability (`pi-bare` on the Pi engine), and through a steer elsewhere (`6f3f812`, `src/tools/toolServer.ts`)
     - Owner-visible: such a wake shows as one `context_injected` item (`summary` the line, `outcome` `"info"`, `source` the tool server, `react` true), no longer as a `user` item and a pending steer
     - A user's stop keeps the wake in the conversation instead of dropping it
     - Each wake reads `getSession` and `harnesses()` before it delivers: two engine calls more
@@ -262,13 +262,13 @@ Every operation of `Engine` passes C1, and all but `setAgent` pass C2. Operation
 | X1 | `src/contract.ts:153-154`: `open_elsewhere` explained as "a terminal Pi holds its file" | Pi | reword | "the session has a writer outside the engine" (the comment's first half) | no | done (`cb597bd`) |
 | X2 | `src/contract.ts:427`: "Pi's editor dialog is `input` with `multiline`" | Pi | reword | "`multiline`: the answer may span lines" | no | done (`cb597bd`) |
 | X3 | `src/contract.ts:415`: `HarnessCommand.source` values `extension` / `skill` / `prompt` are Pi's `get_commands` sources, undefined in the contract | Pi | keep the values, define them | one line per value: built into the harness, added by a plugin or extension, from a skill, from a prompt template | no (doc only); renaming would break `gigachad-bot` `ThreadView.tsx:143` | done (`cb597bd`) |
-| X4 | `src/contract.ts:329-330`: built-in tool rows the harness reports "carry the harness's own names" | t3 | follow-up | name a row by its `BuiltinTool` id where one matches, the harness name otherwise | yes: `gigachad-bot` shows the row names (`src/frontend/features/pi/contextUsage.ts:61-62`) | follow-up; needs `src/t3` |
-| X5 | `src/contract.ts:382`: `native` item `{ harness, kind, data }` hands a harness's raw item to consumers | t3 (`src/t3/transcriptItems.ts:184`) | follow-up | the adapter maps such items to `notice` / `status` or drops them; the variant goes | yes: `gigachad-bot` declares the variant (`src/frontend/lib/domain/threads.ts:128`), shows a harness error item's message (`src/frontend/lib/client/state/transcript.ts:92, 337-338`) and tests it (`state/__tests__/transcript.test.ts:54-62`) | follow-up; needs `src/t3` and `gigachad-bot` |
-| X6 | `src/contract.ts:379, 457-459`: `tool_call.name` / `input` and `ToolCallRequest.name` / `input` are the harness's own tool names and input shapes; `input` is only "as complete as the harness's approval path passes it" | Pi and t3 | follow-up | an added optional neutral field naming the tool (`BuiltinTool` id, or server and tool for MCP); `writes` is already neutral | an addition: no. Replacing `name`: yes, `agent-factory` puts it into refusal texts (`src/task/thread-task.ts:227`) | follow-up; needs `src/t3` |
+| X4 | `src/contract.ts:329-330`: built-in tool rows the harness reports "carry the harness's own names" | another harness | follow-up | name a row by its `BuiltinTool` id where one matches, the harness name otherwise | yes: `gigachad-bot` shows the row names (`src/frontend/features/pi/contextUsage.ts:61-62`) | follow-up |
+| X5 | `src/contract.ts:382`: `native` item `{ harness, kind, data }` hands a harness's raw item to consumers | another harness | follow-up | the adapter maps such items to `notice` / `status` or drops them; the variant goes | yes: `gigachad-bot` declares the variant (`src/frontend/lib/domain/threads.ts:128`), shows a harness error item's message (`src/frontend/lib/client/state/transcript.ts:92, 337-338`) and tests it (`state/__tests__/transcript.test.ts:54-62`) | follow-up; needs `gigachad-bot` |
+| X6 | `src/contract.ts:379, 457-459`: `tool_call.name` / `input` and `ToolCallRequest.name` / `input` are the harness's own tool names and input shapes; `input` is only "as complete as the harness's approval path passes it" | Pi and other harnesses | follow-up | an added optional neutral field naming the tool (`BuiltinTool` id, or server and tool for MCP); `writes` is already neutral | an addition: no. Replacing `name`: yes, `agent-factory` puts it into refusal texts (`src/task/thread-task.ts:227`) | follow-up |
 | X7 | `src/contract.ts:627-628`: `setAgent` guarantees "every harness process started after it resolves" | Pi (one process per session) | follow-up | "every turn that starts after it resolves uses the new definition; a running turn ends with the old one" | no consumer calls `setAgent` | follow-up. Since `1f8877c` the neutral guarantee holds on Pi for an idle session. Still open: after a `setAgent` during a running turn, the process keeps the old setup until it closes, so turns after the running one may still use it; Pi meets the guarantee once such a process also closes at its turn's end |
 | X8 | `src/contract.ts:550-553`: `importNative` names no capability, though Pi declines it with `importSessions` (`src/pi/engine.ts:107-109`) | — | complete the doc | "Capability `importSessions`", as `resyncNative` names its capability | no | done (`cb597bd`) |
-| X9 | `src/contract.ts:503-504`: `alsoTools` takes tool names without saying whose: in practice the harness's own | Pi and t3 | follow-up | `BuiltinTool` ids and MCP server/tool names, mapped by the adapter | no consumer passes `alsoTools` | follow-up; needs `src/t3` |
-| X10 | `src/contract.ts:2`: "written as plan t3-engine's engine-contract states them" | t3 | reword | drop the plan name | no | done (`cb597bd`) |
+| X9 | `src/contract.ts:503-504`: `alsoTools` takes tool names without saying whose: in practice the harness's own | Pi and other harnesses | follow-up | `BuiltinTool` ids and MCP server/tool names, mapped by the adapter | no consumer passes `alsoTools` | follow-up |
+| X10 | `src/contract.ts:2`: the header named the plan the contract was written from | a plan | reword | drop the plan name | no | done (`cb597bd`) |
 
 Kept on purpose, though their vocabulary comes from Pi:
 
@@ -277,7 +277,7 @@ Kept on purpose, though their vocabulary comes from Pi:
 - `harnessSessionId` (`src/contract.ts:238-242`) names Pi and Claude only as examples; the description holds without them
 - `context_folded` with `ledger` and `children` comes from the pi-context-prune extension; the fields are optional and gated by `contextFold`
 
-Conformance suites: they use only the `Engine` contract. Harness specifics sit in the subject an adapter supplies (`toolNames`, `nativeSession`, `closeIdleProcess`, `toolHookLimits`), not in what a consumer sees. One gap there: `toolHookLimits` (`src/conformance/subject.ts:192`) lets a harness gate less than every call whole, and a consumer cannot learn that limit. It belongs with X6 as a follow-up.
+Conformance suites: they use only the `Engine` contract. Harness specifics sit in the subject an adapter supplies (`toolNames`, `nativeSession`, `closeIdleProcess`), not in what a consumer sees.
 
 ## Open for the owner, not carried out
 
@@ -288,10 +288,9 @@ Conformance suites: they use only the `Engine` contract. Harness specifics sit i
 - **`extras.idleCommand`**: validated (`src/pi/definition.ts:155, 175-180` after the wave) but never used by the Pi engine, and not rejected `unsupported` either. Still so after the wave; listed in the README's limits
 - **Model lister**: it loads the user's extensions (`service/models.ts:54`, no `--no-extensions`), while a session with a setup does not. A listed model can then fail at that session's start. Still so after the wave; listed in the README's limits
 - **`events()` without a cursor**: subscribes at the call, and the subscription stays open on the service until it is iterated and ended (`src/pi/client.ts:12-13, 87-88`)
-- **Helpers duplicated between `src/pi` and `src/t3`**: about 55 lines each in run hooks and in definition checks. `src/t3` is not touched in this wave
 - **The "unfilled group" test** of `test/pi/operationGroups.test.ts` stays, though every group is built and `585722d` removed the engine's guards it covered: it now checks no operation. Its branch `setAgent.methods.length === 0` stays with it. Removing an existing test needs the owner's approval
 - **Consumers of wake lines, not checked**: code in `gigachad-bot` or `agent-factory` that renders or counts wake lines as `user` items sees none on a harness with `injectContext` since `6f3f812`
-- **Follow-ups the wave left**: findings X4, X5, X6, X7, X9 and the `toolHookLimits` gap (above); the three Pi contracts named at the end of the corrections
+- **Follow-ups the wave left**: findings X4, X5, X6, X7, X9; the three Pi contracts named at the end of the corrections
 
 ## Staying in step with the installed `pi`, and why no dependency is added
 

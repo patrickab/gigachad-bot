@@ -28,13 +28,8 @@ def is_development() -> bool:
     return os.environ.get("GIGACHAD_ENV") == "development"
 
 
-def is_session_sweep_enabled() -> bool:
-    """Whether the session sweep (`lib.factory_sessions`) imports factory and terminal sessions where the engine imports."""
-    return os.environ.get("GIGACHAD_SESSION_SWEEP") == "1"
-
-
 def session_owner_login() -> str | None:
-    """The `users.tailscale_login` whose user the session sweep imports or adopts for; None when unset or empty."""
+    """The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty."""
     return os.environ.get("GIGACHAD_SESSION_OWNER_LOGIN") or None
 
 

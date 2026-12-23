@@ -48,8 +48,8 @@ const handoffRole = {
 
 function engineWithAllCapabilities(): FakeEngine {
   return new FakeEngine([
-    fakeHarness(PI, ["structuredOutput", "contextInjection"]),
-    fakeHarness(CODEX, ["structuredOutput", "contextInjection"]),
+    fakeHarness(PI, ["structuredOutput"]),
+    fakeHarness(CODEX, ["structuredOutput"]),
   ]);
 }
 
@@ -69,7 +69,6 @@ describe("the agent definition", () => {
       workspace,
       task: "second task",
       briefing: "the briefing",
-      context: [{ label: "notes", text: "per-run context" }],
     });
 
     const [first, second] = engine.createSessionCalls;
@@ -90,7 +89,6 @@ describe("the agent definition", () => {
           { type: "text", text: "the briefing" },
           { type: "text", text: "second task" },
         ],
-        context: [{ label: "notes", text: "per-run context" }],
       },
     ]);
   });
@@ -401,18 +399,13 @@ describe("tool servers", () => {
 });
 
 describe("rejections before any session", () => {
-  const refusedRuns: { name: string; role: Role<unknown>; context: boolean; code: string; capability?: string }[] = [
-    { name: "an unknown harness", role: { ...plainRole, defaults: { ...plainRole.defaults, harness: "nope" as HarnessId } }, context: false, code: "invalid_input" },
-    { name: "a handoff without structuredOutput", role: handoffRole, context: false, code: "unsupported", capability: "structuredOutput" },
-    { name: "context without contextInjection", role: plainRole, context: true, code: "unsupported", capability: "contextInjection" },
+  const refusedRuns: { name: string; role: Role<unknown>; code: string; capability?: string }[] = [
+    { name: "an unknown harness", role: { ...plainRole, defaults: { ...plainRole.defaults, harness: "nope" as HarnessId } }, code: "invalid_input" },
+    { name: "a handoff without structuredOutput", role: handoffRole, code: "unsupported", capability: "structuredOutput" },
   ];
-  test.each(refusedRuns)("$name rejects $code", async ({ role, context, code, capability }) => {
+  test.each(refusedRuns)("$name rejects $code", async ({ role, code, capability }) => {
     const engine = new FakeEngine([fakeHarness(PI)]);
-    const run = runRole(engine, role, {
-      workspace,
-      task: "t",
-      ...(context ? { context: [{ label: "notes", text: "x" }] } : {}),
-    });
+    const run = runRole(engine, role, { workspace, task: "t" });
 
     const error = await run.catch((rejection: unknown) => rejection);
     expect(error).toBeInstanceOf(EngineError);

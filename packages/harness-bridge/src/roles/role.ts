@@ -5,7 +5,6 @@
 // `harnessExtras` and `harnessContextFiles` split the `harness.<id>` blocks per contract `role-files-per-harness`.
 import type {
   BuiltinTool,
-  ContextBlock,
   HarnessId,
   Json,
   JsonSchema,
@@ -61,7 +60,6 @@ export type RoleRunInput = {
   harness?: HarnessId;
   model?: ModelId;
   thinking?: ThinkingLevel;
-  context?: ContextBlock[];
   title?: string;
   /** The consumer's running tool servers; each server a role's `serverTools` names must be among them. */
   toolServers?: readonly ToolServer[];

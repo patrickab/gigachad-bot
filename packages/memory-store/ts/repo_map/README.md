@@ -213,7 +213,7 @@ Imports, exported definitions, re-exports and uses are read from tree-sitter syn
   - Each worker holds at most 4 files and gets the next as each result comes back; every worker is terminated when the analysis ends
   - A file whose parsing throws in a worker, or that a worker is parsing when it dies, is a failed parse (listed in `diagnostics.parseErrorFiles`) and is not cached; the worker's other files are parsed by a new one. A `grammar_unavailable` in a worker fails the read as on one thread
   - Workers that cannot start (no `Worker` in the host, the entry does not load): the read parses on the calling thread and says so once per process on stderr
-  - Each worker loads its own WebAssembly runtime and grammars, about 100 MB and 0.4 to 1.7 s CPU per worker: on gigachad-t3code the default starts 8 workers and a cold read takes 1.9 GB peak memory and 36 s CPU, against 1.1 GB and 23 s on one thread (see Read time on a large repository)
+  - Each worker loads its own WebAssembly runtime and grammars, about 100 MB and 0.4 to 1.7 s CPU per worker: on a large TypeScript monorepo the default starts 8 workers and a cold read takes 1.9 GB peak memory and 36 s CPU, against 1.1 GB and 23 s on one thread (see Read time on a large repository)
 - Parse cache: `<store directory>/.repo-map-cache/extractions-2/<first two hex digits of the key>/<key>.json`, one file per parsed file
   - Key: sha256 over the file's content, the language unit's id, grammar and version, the core extraction version and the installed versions of the runtime and grammar packages
   - Written as each file's result is back: a read killed part-way keeps all it parsed but the files in progress (one on the calling thread, else at most 4 per worker), and the next read parses only the rest
@@ -224,12 +224,12 @@ Imports, exported definitions, re-exports and uses are read from tree-sitter syn
 
 #### Read time on a large repository
 
-Measured on gigachad-t3code at commit `d1ff458` (5,684 files in the module tree, 4,794 of them analysed: a grammar exists) and gigachad-bot at commit `48ba6e0`; bun 1.4.5, 20 cores.
+Measured on a large TypeScript monorepo (the monorepo below) at commit `d1ff458` (5,684 files in the module tree, 4,794 of them analysed: a grammar exists) and gigachad-bot at commit `48ba6e0`; bun 1.4.5, 20 cores.
 
 - Method: a fresh `bun` process calls `readRepositoryIndex(repository, { files: true, root })` with `root` a temporary directory, so the real store and its cache are untouched; cold is an empty root, warm the same root again, resumed a cold read killed with SIGKILL after 12 s and then started again on its root
-- Unchanged map: the sha256 of `JSON.stringify(readRepository(repository, { commit, root }))` with an empty store is the same before and after the changes below, and the same for a read on one thread (`REPO_MAP_PARSE_WORKERS=0`) and with the default workers: gigachad-bot `9faf99a4e661…caa4f`, gigachad-t3code `fd4ffdc81a63…25127`
+- Unchanged map: the sha256 of `JSON.stringify(readRepository(repository, { commit, root }))` with an empty store is the same before and after the changes below, and the same for a read on one thread (`REPO_MAP_PARSE_WORKERS=0`) and with the default workers: gigachad-bot `9faf99a4e661…caa4f`, the monorepo `fd4ffdc81a63…25127`
 
-First change, on one thread: queries compiled once per process (gigachad-t3code).
+First change, on one thread: queries compiled once per process (the monorepo).
 
 | Read | repo-map version | wall | user CPU | peak memory |
 | --- | --- | --- | --- | --- |
@@ -243,19 +243,19 @@ First change, on one thread: queries compiled once per process (gigachad-t3code)
 - A warm read spends about 0.1 s in the cache, however full it is; layout, checkpoint and loss bound are in the Parse cache bullets above
 - The resumed read parsed only the files the killed read had not saved: none of the saved entries was written again, and the cache ended with all 4,794
 
-Second change: files parsed on worker threads (see Parallel parsing above), measured on the final code. Each wall time is the spread of fresh-process runs (gigachad-bot 3, gigachad-t3code 2) taken with a load average below 6; wall includes the start of `bun`.
+Second change: files parsed on worker threads (see Parallel parsing above), measured on the final code. Each wall time is the spread of fresh-process runs (gigachad-bot 3, the monorepo 2) taken with a load average below 6; wall includes the start of `bun`.
 
 | Repository | Read | workers started | wall | user CPU | peak memory |
 | --- | --- | --- | --- | --- | --- |
 | gigachad-bot | Cold, one thread (`REPO_MAP_PARSE_WORKERS=0`) | 0 | 2.03–2.06 s | 2.6 s | 0.31 GB |
 | gigachad-bot | Cold, default (setting 4 gives the same) | 3 | 0.99–1.02 s | 3.8–4.0 s | 0.61 GB |
 | gigachad-bot | Warm | 0 | 0.17–0.18 s | 0.2–0.3 s | 0.15 GB |
-| gigachad-t3code | Cold, one thread (`REPO_MAP_PARSE_WORKERS=0`) | 0 | 21.7 s | 22.6–22.7 s | 1.05 GB |
-| gigachad-t3code | Cold, default | 8 | 4.39–4.46 s | 36.2 s | 1.9–2.0 GB |
-| gigachad-t3code | Warm | 0 | 0.98–1.01 s | 1.0–1.1 s | 0.75 GB |
+| Monorepo | Cold, one thread (`REPO_MAP_PARSE_WORKERS=0`) | 0 | 21.7 s | 22.6–22.7 s | 1.05 GB |
+| Monorepo | Cold, default | 8 | 4.39–4.46 s | 36.2 s | 1.9–2.0 GB |
+| Monorepo | Warm | 0 | 0.98–1.01 s | 1.0–1.1 s | 0.75 GB |
 
-- When workers first came in, the cold read of gigachad-bot was 2.09 s on one thread, 1.33 s with 19 workers and 0.94 s with 4, and gigachad-t3code's 22.49 s on one thread and 5.86 s with the default; the calling thread then limited the read with its cache writes. Cheaper cache writes and the worker count rule gave the table above (those earlier figures were not measured again)
-- Where a parallel cold read's time goes now: not to the calling thread, whose own CPU time (read from `/proc/self/task/<tid>/stat`) is 0.19 s of gigachad-bot's 1.0 s and 1.2 s of gigachad-t3code's 4.4 s; it waits for the workers. The parallel read spends more CPU than the read on one thread: 1.3 s more on gigachad-bot (0.4 s per worker) and 13.6 s more on gigachad-t3code (1.7 s per worker). That surplus is each worker's own start (WebAssembly runtime, grammars, every query compiled again) and contention between workers
+- When workers first came in, the cold read of gigachad-bot was 2.09 s on one thread, 1.33 s with 19 workers and 0.94 s with 4, and the monorepo's 22.49 s on one thread and 5.86 s with the default; the calling thread then limited the read with its cache writes. Cheaper cache writes and the worker count rule gave the table above (those earlier figures were not measured again)
+- Where a parallel cold read's time goes now: not to the calling thread, whose own CPU time (read from `/proc/self/task/<tid>/stat`) is 0.19 s of gigachad-bot's 1.0 s and 1.2 s of the monorepo's 4.4 s; it waits for the workers. The parallel read spends more CPU than the read on one thread: 1.3 s more on gigachad-bot (0.4 s per worker) and 13.6 s more on the monorepo (1.7 s per worker). That surplus is each worker's own start (WebAssembly runtime, grammars, every query compiled again) and contention between workers
 - Native parsers (bindings instead of WebAssembly) were not added; every language stays on WebAssembly
   - Parsing no longer dominates the cold read: what remains of gigachad-bot's second is worker start, and a native parser could save well under a second, once per repository until the cache is warm
   - Native bindings add an install step: prebuilt binaries of a transitive dependency, whose install script `bun install` does not run
@@ -607,12 +607,12 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 | Repository | Run | Median | p95 | Worst |
 | --- | --- | --- | --- | --- |
 | gigachad-bot (1,133 nodes) | 4 s wheel zoom in, 4 s drag pan, 4 s zoom out | 16.7 ms | 16.7 ms | 16.8 ms |
-| gigachad-t3code (6,295 nodes, 18,527 imports) | same | 16.7 ms | 33.2 ms | 50 ms (zoom) |
-| gigachad-t3code | 180 frames of wheel zoom, hub file selected (dimmed) | 16.7 ms | 33.4 ms | 33.4 ms |
-| gigachad-t3code | same, focus mode 2 hops | 16.7 ms | 33.4 ms | 50.1 ms |
+| A large TypeScript monorepo (6,295 nodes, 18,527 imports) | same | 16.7 ms | 33.2 ms | 50 ms (zoom) |
+| Same monorepo | 180 frames of wheel zoom, hub file selected (dimmed) | 16.7 ms | 33.4 ms | 33.4 ms |
+| Same monorepo | same, focus mode 2 hops | 16.7 ms | 33.4 ms | 50.1 ms |
 | gigachad-bot | same, focus mode 2 hops | 16.7 ms | 16.8 ms | 16.8 ms |
 
-- Graph arrival to drawn layout: about 60 ms on gigachad-bot, about 300 ms on gigachad-t3code (JSON parse, layout)
+- Graph arrival to drawn layout: about 60 ms on gigachad-bot, about 300 ms on the monorepo (JSON parse, layout)
 - Rasterising long or wide translucent lines dominates frame time in software; dashed lines took a hub's frames to 50–116 ms, so the canvas draws none
 
 ### Flags
@@ -633,7 +633,7 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
   - Files: `index.html`, `client.js`, `styles.css`, `vendor/<name>` (libraries and licences), `graph.js`; no file name comes from a repository's name
   - `graph.js` sets `window.REPO_MAP_STATIC` to the data of the moment of the export: the listing, and per exported repository its graph, the page of every node and its search index, and the repository to open on
     - The page answers pages and search from it; the copy has the whole explorer
-    - Size, measured on an i7-12700: gigachad-bot (1,133 nodes) 6.8 MB, gigachad-t3code (6,295 nodes) 31.9 MB; the graph alone is 1.2 MB and 7.3 MB of that
+    - Size, measured on an i7-12700: gigachad-bot (1,133 nodes) 6.8 MB, a large TypeScript monorepo (6,295 nodes) 31.9 MB; the graph alone is 1.2 MB and 7.3 MB of that
     - Without a repository argument: the start page, the whole listing and the graph of every available repository
     - With one: that repository only, opened without a fragment; a repository that is not available fails
   - Everything is read before anything is written: a failing read leaves `<dir>` as it was

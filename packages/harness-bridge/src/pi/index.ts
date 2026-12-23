@@ -1,5 +1,5 @@
 // Entry `harness-bridge/pi`: the Pi engine, answering the contract's `Engine` on Pi's own session files.
-// Provides `connectPi` only, in place of `connectT3`: no t3 import, no fork package, no t3 database at runtime.
+// Provides `connectPi` only.
 // It connects to the long-lived Pi service of the state dir (`client.ts`), starting it detached when none runs.
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";

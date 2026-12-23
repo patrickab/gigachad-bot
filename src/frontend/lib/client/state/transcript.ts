@@ -7,7 +7,7 @@
 //   it joins `nestedCalls` of the `toolCall` item of the agent's own call it descends from, each call followed by the calls
 //   it made, siblings in the order their calls arrived (start order). It stays hidden while a call above it is unknown, and
 //   the item is the same whatever order calls, nested calls and results arrive in
-// - Tool calls named `pi.custom/`, `pi.entry/`, `pi.widget/` are Pi extension output the t3 fork sends as tools, never real calls
+// - Tool calls named `pi.custom/`, `pi.entry/`, `pi.widget/` are Pi extension output that older transcripts carry as tools, never real calls
 // - While a turn runs, its newest assistant or reasoning item is `streaming`; it joins `items` once another item follows or the turn ends
 // - An imported thread's history (ready ThreadItems, ids prefixed `history:`) leads `items`; events never touch it, as
 //   no engine item id collides with a history id; it has no turns, so no `checkpointId`
@@ -103,7 +103,7 @@ function isJsonObject(value: Json | undefined): value is { [key: string]: Json }
 /** The message of a harness's own error item (a provider refusal such as an exhausted plan), none for other items. */
 function nativeErrorMessage(item: Extract<TranscriptItem, { type: "native" }>): string | undefined {
   if (item.kind !== "error" || !isJsonObject(item.data)) return undefined
-  // The fork keeps a provider failure under `failure.message`; older items carry `message` directly.
+  // Newer items keep a provider failure under `failure.message`; older items carry `message` directly.
   const failure = item.data.failure
   const message = isJsonObject(failure) ? failure.message : item.data.message
   return typeof message === "string" && message.trim() !== "" ? message : undefined
@@ -291,9 +291,6 @@ class ThreadDraft {
       case "context.usage":
         this.contextUsage = event.usage
         return
-      case "secret.requested":
-        this.dialog = { type: "secret", request: event.request }
-        return this.setStatus("waiting")
       case "dialog.requested":
         this.dialog = { type: "extension", request: event.request }
         return this.setStatus("waiting")

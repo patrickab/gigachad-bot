@@ -34,17 +34,11 @@ export type Capability =
   | "search"
   | "archive"
   | "pin"
-  | "importSessions"
   | "checkpoints"
   | "fork"
-  | "contextInjection"
   | "contextUsage"
   | "usage"
-  | "browser"
-  | "secrets"
-  | "diffs"
   | "images"
-  | "subagents"
   | "structuredOutput"
   /** The harness emits `status` and `notice` items itself. */
   | "statusItems"
@@ -57,7 +51,6 @@ export type Capability =
   | "injectContext"
   /** Injected context reaches an idle thread without starting a turn. */
   | "idleContext"
-  | "resyncSessions"
   | "toolHooks"
 
 export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max"
@@ -202,13 +195,6 @@ export type UsageMeter = Schemas["UsageMeter"]
 
 export type HarnessUsage = Schemas["HarnessUsage"]
 
-export interface SecretRequest {
-  requestId: string
-  session: ThreadId
-  name: string
-  description: string
-}
-
 /** `kind` input covers Pi's editor dialog too (`multiline`). */
 export type DialogRequest = {
   requestId: string
@@ -228,7 +214,6 @@ export type EngineEvent = { cursor: Cursor; session: ThreadId; at: string } & (
   | { type: "turn.started"; turn: TurnId }
   | { type: "turn.ended"; turn: TurnId; result: TurnResult }
   | { type: "context.usage"; usage: ContextUsage }
-  | { type: "secret.requested"; request: SecretRequest }
   | { type: "dialog.requested"; request: DialogRequest }
   | { type: "dialog.ended"; requestId: string; outcome: "answered" | "cancelled" | "timed_out" }
   /** The whole list of messages waiting for delivery, oldest first; `[]` once drained. */
@@ -335,12 +320,6 @@ export type ThreadSummary = Omit<WithPresent<Schemas["ThreadSummary"], "role" | 
 /** The original session file (absolute `path`); `continuable` false: the engine refused it, so no engine action works on the thread. */
 export type ImportedFrom = Schemas["ImportedFrom"]
 
-/**
- * An interactive Pi or OMP session file not imported yet (contract pi-tab-threads); `importSession` makes it a thread.
- * `title` is empty when the file names none; `updatedAt` is the ISO time of the file's last change.
- */
-export type ImportableSession = Schemas["ImportableSession"]
-
 /** Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. */
 export type ThreadSearchResult = Omit<Schemas["ThreadSearchResult"], "hits"> & { hits: (Schemas["SearchHit"] & { itemId: string })[] }
 
@@ -414,7 +393,7 @@ export function firstNamedModel(harness: Harness): Model | undefined {
   return harness.models.find(({ id }) => id !== INHERITED_MODEL) ?? harness.models[0]
 }
 
-/** Engine harness ids gigachad starts threads on end in this: the bare ones (no t3 system prompt or tools). */
+/** Engine harness ids gigachad starts threads on end in this: the bare ones (no engine system prompt or tools). */
 const BARE_HARNESS_SUFFIX = "-bare"
 
 /** Harnesses a thread may start on or switch to: bare, available, with models. */

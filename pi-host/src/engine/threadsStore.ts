@@ -3,7 +3,8 @@
  * the Pi session that continues it) and frozen threads (read-only listing, transcripts and images of every other one).
  *
  * - Consumes: harness-bridge's engine types and `EngineError`; `stateDir` of `../auth.ts` for the default directory
- * - Provides: `openThreadsStore`, written by the one-time move and read by pi-host's engine; nothing else knows its files
+ * - Provides: `openThreadsStore`, read by pi-host's engine; nothing writes the store at runtime and nothing else knows
+ *   its files
  *
  * Files under the store directory, each written whole (temp file, then rename):
  * - `moved-threads.json`: `{ version: 1, moved }`, old thread id -> `MovedThread`
@@ -39,13 +40,13 @@ export type FrozenIndex = { harnesses: FrozenHarness[]; threads: SessionSummary[
 export type FrozenThread = { summary: SessionSummary; transcript: TranscriptItem[]; images: ReadonlyMap<ImageId, Uint8Array> };
 
 export type ThreadsStore = {
-  /** Old thread id -> its moved thread. `{}` while no move ran (file missing). */
+  /** Old thread id -> its moved thread. `{}` when the file is missing. */
   movedThreads(): Promise<Record<string, MovedThread>>;
   /** Adds or updates one alias: an existing entry keeps its `piSession`, its title is replaced. Answers whether the entry is new. */
   recordMovedThread(threadId: string, moved: MovedThread): Promise<boolean>;
   /** Replaces one frozen thread's transcript and images. Not listed before `writeFrozenIndex` names it. */
   writeFrozenThread(thread: FrozenThread): Promise<void>;
-  /** Replaces the list of frozen threads and their harnesses, atomically, as the last step of a move. */
+  /** Replaces the list of frozen threads and their harnesses, atomically, as the last write of the threads' move. */
   writeFrozenIndex(index: FrozenIndex): Promise<void>;
   frozenIndex(): Promise<FrozenIndex>;
   /** The whole transcript, oldest first. */

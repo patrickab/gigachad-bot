@@ -1,12 +1,10 @@
 // A minimal hand-written MCP client over Streamable HTTP, as contract `tool-server` serves `POST /mcp` (the SDK's
-// stateless transport); deliberately independent of the SDK. The fake harnesses (Pi, Claude, Codex) use it.
-// - Every call is its own POST with the entry's headers; a server that answers `initialize` with an `Mcp-Session-Id`
-//   (the fork's browser MCP endpoint) gets it back on every later request: `initializeMcp` adds it to the entry's
-//   headers (a new headers object, the caller's original stays untouched). A stateless server sends none
+// stateless transport); deliberately independent of the SDK. The fake Pi uses it.
+// - Every call is its own POST with the entry's headers; no `Mcp-Session-Id` is kept, as the server is stateless
 // - An answer is read as `application/json` or as `text/event-stream` holding it as the data of a `message` event
 // - A JSON-RPC error of `tools/call` is a failed tool result holding the error's message; any other failure
 //   (HTTP status other than 200, a JSON-RPC error of `initialize` or `tools/list`) throws
-// Must stay free of dependencies: the fakes run it inside their own process.
+// Must stay free of dependencies: the fake runs it inside its own process.
 import type { Json } from "../../src/contract";
 
 /** Where an HTTP MCP server is reached: its URL and the headers every request carries. */
@@ -20,9 +18,7 @@ const CLIENT_INFO = { name: "harness-bridge-fake-harness", version: "0.0.0" };
 type JsonRpcResponse = { result?: Json; error?: { code: number; message: string } };
 type ToolCallContent = { type: string; text?: string };
 
-const SESSION_ID_HEADER = "Mcp-Session-Id";
-
-/** `initialize`, then the `notifications/initialized` a client sends after it; keeps the server's session id in `entry`. */
+/** `initialize`, then the `notifications/initialized` a client sends after it. */
 export async function initializeMcp(entry: McpHttpEntry): Promise<void> {
   const response = await request(entry, "initialize", {
     protocolVersion: PROTOCOL_VERSION,
@@ -30,7 +26,6 @@ export async function initializeMcp(entry: McpHttpEntry): Promise<void> {
     clientInfo: CLIENT_INFO,
   });
   throwOnError(response, "initialize");
-  if (response.sessionId !== null) entry.headers = { ...entry.headers, [SESSION_ID_HEADER]: response.sessionId };
   await notify(entry, "notifications/initialized");
 }
 
@@ -54,20 +49,15 @@ export async function callMcpTool(
   return { text, isError: isError ?? false };
 }
 
-/** The JSON-RPC answer to `method`, with the session id the server's response header names, if any. */
-async function request(
-  entry: McpHttpEntry,
-  method: string,
-  params: Json,
-): Promise<JsonRpcResponse & { sessionId: string | null }> {
+/** The JSON-RPC answer to `method`. */
+async function request(entry: McpHttpEntry, method: string, params: Json): Promise<JsonRpcResponse> {
   const response = await post(entry, { jsonrpc: "2.0", id: crypto.randomUUID(), method, params });
   if (response.status !== 200) throw new Error(`MCP ${method} answered HTTP ${response.status}: ${await response.text()}`);
-  const sessionId = response.headers.get(SESSION_ID_HEADER);
   const isEventStream = response.headers.get("content-type")?.startsWith("text/event-stream") ?? false;
-  if (!isEventStream) return { ...((await response.json()) as JsonRpcResponse), sessionId };
+  if (!isEventStream) return (await response.json()) as JsonRpcResponse;
   const answer = firstMessageEventData(await response.text());
   if (answer === undefined) throw new Error(`MCP ${method} answered an event stream without a message event`);
-  return { ...(JSON.parse(answer) as JsonRpcResponse), sessionId };
+  return JSON.parse(answer) as JsonRpcResponse;
 }
 
 /** The data of the first `message` event (the default event type) in a server-sent event stream. */

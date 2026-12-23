@@ -1,7 +1,6 @@
 // The Pi sessions shown in the workspace sidebar: each repository's Sessions folder with its rows, pins and deletes, plus the
 // checkout lookup, status dots and repository list the session picker, workspace picker and tab picker share.
-// - Rows are threads and not-yet-imported interactive session files (`features/threads/threadSessions`); opening, pinning or
-//   deleting a file's row imports it first
+// - Rows are threads (`features/threads/threadSessions`)
 // - Deleting a thread also forgets its composer draft and chips, so they do not stay in `localStorage`
 "use client"
 
@@ -16,7 +15,7 @@ import {
 } from "@/features/threads/threadSessions"
 import { useResource } from "@/features/threads/useResource"
 import {
-  createResource, deleteSessionRow, fetchPiRepositories, pinSessionRow, sessionForest, threadOfRow,
+  createResource, deleteSessionRow, fetchPiRepositories, pinSessionRow, sessionForest,
   type PiRepository, type SessionNode, type SessionRow, type SessionStatus,
 } from "@/lib/client"
 import { PATH_COLLATOR, baseName, dirName, isInside, relativeIn, trimSlash } from "@/lib/paths"
@@ -168,13 +167,9 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
     }
   }
 
-  const open = async (row: SessionRow, projectSlug: string | null) => {
+  const open = (row: SessionRow, projectSlug: string | null) => {
     setError("")
-    try {
-      onOpen?.(threadItem(await threadOfRow(row), projectSlug))
-    } catch (cause) {
-      setError(errorMessage(cause, "Could not open this session"))
-    }
+    onOpen?.(threadItem(row.thread, projectSlug))
   }
 
   const sessionItem = (node: SessionNode, projectSlug: string | null): FileTreeItem<string> => {
@@ -186,7 +181,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
       type: node.forks.length > 0 ? "folder" : "element",
       isActive: row.key === shownThreadId,
       meta: <SessionMeta worktree={piSessionWorktree(row, repositoryOf(row))} pinned={pinned} status={statuses.get(row.key)!} />,
-      onSelect: () => { void open(row, projectSlug) },
+      onSelect: () => open(row, projectSlug),
       actions: [
         { label: `${pinned ? "Unpin" : "Pin"} ${row.title}`, menuLabel: pinned ? "Unpin" : "Pin", icon: pinned ? PinOff : Pin, onClick: () => { void pin(row, !pinned) } },
       ],

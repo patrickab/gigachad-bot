@@ -4,7 +4,6 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./t3": "./src/t3/index.ts",
     "./pi": "./src/pi/index.ts",
     "./conformance": "./src/conformance/index.ts",
     "./tools": "./src/tools/index.ts"

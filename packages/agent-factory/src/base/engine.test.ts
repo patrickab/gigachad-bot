@@ -1,7 +1,7 @@
 /**
  * Which runs use the Pi engine, on harness-bridge's fake native Pi: without `engine` nothing connects; `engine` connects
  * the engine for the tool server and transcripts while agents stay on Pi, and it runs a turn; `agents: true` also hands
- * agents the engine. The t3 keys `url` and `token` fail the settings read.
+ * agents the engine. The keys `url` and `token` fail the settings read.
  */
 import { expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
@@ -16,7 +16,7 @@ useCoreFixture();
 const ENGINE_TEST_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
-test("the t3 keys url and token fail the settings read, naming the keys that are valid", () => {
+test("the keys url and token fail the settings read, naming the keys that are valid", () => {
   for (const key of ["url: http://127.0.0.1:8310", "token: secret"]) {
     writeFileSync(agentConfigPath(), `engine:\n  agents: true\n  ${key}\n`);
     expect(() => agentConfig()).toThrow(/engine: (url|token) is no engine key; the keys are agents \(required\), agentDir, stateDir, piCommand/);

@@ -1,6 +1,6 @@
 # Pi in gigachad
 
-What still holds from the move from OMP to Pi: the completion gateway, the lasting decisions and the Pi extensions gigachad relies on. Decision and rationale: [ADR 0003](adr/0003-pi-as-agent-runtime.md). Pi sessions themselves run as agent threads in harness-bridge's Pi engine service, the only engine of development and production, driven through pi-host's engine bridge: [architecture](architecture.md#pi-tabs). Running the engine, the threads store and the thread move: [deployment](deployment.md).
+What still holds from the move from OMP to Pi: the completion gateway, the lasting decisions and the Pi extensions gigachad relies on. Decision and rationale: [ADR 0003](adr/0003-pi-as-agent-runtime.md). Pi sessions themselves run as agent threads in harness-bridge's Pi engine service, the only engine of development and production, driven through pi-host's engine bridge: [architecture](architecture.md#pi-tabs). Running the engine and the threads store: [deployment](deployment.md).
 
 ## Shape
 
@@ -10,20 +10,18 @@ browser (features/pi, features/threads)
        -> pi-host (Bun, loopback, bearer token)
             /v1/*, /usage      completion gateway (pi-ai, Pi's model registry and auth.json)
             /engine/*          engine bridge -> Pi engine service (Pi threads per role, roles/*.role.md)
-                               + threads store (moved and frozen threads of the retired t3 engine)
+                               + threads store (moved and frozen threads)
             MCP tool server    tools roles list as serverTools
             /health            {ok, piVersion}
 normal chats, LearnHarness -> gateway
 ```
 
 - pi-host runs no Pi session and no factory action: threads run in the Pi engine's own unit, the backend runs the factory CLI
-- The retired t3 engine still runs only as the thread move's source, until it is deleted; no runtime path of pi-host, the backend, the frontend or agent-factory connects to it
-- Threads store (`~/.local/state/gigachad-bot/threads`, `pi-host/src/engine/threadsStore.ts`): written only by the thread move, read only by pi-host's engine
-  - Moved thread: a t3 thread a Pi session continues, under its old id as an alias of the Pi session id
-  - Frozen thread: every other t3 thread, listed and readable, never run or changed
-- Thread move: `bun src/engine/moveThreads.ts` in `pi-host/`, idempotent; `redeploy.sh` runs it before every production pi-host restart
+- Threads store (`~/.local/state/gigachad-bot/threads`, `pi-host/src/engine/threadsStore.ts`): read only by pi-host's engine, written by nothing at runtime
+  - Moved thread: an old thread id kept as an alias of the Pi session that continues it
+  - Frozen thread: an old thread of a harness the Pi engine does not serve, or without a Pi session; listed and readable, never run or changed
 - Pi credentials are host secrets: `src/lib/host_access.py` blocks `~/.pi/agent/auth.json` and the pi-host token; the LearnHarness unit hides both (`run-learnharness.sh`)
-- Old Pi and OMP session files stay where they are; interactive ones are imported as threads on demand, factory ones are read as read-only transcripts
+- Old Pi and OMP session files stay where they are and are never imported: terminal Pi sessions the Pi engine lists become the owner's threads by adoption, factory ones are read as read-only transcripts
 
 ## Decisions
 
@@ -39,11 +37,10 @@ normal chats, LearnHarness -> gateway
 | D17 | Sandboxed Pi (AiB one-shot runs) and the Pi engine's threads get a gateway-only token, accepted only on `/v1/*`, never the full pi-host token |
 | D18 | The Pi engine is the only engine; there is no engine choice. The backend and frontend follow the harness catalog's capabilities and `unsupported` rejections, never an engine name; the model picker offers Pi engine models only, and a stored Claude harness choice maps to Pi's `anthropic/<slug>` |
 | D19 | pi-host serves the Pi engine composed with the threads store: moved threads keep their old ids as aliases of Pi session ids, frozen threads are served from stored transcripts. The translation sits at that lowest boundary, so no store re-keys rows and the backend's thread ids never change |
-| D20 | Only the thread move reads t3, through its running API and read methods only, and nothing writes it: a second reader of t3's sqlite would be an untested reader of a foreign format |
-| D21 | Thread setup versions live in `thread-config-versions.pi.json`, not t3's file: a version recorded while t3 served a thread would mark its setup applied although its Pi session never got it |
+| D21 | Thread setup versions live in `thread-config-versions.pi.json`, the Pi engine's own record: a version recorded under another engine would mark a moved thread's setup applied although its Pi session never got it |
 | D22 | One Pi engine service per host for development and production, as its own unit, never left to pi-host's `connectPi`: a service pi-host starts lives in pi-host's cgroup and would end agents' turns on every pi-host restart or redeploy |
 | D23 | The service is started only through `connectPi` (harness-bridge's documented way), by a pi-host keeper the unit runs; nothing names a path below harness-bridge's `src/pi`, whose internals change without notice. The keeper reconnects every 15 s (restart after a crash, replacement of an older idle service) and the unit stops only the keeper (`KillMode=process`), so restarting the unit to load a new harness-bridge ends no turn |
-| D24 | One threads store per host (`~/.local/state/gigachad-bot/threads`), and `redeploy.sh` runs the idempotent move before every production pi-host restart instead of once: t3, the Pi engine service and Pi's marks are shared by development and production, and a re-run picks up threads created on t3 after the development move |
+| D24 | One threads store per host (`~/.local/state/gigachad-bot/threads`), read by the development and the production pi-host alike: both share the one Pi engine service and Pi's marks |
 | D25 | A moved supervisor thread keeps its old id as its factory session (waves, binding files, tokens) and binds its grant with the Pi session id as `engineSession`; it gets that grant at its first turn on Pi |
 
 ## Gateway

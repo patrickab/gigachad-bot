@@ -1,5 +1,5 @@
 /**
- * The values an agent's tools and hooks read: only from the assignment file of a slot's host pi, or, for a t3 thread's
+ * The values an agent's tools and hooks read: only from the assignment file of a slot's host pi, or, for an engine thread's
  * tool call (`agent-call.ts`), from the thread record (`agents/tool-server.ts`), which has the same shape plus
  * its role and workspace. Without `ASSIGNMENT_ENV` (a user's own Pi session) there are no agent values.
  * Consumes: the file `ASSIGNMENT_ENV` names. Provides: `agentValue` and friends.

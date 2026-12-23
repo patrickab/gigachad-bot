@@ -12,7 +12,7 @@ from backend.routes import threads
 from lib import engine
 from lib.thread_imports import ImportedThread, ThreadImports
 from lib.thread_owners import ThreadOwners
-from tests.conftest import create_user, route_client
+from tests.conftest import create_user, record_import, route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -46,7 +46,7 @@ def _summary(thread_id: str) -> engine.ThreadSummary:
 
 
 class FakeEngine:
-    """The engine holds only `CONTINUED`; a projected copy (p1, p2) precedes its own item."""
+    """The engine holds only `CONTINUED`, its transcript three items."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, tuple[Any, ...]]] = []
@@ -85,7 +85,6 @@ def user(postgres_pool, monkeypatch, tmp_path: Path) -> UUID:
     monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
     user_id = create_user(postgres_pool)
     owners = ThreadOwners(postgres_pool, user_id)
-    imports = ThreadImports(postgres_pool)
 
     continued_file = tmp_path / "continued.jsonl"
     continued_file.write_text(_session_lines("continued-session", _user_message("u1", "before the import")))
@@ -96,6 +95,7 @@ def user(postgres_pool, monkeypatch, tmp_path: Path) -> UUID:
             {"type": "model_change", "id": "m1", "parentId": None, "provider": "anthropic", "modelId": "opus"},
             {"type": "thinking_level_change", "id": "t1", "parentId": "m1", "thinkingLevel": "high"},
             {"type": "session_info", "id": "s1", "parentId": "t1", "timestamp": "2026-01-02T09:00:00Z", "name": "Old"},
+            _user_message("u1", "before the import", parent_id="s1"),
         )
     )
     archived_file = tmp_path / "archived.jsonl"
@@ -109,7 +109,7 @@ def user(postgres_pool, monkeypatch, tmp_path: Path) -> UUID:
         owners.register(thread_id)
         continuable = thread_id == CONTINUED
         archived = thread_id == READ_ONLY_ARCHIVED
-        imports.record(ImportedThread(thread_id, "pi", path, continuable, history_end, archived=archived))
+        record_import(postgres_pool, ImportedThread(thread_id, "pi", path, continuable, history_end, archived=archived))
     return user_id
 
 
@@ -119,16 +119,18 @@ def client(user):
     return route_client(threads.router, overrides={get_request_identity: identity})
 
 
-def test_a_continuable_import_carries_imported_and_hides_the_projected_copy(fake, client, tmp_path):
+def test_a_continuable_import_carries_imported_and_answers_the_engines_whole_transcript(fake, client, tmp_path):
     summary = client.get(f"/api/threads/{CONTINUED}").json()
     items = client.get(f"/api/threads/{CONTINUED}/items").json()
+    history = client.get(f"/api/threads/{CONTINUED}/history").json()
 
     assert summary["imported"] == {"source": "pi", "path": str(tmp_path / "continued.jsonl"), "continuable": True}
-    assert [item["id"] for item in items["items"]] == ["own"]
+    assert [item["id"] for item in items["items"]] == ["p1", "p2", "own"]
+    assert history == {"items": [], "complete": True}
 
 
-def test_the_history_answers_the_original_files_items_with_history_ids(fake, client):
-    response = client.get(f"/api/threads/{CONTINUED}/history")
+def test_a_read_only_imports_history_answers_its_files_items_with_history_ids(fake, client):
+    response = client.get(f"/api/threads/{READ_ONLY}/history")
 
     assert response.status_code == 200
     assert response.json() == {

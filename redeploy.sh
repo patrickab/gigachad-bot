@@ -5,7 +5,7 @@
 #   redeploy.sh                                              full deploy: every area (POST /api/deploy/redeploy)
 #   redeploy.sh landed gigachad <repo> <branch> <commit>     push a landed plan, deploy what it needs
 #   redeploy.sh landed <upstream> <repo> <branch> <commit>   make an upstream's landing live (deploy_upstream):
-#                                                            pi-context-prune, gigachad-t3code
+#                                                            pi-context-prune
 #   redeploy.sh restart-pi-host <report file>                the deferred pi-host restart job
 #
 # Full and landed runs hold $HOME/.local/state/gigachad-bot/deploy.lock and write a report
@@ -18,20 +18,16 @@
 #   (run-learnharness.sh --select) or its sources changed (LEARN_PATHS), else regenerates its models; then
 #   restarts its Tailnet gate and starts the backup timer.
 # - pi-host: request the deferred job (systemd-run unit gigachad-bot-pi-host-restart), never waited for.
-#   It restarts gigachad-bot-pi-host.service at once: pi-host holds no agent runs (threads run in the engines'
-#   own units, factory runners are the backend's). Right before, it runs the thread move
-#   (pi-host/src/engine/moveThreads.ts, from the production checkout with production's env file); a failed move is a
-#   failed step, pi-host restarts anyway and serves the Pi engine's threads without the moved and frozen ones. The full deploy also requests it when the installed pi differs from the served one
-#   or pi-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
+#   It restarts gigachad-bot-pi-host.service at once: pi-host holds no agent runs (threads run in the Pi engine's
+#   own unit, factory runners are the backend's). The full deploy also requests it when the installed pi differs from
+#   the served one or pi-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
 # - factory (packages/agent-factory): a landed run promotes the factory release from the main checkout the landing
 #   happened in (`release.ts promote`, scenarios included; open Pi sessions keep theirs until /reload). The full
 #   deploy leaves the release: release.promote moves it.
-# - t3 engine (gigachad-bot-t3-engine.service): restarted only by a gigachad-t3code landing; every full run and landed
-#   master run starts it when it does not answer. No thread runs on it: the thread move reads it.
 # - Pi engine (gigachad-bot-pi-engine.service), the engine every thread runs on: the unit runs a keeper that started
 #   the Pi service; restarting the unit restarts only the keeper, never the service (KillMode=process). The deferred
-#   pi-host job restarts the keeper before the thread move and pi-host, so the keeper, with the harness-bridge the deploy brought, replaces an older idle service before
-#   pi-host could (pi-host's replacement would live in pi-host's cgroup). Every full run and landed master run starts
+#   pi-host job restarts the keeper before pi-host, so the keeper, with the harness-bridge the deploy brought, replaces
+#   an older idle service before pi-host could (pi-host's replacement would live in pi-host's cgroup). Every full run and landed master run starts
 #   the unit when it is not active. A unit that is not installed or does not come up is a failed step.
 # Upstreams: each upstream's factory.yaml `after_land` calls `landed <upstream>`; the factory tested and pushed the
 # landing, so it goes live without further checks.
@@ -71,10 +67,7 @@ learn_gate_unit=gigachad-bot-learnharness-gate.service
 preview_gate_unit=gigachad-bot-preview-gate.service
 preview_gate_url=http://127.0.0.1:30185
 
-t3_engine_unit=gigachad-bot-t3-engine.service
 pi_engine_unit=gigachad-bot-pi-engine.service
-# The move copies every frozen thread's whole transcript and images: generous, yet a hung move cannot hold pi-host back.
-thread_move_timeout=15m
 
 if [[ -z ${GIGACHAD_REDEPLOY_FRESH:-} ]]; then
     exec env -i \
@@ -91,7 +84,7 @@ script="$(realpath -- "${BASH_SOURCE[0]}")"
 source "$(dirname -- "$script")/deploy/lib.sh"
 
 usage() {
-    printf "usage: %s\n       %s landed <gigachad|pi-context-prune|gigachad-t3code> <repo dir> <branch> <commit>\n       %s restart-pi-host <report file>\n" \
+    printf "usage: %s\n       %s landed <gigachad|pi-context-prune> <repo dir> <branch> <commit>\n       %s restart-pi-host <report file>\n" \
         "$0" "$0" "$0" >&2
     exit 2
 }
@@ -132,10 +125,6 @@ learn_gate_up() {
 
 preview_gate_up() {
     systemctl --user is-active --quiet "$preview_gate_unit" && [[ $(curl -s -o /dev/null -w '%{http_code}' "$preview_gate_url/") == 403 ]]
-}
-
-t3_engine_up() {
-    curl -sf -o /dev/null "$t3_engine_url/.well-known/t3/environment"
 }
 
 busy_learn_sessions() {
@@ -234,7 +223,6 @@ restart_pi_host_job() {
     fi
     pi_host_token_file="$(prod_setting PI_HOST_TOKEN_FILE "$state_dir/pi-host.token")"
     restart_pi_engine_keeper
-    move_threads
     systemctl --user restart "$pi_host_unit"
     # The first start installs pi-host's dependencies (bun install).
     if ! wait_until 300 1 pi_host_up; then
@@ -242,24 +230,6 @@ restart_pi_host_job() {
         fail pi-host "$pi_host_unit did not come up within 5 min"
     fi
     report ran pi-host "restarted with Pi $(pi_host_version)"
-}
-
-# Moves the retired engine's threads into pi-host's store, with production's env file like pi-host's own. The move is
-# idempotent; a failure is reported and leaves the store as it was, the caller restarts pi-host regardless.
-move_threads() {
-    local output status=0 timed_out=124
-    output="$( (source "$prod/deploy/load-env.sh" && cd "$prod/pi-host" \
-        && timeout "$thread_move_timeout" bun src/engine/moveThreads.ts) 2>&1)" || status=$?
-    if [[ $status == "$timed_out" ]]; then
-        report failed "thread move" "did not finish within $thread_move_timeout"
-        return
-    fi
-    if [[ $status != 0 ]]; then
-        printf '%s\n' "$output" >&2
-        report failed "thread move" "exited $status: $(tail -n 1 <<<"$output")"
-        return
-    fi
-    report ran "thread move" "$(tail -n 1 <<<"$output")"
 }
 
 # Restarts the Pi engine unit's keeper, which ends no turn: the service it started keeps running. The new keeper installs
@@ -403,27 +373,6 @@ deploy_learn_mode() {
     report ran "learn gate" "$learn_gate_unit is up on $learn_gate_url, backup timer started"
 }
 
-# Starts the t3 engine when it does not answer; a running one is never restarted (that would end its threads).
-start_t3_engine() {
-    t3_engine_url="http://127.0.0.1:$(prod_setting GIGACHAD_T3_PORT 8310)"
-    if t3_engine_up; then
-        report skipped "t3 engine" "running on $t3_engine_url, never restarted"
-        return
-    fi
-    if ! systemctl --user cat "$t3_engine_unit" >/dev/null 2>&1; then
-        report failed "t3 engine" "$t3_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
-        return
-    fi
-    systemctl --user start "$t3_engine_unit"
-    # The first start installs the engine's dependencies (pnpm install).
-    if ! wait_until 300 1 t3_engine_up; then
-        journalctl --user -u "$t3_engine_unit" -n 30 --no-pager -o cat >&2 || true
-        report failed "t3 engine" "$t3_engine_unit did not come up within 5 min"
-        return
-    fi
-    report ran "t3 engine" "started, up on $t3_engine_url"
-}
-
 # Starts the Pi engine's unit when it is not active (it then starts the service when none runs); a running one is left
 # to the pi-host job.
 start_pi_engine() {
@@ -547,7 +496,6 @@ deploy_full() {
         areas+=$'\npi-host'
     fi
     deploy_gigachad "$old" "$new"
-    start_t3_engine
     start_pi_engine
 }
 
@@ -592,13 +540,11 @@ deploy_master() {
     new="$(git -C "$prod" rev-parse origin/master)"
     areas="$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
     deploy_gigachad "$old" "$new"
-    start_t3_engine
     start_pi_engine
 }
 
 # A landing on an upstream's main branch; the factory pushed it already and tested it, so it goes live at once:
 # - pi-context-prune: `pi update` of the package (applies on /reload)
-# - gigachad-t3code: restarts the engine, which runs straight from that checkout (ends running turns)
 # (memory-store, harness-bridge and agent-factory are packages/ of this repository: their changes land as gigachad's own)
 deploy_upstream() {
     local kind=$1 repo=$2 branch=$3 commit=$4
@@ -614,12 +560,6 @@ deploy_upstream() {
             pi update git:github.com/patrickab/pi-context-prune || fail "$kind" "pi update failed"
             report ran "$kind" "package updated, applies on /reload"
             ;;
-        gigachad-t3code)
-            t3_engine_url="http://127.0.0.1:$(prod_setting GIGACHAD_T3_PORT 8310)"
-            systemctl --user restart "$t3_engine_unit" || fail "$kind" "restart of $t3_engine_unit failed"
-            wait_until 300 1 t3_engine_up || fail "$kind" "$t3_engine_unit did not come up within 5 min"
-            report ran "$kind" "engine restarted at $(short "$repo" "$commit")"
-            ;;
     esac
 }
 
@@ -633,7 +573,7 @@ case ${1:-} in
         [[ $# -eq 5 ]] || usage
         case $2 in
             gigachad) mode=landed ;;
-            pi-context-prune | gigachad-t3code) mode=upstream ;;
+            pi-context-prune) mode=upstream ;;
             *) usage ;;
         esac
         ;;

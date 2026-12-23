@@ -72,12 +72,12 @@ const cases: DecisionCase[] = [
   },
   {
     name: "an rpc Pi naming none blocks the session it created",
-    processes: [piProcess(["pi", "--mode", "rpc", "--session-dir", "/t3"], { startedAtMs: HEADER_TIMESTAMP_MS - 200 })],
+    processes: [piProcess(["pi", "--mode", "rpc", "--session-dir", "/other-sessions"], { startedAtMs: HEADER_TIMESTAMP_MS - 200 })],
     holder: 500,
   },
   {
     name: "an rpc Pi naming none does not block a session created long after its start",
-    processes: [piProcess(["pi", "--mode", "rpc", "--session-dir", "/t3"])],
+    processes: [piProcess(["pi", "--mode", "rpc", "--session-dir", "/other-sessions"])],
     facts: writtenOutsideAfterStart,
     holder: null,
   },

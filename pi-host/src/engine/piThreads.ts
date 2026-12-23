@@ -8,7 +8,7 @@
  * - Provides: `PiThreadsEngine`, the bridge's default connection (`index.ts`)
  *
  * Thread directory, read from the store on first use; the bridge builds a new engine when it reconnects, which reads
- * the store again, so a move run while pi-host is up shows after a reconnect or restart:
+ * the store again, so a change to the store shows after a reconnect or restart:
  * - A moved thread is served by its Pi session under its old id everywhere a session id appears, with the stored
  *   title; its summary keeps Pi's `harnessSessionId`, which is the Pi session id (how a caller learns it). The Pi
  *   session is never listed under its own id as well; once Pi no longer has it, calls answer Pi's `not_found`
@@ -23,7 +23,7 @@
  *   store's `unavailable`
  *
  * Invariants:
- * - The store is never written here: deciding which thread moves and seeding its marks are the move's
+ * - The store is only read: nothing writes it at runtime
  * - `list` merges Pi's whole listing with the frozen threads and pages them itself (newest first, ties by id), each
  *   thread once; `search` answers each thread once, Pi's matches first
  *
@@ -51,7 +51,6 @@ import {
   type ModelId,
   type Page,
   type PendingMessage,
-  type ResyncResult,
   type RunHooks,
   type SearchMatch,
   type SessionId,
@@ -160,14 +159,6 @@ export class PiThreadsEngine implements Engine {
     return this.onPi(id, (session) => this.pi.pin(session, pinned));
   }
 
-  importNative(input: Parameters<Engine["importNative"]>[0]): Promise<SessionSummary> {
-    return this.pi.importNative(input);
-  }
-
-  resyncNative(id: SessionId): Promise<ResyncResult> {
-    return this.onPi(id, (session) => this.pi.resyncNative(session));
-  }
-
   send(id: SessionId, input: Parameters<Engine["send"]>[1]): Promise<TurnId> {
     return this.onPi(id, (session) => this.pi.send(session, input));
   }
@@ -228,19 +219,6 @@ export class PiThreadsEngine implements Engine {
 
   fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary> {
     return this.onPi(id, async (session, directory) => threadSummary(directory, await this.pi.fork(session, checkpoint)));
-  }
-
-  diff(id: SessionId, range?: Parameters<Engine["diff"]>[1]): ReturnType<Engine["diff"]> {
-    return this.onPi(id, (session) => this.pi.diff(session, range));
-  }
-
-  browser(id: SessionId): Promise<{ streamUrl: string }> {
-    return this.onPi(id, (session) => this.pi.browser(session));
-  }
-
-  /** Frozen threads have no requests open, so every request id is Pi's. */
-  answerSecret(requestId: string, answer: Parameters<Engine["answerSecret"]>[1]): Promise<void> {
-    return this.pi.answerSecret(requestId, answer);
   }
 
   setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary> {
@@ -429,8 +407,6 @@ function threadEvent(directory: ThreadDirectory, event: EngineEvent): EngineEven
     case "item.updated":
       return { ...event, session, item: threadItem(directory, event.item) };
     case "dialog.requested":
-      return { ...event, session, request: { ...event.request, session } };
-    case "secret.requested":
       return { ...event, session, request: { ...event.request, session } };
     default:
       return { ...event, session };

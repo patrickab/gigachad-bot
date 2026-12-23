@@ -1,6 +1,6 @@
 /**
  * The reviewer child: an agent that sees the diff through `read_diff` and answers only with its verdict, on Pi through
- * `submit_verdict`, on a t3 thread as its typed handoff (the role file's schema, the same parameters). One launch per
+ * `submit_verdict`, on an engine thread as its typed handoff (the role file's schema, the same parameters). One launch per
  * review (`runReviewer`): a resume of the wave's Pi session, or a fresh thread revoked after its run. A Pi reviewer
  * that ends without a verdict gets one follow-up message in the same session; a thread whose handoff misses the
  * schema already ended `failed`.
@@ -188,7 +188,7 @@ function runOutput(run: RoleRun): ReviewerOutput {
   return { ...output, findings: verdict.findings, uiChecks: verdict.uiChecks };
 }
 
-/** How the reviewer finishes: on a t3 thread with its handoff, on Pi with the verdict tool. */
+/** How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool. */
 export function verdictEnding(isThread: boolean): string {
   return isThread ? "your verdict as your final answer: the findings object your output schema asks for" : VERDICT_TOOL;
 }

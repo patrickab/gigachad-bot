@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * `bun agent-call.ts <tool> --session <engine session id>`: runs one tool for a t3 thread, as the tool server's child
+ * `bun agent-call.ts <tool> --session <engine session id>`: runs one tool for an engine thread, as the tool server's child
  * (`agents/tool-server-runner.ts`).
  * - Input: the tool's params as JSON on stdin; output: one `{text, isError}` object on stdout, exit 0 (2: bad usage)
  * - The session's caller, in this order: its thread record (`agents/tool-server.ts`), whose tool comes from the agent

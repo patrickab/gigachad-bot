@@ -7,7 +7,7 @@
 //   summary does not re-render per streamed delta, only the part that reads the transcript does
 import { useEffect, useMemo, useSyncExternalStore } from "react"
 import {
-  answerThreadDialog, archiveThread, forkListedThread, injectThreadContext, interruptThread, pinThread, putThreadModel,
+  answerThreadDialog, archiveThread, forkListedThread, interruptThread, pinThread, putThreadModel,
   removeThreadTurn, rewindThread, runThreadCommand, sendToThread, liveThread, type LiveThread, type LiveThreadState,
   type Capability, type CheckpointId, type Json, type ModelRef, type OutgoingImage, type RemoveTurnOptions, type SendMode, type ThreadSummary,
   type TurnId,
@@ -20,8 +20,6 @@ export interface ThreadActions {
   setModel: (model: ModelRef) => Promise<void>
   command: (name: string, args: string) => Promise<void>
   answerDialog: (dialogId: string, answer: Json) => Promise<void>
-  /** Context the next turn sees, not a user message (workbench file state, diff comments). */
-  injectContext: (text: string) => Promise<void>
   pin: (pinned: boolean) => Promise<void>
   archive: (archived: boolean) => Promise<void>
   /** Drop every turn after the checkpoint's, with `restoreFiles` its file changes too; resolves once re-read. */
@@ -39,7 +37,6 @@ function threadActions(threadId: string, live: LiveThread): ThreadActions {
     setModel: (model) => putThreadModel(threadId, model),
     command: (name, args) => runThreadCommand(threadId, name, args),
     answerDialog: (dialogId, answer) => answerThreadDialog(threadId, dialogId, answer),
-    injectContext: (text) => injectThreadContext(threadId, text),
     pin: (pinned) => pinThread(threadId, pinned),
     archive: (archived) => archiveThread(threadId, archived),
     rewind: async (checkpointId, restoreFiles) => {

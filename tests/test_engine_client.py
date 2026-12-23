@@ -41,7 +41,6 @@ def token_file(tmp_path, monkeypatch):
     path = tmp_path / "pi-host.token"
     path.write_text(f"{TOKEN}\n")
     monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(path))
-    engine._pending_context.clear()
     engine._turn_usage.clear()
 
 
@@ -99,23 +98,6 @@ async def test_a_session_summary_maps_to_a_thread_summary(monkeypatch, dialogs, 
         "harnessSessionId": "pi-session-1",
         "imported": None,
     }
-
-
-async def test_import_session_sends_the_pi_harness_and_absolute_path(monkeypatch, tmp_path):
-    fake = _fake(monkeypatch, {"importNative": SESSION, "pendingDialogs": []})
-
-    summary = await engine.import_session(tmp_path / "session.jsonl")
-
-    assert fake.args_of("importNative") == [[{"harness": "pi-bare", "path": str(tmp_path / "session.jsonl"), "role": "coding"}]]
-    assert summary.thread_id == THREAD_ID
-
-
-async def test_import_refused_by_the_engine_raises_by_code(monkeypatch, tmp_path):
-    error = {"error": {"code": "unsupported", "message": "no import", "capability": "import"}}
-    _fake(monkeypatch, {"importNative": (engine.ERROR_STATUS["unsupported"], error)})
-
-    with pytest.raises(engine.CapabilityUnsupported):
-        await engine.import_session(tmp_path / "session.jsonl")
 
 
 async def test_create_thread_without_deviations_sends_only_the_role(monkeypatch, tmp_path):
@@ -289,33 +271,6 @@ async def test_send_modes_map_to_deliveries(monkeypatch, mode, delivery):
 
 def _harness(capabilities: list[str]) -> dict:
     return {"id": "pi", "label": "Pi", "capabilities": capabilities, "models": []}
-
-
-async def test_injected_context_travels_with_the_next_turn_only(monkeypatch):
-    answers = {"send": "turn-1", "getSession": SESSION, "harnesses": [_harness(["contextInjection"])]}
-    fake = _fake(monkeypatch, answers)
-
-    await engine.inject_context(THREAD_ID, "file a.py changed", label="Workbench")
-    await engine.send(THREAD_ID, "go on")
-    await engine.send(THREAD_ID, "and again")
-
-    first, second = (turn_input for _, turn_input in fake.args_of("send"))
-    text, reference = first["message"][0]["text"].split("\n\n")
-    assert text == "go on"
-    assert reference.startswith(f"[Workbench]({engine.CONTEXT_REFERENCE_PREFIX}") and reference.endswith(")")
-    assert first["context"] == [{"label": "Workbench", "text": "file a.py changed"}]
-    assert second == {"message": [{"type": "text", "text": "and again"}], "delivery": "send"}
-
-
-async def test_context_for_a_harness_without_injection_is_refused_and_never_sent(monkeypatch):
-    fake = _fake(monkeypatch, {"send": "turn-1", "getSession": SESSION, "harnesses": [_harness(["steer"])]})
-
-    with pytest.raises(engine.CapabilityUnsupported) as raised:
-        await engine.inject_context(THREAD_ID, "file a.py changed")
-    await engine.send(THREAD_ID, "hi")
-
-    assert raised.value.capability == "contextInjection"
-    assert fake.args_of("send") == [[THREAD_ID, {"message": [{"type": "text", "text": "hi"}], "delivery": "send"}]]
 
 
 async def test_items_reads_the_whole_transcript_in_one_call(monkeypatch):

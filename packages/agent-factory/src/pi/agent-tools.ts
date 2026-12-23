@@ -1,5 +1,5 @@
 /**
- * The agent tool table: every factory tool a t3 thread may get, Pi-free, by name. The tool server
+ * The agent tool table: every factory tool an engine thread may get, Pi-free, by name. The tool server
  * (`agents/tool-server-runner.ts`) serves it, `agent-call.ts` runs one of its tools for a thread, and
  * `registerAgentTools` registers the same definitions in Pi, so Pi and thread agents run one implementation.
  * - A tool reads its agent values (`agent-values.ts`) at each call: on Pi from the assignment file, on a thread from

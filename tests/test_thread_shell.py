@@ -9,10 +9,10 @@ import pytest
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
 from lib import engine
-from lib.thread_imports import ImportedThread, ThreadImports
+from lib.thread_imports import ImportedThread
 from lib.thread_owners import ThreadOwners
 from lib.upstream import UpstreamUnavailable
-from tests.conftest import create_user, route_client
+from tests.conftest import create_user, record_import, route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -64,7 +64,7 @@ def user(postgres_pool, monkeypatch, tmp_path: Path) -> UUID:
     owners = ThreadOwners(postgres_pool, user_id)
     owners.register(THREAD)
     owners.register(READ_ONLY)
-    ThreadImports(postgres_pool).record(ImportedThread(READ_ONLY, "pi", tmp_path / "old.jsonl", False, None))
+    record_import(postgres_pool, ImportedThread(READ_ONLY, "pi", tmp_path / "old.jsonl", False, None))
     return user_id
 
 

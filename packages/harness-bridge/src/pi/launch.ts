@@ -1,5 +1,5 @@
 // Describes how to start the Pi process of one session: command, argv, environment and working directory.
-// - With a setup (the session's stored agent definition): the fork's bare launch, so Pi loads exactly the definition
+// - With a setup (the session's stored agent definition): a bare launch, so Pi loads exactly the definition
 //   and none of the user's resources: `--agent-dir` the session's own agent dir (`agentDir.ts`), the bare flags,
 //   `--system-prompt` a file holding the prompt and its context file blocks, one `--skill` per skill, the definition's
 //   extensions (plus `builtin:mcp` with MCP servers, since `--no-extensions` drops it), the tools as `--tools +a,+b`

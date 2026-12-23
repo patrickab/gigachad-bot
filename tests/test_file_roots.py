@@ -475,7 +475,7 @@ def test_listing_threads_mounts_each_thread_repository_once_with_its_project(tmp
     client = route_client(threads_route.router, overrides={
         get_request_identity: request_identity(),
         get_thread_owners: SimpleNamespace(listed=lambda: list(folders)),
-        get_thread_imports: SimpleNamespace(by_threads=lambda thread_ids: {}),
+        get_thread_imports: SimpleNamespace(by_threads=lambda thread_ids: {}, every_import=lambda: []),
         get_file_roots: roots,
         get_project_store: projects,
     })

@@ -1,6 +1,6 @@
 // Structured output of the Pi engine, pure: how a turn asks the agent for a JSON value and how the turn's result is
-// read back (capability `structuredOutput`). Matches the t3 fork's bare Pi run: the agent is asked to end the turn
-// with the JSON value as its final message; that text is trimmed, one enclosing code fence removed, the value
+// read back (capability `structuredOutput`). The agent is asked to end the turn with the JSON value as its final
+// message; that text is trimmed, one enclosing code fence removed, the value
 // validated against the schema; nothing is retried.
 // - The schema travels in the turn's own user message: the prompt is the consumer's text followed by the
 //   instructions, which hold the schema as one line of JSON. So the session file alone tells which turn had which

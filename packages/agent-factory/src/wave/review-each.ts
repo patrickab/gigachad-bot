@@ -8,7 +8,7 @@
  *   without its stack commit, so it must never land before them
  * - On Pi one reviewer session per wave (session id = the wave's id): model, prompt and tools stay the same at every
  *   resume, so the cached prefix holds; earlier tool results reach it as stubs and it calls the verdict tool
- * - With a t3 engine each review is a fresh thread (revoked after its run), so no earlier diff stays in its context:
+ * - With an engine each review is a fresh thread (revoked after its run), so no earlier diff stays in its context:
  *   the prompt carries earlier verdicts and findings as text (`earlierVerdictLines`) and the contracts in full, and
  *   the thread answers with its handoff (`verdictEnding`)
  * - A review the runner's stop cut short records nothing

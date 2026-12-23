@@ -9,7 +9,7 @@
  *   left in the main checkout blocks the task instead of ending it done
  * - The start adds the role part and first message to the session's launch: in its context record and as a
  *   `launch_parts` run fact (the runner recorded the `launch` before the agent started)
- * - Both coder paths run on these: the factory Pi extension (`pi/task-session.ts`) and a t3 thread steered by the task
+ * - Both coder paths run on these: the factory Pi extension (`pi/task-session.ts`) and an engine thread steered by the task
  *   runner (`thread-task.ts`); a run's end is `endRound`, then `settleRun`
  */
 import { existsSync, writeFileSync } from "node:fs";

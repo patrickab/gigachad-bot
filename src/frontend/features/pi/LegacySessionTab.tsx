@@ -1,9 +1,9 @@
 // A Pi tab that still names a Pi session instead of a thread: a tab persisted before agent threads (`PiView.sessionId`), or a
 // factory board's "Open … session" for a session that is no thread. The one place that reads a Pi session id.
-// - Resolves the session to its thread (`threadOfSession`: listed, or the interactive file imported now) and reports it once
-//   through `onOpened`, which rewrites the tab to the thread (contract thread-tab-parts)
-// - A factory agent's session has no interactive file: it stays a read-only transcript (contract legacy-session-transcript)
-//   and never calls `onOpened`
+// - Resolves the session to its listed thread (`threadOfSession`) and reports it once through `onOpened`, which rewrites the
+//   tab to the thread (contract thread-tab-parts)
+// - A session that is no listed thread (e.g. a factory agent's) stays a read-only transcript (contract
+//   legacy-session-transcript) and never calls `onOpened`
 "use client"
 
 import { useEffect, useRef, useState, type ReactNode } from "react"

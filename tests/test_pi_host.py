@@ -65,7 +65,7 @@ def _client(has_host_access: bool = True, thread_ids: tuple[str, ...] = ()) -> T
         get_request_identity: request_identity(has_host_access),
         get_file_roots: mounted_roots(),
         get_thread_owners: SimpleNamespace(listed=lambda: list(thread_ids)),
-        get_thread_imports: SimpleNamespace(by_threads=lambda ids: {}),
+        get_thread_imports: SimpleNamespace(by_threads=lambda ids: {}, every_import=lambda: []),
     }
     return route_client(router, overrides=overrides)
 

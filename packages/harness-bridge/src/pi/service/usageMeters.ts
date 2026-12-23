@@ -1,6 +1,6 @@
 // Operation group of `usage`, a harness's usage meters (capability `usage`).
 // - `pi-bare` has no meters, so `usage("pi-bare")` answers `[]`: Pi 1.11 exposes no subscription usage (no RPC
-//   command, extension API or file) and the t3 fork has no limits for its Pi provider either (`src/t3/usage.ts`)
+//   command, extension API or file)
 // - Any other harness fails `not_found`; no credential is read and no provider is called
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `USAGE_METER_METHODS`.
 import { EngineError, type HarnessId, type UsageMeter } from "harness-bridge";

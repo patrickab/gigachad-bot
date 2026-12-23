@@ -1,5 +1,4 @@
-// The Alt+A panel over every Pi coding session: the user's threads and the interactive session files not imported yet
-// (`features/threads/threadSessions`). Picking a file's row imports it, then opens its thread.
+// The Alt+A panel over every Pi coding session: the user's threads (`features/threads/threadSessions`).
 // - Previews read the whole transcript once per row version (`readSessionTranscript`) and draw it with `ThreadTranscript`
 // - Content search is the engine's thread search; a picked hit opens the thread at it (`focusThreadSearchHit`)
 "use client"
@@ -12,7 +11,7 @@ import { useHostAccess } from "@/contexts/SettingsContext"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import {
-  archiveSessionRow, deleteSessionRow, readSessionTranscript, searchSessionThreads, threadOfRow,
+  archiveSessionRow, deleteSessionRow, readSessionTranscript, searchSessionThreads,
   type PiRepository, type SessionRow, type SessionStatus, type Transcript,
 } from "@/lib/client"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
@@ -53,9 +52,9 @@ function loadPreview(row: SessionRow): Promise<Transcript> {
 /** The stop of the project filter that lists archived sessions, which every other stop leaves out. */
 const ARCHIVE_STOP = "Archive"
 
-const isArchived = (row: SessionRow) => (row.kind === "thread" ? row.thread.archived : row.session.archived)
+const isArchived = (row: SessionRow) => row.thread.archived
 
-const isRunning = (row: SessionRow) => row.kind === "thread" && row.thread.status === "running"
+const isRunning = (row: SessionRow) => row.thread.status === "running"
 
 /** Read the previews of the most recent `rows` (newest first) while the browser idles; a running thread's changes with every refresh. */
 function prefetchPreviews(rows: readonly SessionRow[]): () => void {
@@ -195,7 +194,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
     const hidden = removingKey(row)
     try {
       // An archived session is restored by opening it
-      const thread = isArchived(row) ? await archiveSessionRow(row, false) : await threadOfRow(row)
+      const thread = isArchived(row) ? await archiveSessionRow(row, false) : row.thread
       if (isArchived(row)) setRemoving((current) => new Set(current).add(hidden))
       onOpenItem(threadItem(thread, null))
     } catch (cause) {

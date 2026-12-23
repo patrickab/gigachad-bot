@@ -1,5 +1,5 @@
 // Consumer type-check fixture for contract `thread-features`, checked by `bun run types` only (never run).
-// Imports from `harness-bridge` and `harness-bridge/tools` alone, never the t3 adapter: names every new type, switches
+// Imports from `harness-bridge` and `harness-bridge/tools` alone, never an engine adapter: names every new type, switches
 // exhaustively over transcript items and engine events, and calls every new engine, tool context and server operation.
 import type {
   ContextBreakdown,
@@ -82,7 +82,6 @@ function describeEvent(event: EngineEvent): string {
     case "turn.started":
     case "turn.ended":
     case "context.usage":
-    case "secret.requested":
     case "dialog.requested":
     case "dialog.ended":
       return event.type;

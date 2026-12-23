@@ -1,5 +1,5 @@
 // Consumer type-check fixture for contract `run-hooks`, checked by `bun run types` only (never run).
-// Imports from `harness-bridge` and `harness-bridge/t3` alone, the way agent-factory does: builds a `RunHooks`, passes
+// Imports from `harness-bridge` and `harness-bridge/pi` alone, the way agent-factory does: builds a `RunHooks`, passes
 // it to `createSession` and `attachHooks`, narrows `ToolDecision`, `RunEndDecision` and `writes` exhaustively and uses
 // `toolHooks` as a `Capability`.
 import type {
@@ -22,7 +22,7 @@ import type {
   TurnUsage,
   UsageDecision,
 } from "harness-bridge";
-import { connectT3 } from "harness-bridge/t3";
+import { connectPi } from "harness-bridge/pi";
 
 const TOOL_HOOKS: Capability = "toolHooks";
 const OUTPUT_TOKEN_LIMIT = 100_000;
@@ -100,8 +100,8 @@ function buildHooks(workspace: string): RunHooks {
   };
 }
 
-export async function registersHooks(url: string, token: string, workspace: string, agent: AgentDefinition): Promise<void> {
-  const engine = await connectT3({ url, token });
+export async function registersHooks(agentDir: string, workspace: string, agent: AgentDefinition): Promise<void> {
+  const engine = await connectPi({ agentDir });
   const harness = (await engine.harnesses()).find((candidate) => candidate.capabilities.has(TOOL_HOOKS));
   if (harness === undefined) return;
   const hooks = buildHooks(workspace);

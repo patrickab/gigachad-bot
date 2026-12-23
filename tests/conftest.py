@@ -37,6 +37,7 @@ from lib.db_schema import upgrade
 from lib.file_roots import FileRoots
 from lib.postgres_data_store import PostgresDataStore
 from lib.process_owner import OWNER_VARIABLE, reap_orphans
+from lib.thread_imports import ImportedThread
 from tests.fakes import MemoryRepositoryStore, RecordingScope
 
 TRUNCATE_ALL = "TRUNCATE changes, assets, vault_roots, devices, documents, users CASCADE"
@@ -90,6 +91,25 @@ def create_user(pool: ConnectionPool, login: str | None = None) -> UUID:
         return connection.execute(
             "INSERT INTO users (tailscale_login) VALUES (%s) RETURNING id", (login,)
         ).fetchone()[0]
+
+
+def record_import(pool: ConnectionPool, imported: ImportedThread) -> None:
+    """Insert an `imported_threads` row, as earlier imports left them; the thread must be registered first."""
+    with pool.connection() as connection:
+        connection.execute(
+            "INSERT INTO imported_threads"
+            " (thread_id, source, path, continuable, history_end_item_id, archived, synced_last_entry)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            (
+                imported.thread_id,
+                imported.source,
+                str(imported.path),
+                imported.continuable,
+                imported.history_end_item_id,
+                imported.archived,
+                imported.synced_last_entry,
+            ),
+        )
 
 
 def create_device(pool: ConnectionPool, user_id: UUID) -> UUID:

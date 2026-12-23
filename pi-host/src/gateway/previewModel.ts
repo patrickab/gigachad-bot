@@ -1,6 +1,6 @@
 /**
  * The preview model pin (contract preview-model-pin): `GIGACHAD_PREVIEW_MODEL` names the one model every model call
- * of this pi-host runs on, so a review preview stays on the cheapest model without touching the shared t3 engine.
+ * of this pi-host runs on, so a review preview stays on the cheapest model without changing the shared Pi engine's setup.
  *
  * - Consumes: the environment at start; a pi-ai `Models` collection (Pi's runtime) to check the value against
  * - Provides: `readPreviewModel` (the check), `PREVIEW_MODEL` (read once at module load), used by the gateway

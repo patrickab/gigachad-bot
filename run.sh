@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Starts the development stack: the Pi engine, pi-host, the t3 engine, the preview gate, backend, frontend and
-# LearnHarness.
+# Starts the development stack: the Pi engine, pi-host, the preview gate, backend, frontend and LearnHarness.
 #
 # - The Pi engine runs every thread: it is always started, a unit that fails to start ends the run
 # - Optional services opt out with GIGACHAD_<SERVICE>=0 and reuse an instance already on their port
@@ -100,20 +99,6 @@ fi
 if [[ "${GIGACHAD_PI_HOST:-1}" != "0" ]]; then
     "$root_dir/run-pi-host.sh" &
     service_pids+=($!)
-fi
-
-# Opt out with GIGACHAD_T3=0. The retired t3 engine: pi-host no longer drives it, the thread move
-# (pi-host/src/engine/moveThreads.ts) reads its threads until it is removed. The systemd unit owns it when installed:
-# started there (a running one is left alone) and never stopped by this run's cleanup.
-# Without the unit, this run starts and owns it, reusing an instance already on its port.
-if [[ "${GIGACHAD_T3:-1}" != "0" ]]; then
-    if systemctl --user cat gigachad-bot-t3-engine.service >/dev/null 2>&1; then
-        systemctl --user start gigachad-bot-t3-engine.service \
-            || printf 'gigachad-bot-t3-engine.service did not start: journalctl --user -u gigachad-bot-t3-engine.service\n' >&2
-    else
-        "$root_dir/run-t3-engine.sh" &
-        service_pids+=($!)
-    fi
 fi
 
 # Opt out with GIGACHAD_FACTORY=0. Serves the gate the Factory task view frames its previews through, reusing an

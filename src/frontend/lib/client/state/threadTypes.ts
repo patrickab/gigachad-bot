@@ -1,7 +1,7 @@
 // The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from here,
 // never harness-bridge's wire types directly. `transcript.ts` builds these from the wire items of `lib/domain/threads.ts`.
 import type {
-  Checkpoint, ContextUsage, DialogRequest, Json, PendingMessage, SecretRequest, ThreadImage, ThreadItem, ThreadStatus, ToolStatusLine,
+  Checkpoint, ContextUsage, DialogRequest, Json, PendingMessage, ThreadImage, ThreadItem, ThreadStatus, ToolStatusLine,
   TurnId, UiPart,
 } from "@/lib/domain/threads"
 
@@ -11,8 +11,8 @@ export type {
   ThreadSearchResult, ThreadStatus, ThreadSummary, ThreadUsage, ToolResult, ToolStatusLine, TurnId, UiPart, UsageMeter,
 } from "@/lib/domain/threads"
 
-/** An open request for the user's answer: a secret request or an extension dialog (select, confirm, input). */
-export type Dialog = { type: "secret"; request: SecretRequest } | { type: "extension"; request: DialogRequest }
+/** An open request for the user's answer: an extension dialog (select, confirm, input). */
+export type Dialog = { type: "extension"; request: DialogRequest }
 
 export interface Transcript {
   /** Finished items, oldest first, the thread's UI-only parts placed among them. */

@@ -4,23 +4,18 @@
 // - `capabilities` is the union of the built-in operation groups' declarations (`PI_BARE_CAPABILITIES`); every
 //   operation a group serves is called as it is, a method an older running service lacks rejects `unavailable` there
 //   (`client.ts`)
-// - `send` refuses context blocks before calling; the text parts of the message are joined into Pi's prompt, its
-//   image parts and output schema passed through
+// - `send` joins the text parts of the message into Pi's prompt and passes its image parts and output schema through
 // - `events` of a session scope rejects `not_found` for an unknown session at its first `next()`; the service's event
 //   log knows no sessions, so the check is a `getSession` made beside the subscription. Its iteration ends right after
 //   the session's `session.deleted`, here, since the wire has no frame that ends one
 // - Run hooks are this connection's (`runHooks.ts`): `createSession`'s `hooks`, `attachHooks`, ended by `close`;
 //   they act through this engine's own operations
-// - `importNative` / `resyncNative` reject `unsupported`: Pi's session files are listed and continued in place, so
-//   capabilities `importSessions` and `resyncSessions` are never declared (contract `pi-engine`)
-// - `diff`, `browser` and `answerSecret` reject `unsupported`: no operation group builds them (contract `pi-daily-use`)
 import {
   EngineError,
   type AgentDefinition,
   type Capability,
   type Checkpoint,
   type CheckpointId,
-  type ContextBlock,
   type ContextBreakdown,
   type ContextUsage,
   type Cursor,
@@ -78,7 +73,6 @@ import { USAGE_METER_METHODS, type UsageInput } from "./service/usageMeters";
 type SendInput = {
   message: UserContent[];
   delivery?: "send" | "steer" | "queue";
-  context?: ContextBlock[];
   outputSchema?: JsonSchema;
 };
 
@@ -99,14 +93,6 @@ export class PiEngine implements Engine {
   close(): Promise<void> {
     this.runHooks.close();
     return this.connection.close();
-  }
-
-  async importNative(): Promise<never> {
-    throw unsupported("importSessions");
-  }
-
-  async resyncNative(): Promise<never> {
-    throw unsupported("resyncSessions");
   }
 
   async harnesses(): Promise<Harness[]> {
@@ -155,7 +141,6 @@ export class PiEngine implements Engine {
 
   async send(id: SessionId, input: SendInput): Promise<TurnId> {
     const images = input.message.filter((part) => part.type === "image");
-    if ((input.context ?? []).length > 0) throw unsupported("contextInjection");
     const text = input.message.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
     if (text === "" && images.length === 0) throw new EngineError("invalid_input", "The message holds no text");
     const wireInput: WireSendInput = { id, text, images, delivery: input.delivery, outputSchema: input.outputSchema };
@@ -195,18 +180,6 @@ export class PiEngine implements Engine {
   fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary> {
     const input: ForkInput = { id, checkpoint };
     return this.connection.call<SessionSummary>(FORK_METHODS.fork, input);
-  }
-
-  async diff(): Promise<never> {
-    throw unsupported("diffs");
-  }
-
-  async browser(): Promise<never> {
-    throw unsupported("browser");
-  }
-
-  async answerSecret(): Promise<never> {
-    throw unsupported("secrets");
   }
 
   setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary> {
@@ -258,10 +231,6 @@ export class PiEngine implements Engine {
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {
     return this.connection.call<InjectResult>(INJECTED_CONTEXT_METHODS.injectContext, { id, ...input });
   }
-}
-
-function unsupported(capability: Capability): EngineError {
-  return new EngineError("unsupported", `The Pi engine does not support this: requires capability "${capability}"`, capability);
 }
 
 /** `events` of one session, done right after its `session.deleted`. */

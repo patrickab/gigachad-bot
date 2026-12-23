@@ -1,7 +1,6 @@
 // What an agent thread waits on the user for, answerable at phone width: its open extension dialog (select, confirm,
 // input) and its open secret requests.
-// - The dialog comes from the transcript (`transcript.dialog`, type `extension`); a secret request is gigachad's, read
-//   through `useThreadSecrets`, so a `secret` dialog of the transcript is not drawn twice
+// - The dialog comes from the transcript (`transcript.dialog`); a secret request is gigachad's, read through `useThreadSecrets`
 // - Answers keep the desktop's shapes: `{ value }`, `{ confirmed }`, `{ cancelled: true }`
 // - A secret's value is never shown back and its input is cleared once the answer is sent
 "use client"

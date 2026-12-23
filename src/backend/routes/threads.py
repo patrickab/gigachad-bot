@@ -32,17 +32,11 @@
   `session_roots` dependency so tests point it at a temp dir
 - Imported threads (`lib.thread_imports`, contract imported-threads): every summary carries `imported`; a read-only
   import has no engine thread, so its summary comes from its original file, engine actions answer 409
-  (`engine_thread`), `items` is empty and a subscribe yields no events; `/{id}/history` answers the pre-import items
-  of every import, and a continuable import's `items` leave out the engine's projected copy of them
-- `/importable` and `/import` (contract terminal-session-import): interactive Pi/OMP files that are no thread yet
-  (`thread_imports.importable_sessions`, the rule the terminal-session sweep shares), imported on demand through
-  `thread_imports.import_session_file`; their roots are the `interactive_session_roots` dependency
-- A continuable import's listed `updatedAt` follows its original file (`thread_imports.with_imported`); the server
-  hands `announce_changed` to the session sweep, which announces imports whose original file got new entries
-- Where the engine lists sessions itself (contract engine-choice, `engine.lists_sessions_itself`, never an engine
-  name): lists and search leave out import originals their import shows (`thread_imports.hidden_original_ids`), and a
-  continuable import's items are the engine's whole transcript with no `/history` items; adopted sessions
-  (`lib.factory_sessions`) are listed like any owned thread
+  (`engine_thread`), `items` is empty and a subscribe yields no events; `/{id}/history` answers a read-only import's
+  items from its original file and none for a continuable one, whose engine transcript is whole
+- Lists and search leave out import originals their import shows (`thread_imports.hidden_original_ids`); the server
+  hands `announce_changed` to the session sweep, which announces the sessions it adopts (`lib.factory_sessions`),
+  listed like any owned thread
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
   - A subscription relays `engine.events` as `event` frames; a refused cursor (`cursor_expired`, `invalid_input` on a
     resume) becomes a `resync` frame, so the browser reloads instead of retrying the same cursor
@@ -234,10 +228,6 @@ class DialogAnswerBody(ContractModel):
     answer: JsonValue
 
 
-class ContextBody(ContractModel):
-    text: str
-
-
 class ForkBody(ContractModel):
     checkpoint_id: str
 
@@ -279,30 +269,6 @@ class ItemsAnswer(ContractModel):
 class LegacyItemsAnswer(ContractModel):
     items: list[pi_session_files.ThreadItem]
     complete: bool
-
-
-class ImportableSession(ContractModel):
-    session_id: str
-    source: pi_session_files.SessionSource
-    cwd: str
-    title: str
-    updated_at: datetime
-    archived: bool
-
-    @classmethod
-    def of(cls, listing: pi_session_files.SessionListing) -> "ImportableSession":
-        return cls(
-            session_id=listing.header.session_id,
-            source=listing.header.source,
-            cwd=listing.header.cwd,
-            title=listing.title,
-            updated_at=listing.updated_at,
-            archived=listing.is_archived,
-        )
-
-
-class ImportBody(ContractModel):
-    session_id: str
 
 
 class SecretAnswerBody(ContractModel):
@@ -701,10 +667,8 @@ async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, Importe
 
 
 async def _listed_thread_ids(owners: ThreadOwners, imports: ThreadImports) -> list[str]:
-    """The ids lists show, newest registered first; without import originals their import shows, where those are listed."""
+    """The ids lists show, newest registered first; without import originals their import shows."""
     listed = await asyncio.to_thread(owners.listed)
-    if not engine.lists_sessions_itself():
-        return listed
     hidden_originals = await asyncio.to_thread(thread_imports.hidden_original_ids, imports)
     return [thread_id for thread_id in listed if thread_id not in hidden_originals]
 
@@ -852,51 +816,6 @@ async def get_legacy_image(session_id: str, entry_id: str, image_index: int, roo
     return Response(content=image.data, media_type=image.mime_type, headers={"X-Content-Type-Options": "nosniff"})
 
 
-def interactive_session_roots() -> tuple[Path, ...]:
-    """Where importable session files are searched; factory sessions are never among them."""
-    return pi_session_files.INTERACTIVE_SESSION_ROOTS
-
-
-InteractiveRoots = Annotated[tuple[Path, ...], Depends(interactive_session_roots)]
-
-
-def _is_session_match(session: ImportableSession, archived: bool | None, cwd: str | None) -> bool:
-    is_archive_match = archived is None or session.archived == archived
-    is_cwd_match = cwd is None or session.cwd == cwd
-    return is_archive_match and is_cwd_match
-
-
-# Declared before the `/{thread_id}` routes, which would otherwise take `importable` for a thread id.
-@http_router.get("/importable")
-async def get_importable(
-    roots: InteractiveRoots, imports: Imports, owners: Owners, archived: bool | None = None, cwd: str | None = None
-) -> list[ImportableSession]:
-    """Interactive session files that are no thread's, newest first; a filter left out does not filter."""
-    listings = await asyncio.to_thread(thread_imports.importable_sessions, roots, imports, owners)
-    importable = [ImportableSession.of(listing) for listing in listings]
-    return [session for session in importable if _is_session_match(session, archived, cwd)]
-
-
-@http_router.post("/import")
-async def post_import(
-    body: ImportBody, roots: InteractiveRoots, owners: Owners, imports: Imports, announce: AnnounceChanged
-) -> engine.ThreadSummary:
-    """The interactive session file's thread, imported now when it has no record; 404 when no such file is the user's."""
-    session_file = await asyncio.to_thread(pi_session_files.find_session_file, body.session_id, roots)
-    if session_file is None:
-        raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
-    with http_errors((ThreadNotOwned, 404, SESSION_NOT_FOUND)):
-        imported = await thread_imports.import_session_file(session_file, owners, imports, is_read_only_when_refused=True)
-    announce(imported.thread_id)
-    if imported.continuable:
-        summary = await engine.get_thread(imported.thread_id)
-        return await asyncio.to_thread(thread_imports.with_imported, summary, imported)
-    summary = await asyncio.to_thread(thread_imports.read_only_summary, imported)
-    if summary is None:
-        raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
-    return summary
-
-
 # Declared before the `/{thread_id}` routes, which would otherwise take `usage` for a thread id.
 @http_router.get("/usage")
 async def get_harness_usage() -> list[engine.HarnessUsage]:
@@ -933,12 +852,12 @@ async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadS
 
 @http_router.get("/{thread_id}/items")
 async def get_items(thread_id: OwnedThread, imports: Imports) -> ItemsAnswer:
-    """The persisted transcript, oldest first, without an import's projected copy of its old history and unread extension output."""
+    """The persisted transcript, oldest first, without unread extension output."""
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is not None and imported.is_read_only:
         return ItemsAnswer(items=[])
     items = await engine.items(thread_id)
-    return ItemsAnswer(items=engine.without_unread_output(thread_imports.without_projected_history(items, imported)))
+    return ItemsAnswer(items=engine.without_unread_output(items))
 
 
 @http_router.get("/{thread_id}/history")
@@ -1092,12 +1011,6 @@ async def post_command(thread_id: EngineThread, body: CommandBody, pool: Pool) -
 @http_router.post("/{thread_id}/dialogs/{dialog_id}", status_code=204)
 async def post_dialog_answer(thread_id: EngineThread, dialog_id: str, body: DialogAnswerBody) -> None:
     await engine.answer_dialog(thread_id, dialog_id, body.answer)
-
-
-@http_router.post("/{thread_id}/context", status_code=204)
-async def post_context(thread_id: EngineThread, body: ContextBody) -> None:
-    """Context the thread's next turn sees, not a user message."""
-    await engine.inject_context(thread_id, body.text)
 
 
 @http_router.get("/{thread_id}/context-usage")

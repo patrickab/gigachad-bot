@@ -1,6 +1,6 @@
 // Consumer type-check fixture, checked by `bun run types` only (never run).
-// Imports from the package names `harness-bridge` and `harness-bridge/t3` alone, the way agent-factory does, and
-// proves that `connectT3` answers an Engine, that every Engine method is callable with the contract's arguments,
+// Imports from the package names `harness-bridge` and `harness-bridge/pi` alone, the way agent-factory does, and
+// proves that `connectPi` answers an Engine, that every Engine method is callable with the contract's arguments,
 // that the unions narrow exhaustively, and that ids are branded.
 import {
   EngineError,
@@ -29,7 +29,6 @@ import {
   type PendingMessage,
   type PiExtras,
   type RunHooks,
-  type ResyncResult,
   type SessionId,
   type SessionSummary,
   type StatusLine,
@@ -40,7 +39,7 @@ import {
   type TurnId,
   type TurnResult,
 } from "harness-bridge";
-import { connectT3 } from "harness-bridge/t3";
+import { connectPi } from "harness-bridge/pi";
 
 function assertNever(value: never): never {
   throw new Error(`unhandled variant ${JSON.stringify(value)}`);
@@ -146,8 +145,6 @@ function describeEvent(event: EngineEvent): string {
       return `${prefix} ${event.turn} ${describeTurnResult(event.result)}`;
     case "context.usage":
       return `${prefix} ${event.usage.usedTokens}/${event.usage.windowTokens}`;
-    case "secret.requested":
-      return `${prefix} ${event.request.requestId} ${event.request.name}`;
     case "session.deleted":
       return `${prefix} deleted`;
     case "dialog.requested":
@@ -303,14 +300,6 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
   const matches = await engine.search("query", { workspace, limit: 5 });
   await engine.archive(session.id, true);
   await engine.pin(session.id, false);
-  await engine.importNative({ harness: harness.id, path: "/abs/native.jsonl" });
-  const imported = await engine.importNative({ harness: harness.id, path: "/abs/native.jsonl", agent });
-  const supportsResync: boolean = harness.capabilities.has("resyncSessions");
-  if (supportsResync) {
-    const resync: ResyncResult = await engine.resyncNative(imported.id);
-    const appendedEntries: number = resync.appendedEntries;
-    void appendedEntries;
-  }
 
   const turn = await engine.send(session.id, {
     message: [
@@ -318,7 +307,6 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
       { type: "image", mimeType: "image/png", data: new Uint8Array() },
     ],
     delivery: supportsSteer ? "steer" : "queue",
-    context: [{ label: "state", text: "now" }],
     outputSchema: { type: "object", required: ["answer"] },
   });
   await engine.send(session.id, { message: [{ type: "text", text: "again" }] });
@@ -348,13 +336,8 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
     await engine.rewind(session.id, first.id, { restoreFiles: false });
     await engine.rewind(session.id, first.id, {});
     await engine.fork(session.id, first.id);
-    await engine.diff(session.id, { from: first.id, to: first.id });
   }
   await engine.fork(session.id);
-  await engine.diff(session.id);
-  const { streamUrl } = await engine.browser(session.id);
-  await engine.answerSecret("request", { value: "secret" });
-  await engine.answerSecret("request", { declined: true });
 
   const newCapabilities: Capability[] = ["modelSwitch", "commands", "dialogs", "delete"];
   const supportsNewOperations = newCapabilities.every((capability) => harness.capabilities.has(capability));
@@ -394,11 +377,11 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
   } catch (error) {
     describeError(error);
   }
-  void [meters, matches, streamUrl, session.parent, supportsNewOperations, droppedTurns];
+  void [meters, matches, session.parent, supportsNewOperations, droppedTurns];
 }
 
-export async function connectsToT3(url: string, token: string, workspace: string): Promise<void> {
-  const engine: Engine = await connectT3({ url, token });
+export async function connectsToPi(agentDir: string, workspace: string): Promise<void> {
+  const engine: Engine = await connectPi({ agentDir });
   await useEveryMethod(engine, workspace);
 }
 

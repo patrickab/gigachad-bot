@@ -271,17 +271,20 @@ describe("PiTab", () => {
     expect(await screen.findByText(/^0\.16\$/)).toHaveTextContent("0.16$·75% cached")
   })
 
-  it("imports the pre-thread Pi session a tab names, opening no thread of its own meanwhile", async () => {
-    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+  it("reads a pre-thread Pi session that is no thread read-only, opening no thread of its own", async () => {
+    const onViewChange = vi.fn()
+    render(<PiTab view={{ repo: "repo", sessionId: "s1" }} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
     expect(screen.getByText("Opening session…")).toBeInTheDocument()
-    await waitFor(() => expect(bodiesOf("POST", "/threads/import")).toEqual([{ sessionId: "s1" }]))
-    expect(backend.requests.filter((request) => request.method === "POST" && request.path === "/threads")).toEqual([])
+    await waitFor(() => expect(bodiesOf("GET", "/threads/legacy/s1/items")).toHaveLength(1))
+    expect(backend.requests.filter((request) => request.method === "POST")).toEqual([])
+    expect(onViewChange).not.toHaveBeenCalled()
   })
 
-  it("rewrites a pre-thread tab to the thread its session was imported as", async () => {
+  it("rewrites a pre-thread tab to the listed thread of its session", async () => {
+    backend.threads.set("s1", { summary: threadSummary("s1"), items: [] })
     const onViewChange = vi.fn()
     render(<PiTab view={{ repo: "/w/repo", sessionId: "s1" }} onViewChange={onViewChange} modelProps={MODEL_PROPS} />)
-    await waitFor(() => expect(onViewChange).toHaveBeenCalledWith({ repo: "/w/repo", threadId: "imported-s1" }))
+    await waitFor(() => expect(onViewChange).toHaveBeenCalledWith({ repo: "/w/repo", threadId: "s1" }))
   })
 
   it("passes every thread part to the thread view", async () => {

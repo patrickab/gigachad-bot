@@ -24,7 +24,6 @@ const IMAGE_MESSAGE: UserContent[] = [{ type: "image", mimeType: "image/png", da
 const UNKNOWN_CHECKPOINT = "unknown-checkpoint" as CheckpointId;
 const UNKNOWN_IMAGE = "unknown-image" as ImageId;
 const UNKNOWN_TURN = "unknown-turn" as TurnId;
-const UNKNOWN_SECRET_REQUEST = "unknown-secret-request";
 const UNKNOWN_COMMAND = "unknown-command";
 const INJECTED_CONTEXT: InjectedContext = {
   text: "Injected context.",
@@ -39,8 +38,8 @@ type GatedCallContext = { engine: Engine; session: SessionId; subject: Conforman
 type GatedCall = (context: GatedCallContext) => Promise<unknown>;
 
 /**
- * Every operation a capability gates; `subagents`, `statusItems`, `contextFold` and `contextPrune` gate transcript
- * item kinds, no operation.
+ * Every operation a capability gates; `statusItems`, `contextFold` and `contextPrune` gate transcript item kinds, no
+ * operation.
  * `idleContext` gates one case of `injectContext`.
  * `fileRestore` gates the file-restoring case of `rewind` and `removeTurn` (checked by their suites, so the
  * `checkpoints` rewind here restores no files).
@@ -52,10 +51,6 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   search: [({ engine }) => engine.search("capability check")],
   archive: [({ engine, session }) => engine.archive(session, true)],
   pin: [({ engine, session }) => engine.pin(session, true)],
-  importSessions: [
-    ({ engine, subject, workspace }) => engine.importNative({ harness: subject.harness, path: `${workspace}/session` }),
-  ],
-  resyncSessions: [({ engine, session }) => engine.resyncNative(session)],
   checkpoints: [
     ({ engine, session }) => engine.checkpoints(session),
     ({ engine, session }) => engine.rewind(session, UNKNOWN_CHECKPOINT, { restoreFiles: false }),
@@ -63,23 +58,15 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   ],
   fileRestore: [],
   fork: [({ engine, session }) => engine.fork(session)],
-  contextInjection: [
-    ({ engine, session }) =>
-      engine.send(session, { message: TEXT_MESSAGE, context: [{ label: "check", text: "Injected context." }] }),
-  ],
   contextUsage: [
     ({ engine, session }) => engine.contextUsage(session),
     ({ engine, session }) => engine.contextBreakdown(session),
   ],
   usage: [({ engine, subject }) => engine.usage(subject.harness)],
-  browser: [({ engine, session }) => engine.browser(session)],
-  secrets: [({ engine }) => engine.answerSecret(UNKNOWN_SECRET_REQUEST, { declined: true })],
-  diffs: [({ engine, session }) => engine.diff(session)],
   images: [
     ({ engine, session }) => engine.send(session, { message: IMAGE_MESSAGE }),
     ({ engine }) => engine.image(UNKNOWN_IMAGE),
   ],
-  subagents: [],
   structuredOutput: [
     ({ engine, session }) =>
       engine.send(session, { message: TEXT_MESSAGE, outputSchema: { type: "object", properties: {} } }),
