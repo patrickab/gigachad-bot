@@ -4,13 +4,11 @@ The module map of a repository (every file with its summary and state), file not
 
 ## Install
 
-- memory-store is the GitHub dependency `github:patrickab/memory-store#<sha>`, pinned by commit in `package.json` and `bun.lock`
-  - Move the pin once the new commit is pushed to GitHub: `bun add github:patrickab/memory-store#<new-sha>` (rewrites both files; `bun update memory-store` keeps a sha pin unchanged)
-  - Test an unpushed memory-store change: `bun link` in the memory-store checkout, then `bun link memory-store` here; never commit the result, `bun install --frozen-lockfile` restores the pin
+- Part of the package `packages/memory-store` of gigachad-bot; the commands below run in that directory
 - `bun install`
 - `bun test` runs the tests, `bun run types` the type check
-- Library: `import { ... } from "repo-map"`
-- Command: `bun ts/cli.ts [args...]` from a checkout, `repo-map [args...]` as an installed dependency (see Command line)
+- Library: `import { ... } from "memory-store/repo-map"`
+- Command: `bun ts/repo_map/cli.ts [args...]` from a checkout, `repo-map [args...]` as an installed dependency (see Command line)
 
 ## Where things are stored
 
@@ -54,7 +52,7 @@ The contract `repo-map-repositories` (memory-store `run/contract/repo-map-reposi
 - To make a repository disappear from the viewer's start page, remove its `.repo-map-checkout.json`; it is listed again the next time repo-map reads or writes it
 
 ```ts
-import { listRepositories, type KnownRepository } from "repo-map";
+import { listRepositories, type KnownRepository } from "memory-store/repo-map";
 
 const known: KnownRepository[] = await listRepositories();     // { root } lists another root
 // [{ name: "repo-map", checkoutDir: "/home/me/git/repo-map", isAvailable: true }, ...]
@@ -93,7 +91,7 @@ Derived at every read from the working tree and the store; a read writes nothing
   - In a test run (`NODE_ENV=test`) memory-store refuses its real root: pass `root` or set `MEMORY_STORE_ROOT`
 
 ```ts
-import { readModuleMap } from "repo-map";
+import { readModuleMap } from "memory-store/repo-map";
 
 const text = await readModuleMap(dir);                                  // rendered markdown
 const narrow = await readModuleMap(dir, { directories: ["ts/pages"] });  // only that part
@@ -312,7 +310,7 @@ An interface row is a name a file offers, with the files importing it. The same 
 ### API
 
 ```ts
-import { readNote, writeNote, confirmNotes, noteStates, readNoteVersions, renderNote } from "repo-map";
+import { readNote, writeNote, confirmNotes, noteStates, readNoteVersions, renderNote } from "memory-store/repo-map";
 
 const read = await readNote(dir, "ts/git.ts");                  // { commit } reads another tree
 console.log(renderNote(read));                                  // markdown: state, hash, note, imports, importers
@@ -367,7 +365,7 @@ A repository's owner can give every note writer of that repository a short text:
 - Any other failure to read the file (a directory, no permission) propagates
 
 ```ts
-import { readWriterInstructions, readWriterGuidance } from "repo-map";
+import { readWriterInstructions, readWriterGuidance } from "memory-store/repo-map";
 
 const instructions = await readWriterInstructions(dir);  // the trimmed text, or null without one
 const guidance = await readWriterGuidance(dir);          // NOTE_WRITER_GUIDANCE, then the owner's instructions when present
@@ -390,7 +388,7 @@ An example `INSTRUCTIONS.md`:
 `readRepository` reads every file of the map and every directory in one call, not one call per file; every file is read at most once.
 
 ```ts
-import { readRepository } from "repo-map";
+import { readRepository } from "memory-store/repo-map";
 
 const { files, directories } = await readRepository(dir);   // { commit } reads another tree; store options as everywhere
 ```
@@ -433,7 +431,7 @@ The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views
     - Location, here and on rendered pages: `<path>:<start>-<end>` when the row spans lines, `<path>:<start>` on one line, `<path>` without line
 
 ```ts
-import { readRepositoryIndex, readMapViews, renderRepositoryIndex, renderMapViews } from "repo-map";
+import { readRepositoryIndex, readMapViews, renderRepositoryIndex, renderMapViews } from "memory-store/repo-map";
 
 console.log(renderRepositoryIndex(await readRepositoryIndex(dir)));                       // directories only
 const views = await readMapViews(dir, { directories: ["ts/pages", "nope"], detail: "description" });
@@ -447,7 +445,7 @@ if (file?.kind === "file") console.log(file.full?.contentHash, file.full?.import
 The contract `repo-map-render` (memory-store `run/contract/repo-map-render.md`) owns the operation and the ownership of the output directory.
 
 ```ts
-import { renderMap, isRenderedPath } from "repo-map";
+import { renderMap, isRenderedPath } from "memory-store/repo-map";
 
 const { outDir, files, written, removed, parseErrorFiles } = await renderMap(dir);   // { out, commit, store, root }
 isRenderedPath(".docs/map/ts.md");                                  // true
@@ -685,9 +683,9 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 
 ### Explorer service on the tailnet
 
-`deploy/repo-map-explorer.service` is a systemd user unit that serves the explorer of the checkout `~/git/memory-store` on `127.0.0.1:4350` and restarts it on failure and after a reboot. Tailscale Serve publishes it over HTTPS to the tailnet only; the server never binds a non-loopback address.
+`deploy/repo-map-explorer.service` is a systemd user unit that serves the explorer of the checkout `~/git/gigachad-bot` on `127.0.0.1:4350` and restarts it on failure and after a reboot. Tailscale Serve publishes it over HTTPS to the tailnet only; the server never binds a non-loopback address.
 
-- The unit runs `bun ts/cli.ts --no-open --host 127.0.0.1 --port 4350 --allow-host <tailnet name>` directly: an installed `repo-map` wrapper may add a `--host` of its own
+- The unit runs `bun packages/memory-store/ts/repo_map/cli.ts --no-open --host 127.0.0.1 --port 4350 --allow-host <tailnet name>` directly: an installed `repo-map` wrapper may add a `--host` of its own
 - Port 4350 lies outside 4321–4341, the range an ad hoc `repo-map` takes; the Serve target's port must be the unit's port
   - When 4350 is taken the server binds one of the next 20 ports and Serve reaches nothing: free the port, or change `--port` in the unit and the Serve target together
 - Never Funnel, no authentication: every machine of the tailnet reads every listed repository's notes
@@ -696,7 +694,7 @@ Install on the backend machine, once:
 
 ```sh
 mkdir -p ~/.config/systemd/user
-ln -s ~/git/memory-store/ts/repo_map/deploy/repo-map-explorer.service ~/.config/systemd/user/
+ln -s ~/git/gigachad-bot/packages/memory-store/ts/repo_map/deploy/repo-map-explorer.service ~/.config/systemd/user/
 # the machine's tailnet name, as `tailscale status --self --json | jq -r .Self.DNSName` prints it without the trailing dot
 echo 'REPO_MAP_ALLOW_HOST=<machine>.<tailnet>.ts.net' > ~/.config/repo-map-explorer.env
 systemctl --user daemon-reload
@@ -705,7 +703,7 @@ loginctl enable-linger "$USER"   # start at boot, without a login
 ```
 
 - Status and log: `systemctl --user status repo-map-explorer`, `journalctl --user -u repo-map-explorer -f`
-- Update after `git pull` in `~/git/memory-store`: `systemctl --user restart repo-map-explorer` (after `systemctl --user daemon-reload` when the unit file changed)
+- Update after `git pull` in `~/git/gigachad-bot`: `systemctl --user restart repo-map-explorer` (after `systemctl --user daemon-reload` when the unit file changed)
 - A changed tailnet name: edit `~/.config/repo-map-explorer.env`, then restart
 
 Tailscale Serve, on an HTTPS port of its own that no other Serve entry uses (`tailscale serve status` lists them), here 8448:
@@ -807,7 +805,7 @@ The contract `repo-map-pages` (memory-store `run/contract/repo-map-pages.md`) ow
 - `renderPage`: a noted file shows its path with the state marker (for check, the changed imports), then the note's parts where the header comment stood; a file without note renders as its header comment
 
 ```ts
-import { repoStoreName, readPage, writeOverview, renderPage } from "repo-map";
+import { repoStoreName, readPage, writeOverview, renderPage } from "memory-store/repo-map";
 
 const store = await repoStoreName(dir);
 const page = await readPage(dir, "ts", { store });    // at HEAD; { commit } reads another tree

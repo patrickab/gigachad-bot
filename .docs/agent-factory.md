@@ -54,11 +54,11 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
 | Repository | What it is | What it brings |
 |---|---|---|
 | `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with a review per task, one final review and one merge · a merge queue per repository · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
-| [`patrickab/memory-store`](https://github.com/patrickab/memory-store) (locally `~/git/memory-store`) | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the host's user memory (pi-host's memory tools and Memory window) · no database, no daemon |
+| `packages/memory-store` | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the host's user memory (pi-host's memory tools and Memory window) · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
 - **Installed as releases.** The running factory is the promoted release (`~/.pi/agent/factory/releases/<sha>`, `current`),
-  moved only by `bun run promote` in the agent-factory clone, never by a landing or a deploy;
+  moved by `bun run promote` in `packages/agent-factory`; a landing that changes the package promotes it;
   `~/.local/bin/factory` and `factory-mcp` follow `current` and the backend finds `factory` on its PATH
   (`AGENT_FACTORY_CLI` is optional; production: `.docs/deployment.md`, "Provision the agent factory"). Pi loads
   the extension from the same release (`factory/releases/current` in Pi's packages).

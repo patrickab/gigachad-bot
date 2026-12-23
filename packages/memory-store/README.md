@@ -72,12 +72,12 @@ memory-store read my-project map/auth
 
 ## Library
 
-Another Bun repository depends on it in its `package.json`, by git or by local path:
+Another package of this workspace depends on it in its `package.json`:
 
 ```json
-{ "dependencies": { "memory-store": "git+https://github.com/patrickab/memory-store" } }
+{ "dependencies": { "memory-store": "workspace:*" } }
 ```
-(or `"memory-store": "file:../memory-store"`), then `import { ... } from "memory-store"`.
+Then `import { ... } from "memory-store"`.
 
 **Store**
 - `defaultRoot`, `StoreOptions` (`{ root? }`): root resolution, options of every call
