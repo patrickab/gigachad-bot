@@ -70,7 +70,7 @@ export function LegacySessionTab({ sessionId, topBar, onOpened }: {
 
   if (resolution.kind === "readOnly") {
     return (
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <section className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {topBar}
         <ThreadTranscript transcript={resolution.transcript} fileLinks={NO_FILE_LINKS} />
       </section>

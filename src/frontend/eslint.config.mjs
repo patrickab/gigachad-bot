@@ -8,9 +8,6 @@ import boundaries from "eslint-plugin-boundaries"
 // A feature's public API: files at its root or at a sub-feature root, never inside concept folders.
 const publicEntry = ["*", "*/*"]
 
-// Package files any module may import: all but the learn embed protocol, which only `features/learn` may (`packages/chat-ui/src/learn-protocol.ts`).
-const PACKAGE_FILES_BESIDES_PROTOCOL = "src/!(learn-protocol).*"
-
 const TAURI_IMPORTS = { group: ["@tauri-apps/*"], message: "Only lib/platform may reach Tauri." }
 const TAURI_GLOBALS = [
   { name: "__TAURI__", message: "Only lib/platform may reach Tauri." },
@@ -52,22 +49,17 @@ export default defineConfig([
           { allow: { to: { module: { origin: ["external", "core"] } } } },
           { allow: { dependency: { relationship: { to: "internal" } } } },
           { from: { element: { type: ["app", "feature", "shared"] } }, allow: { to: { element: { type: "shared" } } } },
-          // The learn embed protocol is the package file the shell keeps behind its learn adapter.
-          { from: { element: { type: ["app", "feature", "shared"] } }, allow: { to: { element: { type: "package", fileInternalPath: PACKAGE_FILES_BESIDES_PROTOCOL } } } },
+          { from: { element: { type: ["app", "feature", "shared"] } }, allow: { to: { element: { type: "package" } } } },
           { from: { element: { type: "app" } }, allow: { to: { element: { type: "feature", fileInternalPath: publicEntry } } } },
-          { from: { element: { type: "feature", captured: { feature: "learn" } } }, allow: { to: { element: { type: "package", fileInternalPath: "src/learn-protocol.*" } } } },
           crossFeature("conversation", "navigation"),
           crossFeature("chat", "editor"),
-          crossFeature("chat", "learn"),
           crossFeature("editor", "navigation"),
           crossFeature("editor", "notebook"),
           crossFeature("editor", "sharing"),
           crossFeature("factory", "navigation"),
           crossFeature("factory", "editor"),
           crossFeature("navigation", "factory"),
-          crossFeature("navigation", "learn"),
           crossFeature("notebook", "navigation"),
-          crossFeature("learn", "settings"),
           crossFeature("latex", "workbench"),
           crossFeature("navigation", "memory"),
           crossFeature("navigation", "pi"),
@@ -98,7 +90,7 @@ export default defineConfig([
     },
   },
   {
-    // packages/chat-ui ships to LearnHarness's overlay in part (`package.json` `exports`), nothing in it reaches this app's `@/` modules.
+    // packages/chat-ui is standalone: nothing in it reaches this app's `@/` modules.
     files: ["packages/**/*.{ts,tsx}"],
     ignores: ["packages/**/__tests__/**"],
     rules: {

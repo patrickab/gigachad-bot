@@ -3,7 +3,7 @@
 - Consumes pi-host's OpenAI-compatible gateway (`pi_host.gateway_url()`, bearer `pi_host.token()`): `/v1/models`
   lists Pi's providers (Anthropic subscription and API keys, D13) with each model's `thinking_levels`
 - Provides stored-selector -> gateway id translation, the gateway catalog for the settings panel, and each model's
-  effort ladder for `reasoning_levels` and LearnHarness
+  effort ladder for `reasoning_levels`
 
 A Pi model is an ordinary selector string on every call path, `litellm_proxy/anthropic/claude-opus-4-5`, and every
 backend completion goes to the gateway under `gateway_model_id(selector)` (`lib/completions.py`).

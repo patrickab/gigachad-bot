@@ -33,8 +33,8 @@
 | --- | --- | --- | --- | --- | --- |
 | [`ChatReveal`](#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:27-32` |
 | [`ChatRevealHit`](#interface-ChatRevealHit) | interface | ×4 | ×4 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:17-21` |
-| [`ChatContainer`](#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:123-312` |
-| [`ChatContainerProps`](#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:55-88` |
+| [`ChatContainer`](#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:121-304` |
+| [`ChatContainerProps`](#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:55-86` |
 | [`AttachmentActions`](#interface-AttachmentActions) | interface | ×0 | ×0 | What the chat does with its attachments: composer chips and the previews of message attachments. | `src/frontend/features/chat/ChatContainer.tsx:47-53` |
 
 <a id="interface-ChatReveal"></a>
@@ -60,7 +60,7 @@ A search hit in a pair: the `ordinal`-th match of `query` in its question or ans
 
 <a id="interface-ChatContainer"></a>
 
-**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:123-312` · function · ×1 files · ×1 uses
+**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:121-304` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatContainer({
@@ -72,7 +72,6 @@ export function ChatContainer({
   isStreaming,
   onSend,
   onCancel,
-  onDeletePair,
   onEditPair,
   onBranch,
   reveal,
@@ -90,7 +89,7 @@ export function ChatContainer({
 
 <a id="interface-ChatContainerProps"></a>
 
-**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:55-88` · interface · ×1 files · ×1 uses
+**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:55-86` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ChatContainerProps

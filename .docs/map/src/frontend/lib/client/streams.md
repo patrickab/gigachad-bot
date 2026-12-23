@@ -37,7 +37,7 @@
 | --- | --- | --- | --- | --- | --- |
 | [`ConnectionState`](streams/connection.ts.md#interface-ConnectionState) | type | ×5 | ×7 |  | `src/frontend/lib/client/streams/connection.ts:11` |
 | [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:108-114` |
-| [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×4 | ×4 | Run `listener` on every factory change notice and once on each reopen after a drop. Returns the unobserve. | `src/frontend/lib/client/streams/factoryChanges.ts:53-55` |
+| [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×4 | ×4 | Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the… | `src/frontend/lib/client/streams/factoryChanges.ts:97-104` |
 | [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×4 | ×6 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:117-127` |
 | [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×3 | ×3 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:217-227` |
 | [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as pi-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:14-22` |
@@ -71,13 +71,15 @@ Resolve once the change feed knows the head it starts from, opening the feed if 
 - Await it before reading state that change events refresh: every change after the read then arrives as an event
 - Resolves at once without EventSource (tests, server rendering), and after a failed or slow first connection
 
-**`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:53-55` · function · ×4 files · ×4 uses
+**`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:97-104` · function · ×4 files · ×4 uses
 
 ```ts
-export function observeFactoryChanges(listener: () => void): () => void
+export function observeFactoryChanges(listener: () => unknown): () => void
 ```
 
-Run `listener` on every factory change notice and once on each reopen after a drop. Returns the unobserve.
+Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the unobserve.
+
+A listener that reads must return its promise: the next run waits for it.
 
 **`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:117-127` · function · ×4 files · ×6 uses
 

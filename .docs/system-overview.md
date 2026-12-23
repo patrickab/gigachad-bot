@@ -18,7 +18,6 @@ GigaChad Bot is a self-hosted, local-first LLM workspace for conversations, rese
 | Pi thread | A coding-agent conversation: Pi running as an agent thread in harness-bridge's Pi engine, driven through pi-host's engine bridge; distinct from local model chat. Terminal Pi sessions become threads on their own |
 | Factory task / wave | A task is a Pi coding session that the agent-factory package drives through gates, review and merge in its own git worktree, with an optional preview. A wave is a set of tasks built on one branch, reviewed once and merged as a whole |
 | Workbench | One `.md` file or LaTeX project as Neovim beside its rendered view with a Pi chat drawer; files live on disk and the agent edits them there |
-| Learn session | A LearnHarness teaching session (probe, plan, teach, recall), host-only |
 | Memory | Durable facts as plain files in a memory-store root, offered to chats as tools and a prompt index; not vector search |
 | Share link | A revocable secret URL granting one stored resource (today a canvas, edited together) to whoever holds it |
 
@@ -40,7 +39,7 @@ Implementation, persistence, access boundaries, contracts and failure semantics:
 - Select models from providers Pi has a login or API key for, or local Ollama models; the most recently used model is the user's default for new chats, Pi threads and the sandbox, the small and vision helper models and system prompts are editable and supported models expose reasoning controls. Every local-chat model, Ollama included, answers through pi-host's completion gateway; Pi tabs are separate.
 - Stream replies, revisit histories, branch from a message, merge branches back. A request on a dead connection is sent again (at worst a reply is generated twice); a transport failure shows in the reply.
 - Projects organize chats and artifacts, with a lightweight task board (separate from factory boards). A chat's containing project, not the selected one, determines its project memory.
-- Rename projects, learn sessions, project files and mounted files from the sidebar. Every reference follows, open tabs on all devices move, an open Neovim keeps unsaved text, a name in use is refused, a LaTeX project rebuilds. A project rename moves its chats, documents, canvases, architecture, memory and attachments to the new slug; a taken slug is refused.
+- Rename projects, project files and mounted files from the sidebar. Every reference follows, open tabs on all devices move, an open Neovim keeps unsaved text, a name in use is refused, a LaTeX project rebuilds. A project rename moves its chats, documents, canvases, architecture, memory and attachments to the new slug; a taken slug is refused.
 - Archive projects (and, per device, Code directories); restore from the archive list. A tab picker (Space outside text fields) searches open tabs; Delete at the search's end or Alt+W closes the highlighted tab, Alt+T opens a background tab, and the picker stays open.
 - The sidebar, the tab/chat/Pi session pickers, and the prompt editor exist once for the app and act on the tab in front; a tab keeps its own surface, chat, drafts, Save-as dialog and top bar. A chat's messages belong to its tab, a Pi thread's live state to the thread, so two views of one thread show the same run. A streamed reply re-renders only the live turn and the readouts that show it, not the sidebar or settled turns.
 - Attach uploads, mounted files, documents, architecture sources, or drawings. Toggle attachments out of context without deleting them; open them to preview or edit. Generated tool artifacts can be reused as documents; web research keeps source references.
@@ -150,11 +149,6 @@ The agent-factory package (outside this repository) runs each task's coder, the 
 - `factory.yaml` and `.factory/agents/coder.md` and `reviewer.md` come from the target's commit; the coder cannot change them.
 - Requires host access and the installed `factory` CLI, which the backend runs; without it the board says where to get it.
 
-## Learn mode
-
-- LearnHarness inside gigachad probes what you know, plans concepts toward a goal, teaches with checks and keeps a global knowledge graph. Sessions appear in the sidebar and open as tabs.
-- Host-only, single learner. LearnHarness owns its knowledge; gigachad chats never read it. More: [integration-learnharness](integration-learnharness.md).
-
 ## Memory
 
 - Memory is the memory-store package: JSON fact lists (each with a description) and Markdown documents in named memory_stores under one root. The host login shares the machine's root (`~/.pi/memory_store`) with Pi; other logins get their own folder in the checkout.
@@ -165,7 +159,7 @@ The agent-factory package (outside this repository) runs each task's coder, the 
 
 ## Access and failure limits
 
-- Pi threads, factory, Neovim, the workbench, learn mode, production redeploy and files outside ordinary mounts require host access; other identities stay within mounted roots. Credential-store protection limits host file access outside those roots; do not mount secret directories expecting a blanket denylist. A share link is the one way past identity: its holder reaches its one resource.
+- Pi threads, factory, Neovim, the workbench, production redeploy and files outside ordinary mounts require host access; other identities stay within mounted roots. Credential-store protection limits host file access outside those roots; do not mount secret directories expecting a blanket denylist. A share link is the one way past identity: its holder reaches its one resource.
 - Mounted trees omit ignored/internal directories. Text editing refuses non-UTF-8 data.
 - A reference is not a backup: a missing one keeps only its last snapshot. PDF extraction may lag a changed file; visual attachments do not update a sent snapshot.
 - Model/provider, OCR, research, sandbox, architecture, Pi and factory services have independent prerequisites. Unavailability, invalid upstream responses, rejected edits and failed saves stay visible, never shown as successful empty results.

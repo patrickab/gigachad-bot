@@ -35,14 +35,14 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadTurnActions`](#interface-useThreadTurnActions) | function | ×1 | ×1 | Fork, edit and delete for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place. | `src/frontend/features/pi/useThreadTurnActions.ts:72-76` |
+| [`useThreadTurnActions`](#interface-useThreadTurnActions) | function | ×1 | ×1 | Fork and edit for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place. | `src/frontend/features/pi/useThreadTurnActions.ts:69-73` |
 
 <a id="interface-useThreadTurnActions"></a>
 
-**`useThreadTurnActions`** · `src/frontend/features/pi/useThreadTurnActions.ts:72-76` · function · ×1 files · ×1 uses
+**`useThreadTurnActions`** · `src/frontend/features/pi/useThreadTurnActions.ts:69-73` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThreadTurnActions(threadId: string, openThread: (threadId: string) => void): ThreadTurnActions
 ```
 
-Fork, edit and delete for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place.
+Fork and edit for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place.

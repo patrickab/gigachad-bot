@@ -31,14 +31,13 @@ Facts:
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/models.py`](../backend/routes/models.py.md)
 - [`src/backend/routes/ocr.py`](../backend/routes/ocr.py.md)
-- [`src/lib/learnharness_config.py`](learnharness_config.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelProviderStore`](#interface-ModelProviderStore) | class | ×5 | ×8 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:147-226` |
-| [`providers_for_ui`](#interface-providers_for_ui) | function | ×2 | ×2 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_provider_store.py:44-48` |
+| [`ModelProviderStore`](#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:147-226` |
+| [`providers_for_ui`](#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_provider_store.py:44-48` |
 | [`DEFAULT_MODEL_DEFAULTS`](#interface-DEFAULT_MODEL_DEFAULTS) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:30` |
 | [`DEFAULT_PROVIDERS`](#interface-DEFAULT_PROVIDERS) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:23-27` |
 | [`LEGACY_DEFAULT_KEYS`](#interface-LEGACY_DEFAULT_KEYS) | constant | ×0 | ×0 |  | `src/lib/model_provider_store.py:38` |
@@ -54,7 +53,7 @@ Facts:
 
 <a id="interface-ModelProviderStore"></a>
 
-**`ModelProviderStore`** · `src/lib/model_provider_store.py:147-226` · class · ×5 files · ×8 uses
+**`ModelProviderStore`** · `src/lib/model_provider_store.py:147-226` · class · ×4 files · ×7 uses
 
 ```python
 class ModelProviderStore
@@ -64,7 +63,7 @@ Persists the editable provider catalog, defaults and tab order in the ``model`` 
 
 <a id="interface-providers_for_ui"></a>
 
-**`providers_for_ui`** · `src/lib/model_provider_store.py:44-48` · function · ×2 files · ×2 uses
+**`providers_for_ui`** · `src/lib/model_provider_store.py:44-48` · function · ×1 files · ×1 uses
 
 ```python
 def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]

@@ -1,7 +1,7 @@
 // Composer live math: `$…$` and `$$…$$` render with KaTeX in place while no cursor or selection touches them,
 // and show their source while one does (Obsidian-style live preview). Rendering never changes the document.
 // - Which `$` open and close inline math is the message renderer's Pandoc rule (`singleDollarEnd` in
-//   packages/chat-ui/src/math.ts), kept here as an own copy: change both together
+//   components/content/markdown/math.ts), kept here as an own copy: change both together
 // - Inline code and code fences (from the markdown syntax tree) are never math: assumes the markdown language
 // - Decorations come from a state field, not a view plugin: replace decorations that span line breaks must come from a state field
 // - Standalone extension; ComposerEditor wires it in next to markdownEditing() and composerHighlighting()

@@ -21,8 +21,8 @@ export interface TextHighlight {
 
 /** Streaming and re-renders replace text nodes: repaint at most this often. */
 const PAINT_DELAY_MS = 150
-/** Rendered text the stored text does not hold: buttons (code headers) and KaTeX's output (math is painted twice). */
-const NOT_MESSAGE_TEXT = "button, .katex"
+/** Rendered text the stored text does not hold: buttons (code headers), a computed table of contents and KaTeX's output (math is painted twice). */
+const NOT_MESSAGE_TEXT = "button, nav, .katex"
 
 /** The CSS Custom Highlight registry, null in a browser without it: hits are then not painted, jumping to one still works. */
 function highlightRegistry(): HighlightRegistry | null {

@@ -20,12 +20,12 @@
 | --- | --- | --- | --- | --- | --- |
 | [`TurnPreview`](#interface-TurnPreview) | function | ×3 | ×4 | Collapsed answer: one row per tool, then the answer in a scrollable surface that never toggles the card. | `src/frontend/packages/chat-ui/src/Turn.tsx:45-66` |
 | [`TurnSurface`](#interface-TurnSurface) | function | ×3 | ×6 | Inset surface inside an expanded card: the answer, or a tool call. | `src/frontend/packages/chat-ui/src/Turn.tsx:69-71` |
-| [`CopyAction`](#interface-CopyAction) | function | ×2 | ×2 | Copy `text` as markdown, confirmed by a check mark. | `src/frontend/packages/chat-ui/src/Turn.tsx:135-138` |
-| [`ForkAction`](#interface-ForkAction) | function | ×2 | ×1 | Start a new session or branch from this point. | `src/frontend/packages/chat-ui/src/Turn.tsx:141-143` |
-| [`TurnAction`](#interface-TurnAction) | function | ×2 | ×2 | Icon button in a region's action row. | `src/frontend/packages/chat-ui/src/Turn.tsx:112-132` |
+| [`CopyAction`](#interface-CopyAction) | function | ×2 | ×1 | Copy `text` as markdown, confirmed by a check mark. | `src/frontend/packages/chat-ui/src/Turn.tsx:143-146` |
+| [`ForkAction`](#interface-ForkAction) | function | ×2 | ×1 | Start a new session or branch from this point. | `src/frontend/packages/chat-ui/src/Turn.tsx:149-151` |
+| [`TurnAction`](#interface-TurnAction) | function | ×2 | ×1 | Icon button in a region's action row. | `src/frontend/packages/chat-ui/src/Turn.tsx:120-140` |
 | [`TurnCard`](#interface-TurnCard) | function | ×2 | ×2 | Card around one question and its answer. Pair with `turn.css`. | `src/frontend/packages/chat-ui/src/Turn.tsx:19-31` |
 | [`TurnHeader`](#interface-TurnHeader) | function | ×2 | ×1 | Collapsed header: `icon` (a question that is no typed prompt), one-line label and the expand chevron. | `src/frontend/packages/chat-ui/src/Turn.tsx:34-42` |
-| [`TurnRegion`](#interface-TurnRegion) | function | ×2 | ×4 | Content and hover actions for one side of a turn. | `src/frontend/packages/chat-ui/src/Turn.tsx:80-109` |
+| [`TurnRegion`](#interface-TurnRegion) | function | ×2 | ×4 | Content and hover actions for one side of a turn. | `src/frontend/packages/chat-ui/src/Turn.tsx:81-117` |
 | [`TurnPreviewTool`](#interface-TurnPreviewTool) | interface | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:11-16` |
 | [`TurnRole`](#interface-TurnRole) | type | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:9` |
 
@@ -51,7 +51,7 @@ Inset surface inside an expanded card: the answer, or a tool call.
 
 <a id="interface-CopyAction"></a>
 
-**`CopyAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:135-138` · function · ×2 files · ×2 uses
+**`CopyAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:143-146` · function · ×2 files · ×1 uses
 
 ```tsx
 export function CopyAction({ text, label }: { text: string; label: string })
@@ -61,7 +61,7 @@ Copy `text` as markdown, confirmed by a check mark.
 
 <a id="interface-ForkAction"></a>
 
-**`ForkAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:141-143` · function · ×2 files · ×1 uses
+**`ForkAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:149-151` · function · ×2 files · ×1 uses
 
 ```tsx
 export function ForkAction({ label, onFork }: { label: string; onFork: () => void })
@@ -71,7 +71,7 @@ Start a new session or branch from this point.
 
 <a id="interface-TurnAction"></a>
 
-**`TurnAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:112-132` · function · ×2 files · ×2 uses
+**`TurnAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:120-140` · function · ×2 files · ×1 uses
 
 ```tsx
 export function TurnAction({ label, icon, onClick, tone }: {
@@ -112,7 +112,7 @@ Collapsed header: `icon` (a question that is no typed prompt), one-line label an
 
 <a id="interface-TurnRegion"></a>
 
-**`TurnRegion`** · `src/frontend/packages/chat-ui/src/Turn.tsx:80-109` · function · ×2 files · ×4 uses
+**`TurnRegion`** · `src/frontend/packages/chat-ui/src/Turn.tsx:81-117` · function · ×2 files · ×4 uses
 
 ```tsx
 export function TurnRegion({ role, tail = "text", actions, onCollapse, icon, children }: {
@@ -130,6 +130,7 @@ Content and hover actions for one side of a turn.
 - `tail="text"`: the content may end in a paragraph, whose last line then also holds the actions
 - `onCollapse`: makes the strip above the content and the chevron collapse the turn, the content stays selectable
 - `icon` marks a question that is no typed prompt
+- A question's actions stand under the chevron, an answer's below its content
 
 <a id="interface-TurnPreviewTool"></a>
 

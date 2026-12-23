@@ -1,6 +1,6 @@
 # `src/frontend/packages/chat-ui/src/code.css`
 
-Fenced code and diagrams of @gigachad/chat-ui (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`), the only copy: the…
+Fenced code and diagrams of @gigachad/chat-ui (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`).
 
 ## Directory
 

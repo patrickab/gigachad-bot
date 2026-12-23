@@ -75,8 +75,6 @@ interface ChatPairBodyProps {
   /** Unset for a live pair. */
   onCollapse?: () => void
   onAttachmentClick?: (messageIndex: number, attachment: Attachment) => void
-  /** Unset -> read-only pair without a delete action. */
-  onDelete?: (index: number) => void
   /** The question's edit with the new text. Unset -> no edit action. */
   onEdit?: (index: number, text: string) => void
   /** Counts the pairs after the one whose question is at message `index`, removed by an edit: read when an edit is submitted. */
@@ -85,7 +83,7 @@ interface ChatPairBodyProps {
 }
 
 /** An open pair's card content: the question, its tool calls and the answer. Props stay equal for a settled pair, so a streamed frame skips it. */
-export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreaming, onCollapse, onAttachmentClick, onDelete, onEdit, laterTurnsOf, onBranch }: ChatPairBodyProps) {
+export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreaming, onCollapse, onAttachmentClick, onEdit, laterTurnsOf, onBranch }: ChatPairBodyProps) {
   return (
     <>
       <ChatMessage
@@ -95,7 +93,6 @@ export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreamin
         index={globalIndex}
         isStreaming={isStreaming}
         onAttachmentClick={onAttachmentClick}
-        onDelete={onDelete}
         onEdit={onEdit}
         laterTurnsOf={laterTurnsOf}
         onCollapse={onCollapse}

@@ -1,20 +1,22 @@
 # `pi-host/src/gateway/index.ts`
 
-OpenAI-compatible completion gateway (/v1/models, /v1/chat/completions) and /usage over Pi's model runtime.
+HTTP routes for model completions (/v1/models, /v1/chat/completions) and provider quota (/usage).
 
-Independent of Pi RPC sessions; uses Pi's ModelRuntime for provider access, optionally OMP for Anthropic. A preview pi-host pins every completion to one model (contract preview-model-pin).
+The backend, LearnHarness and gateway-provider threads reach every model through these routes. It only translates between HTTP and package completion-bridge, which runs the completions; a preview pi-host pins every completion to one model.
 
 Consumes:
-- Pi ModelRuntime
-- OMP gateway
+- CompletionBridge of package completion-bridge (contract completion-bridge), by default completionBridge.ts
 - PREVIEW_MODEL from previewModel.ts, passed to handleGateway
 
 Provides:
-- handleGateway
-- createGateway (models, fetchJson?, omp?, pinnedModel?)
+- handleGateway for server.ts; undefined for a route that is not the gateway's
+- createGateway(bridge, pinnedModel?)
+- Routes and failure forms of contract completion-gateway-http
 
 Invariants:
-- With pinnedModel set, the chat completion body's model is replaced before OMP or Pi sees it, stream and non-stream; the response names the pinned model
+- With pinnedModel set, the body's model is replaced before the bridge sees it, so routing follows the pin; every other client field passes through
+- /v1 failures: a CompletionError keeps its status and the upstream body when set, any other error is 500; /usage failures have no type or code and default to 502
+- One signal per completion aborts on client disconnect and on response body cancel
 
 ## Directory
 

@@ -25,24 +25,23 @@ const messages: Message[] = [
 ]
 
 function chat(isStreaming: boolean) {
-  return <ChatContainer chatId="c1" messages={messages} isStreaming={isStreaming} onSend={() => {}} onCancel={() => {}} onDeletePair={() => {}} onEditPair={() => {}} />
+  return <ChatContainer chatId="c1" messages={messages} isStreaming={isStreaming} onSend={() => {}} onCancel={() => {}} onEditPair={() => {}} />
 }
 
 /** The question actions of every open pair. */
-const questionActions = () => screen.getAllByRole("group", { name: "Question actions" }).map((group) => within(group).getAllByRole("button").map((button) => button.getAttribute("aria-label")))
+const questionActions = () => screen.queryAllByRole("group", { name: "Question actions" }).map((group) => within(group).getAllByRole("button").map((button) => button.getAttribute("aria-label")))
 
 describe("a chat's question actions", () => {
   afterEach(cleanup)
 
-  it("offers no edit and no delete on any pair while a reply streams, both again once it ends", () => {
+  it("offers no edit on any pair while a reply streams, and again once it ends", () => {
     const { rerender } = render(chat(false))
     fireEvent.click(screen.getByRole("button", { name: "Question 0" }))
-    const settled = ["Copy message", "Edit message", "Delete turn"]
+    const settled = ["Edit message"]
     expect(questionActions()).toEqual([settled, settled])
 
     rerender(chat(true))
-    // The settled pair keeps copy, the live one has none
-    expect(questionActions()).toEqual([["Copy message"]])
+    expect(questionActions()).toEqual([])
 
     rerender(chat(false))
     expect(questionActions()).toEqual([settled, settled])

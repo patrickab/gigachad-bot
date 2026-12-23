@@ -38,7 +38,6 @@
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../features/editor/pdf/PdfAssistant.tsx.md)
 - [`src/frontend/features/editor/terminalSlot.ts`](../features/editor/terminalSlot.ts.md)
 - [`src/frontend/features/latex/present/PresentationWindow.tsx`](../features/latex/present/PresentationWindow.tsx.md)
-- [`src/frontend/features/learn/LearnSidebar.tsx`](../features/learn/LearnSidebar.tsx.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../features/navigation/TabPicker.tsx.md)
 - [`src/frontend/features/notebook/NotebookEditor.tsx`](../features/notebook/NotebookEditor.tsx.md)
@@ -52,11 +51,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEventListener`](#interface-useEventListener) | function | ×39 | ×61 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
+| [`useEventListener`](#interface-useEventListener) | function | ×38 | ×60 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 
 <a id="interface-useEventListener"></a>
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×39 files · ×61 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×38 files · ×60 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void

@@ -21,9 +21,7 @@
 | [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | ? |
 | [`useEventListener.ts`](hooks/useEventListener.ts.md)       | ? |
 | [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | Calls back with every changed file of a watch set: disk files through the file watch, stored keys through the change… |
-| [`useFrameAttachment.ts`](hooks/useFrameAttachment.ts.md)   | ? |
 | [`useFrameOverSlot.ts`](hooks/useFrameOverSlot.ts.md)       | ? |
-| [`useFrameThemeName.ts`](hooks/useFrameThemeName.ts.md)     | ? |
 | [`useLatestRequest.ts`](hooks/useLatestRequest.ts.md)       | ? |
 | [`useLatexBuild.ts`](hooks/useLatexBuild.ts.md)             | Builds a LaTeX project's root on demand and whenever a file in its folder changes; builds never overlap. Shared by the… |
 | [`useLoadWhile.ts`](hooks/useLoadWhile.ts.md)               | ? |
@@ -77,7 +75,6 @@
 - [`src/frontend/features/factory/`](features/factory.md)
 - [`src/frontend/features/latex/`](features/latex.md)
 - [`src/frontend/features/latex/present/`](features/latex/present.md)
-- [`src/frontend/features/learn/`](features/learn.md)
 - [`src/frontend/features/memory/`](features/memory.md)
 - [`src/frontend/features/mobile/canvas/`](features/mobile/canvas.md)
 - [`src/frontend/features/mobile/chat/`](features/mobile/chat.md)
@@ -98,16 +95,16 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×36 | ×54 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
-| [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×34 | ×36 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
+| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×35 | ×53 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
+| [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×33 | ×35 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×18 | ×19 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×15 | ×16 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×14 | ×16 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×11 | ×15 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×9 | ×9 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
-| [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×9 | ×11 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
+| [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×8 | ×9 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×8 | ×13 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×6 | ×7 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×6 | ×6 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:32-60` |
@@ -140,13 +137,10 @@
 | [`useConnectionState`](hooks/useConnectionState.ts.md#interface-useConnectionState) | function | ×1 | ×1 | The aggregate state of the data layer's streams; `open` on the server and before hydration. | `src/frontend/hooks/useConnectionState.ts:11-13` |
 | [`useDebouncedCall`](hooks/useDebouncedSave.ts.md#interface-useDebouncedCall) | function | ×1 | ×1 | Run the latest scheduled action once `delayMs` passed without another `schedule`, for sources that change outside React… | `src/frontend/hooks/useDebouncedSave.ts:12-37` |
 | [`useDebouncedSave`](hooks/useDebouncedSave.ts.md#interface-useDebouncedSave) | function | ×1 | ×1 | Autosave `value` once it has been quiet for `delayMs`, and once more on unmount. | `src/frontend/hooks/useDebouncedSave.ts:45-62` |
-| [`useFrameAttachment`](hooks/useFrameAttachment.ts.md#interface-useFrameAttachment) | function | ×1 | ×1 | Which tab a shared frame (learn) is laid over: the tab the tab picker previews while it shows one, else the frontmost. | `src/frontend/hooks/useFrameAttachment.ts:11-19` |
-| [`useFrameOverSlot`](hooks/useFrameOverSlot.ts.md#interface-useFrameOverSlot) | function | ×1 | ×1 | Lay the fixed `frame` over `slot` and keep it there. The frame never moves in the DOM, moving an iframe reloads it. | `src/frontend/hooks/useFrameOverSlot.ts:69-81` |
-| [`useFrameThemeName`](hooks/useFrameThemeName.ts.md#interface-useFrameThemeName) | function | ×1 | ×1 | Theme to send an embedded frame: flips only once the color switch's reveal runs (`afterColorReveal`). | `src/frontend/hooks/useFrameThemeName.ts:9-14` |
 | [`useIsBackendDown`](hooks/useConnectionState.ts.md#interface-useIsBackendDown) | function | ×1 | ×1 | Whether the backend itself is down, not just one stream. | `src/frontend/hooks/useConnectionState.ts:21-46` |
 | [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:133-242` |
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×36 files · ×54 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×35 files · ×53 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void
@@ -154,7 +148,7 @@ export function useEventListener<K extends keyof WindowEventMap>(target: "window
 
 Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A ref target subscribes to the element mounted when the effect runs.
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:28-44` · function · ×34 files · ×36 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:28-44` · function · ×33 files · ×35 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)
@@ -212,14 +206,6 @@ export function useNowMs(intervalMs = 60_000, active = true): number
 
 Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch).
 
-**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×9 files · ×11 uses
-
-```ts
-export function useRequiredContext<T>(context: Context<T | null>, message: string): T
-```
-
-Value of `context`, throwing `message` when used outside its provider.
-
 **`useThemeName`** · `src/frontend/hooks/useThemeName.ts:14-16` · function · ×9 files · ×12 uses
 
 ```ts
@@ -239,6 +225,14 @@ Run `load` each time `active` turns true (or `load` changes while active) and ha
 - A result arriving after `active` turned false, `load` changed or the component unmounted is dropped
 - Pass a stable `load` (a module function or a `useCallback` over its inputs); `onValue` and `onError` may be inline
 - Without `onError` a failure is ignored
+
+**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×8 files · ×9 uses
+
+```ts
+export function useRequiredContext<T>(context: Context<T | null>, message: string): T
+```
+
+Value of `context`, throwing `message` when used outside its provider.
 
 **`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-70` · function · ×8 files · ×13 uses
 
@@ -554,39 +548,6 @@ Autosave `value` once it has been quiet for `delayMs`, and once more on unmount.
 
 - `save(value, force)` runs with `force` false for the autosave and the unmount flush; the debounce cleanup alone would drop the last edits
 - Returns `flush(force)` for explicit saves such as a shortcut
-
-**`useFrameAttachment`** · `src/frontend/hooks/useFrameAttachment.ts:11-19` · function · ×1 files · ×1 uses
-
-```ts
-export function useFrameAttachment<A extends { peek?: boolean }>()
-```
-
-Which tab a shared frame (learn) is laid over: the tab the tab picker previews while it shows one, else the frontmost.
-
-- `attach(next)` registers a tab's slot as frontmost or, with `peek`, previewed, and returns the detach
-- A preview of a tab without a frame leaves the frame with the frontmost tab
-
-**`useFrameOverSlot`** · `src/frontend/hooks/useFrameOverSlot.ts:69-81` · function · ×1 files · ×1 uses
-
-```ts
-export function useFrameOverSlot(frame: HTMLIFrameElement | null, slot: HTMLElement | null)
-```
-
-Lay the fixed `frame` over `slot` and keep it there. The frame never moves in the DOM, moving an iframe reloads it.
-
-- Writes the frame's style directly, so it follows a resizing slot in the same paint (a render would trail it)
-- Without a slot it parks as a zero box at the viewport origin: Chrome throttles an off-screen
-  cross-origin frame, then the frame app never hydrates and never reports ready
-- A slot of a peeked tab is scaled down: the frame keeps the slot's layout size, scales onto it and follows it every
-  animation frame, back to plain following once the tab is picked
-
-**`useFrameThemeName`** · `src/frontend/hooks/useFrameThemeName.ts:9-14` · function · ×1 files · ×1 uses
-
-```ts
-export function useFrameThemeName(): ThemeName
-```
-
-Theme to send an embedded frame: flips only once the color switch's reveal runs (`afterColorReveal`).
 
 **`useIsBackendDown`** · `src/frontend/hooks/useConnectionState.ts:21-46` · function · ×1 files · ×1 uses
 

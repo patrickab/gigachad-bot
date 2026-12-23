@@ -19,19 +19,18 @@ The process-wide PostgreSQL connection pool.
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/server.py`](../backend/server.py.md)
 - [`src/lib/decision_asks.py`](decision_asks.py.md)
-- [`src/lib/learnharness_config.py`](learnharness_config.py.md)
 - [`src/lib/repository_index.py`](repository_index.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×9 | ×32 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
-| [`close_postgres_pool`](#interface-close_postgres_pool) | function | ×2 | ×2 | Release database connections during backend shutdown. | `src/lib/postgres_pool.py:29-34` |
+| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×8 | ×31 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
+| [`close_postgres_pool`](#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/postgres_pool.py:29-34` |
 
 <a id="interface-get_postgres_pool"></a>
 
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×9 files · ×32 uses
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×8 files · ×31 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -41,7 +40,7 @@ Return the process-wide connection pool for Postgres storage.
 
 <a id="interface-close_postgres_pool"></a>
 
-**`close_postgres_pool`** · `src/lib/postgres_pool.py:29-34` · function · ×2 files · ×2 uses
+**`close_postgres_pool`** · `src/lib/postgres_pool.py:29-34` · function · ×1 files · ×1 uses
 
 ```python
 def close_postgres_pool() -> None

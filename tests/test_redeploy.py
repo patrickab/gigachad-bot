@@ -10,16 +10,12 @@ import pytest
 
 from tests.shell import REPOSITORY, environment_with, fake_command, run_script
 
-ACTIVE_UNITS = "gigachad-bot.service gigachad-bot-pi-host.service gigachad-bot-preview-gate.service " + (
-    "gigachad-bot-learnharness.service gigachad-bot-learnharness-gate.service"
-)
+ACTIVE_UNITS = "gigachad-bot.service gigachad-bot-pi-host.service gigachad-bot-preview-gate.service"
 GIGACHAD_FILES = {
     "src/backend/server.py": "app = 1\n",
     "src/frontend/app/page.tsx": "page\n",
     "pi-host/src/server.ts": "serve\n",
     "deploy/load-env.sh": (REPOSITORY / "deploy/load-env.sh").read_text(),
-    "deploy/run-production-learnharness.sh": "#!/usr/bin/env bash\n",
-    "run-learnharness.sh": "#!/usr/bin/env bash\necho abc\n",
     "uv.lock": "locked\n",
     "pi-host/package.json": '"harness-bridge": "workspace:*"\n',
     "bun.lock": "old\n",
@@ -178,12 +174,10 @@ def deployment(tmp_path: Path) -> Deployment:
     gigachad_origin = seeded_origin(tmp_path, "gigachad", GIGACHAD_FILES)
     landed = clone(gigachad_origin, tmp_path / "landed")
     prod = clone(gigachad_origin, tmp_path / "prod")
-    for dependencies in ("src/c4/node_modules", "src/frontend/node_modules"):
-        (prod / dependencies).mkdir(parents=True)
+    (prod / "src/c4/node_modules").mkdir(parents=True)
     main = clone(gigachad_origin, tmp_path / "main")
-    for dependencies in ("src/c4/node_modules", "src/frontend/node_modules"):
-        (main / dependencies).mkdir(parents=True)
-        (main / dependencies / "package").write_text("from main\n")
+    (main / "src/c4/node_modules").mkdir(parents=True)
+    (main / "src/c4/node_modules/package").write_text("from main\n")
     install_python_environment(main)
     environment = environment_with(
         binaries,
@@ -297,17 +291,16 @@ def test_full_deploy_restarts_the_backend_and_the_preview_gate(deployment: Deplo
 
 
 def test_lockfile_change_takes_the_main_checkouts_packages_without_installing(deployment: Deployment):
-    (deployment.main / "src/frontend/package-lock.json").write_text("lock 2\n")
-    commit(deployment.landed, "src/frontend/package-lock.json", "lock 2\n")
+    (deployment.main / "src/c4/package-lock.json").write_text("lock 2\n")
+    commit(deployment.landed, "src/c4/package-lock.json", "lock 2\n")
     landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 5\n")
 
     done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
 
     assert done.returncode == 0, done.stderr
-    assert (deployment.prod / "src/frontend/node_modules/package").read_text() == "from main\n"
-    assert not (deployment.prod / "src/frontend/node_modules.previous").exists()
-    assert has_line(report_lines(done), "ran frontend deps")
-    assert has_line(report_lines(done), "skipped c4 deps")
+    assert (deployment.prod / "src/c4/node_modules/package").read_text() == "from main\n"
+    assert not (deployment.prod / "src/c4/node_modules.previous").exists()
+    assert has_line(report_lines(done), "ran c4 deps")
     assert deployment.calls("npm") == [] and deployment.calls("uv") == []
 
 
@@ -539,7 +532,4 @@ def test_unit_installer_installs_the_current_units(tmp_path: Path):
         "gigachad-bot-pi-host.service",
         "gigachad-bot-pi-engine.service",
         "gigachad-bot-preview-gate.service",
-        "gigachad-bot-learnharness.service",
-        "gigachad-bot-learnharness-gate.service",
-        "gigachad-bot-learnharness-backup.timer",
     }

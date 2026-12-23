@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/useChatTurns.ts`
 
-A tab's chat turns: send, edit and delete pairs, building the request fields from the tab's config.
+A tab's chat turns: send and edit pairs, building the request fields from the tab's config.
 
 ## Directory
 
@@ -25,13 +25,12 @@ A tab's chat turns: send, edit and delete pairs, building the request fields fro
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useChatTurns`](#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair delete and edit, and undoable attachment… | `src/frontend/features/chat/useChatTurns.ts:67-258` |
-| [`DELETE_UNSAVED`](#interface-DELETE_UNSAVED) | constant | ×0 | ×0 | What the reader is told when a pair's delete or an edit's cut could not be saved: the pair stays. | `src/frontend/features/chat/useChatTurns.ts:58` |
-| [`EDIT_UNSAVED`](#interface-EDIT_UNSAVED) | constant | ×0 | ×0 |  | `src/frontend/features/chat/useChatTurns.ts:59` |
+| [`useChatTurns`](#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:66-251` |
+| [`EDIT_UNSAVED`](#interface-EDIT_UNSAVED) | constant | ×0 | ×0 | What the reader is told when an edit's cut could not be saved: the pair stays. | `src/frontend/features/chat/useChatTurns.ts:58` |
 
 <a id="interface-useChatTurns"></a>
 
-**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:67-258` · function · ×1 files · ×1 uses
+**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:66-251` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatTurns({
@@ -55,25 +54,17 @@ export function useChatTurns({
 })
 ```
 
-Send and edit chat turns: attachment intake, tool artifacts, autosave, pair delete and edit, and undoable attachment removal.
+Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal.
 
 - `save` writes the history file (a no-op without one) and rejects when it fails; `autosave` swallows that
-- `turnError`: why the last delete or edit left its pair in place, null once a later one (or a send) goes through
-
-<a id="interface-DELETE_UNSAVED"></a>
-
-**`DELETE_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:58` · constant · ×0 files · ×0 uses
-
-```ts
-export const DELETE_UNSAVED
-```
-
-What the reader is told when a pair's delete or an edit's cut could not be saved: the pair stays.
+- `turnError`: why the last edit left its pair in place, null once a later one (or a send) goes through
 
 <a id="interface-EDIT_UNSAVED"></a>
 
-**`EDIT_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:59` · constant · ×0 files · ×0 uses
+**`EDIT_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:58` · constant · ×0 files · ×0 uses
 
 ```ts
 export const EDIT_UNSAVED
 ```
+
+What the reader is told when an edit's cut could not be saved: the pair stays.

@@ -52,8 +52,6 @@ describe("renamedTab", () => {
   it("leaves tabs of other files and kinds alone", () => {
     const other = tabWith({ kind: "document", path: "project/proj/document/other.md", projectSlug: "proj" })
     expect(renamedTab(other, "project/proj/document/notes.md", "project/proj/document/ideas.md")).toBe(other)
-    const learn = tabWith({ kind: "learn", path: OLD, projectSlug: null, learn: { kind: "session", sessionId: "s" } })
-    expect(renamedTab(learn, OLD, NEW)).toBe(learn)
   })
 
   it("drops the session key when the project folder moves", () => {
@@ -198,10 +196,11 @@ describe("parseSavedTabs", () => {
     for (const raw of [null, "", "{", "{}", JSON.stringify({ tabs: [] })]) expect(parseSavedTabs(raw)).toBeNull()
   })
 
-  it("keeps saved Pi tabs and drops the omp tabs old builds saved", () => {
+  it("keeps saved Pi tabs and drops the omp and learn tabs old builds saved", () => {
     const pi = { ...nextTab(), ...showingItem({ kind: "pi", path: "app", projectSlug: null, pi: { sessionId: "s1", repo: "app" } }) }
     const omp = { ...nextTab(), appMode: "omp", workspaceItem: { kind: "omp", path: "/git/app", projectSlug: null, omp: { kind: "session", sessionId: "o1" } } }
-    expect(parseSavedTabs(JSON.stringify({ tabs: [omp, pi], activeId: omp.id }))).toEqual({ tabs: [pi], activeId: pi.id })
+    const learn = { ...nextTab(), workspaceItem: { kind: "learn", path: "", projectSlug: null, learn: { kind: "home" } } }
+    expect(parseSavedTabs(JSON.stringify({ tabs: [omp, learn, pi], activeId: learn.id }))).toEqual({ tabs: [pi], activeId: pi.id })
     expect(parseSavedTabs(JSON.stringify({ tabs: [omp], activeId: omp.id }))).toBeNull()
   })
 

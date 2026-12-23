@@ -21,6 +21,7 @@ The dialog that starts a lone factory task: title, request, images and a big mod
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+- [`src/frontend/packages/chat-ui/src/index.ts`](../../packages/chat-ui/src/index.ts.md)
 
 ## Imported by
 
@@ -30,12 +31,12 @@ The dialog that starts a lone factory task: title, request, images and a big mod
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Modal that starts a factory task in the repo at path `repo` from a title and a request, in its own worktree. | `src/frontend/features/factory/NewTaskDialog.tsx:48-141` |
-| [`changedOverrides`](#interface-changedOverrides) | function | ×0 | ×0 | The overrides of a new task: only the choices that differ from the repo's `settings`. | `src/frontend/features/factory/NewTaskDialog.tsx:32-37` |
+| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Modal that starts a factory task in the repo at path `repo` from a title and a request, in its own worktree. | `src/frontend/features/factory/NewTaskDialog.tsx:49-143` |
+| [`changedOverrides`](#interface-changedOverrides) | function | ×0 | ×0 | The overrides of a new task: only the choices that differ from the repo's `settings`. | `src/frontend/features/factory/NewTaskDialog.tsx:33-38` |
 
 <a id="interface-NewTaskDialog"></a>
 
-**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:48-141` · function · ×1 files · ×1 uses
+**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:49-143` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NewTaskDialog({ repo, open, onClose }: {
@@ -55,7 +56,7 @@ Modal that starts a factory task in the repo at path `repo` from a title and a r
 
 <a id="interface-changedOverrides"></a>
 
-**`changedOverrides`** · `src/frontend/features/factory/NewTaskDialog.tsx:32-37` · function · ×0 files · ×0 uses
+**`changedOverrides`** · `src/frontend/features/factory/NewTaskDialog.tsx:33-38` · function · ×0 files · ×0 uses
 
 ```tsx
 export function changedOverrides(settings: FactoryResolvedSettings, choices: TaskChoices): FactoryTaskOverrides

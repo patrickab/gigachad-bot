@@ -15,7 +15,6 @@ PillTabs: a row of rounded pill buttons choosing one value; plain buttons, or an
 
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](../../features/factory/TaskView.tsx.md)
-- [`src/frontend/features/learn/LearnSidebar.tsx`](../../features/learn/LearnSidebar.tsx.md)
 - [`src/frontend/features/pi/BrainstormDocument.tsx`](../../features/pi/BrainstormDocument.tsx.md)
 - [`src/frontend/features/pi/FactoryDocs.tsx`](../../features/pi/FactoryDocs.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](../../features/pi/FactorySidebar.tsx.md)
@@ -25,11 +24,11 @@ PillTabs: a row of rounded pill buttons choosing one value; plain buttons, or an
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PillTabs`](#interface-PillTabs) | function | ×7 | ×7 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
+| [`PillTabs`](#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
 
 <a id="interface-PillTabs"></a>
 
-**`PillTabs`** · `src/frontend/components/ui/PillTabs.tsx:50-116` · function · ×7 files · ×7 uses
+**`PillTabs`** · `src/frontend/components/ui/PillTabs.tsx:50-116` · function · ×6 files · ×6 uses
 
 ```tsx
 export function PillTabs<T extends string>({ options, value, onChange, tabs, className, pillClassName, disabled, quiet = false }: {

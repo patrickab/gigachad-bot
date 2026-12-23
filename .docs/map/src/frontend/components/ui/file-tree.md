@@ -25,7 +25,6 @@
 
 - [`src/frontend/features/editor/architecture/`](../../features/editor/architecture.md)
 - [`src/frontend/features/editor/diff/`](../../features/editor/diff.md)
-- [`src/frontend/features/learn/`](../../features/learn.md)
 - [`src/frontend/features/navigation/`](../../features/navigation.md)
 - [`src/frontend/features/pi/`](../../features/pi.md)
 
@@ -33,22 +32,22 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileTreeItem`](file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×7 | ×35 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
-| [`FileTree`](file-tree/FileTree.tsx.md#interface-FileTree) | function | ×5 | ×7 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
+| [`FileTreeItem`](file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×27 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
+| [`FileTree`](file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
 | [`useFileTree`](file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Share persisted expansion across mounted tabs without activating their contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` |
-| [`useInlineRename`](file-tree/useInlineRename.ts.md#interface-useInlineRename) | function | ×3 | ×3 | Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it. | `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` |
-| [`usePathTree`](file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×3 | ×3 | Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. With… | `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` |
+| [`useInlineRename`](file-tree/useInlineRename.ts.md#interface-useInlineRename) | function | ×2 | ×2 | Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it. | `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` |
+| [`usePathTree`](file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×2 | ×2 | Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. With… | `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` |
 | [`DEFAULT_DRAG_KIND`](file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:120` |
 | [`FileTreeCreateChoice`](file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-30` |
 | [`TreeActionButton`](file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` |
 
-**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` · interface · ×7 files · ×35 uses
+**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` · interface · ×6 files · ×27 uses
 
 ```tsx
 export interface FileTreeItem<T = unknown>
 ```
 
-**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` · function · ×5 files · ×7 uses
+**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` · function · ×4 files · ×6 uses
 
 ```tsx
 export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, labelAction }: FileTreeProps<T>)
@@ -64,7 +63,7 @@ export function useFileTree({ storageKey, defaultExpanded = [] }: { storageKey?:
 
 Share persisted expansion across mounted tabs without activating their contents.
 
-**`useInlineRename`** · `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` · function · ×3 files · ×3 uses
+**`useInlineRename`** · `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` · function · ×2 files · ×2 uses
 
 ```ts
 export function useInlineRename()
@@ -74,7 +73,7 @@ Which row of a tree is being renamed: one at a time, by a `key` unique across th
 
 - `renameOf` gives a row's `FileTreeItem.rename`, `start` begins a rename from outside (F2, a menu)
 
-**`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` · function · ×3 files · ×3 uses
+**`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` · function · ×2 files · ×2 uses
 
 ```ts
 export function usePathTree(storageKey?: string): FileBranchController

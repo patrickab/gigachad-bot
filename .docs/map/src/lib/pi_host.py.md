@@ -45,7 +45,6 @@ Facts:
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
 - [`src/lib/completions.py`](completions.py.md)
 - [`src/lib/engine.py`](engine.py.md)
-- [`src/lib/learnharness_config.py`](learnharness_config.py.md)
 - [`src/lib/pi_models.py`](pi_models.py.md)
 - [`src/lib/provider_usage.py`](provider_usage.py.md)
 - [`src/lib/research.py`](research.py.md)

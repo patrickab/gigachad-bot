@@ -7,7 +7,6 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchBackendConfig: vi.fn(async () => ({
     vision_model: "vision",
     neovim_available: false,
-    learnharness_url: null,
     host_access: true,
   })),
   fetchUserSettings: vi.fn(async () => ({ last_model: "last-used" })),

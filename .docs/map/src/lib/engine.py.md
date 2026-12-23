@@ -16,6 +16,8 @@ Provides:
 - list_sessions(): every session the engine lists (pages through `list`), any user's; status never `waiting`; used for adoption
 - without_unread_output: empties unread Pi extension output of transcript items
 - start_directory/stop_directory: a lifespan task following the all-threads event stream; its _apply sees session.updated, session.deleted, dialog.requested, dialog.ended and turn.ended but only to keep the summary cache and waiting flag current
+- send answers the id of the turn the message is part of; turn_outcome(thread_id, turn_id) -> TurnOutcome (status, last assistant text), None while the turn is queued or runs
+- TURN_STARTING_STATUSES (idle, failed): a send to a thread in these states starts a turn
 
 Invariants:
 - role null is never sent: pi-host would build the empty definition
@@ -33,6 +35,7 @@ Facts:
 - CODING_ROLE is the backend's only role constant; workbench and factory callers pass their own role names
 - archive is a plain engine call: pi-host runs no cleanup for it, only for deleteSession
 - Resolution is also the base of routes/threads.py's ThreadConfiguration answer, so its fields reach the browser's schema
+- The engine has no non-blocking turn read: turn_outcome gives awaitTurn OPEN_TURN_WAIT_SECONDS (2 s) before it calls the turn open
 
 ## Directory
 

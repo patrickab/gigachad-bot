@@ -6,13 +6,14 @@ Overrides the model of every createSession, setModel, turn-start refresh and gat
 
 Consumes:
 - GIGACHAD_PREVIEW_MODEL environment variable
-- pi-ai Models via the gateway runtime
+- serves() of the completion bridge the routes use (completionBridge.ts)
 
 Provides:
 - readPreviewModel, PREVIEW_MODEL
 
 Invariants:
-- Set but unknown to Pi: pi-host fails at start
+- Set but not served by the bridge, or without a provider: pi-host fails at start naming the value; an unreadable catalogue fails with its own error
+- Unset or empty: the bridge is asked nothing, so no Pi runtime is created at start
 
 ## Directory
 

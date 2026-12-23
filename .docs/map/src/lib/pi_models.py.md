@@ -17,7 +17,6 @@ Pi as a model source: chats reach Pi's logins through pi-host's completion gatew
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/models.py`](../backend/routes/models.py.md)
 - [`src/lib/completions.py`](completions.py.md)
-- [`src/lib/learnharness_config.py`](learnharness_config.py.md)
 - [`src/lib/model_provider_store.py`](model_provider_store.py.md)
 - [`src/lib/reasoning_levels.py`](reasoning_levels.py.md)
 - [`src/lib/research.py`](research.py.md)

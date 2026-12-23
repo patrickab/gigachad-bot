@@ -15,7 +15,6 @@ Renders a tool call's card in a chat message, choosing the renderer by the famil
 - [`src/frontend/features/chat/tools.ts`](tools.ts.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](../conversation/tools/ToolCallRow.tsx.md)
 - [`src/frontend/features/conversation/tools/renderers.ts`](../conversation/tools/renderers.ts.md)
-- [`src/frontend/features/learn/LearnSessionLink.tsx`](../learn/LearnSessionLink.tsx.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/toolCalls.ts`](../../lib/toolCalls.ts.md)
@@ -31,11 +30,11 @@ Renders a tool call's card in a chat message, choosing the renderer by the famil
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatToolCall`](#interface-ChatToolCall) | constant | ×1 | ×1 | One chat tool call as Pi's tool row, through the registered renderers, then the family's result under it. Re-renders… | `src/frontend/features/chat/toolRenderers.tsx:108-115` |
+| [`ChatToolCall`](#interface-ChatToolCall) | constant | ×1 | ×1 | One chat tool call as Pi's tool row, through the registered renderers, then the family's result under it. Re-renders… | `src/frontend/features/chat/toolRenderers.tsx:105-112` |
 
 <a id="interface-ChatToolCall"></a>
 
-**`ChatToolCall`** · `src/frontend/features/chat/toolRenderers.tsx:108-115` · constant · ×1 files · ×1 uses
+**`ChatToolCall`** · `src/frontend/features/chat/toolRenderers.tsx:105-112` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const ChatToolCall

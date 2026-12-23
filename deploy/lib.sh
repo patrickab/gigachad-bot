@@ -111,8 +111,8 @@ sync_python_deps() {
 }
 
 # Runs `npm ci` for src/frontend, which deletes and rewrites its node_modules. run.sh does it once up front and
-# exports GIGACHAD_FRONTEND_DEPS_INSTALLED=1: LearnHarness's chat-ui pack (tsc from that node_modules) and the
-# backend's reloader would otherwise run into the rewrite.
+# exports GIGACHAD_FRONTEND_DEPS_INSTALLED=1: the backend's reloader would
+# otherwise run into the rewrite.
 install_frontend_deps() {
     if [[ -n "${GIGACHAD_FRONTEND_DEPS_INSTALLED:-}" ]]; then
         return 0
@@ -120,11 +120,6 @@ install_frontend_deps() {
     # The frontend imports the deepfocus-ambient submodule's source (src/frontend/packages/deepfocus-ambient)
     git -C "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)" submodule update --init
     uv --directory "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)" run --no-sync gigachad-install
-}
-
-# Packs @gigachad/chat-ui into directory $1 and prints the tarball path (node >= 24 on PATH).
-pack_chat_ui() {
-    (cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../src/frontend" && node packages/chat-ui/pack.mjs --out "$1")
 }
 
 # Installs the bun workspace of the repository root (pi-host and packages/*: one lockfile, one node_modules) when
@@ -192,39 +187,18 @@ postgres_profile() {
     fi
 }
 
-# What the chat-ui tarball LearnHarness is built from is made of: only these change learn mode's build.
-CHAT_UI_SHIPPED=(
-    src/frontend/packages/chat-ui/package.json src/frontend/packages/chat-ui/pack.mjs
-    src/frontend/packages/chat-ui/tsconfig.build.json src/frontend/packages/chat-ui/src/learn-protocol.ts
-    src/frontend/packages/chat-ui/src/markdown.css src/frontend/packages/chat-ui/src/palette.css
-    src/frontend/packages/chat-ui/src/fonts.css src/frontend/packages/chat-ui/src/fonts
-)
-# Paths whose change restarts learn mode.
-LEARN_PATHS=(learnharness-overlay run-learnharness.sh "${CHAT_UI_SHIPPED[@]}")
-
-# Succeeds when the repository path is one of LEARN_PATHS or lies under one.
-is_learn_path() {
-    local learn_path
-    for learn_path in "${LEARN_PATHS[@]}"; do
-        [[ $1 == "$learn_path" || $1 == "$learn_path"/* ]] && return 0
-    done
-    return 1
-}
-
 # Reads changed repository paths on stdin, prints each deploy area they need once, in the order
-# backend, learn, pi-host. The one kind is `gigachad`.
+# backend, pi-host, factory. The one kind is `gigachad`.
 # A path no rule names needs the backend (fail safe); frontend, docs and tests need nothing (Vercel builds).
 deploy_areas() {
-    local kind=$1 path backend=false learn=false pi_host=false factory=false
+    local kind=$1 path backend=false pi_host=false factory=false
     if [[ $kind != gigachad ]]; then
         printf "deploy_areas: unknown kind %s, expected gigachad\n" "$kind" >&2
         return 2
     fi
     while IFS= read -r path; do
         [[ -z $path ]] && continue
-        if is_learn_path "$path"; then
-            learn=true
-        elif [[ $path == packages/agent-factory/* ]]; then
+        if [[ $path == packages/agent-factory/* ]]; then
             factory=true
         elif [[ $path == pi-host/* || $path == packages/* || $path == package.json || $path == bun.lock ]]; then
             pi_host=true
@@ -233,7 +207,6 @@ deploy_areas() {
         fi
     done
     [[ $backend == true ]] && echo backend
-    [[ $learn == true ]] && echo learn
     [[ $pi_host == true ]] && echo pi-host
     [[ $factory == true ]] && echo factory
     return 0

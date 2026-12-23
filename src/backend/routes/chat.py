@@ -13,11 +13,9 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from backend.http_plumbing import sse_tool_event_stream, stream_completion
-from backend.identity import RequestIdentity, get_request_identity
 from lib import completions, reasoning_levels
 from lib.asset_store import AssetStore
 from lib.image_paths import resolve_chat_image_paths, resolve_sandbox_prompt_images
-from lib.project_store import ProjectStore
 from lib.sandbox_service import SandboxService
 from lib.tool_context import ToolContext, ToolOptions
 from lib.tools import stream_chat_with_tools
@@ -25,7 +23,6 @@ from lib.tools import stream_chat_with_tools
 from .deps import (
     get_asset_store,
     get_model_defaults,
-    get_project_store,
     get_sandbox_service,
 )
 
@@ -66,8 +63,6 @@ async def chat(
     assets: Annotated[AssetStore, Depends(get_asset_store)],
     sandbox_service: Annotated[SandboxService, Depends(get_sandbox_service)],
     model_defaults: Annotated[dict[str, str], Depends(get_model_defaults)],
-    identity: Annotated[RequestIdentity, Depends(get_request_identity)],
-    project_store: Annotated[ProjectStore, Depends(get_project_store)],
 ) -> EventSourceResponse:
     """Stream a completion as SSE, running the tool loop when `req.tools` is non-empty."""
     kwargs = reasoning_levels.effort_kwargs(req.reasoning_effort)
@@ -97,12 +92,9 @@ async def chat(
                     user_msg=req.user_msg,
                     img=img,
                     vision_model=model_defaults["vision_model"],
-                    project_slug=req.project_slug,
-                    project_store=project_store,
                 ),
                 system_prompt=req.system_prompt,
                 enabled=req.tools,
-                host_access=identity.has_host_access,
                 **kwargs,
             )
         )

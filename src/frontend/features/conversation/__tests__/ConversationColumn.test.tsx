@@ -1,7 +1,7 @@
 /** ConversationColumn: windowing, keyboard focus, the clip under the top bar and column resizing, on jsdom without layout. */
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NO_TOP_BAR_FIT, TopBarFitContext } from "@/components/ui/TopBarFit"
 import { ConversationColumn, TURN_PAGE_SIZE, type ConversationReveal, type ConversationTurn } from "../ConversationColumn"
@@ -135,5 +135,66 @@ describe("ConversationColumn edges", () => {
     fireEvent(window, pointer("pointermove", 550))
     fireEvent(window, pointer("pointerup", 550))
     expect(container.querySelector<HTMLElement>("[data-chat-column]")!.style.maxWidth).toBe("1060px")
+  })
+})
+
+describe("ConversationColumn turn rail", () => {
+  it("shows the open card of the turn under the pointer and mounts, opens and glides to it on click", async () => {
+    const { container } = render(<Column turns={turnsOf(45)} />)
+    const strip = container.querySelector<HTMLElement>("[data-turn-rail] > div")!
+    expect(strip.children).toHaveLength(45)
+    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 16, 450))
+    const scroller = container.querySelector<HTMLElement>("[data-chat-column]")!.parentElement!
+    scroller.scrollTop = 900
+    // k2 starts at 300 in the content
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return new DOMRect(0, this.getAttribute("data-turn-key") === "k2" ? 300 - scroller.scrollTop : 0, 0, 0)
+    })
+
+    fireEvent.mouseMove(strip, { clientY: 25 })
+    const card = container.querySelector<HTMLElement>("[data-turn-rail-card]")!
+    expect(card.querySelector('.gc-turn[data-expanded="true"]')).toHaveTextContent(/^Prompt 2Answer 2$/)
+    expect(container.querySelector('[data-turn-key="k2"]')).toBeNull()
+
+    fireEvent.click(card)
+    expect(scroller.scrollTop).toBe(900)
+    await waitFor(() => expect(scroller.scrollTop).toBe(300), { timeout: 2000 })
+    rect.mockRestore()
+    expect(container.querySelector('[data-turn-key="k2"]')).toHaveTextContent("Collapse")
+  })
+
+  it("stops the glide when the reader scrolls", async () => {
+    const { container } = render(<Column turns={turnsOf(45)} />)
+    const strip = container.querySelector<HTMLElement>("[data-turn-rail] > div")!
+    const scroller = container.querySelector<HTMLElement>("[data-chat-column]")!.parentElement!
+    scroller.scrollTop = 900
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this === strip ? new DOMRect(0, 0, 16, 450) : new DOMRect(0, this.getAttribute("data-turn-key") === "k2" ? 300 - scroller.scrollTop : 0, 0, 0)
+    })
+    fireEvent.click(strip, { clientY: 25 })
+    await waitFor(() => expect(scroller.scrollTop).toBeLessThan(900))
+    fireEvent.wheel(scroller)
+    const stopped = scroller.scrollTop
+    expect(stopped).toBeGreaterThan(300)
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    expect(scroller.scrollTop).toBe(stopped)
+    rect.mockRestore()
+  })
+
+  it("leaves a wheel over its card to the card and passes one over its ticks to the column", () => {
+    const { container } = render(<Column turns={turnsOf(5)} />)
+    const strip = container.querySelector<HTMLElement>("[data-turn-rail] > div")!
+    const scrollBy = vi.fn()
+    container.querySelector("[data-chat-column]")!.parentElement!.scrollBy = scrollBy
+    fireEvent.mouseMove(strip, { clientY: 0 })
+    fireEvent.wheel(container.querySelector("[data-turn-rail-card] .gc-turn")!, { deltaY: 40 })
+    expect(scrollBy).not.toHaveBeenCalled()
+    fireEvent.wheel(strip, { deltaY: 40 })
+    expect(scrollBy).toHaveBeenCalledTimes(1)
+  })
+
+  it("stays away from a short conversation", () => {
+    const { container } = render(<Column turns={turnsOf(2)} />)
+    expect(container.querySelector("[data-turn-rail]")).toBeNull()
   })
 })

@@ -14,9 +14,6 @@
 # Areas (deploy_areas in deploy/lib.sh):
 # - backend: rebases the production worktree onto origin/master (deps as needed), restarts gigachad-bot.service
 #   (which also starts the C4 service) and the preview gate.
-# - learn: unless a learn session is busy, restarts LearnHarness when the commit its launcher would serve moved
-#   (run-learnharness.sh --select) or its sources changed (LEARN_PATHS), else regenerates its models; then
-#   restarts its Tailnet gate and starts the backup timer.
 # - pi-host: request the deferred job (systemd-run unit gigachad-bot-pi-host-restart), never waited for.
 #   It restarts gigachad-bot-pi-host.service at once: pi-host holds no agent runs (threads run in the Pi engine's
 #   own unit, factory runners are the backend's). The full deploy also requests it when the installed pi differs from
@@ -60,9 +57,6 @@ pending_failures="$state_dir/deploy-failures.pending"
 pi_host_unit=gigachad-bot-pi-host.service
 pi_host_url=http://127.0.0.1:8301
 pi_host_restart_unit=gigachad-bot-pi-host-restart
-
-learn_unit=gigachad-bot-learnharness.service
-learn_gate_unit=gigachad-bot-learnharness-gate.service
 
 preview_gate_unit=gigachad-bot-preview-gate.service
 preview_gate_url=http://127.0.0.1:30185
@@ -115,20 +109,8 @@ prod_setting() {
     (source "$prod/deploy/load-env.sh" && printf '%s' "${!1:-$2}")
 }
 
-learn_up() {
-    systemctl --user is-active --quiet "$learn_unit" && curl -sf -o /dev/null "$learn_url/"
-}
-
-learn_gate_up() {
-    systemctl --user is-active --quiet "$learn_gate_unit" && [[ $(curl -s -o /dev/null -w '%{http_code}' "$learn_gate_url/") == 403 ]]
-}
-
 preview_gate_up() {
     systemctl --user is-active --quiet "$preview_gate_unit" && [[ $(curl -s -o /dev/null -w '%{http_code}' "$preview_gate_url/") == 403 ]]
-}
-
-busy_learn_sessions() {
-    curl -sf "$learn_url/api/chats" | python3 -c 'import json, sys; print(sum(1 for chat in json.load(sys.stdin).get("chats", []) if chat.get("busy")))'
 }
 
 # The Pi version the running pi-host checked at its start (M13), empty when it does not answer.
@@ -286,13 +268,6 @@ update_production_clone() {
     else
         report skipped "c4 deps" unchanged
     fi
-    # run-learnharness.sh packs @gigachad/chat-ui with src/frontend's tsc and types.
-    if [[ ! -d $prod/src/frontend/node_modules ]] || ! git -C "$prod" diff --quiet "$old" "$new" -- src/frontend/package-lock.json; then
-        take_node_modules "$main_dir" "$prod" src/frontend/node_modules
-        report ran "frontend deps" "snapshot of the main checkout"
-    else
-        report skipped "frontend deps" unchanged
-    fi
     if ! git -C "$prod" diff --quiet "$old" "$new" -- 'deploy/*.service' 'deploy/*.timer' deploy/install-systemd-service.sh; then
         report skipped "systemd units" "unit files changed: run deploy/install-systemd-service.sh"
     fi
@@ -317,60 +292,6 @@ restart_preview_gate() {
         fail "preview gate" "$preview_gate_unit did not come up within 30s"
     fi
     report ran "preview gate" "$preview_gate_unit is up on $preview_gate_url"
-}
-
-# Learn mode, its gate and the backup timer.
-deploy_learn_mode() {
-    local old=$1 new=$2 learn_repo learn_home learn_ref learn_new learn_old busy
-    if ! systemctl --user cat "$learn_unit" "$learn_gate_unit" gigachad-bot-learnharness-backup.timer >/dev/null 2>&1; then
-        fail "learn mode" "units are not installed: run $prod/deploy/install-systemd-service.sh"
-    fi
-    learn_repo="$(prod_setting GIGACHAD_LEARNHARNESS_REPO "$HOME/git/learnharness")"
-    learn_home="$(prod_setting GIGACHAD_LEARNHARNESS_HOME "$HOME/.local/share/gigachad-bot/learnharness")"
-    learn_ref="$(prod_setting GIGACHAD_LEARNHARNESS_REF "")"
-    learn_url="http://$(prod_setting GIGACHAD_LEARNHARNESS_BIND 127.0.0.1:30181)"
-    learn_gate_url="http://127.0.0.1:$(prod_setting GIGACHAD_LEARNHARNESS_GATE_PORT 30182)"
-    # The launcher's own choice, from the unit's settings: unpinned, it fetches the release tags and runs the overlay
-    # checks against a newer one (minutes, results kept) while LearnHarness keeps serving. A pinned remote-tracking
-    # ref (origin/main) is fetched here, the launcher only fetches a ref it lacks.
-    if [[ -n $learn_ref && -d $learn_repo/.git ]] \
-        && git -C "$learn_repo" rev-parse --verify --quiet "refs/remotes/$learn_ref" >/dev/null; then
-        git -C "$learn_repo" fetch "${learn_ref%%/*}"
-    fi
-    learn_new="$( (source "$prod/deploy/load-env.sh" && "$prod/run-learnharness.sh" --select) || true)"
-    learn_old="$(cat "$learn_home/served-commit" 2>/dev/null || true)"
-
-    busy="$(busy_learn_sessions 2>/dev/null || echo 0)"
-    if [[ $busy != 0 ]]; then
-        # A restart ends a running turn.
-        report skipped "learn mode" "$busy learn session(s) busy, run systemctl --user restart $learn_unit when they are idle"
-    elif [[ -z $learn_new || $learn_old != "$learn_new" ]] \
-        || ! git -C "$prod" diff --quiet "$old" "$new" -- "${LEARN_PATHS[@]}" || ! learn_up; then
-        if [[ -n $learn_old && -n $learn_new && $learn_old != "$learn_new" ]]; then
-            git -C "$learn_repo" --no-pager log --oneline "$learn_old..$learn_new" || true
-            printf "LearnHarness moves to another commit: its data is snapshotted to %s/snapshots/ first\n" "$learn_home"
-        fi
-        printf "Restarting %s at %s (a change rebuilds, about 2 min)\n" "$learn_unit" "${learn_ref:-release ${learn_new:0:7}}"
-        systemctl --user restart "$learn_unit"
-        if ! wait_until 600 1 learn_up; then
-            systemctl --user --no-pager status "$learn_unit" >&2 || true
-            fail "learn mode" "$learn_unit did not come up within 10 min"
-        fi
-        report ran "learn mode" "$learn_unit is up on $learn_url at $(cut -c1-7 "$learn_home/served-commit" 2>/dev/null || echo unknown)"
-    # A LearnHarness start regenerates the models, a running one gets them here (a failure keeps the last ones).
-    elif "$prod/deploy/run-production-learnharness.sh" models; then
-        report ran "learn mode" "models regenerated"
-    else
-        report skipped "learn mode" "models not regenerated, LearnHarness keeps the last ones"
-    fi
-
-    systemctl --user restart "$learn_gate_unit"
-    if ! wait_until 30 1 learn_gate_up; then
-        systemctl --user --no-pager status "$learn_gate_unit" >&2 || true
-        fail "learn gate" "$learn_gate_unit did not come up within 30s"
-    fi
-    systemctl --user start gigachad-bot-learnharness-backup.timer
-    report ran "learn gate" "$learn_gate_unit is up on $learn_gate_url, backup timer started"
 }
 
 # Starts the Pi engine's unit when it is not active (it then starts the service when none runs); a running one is left
@@ -458,7 +379,7 @@ has_area() {
 deploy_gigachad() {
     local old=$1 new=$2 step
     if [[ -z $areas ]]; then
-        for step in "production clone" "python deps" "c4 deps" "frontend deps" backend "preview gate" "learn mode" "learn gate" pi-host; do
+        for step in "production clone" "python deps" "c4 deps" backend "preview gate" pi-host; do
             report skipped "$step" unchanged
         done
         return
@@ -470,12 +391,6 @@ deploy_gigachad() {
     else
         report skipped backend unchanged
         report skipped "preview gate" unchanged
-    fi
-    if has_area learn; then
-        deploy_learn_mode "$old" "$new"
-    else
-        report skipped "learn mode" unchanged
-        report skipped "learn gate" unchanged
     fi
     pi_host_token_file="$(prod_setting PI_HOST_TOKEN_FILE "$state_dir/pi-host.token")"
     if has_area pi-host || { [[ $mode == full ]] && is_pi_host_stale; }; then
@@ -491,7 +406,7 @@ deploy_full() {
     git -C "$prod" fetch origin master
     new="$(git -C "$prod" rev-parse origin/master)"
     start_report full "$(short "$prod" "$old")..$(short "$prod" "$new")"
-    areas=$'backend\nlearn'
+    areas=backend
     if ! git -C "$prod" diff --quiet "$old" "$new" -- pi-host; then
         areas+=$'\npi-host'
     fi

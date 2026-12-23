@@ -16,7 +16,6 @@ Per-user change log: `UserScope` (pool, user, device) writes rows, `latest_chang
 - [`src/lib/canvas_store.py`](canvas_store.py.md)
 - [`src/lib/disk_files.py`](disk_files.py.md)
 - [`src/lib/file_roots_repository.py`](file_roots_repository.py.md)
-- [`src/lib/learnharness_config.py`](learnharness_config.py.md)
 - [`src/lib/postgres_data_store.py`](postgres_data_store.py.md)
 - [`src/lib/project_rename.py`](project_rename.py.md)
 - [`src/lib/references.py`](references.py.md)
@@ -26,7 +25,7 @@ Per-user change log: `UserScope` (pool, user, device) writes rows, `latest_chang
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserScope`](#interface-UserScope) | class | ×12 | ×30 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:25-58` |
+| [`UserScope`](#interface-UserScope) | class | ×11 | ×29 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:25-58` |
 | [`like_prefix`](#interface-like_prefix) | function | ×2 | ×9 | LIKE pattern for descendants of *key* with wildcards escaped. Empty key matches everything. | `src/lib/changes.py:18-21` |
 | [`EVENT_KEYS`](#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/changes.py:15` |
 | [`head_cursor`](#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/changes.py:84-87` |
@@ -34,7 +33,7 @@ Per-user change log: `UserScope` (pool, user, device) writes rows, `latest_chang
 
 <a id="interface-UserScope"></a>
 
-**`UserScope`** · `src/lib/changes.py:25-58` · class · ×12 files · ×30 uses
+**`UserScope`** · `src/lib/changes.py:25-58` · class · ×11 files · ×29 uses
 
 ```python
 class UserScope

@@ -1,5 +1,5 @@
 // Markdown editing keys and typing aids for the composer's CodeMirror editor.
-// - Shift+Enter (plain Enter sends, see ComposerEditor.tsx) continues a `- ` / `* ` / `<n>. ` list item (numbers count up) and ends the list on an empty item
+// - Shift+Enter (plain Enter sends, see ComposerEditor.tsx) and Tab edit lists by the shared rule (chat-ui's listEditing.ts): next item, one level out on an empty one, then out of the list
 // - Typing ` ( [ { inserts the closing counterpart, a closing character steps over the same character,
 //   the third backtick at the start of a line yields a fenced block, a selection is wrapped by ` $ ( [ { * _
 // - Traps: every edit is one transaction (one undo step); `$` is never auto-closed; nothing pairs or
@@ -11,6 +11,7 @@ import { EditorView, keymap } from "@codemirror/view"
 import { syntaxTree } from "@codemirror/language"
 import { insertNewlineAndIndent } from "@codemirror/commands"
 import type { SyntaxNode } from "@lezer/common"
+import { listEnter, listTab, type TextEdit } from "@gigachad/chat-ui"
 
 const CLOSING_BY_OPENING: Record<string, string> = { "(": ")", "[": "]", "{": "}", "`": "`" }
 const STEP_OVER_CHARACTERS = new Set([")", "]", "}", "`"])
@@ -18,7 +19,6 @@ const WRAP_CLOSING_BY_OPENING: Record<string, string> = {
   "`": "`", "$": "$", "(": ")", "[": "]", "{": "}", "*": "*", "_": "_",
 }
 const CODE_BLOCK_NODES = new Set(["FencedCode", "CodeBlock"])
-const LIST_ITEM_PATTERN = /^(\s*)([-*]|\d+\.)( +)(.*)$/
 const FENCE_START_PATTERN = /^(\s*)``$/
 const PAIRS_BEFORE_PATTERN = /^$|^[\s)\]}`]/
 const WORD_CHARACTER_PATTERN = /\w/
@@ -26,7 +26,11 @@ const WORD_CHARACTER_PATTERN = /\w/
 /** Editing keys and typing aids for markdown in the composer. */
 export function markdownEditing(): Extension {
   return [
-    Prec.high(keymap.of([{ key: "Shift-Enter", run: continueListOrBreakLine }])),
+    Prec.high(keymap.of([
+      { key: "Shift-Enter", run: continueListOrBreakLine },
+      { key: "Tab", run: (view) => editList(view, (text, cursor) => listTab(text, cursor, false)) },
+      { key: "Shift-Tab", run: (view) => editList(view, (text, cursor) => listTab(text, cursor, true)) },
+    ])),
     EditorView.inputHandler.of(handleTypedCharacter),
   ]
 }
@@ -43,29 +47,19 @@ function continueListOrBreakLine(view: EditorView): boolean {
 }
 
 function continueList(view: EditorView): boolean {
+  return editList(view, listEnter)
+}
+
+/** Applies the shared list rule to a single cursor outside of code. */
+function editList(view: EditorView, rule: (text: string, cursor: number) => TextEdit | null): boolean {
   const { state } = view
   const cursor = state.selection.main
   const isSingleCursor = state.selection.ranges.length === 1 && cursor.empty
-  if (!isSingleCursor || isInCodeBlock(state, cursor.head)) return false
-  const line = state.doc.lineAt(cursor.head)
-  if (cursor.head !== line.to) return false
-  const item = LIST_ITEM_PATTERN.exec(line.text)
-  if (!item) return false
-  const [, indentation, marker, spacing, content] = item
-
-  if (content.trim() === "") {
-    view.dispatch({ changes: { from: line.from, to: line.to }, userEvent: "delete" })
-    return true
-  }
-  const isNumbered = marker.endsWith(".")
-  const nextMarker = isNumbered ? `${Number.parseInt(marker, 10) + 1}.` : marker
-  const nextItemStart = `\n${indentation}${nextMarker}${spacing}`
-  view.dispatch({
-    changes: { from: cursor.head, insert: nextItemStart },
-    selection: { anchor: cursor.head + nextItemStart.length },
-    scrollIntoView: true,
-    userEvent: "input",
-  })
+  if (!isSingleCursor || state.readOnly || isInCodeBlock(state, cursor.head)) return false
+  const edit = rule(state.doc.toString(), cursor.head)
+  if (!edit) return false
+  const { from, to, insert, caret } = edit
+  view.dispatch({ changes: { from, to, insert }, selection: { anchor: caret }, scrollIntoView: true, userEvent: "input" })
   return true
 }
 

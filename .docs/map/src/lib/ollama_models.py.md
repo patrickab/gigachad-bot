@@ -16,7 +16,6 @@ Installed Ollama chat models, served to chats through Pi as the custom provider 
 
 - [`src/backend/routes/models.py`](../backend/routes/models.py.md)
 - [`src/backend/server.py`](../backend/server.py.md)
-- [`src/lib/learnharness_config.py`](learnharness_config.py.md)
 
 ## Interfaces
 

@@ -22,26 +22,16 @@ require_runner backend "${worktree}/run-backend.sh"
 require_runner pi-host "${script_dir}/run-production-pi-host.sh"
 require_runner "Pi engine" "${worktree}/run-pi-engine.sh"
 require_runner "preview gate" "${worktree}/run-preview-gate.sh"
-require_runner "learn mode" "${script_dir}/run-production-learnharness.sh"
-require_runner "LearnHarness backup" "${script_dir}/backup-learnharness.sh"
 
 readonly units=(
     gigachad-bot.service
     gigachad-bot-pi-host.service
     gigachad-bot-pi-engine.service
     gigachad-bot-preview-gate.service
-    gigachad-bot-learnharness.service
-    gigachad-bot-learnharness-gate.service
 )
-# Started by its timer, not enabled itself.
-readonly timer_units=(
-    gigachad-bot-learnharness-backup.service gigachad-bot-learnharness-backup.timer
-)
-readonly timers=(gigachad-bot-learnharness-backup.timer)
-for unit in "${units[@]}" "${timer_units[@]}"; do
+for unit in "${units[@]}"; do
     install -D --mode=0644 "${script_dir}/${unit}" "${unit_dir}/${unit}"
 done
 systemctl --user daemon-reload
-systemctl --user enable "${units[@]}" "${timers[@]}"
-printf 'User services installed and enabled. Start them with: systemctl --user start %s %s\n' \
-    "${units[*]}" "${timers[*]}"
+systemctl --user enable "${units[@]}"
+printf 'User services installed and enabled. Start them with: systemctl --user start %s\n' "${units[*]}"

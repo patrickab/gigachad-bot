@@ -1,12 +1,12 @@
-// A tab's chat turns: send, edit and delete pairs, building the request fields from the tab's config.
-// - A delete or edit whose save fails keeps the pair and tells the reader
+// A tab's chat turns: send and edit pairs, building the request fields from the tab's config.
+// - An edit whose save fails keeps the pair and tells the reader
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { TabConfig } from "@/contexts/SettingsContext"
 import { useEnabledTools } from "@/features/chat/EnabledToolsContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
-import { withoutPairs, type ChatStore, type ChatStreamCompletion } from "@/features/chat/chatStore"
+import { messagesBefore, type ChatStore, type ChatStreamCompletion } from "@/features/chat/chatStore"
 import { deleteAttachment, parseFiles, writeDocument, attachReference } from "@/lib/client"
 import {
   applyReferenceReads,
@@ -54,15 +54,14 @@ function baseRequest(config: TabConfig, reasoningEffort: string, prompts: Record
   }
 }
 
-/** What the reader is told when a pair's delete or an edit's cut could not be saved: the pair stays. */
-export const DELETE_UNSAVED = "The chat could not be saved, so the turn was not deleted."
+/** What the reader is told when an edit's cut could not be saved: the pair stays. */
 export const EDIT_UNSAVED = "The chat could not be saved, so the turn was not edited."
 
 /**
- * Send and edit chat turns: attachment intake, tool artifacts, autosave, pair delete and edit, and undoable attachment removal.
+ * Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal.
  *
  * - `save` writes the history file (a no-op without one) and rejects when it fails; `autosave` swallows that
- * - `turnError`: why the last delete or edit left its pair in place, null once a later one (or a send) goes through
+ * - `turnError`: why the last edit left its pair in place, null once a later one (or a send) goes through
  */
 export function useChatTurns({
   chat,
@@ -201,30 +200,25 @@ export function useChatTurns({
   }, [chat, chatId, projectSlug, scheduleDelete])
 
   /**
-   * Remove the pair of the question at `index` (`"pair"`), or it and every later one (`"end"`): the history file is written
-   * without them first, then they leave the chat. Resolves to the question, or null when nothing changed (no such question,
-   * or the save failed: then `turnError` says `unsaved`).
+   * Remove the pair of the question at `index` and every later one: the history file is written without them first, then
+   * they leave the chat. Resolves to the question, or null when nothing changed (no such question,
+   * or the save failed: then `turnError` says so).
    */
-  const removeSaved = useCallback(async (index: number, through: "pair" | "end", unsaved: string): Promise<Message | null> => {
+  const removeSaved = useCallback(async (index: number): Promise<Message | null> => {
     const { messages, usage } = chat.get()
     const user = messages[index]
-    const next = user?.role === "user" ? withoutPairs(messages, user, through) : null
+    const next = user?.role === "user" ? messagesBefore(messages, user) : null
     if (!next) return null
     try {
       await save(next, usage)
     } catch {
-      setTurnError(unsaved)
+      setTurnError(EDIT_UNSAVED)
       return null
     }
     setTurnError(null)
-    const after = withoutPairs(chat.get().messages, user, through)
+    const after = messagesBefore(chat.get().messages, user)
     return after && chat.update(() => after) && user
   }, [chat, save])
-
-  /** Delete the pair whose question is at `index`, for good: it leaves the saved history, then the chat. */
-  const handleDeletePair = useCallback((index: number) => {
-    void removeSaved(index, "pair", DELETE_UNSAVED)
-  }, [removeSaved])
 
   /**
    * Replace the pair whose question is at `index`, and every later pair, by `text` sent with the question's attachments.
@@ -232,7 +226,7 @@ export function useChatTurns({
    * nothing changed (see `turnError`).
    */
   const handleEditPair = useCallback(async (index: number, text: string): Promise<"sent" | "unsent" | "kept"> => {
-    const user = await removeSaved(index, "end", EDIT_UNSAVED)
+    const user = await removeSaved(index)
     if (!user) return "kept"
     return (await handleSend(text, user.attachments ?? []).catch(() => false)) ? "sent" : "unsent"
   }, [removeSaved, handleSend])
@@ -249,7 +243,6 @@ export function useChatTurns({
     handleSend,
     handleToggleAttachmentActive,
     handleRemoveAttachment,
-    handleDeletePair,
     handleEditPair,
     handleAttachmentContentChange,
     syncReferences,

@@ -1,13 +1,11 @@
 // A turn's question and answer regions with their actions, shared by the chat and the thread view (`features/pi/ThreadTranscript`).
-// - Edit and delete confirm in a portalled dialog; `TurnEditsPaused` withholds them while a reply streams
+// - An edit that drops later turns confirms in a portalled dialog; `TurnEditsPaused` withholds the edit while a reply streams
 // - `laterTurns` is a getter read when an action is confirmed: a settled turn's props must not change with every send
-// - Only a caller whose delete drops the later turns (`deleteDropsLaterTurns`, a thread) names them in the delete dialog; the
-//   chat deletes one question-and-answer pair
 "use client"
 
 import { createContext, useContext, useRef, useState, type ElementType, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { Pencil, Trash2 } from "lucide-react"
+import { Pencil } from "lucide-react"
 import { CopyAction, ForkAction, TurnAction, TurnRegion } from "@gigachad/chat-ui"
 import { Dialog } from "@/components/ui/Dialog"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -16,7 +14,7 @@ const QUIET_BUTTON_CLASS = "rounded-full px-3 py-1.5 text-xs text-ink-muted tran
 const CONFIRM_BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1.5 text-xs font-medium text-danger transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted"
 
 /**
- * True while a reply streams in the conversation: no turn offers edit or delete then, in the chat as in Pi. A context, not
+ * True while a reply streams in the conversation: no turn offers its edit then, in the chat as in Pi. A context, not
  * props: a settled turn's props stay as they were when a send starts or ends, only its actions change.
  */
 export const TurnEditsPaused = createContext(false)
@@ -86,42 +84,32 @@ function QuestionEditor({ initial, paused, onSubmit, onCancel }: { initial: stri
 /**
  * A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled.
  *
- * - `live`: no actions. Otherwise copy (when there is `text`), edit with `onEdit`, delete with `onDelete`: a read-only column
- *   passes neither and gets copy only
+ * - Its one action is edit, with `onEdit`: a `live` turn and a read-only column have none
  * - Edit turns the question into a textarea holding `text`, focused. Enter confirms, Escape cancels, Shift+Enter is a newline;
  *   an unchanged or empty text cancels. When `laterTurns` counts any, the edit asks first, naming how many later turns go
- * - Delete asks first; with `deleteDropsLaterTurns` it names the later turns `laterTurns` counts when Delete is clicked
- * - Inside `TurnEditsPaused` neither edit nor delete is offered, and an open editor or confirmation closes
- * - The editor's draft lives in this component, which the column keys by the turn's key: a deleted turn's draft goes with it
+ * - Inside `TurnEditsPaused` no edit is offered, and an open editor or confirmation closes
+ * - The editor's draft lives in this component, which the column keys by the turn's key: a removed turn's draft goes with it
  */
-export function TurnQuestion({ text, live = false, onEdit: edit, onDelete: remove, laterTurns, deleteDropsLaterTurns = false, icon, onCollapse, children }: {
-  /** The prompt: what copy copies and the editor starts from. */
+export function TurnQuestion({ text, live = false, onEdit: edit, laterTurns, icon, onCollapse, children }: {
+  /** The prompt the editor starts from. */
   text: string
   live?: boolean
   /** Runs once the edit is confirmed, with the new text. */
   onEdit?: (text: string) => void
-  /** Runs once the delete is confirmed. */
-  onDelete?: () => void
   /** Counts the turns after this one, removed by an edit; called when the edit is submitted. A getter: the count changes with
-   *  every send and delete, a settled turn's props must not. */
+   *  every send, a settled turn's props must not. */
   laterTurns?: () => number
-  /** The delete drops the later turns too (a thread), not only this turn's question and answer (the chat). */
-  deleteDropsLaterTurns?: boolean
   icon?: ReactNode
   onCollapse?: () => void
   children: ReactNode
 }) {
   const paused = useContext(TurnEditsPaused)
   const onEdit = paused ? undefined : edit
-  const onDelete = paused ? undefined : remove
   const [editing, setEditing] = useState(false)
   const [pendingEdit, setPendingEdit] = useState<{ draft: string; later: number } | null>(null)
-  // The later turns a confirming delete drops; null while no delete asks
-  const [pendingDelete, setPendingDelete] = useState<{ later: number } | null>(null)
-  if (paused && (editing || pendingEdit !== null || pendingDelete !== null)) {
+  if (paused && (editing || pendingEdit !== null)) {
     setEditing(false)
     setPendingEdit(null)
-    setPendingDelete(null)
   }
 
   const submit = (draft: string) => {
@@ -137,25 +125,11 @@ export function TurnQuestion({ text, live = false, onEdit: edit, onDelete: remov
     setEditing(false)
     if (pending !== null) onEdit?.(pending.draft)
   }
-  const askDelete = () => setPendingDelete({ later: deleteDropsLaterTurns ? laterTurns?.() ?? 0 : 0 })
-  const laterDeleted = pendingDelete?.later ?? 0
-  const deleteBody = laterDeleted > 0
-    ? `Its question and answer are deleted for good, with the ${turnCount(laterDeleted)}.`
-    : "Its question and answer are deleted for good."
-  const confirmDelete = () => {
-    setPendingDelete(null)
-    onDelete?.()
-  }
-
-  const actions = live || editing ? [] : [
-    text && <CopyAction key="copy" text={text} label="Copy message" />,
-    onEdit && <TurnAction key="edit" label="Edit message" icon={<Pencil size={14} aria-hidden="true" />} onClick={() => setEditing(true)} />,
-    onDelete && <TurnAction key="delete" tone="danger" label="Delete turn" icon={<Trash2 size={14} aria-hidden="true" />} onClick={askDelete} />,
-  ].filter(Boolean)
+  const canEdit = onEdit !== undefined && !live && !editing
 
   return (
     <>
-      <TurnRegion role="question" icon={icon} onCollapse={onCollapse} actions={actions.length > 0 ? actions : undefined}>
+      <TurnRegion role="question" icon={icon} onCollapse={onCollapse} actions={canEdit && <TurnAction label="Edit message" icon={<Pencil size={14} aria-hidden="true" />} onClick={() => setEditing(true)} />}>
         {editing && onEdit ? <QuestionEditor initial={text} paused={pendingEdit !== null} onSubmit={submit} onCancel={() => setEditing(false)} /> : children}
       </TurnRegion>
       {onEdit && (
@@ -167,17 +141,6 @@ export function TurnQuestion({ text, live = false, onEdit: edit, onDelete: remov
           confirmLabel="Edit"
           onConfirm={confirmEdit}
           onCancel={() => setPendingEdit(null)}
-        />
-      )}
-      {onDelete && (
-        <ConfirmDialog
-          open={pendingDelete !== null}
-          icon={Trash2}
-          title="Delete this turn?"
-          body={deleteBody}
-          confirmLabel="Delete"
-          onConfirm={confirmDelete}
-          onCancel={() => setPendingDelete(null)}
         />
       )}
     </>

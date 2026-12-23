@@ -1,4 +1,4 @@
-// One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory, learn) beside it.
+// One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory) beside it.
 // - An empty chat's composer offers the Pi workspace picker: a picked folder makes the first message start a thread there, a
 //   picked session opens its thread (`threadItem`)
 // - Works with useTabChat (the chat's state), WorkspaceSurface (the item's surface) and TabContext
@@ -144,7 +144,6 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       draftKey={tab.historyFile ? `chat:${projectSlug ?? ""}:${tab.historyFile}` : newChatDraftKey(tab.id)}
       onChatColumnChange={setChatColumn}
       historyLoading={historyLoading}
-      onDeletePair={turns.handleDeletePair}
       onEditPair={onEditPair}
       extracting={extracting}
       onSend={handleSend}

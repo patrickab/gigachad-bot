@@ -21,7 +21,6 @@
 | [`index.ts`](api/index.ts.md)                     | The HTTP API of the backend, one module per route family: an `export` in a domain file is public, request helpers live… |
 | [`jupyter.ts`](api/jupyter.ts.md)                 | Jupyter notebook kernel routes. |
 | [`latex.ts`](api/latex.ts.md)                     | LaTeX build, SyncTeX and template routes, typed by the backend's schema through `apiClient`. |
-| [`learn.ts`](api/learn.ts.md)                     | Learn session routes (`backend/routes/learn.py`). |
 | [`memory.ts`](api/memory.ts.md)                   | The host's user memory through the backend relay `/api/pi/memory/*` (contract user-memory-wiring); typed by the… |
 | [`models.ts`](api/models.ts.md)                   | Model catalog, model settings and prompt routes. |
 | [`pi.ts`](api/pi.ts.md)                           | Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi-host settings (`backend/routes/pi.py`). |
@@ -54,9 +53,9 @@
 | --- | --- | --- | --- | --- | --- |
 | [`callFactory`](api/factory.ts.md#interface-callFactory) | function | ×18 | ×34 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
 | [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:53-56` |
+| [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | function | ×6 | ×6 |  | `src/frontend/lib/client/api/fileroots.ts:48-50` |
 | [`ChatListing`](api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:87` |
 | [`sendToThread`](api/threads.ts.md#interface-sendToThread) | function | ×5 | ×5 |  | `src/frontend/lib/client/api/threads.ts:118-120` |
-| [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | function | ×5 | ×5 |  | `src/frontend/lib/client/api/fileroots.ts:48-50` |
 | [`CanvasEndpoint`](api/canvases.ts.md#interface-CanvasEndpoint) | type | ×4 | ×8 | API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's. | `src/frontend/lib/client/api/canvases.ts:16` |
 | [`PiRepository`](api/pi.ts.md#interface-PiRepository) | type | ×4 | ×13 |  | `src/frontend/lib/client/api/pi.ts:8` |
 | [`ThreadListFilter`](api/threads.ts.md#interface-ThreadListFilter) | interface | ×4 | ×9 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
@@ -102,7 +101,6 @@
 | [`writeArchitectureSource`](api/architecture.ts.md#interface-writeArchitectureSource) | function | ×2 | ×2 | Replaces `path` with `content`; rejected unless the model then parses without errors. | `src/frontend/lib/client/api/architecture.ts:29-31` |
 | [`ChatSearchHit`](api/chat.ts.md#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:93` |
 | [`ChatSearchMatch`](api/chat.ts.md#interface-ChatSearchMatch) | type | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/client/api/chat.ts:90` |
-| [`LearnDeleteMode`](api/learn.ts.md#interface-LearnDeleteMode) | type | ×1 | ×2 | How a learn session is deleted: its Knowledge stays in the graph, or (LearnHarness's "Also remove its graph traces")… | `src/frontend/lib/client/api/learn.ts:24` |
 | [`LegacySessionItems`](api/threads.ts.md#interface-LegacySessionItems) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:81-85` |
 | [`NewThread`](api/threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`NewThread`](api/threads.ts.md#interface-NewThread) | type | ×1 | ×1 | A new thread; `role` names a role file, absent for a plain coding thread. | `src/frontend/lib/client/api/threads.ts:23` |
@@ -120,7 +118,6 @@
 | [`answerThreadDialog`](api/threads.ts.md#interface-answerThreadDialog) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:161-163` |
 | [`answerThreadSecret`](api/threads.ts.md#interface-answerThreadSecret) | function | ×1 | ×1 | Answer with a `bw://` or `op://` reference (resolved by the backend), else with the literal value; a refused answer… | `src/frontend/lib/client/api/threads.ts:258-262` |
 | [`archiveThread`](api/threads.ts.md#interface-archiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`assignLearnSession`](api/learn.ts.md#interface-assignLearnSession) | function | ×1 | ×1 | Group a learn session under `projectSlug` (out of any other project), or under none. | `src/frontend/lib/client/api/learn.ts:13-15` |
 | [`browseDirectories`](api/fileroots.ts.md#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/client/api/fileroots.ts:39-41` |
 | [`buildLatex`](api/latex.ts.md#interface-buildLatex) | function | ×1 | ×1 | Compile the `.tex` file at *path*. A TeX error resolves with `ok: false`, a missing TeX install rejects with ApiError… | `src/frontend/lib/client/api/latex.ts:9-11` |
 | [`cascadeDelete`](api/chat.ts.md#interface-cascadeDelete) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:80-84` |
@@ -137,14 +134,12 @@
 | [`declineThreadSecret`](api/threads.ts.md#interface-declineThreadSecret) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:264-266` |
 | [`deleteArchitectureSources`](api/architecture.ts.md#interface-deleteArchitectureSources) | function | ×1 | ×1 | Deletes the files together, rejected while the remaining files still use what they declare. | `src/frontend/lib/client/api/architecture.ts:40-44` |
 | [`deleteAttachment`](api/uploads.ts.md#interface-deleteAttachment) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/uploads.ts:101-105` |
-| [`deleteLearnSession`](api/learn.ts.md#interface-deleteLearnSession) | function | ×1 | ×1 | Delete a learn session in LearnHarness and drop it from its project. | `src/frontend/lib/client/api/learn.ts:27-29` |
 | [`deleteProject`](api/projects.ts.md#interface-deleteProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:28-31` |
 | [`deleteProjectCard`](api/projects.ts.md#interface-deleteProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:51-54` |
 | [`deletePrompt`](api/models.ts.md#interface-deletePrompt) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:54-57` |
 | [`deleteThread`](api/threads.ts.md#interface-deleteThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`deleteWorktreeBranch`](api/git.ts.md#interface-deleteWorktreeBranch) | function | ×1 | ×1 | Throws ApiError 409 when the branch is not fully merged and `force` is off. | `src/frontend/lib/client/api/git.ts:28-31` |
 | [`editTopics`](api/memory.ts.md#interface-editTopics) | function | ×1 | ×1 | Apply `edits` as the user; edits on one topic are all-or-nothing, each reports its result in order. | `src/frontend/lib/client/api/memory.ts:35-38` |
-| [`exportLearnSession`](api/learn.ts.md#interface-exportLearnSession) | function | ×1 | ×1 | A learn session as LearnHarness exports it: one Markdown document and the file name it suggests. | `src/frontend/lib/client/api/learn.ts:32-35` |
 | [`fetchBackendConfig`](api/system.ts.md#interface-fetchBackendConfig) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:4` |
 | [`fetchBackendConfig`](api/system.ts.md#interface-fetchBackendConfig) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:13-15` |
 | [`fetchBranchMeta`](api/chat.ts.md#interface-fetchBranchMeta) | function | ×1 | ×1 | An unreadable chat's entry is `{}`: callers read every field optionally. | `src/frontend/lib/client/api/chat.ts:45-48` |
@@ -152,7 +147,6 @@
 | [`fetchHarnesses`](api/threads.ts.md#interface-fetchHarnesses) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`fetchHarnesses`](api/threads.ts.md#interface-fetchHarnesses) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:48-50` |
 | [`fetchKernelSpecs`](api/jupyter.ts.md#interface-fetchKernelSpecs) | function | ×1 | ×1 | The kernel environments for the notebook at absolute `path`, and the one it opens with. | `src/frontend/lib/client/api/jupyter.ts:7-9` |
-| [`fetchLearnSessions`](api/learn.ts.md#interface-fetchLearnSessions) | function | ×1 | ×1 | Every learn session with the project it is grouped under. Host-access logins only. | `src/frontend/lib/client/api/learn.ts:8-10` |
 | [`fetchModels`](api/models.ts.md#interface-fetchModels) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchPiCatalog`](api/models.ts.md#interface-fetchPiCatalog) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchPiFiles`](api/pi.ts.md#interface-fetchPiFiles) | function | ×1 | ×1 | Up to 500 files of `scope`, unranked (the UI ranks them, K6), for `@` completion. | `src/frontend/lib/client/api/pi.ts:21-25` |
@@ -256,7 +250,6 @@
 | [`removeThreadTurn`](api/threads.ts.md#interface-removeThreadTurn) | function | ×1 | ×1 | Remove `turn` and every later turn; answers them, oldest first. The engine emits no item removal, so after a non-dry… | `src/frontend/lib/client/api/threads.ts:189-194` |
 | [`removeWorktree`](api/git.ts.md#interface-removeWorktree) | function | ×1 | ×2 | Throws ApiError 409 when the worktree holds uncommitted changes and `force` is off. | `src/frontend/lib/client/api/git.ts:23-25` |
 | [`renameDocument`](api/documents.ts.md#interface-renameDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:57-60` |
-| [`renameLearnSession`](api/learn.ts.md#interface-renameLearnSession) | function | ×1 | ×1 | Rename a learn session in LearnHarness, resolving to the title it stored. | `src/frontend/lib/client/api/learn.ts:18-21` |
 | [`renameProject`](api/projects.ts.md#interface-renameProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:37-39` |
 | [`renameThreadWorkspace`](api/threadWorkspace.ts.md#interface-renameThreadWorkspace) | function | ×1 | ×1 | Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or… | `src/frontend/lib/client/api/threadWorkspace.ts:24-26` |
 | [`reviewThreadWorkspace`](api/threadWorkspace.ts.md#interface-reviewThreadWorkspace) | function | ×1 | ×1 | Start the review of the thread's workspace. | `src/frontend/lib/client/api/threadWorkspace.ts:14-16` |
@@ -314,6 +307,12 @@ export async function loadFileViewerText(path: string): Promise<string>
 
 Read a file's text content (markdown / unknown-treated-as-text).
 
+**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:48-50` · function · ×6 files · ×6 uses
+
+```ts
+export async function writeRootFile(path: string, content: string): Promise<void>
+```
+
 **`ChatListing`** · `src/frontend/lib/client/api/chat.ts:87` · type · ×5 files · ×16 uses
 
 ```ts
@@ -326,12 +325,6 @@ A chat of the login, project chats included. `historyFile` is what `loadChatHist
 
 ```ts
 export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void>
-```
-
-**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:48-50` · function · ×5 files · ×5 uses
-
-```ts
-export async function writeRootFile(path: string, content: string): Promise<void>
 ```
 
 **`CanvasEndpoint`** · `src/frontend/lib/client/api/canvases.ts:16` · type · ×4 files · ×8 uses
@@ -643,14 +636,6 @@ export type ChatSearchMatch
 
 One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text.
 
-**`LearnDeleteMode`** · `src/frontend/lib/client/api/learn.ts:24` · type · ×1 files · ×2 uses
-
-```ts
-export type LearnDeleteMode
-```
-
-How a learn session is deleted: its Knowledge stays in the graph, or (LearnHarness's "Also remove its graph traces") goes too.
-
 **`LegacySessionItems`** · `src/frontend/lib/client/api/threads.ts:81-85` · interface · ×1 files · ×1 uses
 
 ```ts
@@ -764,14 +749,6 @@ Answer with a `bw://` or `op://` reference (resolved by the backend), else with 
 **`archiveThread`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-archiveThread)
-
-**`assignLearnSession`** · `src/frontend/lib/client/api/learn.ts:13-15` · function · ×1 files · ×1 uses
-
-```ts
-export async function assignLearnSession(sessionId: string, projectSlug: string | null): Promise<void>
-```
-
-Group a learn session under `projectSlug` (out of any other project), or under none.
 
 **`browseDirectories`** · `src/frontend/lib/client/api/fileroots.ts:39-41` · function · ×1 files · ×1 uses
 
@@ -894,14 +871,6 @@ Deletes the files together, rejected while the remaining files still use what th
 export async function deleteAttachment(chatId: string, filename: string, slug: string | null = null): Promise<void>
 ```
 
-**`deleteLearnSession`** · `src/frontend/lib/client/api/learn.ts:27-29` · function · ×1 files · ×1 uses
-
-```ts
-export async function deleteLearnSession(sessionId: string, mode: LearnDeleteMode = "preserve-graph"): Promise<void>
-```
-
-Delete a learn session in LearnHarness and drop it from its project.
-
 **`deleteProject`** · `src/frontend/lib/client/api/projects.ts:28-31` · function · ×1 files · ×1 uses
 
 ```ts
@@ -939,14 +908,6 @@ export async function editTopics(edits: TopicEdit[]): Promise<EditResult[]>
 ```
 
 Apply `edits` as the user; edits on one topic are all-or-nothing, each reports its result in order.
-
-**`exportLearnSession`** · `src/frontend/lib/client/api/learn.ts:32-35` · function · ×1 files · ×1 uses
-
-```ts
-export async function exportLearnSession(sessionId: string): Promise<{ filename: string; markdown: string }>
-```
-
-A learn session as LearnHarness exports it: one Markdown document and the file name it suggests.
 
 **`fetchBackendConfig`** · `src/frontend/lib/client/api/index.ts:4` · re-export · ×1 files · ×1 uses
 
@@ -987,14 +948,6 @@ export function fetchKernelSpecs(path: string, signal?: AbortSignal): Promise<Ke
 ```
 
 The kernel environments for the notebook at absolute `path`, and the one it opens with.
-
-**`fetchLearnSessions`** · `src/frontend/lib/client/api/learn.ts:8-10` · function · ×1 files · ×1 uses
-
-```ts
-export async function fetchLearnSessions(signal?: AbortSignal): Promise<LearnSession[]>
-```
-
-Every learn session with the project it is grouped under. Host-access logins only.
 
 **`fetchModels`** · `src/frontend/lib/client/api/index.ts:3` · re-export · ×1 files · ×1 uses
 
@@ -1670,14 +1623,6 @@ Throws ApiError 409 when the worktree holds uncommitted changes and `force` is o
 ```ts
 export async function renameDocument(slug: string, path: string, name: string): Promise<RenamedDocument>
 ```
-
-**`renameLearnSession`** · `src/frontend/lib/client/api/learn.ts:18-21` · function · ×1 files · ×1 uses
-
-```ts
-export async function renameLearnSession(sessionId: string, title: string): Promise<string>
-```
-
-Rename a learn session in LearnHarness, resolving to the title it stored.
 
 **`renameProject`** · `src/frontend/lib/client/api/projects.ts:37-39` · function · ×1 files · ×1 uses
 

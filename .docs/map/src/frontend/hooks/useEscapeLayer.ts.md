@@ -13,6 +13,7 @@
 
 ## Imported by
 
+- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/Dialog.tsx`](../components/ui/Dialog.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../components/ui/FloatingWindow.tsx.md)
@@ -40,8 +41,6 @@
 - [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](../features/editor/diff/ReviewAnnotations.tsx.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../features/editor/pdf/PdfAssistant.tsx.md)
-- [`src/frontend/features/learn/LearnSidebar.tsx`](../features/learn/LearnSidebar.tsx.md)
-- [`src/frontend/features/learn/LearnSurface.tsx`](../features/learn/LearnSurface.tsx.md)
 - [`src/frontend/features/memory/EditableText.tsx`](../features/memory/EditableText.tsx.md)
 - [`src/frontend/features/memory/MemoryWindow.tsx`](../features/memory/MemoryWindow.tsx.md)
 - [`src/frontend/features/memory/Overview.tsx`](../features/memory/Overview.tsx.md)
@@ -52,11 +51,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×34 | ×36 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
+| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×33 | ×35 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
 
 <a id="interface-useEscapeLayer"></a>
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:28-44` · function · ×34 files · ×36 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:28-44` · function · ×33 files · ×35 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)

@@ -13,7 +13,7 @@ server.ts serves every route behind one bearer and Origin check, plus a /health 
 | Name                            | Description |
 | ------------------------------- | --- |
 | [`engine/`](src/engine.md)      | Serves the Pi engine, with moved and frozen threads, to the backend and turns a thread's place into its setup. |
-| [`gateway/`](src/gateway.md)    | ? |
+| [`gateway/`](src/gateway.md)    | Serves model completions, the model list and provider quotas over HTTP, and holds the preview model pin. |
 | [`memory/`](src/memory.md)      | ? |
 | [`tools/`](src/tools.md)        | ? |
 | [`auth.ts`](src/auth.ts.md)     | Loads pi-host's two bearer tokens and checks Origin and token on every request. |

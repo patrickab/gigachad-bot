@@ -45,7 +45,7 @@ export function prefetchChatPreviews(chats: readonly ChatListing[], count = 8): 
 export function ChatPreview({ chat }: { chat: ChatListing }) {
   const pairs = useLoaded(`${chat.historyFile}\n${chat.updatedAt}`, loadPreviewOfKey).value
   const turns = useMemo(() => (pairs ?? []).map((pair): PreviewTurn => ({ key: `pair-${pair.qaIndex}`, label: pairLabel(pair.user), live: false, pair })), [pairs])
-  return <div className="flex h-full w-full flex-col overflow-hidden">
+  return <div className="relative flex h-full w-full flex-col overflow-hidden">
     {pairs && <ConversationColumn<PreviewTurn>
       key={chat.historyFile}
       turns={turns}

@@ -33,21 +33,23 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`_cli_environment`](#interface-_cli_environment) | function | ×1 | ×1 | The backend's environment without what only the backend has, plus *extra_env*. | `src/lib/factory_cli.py:108-113` |
-| [`BACKEND_ONLY_ENV`](#interface-BACKEND_ONLY_ENV) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:43-57` |
-| [`FACTORY_CALL_TIMEOUT_SECONDS`](#interface-FACTORY_CALL_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:39` |
-| [`FACTORY_ERROR_CODES`](#interface-FACTORY_ERROR_CODES) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:37` |
-| [`FACTORY_PLUGIN_SOURCE`](#interface-FACTORY_PLUGIN_SOURCE) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:34` |
-| [`FactoryCallError`](#interface-FactoryCallError) | class | ×0 | ×0 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_cli.py:67-75` |
-| [`FactoryErrorCode`](#interface-FactoryErrorCode) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:36` |
-| [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×0 | ×0 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_cli.py:63-64` |
-| [`STDERR_REFUSAL_LINE`](#interface-STDERR_REFUSAL_LINE) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:60` |
-| [`factory_actions`](#interface-factory_actions) | function | ×0 | ×0 | The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything. | `src/lib/factory_cli.py:86-91` |
-| [`factory_call`](#interface-factory_call) | function | ×0 | ×0 | Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result as plain JSON. | `src/lib/factory_cli.py:78-83` |
+| [`_cli_environment`](#interface-_cli_environment) | function | ×1 | ×1 | The backend's environment without what only the backend has, plus *extra_env*. | `src/lib/factory_cli.py:148-153` |
+| [`BACKEND_ONLY_ENV`](#interface-BACKEND_ONLY_ENV) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:45-59` |
+| [`FACTORY_CALL_TIMEOUT_SECONDS`](#interface-FACTORY_CALL_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:41` |
+| [`FACTORY_ERROR_CODES`](#interface-FACTORY_ERROR_CODES) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:39` |
+| [`FACTORY_PLUGIN_SOURCE`](#interface-FACTORY_PLUGIN_SOURCE) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:36` |
+| [`FactoryCallError`](#interface-FactoryCallError) | class | ×0 | ×0 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_cli.py:69-77` |
+| [`FactoryErrorCode`](#interface-FactoryErrorCode) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:38` |
+| [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×0 | ×0 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_cli.py:65-66` |
+| [`SHARED_READS`](#interface-SHARED_READS) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:89` |
+| [`STDERR_REFUSAL_LINE`](#interface-STDERR_REFUSAL_LINE) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:62` |
+| [`factory_actions`](#interface-factory_actions) | function | ×0 | ×0 | The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything. | `src/lib/factory_cli.py:126-131` |
+| [`factory_call`](#interface-factory_call) | function | ×0 | ×0 | Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result as plain JSON. | `src/lib/factory_cli.py:80-85` |
+| [`factory_read`](#interface-factory_read) | function | ×0 | ×0 | `factory_call`, sharing the CLI run of equal `SHARED_READS`: at most one runs and one waits per action, params, origin. | `src/lib/factory_cli.py:94-107` |
 
 <a id="interface-_cli_environment"></a>
 
-**`_cli_environment`** · `src/lib/factory_cli.py:108-113` · function · ×1 files · ×1 uses
+**`_cli_environment`** · `src/lib/factory_cli.py:148-153` · function · ×1 files · ×1 uses
 
 ```python
 def _cli_environment(extra_env: dict[str, str]) -> dict[str, str]
@@ -57,7 +59,7 @@ The backend's environment without what only the backend has, plus *extra_env*.
 
 <a id="interface-BACKEND_ONLY_ENV"></a>
 
-**`BACKEND_ONLY_ENV`** · `src/lib/factory_cli.py:43-57` · constant · ×0 files · ×0 uses
+**`BACKEND_ONLY_ENV`** · `src/lib/factory_cli.py:45-59` · constant · ×0 files · ×0 uses
 
 ```python
 BACKEND_ONLY_ENV
@@ -65,7 +67,7 @@ BACKEND_ONLY_ENV
 
 <a id="interface-FACTORY_CALL_TIMEOUT_SECONDS"></a>
 
-**`FACTORY_CALL_TIMEOUT_SECONDS`** · `src/lib/factory_cli.py:39` · constant · ×0 files · ×0 uses
+**`FACTORY_CALL_TIMEOUT_SECONDS`** · `src/lib/factory_cli.py:41` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_CALL_TIMEOUT_SECONDS
@@ -73,7 +75,7 @@ FACTORY_CALL_TIMEOUT_SECONDS
 
 <a id="interface-FACTORY_ERROR_CODES"></a>
 
-**`FACTORY_ERROR_CODES`** · `src/lib/factory_cli.py:37` · constant · ×0 files · ×0 uses
+**`FACTORY_ERROR_CODES`** · `src/lib/factory_cli.py:39` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...]
@@ -81,7 +83,7 @@ FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...]
 
 <a id="interface-FACTORY_PLUGIN_SOURCE"></a>
 
-**`FACTORY_PLUGIN_SOURCE`** · `src/lib/factory_cli.py:34` · constant · ×0 files · ×0 uses
+**`FACTORY_PLUGIN_SOURCE`** · `src/lib/factory_cli.py:36` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_PLUGIN_SOURCE
@@ -89,7 +91,7 @@ FACTORY_PLUGIN_SOURCE
 
 <a id="interface-FactoryCallError"></a>
 
-**`FactoryCallError`** · `src/lib/factory_cli.py:67-75` · class · ×0 files · ×0 uses
+**`FactoryCallError`** · `src/lib/factory_cli.py:69-77` · class · ×0 files · ×0 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -100,7 +102,7 @@ The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`)
 
 <a id="interface-FactoryErrorCode"></a>
 
-**`FactoryErrorCode`** · `src/lib/factory_cli.py:36` · constant · ×0 files · ×0 uses
+**`FactoryErrorCode`** · `src/lib/factory_cli.py:38` · constant · ×0 files · ×0 uses
 
 ```python
 FactoryErrorCode
@@ -108,7 +110,7 @@ FactoryErrorCode
 
 <a id="interface-FactoryPluginMissing"></a>
 
-**`FactoryPluginMissing`** · `src/lib/factory_cli.py:63-64` · class · ×0 files · ×0 uses
+**`FactoryPluginMissing`** · `src/lib/factory_cli.py:65-66` · class · ×0 files · ×0 uses
 
 ```python
 class FactoryPluginMissing(RuntimeError)
@@ -116,9 +118,17 @@ class FactoryPluginMissing(RuntimeError)
 
 No factory CLI could be started: the message names the command and where the factory comes from.
 
+<a id="interface-SHARED_READS"></a>
+
+**`SHARED_READS`** · `src/lib/factory_cli.py:89` · constant · ×0 files · ×0 uses
+
+```python
+SHARED_READS
+```
+
 <a id="interface-STDERR_REFUSAL_LINE"></a>
 
-**`STDERR_REFUSAL_LINE`** · `src/lib/factory_cli.py:60` · constant · ×0 files · ×0 uses
+**`STDERR_REFUSAL_LINE`** · `src/lib/factory_cli.py:62` · constant · ×0 files · ×0 uses
 
 ```python
 STDERR_REFUSAL_LINE
@@ -126,7 +136,7 @@ STDERR_REFUSAL_LINE
 
 <a id="interface-factory_actions"></a>
 
-**`factory_actions`** · `src/lib/factory_cli.py:86-91` · function · ×0 files · ×0 uses
+**`factory_actions`** · `src/lib/factory_cli.py:126-131` · function · ×0 files · ×0 uses
 
 ```python
 async def factory_actions() -> dict[str, Any]
@@ -136,10 +146,23 @@ The factory core's `ACTIONS`: each action's summary, JSON schema of its params a
 
 <a id="interface-factory_call"></a>
 
-**`factory_call`** · `src/lib/factory_cli.py:78-83` · function · ×0 files · ×0 uses
+**`factory_call`** · `src/lib/factory_cli.py:80-85` · function · ×0 files · ×0 uses
 
 ```python
 async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
 ```
 
 Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result as plain JSON.
+
+<a id="interface-factory_read"></a>
+
+**`factory_read`** · `src/lib/factory_cli.py:94-107` · function · ×0 files · ×0 uses
+
+```python
+async def factory_read(action: str, params: dict[str, Any], origin: str | None = None) -> Any
+```
+
+`factory_call`, sharing the CLI run of equal `SHARED_READS`: at most one runs and one waits per action, params, origin.
+
+A call during a run never takes that run's answer, which may predate the change the caller asks about: it joins
+the one run that starts after it.

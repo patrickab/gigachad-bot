@@ -37,16 +37,18 @@ export function AttachmentIcon({ mime, generic, size, genericMuted = true }: { m
   return <Icon className={`${size} ${tone} shrink-0`} />
 }
 
-/** Rendered markdown typeset with LaTeX, from `renderableMarkdown`. Task-list checkboxes call `onContentChange`. */
+/** Rendered markdown typeset with LaTeX, from `renderableMarkdown`. Edits call `onContentChange`; a text shown with rewritten image paths is read-only, or they would be saved into it. */
 export function RenderedAttachment({ attachment, markdown, onContentChange }: {
   attachment: Attachment
   markdown: string
   onContentChange?: ContentChange
 }) {
+  const shown = rewriteImages(markdown, attachment.name)
+  const store = shown === markdown ? onContentChange : undefined
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
       <div className="mx-auto max-w-3xl">
-        <LaTeXMarkdown content={rewriteImages(markdown, attachment.name)} onContentChange={onContentChange && ((next) => { void Promise.resolve(onContentChange(next)).catch(() => {}) })} />
+        <LaTeXMarkdown content={shown} onContentChange={store && ((next) => { void Promise.resolve(store(next)).catch(() => {}) })} />
       </div>
     </div>
   )

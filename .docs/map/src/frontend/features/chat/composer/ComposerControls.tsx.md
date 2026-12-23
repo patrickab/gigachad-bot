@@ -26,7 +26,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AttachMenu`](#interface-AttachMenu) | function | ×1 | ×1 | The composer's "+" menu; picking an entry closes it first. | `src/frontend/features/chat/composer/ComposerControls.tsx:16-40` |
-| [`ToolsMenu`](#interface-ToolsMenu) | function | ×1 | ×1 | Toggles for gigachad's chat tools; it stays open while toggling. | `src/frontend/features/chat/composer/ComposerControls.tsx:43-65` |
+| [`ToolsMenu`](#interface-ToolsMenu) | function | ×1 | ×1 | Toggles for gigachad's chat tools; it stays open while toggling. | `src/frontend/features/chat/composer/ComposerControls.tsx:43-64` |
 
 <a id="interface-AttachMenu"></a>
 
@@ -40,7 +40,7 @@ The composer's "+" menu; picking an entry closes it first.
 
 <a id="interface-ToolsMenu"></a>
 
-**`ToolsMenu`** · `src/frontend/features/chat/composer/ComposerControls.tsx:43-65` · function · ×1 files · ×1 uses
+**`ToolsMenu`** · `src/frontend/features/chat/composer/ComposerControls.tsx:43-64` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ToolsMenu({ disabled }: { disabled?: boolean })

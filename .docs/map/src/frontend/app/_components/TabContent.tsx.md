@@ -1,6 +1,6 @@
 # `src/frontend/app/_components/TabContent.tsx`
 
-One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory, learn)…
+One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory) beside it.
 
 ## Directory
 

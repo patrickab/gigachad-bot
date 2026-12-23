@@ -22,16 +22,16 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`components`](generated/openapi.ts.md#interface-components) | interface | ×24 | ×26 |  | `src/frontend/lib/client/generated/openapi.ts:3363-6150` |
-| [`paths`](generated/openapi.ts.md#interface-paths) | interface | ×1 | ×1 |  | `src/frontend/lib/client/generated/openapi.ts:6-3361` |
+| [`components`](generated/openapi.ts.md#interface-components) | interface | ×24 | ×26 |  | `src/frontend/lib/client/generated/openapi.ts:3271-6018` |
+| [`paths`](generated/openapi.ts.md#interface-paths) | interface | ×1 | ×1 |  | `src/frontend/lib/client/generated/openapi.ts:6-3269` |
 
-**`components`** · `src/frontend/lib/client/generated/openapi.ts:3363-6150` · interface · ×24 files · ×26 uses
+**`components`** · `src/frontend/lib/client/generated/openapi.ts:3271-6018` · interface · ×24 files · ×26 uses
 
 ```ts
 export interface components
 ```
 
-**`paths`** · `src/frontend/lib/client/generated/openapi.ts:6-3361` · interface · ×1 files · ×1 uses
+**`paths`** · `src/frontend/lib/client/generated/openapi.ts:6-3269` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface paths

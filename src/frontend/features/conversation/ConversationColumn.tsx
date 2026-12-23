@@ -5,27 +5,29 @@
  */
 "use client"
 
-import { Fragment, isValidElement, memo, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
-import { motion, useReducedMotion } from "framer-motion"
-import { TurnCard, TurnHeader } from "@gigachad/chat-ui"
+import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import "@gigachad/chat-ui/turn.css"
-import { ResizeEdges, useColumnWidth, type ResizeStart } from "@/components/ui/columnResize"
+import { useColumnWidth } from "@/components/ui/columnResize"
 import { roundedPageClip, useTopBarFit } from "@/components/ui/TopBarFit"
 import { useTabActive } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { isModKey, isTerminalKeyEvent } from "@/lib/utils"
+import { ConversationTurnCard } from "./ConversationTurnCard"
+import { TurnRail } from "./TurnRail"
 import { WideModeToggle } from "./WideModeToggle"
 
 /** Turns mounted at first and added per "Show earlier turns": older ones create no elements (smooth streaming). */
 export const TURN_PAGE_SIZE = 20
 /** Distance from the end (px) that still counts as reading the end, which the view then follows. */
 const PINNED_SLACK_PX = 48
+const GLIDE_MIN_MS = 350
+const GLIDE_MAX_MS = 800
+/** How long a turn is held in place after a glide, while the previews around it render. */
+const GLIDE_HOLD_MS = 600
 /** Load the earlier page while the button is still this far below the top edge, so an upward scroll continues into it. */
 const LOAD_EARLIER_ROOT_MARGIN = "400px 0px 0px 0px"
-/** A collapsed turn renders its preview once it comes this close (px) to the viewport. */
-const PREVIEW_MARGIN_PX = 400
 /** Turns kept above the keyboard-focused one, so it sits a few rows below the top. */
 const FOCUS_ROWS_ABOVE = 3
 /** A turn card's side margin (`.gc-turn` in turn.css): the scroller's clip hugs the cards' edges. */
@@ -83,109 +85,6 @@ export interface ConversationColumnProps<T extends ConversationTurn> {
   readOnly?: boolean
 }
 
-/** Same element type, key and shallowly equal props: a re-created element of a memoized turn changes nothing. */
-function sameNode(a: ReactNode, b: ReactNode): boolean {
-  if (Object.is(a, b)) return true
-  if (!isValidElement(a) || !isValidElement(b) || a.type !== b.type || a.key !== b.key) return false
-  const left = a.props as Record<string, unknown>
-  const right = b.props as Record<string, unknown>
-  const keys = Object.keys(left)
-  return keys.length === Object.keys(right).length && keys.every((key) => Object.is(left[key], right[key]))
-}
-
-/**
- * A collapsed turn's preview, rendered once it nears the viewport (or `wake` is set): a long history then parses only what is read.
- * Until then it reserves the preview's height cap and holds `text` for screen readers. A card in a hidden tab (no size) waits for its intersection.
- */
-function LazyPreview({ wake, text, children }: { wake: boolean; text: string | undefined; children: ReactNode }) {
-  const [near, setNear] = useState(false)
-  const attach = useCallback((host: HTMLDivElement | null) => {
-    if (!host) return
-    // Already visible: fill before paint rather than flash the placeholder
-    const rect = host.getBoundingClientRect()
-    if (rect.width > 0 && rect.height > 0 && rect.bottom >= -PREVIEW_MARGIN_PX && rect.top <= window.innerHeight + PREVIEW_MARGIN_PX) {
-      setNear(true)
-      return
-    }
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) setNear(true)
-    }, { rootMargin: `${PREVIEW_MARGIN_PX}px` })
-    observer.observe(host)
-    return () => observer.disconnect()
-  }, [])
-  if (children == null) return null
-  // Without an observer nothing would wake it
-  if (near || wake || typeof IntersectionObserver === "undefined") return children
-  return <div ref={attach} data-preview-pending style={{ height: "15vh" }}>{text && <span className="sr-only">{text}</span>}</div>
-}
-
-interface ColumnTurnProps {
-  turnKey: string
-  label: string
-  icon: ReactNode
-  open: boolean
-  /** The live or last turn: never skipped off screen (see globals.css), so following the end always measures it. */
-  atEnd: boolean
-  /** The turn is streaming right now: one that mounts live eases in, history does not. */
-  live: boolean
-  /** Keyboard focus is on this turn. */
-  focused: boolean
-  /** The preview when collapsed, the card content when open. */
-  content: ReactNode
-  /** The collapsed preview's text for screen readers until it renders. */
-  pendingText: string | undefined
-  onExpand: () => void
-  onResizeStart?: ResizeStart
-}
-
-/**
- * One turn's card; skipped while its props hold, so a streamed frame re-renders the live turn only.
- * Open or collapsed, it is the same card element: a toggled card on screen stays rendered, so the column measures its real size.
- */
-const ColumnTurn = memo(function ColumnTurn({ turnKey, label, icon, open, atEnd, live, focused, content, pendingText, onExpand, onResizeStart }: ColumnTurnProps) {
-  // Focus inside the card (its header by Tab) loads the preview, so the next Tab reaches it
-  const [woken, setWoken] = useState(false)
-  const [arrives] = useState(live)
-  // The card's content eases in when the user toggles it, never when the turn first mounts
-  const reduceMotion = useReducedMotion()
-  const [shownOpen, setShownOpen] = useState(open)
-  const [toggledByUser, setToggledByUser] = useState(false)
-  if (shownOpen !== open) {
-    setShownOpen(open)
-    setToggledByUser(true)
-  }
-  return (
-    <motion.div
-      data-turn-key={turnKey}
-      data-turn-end={atEnd || undefined}
-      data-turn-arriving={(arrives && live) || undefined}
-      onFocus={open ? undefined : () => setWoken(true)}
-      initial={arrives && !reduceMotion ? { opacity: 0, y: 8 } : false}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: "easeOut" }}
-    >
-      <TurnCard expanded={open} focused={focused}>
-        {/* On the card's own edges: the scroller's clip cuts off everything beside the cards */}
-        <ResizeEdges onResizeStart={onResizeStart} />
-        <motion.div
-          key={open ? "open" : "closed"}
-          initial={toggledByUser && !reduceMotion ? { opacity: 0, y: open ? 6 : -4 } : false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
-        >
-          {open ? content : (
-            <>
-              <TurnHeader label={label} icon={icon} onExpand={onExpand} />
-              <LazyPreview wake={woken || focused} text={pendingText}>{content}</LazyPreview>
-            </>
-          )}
-        </motion.div>
-      </TurnCard>
-    </motion.div>
-  )
-}, (prev, next) => prev.turnKey === next.turnKey && prev.label === next.label && prev.open === next.open && prev.atEnd === next.atEnd && prev.focused === next.focused
-  && prev.pendingText === next.pendingText && prev.onExpand === next.onExpand && prev.onResizeStart === next.onResizeStart && sameNode(prev.icon, next.icon) && sameNode(prev.content, next.content))
-
 /** The mounted card of the turn `key`. */
 function turnElement(root: HTMLElement, key: string): Element | undefined {
   return [...root.querySelectorAll("[data-turn-key]")].find((candidate) => candidate.getAttribute("data-turn-key") === key)
@@ -218,10 +117,39 @@ export function scrollToTurn(root: HTMLElement, key: string): boolean {
   return element !== undefined
 }
 
+const isAtEnd = (element: HTMLElement) => element.scrollHeight - element.scrollTop - element.clientHeight < PINNED_SLACK_PX
+
 /** Scrolls to `top`, smoothly where the browser can. */
 function glideTo(element: HTMLElement, top: number) {
   if (typeof element.scrollTo === "function") element.scrollTo({ top, behavior: "smooth" })
   else element.scrollTop = top
+}
+
+/**
+ * Glides to a turn's start, instantly under reduced motion. Returns the cancel.
+ * The turn's place is read again every frame: turns passed on the way render and change height, which a native smooth scroll would miss.
+ * Those around it render just after the landing, so it is held there for a moment.
+ */
+function glideToTurn(root: HTMLElement, key: string, onDone: () => void): () => void {
+  const distance = () => {
+    const element = turnElement(root, key)
+    if (!element) return 0
+    const wanted = element.getBoundingClientRect().top - root.getBoundingClientRect().top
+    return Math.max(-root.scrollTop, Math.min(wanted, root.scrollHeight - root.clientHeight - root.scrollTop))
+  }
+  const total = distance()
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  const duration = still ? 0 : Math.min(GLIDE_MAX_MS, GLIDE_MIN_MS + Math.abs(total) / 20)
+  let began: number | null = null
+  let frame = requestAnimationFrame(function step(now) {
+    began ??= now
+    const share = duration ? Math.min(1, (now - began) / duration) : 1
+    const left = share < 0.5 ? 1 - 4 * share ** 3 : 4 * (1 - share) ** 3
+    root.scrollTop += distance() - total * left
+    if (now - began < duration + GLIDE_HOLD_MS) frame = requestAnimationFrame(step)
+    else onDone()
+  })
+  return () => cancelAnimationFrame(frame)
 }
 
 /**
@@ -238,6 +166,7 @@ function glideTo(element: HTMLElement, top: number) {
  *   A key from inside a column's surface (its composer too) reaches that column only, one from elsewhere in the active tab the
  *   first column that takes it, a text field outside every column keeps its keys. A `readOnly` column takes none
  * - `reveal` mounts and opens its turn, then scrolls to it (or where its `scroll` says) and holds the view there
+ * - `TurnRail` beside it stands in for the hidden scrollbar
  * - Column width (drag a card edge, shared app-wide) and wide mode (the top bar's toggle)
  */
 export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
@@ -270,6 +199,12 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   const settlingRef = useRef(true)
   /** A new turn is gliding into view: the scroll events on its way do not count as the reader leaving the end. */
   const glidingRef = useRef(false)
+  /** Cancels the running glide to a turn, null when there is none. */
+  const cancelJumpRef = useRef<(() => void) | null>(null)
+  const endJump = () => {
+    cancelJumpRef.current?.()
+    cancelJumpRef.current = null
+  }
   const turnCountRef = useRef(turns.length)
   const lastKeyRef = useRef(turns.at(-1)?.key)
   /** Distance from the content's end to the viewport top before a page is prepended, restored after. */
@@ -282,7 +217,9 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   // Following again resets the window to the end; the ref is set before the scroll below reads it
   useResetOnChange(followSeq, () => setAnchor(null))
   useLayoutEffect(() => {
-    if (followSeq) pinnedRef.current = true
+    if (!followSeq) return
+    endJump()
+    pinnedRef.current = true
   }, [followSeq])
 
   useLayoutEffect(() => {
@@ -310,6 +247,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   const interact = () => {
     settlingRef.current = false
     glidingRef.current = false
+    endJump()
   }
   useEventListener(scrollRef, "wheel", interact, { passive: true })
   useEventListener(scrollRef, "touchstart", interact, { passive: true })
@@ -322,7 +260,10 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     const parent = scroller?.parentElement
     if (!scroller || !parent) return
     const forward = (event: WheelEvent) => {
-      if (event.target !== parent || event.ctrlKey) return
+      // The rail's ticks scroll the column, its card scrolls itself
+      const onRail = event.target instanceof Element && event.target.closest("[data-turn-rail]") !== null && !event.target.closest("[data-turn-rail-card]")
+      if ((event.target !== parent && !onRail) || event.ctrlKey) return
+      interact()
       scroller.scrollBy({ top: event.deltaY, left: event.deltaX })
     }
     parent.addEventListener("wheel", forward, { passive: true })
@@ -365,8 +306,9 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
 
   const onScroll = () => {
     const element = scrollRef.current
-    if (!element) return
-    const pinned = element.scrollHeight - element.scrollTop - element.clientHeight < PINNED_SLACK_PX
+    // A glide that starts at the end would count as following it, and unmount its own target
+    if (!element || cancelJumpRef.current) return
+    const pinned = isAtEnd(element)
     if (glidingRef.current) {
       if (!pinned) return
       glidingRef.current = false
@@ -395,6 +337,26 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     // Held where it lands: a scroll to the end would undo the jump
     if (reveal.scroll ? reveal.scroll(root) : scrollToTurn(root, reveal.key)) pinnedRef.current = false
   }, [reveal, revealedSeq])
+
+  // A rail jump mounts and opens its turn first, then the effect glides to it
+  const [jump, setJump] = useState<{ key: string } | null>(null)
+  const jumpToTurn = (key: string) => {
+    const index = turns.findIndex((turn) => turn.key === key)
+    if (index < start) setAnchor(index)
+    interact()
+    pinnedRef.current = false
+    setToggled((current) => ({ ...current, [key]: true }))
+    setJump({ key })
+  }
+  useEffect(() => {
+    const root = scrollRef.current
+    if (!jump || !root) return
+    cancelJumpRef.current = glideToTurn(root, jump.key, () => {
+      cancelJumpRef.current = null
+      pinnedRef.current = isAtEnd(root)
+    })
+    return endJump
+  }, [jump])
 
   // Keyboard focus, by key so it stays on its turn when an earlier one goes
   const focusIndex = focusedKey === null ? -1 : turns.findIndex((turn) => turn.key === focusedKey)
@@ -478,6 +440,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   const cardsClip = roundedPageClip(`calc(${shownColumnWidth} - ${2 * TURN_CARD_MARGIN_PX}px)`, { roundBottom: false, radius: "var(--gc-turn-radius)" })
 
   return (
+    <>
     <div
       ref={attachScroller}
       onScroll={onScroll}
@@ -503,7 +466,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
           return (
             <Fragment key={turn.key}>
               {before}
-              <ColumnTurn
+              <ConversationTurnCard
                 turnKey={turn.key}
                 label={turn.label}
                 icon={turn.icon}
@@ -524,5 +487,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
       </div>
       <WideModeToggle wide={wide} onToggle={toggleWide} />
     </div>
+    <TurnRail turns={turns} scroller={scrollRef} bottom={paddingBottom} columnWidth={columnWidth} renderBody={renderBody} onJump={jumpToTurn} />
+    </>
   )
 }

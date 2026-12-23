@@ -73,11 +73,6 @@
 │       ├── 0032_thread_workspaces.sql            The factory workspace each agent thread works in (contract thread-workspaces). Written only by…
 │       └── 0033_adopted_threads.sql              Table of Pi-engine sessions adopted as threads of the owner login.
 ├── deploy/                                       ?
-│   ├── backup-learnharness.sh                    Backs up learn mode's LearnHarness data, or restores one backup into an empty home.
-│   ├── gigachad-bot-learnharness-backup.service  ?
-│   ├── gigachad-bot-learnharness-backup.timer    ?
-│   ├── gigachad-bot-learnharness-gate.service    ?
-│   ├── gigachad-bot-learnharness.service         ?
 │   ├── gigachad-bot-pi-engine.service            systemd user unit for the keeper of harness-bridge's Pi engine service.
 │   ├── gigachad-bot-pi-host.service              systemd user unit running production pi-host on port 8301.
 │   ├── gigachad-bot-preview-gate.service         ?
@@ -85,47 +80,12 @@
 │   ├── install-systemd-service.sh                Install the user services from a production worktree. It never starts them.
 │   ├── lib.sh                                    Shared helpers for the launcher scripts. Source it, do not run it.
 │   ├── load-env.sh                               Sourced by launchers to load the gigachad env file into the shell without overriding inherited variables.
-│   ├── run-production-learnharness.sh            Production learn mode, picked by the argument:
 │   ├── run-production-pi-host.sh                 Production pi-host (run-pi-host.sh): the completion gateway, usage service and engine bridge of the production backend,…
 │   └── tailscale-serve.sh                        Configures Tailnet-only HTTPS ingress; it never makes the backend public.
 ├── factory.yaml                                  The agent factory's per-repo config for gigachad-bot: hooks, gate commands per stage, preview and review-preview setup.
 ├── factory/                                      ?
 │   ├── gates.sh                                  The hermetic test pipeline for gigachad-bot: lint, types, python, frontend, pi-host, packages, openapi, desktop steps.
 │   └── preview.sh                                The factory's review preview of a wave (factory.yaml `review_preview`, contract review-preview): the app the wave's…
-├── learnharness-overlay/                         ?
-│   ├── embed/                                    ?
-│   │   ├── bridge.tsx                            ?
-│   │   ├── channel.ts                            ?
-│   │   ├── chrome.tsx                            ?
-│   │   ├── drive.ts                              ?
-│   │   ├── freeze.ts                             ?
-│   │   ├── mode.tsx                              ?
-│   │   ├── model.tsx                             ?
-│   │   ├── routes.ts                             ?
-│   │   ├── session-picker.tsx                    ?
-│   │   ├── settings.ts                           The Providers settings section stays hidden: provider keys live in gigachad-bot and reach LearnHarness through the…
-│   │   └── theme.ts                              ?
-│   ├── framing.ts                                ?
-│   ├── next.config.ts                            ?
-│   ├── overrides/                                ?
-│   │   └── components/                           ?
-│   │       ├── ai-elements/                      ?
-│   │       │   └── message.tsx                   ?
-│   │       ├── model-picker.tsx                  ?
-│   │       ├── sidebar.tsx                       No "use client": the root layout, a server component, imports `AppShell` and `SidebarProvider` from here, and a client…
-│   │       └── top-bar.tsx                       ?
-│   ├── root.tsx                                  ?
-│   ├── seams.patch                               ?
-│   └── theme/                                    ?
-│       ├── chrome.css                            Upstream's chrome while the shell drives the frame (`html.cf-shell-drive`): the shell's sidebar and learn tabs stand in…
-│       ├── fonts.css                             gigachad-bot's faces over LearnHarness's, embedded only (`html.cf-embed`).
-│       ├── index.ts                              Overlay theme, imported once by root.tsx.
-│       ├── palette.css                           Role colours while embedded in gigachad-bot (`html.cf-embed`), the only place colours are chosen.
-│       ├── prose.css                             gigachad-bot's markdown, code and chat look over LearnHarness's transcript, embedded only (`html.cf-embed`).
-│       ├── radius.css                            gigachad-bot's corner radii over LearnHarness's ladder, embedded only (`html.cf-embed`).
-│       ├── settings.css                          Every place LearnHarness takes a provider key or subscription, embedded or not: provider keys live in gigachad-bot and…
-│       ├── tokens.css                            LearnHarness's colour tokens (`app/globals.css`, `:root` and `.dark`) expressed through the role colours in…
-│       └── type.css                              gigachad-bot's type sizes over LearnHarness's ladder, embedded only (`html.cf-embed`).
 ├── package.json                                  ?
 ├── packages/                                     ?
 │   ├── agent-factory/                            ?
@@ -142,7 +102,7 @@
 │   │   │   ├── committer.role.md                 ?
 │   │   │   ├── orchestrator.role.md              Role file of the factory's wave orchestrator: its tools, closing handoff schema and the rules it plans and answers by.
 │   │   │   ├── read-only-shell.md                ?
-│   │   │   ├── reviewer.role.md                  ?
+│   │   │   ├── reviewer.role.md                  Prompt, tools and answer format of the agent that reviews changes for the factory
 │   │   │   └── scout.role.md                     ?
 │   │   ├── scripts/                              ?
 │   │   │   ├── answer-samples.ts                 Writes `src/answer-samples.ts`, the published sample answers of `agent-factory/answer-samples`, from `answerSamples`…
@@ -712,10 +672,10 @@
 │   │   │   ├── roleDefinition.ts                 Resolves a role thread's place through harness-bridge and completes its agent definition and tool grants.
 │   │   │   ├── threadSetup.ts                    Turn-start refresh: re-resolves a role thread's place before each turn and applies it when its config version changed.
 │   │   │   └── threadsStore.ts                   The store of what the retired engine leaves behind for pi-host: moved threads (an old thread id kept as an alias of the…
-│   │   ├── gateway/                              ?
+│   │   ├── gateway/                              Serves model completions, the model list and provider quotas over HTTP, and holds the preview model pin.
 │   │   │   ├── completions.ts                    `POST /v1/chat/completions`: OpenAI chat completions over pi-ai, stream and non-stream.
 │   │   │   ├── extension.ts                      Absolute path of the `gateway-provider` Pi extension that points a Pi child at this pi-host's `/v1`.
-│   │   │   ├── index.ts                          OpenAI-compatible completion gateway (/v1/models, /v1/chat/completions) and /usage over Pi's model runtime.
+│   │   │   ├── index.ts                          HTTP routes for model completions (/v1/models, /v1/chat/completions) and provider quota (/usage).
 │   │   │   ├── models.ts                         Model listing and lookup for the completion gateway, limited to the allowed providers and the user's Vibe plan.
 │   │   │   ├── omp.ts                            OMP gateway: Anthropic chat completions through `omp auth-gateway`, the path that worked before the Pi migration.
 │   │   │   ├── openai.ts                         OpenAI chat-completions wire types the gateway accepts and the HTTP error it maps to a status.
@@ -756,11 +716,10 @@
 │   └── workbench-pdf.role.md                     Role of the pdf workbench chat: includes coding, adds the kind's prompt as a context file, hides user memory.
 ├── run-backend.sh                                Starts the backend (development or --prod) with PostgreSQL, C4 and Jupyter services; any one ending stops the rest.
 ├── run-frontend.sh                               Starts the frontend dev server on 127.0.0.1:2999 after installing its Python and frontend dependencies.
-├── run-learnharness.sh                           Serves LearnHarness, the learn mode's teaching surface.
 ├── run-pi-engine.sh                              Starts the Pi engine: harness-bridge's long-lived Pi service, holding the Pi processes of every thread pi-host's engine…
 ├── run-pi-host.sh                                Starts pi-host (pi-host/): the completion gateway, usage service and engine bridge the backend talks to.
 ├── run-preview-gate.sh                           Serves the factory preview gate on 127.0.0.1:30185, the one address a browser reaches every factory preview through…
-├── run.sh                                        Starts the development stack: the Pi engine, pi-host, the preview gate, backend, frontend and LearnHarness.
+├── run.sh                                        Starts the development stack: the Pi engine, pi-host, the preview gate, backend and frontend.
 ├── scripts/                                      ?
 │   ├── dev-db-from-prod.sh                       Replace the dev database with a copy of production's, so the dev stack can try anything on real data. Reads production…
 │   ├── setup-postgres.sh                         Bootstrap only the development database, never the application servers.
@@ -772,9 +731,8 @@
 │   │   ├── identity.py                           Trusted Tailnet identity and browser-device registration.
 │   │   ├── install_deps.py                       Dev-time installer of the locked Python and npm dependencies, repairing a stale lock outside production.
 │   │   ├── jupyter_service.py                    The Jupyter service: the one process that runs the Jupyter Server, its kernels and the map from notebook to kernel.
-│   │   ├── learnharness_gate.py                  Tailnet identity gate in front of LearnHarness, for browsers on other devices.
 │   │   ├── preview_gate.py                       Identity gate proxying every factory preview through one loopback port, admitting only host-capable logins.
-│   │   ├── reverse_proxy.py                      Reverse-proxy plumbing shared by the Tailnet gates (LearnHarness, factory previews) and the Jupyter proxy route.
+│   │   ├── reverse_proxy.py                      Reverse-proxy plumbing shared by the factory preview gate and the Jupyter proxy route.
 │   │   ├── routes/                               FastAPI routers of the backend: one file per route family, mounted by server.py under /api.
 │   │   │   ├── __init__.py                       ?
 │   │   │   ├── architecture.py                   HTTP boundary for per-project LikeC4 architecture workspaces.
@@ -798,7 +756,6 @@
 │   │   │   ├── histories.py                      Chat history routes: list, search, load, save, move, branch, merge and delete chats of the login.
 │   │   │   ├── jupyter.py                        Jupyter notebooks for logins with host access (`backend.identity.HOST_CAPABILITY`), kernels run as the host user.
 │   │   │   ├── latex.py                          LaTeX builds and tex projects (a folder holding a root `.tex` file), for logins with host access.
-│   │   │   ├── learn.py                          ?
 │   │   │   ├── models.py                         Model catalog, model settings, provider usage and prompt routes.
 │   │   │   ├── neovim.py                         Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
 │   │   │   ├── ocr.py                            ?
@@ -872,8 +829,8 @@
 │   │   │   │   ├── AppEntry.tsx                  The app as `app/page.tsx` renders it: server-rendered, then hydrated; the desktop app without a server address shows…
 │   │   │   │   ├── AppShell.tsx                  The app's shell: the providers around the tabs, the tab manager with its chrome, and app-wide watchers.
 │   │   │   │   ├── AppSidebar.tsx                Renders the app's one Sidebar for the tab in front, apart from every chat, so streamed tokens never re-render…
-│   │   │   │   ├── TabContent.tsx                One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory, learn)…
-│   │   │   │   ├── WorkspaceSurface.tsx          The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory,…
+│   │   │   │   ├── TabContent.tsx                One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory) beside it.
+│   │   │   │   ├── WorkspaceSurface.tsx          The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory).
 │   │   │   │   ├── deepLink.ts                   ?
 │   │   │   │   └── useTabChat.ts                 One tab's chat: history, turns, attachments and shortcuts, run in every mode so the chat survives mode switches.
 │   │   │   ├── fonts/                            ?
@@ -911,11 +868,23 @@
 │   │   ├── components/                           ?
 │   │   │   ├── content/                          ?
 │   │   │   │   ├── AssistantChat.tsx             A stateless-backend assistant chat: the whole history and system prompt go with every turn, one reply streams at a time.
-│   │   │   │   ├── LaTeXMarkdown.tsx             Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file links and optional checkbox toggling.
+│   │   │   │   ├── LaTeXMarkdown.tsx             The app's markdown component: Streamdown with KaTeX math, code, diagrams, copy-as-markdown and optional editing. Every…
 │   │   │   │   ├── LazyPdfViewer.tsx             ?
 │   │   │   │   ├── MissingFile.tsx               The one look for a stored file whose bytes cannot be loaded, and media elements that fall back to it.
 │   │   │   │   ├── PdfViewer.tsx                 The scrolling PDF viewer: loads byte ranges, draws only pages near the viewport, swaps in a rebuilt document without a…
 │   │   │   │   ├── PlotElement.tsx               ?
+│   │   │   │   ├── markdown/                     ?
+│   │   │   │   │   ├── BlockLayer.tsx            Editing of a markdown document block by block: the block's source in place, a pencil in the gutter on hover.
+│   │   │   │   │   ├── Outline.tsx               Outline of a long markdown text: one tick per heading beside it, the titles on hover or focus, each a `#slug` link…
+│   │   │   │   │   ├── SortableTable.tsx         Read-only table whose headers sort the shown rows: ascending, descending, as written. The markdown itself never changes.
+│   │   │   │   │   ├── TableCellEditor.tsx       Editing of the pipe tables a markdown root renders: the clicked cell's source in a textarea laid over it.
+│   │   │   │   │   ├── anchors.ts                Markdown anchors: `[Title](#title)` jumps to the heading with that GitHub slug, or to an explicit `<a id="title">`.…
+│   │   │   │   │   ├── boxGlyphs.ts              Box characters models type for tasks (☐ ☑ ⬜ ✅) shown as the checkboxes `- [ ]` gives.
+│   │   │   │   │   ├── components.tsx            ?
+│   │   │   │   │   ├── literalTags.ts            Raw HTML tags the markdown renderer shows as text: tags its sanitizer would drop, and allowed tags left unpaired.
+│   │   │   │   │   ├── markdownTables.ts         Pipe tables of a markdown source, and edits of one cell, row or column written back into that source.
+│   │   │   │   │   ├── math.ts                   Pandoc-style dollar math for the markdown renderer: which `$` open math, `\( \)` delimiters, math inside raw HTML.
+│   │   │   │   │   └── sourceBlocks.ts           Top-level blocks and task items of a markdown source, as a markdown root renders them, and edits of one of them.
 │   │   │   │   ├── pdf/                          ?
 │   │   │   │   │   ├── PdfLoadFailure.tsx        What the PDF views show for a document that did not load: the missing state for a 404, else a plain error.
 │   │   │   │   │   ├── PdfPageSlot.tsx           ?
@@ -1030,12 +999,14 @@
 │   │   │   │   ├── useChatConfig.ts              The model and prompt config every tab shares, read and saved through the shared backend resources.
 │   │   │   │   ├── useChatPersistence.ts         Saving a tab's chat: explicit save-as, quick save and chained autosaves once it has a history file.
 │   │   │   │   ├── useChatPicker.ts              Data of the chat picker: every chat of the login, and debounced full-text search over them.
-│   │   │   │   ├── useChatTurns.ts               A tab's chat turns: send, edit and delete pairs, building the request fields from the tab's config.
+│   │   │   │   ├── useChatTurns.ts               A tab's chat turns: send and edit pairs, building the request fields from the tab's config.
 │   │   │   │   ├── useFilePicker.ts              The mounted-file picker of a chat: listing the roots, opening a file standalone in an empty chat, else staging it.
 │   │   │   │   └── useProjectDocuments.ts        The document picker of a chat: project and global document lists, selection into attachments, the Alt+X shortcut.
 │   │   │   ├── conversation/                     ?
 │   │   │   │   ├── ConversationColumn.tsx        The scrolling column of a conversation's turn cards, shared by the chat and Pi (windowing, follow-the-end, keyboard…
+│   │   │   │   ├── ConversationTurnCard.tsx      The one card of a conversation's turn, open or collapsed: the column's turns and the turn rail's scaled-down preview…
 │   │   │   │   ├── TurnQuestion.tsx              A conversation turn's question card and answer region with the shared copy, edit, delete and branch actions.
+│   │   │   │   ├── TurnRail.tsx                  The turns of a conversation as ticks at the pane's right edge, in place of a scrollbar: hovering shows a turn's own…
 │   │   │   │   ├── WideModeToggle.tsx            ?
 │   │   │   │   ├── tools/                        ?
 │   │   │   │   │   ├── CodemodeTool.tsx          The `codemode` tool's row (contract codemode-calls): the default tool row with the script as highlighted JavaScript in…
@@ -1210,19 +1181,6 @@
 │   │   │   │   ├── useLatexTemplates.ts          The template set of a LaTeX root: its theme and slide primitives when it is a presentation.
 │   │   │   │   ├── useSynctex.ts                 SyncTeX forward and inverse search between LaTeX sources and the built PDF.
 │   │   │   │   └── useTexProject.ts              The LaTeX project of a file: its folder, its root, or the candidate roots when it has none.
-│   │   │   ├── learn/                            ?
-│   │   │   │   ├── LazyLearn.ts                  ?
-│   │   │   │   ├── LearnModel.tsx                ?
-│   │   │   │   ├── LearnPlanButton.tsx           ?
-│   │   │   │   ├── LearnProvider.tsx             ?
-│   │   │   │   ├── LearnSessionLink.tsx          ?
-│   │   │   │   ├── LearnSidebar.tsx              The sidebar's learn section: LearnHarness sessions filtered, searched and labelled by state.
-│   │   │   │   ├── LearnSurface.tsx              ?
-│   │   │   │   ├── bridge.ts                     ?
-│   │   │   │   ├── items.ts                      ?
-│   │   │   │   ├── model.ts                      ?
-│   │   │   │   ├── useLearnPanels.ts             ?
-│   │   │   │   └── useLearnSessions.ts           The learn sessions, read on start, on focus and every 15 s while useful.
 │   │   │   ├── memory/                           ?
 │   │   │   │   ├── EditableText.tsx              ?
 │   │   │   │   ├── MemoryChrome.tsx              ?
@@ -1449,9 +1407,7 @@
 │   │   │   ├── useEscapeLayer.ts                 ?
 │   │   │   ├── useEventListener.ts               ?
 │   │   │   ├── useFollowFiles.ts                 Calls back with every changed file of a watch set: disk files through the file watch, stored keys through the change…
-│   │   │   ├── useFrameAttachment.ts             ?
 │   │   │   ├── useFrameOverSlot.ts               ?
-│   │   │   ├── useFrameThemeName.ts              ?
 │   │   │   ├── useLatestRequest.ts               ?
 │   │   │   ├── useLatexBuild.ts                  Builds a LaTeX project's root on demand and whenever a file in its folder changes; builds never overlap. Shared by the…
 │   │   │   ├── useLoadWhile.ts                   ?
@@ -1491,7 +1447,6 @@
 │   │   │   │   │   ├── index.ts                  The HTTP API of the backend, one module per route family: an `export` in a domain file is public, request helpers live…
 │   │   │   │   │   ├── jupyter.ts                Jupyter notebook kernel routes.
 │   │   │   │   │   ├── latex.ts                  LaTeX build, SyncTeX and template routes, typed by the backend's schema through `apiClient`.
-│   │   │   │   │   ├── learn.ts                  Learn session routes (`backend/routes/learn.py`).
 │   │   │   │   │   ├── memory.ts                 The host's user memory through the backend relay `/api/pi/memory/*` (contract user-memory-wiring); typed by the…
 │   │   │   │   │   ├── models.ts                 Model catalog, model settings and prompt routes.
 │   │   │   │   │   ├── pi.ts                     Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi-host settings (`backend/routes/pi.py`).
@@ -1555,7 +1510,7 @@
 │   │   │   │   ├── pairs.ts                      ?
 │   │   │   │   ├── projects.ts                   Project wire types (aliases of the backend's schema, a few fields narrowed for the UI) and project lookups.
 │   │   │   │   ├── threads.ts                    Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-api) and the thread socket's frames.
-│   │   │   │   ├── types.ts                      The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi, learn) and the shapes…
+│   │   │   │   ├── types.ts                      The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi) and the shapes the…
 │   │   │   │   ├── usageReport.ts                Usage dashboard report, the shape `GET /api/threads/usage/report` returns (`src/lib/usage_report.py`). Adapted from…
 │   │   │   │   ├── viewport.ts                   ?
 │   │   │   │   └── workbench.ts                  Decides which files open in the workbench: .tex/.bib/.sty/.cls are LaTeX, .md is Markdown, notes excluded.
@@ -1594,42 +1549,32 @@
 │   │   ├── package.json                          ?
 │   │   ├── packages/                             ?
 │   │   │   ├── chat-ui/                          ?
-│   │   │   │   ├── pack.mjs                      Builds what @gigachad/chat-ui ships (the learn protocol, the exported stylesheets, the fonts) and packs it as…
 │   │   │   │   ├── package.json                  ?
-│   │   │   │   ├── src/                          ?
-│   │   │   │   │   ├── CodeBlock.tsx             ?
-│   │   │   │   │   ├── MarkdownRenderer.tsx      Markdown renderer of chat, Pi and factory surfaces: Streamdown with KaTeX math, host code renderers, copy-as-markdown.
-│   │   │   │   │   ├── MarkmapDiagram.tsx        ?
-│   │   │   │   │   ├── MermaidDiagram.tsx        ?
-│   │   │   │   │   ├── Turn.tsx                  ?
-│   │   │   │   │   ├── code.css                  Fenced code and diagrams of @gigachad/chat-ui (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`), the only copy: the…
-│   │   │   │   │   ├── components.tsx            ?
-│   │   │   │   │   ├── diagramPalette.ts         Mirrors the role colors in palette.css (sRGB of the oklch palette). Hardcoded because mermaid can't parse oklch() and…
-│   │   │   │   │   ├── fonts.css                 gigachad-bot's UI typeface for hosts that do not load it themselves, `@gigachad/chat-ui/fonts.css`: the LearnHarness…
-│   │   │   │   │   ├── fonts/                    ?
-│   │   │   │   │   │   ├── Outfit-LICENSE        ?
-│   │   │   │   │   │   ├── outfit-latin-ext-wght-normal.woff2  ?
-│   │   │   │   │   │   └── outfit-latin-wght-normal.woff2  ?
-│   │   │   │   │   ├── grammars/                 ?
-│   │   │   │   │   │   └── likec4.tmLanguage.json  ?
-│   │   │   │   │   ├── hints.css                 Click hint labels (`hints.ts`). Reads the host's role tokens (--surface-elevated, --ink, --ink-faint, --divider,…
-│   │   │   │   │   ├── hints.ts                  Keyboard click hints, like Vimium's `f`: label every visible clickable, typing a label activates it.
-│   │   │   │   │   ├── index.ts                  ?
-│   │   │   │   │   ├── learn-protocol.ts         postMessage protocol between gigachad-bot's shell (parent window) and LearnHarness's overlay (`learnharness-overlay/`)…
-│   │   │   │   │   ├── literalTags.ts            Raw HTML tags the markdown renderer shows as text: tags its sanitizer would drop, and allowed tags left unpaired.
-│   │   │   │   │   ├── markdown.css              Prose presentation of @gigachad/chat-ui, the only copy: the shell imports this file from source, the LearnHarness…
-│   │   │   │   │   ├── math.ts                   Pandoc-style dollar math for the markdown renderer: which `$` open math, `\( \)` delimiters, math inside raw HTML.
-│   │   │   │   │   ├── modules.d.ts              ?
-│   │   │   │   │   ├── palette.css               gigachad-bot's role colors per mode, the one place their values live.
-│   │   │   │   │   ├── previewHead.ts            ?
-│   │   │   │   │   ├── scheme.css                Fallback copy of the oh-lucy-evening scheme (Neovim/Pi), for installs without ~/.os. Edited by hand, no generator. With…
-│   │   │   │   │   ├── selectionToMarkdown.ts    ?
-│   │   │   │   │   ├── shikiBundle.ts            Shiki with every grammar and theme the code blocks use: one chunk `syntaxHighlighting` loads on the first highlight,…
-│   │   │   │   │   ├── syntaxHighlighting.ts     ?
-│   │   │   │   │   ├── turn.css                  Q&A turn cards (`Turn.tsx`), the one definition gigachad-bot's chat renders.
-│   │   │   │   │   ├── useCopyFeedback.ts        ?
-│   │   │   │   │   └── useHighlightedHtml.ts     ?
-│   │   │   │   └── tsconfig.build.json           ?
+│   │   │   │   └── src/                          ?
+│   │   │   │       ├── CodeBlock.tsx             ?
+│   │   │   │       ├── MarkmapDiagram.tsx        ?
+│   │   │   │       ├── MermaidDiagram.tsx        ?
+│   │   │   │       ├── Turn.tsx                  ?
+│   │   │   │       ├── code.css                  Fenced code and diagrams of @gigachad/chat-ui (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`).
+│   │   │   │       ├── diagramPalette.ts         Mirrors the role colors in palette.css (sRGB of the oklch palette). Hardcoded because mermaid can't parse oklch() and…
+│   │   │   │       ├── grammars/                 ?
+│   │   │   │       │   └── likec4.tmLanguage.json  ?
+│   │   │   │       ├── hints.css                 Click hint labels (`hints.ts`). Reads the host's role tokens (--surface-elevated, --ink, --ink-faint, --divider,…
+│   │   │   │       ├── hints.ts                  Keyboard click hints, like Vimium's `f`: label every visible clickable, typing a label activates it.
+│   │   │   │       ├── index.ts                  ?
+│   │   │   │       ├── listEditing.ts            Enter and Tab in a markdown list, shared by every text input that edits markdown (textareas here, the composer's…
+│   │   │   │       ├── markdown.css              Prose presentation of @gigachad/chat-ui.
+│   │   │   │       ├── modules.d.ts              ?
+│   │   │   │       ├── palette.css               gigachad-bot's role colors per mode, the one place their values live.
+│   │   │   │       ├── previewHead.ts            ?
+│   │   │   │       ├── scheme.css                Fallback copy of the oh-lucy-evening scheme (Neovim/Pi), for installs without ~/.os. Edited by hand, no generator. With…
+│   │   │   │       ├── schemeTheme.ts            Shiki theme of the code blocks: TextMate scopes on the color scheme's syntax roles (`--nb-syn-*`), the ones Neovim and…
+│   │   │   │       ├── selectionToMarkdown.ts    ?
+│   │   │   │       ├── shikiBundle.ts            Shiki with every grammar and theme the code blocks use: one chunk `syntaxHighlighting` loads on the first highlight,…
+│   │   │   │       ├── syntaxHighlighting.ts     ?
+│   │   │   │       ├── turn.css                  Q&A turn cards (`Turn.tsx`), the one definition gigachad-bot's chat renders.
+│   │   │   │       ├── useCopyFeedback.ts        ?
+│   │   │   │       └── useHighlightedHtml.ts     ?
 │   │   │   └── deepfocus-ambient                 ?
 │   │   ├── postcss.config.mjs                    ?
 │   │   ├── public/                               ?
@@ -1692,8 +1637,6 @@
 │       ├── latex.py                              ?
 │       ├── latex_references.py                   Repoints the references a LaTeX project holds to a file that was renamed.
 │       ├── latex_templates.py                    ?
-│       ├── learnharness.py                       Server-to-server client for LearnHarness, the learn mode's teaching surface.
-│       ├── learnharness_config.py                Generator of LearnHarness's model configuration: its custom provider is pi-host's completion gateway.
 │       ├── llm_json.py                           Extract JSON from chatty LLM responses.
 │       ├── mime.py                               MIME types and image suffixes of stored and referenced document paths.
 │       ├── mineru.py                             The MinerU PDF extraction engine.
@@ -1746,7 +1689,7 @@
 │       ├── toolcalling.py                        Offer, parse, dispatch, and answer with at most one tool call per turn.
 │       ├── tools.py                              Bind Gigachad's built-in tools to the generic one-call runtime.
 │       ├── ttl_cache.py                          A single value cached for a fixed number of seconds.
-│       ├── upstream.py                           Shared HTTP plumbing of the server-to-server adapters (LearnHarness, the factory engine, C4, the Jupyter Server).
+│       ├── upstream.py                           Shared HTTP plumbing of the server-to-server adapters (the factory engine, C4, the Jupyter Server).
 │       ├── usage_report.py                       Token and cost usage across every harness's session files, for the usage dashboard.
 │       ├── user_settings.py                      Per-user settings kept in the users.settings jsonb column; only values the user changed are stored.
 │       ├── web_search.py                         Plan queries and retrieve citation-ready Brave evidence.
@@ -1877,7 +1820,6 @@
 - [`deploy/`](map/deploy.md)
 - [`factory/`](map/factory.md)
 - [`factory.yaml`](map/factory.yaml.md)
-- [`learnharness-overlay/`](map/learnharness-overlay.md)
 - [`package.json`](map/package.json.md)
 - [`packages/`](map/packages.md)
 - [`pi-extensions/`](map/pi-extensions.md)
@@ -1887,7 +1829,6 @@
 - [`roles/`](map/roles.md)
 - [`run-backend.sh`](map/run-backend.sh.md)
 - [`run-frontend.sh`](map/run-frontend.sh.md)
-- [`run-learnharness.sh`](map/run-learnharness.sh.md)
 - [`run-pi-engine.sh`](map/run-pi-engine.sh.md)
 - [`run-pi-host.sh`](map/run-pi-host.sh.md)
 - [`run-preview-gate.sh`](map/run-preview-gate.sh.md)

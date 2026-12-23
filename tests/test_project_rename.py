@@ -180,17 +180,6 @@ def test_same_slug_renames_in_place_and_taken_slug_conflicts(stores):
     assert projects.get_project("old")["name"] == "OLD!"
 
 
-def test_rename_keeps_the_projects_learn_sessions(stores):
-    _, projects, _, _ = stores
-    projects.create_project("Old")
-    projects.assign_learn_session("chat_mvtsqwg2_5e0e6463", "old")
-
-    projects.update_project("old", "New")
-
-    assert projects.learn_sessions("new") == ["chat_mvtsqwg2_5e0e6463"]
-    assert projects.learn_session_projects() == {"chat_mvtsqwg2_5e0e6463": "new"}
-
-
 def test_asset_conflict_rolls_back_every_document_and_change(stores, postgres_pool):
     docs, projects, assets, user = stores
     projects.create_project("Old")

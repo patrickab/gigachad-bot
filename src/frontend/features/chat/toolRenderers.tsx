@@ -10,7 +10,6 @@ import { renderToolCall } from "@/features/conversation/tools/renderers"
 import { ToolCallRow } from "@/features/conversation/tools/ToolCallRow"
 import { toolPayload } from "@/lib/toolCalls"
 import { toolDisplay } from "@/features/chat/tools"
-import { LearnSessionLink } from "@/features/learn/LearnSessionLink"
 import type { ToolCallRecord } from "@/lib/domain/types"
 import { useThemeName } from "@/hooks/useThemeName"
 import { PlotElement } from "@/components/content/PlotElement"
@@ -75,8 +74,6 @@ function chatToolBody(record: ToolCallRecord): ReactNode {
       ) : (
         <p className="text-xs text-ink-faint">Workspace updated.</p>
       )
-    case "learn":
-      return shown.session && <LearnSessionLink sessionId={shown.session.sessionId} title={shown.session.title} projectSlug={shown.session.projectSlug} />
     case "sources":
       if (shown.sources.length === 0 && shown.costs === null) return null
       return <>

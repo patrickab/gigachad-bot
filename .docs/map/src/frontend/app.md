@@ -34,7 +34,6 @@
 - [`src/frontend/features/factory/`](features/factory.md)
 - [`src/frontend/features/latex/`](features/latex.md)
 - [`src/frontend/features/latex/present/`](features/latex/present.md)
-- [`src/frontend/features/learn/`](features/learn.md)
 - [`src/frontend/features/memory/`](features/memory.md)
 - [`src/frontend/features/mobile/`](features/mobile.md)
 - [`src/frontend/features/mobile/canvas/`](features/mobile/canvas.md)

@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest"
 import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, useOpenFile } from "../FilePanel"
 
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
-vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1" }))
+vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true }))
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
 /** An attachment-like panel owner next to a file link, both in one tab. */

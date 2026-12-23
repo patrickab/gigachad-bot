@@ -52,15 +52,6 @@ vi.mock("@/contexts/ProjectContext", async () => {
   }
 })
 vi.mock("@/features/memory/MemoryViewerContext", () => ({ useMemoryViewer: () => ({ openMemoryViewer: vi.fn() }) }))
-vi.mock("@/features/learn/LearnProvider", () => ({
-  useLearn: () => ({
-    sessions: { sessions: [], error: null, refresh: async () => {}, claim: async () => {}, rename: vi.fn(), remove: vi.fn(), retitle: vi.fn(), missing: new Set<string>() },
-    sendToLearnFrame: vi.fn(), showInFrame: vi.fn(),
-  }),
-  useLearnDrive: () => "matched",
-  useLearnFrameState: () => ({}),
-  useLearnFrameEvent: () => {},
-}))
 
 /** Another device's change event for `key`. */
 const emit = (key: string, operation: ChangeEvent["operation"]) => act(() => {

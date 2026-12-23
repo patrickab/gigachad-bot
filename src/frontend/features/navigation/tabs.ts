@@ -106,8 +106,8 @@ export function parseSavedTabs(raw: string | null): SavedTabs | null {
   try {
     const saved = JSON.parse(raw) as Partial<SavedTabs>
     if (!Array.isArray(saved.tabs)) return null
-    // An older build's omp tab: omp-web is gone, nothing shows it any more
-    const kept = (saved.tabs as (Tab & { appMode?: string })[]).filter((tab) => tab.appMode !== "omp" && (tab.workspaceItem?.kind as string | undefined) !== "omp")
+    // An older build's omp or learn tab: nothing shows them any more
+    const kept = (saved.tabs as (Tab & { appMode?: string })[]).filter((tab) => tab.appMode !== "omp" && !["omp", "learn"].includes(tab.workspaceItem?.kind as string))
     const tabs = kept.map(({ appMode, ...tab }): Tab => {
       // An older build's tab: `appMode` named its surface, "chat" over an item hid it, "canvas" without one was the scratch canvas
       const workspaceItem = appMode === "canvas" && !tab.workspaceItem ? scratchItem(tab.projectSlug) : tab.workspaceItem
@@ -172,7 +172,6 @@ export function tabLocation(tab: Tab, shownName: ShownName) {
       const { repo, taskId } = parseFactoryPath(item.path)
       return { category: "factory", file: taskId ? "task" : baseName(repo) }
     }
-    case "learn": return { category: "learn", file: tab.title ?? "Learn" }
     case "architecture": return { category: "architecture", file: "System overview" }
     case "canvas": return { category: "canvases", file: itemName(item, shownName) }
     case "scratch": return { category: "canvases", file: "new.canvas" }
@@ -187,7 +186,6 @@ export function tabLabel(tab: Tab, modeLabel: string | undefined, shownName: Sho
   const item = shownItem(tab)
   switch (item?.kind) {
     case "pi": return tab.title ?? (item.pi ? baseName(item.pi.repo) : "Pi")
-    case "learn": return tab.title ?? "Learn"
     case "workbench": return baseName(item.path)
     case "factory": return "Factory"
     case "architecture": return "Architecture"

@@ -1739,13 +1739,7 @@ export interface paths {
         get: operations["get_project_api_projects__slug__get"];
         put?: never;
         post?: never;
-        /**
-         * Delete Project
-         * @description Delete the project's learn sessions (their Knowledge stays), then the project. A refused session delete keeps the project.
-         *
-         *     Each deleted session leaves the mapping at once, so a refusal midway leaves exactly the sessions that still exist.
-         *     The mapping is read again until it is empty: a session assigned meanwhile (the tool, the frame) is deleted too.
-         */
+        /** Delete Project */
         delete: operations["delete_project_api_projects__slug__delete"];
         options?: never;
         head?: never;
@@ -3048,92 +3042,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/learn/sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Sessions
-         * @description Every learn session with its project. Mapped sessions LearnHarness no longer lists are dropped from their project.
-         */
-        get: operations["get_sessions_api_learn_sessions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/learn/sessions/{session_id}/project": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Put Session Project
-         * @description Group the session under a project (out of any other), or under none.
-         */
-        put: operations["put_session_project_api_learn_sessions__session_id__project_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/learn/sessions/{session_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete Session
-         * @description Delete the session in LearnHarness, its Knowledge kept or (`delete-nodes`) its graph traces too, then drop it from its project.
-         *
-         *     `delete-nodes` is upstream's "Also remove its graph traces".
-         */
-        delete: operations["delete_session_api_learn_sessions__session_id__delete"];
-        options?: never;
-        head?: never;
-        /**
-         * Patch Session
-         * @description Rename the session in LearnHarness, answering the title it stored.
-         */
-        patch: operations["patch_session_api_learn_sessions__session_id__patch"];
-        trace?: never;
-    };
-    "/api/learn/sessions/{session_id}/markdown": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Session Markdown
-         * @description The session as LearnHarness exports it: one Markdown document and its file name (a header the browser hides cross-origin).
-         */
-        get: operations["get_session_markdown_api_learn_sessions__session_id__markdown_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/factory/call": {
         parameters: {
             query?: never;
@@ -3511,8 +3419,6 @@ export interface components {
             host_access: boolean;
             /** Neovim Available */
             neovim_available: boolean;
-            /** Learnharness Url */
-            learnharness_url: string | null;
         };
         /** Body_dictation_api_dictation_post */
         Body_dictation_api_dictation_post: {
@@ -4456,27 +4362,6 @@ export interface components {
             /** Thinking */
             thinking?: string | null;
         };
-        /** LearnSessionEntry */
-        LearnSessionEntry: {
-            /** Id */
-            id: string;
-            /** Title */
-            title: string;
-            /** Kind */
-            kind: string | null;
-            /** Busy */
-            busy: boolean;
-            /** Compacting */
-            compacting: boolean;
-            /** Pending Question */
-            pending_question: boolean;
-            /** Pending Problem */
-            pending_problem: boolean;
-            /** Updated At */
-            updated_at: string | null;
-            /** Project Slug */
-            project_slug: string | null;
-        };
         /** LegacyItemsAnswer */
         LegacyItemsAnswer: {
             /** Items */
@@ -5350,23 +5235,6 @@ export interface components {
              * @enum {string}
              */
             mode: "prompt" | "steer" | "followUp";
-        };
-        /** SessionMarkdown */
-        SessionMarkdown: {
-            /** Filename */
-            filename: string;
-            /** Markdown */
-            markdown: string;
-        };
-        /** SessionProject */
-        SessionProject: {
-            /** Project Slug */
-            project_slug: string | null;
-        };
-        /** SessionTitle */
-        SessionTitle: {
-            /** Title */
-            title: string;
         };
         /**
          * ShareAccessState
@@ -12371,185 +12239,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResolvedSecret"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_sessions_api_learn_sessions_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LearnSessionEntry"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_session_project_api_learn_sessions__session_id__project_put: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                session_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SessionProject"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_session_api_learn_sessions__session_id__delete: {
-        parameters: {
-            query?: {
-                mode?: "preserve-graph" | "delete-nodes";
-            };
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                session_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    patch_session_api_learn_sessions__session_id__patch: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                session_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SessionTitle"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionTitle"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_session_markdown_api_learn_sessions__session_id__markdown_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                session_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionMarkdown"];
                 };
             };
             /** @description Validation Error */

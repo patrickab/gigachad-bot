@@ -14,7 +14,6 @@ import { useProject } from "@/contexts/ProjectContext"
 import { fileItem, itemOf, scratchItem, tabSurface, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { useMemoryViewer } from "@/features/memory/MemoryViewerContext"
-import { LearnSection, useLearnSidebar } from "@/features/learn/LearnSidebar"
 import {
   addFileRoot, cloneFileRoot, createTexProjectFile, refreshDocumentLists, refreshProjectDocuments,
   refreshRootTree,
@@ -42,7 +41,7 @@ interface SidebarProps {
   onNewChat?: (slug: string | null) => void
   /** Whether files of the workbench's kinds (`.tex .bib .sty .cls`, `.md`) open in it. */
   workbench?: boolean
-  /** Show a file, canvas, diff, architecture, Pi session, learn view or the factory board, in the current tab unless `inNewTab`. */
+  /** Show a file, canvas, diff, architecture, Pi session or the factory board, in the current tab unless `inNewTab`. */
   onItemOpen?: (item: WorkspaceItem, inNewTab?: boolean) => void
   renderSettings?: () => React.ReactNode
   /** The question of the tab's chat that was revealed last, marked in its branch rows. */
@@ -120,18 +119,11 @@ export function Sidebar(props: SidebarProps) {
     },
   }
 
-  const learn = useLearnSidebar({ open: props.onItemOpen ?? (() => {}), projects, sidebar: { collapsed, toggle: toggleCollapsed } })
-
   const activeFile = tab.historyFile
   const activeQaIndex = props.activeQaIndex ?? null
-  const projectTree = projectItems({
+  const items = projectItems({
     ...props, ...front, ...branches, activeFile, activeQaIndex, ...documents, ...projectActions, ...fileRename, ...folderRows, renameOf, projects, pending, deleteChat, activeProjectSlug: tab.projectSlug,
   })
-  // Host logins see each project's learn sessions in its group.
-  const items = code.hostAccess ? projectTree.map((root) => {
-    const project = projects.find((candidate) => candidate.slug === root.id)
-    return project ? learn.withProjectLearn(root, project) : root
-  }) : projectTree
   const codeContext = { ...props, ...front, ...code, ...fileRename, ...folderRows, renameOf, projects, pending }
   const archiveEntries = [
     ...projects.filter((project) => !pending(`project:${project.slug}`)).map((project) => ({ key: `project:${project.slug}`, name: project.name, archived: Boolean(project.archived) })),
@@ -171,10 +163,6 @@ export function Sidebar(props: SidebarProps) {
           <ErrorText className="px-2 py-1">{projectActions.archiveError}</ErrorText>
           <ErrorText className="px-2 py-1">{documents.fileError}</ErrorText>
           <ErrorText className="px-2 py-1">{code.sessions.error}</ErrorText>
-          {code.hostAccess && <>
-            <div role="separator" className="my-3 border-t border-divider/50" />
-            <LearnSection section={learn.section} />
-          </>}
         </SidePanelScroll>
       </nav>
       <ConnectionStatus className="mx-2 shrink-0 truncate border-t border-divider/50 px-2 py-2" />

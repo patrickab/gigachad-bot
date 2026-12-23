@@ -2,12 +2,18 @@
 
 import { Fragment, type CSSProperties } from "react"
 import { Check, Copy } from "lucide-react"
-import type { CodeBlockProps } from "./components.tsx"
 import { useCopyFeedback } from "./useCopyFeedback.ts"
 import { useHighlightedLines } from "./useHighlightedHtml.ts"
 
 /** Color scheme of the code and diagram renderers. The host passes its own, the package reads no theme state. */
 export type ColorScheme = "light" | "dark"
+
+/** A code fence. `plain` skips highlighting, for diagrams drawn with text characters. */
+export interface CodeBlockProps {
+  codeString: string
+  language: string
+  plain?: boolean
+}
 
 /** Props of the package's fenced-code renderers: the fence plus the host's color scheme. */
 export interface ThemedCodeBlockProps extends CodeBlockProps {

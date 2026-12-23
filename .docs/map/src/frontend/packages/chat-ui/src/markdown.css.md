@@ -1,6 +1,6 @@
 # `src/frontend/packages/chat-ui/src/markdown.css`
 
-Prose presentation of @gigachad/chat-ui, the only copy: the shell imports this file from source, the LearnHarness…
+Prose presentation of @gigachad/chat-ui.
 
 ## Directory
 

@@ -6,19 +6,15 @@
 
 - [`src/frontend/hooks/`](../hooks.md)
 
-## Imported by
-
-- [`src/frontend/features/learn/LearnProvider.tsx`](../features/learn/LearnProvider.tsx.md)
-
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFrameOverSlot`](#interface-useFrameOverSlot) | function | ×1 | ×1 | Lay the fixed `frame` over `slot` and keep it there. The frame never moves in the DOM, moving an iframe reloads it. | `src/frontend/hooks/useFrameOverSlot.ts:69-81` |
+| [`useFrameOverSlot`](#interface-useFrameOverSlot) | function | ×0 | ×0 | Lay the fixed `frame` over `slot` and keep it there. The frame never moves in the DOM, moving an iframe reloads it. | `src/frontend/hooks/useFrameOverSlot.ts:69-81` |
 
 <a id="interface-useFrameOverSlot"></a>
 
-**`useFrameOverSlot`** · `src/frontend/hooks/useFrameOverSlot.ts:69-81` · function · ×1 files · ×1 uses
+**`useFrameOverSlot`** · `src/frontend/hooks/useFrameOverSlot.ts:69-81` · function · ×0 files · ×0 uses
 
 ```ts
 export function useFrameOverSlot(frame: HTMLIFrameElement | null, slot: HTMLElement | null)

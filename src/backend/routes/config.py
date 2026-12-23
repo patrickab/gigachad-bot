@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 
 from backend.identity import RequestIdentity, get_request_identity
-from lib import learnharness
 from lib.model_provider_store import ModelProviderStore
 from lib.neovim_session import is_neovim_installed
 from lib.user_settings import UserSettings, UserSettingsStore
@@ -31,7 +30,6 @@ class BackendConfig(BaseModel):
     vision_model: str = ""
     host_access: bool
     neovim_available: bool
-    learnharness_url: str | None
 
 
 # Sync handler: FastAPI runs it in its threadpool, so the store read never stalls the event loop.
@@ -44,7 +42,6 @@ def get_config(
         **store.load_defaults(),
         "host_access": identity.has_host_access,
         "neovim_available": identity.has_host_access and is_neovim_installed(),
-        "learnharness_url": learnharness.learnharness_frame_url() if identity.has_host_access else None,
     }
 
 

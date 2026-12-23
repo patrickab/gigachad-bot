@@ -1,17 +1,16 @@
 "use client"
 
 import { createContext, useEffect, useMemo, useState, type ReactNode } from "react"
-import { useHostAccess } from "@/contexts/SettingsContext"
 import { useTab } from "@/contexts/TabContext"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { setUserSetting, useUserSetting, useUserSettingsReady, type UserSettings } from "@/lib/settings/userSettings"
-import { availableTools, TOOLS } from "@/features/chat/tools"
+import { TOOLS } from "@/features/chat/tools"
 import type { ToolName } from "@/lib/domain/types"
 
 type EnabledTools = NonNullable<UserSettings["enabled_tools"]>
 
 interface EnabledToolsState {
-  /** Tool names the model may call on the next send, among the tools this login may enable. */
+  /** Tool names the model may call on the next send. */
   enabledTools: ToolName[]
   toggleTool: (name: ToolName) => void
   /** Deep research gates its own settings in the options menu. */
@@ -68,22 +67,18 @@ export function EnabledToolsProvider({ children }: { children: ReactNode }) {
     { byTab: new Map(), started: new Map(), startedReady: ready, last: null },
   )
 
-  // The choice is kept as made, a login only ever sends the tools it may be offered.
-  const hostAccess = useHostAccess()
-
   useEffect(() => {
     if (chosen.last) setUserSetting("enabled_tools", { enabled: chosen.last, known: TOOLS.map((tool) => tool.name) })
   }, [chosen.last])
 
   const value = useMemo<EnabledToolsStore>(() => {
-    const available = new Set(availableTools(hostAccess).map((tool) => tool.name))
     const startedOf = (state: typeof chosen): Choices => state.startedReady === ready ? state.started : new Map()
     const choiceOf = (state: typeof chosen, tab: TabChat) => {
       const choice = state.byTab.get(tab.id)?.chatId === tab.chatId ? state.byTab.get(tab.id) : startedOf(state).get(tab.id)
       return choice?.chatId === tab.chatId ? choice.tools : startingTools(saved)
     }
     return {
-      enabledFor: (tab) => choiceOf(chosen, tab).filter((name) => available.has(name)),
+      enabledFor: (tab) => choiceOf(chosen, tab),
       pin: (tab) => setChosen((state) => {
         const started = startedOf(state)
         if (state.byTab.get(tab.id)?.chatId === tab.chatId || started.get(tab.id)?.chatId === tab.chatId) return state
@@ -96,7 +91,7 @@ export function EnabledToolsProvider({ children }: { children: ReactNode }) {
         return { ...state, byTab: new Map(state.byTab).set(tab.id, { ...tab, tools }), last: tools }
       }),
     }
-  }, [chosen, saved, ready, hostAccess])
+  }, [chosen, saved, ready])
 
   return (
     <EnabledToolsContext.Provider value={value}>

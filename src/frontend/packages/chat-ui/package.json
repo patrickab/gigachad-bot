@@ -1,20 +1,8 @@
 {
   "name": "@gigachad/chat-ui",
   "version": "2.0.0",
-  "description": "What gigachad-bot shares with its LearnHarness overlay: the learn embed protocol, the role palette, the markdown prose styles and the Outfit UI face",
+  "description": "gigachad-bot's shared chat rendering: code and diagram blocks, turn cards, copying as markdown, the role palette and markdown styles",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "sideEffects": true,
-  "exports": {
-    "./learn-protocol": {
-      "types": "./dist/learn-protocol.d.ts",
-      "default": "./dist/learn-protocol.js"
-    },
-    "./markdown.css": "./dist/markdown.css",
-    "./palette.css": "./dist/palette.css",
-    "./fonts.css": "./dist/fonts.css"
-  },
-  "files": [
-    "dist"
-  ]
+  "sideEffects": true
 }

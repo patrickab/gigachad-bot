@@ -10,8 +10,9 @@ Consumes:
 - deps.py's Secrets, UiParts and ToolStatus dependencies; their provider functions also feed the change relays
 - deps.py's changes_thread, is_foreign_thread and FOREIGN_THREAD: keep a preview from changing a thread it did not create (contract own-threads)
 - lib.thread_owners (register/forget/require), lib.thread_imports (existing import records), lib.pi_session_files (legacy routes)
-- lib.thread_workspaces for workspace open, bind, guard, sync and release; routes.factory.factory_result maps its factory refusals
+- lib.thread_workspaces for workspace open, bind, guard and release; routes.factory.factory_result maps its factory refusals
 - lib.pi_host.open_browser_stream for the /{id}/browser socket relay
+- lib.thread_sends for /{id}/send: workspace guard, sync, conflict note and pending `!` output before engine.send; shared with lib.workspace_follow_ups
 
 Provides:
 - POST '' {cwd, model?, role?, title?}: engine.resolve first; with worktree true workspaces.open (not_found falls back to cwd, other refusals fail), thread created in the workspace folder with a contextFiles deviation, bound as opener; a failure after open releases the workspace
@@ -20,7 +21,7 @@ Provides:
 - GET /{id}/history: a read-only import's items from its file, none for a continuable import
 - GET /defaults?cwd=&role=: engine.resolve(cwd, role) reduced to harness, model, thinking, model_place
 - GET /{id}/configuration: role, deviations and the resolve answer; 404 without a record
-- POST /{id}/send: in a workspace thread 409 when ended, else syncs when the thread is idle or failed and leads the text with a conflict not told yet; then engine.send after the pending `!` shell context
+- POST /{id}/send: lib.thread_sends.send; 409 in an ended workspace
 - POST /{id}/shell and /{id}/command: 409 in an ended workspace
 - POST /{id}/archive (archived true) and DELETE /{id}: release the opener's workspace first; a refused release fails the route
 - POST /{id}/fork and /{id}/side-questions: the new thread is bound to the parent's workspace
@@ -39,7 +40,7 @@ Invariants:
 
 Facts:
 - SUMMARY_EVENT_TYPES is session.updated and session.deleted; turn.ended is not a summary event here
-- TURN_STARTING_STATUSES (idle, failed) decides whether a send syncs the workspace
+- Whether a send syncs the workspace first is decided in lib.thread_sends, not here
 - The secret answer route does not list changes_thread: contract own-threads leaves it unguarded
 - FOREIGN_THREAD is sent as a WebSocket close reason, so it must stay within MAX_CLOSE_REASON_LENGTH (123 bytes)
 

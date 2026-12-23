@@ -19,14 +19,14 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConsoleEditor`](#interface-ConsoleEditor) | function | ×1 | ×3 | Code editor made of a transparent textarea over a Shiki-highlighted backdrop, with a line-number gutter. | `src/frontend/features/editor/ConsoleEditor.tsx:32-114` |
+| [`ConsoleEditor`](#interface-ConsoleEditor) | function | ×1 | ×3 | Code editor made of a transparent textarea over a Shiki-highlighted backdrop, with a line-number gutter. | `src/frontend/features/editor/ConsoleEditor.tsx:32-115` |
 | [`InlineEditRequest`](#interface-InlineEditRequest) | interface | ×1 | ×1 | A Ctrl/Cmd+I selection: its text and offsets, and the pixel offset just below its last line. | `src/frontend/features/editor/ConsoleEditor.tsx:13-18` |
 | [`LINE_HEIGHT_PX`](#interface-LINE_HEIGHT_PX) | constant | ×1 | ×1 |  | `src/frontend/features/editor/ConsoleEditor.tsx:7` |
 | [`PADDING_PX`](#interface-PADDING_PX) | constant | ×1 | ×2 |  | `src/frontend/features/editor/ConsoleEditor.tsx:8` |
 
 <a id="interface-ConsoleEditor"></a>
 
-**`ConsoleEditor`** · `src/frontend/features/editor/ConsoleEditor.tsx:32-114` · function · ×1 files · ×3 uses
+**`ConsoleEditor`** · `src/frontend/features/editor/ConsoleEditor.tsx:32-115` · function · ×1 files · ×3 uses
 
 ```tsx
 export function ConsoleEditor({
