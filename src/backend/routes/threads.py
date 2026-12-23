@@ -313,7 +313,7 @@ class SecretRequestsAnswer(ContractModel):
     requests: list[SecretRequestView]
 
 
-# The same limits the panel's frame sets (`features/conversation/tools/HtmlFrame.tsx`).
+# The same limits the panel's frame sets (`components/content/HtmlFrame.tsx`).
 WIDGET_PAGE_HEADERS = {
     "Content-Security-Policy": "sandbox allow-scripts; default-src https: data: blob: 'unsafe-inline' 'unsafe-eval';"
     " connect-src 'none'; form-action 'none'",

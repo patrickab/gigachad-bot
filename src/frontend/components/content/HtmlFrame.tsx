@@ -10,7 +10,7 @@
      message }) for `onScriptError`; the text comes from the untrusted page
    - Transparent inline: the app sets no `color-scheme`, so the frame paints no backdrop where the document sets no
      background. A filling frame is a page of its own: white like a browser tab, or its default black text would be unreadable
-   Used by the tool output renderers of features/conversation/tools. */
+   Used by the tool output renderers, the widgets and the file preview of the panel. */
 "use client"
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"

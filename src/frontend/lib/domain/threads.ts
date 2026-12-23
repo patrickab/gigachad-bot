@@ -449,6 +449,20 @@ export function shellRunOf(content: unknown): ShellRun | null {
 
 /** The tool whose UI-only parts are widgets: HTML pages the agent shows the user. */
 export const WIDGET_UI_PART_TOOL = "show_widget"
+export const PREVIEW_UI_PART_TOOL = "show_preview"
+
+/** A file of the thread's working directory the agent showed, by its absolute path. */
+export interface ShownFilePreview {
+  title: string
+  file: string
+}
+
+export function filePreviewOf(content: unknown): ShownFilePreview | null {
+  if (!isRecord(content)) return null
+  const { title, file } = content
+  return typeof title === "string" && typeof file === "string" ? { title, file } : null
+}
+
 export const WIDGET_ERROR_UI_PART_TOOL = "widget_error"
 
 /** A script error of a widget; pending until the thread's next message takes it to the agent. */

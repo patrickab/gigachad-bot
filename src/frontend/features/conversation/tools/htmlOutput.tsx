@@ -6,7 +6,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { HtmlFrame } from "./HtmlFrame"
+import { HtmlFrame } from "@/components/content/HtmlFrame"
 import { registerOutputRenderer } from "./renderers"
 
 export const HTML_OUTPUT_KIND = "text/html"

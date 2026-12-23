@@ -48,9 +48,10 @@ export function chatFileUrl(chatId: string, filename: string, slug: string | nul
   return `${uploadsBase(chatId, slug)}/${encodeURIComponent(filename)}`
 }
 
-/** Direct URL to a file's raw bytes (images, PDFs), usable as an `<img>`/PDF src. */
-export function fileViewerRawUrl(path: string): string {
-  return `${getApiBase()}/fileviewer/raw?path=${encodeURIComponent(path)}`
+/** Direct URL to a file's raw bytes (images, PDFs), usable as an `<img>`/PDF src; a new `version` makes the browser read a changed file again. */
+export function fileViewerRawUrl(path: string, version = 0): string {
+  const url = `${getApiBase()}/fileviewer/raw?path=${encodeURIComponent(path)}`
+  return version === 0 ? url : `${url}&version=${version}`
 }
 
 /** A widget of a thread as a page of its own, in a sandbox without access to the app. */

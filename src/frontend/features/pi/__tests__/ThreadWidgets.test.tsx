@@ -23,6 +23,8 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { renderUiPart, type UiPartItem } from "@/features/threads/renderers"
+vi.mock("@/features/editor/RootFileView", () => ({ FilePreview: ({ path }: { path: string }) => <p>shows {path}</p> }))
+
 import { ThreadWidgets } from "../ThreadWidgets"
 
 const LATER = new Date(Date.now() + 60_000).toISOString()
@@ -108,4 +110,13 @@ it("reports a script error of the open widget, from its own frame only", () => {
   expect(reportWidgetError).not.toHaveBeenCalled()
   window.dispatchEvent(new MessageEvent("message", { data, source: frame()?.contentWindow }))
   expect(reportWidgetError).toHaveBeenCalledExactlyOnceWith("t1", "w1", "x is not defined (line 1)")
+})
+
+it("shows a file that arrives live in a tab of its own, once per file", () => {
+  setParts([])
+  renderThread([])
+  const shown = (callId: string): UiPart => ({ callId, tool: "show_preview", toolCallId: null, at: LATER, content: { title: "Plan", file: "/w/plan.md" } })
+  act(() => setParts([shown("p1"), shown("p2")]))
+
+  expect(screen.getAllByText("shows /w/plan.md")).toHaveLength(1)
 })

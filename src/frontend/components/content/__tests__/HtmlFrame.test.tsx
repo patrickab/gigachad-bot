@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import { HTML_FRAME_HEIGHT_MESSAGE, HtmlFrame } from "../HtmlFrame"
+import { HTML_FRAME_HEIGHT_MESSAGE, HtmlFrame } from "@/components/content/HtmlFrame"
 
 const DOCUMENT = "<!doctype html><p>chart</p>"
 
