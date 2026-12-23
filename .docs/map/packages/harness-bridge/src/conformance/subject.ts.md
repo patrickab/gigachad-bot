@@ -1,22 +1,23 @@
 # `packages/harness-bridge/src/conformance/subject.ts`
 
-What a conformance suite is run against, plus the engine connection and event reader every suite file shares.
+What a conformance suite is run against, plus the engine connection, event reader and helpers every suite file shares.
 
-Defines ConformanceSubject and ConformanceScenarios (the prompt texts that make a harness run each turn shape). Suites use only the Engine contract.
+Defines ConformanceSubject and ConformanceScenarios (the prompt texts that make a harness run each turn shape). A helper two suite files need lives here as the one definition, so copies cannot drift. Suites use only the Engine contract.
 
 Consumes:
-- Engine contract types
+- Engine contract types and EngineError from harness-bridge
+- bun:test hooks and expect
 
 Provides:
 - ConformanceSubject, ConformanceScenarios, LoadedDefinition
 - useEngine, useHarnessCapabilities, transcriptWhen, readEvents, conversationOnlyUnlessFileRestore
+- Shared suite helpers: rejectionOf, textMessage, pause, transcriptOf, turnsOfTranscript, itemEventsUntilEnded, isAssistantItemAdded
 
 Invariants:
 - Suites gate on the capabilities of the subject's harness as harnesses() lists it, never the engine's whole set
 - An optional subject field or scenario must be read by some suite; revealPrompt and revealSteer are read by the injected context suite
-
-Facts:
-- rejectionOf is redefined in several suite files in different shapes; none lives here
+- rejectionOf fails the test when the operation resolves or rejects with anything but an EngineError; call sites rely on that check
+- The public entry index.ts re-exports only the subject types, not the helpers
 
 ## Directory
 
@@ -56,23 +57,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConformanceSubject`](#interface-ConformanceSubject) | type | ×27 | ×38 |  | `packages/harness-bridge/src/conformance/subject.ts:145-178` |
-| [`useEngine`](#interface-useEngine) | function | ×26 | ×29 | Connects once before the enclosing `describe`'s tests and closes after them. Call inside a `describe`; read the engine… | `packages/harness-bridge/src/conformance/subject.ts:184-196` |
-| [`useHarnessCapabilities`](#interface-useHarnessCapabilities) | function | ×21 | ×21 | Reads the capabilities `engine().harnesses()` lists for `subject.harness` once before the enclosing `describe`'s tests.… | `packages/harness-bridge/src/conformance/subject.ts:209-223` |
-| [`ConformanceScenarios`](#interface-ConformanceScenarios) | type | ×5 | ×6 | The text of one user message per turn shape; sent as `[{ type: "text", text }]` it makes the subject's harness run that… | `packages/harness-bridge/src/conformance/subject.ts:42-104` |
-| [`readEvents`](#interface-readEvents) | function | ×4 | ×13 |  | `packages/harness-bridge/src/conformance/subject.ts:233-252` |
-| [`LoadedDefinition`](#interface-LoadedDefinition) | type | ×3 | ×4 | What a fake harness process reports of its own start. | `packages/harness-bridge/src/conformance/subject.ts:138-143` |
-| [`conversationOnlyUnlessFileRestore`](#interface-conversationOnlyUnlessFileRestore) | function | ×3 | ×3 | Options of `rewind` / `removeTurn`: the default where the harness restores files, conversation-only where not. | `packages/harness-bridge/src/conformance/subject.ts:199-203` |
-| [`transcriptWhen`](#interface-transcriptWhen) | function | ×3 | ×8 | The session's transcript once `isComplete` holds for it; items and their outputs land after the turn ends. | `packages/harness-bridge/src/conformance/subject.ts:25-39` |
-| [`CONNECT_TIMEOUT_MS`](#interface-CONNECT_TIMEOUT_MS) | constant | ×1 | ×1 | Suites start the engine themselves; allow a slow adapter to connect. | `packages/harness-bridge/src/conformance/subject.ts:19` |
-| [`ReportedContextUsage`](#interface-ReportedContextUsage) | type | ×1 | ×1 | Token counts a harness reports for the parts of its context that a `ContextBreakdown` names. | `packages/harness-bridge/src/conformance/subject.ts:122-135` |
-| [`EventReader`](#interface-EventReader) | type | ×0 | ×0 | A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. | `packages/harness-bridge/src/conformance/subject.ts:226-231` |
-| [`ReportedRow`](#interface-ReportedRow) | type | ×0 | ×0 | A named token count a harness reports inside a part. | `packages/harness-bridge/src/conformance/subject.ts:119` |
-| [`ScenarioFold`](#interface-ScenarioFold) | type | ×0 | ×0 | A fold the `foldContext` scenario makes. | `packages/harness-bridge/src/conformance/subject.ts:107-116` |
+| [`ConformanceSubject`](#interface-ConformanceSubject) | type | ×27 | ×38 |  | `packages/harness-bridge/src/conformance/subject.ts:194-227` |
+| [`useEngine`](#interface-useEngine) | function | ×26 | ×29 | Connects once before the enclosing `describe`'s tests and closes after them. Call inside a `describe`; read the engine… | `packages/harness-bridge/src/conformance/subject.ts:233-245` |
+| [`useHarnessCapabilities`](#interface-useHarnessCapabilities) | function | ×21 | ×21 | Reads the capabilities `engine().harnesses()` lists for `subject.harness` once before the enclosing `describe`'s tests.… | `packages/harness-bridge/src/conformance/subject.ts:258-272` |
+| [`rejectionOf`](#interface-rejectionOf) | function | ×10 | ×26 | The rejection of `operation` as an `EngineError`; fails the test when it resolves or rejects otherwise. | `packages/harness-bridge/src/conformance/subject.ts:55-64` |
+| [`ConformanceScenarios`](#interface-ConformanceScenarios) | type | ×5 | ×6 | The text of one user message per turn shape; sent as `[{ type: "text", text }]` it makes the subject's harness run that… | `packages/harness-bridge/src/conformance/subject.ts:91-153` |
+| [`readEvents`](#interface-readEvents) | function | ×4 | ×13 |  | `packages/harness-bridge/src/conformance/subject.ts:282-301` |
+| [`LoadedDefinition`](#interface-LoadedDefinition) | type | ×3 | ×4 | What a fake harness process reports of its own start. | `packages/harness-bridge/src/conformance/subject.ts:187-192` |
+| [`conversationOnlyUnlessFileRestore`](#interface-conversationOnlyUnlessFileRestore) | function | ×3 | ×3 | Options of `rewind` / `removeTurn`: the default where the harness restores files, conversation-only where not. | `packages/harness-bridge/src/conformance/subject.ts:248-252` |
+| [`textMessage`](#interface-textMessage) | function | ×3 | ×14 | A user message of one text part. | `packages/harness-bridge/src/conformance/subject.ts:50-52` |
+| [`transcriptWhen`](#interface-transcriptWhen) | function | ×3 | ×8 | The session's transcript once `isComplete` holds for it; items and their outputs land after the turn ends. | `packages/harness-bridge/src/conformance/subject.ts:29-43` |
+| [`isAssistantItemAdded`](#interface-isAssistantItemAdded) | function | ×2 | ×3 |  | `packages/harness-bridge/src/conformance/subject.ts:86-88` |
+| [`itemEventsUntilEnded`](#interface-itemEventsUntilEnded) | function | ×2 | ×2 | Items of `item.added` / `item.updated` events up to the end of `turn`. | `packages/harness-bridge/src/conformance/subject.ts:76-84` |
+| [`transcriptOf`](#interface-transcriptOf) | function | ×2 | ×4 |  | `packages/harness-bridge/src/conformance/subject.ts:66-68` |
+| [`turnsOfTranscript`](#interface-turnsOfTranscript) | function | ×2 | ×12 | The turns the session's transcript holds items of, in transcript order and repeated per item. | `packages/harness-bridge/src/conformance/subject.ts:71-73` |
+| [`CONNECT_TIMEOUT_MS`](#interface-CONNECT_TIMEOUT_MS) | constant | ×1 | ×1 | Suites start the engine themselves; allow a slow adapter to connect. | `packages/harness-bridge/src/conformance/subject.ts:23` |
+| [`ReportedContextUsage`](#interface-ReportedContextUsage) | type | ×1 | ×1 | Token counts a harness reports for the parts of its context that a `ContextBreakdown` names. | `packages/harness-bridge/src/conformance/subject.ts:171-184` |
+| [`pause`](#interface-pause) | function | ×1 | ×4 |  | `packages/harness-bridge/src/conformance/subject.ts:45-47` |
+| [`EventReader`](#interface-EventReader) | type | ×0 | ×0 | A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. | `packages/harness-bridge/src/conformance/subject.ts:275-280` |
+| [`ReportedRow`](#interface-ReportedRow) | type | ×0 | ×0 | A named token count a harness reports inside a part. | `packages/harness-bridge/src/conformance/subject.ts:168` |
+| [`ScenarioFold`](#interface-ScenarioFold) | type | ×0 | ×0 | A fold the `foldContext` scenario makes. | `packages/harness-bridge/src/conformance/subject.ts:156-165` |
 
 <a id="interface-ConformanceSubject"></a>
 
-**`ConformanceSubject`** · `packages/harness-bridge/src/conformance/subject.ts:145-178` · type · ×27 files · ×38 uses
+**`ConformanceSubject`** · `packages/harness-bridge/src/conformance/subject.ts:194-227` · type · ×27 files · ×38 uses
 
 ```ts
 export type ConformanceSubject
@@ -80,7 +88,7 @@ export type ConformanceSubject
 
 <a id="interface-useEngine"></a>
 
-**`useEngine`** · `packages/harness-bridge/src/conformance/subject.ts:184-196` · function · ×26 files · ×29 uses
+**`useEngine`** · `packages/harness-bridge/src/conformance/subject.ts:233-245` · function · ×26 files · ×29 uses
 
 ```ts
 export function useEngine(subject: ConformanceSubject): () => Engine
@@ -91,7 +99,7 @@ Call inside a `describe`; read the engine from the returned getter inside tests.
 
 <a id="interface-useHarnessCapabilities"></a>
 
-**`useHarnessCapabilities`** · `packages/harness-bridge/src/conformance/subject.ts:209-223` · function · ×21 files · ×21 uses
+**`useHarnessCapabilities`** · `packages/harness-bridge/src/conformance/subject.ts:258-272` · function · ×21 files · ×21 uses
 
 ```ts
 export function useHarnessCapabilities(
@@ -103,9 +111,19 @@ export function useHarnessCapabilities(
 Reads the capabilities `engine().harnesses()` lists for `subject.harness` once before the enclosing `describe`'s tests.
 Call inside a `describe`, after `useEngine`; read the set from the returned getter inside tests.
 
+<a id="interface-rejectionOf"></a>
+
+**`rejectionOf`** · `packages/harness-bridge/src/conformance/subject.ts:55-64` · function · ×10 files · ×26 uses
+
+```ts
+export async function rejectionOf(operation: Promise<unknown>): Promise<EngineError>
+```
+
+The rejection of `operation` as an `EngineError`; fails the test when it resolves or rejects otherwise.
+
 <a id="interface-ConformanceScenarios"></a>
 
-**`ConformanceScenarios`** · `packages/harness-bridge/src/conformance/subject.ts:42-104` · type · ×5 files · ×6 uses
+**`ConformanceScenarios`** · `packages/harness-bridge/src/conformance/subject.ts:91-153` · type · ×5 files · ×6 uses
 
 ```ts
 export type ConformanceScenarios
@@ -115,7 +133,7 @@ The text of one user message per turn shape; sent as `[{ type: "text", text }]` 
 
 <a id="interface-readEvents"></a>
 
-**`readEvents`** · `packages/harness-bridge/src/conformance/subject.ts:233-252` · function · ×4 files · ×13 uses
+**`readEvents`** · `packages/harness-bridge/src/conformance/subject.ts:282-301` · function · ×4 files · ×13 uses
 
 ```ts
 export function readEvents(stream: AsyncIterable<EngineEvent>): EventReader
@@ -123,7 +141,7 @@ export function readEvents(stream: AsyncIterable<EngineEvent>): EventReader
 
 <a id="interface-LoadedDefinition"></a>
 
-**`LoadedDefinition`** · `packages/harness-bridge/src/conformance/subject.ts:138-143` · type · ×3 files · ×4 uses
+**`LoadedDefinition`** · `packages/harness-bridge/src/conformance/subject.ts:187-192` · type · ×3 files · ×4 uses
 
 ```ts
 export type LoadedDefinition
@@ -133,7 +151,7 @@ What a fake harness process reports of its own start.
 
 <a id="interface-conversationOnlyUnlessFileRestore"></a>
 
-**`conversationOnlyUnlessFileRestore`** · `packages/harness-bridge/src/conformance/subject.ts:199-203` · function · ×3 files · ×3 uses
+**`conversationOnlyUnlessFileRestore`** · `packages/harness-bridge/src/conformance/subject.ts:248-252` · function · ×3 files · ×3 uses
 
 ```ts
 export function conversationOnlyUnlessFileRestore(
@@ -143,9 +161,19 @@ export function conversationOnlyUnlessFileRestore(
 
 Options of `rewind` / `removeTurn`: the default where the harness restores files, conversation-only where not.
 
+<a id="interface-textMessage"></a>
+
+**`textMessage`** · `packages/harness-bridge/src/conformance/subject.ts:50-52` · function · ×3 files · ×14 uses
+
+```ts
+export function textMessage(text: string): UserContent[]
+```
+
+A user message of one text part.
+
 <a id="interface-transcriptWhen"></a>
 
-**`transcriptWhen`** · `packages/harness-bridge/src/conformance/subject.ts:25-39` · function · ×3 files · ×8 uses
+**`transcriptWhen`** · `packages/harness-bridge/src/conformance/subject.ts:29-43` · function · ×3 files · ×8 uses
 
 ```ts
 export async function transcriptWhen(
@@ -157,9 +185,45 @@ export async function transcriptWhen(
 
 The session's transcript once `isComplete` holds for it; items and their outputs land after the turn ends.
 
+<a id="interface-isAssistantItemAdded"></a>
+
+**`isAssistantItemAdded`** · `packages/harness-bridge/src/conformance/subject.ts:86-88` · function · ×2 files · ×3 uses
+
+```ts
+export function isAssistantItemAdded(event: EngineEvent): boolean
+```
+
+<a id="interface-itemEventsUntilEnded"></a>
+
+**`itemEventsUntilEnded`** · `packages/harness-bridge/src/conformance/subject.ts:76-84` · function · ×2 files · ×2 uses
+
+```ts
+export async function itemEventsUntilEnded(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TranscriptItem[]>
+```
+
+Items of `item.added` / `item.updated` events up to the end of `turn`.
+
+<a id="interface-transcriptOf"></a>
+
+**`transcriptOf`** · `packages/harness-bridge/src/conformance/subject.ts:66-68` · function · ×2 files · ×4 uses
+
+```ts
+export async function transcriptOf(engine: Engine, session: SessionId): Promise<TranscriptItem[]>
+```
+
+<a id="interface-turnsOfTranscript"></a>
+
+**`turnsOfTranscript`** · `packages/harness-bridge/src/conformance/subject.ts:71-73` · function · ×2 files · ×12 uses
+
+```ts
+export async function turnsOfTranscript(engine: Engine, session: SessionId): Promise<TurnId[]>
+```
+
+The turns the session's transcript holds items of, in transcript order and repeated per item.
+
 <a id="interface-CONNECT_TIMEOUT_MS"></a>
 
-**`CONNECT_TIMEOUT_MS`** · `packages/harness-bridge/src/conformance/subject.ts:19` · constant · ×1 files · ×1 uses
+**`CONNECT_TIMEOUT_MS`** · `packages/harness-bridge/src/conformance/subject.ts:23` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CONNECT_TIMEOUT_MS
@@ -169,7 +233,7 @@ Suites start the engine themselves; allow a slow adapter to connect.
 
 <a id="interface-ReportedContextUsage"></a>
 
-**`ReportedContextUsage`** · `packages/harness-bridge/src/conformance/subject.ts:122-135` · type · ×1 files · ×1 uses
+**`ReportedContextUsage`** · `packages/harness-bridge/src/conformance/subject.ts:171-184` · type · ×1 files · ×1 uses
 
 ```ts
 export type ReportedContextUsage
@@ -177,9 +241,17 @@ export type ReportedContextUsage
 
 Token counts a harness reports for the parts of its context that a `ContextBreakdown` names.
 
+<a id="interface-pause"></a>
+
+**`pause`** · `packages/harness-bridge/src/conformance/subject.ts:45-47` · function · ×1 files · ×4 uses
+
+```ts
+export function pause(milliseconds: number): Promise<void>
+```
+
 <a id="interface-EventReader"></a>
 
-**`EventReader`** · `packages/harness-bridge/src/conformance/subject.ts:226-231` · type · ×0 files · ×0 uses
+**`EventReader`** · `packages/harness-bridge/src/conformance/subject.ts:275-280` · type · ×0 files · ×0 uses
 
 ```ts
 export type EventReader
@@ -189,7 +261,7 @@ A session's events read on demand: `until` pulls only as far as it needs, `seen`
 
 <a id="interface-ReportedRow"></a>
 
-**`ReportedRow`** · `packages/harness-bridge/src/conformance/subject.ts:119` · type · ×0 files · ×0 uses
+**`ReportedRow`** · `packages/harness-bridge/src/conformance/subject.ts:168` · type · ×0 files · ×0 uses
 
 ```ts
 export type ReportedRow
@@ -199,7 +271,7 @@ A named token count a harness reports inside a part.
 
 <a id="interface-ScenarioFold"></a>
 
-**`ScenarioFold`** · `packages/harness-bridge/src/conformance/subject.ts:107-116` · type · ×0 files · ×0 uses
+**`ScenarioFold`** · `packages/harness-bridge/src/conformance/subject.ts:156-165` · type · ×0 files · ×0 uses
 
 ```ts
 export type ScenarioFold

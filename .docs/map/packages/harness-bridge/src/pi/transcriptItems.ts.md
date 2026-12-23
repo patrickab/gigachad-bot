@@ -12,6 +12,7 @@ The one mapping of a Pi conversation to turns and transcript items, shared by th
 - [`packages/harness-bridge/src/pi/ids.ts`](ids.ts.md)
 - [`packages/harness-bridge/src/pi/sessionFile.ts`](sessionFile.ts.md)
 - [`packages/harness-bridge/src/pi/structuredOutput.ts`](structuredOutput.ts.md)
+- [`packages/harness-bridge/src/values.ts`](../values.ts.md)
 
 ## Imported by
 
@@ -35,10 +36,10 @@ The one mapping of a Pi conversation to turns and transcript items, shared by th
 | [`INJECTED_CONTEXT_TYPE`](#interface-INJECTED_CONTEXT_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:79` |
 | [`TURN_HANDLED_TYPE`](#interface-TURN_HANDLED_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:80` |
 | [`TURN_HANDLED_WITHOUT_RUN`](#interface-TURN_HANDLED_WITHOUT_RUN) | constant | ×1 | ×1 | The result of a turn whose message Pi handled without a run: nothing ran, so nothing was used. | `packages/harness-bridge/src/pi/transcriptItems.ts:83-86` |
-| [`addUsage`](#interface-addUsage) | function | ×1 | ×3 | Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it. | `packages/harness-bridge/src/pi/transcriptItems.ts:471-478` |
-| [`contextTokensOf`](#interface-contextTokensOf) | function | ×1 | ×1 | The context size a message's usage stands for, as Pi computes it. | `packages/harness-bridge/src/pi/transcriptItems.ts:487-489` |
+| [`addUsage`](#interface-addUsage) | function | ×1 | ×3 | Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it. | `packages/harness-bridge/src/pi/transcriptItems.ts:467-474` |
+| [`contextTokensOf`](#interface-contextTokensOf) | function | ×1 | ×1 | The context size a message's usage stands for, as Pi computes it. | `packages/harness-bridge/src/pi/transcriptItems.ts:483-485` |
 | [`messageAt`](#interface-messageAt) | function | ×1 | ×2 | The `at` of a message's items: its own `timestamp` as ISO 8601. | `packages/harness-bridge/src/pi/transcriptItems.ts:390-392` |
-| [`transcriptPage`](#interface-transcriptPage) | function | ×1 | ×1 | One page of `items`; a `Cursor` is the decimal offset of the page's first item. | `packages/harness-bridge/src/pi/transcriptItems.ts:395-404` |
+| [`transcriptPage`](#interface-transcriptPage) | function | ×1 | ×1 | One page of `items`; a `Cursor` is the decimal offset of the page's first item. | `packages/harness-bridge/src/pi/transcriptItems.ts:395-400` |
 | [`STEER_MARK_TYPE`](#interface-STEER_MARK_TYPE) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:78` |
 | [`Turn`](#interface-Turn) | type | ×0 | ×0 | `result`: `undefined` while the turn has no end in the conversation. | `packages/harness-bridge/src/pi/transcriptItems.ts:98` |
 
@@ -108,7 +109,7 @@ The result of a turn whose message Pi handled without a run: nothing ran, so not
 
 <a id="interface-addUsage"></a>
 
-**`addUsage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:471-478` · function · ×1 files · ×3 uses
+**`addUsage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:467-474` · function · ×1 files · ×3 uses
 
 ```ts
 export function addUsage(sum: TurnUsage, usage: PiUsage): void
@@ -118,7 +119,7 @@ Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as
 
 <a id="interface-contextTokensOf"></a>
 
-**`contextTokensOf`** · `packages/harness-bridge/src/pi/transcriptItems.ts:487-489` · function · ×1 files · ×1 uses
+**`contextTokensOf`** · `packages/harness-bridge/src/pi/transcriptItems.ts:483-485` · function · ×1 files · ×1 uses
 
 ```ts
 export function contextTokensOf(usage: PiUsage): number
@@ -138,7 +139,7 @@ The `at` of a message's items: its own `timestamp` as ISO 8601.
 
 <a id="interface-transcriptPage"></a>
 
-**`transcriptPage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:395-404` · function · ×1 files · ×1 uses
+**`transcriptPage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:395-400` · function · ×1 files · ×1 uses
 
 ```ts
 export function transcriptPage(

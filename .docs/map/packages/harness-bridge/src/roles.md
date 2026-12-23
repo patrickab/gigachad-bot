@@ -29,10 +29,10 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Role`](roles/role.ts.md#interface-Role) | type | ×3 | ×6 |  | `packages/harness-bridge/src/roles/role.ts:23-54` |
+| [`Role`](roles/role.ts.md#interface-Role) | type | ×3 | ×5 |  | `packages/harness-bridge/src/roles/role.ts:23-54` |
 | [`RoleError`](roles/role.ts.md#interface-RoleError) | class | ×2 | ×5 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `packages/harness-bridge/src/roles/role.ts:77-86` |
 
-**`Role`** · `packages/harness-bridge/src/roles/role.ts:23-54` · type · ×3 files · ×6 uses
+**`Role`** · `packages/harness-bridge/src/roles/role.ts:23-54` · type · ×3 files · ×5 uses
 
 ```ts
 export type Role<H = unknown>

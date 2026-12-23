@@ -9,6 +9,7 @@ Builds the Pi agent dir of one session with a setup, from scratch at every start
 ## Imports
 
 - [`packages/harness-bridge/src/pi/definition.ts`](definition.ts.md)
+- [`packages/harness-bridge/src/values.ts`](../values.ts.md)
 
 ## Imported by
 
@@ -19,12 +20,12 @@ Builds the Pi agent dir of one session with a setup, from scratch at every start
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BUILT_AGENT_DIR_NAMES`](#interface-BUILT_AGENT_DIR_NAMES) | constant | ×1 | ×1 | Top-level names this build places itself: no `agentDirEntries` entry or `agentDirFiles` path may lie at or under one. | `packages/harness-bridge/src/pi/agentDir.ts:31-36` |
-| [`buildSessionAgentDir`](#interface-buildSessionAgentDir) | function | ×1 | ×1 | Rebuilds `directory` as the Pi agent dir of a session started with `definition`. | `packages/harness-bridge/src/pi/agentDir.ts:39-55` |
+| [`BUILT_AGENT_DIR_NAMES`](#interface-BUILT_AGENT_DIR_NAMES) | constant | ×1 | ×1 | Top-level names this build places itself: no `agentDirEntries` entry or `agentDirFiles` path may lie at or under one. | `packages/harness-bridge/src/pi/agentDir.ts:32-37` |
+| [`buildSessionAgentDir`](#interface-buildSessionAgentDir) | function | ×1 | ×1 | Rebuilds `directory` as the Pi agent dir of a session started with `definition`. | `packages/harness-bridge/src/pi/agentDir.ts:40-56` |
 
 <a id="interface-BUILT_AGENT_DIR_NAMES"></a>
 
-**`BUILT_AGENT_DIR_NAMES`** · `packages/harness-bridge/src/pi/agentDir.ts:31-36` · constant · ×1 files · ×1 uses
+**`BUILT_AGENT_DIR_NAMES`** · `packages/harness-bridge/src/pi/agentDir.ts:32-37` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BUILT_AGENT_DIR_NAMES: ReadonlySet<string>
@@ -34,7 +35,7 @@ Top-level names this build places itself: no `agentDirEntries` entry or `agentDi
 
 <a id="interface-buildSessionAgentDir"></a>
 
-**`buildSessionAgentDir`** · `packages/harness-bridge/src/pi/agentDir.ts:39-55` · function · ×1 files · ×1 uses
+**`buildSessionAgentDir`** · `packages/harness-bridge/src/pi/agentDir.ts:40-56` · function · ×1 files · ×1 uses
 
 ```ts
 export async function buildSessionAgentDir(

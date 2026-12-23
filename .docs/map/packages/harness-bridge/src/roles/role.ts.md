@@ -25,7 +25,7 @@ Role file types: the loaded `Role`, the per-run input, the run result and the tw
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Role`](#interface-Role) | type | ×5 | ×9 |  | `packages/harness-bridge/src/roles/role.ts:23-54` |
+| [`Role`](#interface-Role) | type | ×5 | ×8 |  | `packages/harness-bridge/src/roles/role.ts:23-54` |
 | [`RoleError`](#interface-RoleError) | class | ×2 | ×5 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `packages/harness-bridge/src/roles/role.ts:77-86` |
 | [`RoleRun`](#interface-RoleRun) | type | ×1 | ×1 |  | `packages/harness-bridge/src/roles/role.ts:72` |
 | [`RoleRunError`](#interface-RoleRunError) | class | ×1 | ×2 | Rejects `RoleRun.handoff` when the first turn does not complete with a valid handoff. | `packages/harness-bridge/src/roles/role.ts:91-100` |
@@ -35,7 +35,7 @@ Role file types: the loaded `Role`, the per-run input, the run result and the tw
 
 <a id="interface-Role"></a>
 
-**`Role`** · `packages/harness-bridge/src/roles/role.ts:23-54` · type · ×5 files · ×9 uses
+**`Role`** · `packages/harness-bridge/src/roles/role.ts:23-54` · type · ×5 files · ×8 uses
 
 ```ts
 export type Role<H = unknown>

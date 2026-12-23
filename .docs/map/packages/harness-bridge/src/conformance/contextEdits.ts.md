@@ -18,11 +18,11 @@ Conformance suite: `context_pruned` and `context_folded` items of a harness decl
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerContextEditSuite`](#interface-registerContextEditSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/contextEdits.ts:20-146` |
+| [`registerContextEditSuite`](#interface-registerContextEditSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/contextEdits.ts:26-152` |
 
 <a id="interface-registerContextEditSuite"></a>
 
-**`registerContextEditSuite`** · `packages/harness-bridge/src/conformance/contextEdits.ts:20-146` · function · ×1 files · ×1 uses
+**`registerContextEditSuite`** · `packages/harness-bridge/src/conformance/contextEdits.ts:26-152` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerContextEditSuite(subject: ConformanceSubject): void

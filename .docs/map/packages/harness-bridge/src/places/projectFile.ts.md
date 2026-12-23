@@ -19,21 +19,10 @@ The project place (contract `places`): which `.agents/place.md` applies to a cwd
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`findProjectPlaceFile`](#interface-findProjectPlaceFile) | function | ×2 | ×1 | The nearest `.agents/place.md` from `cwd` upward (at most the repo root) on the default branch's tree; `null` when… | `packages/harness-bridge/src/places/projectFile.ts:36-53` |
 | [`readCommittedFile`](#interface-readCommittedFile) | function | ×2 | ×1 | The text of `absolutePath` (a file under `repoRoot`) as committed at `commit`; `null` when it is absent there. | `packages/harness-bridge/src/places/projectFile.ts:56-65` |
 | [`CommittedFile`](#interface-CommittedFile) | type | ×1 | ×2 |  | `packages/harness-bridge/src/places/projectFile.ts:10-18` |
 | [`defaultBranch`](#interface-defaultBranch) | function | ×1 | ×0 | The repo's default branch and its commit: origin/HEAD's branch, else main, else master; the local branch first, else… | `packages/harness-bridge/src/places/projectFile.ts:82-91` |
-| [`defaultBranchCommit`](#interface-defaultBranchCommit) | function | ×1 | ×0 | The commit of the repo's default branch (`defaultBranch`'s rule). | `packages/harness-bridge/src/places/projectFile.ts:94-96` |
-
-<a id="interface-findProjectPlaceFile"></a>
-
-**`findProjectPlaceFile`** · `packages/harness-bridge/src/places/projectFile.ts:36-53` · function · ×2 files · ×1 uses
-
-```ts
-export async function findProjectPlaceFile(cwd: string): Promise<CommittedFile | null>
-```
-
-The nearest `.agents/place.md` from `cwd` upward (at most the repo root) on the default branch's tree; `null` when `cwd` is in no git repo, the repo has no default branch, or no folder up to the root has one there. Throws `PlaceError` `unreadable` when git fails otherwise.
+| [`findProjectPlaceFile`](#interface-findProjectPlaceFile) | function | ×1 | ×1 | The nearest `.agents/place.md` from `cwd` upward (at most the repo root) on the default branch's tree; `null` when… | `packages/harness-bridge/src/places/projectFile.ts:36-53` |
 
 <a id="interface-readCommittedFile"></a>
 
@@ -63,12 +52,12 @@ export async function defaultBranch(repoRoot: string): Promise<{ branch: string;
 
 The repo's default branch and its commit: origin/HEAD's branch, else main, else master; the local branch first, else origin/<name>. The one rule every consumer uses.
 
-<a id="interface-defaultBranchCommit"></a>
+<a id="interface-findProjectPlaceFile"></a>
 
-**`defaultBranchCommit`** · `packages/harness-bridge/src/places/projectFile.ts:94-96` · function · ×1 files · ×0 uses
+**`findProjectPlaceFile`** · `packages/harness-bridge/src/places/projectFile.ts:36-53` · function · ×1 files · ×1 uses
 
 ```ts
-export async function defaultBranchCommit(repoRoot: string): Promise<string | null>
+export async function findProjectPlaceFile(cwd: string): Promise<CommittedFile | null>
 ```
 
-The commit of the repo's default branch (`defaultBranch`'s rule).
+The nearest `.agents/place.md` from `cwd` upward (at most the repo root) on the default branch's tree; `null` when `cwd` is in no git repo, the repo has no default branch, or no folder up to the root has one there. Throws `PlaceError` `unreadable` when git fails otherwise.

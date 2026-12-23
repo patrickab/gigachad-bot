@@ -32,7 +32,7 @@
 | [`setAgent.ts`](conformance/setAgent.ts.md)                 | Conformance suite: replacing a session's agent definition (`setAgent`). |
 | [`statusItems.ts`](conformance/statusItems.ts.md)           | Conformance suite: `status` items a harness declaring `statusItems` emits, live and in the transcript. A key's first… |
 | [`structuredOutput.ts`](conformance/structuredOutput.ts.md) | Conformance suite: a turn sent with an output schema ends with the typed value, or fails `output_invalid` /… |
-| [`subject.ts`](conformance/subject.ts.md)                   | What a conformance suite is run against, plus the engine connection and event reader every suite file shares. |
+| [`subject.ts`](conformance/subject.ts.md)                   | What a conformance suite is run against, plus the engine connection, event reader and helpers every suite file shares. |
 | [`toolServer.ts`](conformance/toolServer.ts.md)             | Conformance suite: the tool server kit end to end through an engine. A session started with `runRole` from a role whose… |
 | [`transcript.ts`](conformance/transcript.ts.md)             | Conformance suite: `transcript` reads a session's items oldest first with their turns, tool calls paired with their… |
 | [`turnControl.ts`](conformance/turnControl.ts.md)           | Conformance suite: `interrupt`, `send` while a turn runs, `steer` and `queue`. Busy turns come from… |
