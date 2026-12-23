@@ -36,11 +36,11 @@ Invariants:
 - A PlaceError or RoleError answers 400 invalid_input naming the file and its issues
 - The resolve answer's worktree is the resolved place's (contract places-worktree); the bridge never opens a workspace or changes a thread's cwd, the backend does
 - deleteSession, once it succeeded: gigachad token revoked, factory grants revoked by session when recorded, config version forgotten, then the deletion listener runs
-- With a pinned model: every createSession, every setModel naming a model and every model the refresh applies are on the pinned model
+- With a pinned model: every createSession, every setModel naming a model or a thinking level and every model the refresh applies are on the pinned model
 - Events socket: a `from` query parameter is refused at upgrade; with resume=1 events start only after the first {type: resume, from} frame
 - Error body {error:{code,message,capability?,field?,harness?}}; status by code (unsupported 409, conflict 409, not_found 404, unavailable 503)
 - Every method of /engine/call and connection goes through reachEngine: the own-threads guard decides before the refresh and the engine; the events and image routes, reads only, bypass it, and so does the pin's own harnesses() read
-- With a pinned model: a thinking level it lacks becomes its nearest one at createSession and setModel; a thinking-only setModel stays without a model unless the pinned model has no levels, then it names the model instead
+- With a pinned model: a thinking level it lacks becomes its nearest one at createSession and setModel
 
 Facts:
 - Engine reconnects lazily after an `unavailable` failure

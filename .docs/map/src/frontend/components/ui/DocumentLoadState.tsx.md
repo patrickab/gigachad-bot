@@ -26,6 +26,7 @@
 - [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../../features/mobile/workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/notebook/NotebookDocument.tsx`](../../features/notebook/NotebookDocument.tsx.md)
 - [`src/frontend/features/notebook/NotebookEditor.tsx`](../../features/notebook/NotebookEditor.tsx.md)
+- [`src/frontend/features/pi/PiSessionPicker.tsx`](../../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../../features/workbench/MarkdownWorkbench.tsx.md)
 
 ## Interfaces
@@ -33,7 +34,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LoadingPlaceholder`](#interface-LoadingPlaceholder) | function | ×19 | ×21 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
-| [`LoadFailure`](#interface-LoadFailure) | function | ×8 | ×8 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
+| [`LoadFailure`](#interface-LoadFailure) | function | ×9 | ×10 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 
 <a id="interface-LoadingPlaceholder"></a>
 
@@ -47,7 +48,7 @@ Placeholder while a document loads.
 
 <a id="interface-LoadFailure"></a>
 
-**`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×8 files · ×8 uses
+**`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×9 files · ×10 uses
 
 ```tsx
 export function LoadFailure({ message, onRetry, size = "panel" }: { message: ReactNode; onRetry: () => void; size?: LoadStateSize })

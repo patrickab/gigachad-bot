@@ -1,3 +1,4 @@
+// Component tests of `PiSessionPicker` against a faked backend API (`@/lib/client/api`); no socket ever opens.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TabContext, type Tab } from "@/contexts/TabContext"
@@ -14,7 +15,8 @@ const pi = vi.hoisted(() => {
     search: vi.fn<(query: string) => Promise<ThreadSearchResult[]>>(),
     archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(),
     remove: vi.fn<(threadId: string) => Promise<void>>(),
-    items: vi.fn(async () => []),
+    items: vi.fn<(threadId: string, signal?: AbortSignal) => Promise<never[]>>(async () => []),
+    listFailure: null as Error | null,
     focus: vi.fn(),
   }
 })
@@ -31,7 +33,10 @@ vi.mock("@/lib/storage", async (importOriginal) => ({
 vi.mock("../searchFocus", () => ({ focusThreadSearchHit: (...args: unknown[]) => pi.focus(...args) }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
-  fetchThreads: async () => pi.threads,
+  fetchThreads: async () => {
+    if (pi.listFailure) throw pi.listFailure
+    return pi.threads
+  },
   fetchPiRepositories: async () => pi.repositories,
   searchThreads: (query: string) => pi.search(query),
   archiveThread: (threadId: string, archived: boolean) => pi.archive(threadId, archived),
@@ -71,6 +76,8 @@ async function renderPicker(onOpenItem = vi.fn(), tab: Tab = TAB, dropItem = vi.
   return onOpenItem
 }
 
+const requestedIds = () => pi.items.mock.calls.map(([threadId]) => threadId)
+
 const searchBox = () => screen.getByRole("combobox", { name: "Search sessions…" })
 
 afterEach(() => {
@@ -82,6 +89,8 @@ afterEach(() => {
   pi.archive.mockReset()
   pi.remove.mockReset()
   pi.focus.mockReset()
+  pi.items.mockReset().mockImplementation(async () => [])
+  pi.listFailure = null
 })
 
 describe("PiSessionPicker", () => {
@@ -228,21 +237,53 @@ describe("PiSessionPicker", () => {
     expect(screen.getByRole("option", { name: /first/ })).toBeInTheDocument()
   })
 
-  it("reads no preview ahead for a running thread, however often the list refreshes", async () => {
-    const idle = thread("idle", 2 * HOUR)
-    pi.threads = [idle, thread("busy", HOUR, { status: "running" })]
-    // Closed: the previews are read ahead all the same
-    render(<TabContext.Provider value={{ tab: TAB, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
-      <PiSessionPicker onOpenItem={vi.fn()} />
-    </TabContext.Provider>)
-    await waitFor(() => expect(pi.items).toHaveBeenCalledWith("idle"))
-    pi.items.mockClear()
+  it("reads only the highlighted row's preview, first, and its direct neighbours", async () => {
+    pi.threads = ["one", "two", "three", "four", "five"].map((id, index) => thread(id, (index + 1) * HOUR))
+    await renderPicker(vi.fn(), tabShowing("three"))
 
-    for (let refresh = 1; refresh <= 5; refresh++) {
-      pi.threads = [idle, thread("busy", HOUR - refresh * 1000, { status: "running" })]
-      act(() => window.dispatchEvent(new Event("focus")))
-      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)) })
-    }
-    expect(pi.items).toHaveBeenCalledTimes(0)
+    await waitFor(() => expect(requestedIds()).toEqual(["three", "two", "four"]))
+  })
+
+  it("requests nothing for rows passed by and aborts the reads it moved away from", async () => {
+    pi.threads = ["a", "b", "c", "d", "e", "f"].map((id, index) => thread(`moving-${id}`, (index + 1) * HOUR))
+    pi.items.mockImplementation(() => new Promise(() => {}))
+    await renderPicker()
+    await waitFor(() => expect(requestedIds()).toEqual(["moving-a", "moving-b"]))
+    const signals = pi.items.mock.calls.map(([, signal]) => signal!)
+
+    for (let step = 0; step < 4; step++) fireEvent.keyDown(searchBox(), { key: "ArrowDown" })
+
+    expect(signals.map((signal) => signal.aborted)).toEqual([true, true])
+    await waitFor(() => expect(requestedIds().slice(2)).toEqual(["moving-e", "moving-d", "moving-f"]))
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  it("says why a preview failed and loads it again on Retry", async () => {
+    pi.threads = [thread("broken", HOUR)]
+    pi.items.mockRejectedValueOnce(new ApiError("Engine unavailable", 503))
+    await renderPicker()
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Engine unavailable")
+    const retry = screen.getByRole("button", { name: "Retry" })
+    fireEvent.mouseDown(retry)
+    fireEvent.click(retry)
+
+    await waitFor(() => expect(requestedIds()).toEqual(["broken", "broken"]))
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(screen.getByRole("dialog", { name: "Agents" })).toBeInTheDocument()
+  })
+
+  it("tells a failed session list from an empty one and reads it again on Retry", async () => {
+    pi.listFailure = new ApiError("Engine unavailable", 503)
+    await renderPicker(vi.fn(), TAB, vi.fn(), 0)
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Engine unavailable")
+    expect(screen.queryByText("No sessions")).not.toBeInTheDocument()
+
+    pi.listFailure = null
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }))
+
+    expect(await screen.findByText("No sessions")).toBeInTheDocument()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 })

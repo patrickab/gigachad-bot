@@ -1,11 +1,13 @@
 // The Alt+A panel over every Pi coding session: the user's threads (`features/threads/threadSessions`).
 // - Previews read the whole transcript once per row version (`readSessionTranscript`) and draw it with `ThreadTranscript`
+// - Only the highlighted row and its direct neighbours are read, once the highlight rests; leaving them aborts the request
 // - Content search is the engine's thread search; a picked hit opens the thread at it (`focusThreadSearchHit`)
 "use client"
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
-import { FloatingPicker, isRemoveRowKey, neighbourKey, useAltKeyPicker, useProjectFilter, type PickerGroup } from "@/components/ui/CommandPicker"
+import { FloatingPicker, isRemoveRowKey, neighbourKey, PreviewControls, useAltKeyPicker, useProjectFilter, type PickerGroup } from "@/components/ui/CommandPicker"
+import { LoadFailure } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
@@ -15,7 +17,6 @@ import {
   type PiRepository, type SessionRow, type SessionStatus, type Transcript,
 } from "@/lib/client"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
-import { useLoaded } from "@/hooks/useLoaded"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { abbreviatePath, shortPath } from "@/lib/paths"
@@ -26,8 +27,8 @@ import { PiStatusDot, piSessionRepository, piSessionWorktree, usePiRepositories 
 
 /** Widest a row's title and its details line get, one value so both edges line up. */
 const ROW_TEXT_WIDTH = "max-w-[16rem]"
-/** How many of the most recently used rows are read ahead, so their previews show at once. */
-const PREFETCH_COUNT = 8
+/** How long the highlight rests before previews are requested, so a row passed by requests nothing. */
+const PREVIEW_REST_MS = 150
 /** A preview is a picture: its file links open nothing. */
 const NO_FILE_LINKS: FileLinks = { base: "", open: () => {} }
 
@@ -36,56 +37,85 @@ interface Entry { row: SessionRow; hit?: ThreadSearchHit; listed?: readonly Thre
 
 const entryKey = ({ row, hit }: Entry) => (hit ? `${row.key}:${hit.itemId}:${hit.ordinal}` : row.key)
 
-/** The preview transcript per row, the read for its version, kept until the row changes. */
-const previews = new Map<string, { updatedAt: string; transcript: Promise<Transcript> }>()
-
-/** The preview transcript of `row`, read once per version; a failed read is dropped so the next call retries. */
-function loadPreview(row: SessionRow): Promise<Transcript> {
-  const cached = previews.get(row.key)
-  if (cached?.updatedAt === row.updatedAt) return cached.transcript
-  const transcript = readSessionTranscript(row)
-  previews.set(row.key, { updatedAt: row.updatedAt, transcript })
-  transcript.catch(() => { if (previews.get(row.key)?.transcript === transcript) previews.delete(row.key) })
-  return transcript
-}
+/** The last preview transcript read per row key, with the row version it belongs to. */
+const previews = new Map<string, { updatedAt: string; transcript: Transcript }>()
 
 /** The stop of the project filter that lists archived sessions, which every other stop leaves out. */
 const ARCHIVE_STOP = "Archive"
 
 const isArchived = (row: SessionRow) => row.thread.archived
 
-const isRunning = (row: SessionRow) => row.thread.status === "running"
+/**
+ * Read the previews of `wanted`, in that order, once it rests for `PREVIEW_REST_MS`, and abort the reads of all other rows.
+ *
+ * - A failed row is not read again until `retry` or until it left `wanted`
+ * - A read in progress finishes before a newer version of its row is read, so a running thread's preview still arrives
+ */
+function usePreviewReads(wanted: readonly SessionRow[]) {
+  const reads = useRef(new Map<string, AbortController>())
+  const [failures, setFailures] = useState<ReadonlyMap<string, string>>(() => new Map())
+  const [finishedCount, setFinishedCount] = useState(0)
+  const wantedKeys = JSON.stringify(wanted.map((row) => row.key))
+  const wantedVersions = JSON.stringify(wanted.map((row) => [row.key, row.updatedAt]))
+  const keepFailures = (isKept: (key: string) => boolean) =>
+    setFailures((current) => new Map([...current].filter(([key]) => isKept(key))))
+  useResetOnChange(wantedKeys, () => keepFailures((key) => wanted.some((row) => row.key === key)))
 
-/** Read the previews of the most recent `rows` (newest first) while the browser idles; a running thread's changes with every refresh. */
-function prefetchPreviews(rows: readonly SessionRow[]): () => void {
-  const read = () => rows.slice(0, PREFETCH_COUNT).forEach((row) => { if (!isRunning(row)) void loadPreview(row).catch(() => {}) })
-  if (typeof requestIdleCallback === "undefined") {
-    const timer = setTimeout(read, 0)
-    return () => clearTimeout(timer)
+  const read = (row: SessionRow) => {
+    const isRead = previews.get(row.key)?.updatedAt === row.updatedAt
+    if (isRead || reads.current.has(row.key) || failures.has(row.key)) return
+    const controller = new AbortController()
+    reads.current.set(row.key, controller)
+    const finish = () => {
+      reads.current.delete(row.key)
+      setFinishedCount((count) => count + 1)
+    }
+    readSessionTranscript(row, controller.signal).then(
+      (transcript) => {
+        if (controller.signal.aborted) return
+        previews.set(row.key, { updatedAt: row.updatedAt, transcript })
+        finish()
+      },
+      (cause: unknown) => {
+        if (controller.signal.aborted) return
+        setFailures((current) => new Map(current).set(row.key, errorMessage(cause, "Could not load the preview")))
+        finish()
+      },
+    )
   }
-  const handle = requestIdleCallback(read)
-  return () => cancelIdleCallback(handle)
-}
+  const readWanted = useEffectEvent(() => wanted.forEach(read))
+  const abortUnwanted = useEffectEvent(() => {
+    for (const [key, controller] of reads.current) {
+      if (wanted.some((row) => row.key === key)) continue
+      controller.abort()
+      reads.current.delete(key)
+    }
+  })
 
-/** The first row object seen per key and version: a list refresh builds new row objects, which must not count as a new row. */
-const stableRows = new Map<string, SessionRow>()
+  useEffect(() => abortUnwanted(), [wantedKeys])
+  useEffect(() => {
+    const timer = setTimeout(readWanted, PREVIEW_REST_MS)
+    return () => clearTimeout(timer)
+  }, [wantedVersions, finishedCount, failures])
+  useEffect(() => {
+    const inProgress = reads.current
+    return () => {
+      inProgress.forEach((controller) => controller.abort())
+      inProgress.clear()
+    }
+  }, [])
 
-function stableRow(row: SessionRow): SessionRow {
-  const held = stableRows.get(row.key)
-  if (held?.updatedAt === row.updatedAt) return held
-  stableRows.set(row.key, row)
-  return row
+  return { failures, retry: (retried: string) => keepFailures((key) => key !== retried) }
 }
 
 /** A picker preview of a row that need not be open: its transcript, shown like its tab; nothing attaches or streams. */
-function SessionPreview({ row }: { row: SessionRow }) {
-  const loaded = useLoaded(stableRow(row), loadPreview).value
-  // A newer version of the same row keeps the last transcript on screen while it is read, so the reader's scroll stays
-  const [held, setHeld] = useState<{ key: string; transcript: Transcript } | null>(null)
-  if (loaded && held?.transcript !== loaded) setHeld({ key: row.key, transcript: loaded })
-  // Empty while a row's first read runs or when it failed
-  const transcript = loaded ?? (held?.key === row.key ? held.transcript : undefined)
+function SessionPreview({ row, neighbours }: { row: SessionRow; neighbours: readonly SessionRow[] }) {
+  const { failures, retry } = usePreviewReads([row, ...neighbours])
+  const failure = failures.get(row.key)
+  // An older version stays on screen while a newer one is read, so the reader's scroll stays
+  const transcript = previews.get(row.key)?.transcript
   return <div className="flex h-full w-full flex-col overflow-hidden">
+    {failure && <PreviewControls><LoadFailure message={failure} onRetry={() => retry(row.key)} /></PreviewControls>}
     {transcript && <ThreadTranscript transcript={transcript} fileLinks={NO_FILE_LINKS} />}
   </div>
 }
@@ -148,7 +178,7 @@ function SessionRowView({ entry: { row, hit, first = true }, status, repositorie
  */
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void }) {
   const hostAccess = useHostAccess()
-  const { rows: listed, error: listError } = useSessionRows()
+  const { rows: listed, error: listError, retry: retryList } = useSessionRows()
   const statuses = useSessionStatuses(listed)
   const repositories = usePiRepositories()
   const now = useNowMs()
@@ -170,8 +200,6 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const inProject = (row: SessionRow) => isArchived(row) === inArchive && !removing.has(removingKey(row))
     && (filter.active === null || inArchive || projectOf(row) === filter.active)
   useResetOnChange(open, (isOpen) => { if (!isOpen) { setQuery(""); filter.reset(); setArmed(null) } })
-  // The recent rows' previews are read ahead after load and whenever the list changes, so hovering shows them at once
-  useEffect(() => (hostAccess ? prefetchPreviews(listed) : undefined), [hostAccess, listed])
   const rowsByKey = useMemo(() => new Map(listed.map((row) => [row.key, row])), [listed])
   if (!hostAccess || !open) return null
 
@@ -222,7 +250,9 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   } else {
     groups.push({ key: "all", items: rows.map((row) => ({ row })) })
   }
-  const error = actionError || search.error || listError
+  // A failed list without rows takes the list's place, else it would look empty
+  const isListMissing = listError !== null && listed.length === 0
+  const error = actionError || search.error || (isListMissing ? "" : listError)
 
   return <FloatingPicker<Entry>
     label="Agents"
@@ -242,7 +272,9 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
       : undefined}
     emptyText={words.length > 0 && search.hits === null ? "Searching…" : "No sessions"}
     renderItem={(entry) => <SessionRowView entry={entry} status={statuses.get(entry.row.key)} repositories={repositories} now={now} />}
-    renderPreview={(entry) => <SessionPreview row={entry.row} />}
+    renderPreview={(entry, neighbours) => <SessionPreview row={entry.row} neighbours={neighbours.map((neighbour) => neighbour.row)} />}
+    previewHasControls
+    failure={isListMissing && <div onMouseDown={(event) => event.preventDefault()}><LoadFailure message={listError} onRetry={retryList} /></div>}
     onKeyDown={(event, entry, list) => {
       if (filter.onKeyDown(event)) return true
       const key = entry ? entryKey(entry) : null
