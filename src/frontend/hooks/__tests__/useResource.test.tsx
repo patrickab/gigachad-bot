@@ -50,10 +50,10 @@ describe("useResourceOnMount", () => {
     expect(result.current).toEqual({ value: "fresh", error: null })
   })
 
-  it("aborts its load on unmount and sets nothing from its late failure", async () => {
+  it("aborts the load of a replaced resource and sets nothing from its late failure", async () => {
     const { resource, loads } = deferredResource<string>(undefined)
-    const { result, unmount } = renderHook(() => useResourceOnMount(resource))
-    unmount()
+    const { result, rerender } = renderHook(({ source }) => useResourceOnMount(source), { initialProps: { source: resource } })
+    rerender({ source: { ...resource } })
     expect(loads[0].signal?.aborted).toBe(true)
     await act(async () => { loads[0].reject(new Error("late")) })
     expect(result.current.error).toBeNull()

@@ -94,7 +94,6 @@ function storeWaveList(sessionId: string, answer: FactoryWaveList): void {
   if (isStorable) writeStorage(storeKey(sessionId), serialized)
 }
 
-
 const NO_LIST = { waves: [], orchestrators: [], plans: [], tree: null, agents: null, brainstorm: null }
 
 /**

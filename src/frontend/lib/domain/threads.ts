@@ -193,8 +193,6 @@ export type ThreadUsage = WithPresent<Schemas["TokenUsage"], "costUsd">
 /** One quota meter of a harness; `resetsAt` is an ISO time. */
 export type UsageMeter = Schemas["UsageMeter"]
 
-export type HarnessUsage = Schemas["HarnessUsage"]
-
 /** `kind` input covers Pi's editor dialog too (`multiline`). */
 export type DialogRequest = {
   requestId: string

@@ -305,7 +305,17 @@ On a host still running omp-web, after the redeploy that removed it:
    ```
 
 2. Remove the `GIGACHAD_OMP_WEB_*` lines from `$ENV`.
-3. Optional cleanup: `~/.local/share/gigachad-bot/ompweb-upstream*` (served worktree, daemon log, lock) and `~/git/ompweb_original`. Old omp sessions stay in `~/.omp/agent/sessions`, reachable through the `omp` CLI.
+3. Once its omp sessions are idle (stopping the host daemon ends them), remove the three units:
+
+   ```bash
+   cd ~/.config/systemd/user
+   units=(gigachad-bot-omp-web-gate.service gigachad-bot-omp-web.service gigachad-bot-omp-web-host.service)
+   systemctl --user disable --now "${units[@]}"
+   rm "${units[@]}"
+   systemctl --user daemon-reload
+   ```
+
+4. Optional cleanup: `~/.local/share/gigachad-bot/ompweb-upstream*` (served worktree, daemon log, lock) and `~/git/ompweb_original`. Old omp sessions stay in `~/.omp/agent/sessions`, reachable through the `omp` CLI.
 
 Development: `run.sh` no longer starts omp-web. An instance an earlier `run.sh` started on `127.0.0.1:30177` ends with that run; its `ompweb host` daemon loop (started with `setsid`) runs until you stop it, once its omp sessions are idle: `pkill -f 'omp-web.js host'`.
 

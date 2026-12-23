@@ -29,7 +29,9 @@ def write_atomically(
     # The target's name stays out: a long one plus a suffix would exceed the file system's name limit.
     staging = path.with_name(f".{secrets.token_hex(8)}.tmp")
     try:
-        descriptor = os.open(staging, os.O_WRONLY | os.O_CREAT | os.O_EXCL, _DEFAULT_CREATE_MODE)
+        # Never wider than *mode*, not even before the `fchmod`: the content may be a secret.
+        create_mode = _DEFAULT_CREATE_MODE if mode is None else mode
+        descriptor = os.open(staging, os.O_WRONLY | os.O_CREAT | os.O_EXCL, create_mode)
         with os.fdopen(descriptor, "wb") as file:
             if mode is not None:
                 os.fchmod(file.fileno(), mode)

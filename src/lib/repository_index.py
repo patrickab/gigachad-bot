@@ -1,7 +1,6 @@
 """Where Pi sessions may start: the folders `scan_repositories` finds on disk, stored in the `repositories` table.
 
 - The scan walks the home folder (`~/git`, `~/dev`, Git checkouts under `~`) itself; it never asks pi-host
-
 - Requests read the stored list, so none walks `~` (a scan takes seconds on a full home folder)
 - `sweep` scans the disk and writes the difference: new folders are added, vanished ones removed. The backend sweeps
   once at startup in the background, serving the list of the last run meanwhile

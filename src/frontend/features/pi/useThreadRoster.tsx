@@ -19,7 +19,6 @@ const INSPECT_TIMEOUT_MS = 15_000
 
 const isTurnInProgress = (status: ThreadStatus) => status === "running" || status === "waiting"
 
-
 /** Every child thread id the thread's `subagent` items name. */
 function childThreadIdsOf(items: readonly ThreadItem[]): ReadonlySet<string> {
   return new Set(items.flatMap((item) => item.kind === "subagent" && item.childThreadId ? [item.childThreadId] : []))

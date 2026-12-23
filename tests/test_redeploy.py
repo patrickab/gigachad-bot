@@ -533,3 +533,13 @@ def test_unit_installer_installs_the_current_units(tmp_path: Path):
 
     assert done.returncode == 0, done.stderr
     assert (unit_dir / "gigachad-bot-pi-engine.service").exists()
+    enable_call = next(call for call in (tmp_path / "systemctl.log").read_text().splitlines() if " enable " in call)
+    assert set(enable_call.split()[2:]) == {
+        "gigachad-bot.service",
+        "gigachad-bot-pi-host.service",
+        "gigachad-bot-pi-engine.service",
+        "gigachad-bot-preview-gate.service",
+        "gigachad-bot-learnharness.service",
+        "gigachad-bot-learnharness-gate.service",
+        "gigachad-bot-learnharness-backup.timer",
+    }

@@ -54,7 +54,6 @@ function knownCost(factories: readonly SessionFactory[]): number | null {
   return costs.length === 0 ? null : costs.reduce((total, cost) => total + cost, 0)
 }
 
-
 /** The Factory panel and top bar fields of thread `threadId`, whose folder is `repo`. */
 export function useThreadFactory(threadId: string, repo: string): ThreadFactory {
   const isFactoryShown = useAgentWindow() !== null

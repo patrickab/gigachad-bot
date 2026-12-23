@@ -7,7 +7,6 @@ import type { PiModel } from "../types"
 
 vi.mock("@/lib/client/api", () => ({
   fetchPiCatalog: vi.fn(() => new Promise(() => {})),
-  fetchHarnessUsage: vi.fn(() => new Promise(() => {})),
   fetchThreadUsage: vi.fn(() => new Promise(() => {})),
   updateUserSettings: vi.fn(async () => ({})),
 }))

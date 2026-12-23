@@ -185,8 +185,8 @@ export async function requestVoid(path: string, init: ApiInit = {}): Promise<voi
 }
 
 /** `body` as a JSON request; the transport gzips it when large. */
-export async function jsonInit(method: string, body: unknown, headers: Record<string, string> = {}): Promise<RequestInit> {
-  return { method, headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) }
+export async function jsonInit(method: string, body: unknown): Promise<RequestInit> {
+  return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
 }
 
 /** POSTs `body` as JSON and streams the SSE response; a non-2xx rejects with ApiError. */
