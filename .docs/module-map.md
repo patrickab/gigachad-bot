@@ -931,7 +931,7 @@
 │   │   │       ├── ArchitectureIcon.tsx          Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons.
 │   │   │       ├── BoardColumn.tsx               ?
 │   │   │       ├── Collapse.tsx                  ?
-│   │   │       ├── CommandPicker.tsx             ?
+│   │   │       ├── CommandPicker.tsx             The list-and-preview picker behind every finder of the app, with its project filter and Alt+key open state.
 │   │   │       ├── Composer.tsx                  The composer card and its parts: the draft editor (`ComposerEditor`) over an action row with dictation and send/stop.…
 │   │   │       ├── ComposerEditor.tsx            The draft editor of every composer: one CodeMirror 6 editor in markdown mode, controlled by its owner's draft string.
 │   │   │       ├── ConnectionStatus.tsx          The data layer's aggregate connection state as an ambient indicator, hidden while it is `open`.

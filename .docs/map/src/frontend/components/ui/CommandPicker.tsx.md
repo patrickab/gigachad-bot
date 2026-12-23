@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/CommandPicker.tsx`
 
-?
+The list-and-preview picker behind every finder of the app, with its project filter and Alt+key open state.
 
 ## Directory
 
@@ -34,21 +34,22 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FloatingPicker`](#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:411-420` |
-| [`PickerGroup`](#interface-PickerGroup) | interface | ×3 | ×5 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:25` |
-| [`useProjectFilter`](#interface-useProjectFilter) | function | ×3 | ×3 | Project filter of a picker: "All", then `projects` in the order given (most recently used first), then `extras` (views… | `src/frontend/components/ui/CommandPicker.tsx:366-389` |
-| [`CommandPicker`](#interface-CommandPicker) | function | ×2 | ×2 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:327-355` |
-| [`isRemoveRowKey`](#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:82-86` |
-| [`neighbourKey`](#interface-neighbourKey) | function | ×2 | ×2 | The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:89-92` |
-| [`useAltKeyPicker`](#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while… | `src/frontend/components/ui/CommandPicker.tsx:395-408` |
-| [`PICKER_PANEL_RADIUS_PX`](#interface-PICKER_PANEL_RADIUS_PX) | constant | ×1 | ×1 | Corner radius of `PICKER_PANEL_CLASS` (rounded-2xl), a tab previewed in the window is clipped to it. | `src/frontend/components/ui/CommandPicker.tsx:22` |
-| [`Box`](#interface-Box) | interface | ×0 | ×0 |  | `src/frontend/components/ui/CommandPicker.tsx:111` |
-| [`PickerKeyContext`](#interface-PickerKeyContext) | interface | ×0 | ×0 | The shown rows of a picker for a key handler: `keys` in order, `highlight` moves the highlight to one of them. | `src/frontend/components/ui/CommandPicker.tsx:79` |
-| [`pickerLayout`](#interface-pickerLayout) | function | ×0 | ×0 | Where a picker with a preview goes: the preview of `aspect` centered on the window, the finder card beside it on its… | `src/frontend/components/ui/CommandPicker.tsx:119-130` |
+| [`FloatingPicker`](#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:428-437` |
+| [`PickerGroup`](#interface-PickerGroup) | interface | ×3 | ×5 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
+| [`useProjectFilter`](#interface-useProjectFilter) | function | ×3 | ×3 | Project filter of a picker: "All", then `projects` in the order given (most recently used first), then `extras` (views… | `src/frontend/components/ui/CommandPicker.tsx:383-406` |
+| [`CommandPicker`](#interface-CommandPicker) | function | ×2 | ×2 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
+| [`isRemoveRowKey`](#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:91-95` |
+| [`neighbourKey`](#interface-neighbourKey) | function | ×2 | ×2 | The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:98-101` |
+| [`useAltKeyPicker`](#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while… | `src/frontend/components/ui/CommandPicker.tsx:412-425` |
+| [`PICKER_PANEL_RADIUS_PX`](#interface-PICKER_PANEL_RADIUS_PX) | constant | ×1 | ×1 | Corner radius of `PICKER_PANEL_CLASS` (rounded-2xl), a tab previewed in the window is clipped to it. | `src/frontend/components/ui/CommandPicker.tsx:24` |
+| [`PreviewControls`](#interface-PreviewControls) | function | ×1 | ×2 | The clickable part of a picker's preview, which lets the pointer through elsewhere: a press on it keeps the picker open… | `src/frontend/components/ui/CommandPicker.tsx:153-156` |
+| [`Box`](#interface-Box) | interface | ×0 | ×0 |  | `src/frontend/components/ui/CommandPicker.tsx:120` |
+| [`PickerKeyContext`](#interface-PickerKeyContext) | interface | ×0 | ×0 | The shown rows of a picker for a key handler: `keys` in order, `highlight` moves the highlight to one of them. | `src/frontend/components/ui/CommandPicker.tsx:88` |
+| [`pickerLayout`](#interface-pickerLayout) | function | ×0 | ×0 | Where a picker with a preview goes: the preview of `aspect` centered on the window, the finder card beside it on its… | `src/frontend/components/ui/CommandPicker.tsx:128-139` |
 
 <a id="interface-FloatingPicker"></a>
 
-**`FloatingPicker`** · `src/frontend/components/ui/CommandPicker.tsx:411-420` · function · ×4 files · ×4 uses
+**`FloatingPicker`** · `src/frontend/components/ui/CommandPicker.tsx:428-437` · function · ×4 files · ×4 uses
 
 ```tsx
 export function FloatingPicker<T>({ onClose, panelClassName, ...list }: PickerListProps<T> & { onClose: () => void; panelClassName?: string })
@@ -58,7 +59,7 @@ Picker opened without a trigger (a shortcut): the list docks under the top bar's
 
 <a id="interface-PickerGroup"></a>
 
-**`PickerGroup`** · `src/frontend/components/ui/CommandPicker.tsx:25` · interface · ×3 files · ×5 uses
+**`PickerGroup`** · `src/frontend/components/ui/CommandPicker.tsx:27` · interface · ×3 files · ×5 uses
 
 ```tsx
 export interface PickerGroup<T>
@@ -68,7 +69,7 @@ Headed section of a picker list, `label` omitted for a list without headings.
 
 <a id="interface-useProjectFilter"></a>
 
-**`useProjectFilter`** · `src/frontend/components/ui/CommandPicker.tsx:366-389` · function · ×3 files · ×3 uses
+**`useProjectFilter`** · `src/frontend/components/ui/CommandPicker.tsx:383-406` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useProjectFilter(projects: readonly string[], extras: readonly string[] = [])
@@ -84,7 +85,7 @@ project, e.g. an archive), Tab / Shift+Tab cycles it.
 
 <a id="interface-CommandPicker"></a>
 
-**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:327-355` · function · ×2 files · ×2 uses
+**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×2 files · ×2 uses
 
 ```tsx
 export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
@@ -102,7 +103,7 @@ Picker behind a pill trigger: the list opens at the trigger, the preview floats 
 
 <a id="interface-isRemoveRowKey"></a>
 
-**`isRemoveRowKey`** · `src/frontend/components/ui/CommandPicker.tsx:82-86` · function · ×2 files · ×2 uses
+**`isRemoveRowKey`** · `src/frontend/components/ui/CommandPicker.tsx:91-95` · function · ×2 files · ×2 uses
 
 ```tsx
 export function isRemoveRowKey(event: KeyboardEvent<HTMLInputElement>): boolean
@@ -112,7 +113,7 @@ A bare Delete with the search caret at its end (before that it edits the search)
 
 <a id="interface-neighbourKey"></a>
 
-**`neighbourKey`** · `src/frontend/components/ui/CommandPicker.tsx:89-92` · function · ×2 files · ×2 uses
+**`neighbourKey`** · `src/frontend/components/ui/CommandPicker.tsx:98-101` · function · ×2 files · ×2 uses
 
 ```tsx
 export function neighbourKey(list: PickerKeyContext, key: string): string | undefined
@@ -122,7 +123,7 @@ The row after `key` in `list`, the one before it at the end: where the highlight
 
 <a id="interface-useAltKeyPicker"></a>
 
-**`useAltKeyPicker`** · `src/frontend/components/ui/CommandPicker.tsx:395-408` · function · ×2 files · ×2 uses
+**`useAltKeyPicker`** · `src/frontend/components/ui/CommandPicker.tsx:412-425` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useAltKeyPicker(key: string, enabled = true): { open: boolean; close: () => void }
@@ -133,7 +134,7 @@ A tab sent to the background closes it, and so does another tab coming to the fr
 
 <a id="interface-PICKER_PANEL_RADIUS_PX"></a>
 
-**`PICKER_PANEL_RADIUS_PX`** · `src/frontend/components/ui/CommandPicker.tsx:22` · constant · ×1 files · ×1 uses
+**`PICKER_PANEL_RADIUS_PX`** · `src/frontend/components/ui/CommandPicker.tsx:24` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const PICKER_PANEL_RADIUS_PX
@@ -141,9 +142,19 @@ export const PICKER_PANEL_RADIUS_PX
 
 Corner radius of `PICKER_PANEL_CLASS` (rounded-2xl), a tab previewed in the window is clipped to it.
 
+<a id="interface-PreviewControls"></a>
+
+**`PreviewControls`** · `src/frontend/components/ui/CommandPicker.tsx:153-156` · function · ×1 files · ×2 uses
+
+```tsx
+export function PreviewControls({ children }: { children: ReactNode })
+```
+
+The clickable part of a picker's preview, which lets the pointer through elsewhere: a press on it keeps the picker open and its search focused.
+
 <a id="interface-Box"></a>
 
-**`Box`** · `src/frontend/components/ui/CommandPicker.tsx:111` · interface · ×0 files · ×0 uses
+**`Box`** · `src/frontend/components/ui/CommandPicker.tsx:120` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface Box
@@ -151,7 +162,7 @@ export interface Box
 
 <a id="interface-PickerKeyContext"></a>
 
-**`PickerKeyContext`** · `src/frontend/components/ui/CommandPicker.tsx:79` · interface · ×0 files · ×0 uses
+**`PickerKeyContext`** · `src/frontend/components/ui/CommandPicker.tsx:88` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PickerKeyContext
@@ -161,7 +172,7 @@ The shown rows of a picker for a key handler: `keys` in order, `highlight` moves
 
 <a id="interface-pickerLayout"></a>
 
-**`pickerLayout`** · `src/frontend/components/ui/CommandPicker.tsx:119-130` · function · ×0 files · ×0 uses
+**`pickerLayout`** · `src/frontend/components/ui/CommandPicker.tsx:128-139` · function · ×0 files · ×0 uses
 
 ```tsx
 export function pickerLayout(viewport: { width: number; height: number }, aspect: number): { preview: Box; finder: Box }

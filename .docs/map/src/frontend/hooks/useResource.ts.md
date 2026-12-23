@@ -64,8 +64,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useResource`](#interface-useResource) | function | ×14 | ×16 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
-| [`useResourceOnMount`](#interface-useResourceOnMount) | function | ×8 | ×13 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds. | `src/frontend/hooks/useResource.ts:51-63` |
-| [`useResourceFamily`](#interface-useResourceFamily) | function | ×3 | ×3 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:88-94` |
+| [`useResourceOnMount`](#interface-useResourceOnMount) | function | ×8 | ×13 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
+| [`useResourceFamily`](#interface-useResourceFamily) | function | ×3 | ×3 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
 | [`useResourceState`](#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
 
 <a id="interface-useResource"></a>
@@ -80,17 +80,17 @@ export function useResource<T>(label: string | null, resource: Resource<T>, enab
 
 <a id="interface-useResourceOnMount"></a>
 
-**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-63` · function · ×8 files · ×13 uses
+**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-70` · function · ×8 files · ×13 uses
 
 ```ts
-export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null }
+export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void }
 ```
 
-`resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds.
+`resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
 
 <a id="interface-useResourceFamily"></a>
 
-**`useResourceFamily`** · `src/frontend/hooks/useResource.ts:88-94` · function · ×3 files · ×3 uses
+**`useResourceFamily`** · `src/frontend/hooks/useResource.ts:95-101` · function · ×3 files · ×3 uses
 
 ```ts
 export function useResourceFamily<T>(label: string | null, family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>>

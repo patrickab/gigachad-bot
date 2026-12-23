@@ -16,10 +16,10 @@ function useReadMarks(): Record<string, string> {
 }
 
 /** The rows of `filter`, newest first, kept live. */
-export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null } {
-  const { value, error } = useResourceOnMount(sessionRowList(filter))
+export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void } {
+  const { value, error, retry } = useResourceOnMount(sessionRowList(filter))
   useEffect(watchSessionRows, [])
-  return { rows: value ?? NO_ROWS, loading: value === undefined && error === null, error }
+  return { rows: value ?? NO_ROWS, loading: value === undefined && error === null, error, retry }
 }
 
 /** The dot of thread `threadId` from the list of every session, idle and read for null or a thread not listed. */

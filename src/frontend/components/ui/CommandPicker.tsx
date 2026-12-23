@@ -1,3 +1,5 @@
+// The list-and-preview picker behind every finder of the app, with its project filter and Alt+key open state.
+// - The preview lets the pointer through and is hidden from assistive technology, unless it holds `PreviewControls`
 "use client"
 
 import { Search } from "lucide-react"
@@ -44,9 +46,14 @@ export interface PickerGroup<T> { key: string; label?: string; items: T[] }
  *     Unset -> `groups` are already filtered by the caller, who owns the search through `query` and `onQueryChange`.
  * header : ReactNode | undefined
  *     Row between the search field and the list, e.g. the folder shown.
- * renderPreview : ((item: T) => ReactNode) | undefined
+ * renderPreview : ((item: T, neighbours: T[]) => ReactNode) | undefined
  *     Set -> the page dims while the list is open and the highlighted row shows in a floating window at `previewAspect`.
  *     The list becomes a sidebar-shaped floating card left of the window, as tall as it. Returning null shows no window.
+ *     `neighbours` are the shown rows directly above and below `item`.
+ * previewHasControls : boolean | undefined
+ *     Set -> the preview holds `PreviewControls`, so it is not hidden from assistive technology.
+ * failure : ReactNode | undefined
+ *     Set -> shown in place of a list without rows, e.g. why it could not be loaded.
  * previewAspect : number | undefined
  *     Width over height of the preview window, the window's own by default: a tab or file previews as the page it opens.
  * searchAction : ((close: () => void) => ReactNode) | undefined
@@ -67,8 +74,10 @@ interface PickerListProps<T> {
   onQueryChange?: (query: string) => void
   header?: ReactNode
   emptyText?: string
-  renderPreview?: (item: T) => ReactNode
+  renderPreview?: (item: T, neighbours: T[]) => ReactNode
   previewAspect?: number
+  previewHasControls?: boolean
+  failure?: ReactNode
   searchAction?: (close: () => void) => ReactNode
   initialKey?: string
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>, item: T | undefined, list: PickerKeyContext) => boolean
@@ -140,8 +149,14 @@ function firstScrollable(root: HTMLElement | null): HTMLElement | null {
   return [root, ...root.querySelectorAll<HTMLElement>("*")].find(scrolls) ?? null
 }
 
+/** The clickable part of a picker's preview, which lets the pointer through elsewhere: a press on it keeps the picker open and its search focused. */
+export function PreviewControls({ children }: { children: ReactNode }) {
+  return <div className="pointer-events-auto" onClick={(event) => event.stopPropagation()}
+    onMouseDown={(event) => { event.preventDefault(); event.stopPropagation() }}>{children}</div>
+}
+
 /** The dimmed page and the floating preview window centered on it, the `finder` card placed left of it, the window backed by `AmbientCopy`, so no page content shows through it. A click on the dimmed page runs `onClose`. */
-function PickerPreview({ finder, aspect, onClose, children }: { finder: HTMLElement | null; aspect: number; onClose: () => void; children: ReactNode }) {
+function PickerPreview({ finder, aspect, hasControls, onClose, children }: { finder: HTMLElement | null; aspect: number; hasControls?: boolean; onClose: () => void; children: ReactNode }) {
   const [box, setBox] = useState<Box | null>(null)
   useLayoutEffect(() => {
     const place = () => {
@@ -168,7 +183,7 @@ function PickerPreview({ finder, aspect, onClose, children }: { finder: HTMLElem
   const shown = children !== null && children !== undefined && children !== false
   // The page washes out in its own paper color and blurs, a modal's dark scrim would turn a light page grey
   return createPortal(<ModalBackdrop onClose={onClose} className="z-[var(--z-picker)] bg-paper/50 backdrop-blur-[14px]">
-    {shown && box && <FloatingPanel aria-hidden className={cn(PICKER_PANEL_CLASS, "pointer-events-none fixed")}
+    {shown && box && <FloatingPanel aria-hidden={!hasControls} className={cn(PICKER_PANEL_CLASS, "pointer-events-none fixed")}
       style={{ left: box.left, top: box.top, width: box.width, height: box.height } as CSSProperties}>
       <AmbientCopy left={box.left} top={box.top} />
       <div ref={content} className="contents">{children}</div>
@@ -179,7 +194,7 @@ function PickerPreview({ finder, aspect, onClose, children }: { finder: HTMLElem
 /** The search field, list and preview of an open picker, `close` ends it. Remounted per opening, so each starts unfiltered. */
 function PickerList<T>({
   label, groups, itemKey, renderItem, searchPlaceholder, searchText, query: controlledQuery, onQueryChange, header, emptyText = "Nothing to select",
-  renderPreview, previewAspect, searchAction, initialKey, onKeyDown, onPick, close,
+  renderPreview, previewAspect, previewHasControls, failure, searchAction, initialKey, onKeyDown, onPick, close,
 }: PickerListProps<T> & { close: () => void }) {
   // A closed list fades out in place: unreachable meanwhile, its preview and dimmed page gone at once
   const present = useIsPresent()
@@ -209,6 +224,8 @@ function PickerList<T>({
   const restingKey = initialKey !== undefined && words.length === 0 && shownKeys.includes(initialKey) ? initialKey : shownKeys[0] ?? null
   const activeKey = highlightedKey !== null && shownKeys.includes(highlightedKey) ? highlightedKey : restingKey
   const activeItem = shownItems.find((item) => itemKey(item) === activeKey)
+  const activeIndex = activeKey === null ? -1 : shownKeys.indexOf(activeKey)
+  const neighbours = [shownItems[activeIndex - 1], shownItems[activeIndex + 1]].filter((item) => item !== undefined)
   const pick = (item: T) => { if (onPick(item)) close() }
 
   useLayoutEffect(() => {
@@ -292,7 +309,7 @@ function PickerList<T>({
       {group.label && <p id={`${baseId}-${index}`} className="px-2 pb-0.5 pt-1.5 text-[10px] font-medium text-ink-subtle">{group.label}</p>}
       {group.items.map(itemRow)}
     </div>)}</div>
-    : <p ref={(element) => { listRef.current = element }} style={lockedHeight} className="px-3 py-3 text-xs text-ink-subtle">{words.length > 0 ? "No match" : emptyText}</p>
+    : failure || <p ref={(element) => { listRef.current = element }} style={lockedHeight} className="px-3 py-3 text-xs text-ink-subtle">{words.length > 0 ? "No match" : emptyText}</p>
 
   return <div ref={setRoot} inert={!present} aria-hidden={!present || undefined} className="flex min-h-0 flex-1 flex-col">
     <div className="flex items-center gap-2 border-b border-divider px-3">
@@ -317,8 +334,8 @@ function PickerList<T>({
     </div>
     {header && <div className="flex min-w-0 items-center gap-1.5 border-b border-divider px-3 py-1.5 text-[10px] text-ink-faint">{header}</div>}
     {renderPreview && shownItems.length > 0 ? <SidePanelScroll>{list}</SidePanelScroll> : list}
-    {renderPreview && present && <PickerPreview finder={root?.parentElement ?? null} aspect={previewAspect ?? window.innerWidth / window.innerHeight} onClose={close}>
-      {activeItem !== undefined ? renderPreview(activeItem) : null}
+    {renderPreview && present && <PickerPreview finder={root?.parentElement ?? null} aspect={previewAspect ?? window.innerWidth / window.innerHeight} hasControls={previewHasControls} onClose={close}>
+      {activeItem !== undefined ? renderPreview(activeItem, neighbours) : null}
     </PickerPreview>}
   </div>
 }
