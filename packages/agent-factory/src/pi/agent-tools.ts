@@ -16,8 +16,9 @@
  *   task's tool outbox (`task/tool-outbox.ts`), a handover goes to its task at once. Their checks are the Pi tools'
  *   (`decideNote`, `decideAsk` of `task/tool-outbox.ts`); the ask cannot end the run itself, so it tells the coder to
  *   end its turn
- * - `browser` drives only the running preview of a review (`task/review-browser.ts` holds its limits); refused
- *   without the review's preview URL value
+ * - `app` claims a warm app of the repository for the agent's folder (`pool/app-claims.ts`)
+ * - `browser` drives only the app the folder claimed, else the running preview of a review (`task/review-browser.ts`
+ *   holds its limits); refused without either
  * - The turn-ending tools (`submit_verdict`, `orchestration_done`, `architect_done`) are never in the table: on a
  *   thread they are the role's typed handoff; their effects are exported by `reviewer-tool.ts`
  * - `SUPERVISOR_AGENT_TOOLS`, the table of a thread bound as supervisor (its supervisor binding): `factory` with the
@@ -34,7 +35,8 @@ import { AGENT_ROLE_ENV, ROLES, roleTools, type ToolRole } from "../agents/agent
 import { readThreadRecord } from "../agents/tool-server.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
-import { snapshotCommit } from "../base/git.ts";
+import { git, snapshotCommit } from "../base/git.ts";
+import { appLines, appSlotsOf, releaseApps, serveApp, visitedApp } from "../pool/app-claims.ts";
 import { TASK_ID_VALUE } from "../task/launch.ts";
 import { sessionEntries } from "../task/session-inbox.ts";
 import { rebuild, type Snapshot } from "../task/state.ts";
@@ -48,7 +50,7 @@ import { DECISION_ASK_PARAMS, decisionAsk, renderDecisionAsk } from "../base/dec
 import { errorText, FactoryError, isRecord } from "../base/util.ts";
 import { runCommand } from "../base/run.ts";
 import { ARCHITECT_PLAN_ENV } from "../plan/architect.ts";
-import { BROWSER_COMMANDS, runReviewBrowser } from "../task/review-browser.ts";
+import { BROWSER_COMMANDS, REVIEW_BROWSER_SESSION_VALUE, REVIEW_PREVIEW_URL_VALUE, REVIEW_SCREENSHOTS_VALUE, runReviewBrowser } from "../task/review-browser.ts";
 import { REVIEW_DIFF_ENV, readDiffText } from "../task/reviewer.ts";
 import { factoryToolError } from "../views/agent-view.ts";
 import { writePlanContract, writeWaveContract } from "../wave/contracts.ts";
@@ -228,15 +230,69 @@ const BROWSER_TOOL: AgentTool = {
   name: "browser",
   label: "Browser",
   description: [
-    "One agent-browser command on the running preview of the change under review; refused when no preview runs.",
+    "One agent-browser command on the app you claimed, else on the running preview of the change under review; refused without either.",
     `- Commands: ${BROWSER_COMMANDS.join(", ")}`,
     "- an argument starting with `-` (e.g. a value `-5`) is refused: record such a check as not_checked, do not retry",
-    "- open: a URL of the preview's origin or a path resolved against the preview URL; no other origin",
+    "- open: without an argument the app's start page; else a URL of its origin or a path resolved against its URL; no other origin",
     "- snapshot is compact (add -i for interactive elements only); screenshot (optionally --full) answers the JPEG's path: look at it with read",
   ].join("\n"),
-  promptSnippet: "Drive the running preview of the change under review",
+  promptSnippet: "Drive the app you claimed or the running preview under review",
   parameters: BROWSER_PARAMS,
-  execute: (params: Static<typeof BROWSER_PARAMS>, { cwd }) => runReviewBrowser(params, agentValue, runCommand, cwd),
+  async execute(params: Static<typeof BROWSER_PARAMS>, { cwd }) {
+    const claim = await visitedApp(runCommand, await claimFolder(cwd));
+    const claimValues: Record<string, string> | null = claim && { [REVIEW_PREVIEW_URL_VALUE]: claim.url, [REVIEW_BROWSER_SESSION_VALUE]: claim.session, [REVIEW_SCREENSHOTS_VALUE]: claim.screenshots };
+    return runReviewBrowser(params, claimValues ? (name) => claimValues[name] : agentValue, runCommand, cwd);
+  },
+};
+
+const APP_ACTIONS = ["list", "claim", "refresh", "release"] as const;
+const APP_PARAMS = obj({
+  action: oneOf(APP_ACTIONS, { description: "What to do" }),
+  app: opt(str({ description: "The app's name, for claim and refresh; may be left out when the repository has one app" })),
+});
+const APP_TOOL_DESCRIPTION = [
+  "Run an app of this repository with your current files, uncommitted ones included, and check it with the browser tool or over its URL.",
+  "- claim: gives you a running app and answers its URL; its data is fresh and yours alone",
+  "- refresh: brings it to your files after you edited them, keeping its data",
+  "- release: frees it for other agents. Claim right before you test and release right after: warm apps are few",
+  "- an error of your code comes back with the log: fix it, then refresh",
+  "- list: the apps there are",
+].join("\n");
+
+/** The folder whose files and claim an agent's app calls mean: its worktree's top. */
+async function claimFolder(cwd: string): Promise<string> {
+  return (await git(runCommand, cwd, ["rev-parse", "--show-toplevel"])).trim();
+}
+
+/** The apps of the process's own folder, for the description a Pi agent gets; a thread's server serves every repository and names none. */
+const ownAppLines = once(() => {
+  try {
+    return appLines(appSlotsOf(process.cwd()));
+  } catch {
+    return [];
+  }
+});
+
+const APP_TOOL: AgentTool = {
+  name: "app",
+  label: "App",
+  get description() {
+    const lines = ownAppLines();
+    return lines.length === 0 ? APP_TOOL_DESCRIPTION : `${APP_TOOL_DESCRIPTION}\nApps:\n${lines.join("\n")}`;
+  },
+  promptSnippet: "Run an app of this repository with your current files",
+  parameters: APP_PARAMS,
+  async execute({ action, app }: Static<typeof APP_PARAMS>, { cwd }) {
+    const folder = await claimFolder(cwd);
+    if (action === "release") return { text: (await releaseApps(runCommand, folder)) ? "released" : "you hold no app", isError: false };
+    const lines = appLines(appSlotsOf(folder));
+    if (action === "list") return { text: lines.join("\n") || "This repository declares no apps", isError: false };
+    const names = Object.keys(appSlotsOf(folder)?.apps ?? {});
+    const name = app ?? (names.length === 1 ? names[0] : undefined);
+    if (name === undefined || !names.includes(name)) throw new FactoryError("refused", `name one of the apps:\n${lines.join("\n") || "none declared"}`);
+    const served = await serveApp(runCommand, folder, action, name);
+    return { text: `${name} serves your current files at ${served.url} (${served.seconds} s)`, isError: false };
+  },
 };
 
 const NOTIFY_PARAMS = obj({ text: str({ description: "What the supervisor should know, short" }) });
@@ -510,6 +566,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   CODER_ASK_TOOL,
   CODER_NOTE_TOOL,
   READ_DIFF_TOOL,
+  APP_TOOL,
   BROWSER_TOOL,
   notifySupervisorTool(reviewerIds),
 ].map(guarded);

@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { caseDir, git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { procStart } from "../base/lock.ts";
+import { runCommand } from "../base/run.ts";
+import { releaseApps, serveApp } from "./app-claims.ts";
 import { acquireSlot, lookPiSlots, pinnedSlot, pinSlot, unpinSlot, type PiSlot, type SlotLease, type SlotOwner } from "./pi-slots.ts";
 import { detachOrphanedBranch } from "../wave/wave-cancel.ts";
 import { writeTask } from "../task/tasks.ts";
@@ -84,6 +86,24 @@ describe("acquireSlot on temp git repositories", () => {
     expect(existsSync(slotA.slot.dir)).toBe(false);
     expect(git(repoA, "worktree", "list")).not.toContain(slotA.slot.dir);
     expect((await lookPiSlots()).slots.map(({ slot }) => slot.repo)).toEqual([slotB.slot.repo]);
+  });
+
+  test("evicting a dead holder's slot frees the app claimed from its folder", async () => {
+    process.env.FACTORY_PI_SLOTS = "1";
+    const repoA = makeRepo(true, "a");
+    const repoB = makeRepo(true, "b");
+    writeFileSync(join(repoA, "factory.yaml"), `app_slots: [sh, -c, 'echo "$0" >> calls; echo "{\\"url\\": \\"u\\"}"']\npreview:\n  apps:\n    main: {description: The app}\n`);
+    git(repoA, "add", "-A");
+    git(repoA, "commit", "--quiet", "-m", "apps");
+    const slotA = (await acquire(repoA, { kind: "scout", id: "s1" }))!;
+    await serveApp(runCommand, slotA.slot.dir, "claim", "main");
+    // Its holder dies: the lease is gone, the owner still written.
+    rmSync(join(dirname(dirname(slotA.slot.hostLock)), "lease"));
+
+    await acquire(repoB, { kind: "task", id: "t2" });
+
+    expect(readFileSync(join(repoA, "calls"), "utf8").trim().split("\n")).toEqual(["claim", "release"]);
+    expect(await releaseApps(runCommand, slotA.slot.dir)).toBe(false);
   });
 
   test("a child's slot above the cap is removed although its detach fails", async () => {

@@ -9,6 +9,7 @@
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { registerCardRenderers } from "./cards-tui.ts";
+import { registerAgentTools } from "./agent-tools.ts";
 import { isFactoryPi } from "./agent-values.ts";
 import { registerSupervisorMapRead } from "./map-tools.ts";
 import { createSupervisorSession, SUPERVISOR_VERBS } from "./supervisor-session.ts";
@@ -32,6 +33,8 @@ export default function (pi: ExtensionAPI) {
   registerFactoryTool(pi, task.scouts, cards, isFactoryPi() || isTaskSession([]) ? "direct" : "hidden");
   const supervisor = createSupervisorSession(pi, task.scouts);
   task.registerTools();
+  // The holder of an app is its agent's pi-slot folder, which only a factory pi has.
+  if (isFactoryPi()) registerAgentTools(pi, ["app", "browser"]);
 
   pi.registerCommand("factory", {
     description: "Agent factory: init (draft factory.yaml) | models [add|remove|set ...] | waves (open all rows of the waves widget, close all, back to the default) | show <task id> (its brief, final message and messages) | show orchestrator [wave id] (what it wrote and answered) | show reviewer <wave id> (its reviews and findings) | show architect <plan store> (its turns, decisions and contracts per wave) | task: start <json> | retry | cancel",

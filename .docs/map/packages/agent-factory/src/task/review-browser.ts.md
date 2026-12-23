@@ -10,6 +10,7 @@ The reviewer's browser on the running preview: the values a review with a ready 
 
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
 
 ## Imported by
 
@@ -21,11 +22,10 @@ The reviewer's browser on the running preview: the values a review with a ready 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`REVIEW_BROWSER_SESSION_VALUE`](#interface-REVIEW_BROWSER_SESSION_VALUE) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:20` |
-| [`REVIEW_PREVIEW_URL_VALUE`](#interface-REVIEW_PREVIEW_URL_VALUE) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:19` |
-| [`REVIEW_SCREENSHOTS_VALUE`](#interface-REVIEW_SCREENSHOTS_VALUE) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:21` |
+| [`REVIEW_BROWSER_SESSION_VALUE`](#interface-REVIEW_BROWSER_SESSION_VALUE) | constant | ×3 | ×3 |  | `packages/agent-factory/src/task/review-browser.ts:21` |
+| [`REVIEW_PREVIEW_URL_VALUE`](#interface-REVIEW_PREVIEW_URL_VALUE) | constant | ×3 | ×3 |  | `packages/agent-factory/src/task/review-browser.ts:20` |
+| [`REVIEW_SCREENSHOTS_VALUE`](#interface-REVIEW_SCREENSHOTS_VALUE) | constant | ×3 | ×3 |  | `packages/agent-factory/src/task/review-browser.ts:22` |
 | [`BROWSER_COMMANDS`](#interface-BROWSER_COMMANDS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:55` |
-| [`closeReviewBrowser`](#interface-closeReviewBrowser) | function | ×1 | ×1 | Closes the browser of `session`; agent-browser exits 0 also when none runs. | `packages/agent-factory/src/task/review-browser.ts:144-147` |
 | [`runReviewBrowser`](#interface-runReviewBrowser) | function | ×1 | ×1 | Runs one reviewer browser call on the preview; refused before agent-browser runs when it would leave it. | `packages/agent-factory/src/task/review-browser.ts:99-141` |
 | [`BROWSER_COMMAND_OPTIONS`](#interface-BROWSER_COMMAND_OPTIONS) | constant | ×0 | ×0 | Every command the reviewer may run, with the options it may take. | `packages/agent-factory/src/task/review-browser.ts:30-53` |
 | [`BrowserCall`](#interface-BrowserCall) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/review-browser.ts:57-60` |
@@ -34,7 +34,7 @@ The reviewer's browser on the running preview: the values a review with a ready 
 
 <a id="interface-REVIEW_BROWSER_SESSION_VALUE"></a>
 
-**`REVIEW_BROWSER_SESSION_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:20` · constant · ×2 files · ×2 uses
+**`REVIEW_BROWSER_SESSION_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:21` · constant · ×3 files · ×3 uses
 
 ```ts
 export const REVIEW_BROWSER_SESSION_VALUE
@@ -42,7 +42,7 @@ export const REVIEW_BROWSER_SESSION_VALUE
 
 <a id="interface-REVIEW_PREVIEW_URL_VALUE"></a>
 
-**`REVIEW_PREVIEW_URL_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:19` · constant · ×2 files · ×2 uses
+**`REVIEW_PREVIEW_URL_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:20` · constant · ×3 files · ×3 uses
 
 ```ts
 export const REVIEW_PREVIEW_URL_VALUE
@@ -50,7 +50,7 @@ export const REVIEW_PREVIEW_URL_VALUE
 
 <a id="interface-REVIEW_SCREENSHOTS_VALUE"></a>
 
-**`REVIEW_SCREENSHOTS_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:21` · constant · ×2 files · ×2 uses
+**`REVIEW_SCREENSHOTS_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:22` · constant · ×3 files · ×3 uses
 
 ```ts
 export const REVIEW_SCREENSHOTS_VALUE
@@ -63,16 +63,6 @@ export const REVIEW_SCREENSHOTS_VALUE
 ```ts
 export const BROWSER_COMMANDS
 ```
-
-<a id="interface-closeReviewBrowser"></a>
-
-**`closeReviewBrowser`** · `packages/agent-factory/src/task/review-browser.ts:144-147` · function · ×1 files · ×1 uses
-
-```ts
-export async function closeReviewBrowser(exec: Exec, session: string): Promise<void>
-```
-
-Closes the browser of `session`; agent-browser exits 0 also when none runs.
 
 <a id="interface-runReviewBrowser"></a>
 

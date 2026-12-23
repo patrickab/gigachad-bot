@@ -58,6 +58,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
+- [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
 - [`packages/agent-factory/src/pool/test-slots.ts`](../pool/test-slots.ts.md)
@@ -90,7 +91,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryHome`](#interface-factoryHome) | function | ×27 | ×33 |  | `packages/agent-factory/src/base/settings.ts:246-248` |
+| [`factoryHome`](#interface-factoryHome) | function | ×28 | ×35 |  | `packages/agent-factory/src/base/settings.ts:246-248` |
 | [`resolveSettings`](#interface-resolveSettings) | function | ×12 | ×14 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:325-336` |
 | [`loadSettings`](#interface-loadSettings) | function | ×10 | ×10 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/settings.ts:317-319` |
 | [`roleTier`](#interface-roleTier) | function | ×7 | ×7 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:340-346` |
@@ -126,7 +127,7 @@ Facts:
 
 <a id="interface-factoryHome"></a>
 
-**`factoryHome`** · `packages/agent-factory/src/base/settings.ts:246-248` · function · ×27 files · ×33 uses
+**`factoryHome`** · `packages/agent-factory/src/base/settings.ts:246-248` · function · ×28 files · ×35 uses
 
 ```ts
 export function factoryHome(): string

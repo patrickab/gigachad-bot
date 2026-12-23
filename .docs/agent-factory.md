@@ -227,6 +227,16 @@ Deeper behavior from here on.
       refuses a browser without Tailnet headers in production
     - `start` gives up 15 s before the factory's `ready_timeout_s` and then leaves nothing; `stop` frees processes,
       ports, database and directory, and exits 0 when nothing runs
+  - app slots (`src/lib/app_slots.py`, `factory/preview.sh app`): warm apps that coders, reviewers and orchestrators
+    claim with the `app` tool and check with `browser`. One app serves one worktree after the other: a claim checks the
+    agent's files out under the running processes and hot reload shows them
+    - What an app is lives in `factory.yaml`: `preview.apps` names its processes, each process says what restarts it
+      (`restart_on`, `keeps_running`), `sync` runs a language's own package manager when its lockfile changed. A new
+      language needs a start command, a sync command and its restart paths, no factory code
+    - An agent's app is freed with its pi-slot, at the latest after 30 minutes without use
+    - Unused apps are frozen after 5 minutes, compressed into swap when memory gets short, ended after 30 minutes or
+      when memory runs out. Next to an app in use, another starts only while memory and CPU allow
+    - Replacing a running dev server's whole package folder breaks it: packages are synced in place
   - factory change notices (`lib/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
     (without `releases`, following symlinks only into the factory folder and the memory store) and the memory stores'
     brainstorm logs, sent as `factory_changed` at most once per 500 ms; the board, the task view and the Pi tab's

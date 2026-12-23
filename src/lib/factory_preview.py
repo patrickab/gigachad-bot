@@ -119,11 +119,17 @@ class Preview(BaseModel):
 
 
 class PreviewProcess(ConfigModel):
-    """One process of a preview. Its `name` picks its port (`{port.<name>}`), `ready_url` answers once it serves."""
+    """One process of a preview. Its `name` picks its port (`{port.<name>}`), `ready_url` answers once it serves.
+
+    In an app slot (`lib.app_slots`), `keeps_running` lets it serve one claimant after the other: it reloads changed files
+    by itself and holds no data. `restart_on` names the files whose change restarts it even so; unset, any file's does.
+    """
 
     name: PortName
     argv: Argv
     ready_url: str
+    keeps_running: bool = False
+    restart_on: list[str] | None = None
 
 
 class LivePreview(ConfigModel):
@@ -139,6 +145,39 @@ class LivePreview(ConfigModel):
     env: dict[str, str] = Field(default_factory=dict)
     database: Literal["empty", "copy"] = "empty"
     without_rows: list[str] = []
+
+
+class SyncRule(ConfigModel):
+    """Brings installed packages in line, in place: *run* when a file matching *when* changed."""
+
+    when: Annotated[list[str], Field(min_length=1)]
+    run: Argv
+
+
+class AppVersion(ConfigModel):
+    """How an app proves which commit it serves: *file* gets *content* with `{commit}` filled, *url* then answers it."""
+
+    file: str
+    content: str
+    url: str
+
+
+class AppConfig(ConfigModel):
+    """An app agents can claim (`lib.app_slots`): *processes* of the section under a name, *description* is all they see.
+
+    `argv` replaces the argv of the processes it names, `on_claim` runs for every new claimant after its data is reset.
+    """
+
+    description: Annotated[str, Field(min_length=1)]
+    processes: Annotated[list[PortName], Field(min_length=1)]
+    argv: dict[PortName, Argv] = Field(default_factory=dict)
+    sync: list[SyncRule] = []
+    on_claim: list[Argv] = []
+    version: AppVersion | None = None
+    idle_stop_s: Annotated[int, Field(gt=0)] = 1800
+
+
+AppName = Annotated[str, Field(pattern=r"^[a-z][a-z0-9-]{0,19}$")]
 
 
 class PreviewConfig(ConfigModel):
@@ -159,6 +198,7 @@ class PreviewConfig(ConfigModel):
     ready_timeout_s: Annotated[int, Field(gt=0)] = 180
     app: bool = False
     live: LivePreview = LivePreview()
+    apps: dict[AppName, AppConfig] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _unique_port_names(self) -> "PreviewConfig":
@@ -170,6 +210,10 @@ class PreviewConfig(ConfigModel):
         unknown = sorted(set(self.live.argv) - set(process_names))
         if unknown:
             raise ValueError(f"live.argv names no preview process: {', '.join(unknown)}")
+        for name, app in self.apps.items():
+            unknown = sorted((set(app.processes) | set(app.argv)) - set(process_names))
+            if unknown:
+                raise ValueError(f"apps.{name} names no preview process: {', '.join(unknown)}")
         return self
 
     @model_validator(mode="after")
@@ -378,6 +422,14 @@ def _placeholder_values(state: PreviewState, paths: dict[str, str]) -> dict[str,
     return values
 
 
+def _process_environment(config: PreviewConfig, values: dict[str, str]) -> dict[str, str]:
+    """All a preview's process gets: the few inherited variables and the section's `env`, whose names it marks as sandboxed."""
+    environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
+    environment.update({name: _filled(value, values) for name, value in config.env.items()})
+    environment[FACTORY_SANDBOX_VARIABLE] = ",".join(config.env)
+    return environment
+
+
 def _start_processes(
     state: PreviewState, config: PreviewConfig, workdir: Path, paths: dict[str, str], with_review_gate: bool,
 ) -> None:
@@ -386,9 +438,7 @@ def _start_processes(
     `PreviewError` when a step fails; what started by then keeps running for the caller to end.
     """
     values = _placeholder_values(state, paths)
-    environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
-    environment.update({name: _filled(value, values) for name, value in config.env.items()})
-    environment[FACTORY_SANDBOX_VARIABLE] = ",".join(config.env)
+    environment = _process_environment(config, values)
     setup_commands = [[_filled(argument, values) for argument in argv] for argv in config.setup]
     commands = [
         (process.name, [_filled(argument, values) for argument in process.argv], _filled(process.ready_url, values))

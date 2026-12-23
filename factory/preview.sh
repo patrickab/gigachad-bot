@@ -5,6 +5,8 @@
 #   start  runs the checked-out commit's app (the `preview` section: pi-host, backend, frontend, plus its own preview
 #          gate) on free loopback ports, blocks until it serves and prints its URL as the last stdout line
 #   stop   frees what `start` took; exit 0 also when nothing runs
+#   app    passes its arguments to src/lib/app_slots.py (claim, refresh, release, ...), which names its worktree and
+#          holder in them and needs no FACTORY_TASK_ID
 #
 # - Run by the factory with cwd = the reviewed checkout of the wave branch (in the reviewer's own slot folder) and
 #   FACTORY_TASK_ID = the wave's id (the variable keeps its name; the value is only a unique id for the checkout)
@@ -14,11 +16,15 @@
 #   factory adds itself has none)
 set -euo pipefail
 
-if [[ $# -ne 1 || ! "$1" =~ ^(start|stop)$ ]]; then
-    printf 'usage: FACTORY_TASK_ID=<wave id> %s start|stop\n' "${BASH_SOURCE[0]}" >&2
+if [[ "${1:-}" == app ]]; then
+    module=(lib.app_slots "${@:2}")
+elif [[ $# -eq 1 && "$1" =~ ^(start|stop)$ ]]; then
+    : "${FACTORY_TASK_ID:?FACTORY_TASK_ID is required}"
+    module=(lib.factory_preview "review-$1")
+else
+    printf 'usage: FACTORY_TASK_ID=<wave id> %s start|stop\n       %s app <action> [options]\n' "${BASH_SOURCE[0]}" "${BASH_SOURCE[0]}" >&2
     exit 2
 fi
-: "${FACTORY_TASK_ID:?FACTORY_TASK_ID is required}"
 
 worktree_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 common_git_dir="$(git -C "$worktree_dir" rev-parse --path-format=absolute --git-common-dir)"
@@ -30,4 +36,4 @@ export PGPASSWORD="${!password_var:?the development database password ($password
 export GIGACHAD_DATABASE_URL="postgresql://$(whoami)@${pg_host}:${pg_port}/gigachad"
 
 cd -- "$worktree_dir"
-PYTHONPATH="$worktree_dir/src" exec "$main_dir/.venv/bin/python3" -m lib.factory_preview "review-$1"
+PYTHONPATH="$worktree_dir/src" exec "$main_dir/.venv/bin/python3" -m "${module[@]}"

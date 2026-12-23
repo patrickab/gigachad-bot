@@ -19,7 +19,8 @@ import type { ReviewPreview } from "../base/config.ts";
 import type { Exec } from "../base/run.ts";
 import { errorText, oneLine } from "../base/util.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
-import { closeReviewBrowser, REVIEW_BROWSER_SESSION_VALUE, REVIEW_PREVIEW_URL_VALUE, REVIEW_SCREENSHOTS_VALUE } from "../task/review-browser.ts";
+import { closeBrowser } from "../pool/app-claims.ts";
+import { REVIEW_BROWSER_SESSION_VALUE, REVIEW_PREVIEW_URL_VALUE, REVIEW_SCREENSHOTS_VALUE } from "../task/review-browser.ts";
 
 const READY_REQUEST_TIMEOUT_MS = 30_000;
 const STOP_TIMEOUT_MS = 120_000;
@@ -104,7 +105,7 @@ export async function withWavePreview<T>(request: WavePreviewRequest, deps: { ex
     deps.log(preview.isReady ? `review preview ready at ${preview.url}` : `review preview not ready: ${oneLine(preview.reason)}`);
     return await review(preview);
   } finally {
-    await closeReviewBrowser(deps.exec, request.session).catch((error: unknown) => deps.log(`closing the review browser: ${errorText(error)}`));
+    await closeBrowser(deps.exec, request.session).catch((error: unknown) => deps.log(`closing the review browser: ${errorText(error)}`));
     const stopped = await deps.exec(declaration.stop, { cwd: request.folder, env, timeoutMs: STOP_TIMEOUT_MS });
     if (stopped.exitCode !== 0) deps.log(`review_preview stop exited ${stopped.exitCode}: ${oneLine(tailOf(stopped.output))}`);
   }

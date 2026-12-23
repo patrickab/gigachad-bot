@@ -216,6 +216,7 @@
 │   │   │   │   ├── sync-facts.ts                 The facts a target sync is built from (contract target-sync), deterministic and without a model: whether a target…
 │   │   │   │   └── target-sync.ts                Keeps every branch the factory forked below a repository's target up to date with its source, recursively and without a…
 │   │   │   ├── pool/                             ?
+│   │   │   │   ├── app-claims.ts                 The apps agents claim (contract app-slots): the factory's side of the pool that `factory.yaml`'s `app_slots` command…
 │   │   │   │   ├── pi-slot-host-runner.ts        The host of a pi-slot: `bun pi-slot-host-runner.ts <slot dir> <host lock>`, started by `startAgent` with `startRunner`.
 │   │   │   │   ├── pi-slot-host.ts               The caller side of a pi-slot's host: `startAgent` runs one agent in the slot's warm pi (`pi-slot-host-runner.ts`).
 │   │   │   │   ├── pi-slots-folder.ts            The folder side of the pi-slot pool (`pi-slots.ts` calls it while it holds the slot's lease).
@@ -1530,6 +1531,7 @@
 │   │   └── vitest.setup.ts                       Setup every vitest file runs first: jest-dom matchers, motion settled at once, the data layer set up with the browser's…
 │   └── lib/                                      The backend's libraries: storage, model calls, agent threads, factory access, previews, files and documents.
 │       ├── agent_sandbox_adapter.py              Adapt native sandbox calls to Gigachad's asynchronous runner seam.
+│       ├── app_slots.py                          App slots: a pool of warm, running applications whose code is switched to whichever worktree claims one.
 │       ├── architecture_service.py               Validated architecture writes: read the workspace, apply through the C4 service, commit, retry on a lost race.
 │       ├── architecture_workspace.py             Storage for LikeC4 architecture workspaces.
 │       ├── asset_store.py                        PostgreSQL storage for binary application state (uploads, PDFs, drawings).

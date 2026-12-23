@@ -7,6 +7,7 @@
 - Only the factory's `workspaces.list` says what is open. A sweep whose listing or answer fails raises before any drop
 - `lib.workspace_preview.forget` ends a preview that has a state; what no state names (a database, a directory without
   a readable `state.json`) is removed after it, under the same lock
+- The app slots of `lib.app_slots` get their upkeep here too, more often: `APP_SLOTS_SECONDS`
 - Provides `start()`/`stop()` for the backend lifespan: both now and every `SWEEP_SECONDS`, in every backend
   worker; two sweeps at once are harmless, as a workspace never reopens and drops take turns under the lock
 """
@@ -20,7 +21,7 @@ from uuid import UUID
 import psycopg
 from pydantic import BaseModel
 
-from lib import factory_cli
+from lib import app_slots, factory_cli
 from lib.factory_preview import (
     DATABASE_CONNECT_TIMEOUT_SECONDS,
     _admin,
@@ -35,6 +36,7 @@ from lib.workspace_preview import KEY_PREFIX, forget, stop_idle
 log = logging.getLogger(__name__)
 
 SWEEP_SECONDS = 600
+APP_SLOTS_SECONDS = 60
 DATABASE_PREFIX = f"gigachad_preview_{KEY_PREFIX}"
 
 
@@ -118,19 +120,27 @@ async def _sweep_forever() -> None:
         await asyncio.sleep(SWEEP_SECONDS)
 
 
-_sweeper: asyncio.Task[None] | None = None
+async def _maintain_app_slots_forever() -> None:
+    while True:
+        try:
+            if done := await asyncio.to_thread(app_slots.maintain):
+                log.info("App slots: %s", done)
+        except Exception:
+            log.exception("App slot upkeep failed")
+        await asyncio.sleep(APP_SLOTS_SECONDS)
+
+
+_tasks: list[asyncio.Task[None]] = []
 
 
 def start() -> None:
     """Stop idle previews and sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime."""
-    global _sweeper
-    _sweeper = asyncio.create_task(_sweep_forever(), name="preview-cleanup")
+    _tasks.append(asyncio.create_task(_sweep_forever(), name="preview-cleanup"))
+    _tasks.append(asyncio.create_task(_maintain_app_slots_forever(), name="app-slot-upkeep"))
 
 
 async def stop() -> None:
-    global _sweeper
-    if _sweeper:
-        _sweeper.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await _sweeper
-        _sweeper = None
+    for task in _tasks:
+        task.cancel()
+    await asyncio.gather(*_tasks, return_exceptions=True)
+    _tasks.clear()
