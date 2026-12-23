@@ -18,11 +18,11 @@ Conformance suite: live, resumable `events` for both scopes. Turn events and sta
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerEventSuite`](#interface-registerEventSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/events.ts:81-301` |
+| [`registerEventSuite`](#interface-registerEventSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/events.ts:71-291` |
 
 <a id="interface-registerEventSuite"></a>
 
-**`registerEventSuite`** · `packages/harness-bridge/src/conformance/events.ts:81-301` · function · ×1 files · ×1 uses
+**`registerEventSuite`** · `packages/harness-bridge/src/conformance/events.ts:71-291` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerEventSuite(subject: ConformanceSubject): void

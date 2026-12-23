@@ -14,6 +14,7 @@
 - [`packages/harness-bridge/src/places/projectFile.ts`](projectFile.ts.md)
 - [`packages/harness-bridge/src/places/types.ts`](types.ts.md)
 - [`packages/harness-bridge/src/roles/role.ts`](../roles/role.ts.md)
+- [`packages/harness-bridge/src/values.ts`](../values.ts.md)
 
 ## Imported by
 
@@ -24,12 +25,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolvePlace`](#interface-resolvePlace) | function | ×1 | ×0 |  | `packages/harness-bridge/src/places/resolvePlace.ts:34-48` |
-| [`resolveRoleInPlaces`](#interface-resolveRoleInPlaces) | function | ×1 | ×1 | `runRole`'s place: `role` as the role layer between the global and project layers, `deviations` on top; no `role:` pick… | `packages/harness-bridge/src/places/resolvePlace.ts:51-64` |
+| [`resolvePlace`](#interface-resolvePlace) | function | ×1 | ×0 |  | `packages/harness-bridge/src/places/resolvePlace.ts:35-49` |
+| [`resolveRoleInPlaces`](#interface-resolveRoleInPlaces) | function | ×1 | ×1 | `runRole`'s place: `role` as the role layer between the global and project layers, `deviations` on top; no `role:` pick… | `packages/harness-bridge/src/places/resolvePlace.ts:52-65` |
 
 <a id="interface-resolvePlace"></a>
 
-**`resolvePlace`** · `packages/harness-bridge/src/places/resolvePlace.ts:34-48` · function · ×1 files · ×0 uses
+**`resolvePlace`** · `packages/harness-bridge/src/places/resolvePlace.ts:35-49` · function · ×1 files · ×0 uses
 
 ```ts
 export async function resolvePlace(
@@ -41,7 +42,7 @@ export async function resolvePlace(
 
 <a id="interface-resolveRoleInPlaces"></a>
 
-**`resolveRoleInPlaces`** · `packages/harness-bridge/src/places/resolvePlace.ts:51-64` · function · ×1 files · ×1 uses
+**`resolveRoleInPlaces`** · `packages/harness-bridge/src/places/resolvePlace.ts:52-65` · function · ×1 files · ×1 uses
 
 ```ts
 export async function resolveRoleInPlaces(

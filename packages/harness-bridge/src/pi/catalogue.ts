@@ -34,6 +34,7 @@ import { NEWLINE, writeFileByRename } from "./files";
 import { splitOutputRequest } from "./structuredOutput";
 import { TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "./transcriptItems";
 import { isInside } from "./service/paths";
+import { isPlainObject, parsedJson } from "../values";
 
 export type LastTurnState = "ended" | "failed" | "unended";
 
@@ -119,17 +120,9 @@ const decoder = new TextDecoder();
 
 type JsonObject = { [key: string]: unknown };
 
-function isObject(value: unknown): value is JsonObject {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function parseObject(text: string): JsonObject | null {
-  try {
-    const value: unknown = JSON.parse(text);
-    return isObject(value) ? value : null;
-  } catch {
-    return null;
-  }
+  const value = parsedJson(text);
+  return isPlainObject(value) ? value : null;
 }
 
 /** `value` as `Date.prototype.toISOString` writes it, or `null` when it is no time. */
@@ -152,7 +145,7 @@ function sessionHeaderOf(line: string): SessionHeader | null {
 function textOf(content: unknown): string {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
-  return content.map((part) => (isObject(part) && part.type === "text" && typeof part.text === "string" ? part.text : "")).join("");
+  return content.map((part) => (isPlainObject(part) && part.type === "text" && typeof part.text === "string" ? part.text : "")).join("");
 }
 
 function titleOf(userText: string): string {
@@ -362,7 +355,7 @@ class LineScanner {
 }
 
 function messageOf(entry: JsonObject | null): JsonObject | null {
-  return entry !== null && isObject(entry.message) ? entry.message : null;
+  return entry !== null && isPlainObject(entry.message) ? entry.message : null;
 }
 
 function completeLines(bytes: Uint8Array): Line[] {
@@ -413,7 +406,7 @@ async function fileStats(path: string): Promise<FileStats | null> {
 }
 
 function isMissingFileError(error: unknown): boolean {
-  return isObject(error) && (error.code === "ENOENT" || error.code === "ENOTDIR");
+  return isPlainObject(error) && (error.code === "ENOENT" || error.code === "ENOTDIR");
 }
 
 async function sessionFilePaths(sessionsDirectory: string): Promise<string[]> {

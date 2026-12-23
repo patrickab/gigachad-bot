@@ -22,12 +22,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlaceLayer`](#interface-PlaceLayer) | type | ×4 | ×36 |  | `packages/harness-bridge/src/places/layer.ts:10-33` |
+| [`PlaceLayer`](#interface-PlaceLayer) | type | ×4 | ×35 |  | `packages/harness-bridge/src/places/layer.ts:10-33` |
 | [`ContextFileRef`](#interface-ContextFileRef) | type | ×3 | ×11 | The element type of `Role["contextFiles"]`. | `packages/harness-bridge/src/places/layer.ts:8` |
 
 <a id="interface-PlaceLayer"></a>
 
-**`PlaceLayer`** · `packages/harness-bridge/src/places/layer.ts:10-33` · type · ×4 files · ×36 uses
+**`PlaceLayer`** · `packages/harness-bridge/src/places/layer.ts:10-33` · type · ×4 files · ×35 uses
 
 ```ts
 export type PlaceLayer

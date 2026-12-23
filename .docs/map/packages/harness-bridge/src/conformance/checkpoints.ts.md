@@ -18,11 +18,11 @@ Conformance suite: `checkpoints`, `rewind` and `fork` on sessions whose turns wr
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerCheckpointSuite`](#interface-registerCheckpointSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/checkpoints.ts:35-166` |
+| [`registerCheckpointSuite`](#interface-registerCheckpointSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/checkpoints.ts:41-170` |
 
 <a id="interface-registerCheckpointSuite"></a>
 
-**`registerCheckpointSuite`** · `packages/harness-bridge/src/conformance/checkpoints.ts:35-166` · function · ×1 files · ×1 uses
+**`registerCheckpointSuite`** · `packages/harness-bridge/src/conformance/checkpoints.ts:41-170` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerCheckpointSuite(subject: ConformanceSubject): void

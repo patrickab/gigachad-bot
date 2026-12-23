@@ -75,6 +75,7 @@ import { LiveSession, type TurnPrompt } from "./liveSession";
 import type { ModelList } from "./models";
 import type { ServiceApi } from "./server";
 import { writeToolGate } from "./toolHooks";
+import { pageOf } from "../../values";
 
 /** The header `version` of the session files Pi 1.11 writes. */
 export const SESSION_FORMAT_VERSION = 3;
@@ -174,7 +175,7 @@ export class Sessions {
     const summaries = entries.map((entry) => this.summaryOf(entry, marksOf));
     const matching = summaries.filter((summary) => isListed(summary, options));
     const newestFirst = matching.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
-    return page(newestFirst, options);
+    return pageOf(newestFirst, options);
   }
 
   async transcript(id: SessionId, options: { cursor?: Cursor; limit?: number }): Promise<Page<TranscriptItem>> {
@@ -511,18 +512,6 @@ function isListed(summary: SessionSummary, options: ListOptions): boolean {
   const isArchiveMatch = options.archived === undefined || summary.archived === options.archived;
   const isPinMatch = options.pinned === undefined || summary.pinned === options.pinned;
   return isInWorkspace && isArchiveMatch && isPinMatch;
-}
-
-/** One page of `summaries`; a cursor is the decimal offset of the page's first summary. */
-function page(summaries: SessionSummary[], options: ListOptions): Page<SessionSummary> {
-  const isOffset = options.cursor === undefined || /^\d+$/.test(options.cursor);
-  if (!isOffset) throw new EngineError("invalid_input", `Not a session list cursor: ${options.cursor}`);
-  const isValidLimit = options.limit === undefined || (Number.isInteger(options.limit) && options.limit > 0);
-  if (!isValidLimit) throw new EngineError("invalid_input", `The limit must be a positive integer, got ${options.limit}`);
-  const start = Number(options.cursor ?? 0);
-  const end = options.limit === undefined ? summaries.length : start + options.limit;
-  const nextCursor = end < summaries.length ? (String(end) as Cursor) : null;
-  return { items: summaries.slice(start, end), nextCursor };
 }
 
 async function requireWorkspace(workspace: string): Promise<void> {

@@ -39,7 +39,6 @@ import {
   type ImageRef,
   type InjectedContext,
   type InjectionOutcome,
-  type InjectionSource,
   type Json,
   type JsonSchema,
   type Page,
@@ -73,6 +72,7 @@ import {
   type PiUsage,
 } from "./sessionFile";
 import { splitOutputRequest, structuredResultOf } from "./structuredOutput";
+import { isPlainObject, pageOf, sourceOf } from "../values";
 
 export const TURN_MARKER_TYPE = "harness-bridge.turn";
 export const STEER_MARK_TYPE = "harness-bridge.steer";
@@ -215,7 +215,7 @@ export class Conversation {
   }
 
   #addCustomEntry(entry: PiCustomEntry): void {
-    const data = isRecord(entry.data) ? entry.data : {};
+    const data = isPlainObject(entry.data) ? entry.data : {};
     if (entry.customType === TURN_MARKER_TYPE && typeof data.turn === "string") this.startTurn(data.turn);
     if (entry.customType === STEER_MARK_TYPE && typeof data.timestamp === "number") this.noteSteer(data.timestamp);
     if (entry.customType === TURN_HANDLED_TYPE && typeof data.turn === "string") {
@@ -396,11 +396,7 @@ export function transcriptPage(
   items: readonly TranscriptItem[],
   opts: { cursor?: Cursor; limit?: number } = {},
 ): Page<TranscriptItem> {
-  const start = offsetOf(opts.cursor);
-  const limit = validLimit(opts.limit);
-  const end = limit === undefined ? items.length : start + limit;
-  const nextCursor = end < items.length ? (String(end) as Cursor) : null;
-  return { items: items.slice(start, end), nextCursor };
+  return pageOf(items, opts);
 }
 
 function isSteerMark(entry: PiEntry): boolean {
@@ -494,7 +490,7 @@ function contextEditRecordOf(message: PiCustomMessage, header: ContextEditRecord
 
 /** The injected context a custom message carries, with the turn it belongs to; `undefined` for any other message. */
 function injectionOf(message: PiCustomMessage): Injection | undefined {
-  if (message.customType !== INJECTED_CONTEXT_TYPE || !isRecord(message.details)) return undefined;
+  if (message.customType !== INJECTED_CONTEXT_TYPE || !isPlainObject(message.details)) return undefined;
   const { turn, text, summary, outcome, react } = message.details;
   const source = sourceOf(message.details.source);
   const isInjection =
@@ -509,36 +505,10 @@ function injectionOf(message: PiCustomMessage): Injection | undefined {
   return { turnKey: turn, context: { text, summary, outcome: outcome as InjectionOutcome, source, react } };
 }
 
-function sourceOf(value: Json | undefined): InjectionSource | undefined {
-  if (!isRecord(value)) return undefined;
-  const isNamedSource = (value.kind === "process" || value.kind === "consumer") && typeof value.name === "string";
-  if (isNamedSource) return { kind: value.kind as "process" | "consumer", name: value.name as string };
-  if (value.kind === "toolServer" && typeof value.server === "string") return { kind: "toolServer", server: value.server };
-  return undefined;
-}
-
 function imageBlocksOf(blocks: readonly (PiTextBlock | PiImageBlock)[]): PiImageBlock[] {
   return blocks.filter((block): block is PiImageBlock => block.type === "image");
 }
 
 function textBlock(text: string): PiTextBlock {
   return { type: "text", text };
-}
-
-function offsetOf(cursor: Cursor | undefined): number {
-  if (cursor === undefined) return 0;
-  const isOffset = /^\d+$/.test(cursor);
-  if (!isOffset) throw new EngineError("invalid_input", `Not a transcript cursor: ${cursor}`);
-  return Number(cursor);
-}
-
-function validLimit(limit: number | undefined): number | undefined {
-  if (limit === undefined) return undefined;
-  const isPositiveInteger = Number.isInteger(limit) && limit > 0;
-  if (!isPositiveInteger) throw new EngineError("invalid_input", `The limit must be a positive integer, got ${limit}`);
-  return limit;
-}
-
-function isRecord(value: Json | undefined): value is { [key: string]: Json } {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

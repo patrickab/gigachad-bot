@@ -7,15 +7,13 @@ Uses the engine's extension command. Keeps unread injections per running turn an
 Consumes:
 - piExtension.ts INJECT_COMMAND
 - Sessions turns, writer lock, LiveSession events
+- sourceOf from src/values.ts (the same rule the transcript reader applies to stored injections)
 
 Provides:
 - INJECTED_CONTEXT_METHODS and the operation group
 
 Invariants:
 - Unread list lives in service memory only: a restart forgets unread injections
-
-Facts:
-- validInjection and sourceOf repeat t3/injectedContext.ts input validation
 
 ## Directory
 
@@ -31,6 +29,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/turnControl.ts`](turnControl.ts.md)
 - [`packages/harness-bridge/src/pi/transcriptItems.ts`](../transcriptItems.ts.md)
+- [`packages/harness-bridge/src/values.ts`](../../values.ts.md)
 
 ## Imported by
 

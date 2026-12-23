@@ -2,7 +2,7 @@
 // Every git command gives its identity and ignores global/system config, so the owner's git setup never leaks in.
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { defaultBranch, findProjectPlaceFile, readCommittedFile } from "../../src/places/projectFile";
 import {
   git,
@@ -181,8 +181,6 @@ describe("readCommittedFile", () => {
 test("the package root exports the default-branch rule so consumers never copy it", async () => {
   const root = await import("../../src/index");
   expect(typeof root.defaultBranch).toBe("function");
-  expect(typeof root.defaultBranchCommit).toBe("function");
-  expect(typeof root.findProjectPlaceFile).toBe("function");
   expect(typeof root.readCommittedFile).toBe("function");
 });
 

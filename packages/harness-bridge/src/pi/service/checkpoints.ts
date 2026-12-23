@@ -29,6 +29,7 @@ import { decodeCheckpointId, decodeTurnId, encodeCheckpointId } from "../ids";
 import { REWIND_COMMAND, REWIND_RECORD_TYPE, type RewindCommandInput } from "../piExtension";
 import { activeBranch, parseSessionFile, type PiEntry } from "../sessionFile";
 import { readConversation, TURN_MARKER_TYPE } from "../transcriptItems";
+import { isPlainObject } from "../../values";
 import type { Sessions } from "./sessions";
 import type { OperationGroup } from "./sessionMethods";
 
@@ -166,7 +167,7 @@ async function requireLeafMoved(file: string, request: string, leafId: string | 
   const isRewindRecord =
     leaf?.type === "custom" &&
     leaf.customType === REWIND_RECORD_TYPE &&
-    isRecord(leaf.data) &&
+    isPlainObject(leaf.data) &&
     leaf.data.request === request;
   if (isRewindRecord && leaf.parentId === leafId) return;
   throw new EngineError("unavailable", `Pi did not move the leaf of session file ${file} to entry ${leafId}`);
@@ -234,7 +235,7 @@ function turnStartIndices(branch: readonly PiEntry[], turnKeys: ReadonlySet<stri
 /** The key of the turn `entry` would start: a marker's turn, else the entry's own id (a terminal Pi's turn key). */
 function turnKeyStartedBy(entry: PiEntry): string {
   const isTurnMarker = entry.type === "custom" && entry.customType === TURN_MARKER_TYPE;
-  const markedTurn = isTurnMarker && isRecord(entry.data) ? entry.data.turn : undefined;
+  const markedTurn = isTurnMarker && isPlainObject(entry.data) ? entry.data.turn : undefined;
   return typeof markedTurn === "string" ? markedTurn : entry.id;
 }
 
@@ -242,8 +243,4 @@ async function activeBranchOf(sessions: Sessions, id: SessionId): Promise<PiEntr
   const session = await sessions.sessionOnDisk(id);
   const { entries } = parseSessionFile(await readFile(session.file));
   return activeBranch(entries);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

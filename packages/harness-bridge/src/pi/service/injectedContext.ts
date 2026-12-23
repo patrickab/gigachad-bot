@@ -24,7 +24,6 @@ import {
   EngineError,
   type InjectedContext,
   type InjectionOutcome,
-  type InjectionSource,
   type InjectResult,
   type SessionId,
   type TurnResult,
@@ -38,6 +37,7 @@ import type { LiveSession, TurnPrompt } from "./liveSession";
 import type { OperationGroup } from "./sessionMethods";
 import type { RunningTurn, Sessions } from "./sessions";
 import type { TurnControl } from "./turnControl";
+import { sourceOf } from "../../values";
 
 /** The service method of the `Engine` operation of the same name; input `{ id, ...InjectedContext }`. */
 export const INJECTED_CONTEXT_METHODS = {
@@ -285,13 +285,4 @@ function validInjection(input: InjectedContext): InjectedContext {
     );
   }
   return { text, summary, outcome, source, react };
-}
-
-function sourceOf(value: unknown): InjectionSource | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
-  const source = value as Record<string, unknown>;
-  const isNamedSource = (source.kind === "process" || source.kind === "consumer") && typeof source.name === "string";
-  if (isNamedSource) return { kind: source.kind as "process" | "consumer", name: source.name as string };
-  if (source.kind === "toolServer" && typeof source.server === "string") return { kind: "toolServer", server: source.server };
-  return undefined;
 }

@@ -28,6 +28,7 @@ import {
   type McpServer,
 } from "harness-bridge";
 
+import { isPlainObject } from "../values";
 import { BUILT_AGENT_DIR_NAMES } from "./agentDir";
 
 export const PI_BARE_HARNESS = "pi-bare" as HarnessId;
@@ -144,7 +145,7 @@ type ResolvedPiExtras = Pick<
 /** The `PiExtras` fields of `extras`, none when absent; rejects a value that is no valid `PiExtras`. */
 function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
   if (extras === undefined) return { extensions: [], isCodemodeEnabled: false, agentDirEntries: [], agentDirFiles: {} };
-  if (!isJsonObject(extras)) {
+  if (!isPlainObject(extras)) {
     throw new EngineError("invalid_input", `extras must be a mapping of PiExtras fields, got ${JSON.stringify(extras)}`);
   }
   const agentDirEntries = validAgentDirEntries(extras.agentDirEntries);
@@ -157,10 +158,6 @@ function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
   if (extras.idleCommand !== undefined) resolved.idleCommand = validIdleCommand(extras.idleCommand);
   if (extras.settingsKeys !== undefined) resolved.settingsKeys = validSettingsKeys(extras.settingsKeys);
   return resolved;
-}
-
-function isJsonObject(value: Json | undefined): value is { [key: string]: Json } {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isStringList(value: Json | undefined): value is string[] {
@@ -206,7 +203,8 @@ function validAgentDirEntries(entries: Json | undefined): string[] {
 /** The Pi extras' `agentDirFiles` (none when absent); rejects invalid paths and paths overlapping `agentDirEntries`. */
 function validAgentDirFiles(files: Json | undefined, agentDirEntries: string[]): { [relativePath: string]: string } {
   if (files === undefined) return {};
-  const isPathToContentMap = isJsonObject(files) && Object.values(files).every((content) => typeof content === "string");
+  const isPathToContentMap =
+    isPlainObject(files) && Object.values(files).every((content) => typeof content === "string");
   if (!isPathToContentMap) {
     throw new EngineError("invalid_input", `extras.agentDirFiles must map paths to string contents, got ${JSON.stringify(files)}`);
   }

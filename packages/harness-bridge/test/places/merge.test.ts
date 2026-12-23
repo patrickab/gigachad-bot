@@ -4,11 +4,9 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { PlaceError, runRole, type BuiltinTool, type HarnessId, type Json, type ModelId, type PlaceSource, type Role } from "../../src/index";
+import { PlaceError, type BuiltinTool, type HarnessId, type Json, type ModelId, type PlaceSource } from "../../src/index";
 import type { PlaceLayer } from "../../src/places/layer";
-import { emptyLayer, flattenLayers, resolveLayers, roleAgentDefinition } from "../../src/places/merge";
-import type { ToolServer } from "../../src/tools/types";
-import { FakeEngine, fakeHarness } from "../support/fakeEngine";
+import { emptyLayer, flattenLayers, resolveLayers } from "../../src/places/merge";
 
 const PI = "pi-bare" as HarnessId;
 const CODEX = "codex" as HarnessId;
@@ -370,37 +368,4 @@ test("flattenLayers of a chain gives one layer whose hide still applies to a low
   const place = await resolveLayers([global, flattened], workspace);
   expect(place.definition.tools).toEqual(["ls", "read", "edit"]);
   expect(place.definition.contextFiles).toEqual([]);
-});
-
-test("roleAgentDefinition of a Role equals the definition runRole sends for it without grants", async () => {
-  const role: Role<string> = {
-    name: "coder",
-    path: "/roles/coder.role.md",
-    defaults: { harness: CODEX, model: MODEL },
-    hasHandoff: false,
-    systemPrompt: "You write code.",
-    tools: ["read", "edit"],
-    mcpServers: [{ name: "search", url: "http://search" }],
-    skills: [{ name: "review", path: "/skills/review" }],
-    contextFiles: [{ root: "workspace", path: "AGENTS.md" }],
-    harnessContextFiles: { [PI]: [{ root: "role", path: "/roles/pi.md" }] },
-    handoffSchema: null,
-    harnessExtras: { [PI]: { extensions: ["/ext/a.ts"] } },
-    serverTools: { memory: ["recall"] },
-  };
-  const memory = {
-    name: "memory",
-    issue: () => ({
-      mcpServer: { name: "memory", url: "http://127.0.0.1:1/memory/mcp" },
-      bind: async () => {},
-      revoke: async () => {},
-    }),
-  } as unknown as ToolServer;
-  const engine = new FakeEngine([fakeHarness(PI), fakeHarness(CODEX)]);
-  await runRole(engine, role, { workspace, task: "t", harness: PI, toolServers: [memory] });
-
-  const sent = engine.createSessionCalls[0]!.agent;
-  const definition = await roleAgentDefinition(role, PI, workspace);
-  expect({ ...sent, mcpServers: sent.mcpServers.slice(0, -1) }).toEqual(definition);
-  expect(definition.contextFiles).toEqual([{ path: join(workspace, "AGENTS.md") }, { path: "/roles/pi.md" }]);
 });

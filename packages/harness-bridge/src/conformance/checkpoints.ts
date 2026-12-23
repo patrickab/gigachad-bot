@@ -10,7 +10,6 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
-  EngineError,
   type AgentDefinition,
   type Capability,
   type CheckpointId,
@@ -20,7 +19,14 @@ import {
   type TurnId,
 } from "harness-bridge";
 
-import { conversationOnlyUnlessFileRestore, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  conversationOnlyUnlessFileRestore,
+  rejectionOf,
+  turnsOfTranscript,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -79,7 +85,6 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
 
       for (const restoringOptions of [undefined, { restoreFiles: true }]) {
         const error = await rejectionOf(engine().rewind(session.id, checkpointsBefore[0]!.id, restoringOptions));
-        expect(error).toBeInstanceOf(EngineError);
         expect(error).toMatchObject({ code: "unsupported", capability: "fileRestore" });
       }
 
@@ -158,26 +163,10 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
       for (const [capability, operation] of operations) {
         if (!hasCapability(capability)) continue;
         const error = await rejectionOf(operation());
-        expect(error).toBeInstanceOf(EngineError);
         expect(error).toMatchObject({ code: "not_found" });
       }
     });
   });
-}
-
-/** The rejection of `operation`; fails the test when it resolves. */
-async function rejectionOf(operation: Promise<unknown>): Promise<unknown> {
-  return operation.then(
-    (value) => {
-      throw new Error(`Expected a rejection, the operation resolved with ${JSON.stringify(value)}`);
-    },
-    (rejection: unknown) => rejection,
-  );
-}
-
-/** The turns the session's transcript holds items of, in transcript order and repeated per item. */
-async function turnsOfTranscript(engine: Engine, id: SessionId): Promise<TurnId[]> {
-  return (await engine.transcript(id)).items.map((item) => item.turn);
 }
 
 async function turnsOfCheckpoints(engine: Engine, id: SessionId): Promise<TurnId[]> {

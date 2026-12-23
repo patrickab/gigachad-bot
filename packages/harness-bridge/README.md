@@ -2,7 +2,7 @@
 
 The only seam between gigachad-bot / agent-factory and an agent engine (the Pi engine).
 
-- `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`), the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below, and the places API (`resolvePlace`, `piAgentDir`, `roleAgentDefinition`, `PlaceError`), which layers global, role, project and thread config into one definition, documented under "Places" below
+- `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`), the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below, and the places API (`resolvePlace`, `piAgentDir`, `PlaceError`), which layers global, role, project and thread config into one definition, documented under "Places" below
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
 - `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below
 - `harness-bridge/tools`: the tool server kit, documented below
@@ -398,10 +398,9 @@ const run = await runRole(engine, role, {
 - Tool server grants are issued from the resolved `serverTools`
 - `worktree` is ignored: the run works in `workspace`; a caller that wants a workspace of its own reads `resolvePlace(...).worktree` (or `Role.worktree`) and passes that workspace
 
-### `piAgentDir` and `roleAgentDefinition`
+### `piAgentDir`
 
 - `piAgentDir(env?)`: the user's Pi agent dir: `PI_CODING_AGENT_DIR` when set and non-empty, else `~/.pi/agent`
-- `roleAgentDefinition(role, harness, workspace)`: the `AgentDefinition` `runRole` builds from a loaded role, without grants, in the context file order above; for callers that hold a `Role` and call `createSession` themselves
 
 ## Session setup and injected context
 
@@ -424,7 +423,7 @@ if (place.version !== thread.placeVersion) {
 }
 ```
 
-- Input: an `AgentDefinition` exactly as `createSession` takes it: `resolvePlace(...).definition` with the tool server grants appended, or `roleAgentDefinition(...)`
+- Input: an `AgentDefinition` exactly as `createSession` takes it: `resolvePlace(...).definition` with the tool server grants appended
 - Validated as `createSession` validates it for the session's harness, before anything changes; on any rejection the session keeps its previous definition
 
   | Error | Case |

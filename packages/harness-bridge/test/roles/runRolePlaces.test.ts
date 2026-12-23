@@ -2,7 +2,7 @@
 // engine: the role passed is the role layer between a temp global file and a project file committed in a temp git
 // repository. Tool servers are object literals of the `ToolServer` type that record what they issue.
 import { afterAll, describe, expect, test } from "bun:test";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { runRole, type HarnessId, type ModelId, type Role } from "../../src/index";
 import type { ToolGrant, ToolServer } from "../../src/tools/types";
 import { FakeEngine, fakeHarness } from "../support/fakeEngine";

@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentDefinition, EngineEvent, PendingMessage, SessionId } from "harness-bridge";
 
-import { readEvents, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import { isAssistantItemAdded, readEvents, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -159,10 +159,6 @@ type ExpectedPending = Pick<PendingMessage, "delivery" | "text">;
 
 function pendingOf(delivery: PendingMessage["delivery"], text: string): ExpectedPending {
   return { delivery, text };
-}
-
-function isAssistantItemAdded(event: EngineEvent): boolean {
-  return event.type === "item.added" && event.item.type === "assistant";
 }
 
 function isPendingEvent(event: EngineEvent): event is PendingEvent {

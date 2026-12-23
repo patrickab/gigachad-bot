@@ -6,18 +6,16 @@
 // scenario, whose turn completes with the answer as the harness received it. Never asserts `timeoutMs`: an engine may
 // carry the harness's timeout or not. Uses the `Engine` contract only.
 import { describe, expect, test } from "bun:test";
-import {
-  EngineError,
-  type AgentDefinition,
-  type DialogAnswer,
-  type DialogRequest,
-  type Engine,
-  type EngineEvent,
-  type SessionId,
-  type TurnId,
-} from "harness-bridge";
+import type { AgentDefinition, DialogAnswer, DialogRequest, Engine, EngineEvent, SessionId, TurnId } from "harness-bridge";
 
-import { readEvents, useEngine, useHarnessCapabilities, type ConformanceScenarios, type ConformanceSubject } from "./subject";
+import {
+  readEvents,
+  rejectionOf,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceScenarios,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -251,16 +249,4 @@ function askDialogScenario(subject: ConformanceSubject): NonNullable<Conformance
 async function assistantTextOf(engine: Engine, session: SessionId, turn: TurnId): Promise<string> {
   const { items } = await engine.transcript(session);
   return items.flatMap((item) => (item.turn === turn && item.type === "assistant" ? [item.text] : [])).join("");
-}
-
-/** The rejection of `operation` as an `EngineError`; fails the test when it resolves or rejects otherwise. */
-async function rejectionOf(operation: Promise<unknown>): Promise<EngineError> {
-  const error = await operation.then(
-    (value) => {
-      throw new Error(`Expected a rejection, the operation resolved with ${JSON.stringify(value)}`);
-    },
-    (rejection: unknown) => rejection,
-  );
-  expect(error).toBeInstanceOf(EngineError);
-  return error as EngineError;
 }

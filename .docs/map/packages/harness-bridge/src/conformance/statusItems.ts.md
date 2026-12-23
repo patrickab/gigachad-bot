@@ -18,11 +18,11 @@ Conformance suite: `status` items a harness declaring `statusItems` emits, live 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerStatusItemSuite`](#interface-registerStatusItemSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/statusItems.ts:17-76` |
+| [`registerStatusItemSuite`](#interface-registerStatusItemSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/statusItems.ts:24-83` |
 
 <a id="interface-registerStatusItemSuite"></a>
 
-**`registerStatusItemSuite`** · `packages/harness-bridge/src/conformance/statusItems.ts:17-76` · function · ×1 files · ×1 uses
+**`registerStatusItemSuite`** · `packages/harness-bridge/src/conformance/statusItems.ts:24-83` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerStatusItemSuite(subject: ConformanceSubject): void

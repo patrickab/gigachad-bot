@@ -18,11 +18,11 @@ Conformance suite: listing and running a session's harness commands; runs only w
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerCommandSuite`](#interface-registerCommandSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/commands.ts:16-105` |
+| [`registerCommandSuite`](#interface-registerCommandSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/commands.ts:16-103` |
 
 <a id="interface-registerCommandSuite"></a>
 
-**`registerCommandSuite`** · `packages/harness-bridge/src/conformance/commands.ts:16-105` · function · ×1 files · ×1 uses
+**`registerCommandSuite`** · `packages/harness-bridge/src/conformance/commands.ts:16-103` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerCommandSuite(subject: ConformanceSubject): void

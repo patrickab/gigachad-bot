@@ -11,10 +11,9 @@ import {
   type ModelId,
   type SessionSummary,
   type ThinkingLevel,
-  type UserContent,
 } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import { textMessage, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -141,10 +140,6 @@ function levelOtherThan(model: Model, current: ThinkingLevel | null): ThinkingLe
 
 function thinkingField(thinking: ThinkingLevel | undefined): { thinking?: ThinkingLevel } {
   return thinking === undefined ? {} : { thinking };
-}
-
-function textMessage(text: string): UserContent[] {
-  return [{ type: "text", text }];
 }
 
 async function expectInvalidInput(operation: Promise<unknown>): Promise<void> {

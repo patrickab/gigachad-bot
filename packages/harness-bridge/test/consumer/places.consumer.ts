@@ -1,14 +1,11 @@
 // Consumer type-check fixture, checked by `bun run types` only (never run).
 // Imports from the package name `harness-bridge` alone, the way pi-host does, and proves the snapshot rule's chain:
-// resolve a place, read its provenance and layers by narrowing `PlaceSource`, compare versions, build a role's
-// definition, narrow `PlaceError` by an exhaustive `code` switch, and read the `worktree` setting.
+// resolve a place, read its provenance and layers by narrowing `PlaceSource`, compare versions, read the Pi agent dir,
+// narrow `PlaceError` by an exhaustive `code` switch, and read the `worktree` setting.
 import {
   resolvePlace,
   piAgentDir,
-  roleAgentDefinition,
   PlaceError,
-  type AgentDefinition,
-  type HarnessId,
   type Role,
   type ResolvedPlace,
   type ThreadDeviations,
@@ -84,8 +81,6 @@ export function worktreeSetting(place: ResolvedPlace, role: Role): void {
   void [resolvedWorktree, deviations, roleWorktree, worktreeField];
 }
 
-export async function roleDefinition(role: Role, harness: HarnessId, workspace: string): Promise<AgentDefinition> {
-  const agentDir: string = piAgentDir(process.env);
-  void agentDir;
-  return roleAgentDefinition(role, harness, workspace);
+export function agentDirectory(): string {
+  return piAgentDir(process.env);
 }

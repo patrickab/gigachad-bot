@@ -27,6 +27,7 @@
 import type { ContextFold, Json, TranscriptItem, TurnId } from "harness-bridge";
 
 import { CHARACTERS_PER_TOKEN } from "../contextBreakdown";
+import { isPlainObject } from "../values";
 
 const FOLD_RECORD_TYPE = "context-fold";
 const PRUNE_RECORD_TYPE = "context-prune-summary";
@@ -91,7 +92,7 @@ export function contextEditItems(
   earlierFoldRecords: readonly ContextEditRecord[],
 ): TranscriptItem[] | undefined {
   const summary = contentText(record.content);
-  if (summary === undefined || !isJsonRecord(record.details)) return undefined;
+  if (summary === undefined || !isPlainObject(record.details)) return undefined;
   if (record.customType === PRUNE_RECORD_TYPE) {
     const callIds = prunedCallIdsOf(record.details);
     if (callIds === undefined) return undefined;
@@ -131,7 +132,7 @@ function foldLineage(
 ): FoldLineage {
   const earlierFolds = earlierFoldRecords.flatMap((earlierRecord): KnownFold[] => {
     const details = earlierRecord.details;
-    const folds = isJsonRecord(details) ? foldsOf(details) : undefined;
+    const folds = isPlainObject(details) ? foldsOf(details) : undefined;
     return (folds ?? []).map((fold, index) => ({ fold, itemId: foldItemId(earlierRecord.header.id, index) }));
   });
   const folds = [...earlierFolds, ...ownFolds];
@@ -249,7 +250,7 @@ function foldsOf(details: JsonRecord): Fold[] | undefined {
 }
 
 function foldOf(candidate: Json): Fold | undefined {
-  if (!isJsonRecord(candidate)) return undefined;
+  if (!isPlainObject(candidate)) return undefined;
   const { summary, fromTurn, toTurn, fromTs, toTs } = candidate;
   const isFold =
     typeof summary === "string" &&
@@ -278,7 +279,7 @@ function foldOf(candidate: Json): Fold | undefined {
 function ledgerOf(value: Json | undefined): LedgerEntry[] | undefined {
   if (!Array.isArray(value)) return undefined;
   return value.flatMap((entry) =>
-    isJsonRecord(entry) && typeof entry.id === "string" && typeof entry.text === "string"
+    isPlainObject(entry) && typeof entry.id === "string" && typeof entry.text === "string"
       ? [{ id: entry.id, text: entry.text }]
       : [],
   );
@@ -287,7 +288,9 @@ function ledgerOf(value: Json | undefined): LedgerEntry[] | undefined {
 function prunedCallIdsOf(details: JsonRecord): string[] | undefined {
   const refs = details.toolCallRefs;
   if (!Array.isArray(refs)) return undefined;
-  const callIds = refs.flatMap((ref) => (isJsonRecord(ref) && typeof ref.toolCallId === "string" ? [ref.toolCallId] : []));
+  const callIds = refs.flatMap((ref) =>
+    isPlainObject(ref) && typeof ref.toolCallId === "string" ? [ref.toolCallId] : [],
+  );
   return callIds.length === refs.length ? callIds : undefined;
 }
 
@@ -295,7 +298,7 @@ function prunedCallIdsOf(details: JsonRecord): string[] | undefined {
 function contentText(content: Json | undefined): string | undefined {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return undefined;
-  const texts = content.flatMap((part) => (isJsonRecord(part) && typeof part.text === "string" ? [part.text] : []));
+  const texts = content.flatMap((part) => (isPlainObject(part) && typeof part.text === "string" ? [part.text] : []));
   return texts.join("");
 }
 
@@ -315,8 +318,4 @@ function stringsOf(value: Json | undefined): string[] {
 
 function isOptionalNumber(value: Json | undefined): value is number | null | undefined {
   return value === undefined || value === null || typeof value === "number";
-}
-
-function isJsonRecord(value: Json | undefined): value is JsonRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

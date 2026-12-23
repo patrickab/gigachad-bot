@@ -38,26 +38,30 @@ Facts:
 - [`packages/harness-bridge/src/tools/tokenStore.ts`](tools/tokenStore.ts.md)
 - [`packages/harness-bridge/src/tools/toolServer.ts`](tools/toolServer.ts.md)
 - [`packages/harness-bridge/src/tools/types.ts`](tools/types.ts.md)
+- [`packages/harness-bridge/src/values.ts`](values.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Json`](#interface-Json) | type | ×8 | ×19 |  | `packages/harness-bridge/src/contract.ts:20` |
+| [`Json`](#interface-Json) | type | ×9 | ×21 |  | `packages/harness-bridge/src/contract.ts:20` |
 | [`SessionId`](#interface-SessionId) | type | ×8 | ×40 |  | `packages/harness-bridge/src/contract.ts:14` |
-| [`HarnessId`](#interface-HarnessId) | type | ×6 | ×11 |  | `packages/harness-bridge/src/contract.ts:12` |
+| [`HarnessId`](#interface-HarnessId) | type | ×6 | ×10 |  | `packages/harness-bridge/src/contract.ts:12` |
 | [`McpServer`](#interface-McpServer) | type | ×6 | ×8 |  | `packages/harness-bridge/src/contract.ts:193-196` |
 | [`ModelId`](#interface-ModelId) | type | ×6 | ×9 |  | `packages/harness-bridge/src/contract.ts:13` |
 | [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×6 | ×11 |  | `packages/harness-bridge/src/contract.ts:175` |
 | [`BuiltinTool`](#interface-BuiltinTool) | type | ×5 | ×8 | `browser`: a browser the engine itself gives the session's agent, not a tool of the harness. | `packages/harness-bridge/src/contract.ts:182-192` |
-| [`EngineError`](#interface-EngineError) | class | ×4 | ×17 | The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation the… | `packages/harness-bridge/src/contract.ts:157-173` |
-| [`AgentDefinition`](#interface-AgentDefinition) | type | ×3 | ×4 |  | `packages/harness-bridge/src/contract.ts:197-212` |
+| [`EngineError`](#interface-EngineError) | class | ×5 | ×19 | The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation the… | `packages/harness-bridge/src/contract.ts:157-173` |
+| [`AgentDefinition`](#interface-AgentDefinition) | type | ×3 | ×3 |  | `packages/harness-bridge/src/contract.ts:197-212` |
 | [`Engine`](#interface-Engine) | interface | ×3 | ×6 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:508-623` |
 | [`JsonSchema`](#interface-JsonSchema) | type | ×3 | ×7 |  | `packages/harness-bridge/src/contract.ts:21` |
 | [`Notice`](#interface-Notice) | type | ×3 | ×5 |  | `packages/harness-bridge/src/contract.ts:266` |
 | [`SessionSummary`](#interface-SessionSummary) | type | ×2 | ×3 |  | `packages/harness-bridge/src/contract.ts:214-238` |
 | [`Capability`](#interface-Capability) | type | ×1 | ×1 |  | `packages/harness-bridge/src/contract.ts:33-62` |
+| [`Cursor`](#interface-Cursor) | type | ×1 | ×3 |  | `packages/harness-bridge/src/contract.ts:18` |
 | [`Harness`](#interface-Harness) | type | ×1 | ×1 |  | `packages/harness-bridge/src/contract.ts:178` |
+| [`InjectionSource`](#interface-InjectionSource) | type | ×1 | ×1 | Who injected a context: a background process the consumer runs, a tool of a tool server, or the consumer itself. | `packages/harness-bridge/src/contract.ts:272-275` |
+| [`Page`](#interface-Page) | type | ×1 | ×1 |  | `packages/harness-bridge/src/contract.ts:22` |
 | [`RunHooks`](#interface-RunHooks) | type | ×1 | ×1 | Callbacks a client registers for a session on its Engine connection (`createSession`'s `hooks`, `attachHooks`). | `packages/harness-bridge/src/contract.ts:493-501` |
 | [`StatusLine`](#interface-StatusLine) | type | ×1 | ×1 | `text: null`: the line with this `key` (per origin) is cleared. | `packages/harness-bridge/src/contract.ts:259` |
 | [`TranscriptItem`](#interface-TranscriptItem) | type | ×1 | ×2 |  | `packages/harness-bridge/src/contract.ts:363-393` |
@@ -73,7 +77,6 @@ Facts:
 | [`ContextBreakdown`](#interface-ContextBreakdown) | type | ×0 | ×0 | Detail fields (`tools` rows, `skills`, `conversationParts`, `compactionReserveTokens`) are optional and present… | `packages/harness-bridge/src/contract.ts:308-342` |
 | [`ContextFold`](#interface-ContextFold) | type | ×0 | ×0 | One fold: `from` / `to` are transcript item ids, an inclusive range. | `packages/harness-bridge/src/contract.ts:345-360` |
 | [`ContextUsage`](#interface-ContextUsage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:395` |
-| [`Cursor`](#interface-Cursor) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:18` |
 | [`DialogAnswer`](#interface-DialogAnswer) | type | ×0 | ×0 | `value`: one of a select's options, or an input's text; `confirmed`: a confirm's answer. | `packages/harness-bridge/src/contract.ts:422` |
 | [`DialogRequest`](#interface-DialogRequest) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:409-420` |
 | [`EngineEvent`](#interface-EngineEvent) | type | ×0 | ×0 | An item the harness streams (an assistant text) arrives as `item.added`, then as `item.updated` of the same id while it… | `packages/harness-bridge/src/contract.ts:428-439` |
@@ -84,12 +87,10 @@ Facts:
 | [`InjectResult`](#interface-InjectResult) | type | ×0 | ×0 | Where an injection went. | `packages/harness-bridge/src/contract.ts:293-299` |
 | [`InjectedContext`](#interface-InjectedContext) | type | ×0 | ×0 | A text for the session's agent that did not come from the user, with a one-line summary for the user. | `packages/harness-bridge/src/contract.ts:281-290` |
 | [`InjectionOutcome`](#interface-InjectionOutcome) | type | ×0 | ×0 | How the user should read the injection's summary. | `packages/harness-bridge/src/contract.ts:278` |
-| [`InjectionSource`](#interface-InjectionSource) | type | ×0 | ×0 | Who injected a context: a background process the consumer runs, a tool of a tool server, or the consumer itself. | `packages/harness-bridge/src/contract.ts:272-275` |
 | [`ItemOrigin`](#interface-ItemOrigin) | type | ×0 | ×0 | Who set a status line or raised a notice. | `packages/harness-bridge/src/contract.ts:256` |
 | [`Model`](#interface-Model) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:177` |
 | [`NamedTokenCount`](#interface-NamedTokenCount) | type | ×0 | ×0 | One named row inside a part (a tool, a skill). | `packages/harness-bridge/src/contract.ts:303` |
 | [`NoticeAction`](#interface-NoticeAction) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:261-265` |
-| [`Page`](#interface-Page) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:22` |
 | [`PendingMessage`](#interface-PendingMessage) | type | ×0 | ×0 | A message sent with delivery `steer` or `queue` that the harness has not read yet. `queue` = follow-up. | `packages/harness-bridge/src/contract.ts:269` |
 | [`PiExtras`](#interface-PiExtras) | type | ×0 | ×0 | The `extras` value a Pi harness (`pi-bare`) reads. | `packages/harness-bridge/src/contract.ts:72-92` |
 | [`RunEnd`](#interface-RunEnd) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:462-469` |
@@ -107,7 +108,7 @@ Facts:
 
 <a id="interface-Json"></a>
 
-**`Json`** · `packages/harness-bridge/src/contract.ts:20` · type · ×8 files · ×19 uses
+**`Json`** · `packages/harness-bridge/src/contract.ts:20` · type · ×9 files · ×21 uses
 
 ```ts
 export type Json
@@ -123,7 +124,7 @@ export type SessionId
 
 <a id="interface-HarnessId"></a>
 
-**`HarnessId`** · `packages/harness-bridge/src/contract.ts:12` · type · ×6 files · ×11 uses
+**`HarnessId`** · `packages/harness-bridge/src/contract.ts:12` · type · ×6 files · ×10 uses
 
 ```ts
 export type HarnessId
@@ -165,7 +166,7 @@ export type BuiltinTool
 
 <a id="interface-EngineError"></a>
 
-**`EngineError`** · `packages/harness-bridge/src/contract.ts:157-173` · class · ×4 files · ×17 uses
+**`EngineError`** · `packages/harness-bridge/src/contract.ts:157-173` · class · ×5 files · ×19 uses
 
 ```ts
 export class EngineError extends Error
@@ -177,7 +178,7 @@ one may carry `conflict`, where the operation names a reason.
 
 <a id="interface-AgentDefinition"></a>
 
-**`AgentDefinition`** · `packages/harness-bridge/src/contract.ts:197-212` · type · ×3 files · ×4 uses
+**`AgentDefinition`** · `packages/harness-bridge/src/contract.ts:197-212` · type · ×3 files · ×3 uses
 
 ```ts
 export type AgentDefinition
@@ -227,12 +228,38 @@ export type SessionSummary
 export type Capability
 ```
 
+<a id="interface-Cursor"></a>
+
+**`Cursor`** · `packages/harness-bridge/src/contract.ts:18` · type · ×1 files · ×3 uses
+
+```ts
+export type Cursor
+```
+
 <a id="interface-Harness"></a>
 
 **`Harness`** · `packages/harness-bridge/src/contract.ts:178` · type · ×1 files · ×1 uses
 
 ```ts
 export type Harness
+```
+
+<a id="interface-InjectionSource"></a>
+
+**`InjectionSource`** · `packages/harness-bridge/src/contract.ts:272-275` · type · ×1 files · ×1 uses
+
+```ts
+export type InjectionSource
+```
+
+Who injected a context: a background process the consumer runs, a tool of a tool server, or the consumer itself.
+
+<a id="interface-Page"></a>
+
+**`Page`** · `packages/harness-bridge/src/contract.ts:22` · type · ×1 files · ×1 uses
+
+```ts
+export type Page<T>
 ```
 
 <a id="interface-RunHooks"></a>
@@ -378,14 +405,6 @@ One fold: `from` / `to` are transcript item ids, an inclusive range.
 export type ContextUsage
 ```
 
-<a id="interface-Cursor"></a>
-
-**`Cursor`** · `packages/harness-bridge/src/contract.ts:18` · type · ×0 files · ×0 uses
-
-```ts
-export type Cursor
-```
-
 <a id="interface-DialogAnswer"></a>
 
 **`DialogAnswer`** · `packages/harness-bridge/src/contract.ts:422` · type · ×0 files · ×0 uses
@@ -477,16 +496,6 @@ export type InjectionOutcome
 
 How the user should read the injection's summary.
 
-<a id="interface-InjectionSource"></a>
-
-**`InjectionSource`** · `packages/harness-bridge/src/contract.ts:272-275` · type · ×0 files · ×0 uses
-
-```ts
-export type InjectionSource
-```
-
-Who injected a context: a background process the consumer runs, a tool of a tool server, or the consumer itself.
-
 <a id="interface-ItemOrigin"></a>
 
 **`ItemOrigin`** · `packages/harness-bridge/src/contract.ts:256` · type · ×0 files · ×0 uses
@@ -521,14 +530,6 @@ One named row inside a part (a tool, a skill).
 
 ```ts
 export type NoticeAction
-```
-
-<a id="interface-Page"></a>
-
-**`Page`** · `packages/harness-bridge/src/contract.ts:22` · type · ×0 files · ×0 uses
-
-```ts
-export type Page<T>
 ```
 
 <a id="interface-PendingMessage"></a>

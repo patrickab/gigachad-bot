@@ -22,7 +22,6 @@ import { parseSessionFile } from "../sessionFile";
 import type { LiveSession } from "./liveSession";
 import type { ModelList } from "./models";
 import type { OperationGroup } from "./sessionMethods";
-import type { Sessions } from "./sessions";
 
 /** The service method of the `Engine` operation of the same name; input `{ id, model?, thinking? }`. */
 export const MODEL_SWITCH_METHODS = {

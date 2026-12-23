@@ -36,6 +36,7 @@ import {
 import { RoleError, type Role } from "../roles/role";
 import type { ContextFileRef, PlaceLayer } from "./layer";
 import { PlaceError, type PlaceHide, type PlaceSource } from "./types";
+import { isPlainObject } from "../values";
 
 const ROLE_FILE_SUFFIX = ".role.md";
 const FRONTMATTER_DELIMITER = "---";
@@ -279,7 +280,7 @@ function splitFrontmatter(
   }
   const isEmptyPlaceFrontmatter = kind === "place" && (frontmatter === null || frontmatter === undefined);
   if (isEmptyPlaceFrontmatter) frontmatter = {};
-  if (!isRecord(frontmatter)) throw invalid(["frontmatter: must be a YAML mapping"]);
+  if (!isPlainObject(frontmatter)) throw invalid(["frontmatter: must be a YAML mapping"]);
 
   const bodyLines = lines.slice(closingIndex + 1);
   const isBlank = (line: string) => line.trim() === "";
@@ -342,7 +343,7 @@ function readMcpServers(value: unknown, issues: string[]): McpServer[] {
 }
 
 function readMcpServer(value: unknown, field: string, issues: string[]): McpServer | null {
-  if (!isRecord(value)) {
+  if (!isPlainObject(value)) {
     issues.push(`${field}: must be a mapping`);
     return null;
   }
@@ -372,7 +373,7 @@ function readMcpServer(value: unknown, field: string, issues: string[]): McpServ
 function readServerTools(value: unknown, issues: string[]): PlaceLayer["serverTools"] {
   const isToolList = (tools: unknown) =>
     isStringArray(tools) && tools.length > 0 && tools.every((tool) => tool !== "");
-  const isServerToolsMapping = isRecord(value) && Object.values(value).every(isToolList);
+  const isServerToolsMapping = isPlainObject(value) && Object.values(value).every(isToolList);
   if (!isServerToolsMapping) {
     issues.push("serverTools: must map tool server names to non-empty lists of tool names");
     return {};
@@ -432,7 +433,7 @@ function readContextFileEntry(entry: string, field: string, directory: string, i
 function readDefaults(value: unknown, isRequired: boolean, issues: string[]): Partial<Defaults> {
   const isLeftOut = value === undefined || value === null;
   if (isLeftOut && !isRequired) return {};
-  if (!isRecord(value)) {
+  if (!isPlainObject(value)) {
     issues.push(isRequired ? "defaults: required, must be a mapping with `harness` and `model`" : "defaults: must be a mapping");
     return {};
   }
@@ -461,7 +462,7 @@ function readDefaults(value: unknown, isRequired: boolean, issues: string[]): Pa
 
 async function readHandoffSchema(value: unknown, directory: string, issues: string[]): Promise<JsonSchema | null> {
   if (value === undefined || value === null) return null;
-  if (isRecord(value)) return value as JsonSchema;
+  if (isPlainObject(value)) return value as JsonSchema;
   if (typeof value !== "string") {
     issues.push("handoff: must be a JSON Schema object or the path of a JSON file holding one");
     return null;
@@ -474,7 +475,7 @@ async function readHandoffSchema(value: unknown, directory: string, issues: stri
     issues.push(`handoff: cannot read a JSON schema from ${path}: ${errorMessage(error)}`);
     return null;
   }
-  if (!isRecord(schema)) {
+  if (!isPlainObject(schema)) {
     issues.push(`handoff: ${path} must hold a JSON object`);
     return null;
   }
@@ -482,7 +483,7 @@ async function readHandoffSchema(value: unknown, directory: string, issues: stri
 }
 
 async function readHarnessBlocks(value: unknown, directory: string, issues: string[]): Promise<HarnessBlocks> {
-  if (!isRecord(value)) {
+  if (!isPlainObject(value)) {
     issues.push("harness: must map harness ids to their extras");
     return { harnessExtras: {}, harnessContextFiles: {} };
   }
@@ -491,7 +492,7 @@ async function readHarnessBlocks(value: unknown, directory: string, issues: stri
   for (const [harnessId, block] of Object.entries(value)) {
     const field = `harness.${harnessId}`;
     // YAML yields JSON-compatible values only (dates stay strings).
-    if (!isRecord(block)) {
+    if (!isPlainObject(block)) {
       harnessExtras[harnessId] = block as Json;
       continue;
     }
@@ -548,7 +549,7 @@ function checkSettingsKeys(value: unknown, harnessField: string, issues: string[
 /** What a file hides of lower places: names as written, `contextFiles` resolved, nothing checked on disk. */
 function readHide(value: unknown, directory: string, issues: string[]): PlaceHide {
   if (value === undefined || value === null) return {};
-  if (!isRecord(value)) {
+  if (!isPlainObject(value)) {
     issues.push("hide: must be a mapping");
     return {};
   }
@@ -561,7 +562,8 @@ function readHide(value: unknown, directory: string, issues: string[]): PlaceHid
     else issues.push(`hide.${field}: must be a list of names`);
   }
   if (value.serverTools !== undefined && value.serverTools !== null) {
-    const isServerToolsMapping = isRecord(value.serverTools) && Object.values(value.serverTools).every(isStringArray);
+    const isServerToolsMapping =
+      isPlainObject(value.serverTools) && Object.values(value.serverTools).every(isStringArray);
     if (isServerToolsMapping) hide.serverTools = value.serverTools as Record<string, string[]>;
     else issues.push("hide.serverTools: must map tool server names to lists of tool names");
   }
@@ -569,8 +571,8 @@ function readHide(value: unknown, directory: string, issues: string[]): PlaceHid
     hide.contextFiles = readHiddenContextFiles(value.contextFiles, directory, issues);
   }
   if (value.harness !== undefined && value.harness !== null) {
-    const isExtrasListsMapping = (block: unknown) => isRecord(block) && Object.values(block).every(isStringArray);
-    const isHarnessMapping = isRecord(value.harness) && Object.values(value.harness).every(isExtrasListsMapping);
+    const isExtrasListsMapping = (block: unknown) => isPlainObject(block) && Object.values(block).every(isStringArray);
+    const isHarnessMapping = isPlainObject(value.harness) && Object.values(value.harness).every(isExtrasListsMapping);
     if (isHarnessMapping) hide.harness = value.harness as NonNullable<PlaceHide["harness"]>;
     else issues.push("hide.harness: must map harness ids to mappings of extras list keys to lists of items");
   }
@@ -616,16 +618,12 @@ function expandHome(path: string): string {
   return path;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 
 function isStringRecord(value: unknown): value is Record<string, string> {
-  return isRecord(value) && Object.values(value).every((item) => typeof item === "string");
+  return isPlainObject(value) && Object.values(value).every((item) => typeof item === "string");
 }
 
 function isNonEmptyString(value: unknown): value is string {

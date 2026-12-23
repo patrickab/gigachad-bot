@@ -4,9 +4,16 @@
 // replays the same status events. Runs only when the subject's harness declares `statusItems`; the lines are set by
 // the subject's `setStatus` scenario. Uses the `Engine` contract only.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, Engine, EngineEvent, SessionId, TranscriptItem } from "harness-bridge";
+import type { AgentDefinition, EngineEvent, TranscriptItem } from "harness-bridge";
 
-import { readEvents, useEngine, useHarnessCapabilities, type ConformanceScenarios, type ConformanceSubject } from "./subject";
+import {
+  readEvents,
+  transcriptOf,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceScenarios,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -81,10 +88,6 @@ function setStatusScenario(subject: ConformanceSubject): NonNullable<Conformance
     throw new Error(`${subject.name}: the harness declares statusItems, so scenarios.setStatus is required`);
   }
   return subject.scenarios.setStatus;
-}
-
-async function transcriptOf(engine: Engine, session: SessionId): Promise<TranscriptItem[]> {
-  return (await engine.transcript(session)).items;
 }
 
 function isStatusItem(item: TranscriptItem): item is StatusItem {

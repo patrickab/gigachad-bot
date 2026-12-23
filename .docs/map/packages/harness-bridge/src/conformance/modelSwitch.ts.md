@@ -18,11 +18,11 @@ Conformance suite: changing a session's model and thinking level with `setModel`
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerModelSwitchSuite`](#interface-registerModelSwitchSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/modelSwitch.ts:23-135` |
+| [`registerModelSwitchSuite`](#interface-registerModelSwitchSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/modelSwitch.ts:22-134` |
 
 <a id="interface-registerModelSwitchSuite"></a>
 
-**`registerModelSwitchSuite`** · `packages/harness-bridge/src/conformance/modelSwitch.ts:23-135` · function · ×1 files · ×1 uses
+**`registerModelSwitchSuite`** · `packages/harness-bridge/src/conformance/modelSwitch.ts:22-134` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerModelSwitchSuite(subject: ConformanceSubject): void
