@@ -86,7 +86,7 @@ function findingsOf(findings: readonly Finding[], minors: readonly MinorFinding[
   }));
 }
 
-export function taskState(task: TaskView): string {
+export function taskState(task: Pick<TaskView, "interrupted" | "state">): string {
   return task.interrupted ? "interrupted" : (task.state ?? "starting");
 }
 

@@ -1,5 +1,5 @@
 /** The tasks namespace (`actions-tasks.ts`) and `TaskView` (`task-views.ts`), over the fixture of `core-test-kit.ts`; `tasks.wait` over waves: `actions-waves.test.ts`. */
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
@@ -12,6 +12,7 @@ import { lastFactoryState, takeInboxLine } from "../task/session-inbox.ts";
 import { listTasks, lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { unlockFile } from "../base/lock.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
+import * as waveStore from "../wave/wave-store.ts";
 import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
 import { startableKeys } from "../wave/wave-tasks.ts";
 import type { AgentLaunch, WaveView } from "../answers.ts";
@@ -96,6 +97,25 @@ describe("task reads", () => {
       expect(await callAction("tasks.get", { id })).toMatchObject({ id, state: "cancelled" });
       expect(JSON.parse(readFileSync(cachePath, "utf8"))).toMatchObject({ version: SNAPSHOT_VERSION, snapshot: { state: "cancelled" } });
     }
+  });
+
+  test("tasks.list: each task as tasks.get answers it, without its long texts and histories; one read of a wave however many of its tasks it lists", async () => {
+    const wave = crypto.randomUUID();
+    await createWave({ id: wave, repo: "/r", tag: "plan/w1", plan: null, title: "feat: Wave", request: "review it", branch: "main-plan-w1", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    const ids = Array.from({ length: 10 }, () => crypto.randomUUID());
+    for (const id of ids) {
+      const record = { ...fakeRecord(id, "/r"), wave };
+      await writeTask(record);
+      writeSession(record, sessionEntries);
+    }
+    const reads = spyOn(waveStore, "readWave");
+    const { tasks } = (await callAction("tasks.list", {})) as { tasks: Record<string, unknown>[] };
+    const readCount = reads.mock.calls.length;
+    reads.mockRestore();
+    expect([tasks.length, readCount]).toEqual([10, 1]);
+    const { lastMessage, review, minors, notes, rounds, ...listed } = (await callAction("tasks.get", { id: ids[0] })) as TaskView;
+    expect(lastMessage).toBe("done");
+    expect(tasks.find((task) => task.id === ids[0])).toEqual(listed);
   });
 
   test("tasks.timeline reads from since on; a torn last line is read once it is whole", async () => {

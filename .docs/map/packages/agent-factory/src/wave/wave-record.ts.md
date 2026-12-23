@@ -77,10 +77,10 @@ A wave's record: its declaration types, its events and the fold from them to its
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`waveFinal`](#interface-waveFinal) | constant | ×23 | ×44 |  | `packages/agent-factory/src/wave/wave-record.ts:67` |
-| [`WaveFold`](#interface-WaveFold) | interface | ×22 | ×139 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:238-282` |
+| [`WaveFold`](#interface-WaveFold) | interface | ×22 | ×140 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:238-282` |
 | [`WaveFile`](#interface-WaveFile) | interface | ×21 | ×52 |  | `packages/agent-factory/src/wave/wave-record.ts:207-211` |
 | [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×12 | ×34 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:205` |
-| [`WaveEvent`](#interface-WaveEvent) | type | ×11 | ×32 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:107-171` |
+| [`WaveEvent`](#interface-WaveEvent) | type | ×11 | ×33 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:107-171` |
 | [`WaveTaskReview`](#interface-WaveTaskReview) | type | ×5 | ×6 | One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round judged, `tree` the… | `packages/agent-factory/src/wave/wave-record.ts:93` |
 | [`FoldedTask`](#interface-FoldedTask) | type | ×4 | ×9 | A wave's task as the log knows it: `started` and `sessionId` set by the `task` event that started it. `dropped`: never… | `packages/agent-factory/src/wave/wave-record.ts:217-235` |
 | [`waveClosed`](#interface-waveClosed) | constant | ×4 | ×4 |  | `packages/agent-factory/src/wave/wave-record.ts:69` |
@@ -113,7 +113,7 @@ A wave's record: its declaration types, its events and the fold from them to its
 | [`orchestratedGoal`](#interface-orchestratedGoal) | function | ×1 | ×1 | The goal the orchestrator's last finished turn was given, null before any. | `packages/agent-factory/src/wave/wave-record.ts:456-460` |
 | [`tagPrefix`](#interface-tagPrefix) | function | ×1 | ×1 | A milestone's tag prefix: the tag up to and including its last `/`; a one-segment tag: "". | `packages/agent-factory/src/wave/wave-record.ts:74-76` |
 | [`untoldHandoffs`](#interface-untoldHandoffs) | function | ×1 | ×1 | The handoffs of `tasks` no turn of the wave's orchestrator was told yet; never an absent one. | `packages/agent-factory/src/wave/wave-record.ts:526-529` |
-| [`untoldSyncMessages`](#interface-untoldSyncMessages) | function | ×1 | ×1 | The messages of `syncs` (the wave's, oldest first) no turn of its orchestrator was told yet; a silent sync (null) is… | `packages/agent-factory/src/wave/wave-record.ts:517-520` |
+| [`untoldSyncMessages`](#interface-untoldSyncMessages) | function | ×1 | ×2 | The `syncs` with a message (the wave's, oldest first) no turn of its orchestrator was told yet; a silent sync (null) is… | `packages/agent-factory/src/wave/wave-record.ts:517-520` |
 | [`waveAttention`](#interface-waveAttention) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-record.ts:68` |
 | [`waveSpentUntil`](#interface-waveSpentUntil) | function | ×1 | ×1 | The wave's wall time by stage until `now`: the open span counts for its stage, for `blocked` when its runner died, for… | `packages/agent-factory/src/wave/wave-record.ts:299-301` |
 | [`StageFacts`](#interface-StageFacts) | type | ×0 | ×0 | What the active stages are judged on: the stored stage, its tasks' states, whether its scouts and its orchestrator work… | `packages/agent-factory/src/wave/wave-record.ts:49` |
@@ -130,7 +130,7 @@ export const waveFinal
 
 <a id="interface-WaveFold"></a>
 
-**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:238-282` · interface · ×22 files · ×139 uses
+**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:238-282` · interface · ×22 files · ×140 uses
 
 ```ts
 export interface WaveFold extends WaveDeclaration
@@ -158,7 +158,7 @@ An event to append; `at` defaults to now.
 
 <a id="interface-WaveEvent"></a>
 
-**`WaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:107-171` · type · ×11 files · ×32 uses
+**`WaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:107-171` · type · ×11 files · ×33 uses
 
 ```ts
 export type WaveEvent
@@ -349,7 +349,7 @@ The contract changes no turn of the wave's orchestrator was told yet; never its 
 **`untoldMessages`** · `packages/agent-factory/src/wave/wave-record.ts:473-485` · function · ×2 files · ×3 uses
 
 ```ts
-export function untoldMessages(events: readonly WaveEvent[]): { text: string; question: string | null }[]
+export function untoldMessages(events: readonly WaveEvent[]): { at: string; text: string; question: string | null }[]
 ```
 
 The supervisor's messages no turn of the orchestrator was told yet, each with the orchestrator's question it answers (null: none).
@@ -494,13 +494,13 @@ The handoffs of `tasks` no turn of the wave's orchestrator was told yet; never a
 
 <a id="interface-untoldSyncMessages"></a>
 
-**`untoldSyncMessages`** · `packages/agent-factory/src/wave/wave-record.ts:517-520` · function · ×1 files · ×1 uses
+**`untoldSyncMessages`** · `packages/agent-factory/src/wave/wave-record.ts:517-520` · function · ×1 files · ×2 uses
 
 ```ts
-export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly { message: string | null }[]): string[]
+export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly { at: string; message: string | null }[]): { at: string; message: string }[]
 ```
 
-The messages of `syncs` (the wave's, oldest first) no turn of its orchestrator was told yet; a silent sync (null) is never told.
+The `syncs` with a message (the wave's, oldest first) no turn of its orchestrator was told yet; a silent sync (null) is never told.
 
 <a id="interface-waveAttention"></a>
 

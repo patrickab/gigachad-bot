@@ -55,9 +55,9 @@
 | [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:53-56` |
 | [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | function | ×6 | ×6 |  | `src/frontend/lib/client/api/fileroots.ts:48-50` |
 | [`ChatListing`](api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:87` |
+| [`PiRepository`](api/pi.ts.md#interface-PiRepository) | type | ×5 | ×14 |  | `src/frontend/lib/client/api/pi.ts:8` |
 | [`sendToThread`](api/threads.ts.md#interface-sendToThread) | function | ×5 | ×5 |  | `src/frontend/lib/client/api/threads.ts:118-120` |
 | [`CanvasEndpoint`](api/canvases.ts.md#interface-CanvasEndpoint) | type | ×4 | ×8 | API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's. | `src/frontend/lib/client/api/canvases.ts:16` |
-| [`PiRepository`](api/pi.ts.md#interface-PiRepository) | type | ×4 | ×13 |  | `src/frontend/lib/client/api/pi.ts:8` |
 | [`ThreadListFilter`](api/threads.ts.md#interface-ThreadListFilter) | interface | ×4 | ×9 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
 | [`attachReference`](api/references.ts.md#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, re-read on every send. | `src/frontend/lib/client/api/references.ts:22-27` |
 | [`canvasEndpoint`](api/canvases.ts.md#interface-canvasEndpoint) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
@@ -327,6 +327,12 @@ export type ChatListing
 
 A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take.
 
+**`PiRepository`** · `src/frontend/lib/client/api/pi.ts:8` · type · ×5 files · ×14 uses
+
+```ts
+export type PiRepository
+```
+
 **`sendToThread`** · `src/frontend/lib/client/api/threads.ts:118-120` · function · ×5 files · ×5 uses
 
 ```ts
@@ -340,12 +346,6 @@ export type CanvasEndpoint
 ```
 
 API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's.
-
-**`PiRepository`** · `src/frontend/lib/client/api/pi.ts:8` · type · ×4 files · ×13 uses
-
-```ts
-export type PiRepository
-```
 
 **`ThreadListFilter`** · `src/frontend/lib/client/api/threads.ts:17-20` · interface · ×4 files · ×9 uses
 

@@ -56,24 +56,24 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×20 | ×33 |  | `src/frontend/contexts/TabContext.tsx:18-33` |
+| [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×21 | ×34 |  | `src/frontend/contexts/TabContext.tsx:18-33` |
 | [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×14 | ×16 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:152-154` |
-| [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×12 | ×12 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:145-149` |
+| [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×13 | ×13 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:145-149` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×11 | ×11 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:99-101` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×9 | ×8 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:78-80` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:73-75` |
 | [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×8 | ×8 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:34-37` |
 | [`Tab`](contexts/TabContext.tsx.md#interface-Tab) | interface | ×5 | ×49 |  | `src/frontend/contexts/TabContext.tsx:69-79` |
 | [`shownItem`](contexts/TabContext.tsx.md#interface-shownItem) | function | ×5 | ×7 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:82-84` |
+| [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×5 | ×5 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:60-62` |
 | [`useTabWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-useTabWorkingDirectory) | function | ×5 | ×5 | Make `directory` the enclosing tab's working directory while the calling surface is mounted (the Pi session's cwd, a… | `src/frontend/contexts/tabWorkingDirectory.ts:34-44` |
 | [`TabConfig`](contexts/SettingsContext.tsx.md#interface-TabConfig) | interface | ×4 | ×6 |  | `src/frontend/contexts/SettingsContext.tsx:13-27` |
-| [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×4 | ×4 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:60-62` |
+| [`piThreadOf`](contexts/TabContext.tsx.md#interface-piThreadOf) | function | ×4 | ×9 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:104-106` |
 | [`useMarkTabActivity`](contexts/TabContext.tsx.md#interface-useMarkTabActivity) | function | ×4 | ×4 | Marks the enclosing tab as worked in, for the tab picker's order. | `src/frontend/contexts/TabContext.tsx:170-174` |
 | [`useProject`](contexts/ProjectContext.tsx.md#interface-useProject) | function | ×4 | ×4 |  | `src/frontend/contexts/ProjectContext.tsx:27-29` |
 | [`useTabId`](contexts/TabContext.tsx.md#interface-useTabId) | function | ×4 | ×5 | Id of the enclosing tab, for the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:157-159` |
 | [`fileItem`](contexts/TabContext.tsx.md#interface-fileItem) | function | ×3 | ×3 | The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in… | `src/frontend/contexts/TabContext.tsx:65-67` |
 | [`itemOf`](contexts/TabContext.tsx.md#interface-itemOf) | function | ×3 | ×6 | The tab's shown item when it is of `kind`, else null. | `src/frontend/contexts/TabContext.tsx:98-101` |
-| [`piThreadOf`](contexts/TabContext.tsx.md#interface-piThreadOf) | function | ×3 | ×7 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:104-106` |
 | [`scratchItem`](contexts/TabContext.tsx.md#interface-scratchItem) | function | ×3 | ×3 | A new unsaved canvas of `projectSlug`. | `src/frontend/contexts/TabContext.tsx:93-95` |
 | [`showingItem`](contexts/TabContext.tsx.md#interface-showingItem) | function | ×3 | ×5 | Tab fields that show `item` on its surface, in its project. | `src/frontend/contexts/TabContext.tsx:109-111` |
 | [`useRenameDocument`](contexts/ProjectContext.tsx.md#interface-useRenameDocument) | function | ×3 | ×3 | Rename `path` of project `slug` (a note when empty), read the projects again so every view shows the new name, and… | `src/frontend/contexts/ProjectContext.tsx:40-51` |
@@ -100,7 +100,7 @@
 | [`useStartupRead`](contexts/StartupReadContext.tsx.md#interface-useStartupRead) | function | ×1 | ×1 | Bound one startup read and retry it without resetting its consumer's state. Keep `load` stable. | `src/frontend/contexts/StartupReadContext.tsx:50-121` |
 | [`useWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-useWorkingDirectory) | function | ×1 | ×1 | The working directory of tab `tabId` for rendering: re-renders when it changes, undefined without a tab or a claim. | `src/frontend/contexts/tabWorkingDirectory.ts:24-27` |
 
-**`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:18-33` · interface · ×20 files · ×33 uses
+**`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:18-33` · interface · ×21 files · ×34 uses
 
 ```tsx
 export interface WorkspaceItem
@@ -114,7 +114,7 @@ export function useTabActive(): boolean
 
 Whether the enclosing tab is frontmost; true outside a tab.
 
-**`useTab`** · `src/frontend/contexts/TabContext.tsx:145-149` · function · ×12 files · ×12 uses
+**`useTab`** · `src/frontend/contexts/TabContext.tsx:145-149` · function · ×13 files · ×13 uses
 
 ```tsx
 export function useTab(): TabContextValue
@@ -168,6 +168,14 @@ export function shownItem(tab: Tab): WorkspaceItem | null
 
 The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat).
 
+**`threadItem`** · `src/frontend/contexts/TabContext.tsx:60-62` · function · ×5 files · ×5 uses
+
+```tsx
+export function threadItem(summary: ThreadSummary, projectSlug: string | null): WorkspaceItem
+```
+
+The Pi tab item that shows the existing thread `summary`, in its folder.
+
 **`useTabWorkingDirectory`** · `src/frontend/contexts/tabWorkingDirectory.ts:34-44` · function · ×5 files · ×5 uses
 
 ```ts
@@ -184,13 +192,13 @@ Make `directory` the enclosing tab's working directory while the calling surface
 export interface TabConfig
 ```
 
-**`threadItem`** · `src/frontend/contexts/TabContext.tsx:60-62` · function · ×4 files · ×4 uses
+**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:104-106` · function · ×4 files · ×9 uses
 
 ```tsx
-export function threadItem(summary: ThreadSummary, projectSlug: string | null): WorkspaceItem
+export function piThreadOf(tab: Tab): string | null
 ```
 
-The Pi tab item that shows the existing thread `summary`, in its folder.
+The agent thread the tab shows, null on any other surface or before its first message.
 
 **`useMarkTabActivity`** · `src/frontend/contexts/TabContext.tsx:170-174` · function · ×4 files · ×4 uses
 
@@ -232,14 +240,6 @@ export function itemOf<K extends WorkspaceItem["kind"]>(tab: Tab, kind: K): (Wor
 ```
 
 The tab's shown item when it is of `kind`, else null.
-
-**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:104-106` · function · ×3 files · ×7 uses
-
-```tsx
-export function piThreadOf(tab: Tab): string | null
-```
-
-The agent thread the tab shows, null on any other surface or before its first message.
 
 **`scratchItem`** · `src/frontend/contexts/TabContext.tsx:93-95` · function · ×3 files · ×3 uses
 

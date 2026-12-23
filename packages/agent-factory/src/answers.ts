@@ -157,7 +157,7 @@ export interface WaveDeclaration {
   request?: string;
   /** The requirements and constraints, no steps: the wave starts `orchestrating`; its orchestrator alone decides the tasks and their order (a requirement needing another wave first goes to the supervisor with `ask_supervisor`). */
   goal?: string;
-  /** Its orchestrator's thinking level when it orchestrates the wave; absent: `DEFAULT_THINKING`. */
+  /** Its orchestrator's thinking level, for every turn; absent: `DEFAULT_THINKING`. */
   thinking?: ThinkingLevel;
   /** The ids of the plan's specifications the wave serves; absent: none. */
   specifications?: string[];

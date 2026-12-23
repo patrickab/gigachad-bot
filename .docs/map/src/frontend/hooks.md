@@ -100,8 +100,8 @@
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×18 | ×19 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×15 | ×16 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×15 | ×17 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
-| [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×11 | ×15 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
-| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×9 | ×9 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
+| [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×12 | ×16 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
+| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×10 | ×10 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×8 | ×9 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
@@ -190,7 +190,7 @@ export function useResource<T>(label: string | null, resource: Resource<T>, enab
 
 `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded.
 
-**`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:6-12` · function · ×11 files · ×15 uses
+**`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:6-12` · function · ×12 files · ×16 uses
 
 ```ts
 export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
@@ -198,7 +198,7 @@ export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
 
 Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect.
 
-**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×9 files · ×9 uses
+**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×10 files · ×10 uses
 
 ```ts
 export function useNowMs(intervalMs = 60_000, active = true): number

@@ -23,18 +23,19 @@
 - [`src/frontend/features/navigation/FileMountPicker.tsx`](../features/navigation/FileMountPicker.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../features/navigation/TabPicker.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
+- [`src/frontend/features/pi/SessionInbox.tsx`](../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../features/projects/ProjectDashboard.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useResetOnChange`](#interface-useResetOnChange) | function | ×11 | ×15 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
+| [`useResetOnChange`](#interface-useResetOnChange) | function | ×12 | ×16 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
 | [`useResetOnOpen`](#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
 
 <a id="interface-useResetOnChange"></a>
 
-**`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:6-12` · function · ×11 files · ×15 uses
+**`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:6-12` · function · ×12 files · ×16 uses
 
 ```ts
 export function useResetOnChange<T>(value: T, reset: (value: T) => void): void

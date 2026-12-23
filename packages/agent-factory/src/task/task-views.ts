@@ -147,6 +147,8 @@ export interface SessionSummary {
   turnEnded: string | null;
   /** The handoff of the coder's report (`reportHandoff`), null when its report has none or an empty one. */
   handoff: string | null;
+  /** When the coder first reported a handoff; a later round's rewrite keeps it. Null without a handoff. */
+  handoffAt: string | null;
 }
 
 /** A line that opens a handoff: `Handoff` first, after heading and emphasis marks; the label with its `:` and closing marks. */
@@ -173,6 +175,7 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
   let firstTurnUsage: Usage | null = null;
   let lastMessage: string | null = null;
   let handoff: string | null = null;
+  let handoffAt: string | null = null;
   let context: number | null = null;
   let answeringCommitAsk = false;
   const rounds: SessionSummary["rounds"] = [];
@@ -190,7 +193,10 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
     if (text !== "" && !answeringCommitAsk) {
       lastMessage = text;
       const reported = reportHandoff(text);
-      if (reported !== null) handoff = reported === "" ? null : reported;
+      if (reported !== null) {
+        handoff = reported === "" ? null : reported;
+        handoffAt = handoff === null ? null : (handoffAt ?? String(entry.timestamp));
+      }
     }
     firstTurnUsage ??= requestUsage;
     if (requestUsage !== null) context = requestUsage.input + requestUsage.cacheRead + requestUsage.cacheWrite;
@@ -199,7 +205,7 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
   const lastMessageRecord = lastMessageEntry?.message as Record<string, unknown> | undefined;
   const isTurnEnded = lastMessageRecord?.role === "assistant" && lastMessageRecord.stopReason !== "toolUse";
   const started = entries.length === 0 ? null : String(entries[0].timestamp);
-  return { snapshot: rebuild(entries), ownUsage, firstTurnUsage, started, lastMessage, context, rounds, turnEnded: isTurnEnded ? String(lastMessageEntry?.timestamp) : null, handoff };
+  return { snapshot: rebuild(entries), ownUsage, firstTurnUsage, started, lastMessage, context, rounds, turnEnded: isTurnEnded ? String(lastMessageEntry?.timestamp) : null, handoff, handoffAt };
 }
 
 /** Where the summary of the session file `sessionPath` is kept once its task finished: `cache/sessions/<file name>.json`. */

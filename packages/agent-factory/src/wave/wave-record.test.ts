@@ -179,7 +179,7 @@ describe("messages and a changed order", () => {
       [[message("M1"), message("M2"), told(1)], [{ text: "M2", question: null }]],
       [[question("coder's", "task-1"), message("M1")], [{ text: "M1", question: null }]],
     ];
-    for (const [events, untold] of cases) expect(untoldMessages(events)).toEqual(untold);
+    for (const [events, untold] of cases) expect(untoldMessages(events)).toEqual(untold.map((message) => ({ at: "t", ...message })));
   });
 
   test("untoldContractChanges: the changes after those told, never the wave's own writes", () => {

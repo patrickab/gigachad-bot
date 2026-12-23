@@ -4,7 +4,7 @@
 // - Content search is the engine's thread search; a picked hit opens the thread at it (`focusThreadSearchHit`)
 "use client"
 
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { FloatingPicker, isRemoveRowKey, neighbourKey, PreviewControls, useAltKeyPicker, useProjectFilter, type PickerGroup } from "@/components/ui/CommandPicker"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
@@ -19,14 +19,13 @@ import {
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { abbreviatePath, shortPath } from "@/lib/paths"
-import { cn, compactElapsed, errorMessage } from "@/lib/utils"
+import { shortPath } from "@/lib/paths"
+import { cn, errorMessage } from "@/lib/utils"
 import { focusThreadSearchHit, type ThreadSearchHit } from "./searchFocus"
+import { ROW_TEXT_WIDTH, SessionCard } from "./SessionCard"
 import { ThreadTranscript } from "./ThreadTranscript"
-import { PiStatusDot, piSessionRepository, piSessionWorktree, usePiRepositories } from "./usePiSidebar"
+import { piSessionRepository, usePiRepositories } from "./usePiSidebar"
 
-/** Widest a row's title and its details line get, one value so both edges line up. */
-const ROW_TEXT_WIDTH = "max-w-[16rem]"
 /** How long the highlight rests before previews are requested, so a row passed by requests nothing. */
 const PREVIEW_REST_MS = 150
 /** A preview is a picture: its file links open nothing. */
@@ -120,50 +119,15 @@ function SessionPreview({ row, neighbours }: { row: SessionRow; neighbours: read
   </div>
 }
 
-/** `path` whole while it fits its box, else abbreviated to its first and last dir. */
-function FittedPath({ path }: { path: string }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  const [short, setShort] = useState(false)
-  useLayoutEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const fit = () => {
-      element.textContent = path
-      const overflows = element.scrollWidth > element.clientWidth
-      element.textContent = overflows ? abbreviatePath(path) : path
-      setShort(overflows)
-    }
-    fit()
-    if (typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(fit)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [path])
-  return <span ref={ref} className="min-w-0 flex-1 truncate">{short ? abbreviatePath(path) : path}</span>
-}
-
 function snippetText(hit: ThreadSearchHit): string {
   return hit.snippet.replace(/\s+/g, " ").trim()
 }
 
 function SessionRowView({ entry: { row, hit, first = true }, status, repositories, now }: { entry: Entry; status: SessionStatus | undefined; repositories: readonly PiRepository[]; now: number }) {
-  const worktree = piSessionWorktree(row, piSessionRepository(row, repositories))
   if (hit && !first) {
     return <span className={cn("ml-3.5 truncate py-0.5 text-[10px] text-ink-subtle", ROW_TEXT_WIDTH)}>{snippetText(hit)}</span>
   }
-  return <span className="flex min-w-0 flex-1 flex-col py-0.5">
-    <span className="flex min-w-0 items-center gap-2">
-      <span className="flex w-1.5 shrink-0 justify-center">{status && <PiStatusDot status={status} />}</span>
-      <span className={cn("truncate leading-5", ROW_TEXT_WIDTH)}>{row.title}</span>
-    </span>
-    {hit
-      ? <span className={cn("ml-3.5 truncate text-[10px] text-ink-subtle", ROW_TEXT_WIDTH)}>{snippetText(hit)}</span>
-      : <span className={cn("ml-3.5 flex min-w-0 gap-2 text-[10px] tabular-nums text-ink-subtle", ROW_TEXT_WIDTH)}>
-        <span className="w-6 shrink-0">{compactElapsed(Date.parse(row.updatedAt), now)}</span>
-        <FittedPath path={shortPath(row.cwd)} />
-        {worktree && <span className="max-w-[6rem] shrink-0 truncate">{worktree}</span>}
-      </span>}
-  </span>
+  return <SessionCard row={row} status={status} repositories={repositories} now={now} snippet={hit && snippetText(hit)} />
 }
 
 /**

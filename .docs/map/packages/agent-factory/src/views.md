@@ -564,7 +564,7 @@ A task's notice: its card, a blocked one's failure cut to its first error lines 
 **`taskState`** · `packages/agent-factory/src/views/cards.ts:89-91` · function · ×1 files · ×2 uses
 
 ```ts
-export function taskState(task: TaskView): string
+export function taskState(task: Pick<TaskView, "interrupted" | "state">): string
 ```
 
 **`unreachableTasks`** · `packages/agent-factory/src/views/cards.ts:128-141` · function · ×1 files · ×1 uses

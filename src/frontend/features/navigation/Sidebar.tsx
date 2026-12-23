@@ -13,6 +13,7 @@ import { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
 import { useProject } from "@/contexts/ProjectContext"
 import { fileItem, itemOf, scratchItem, tabSurface, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
+import { SessionInbox } from "@/features/pi/SessionInbox"
 import { useMemoryViewer } from "@/features/memory/MemoryViewerContext"
 import {
   addFileRoot, cloneFileRoot, createTexProjectFile, pluginsResource, refreshDocumentLists, refreshProjectDocuments,
@@ -152,6 +153,7 @@ export function Sidebar(props: SidebarProps) {
         </button> : <span />}
         <PanelToggleButton side="left" open onClick={toggleCollapsed} openLabel="Open sidebar" closeLabel="Close sidebar" />
       </div>
+      {code.hostAccess && <SessionInbox onOpenItem={props.onItemOpen} />}
       <nav aria-label="Workspace" className="flex min-h-0 flex-1 flex-col">
         <SidePanelScroll className="px-2 pb-3">
           <FileTree label="Projects" items={workspaceItems(items, codeContext)} controller={controller} loading={branches.historiesLoading}

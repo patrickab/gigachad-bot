@@ -470,15 +470,15 @@ export function orchestratorTurnAt(events: readonly WaveEvent[], at: string): Or
 }
 
 /** The supervisor's messages no turn of the orchestrator was told yet, each with the orchestrator's question it answers (null: none). */
-export function untoldMessages(events: readonly WaveEvent[]): { text: string; question: string | null }[] {
-  const messages: { text: string; question: string | null }[] = [];
+export function untoldMessages(events: readonly WaveEvent[]): { at: string; text: string; question: string | null }[] {
+  const messages: { at: string; text: string; question: string | null }[] = [];
   let told = 0;
   let question: string | null = null;
   for (const event of events) {
     if (event.kind === "note" && event.by === "orchestrator" && event.taskId === null) question = event.text;
     if (event.kind === "told") told += event.count;
     if (event.kind !== "message") continue;
-    messages.push({ text: event.text, question });
+    messages.push({ at: event.at, text: event.text, question });
     question = null;
   }
   return messages.slice(told);
@@ -513,14 +513,14 @@ export function untoldContractChanges(events: readonly WaveEvent[], waveId: stri
   return changes.slice(told);
 }
 
-/** The messages of `syncs` (the wave's, oldest first) no turn of its orchestrator was told yet; a silent sync (null) is never told. */
-export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly { message: string | null }[]): string[] {
+/** The `syncs` with a message (the wave's, oldest first) no turn of its orchestrator was told yet; a silent sync (null) is never told. */
+export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly { at: string; message: string | null }[]): { at: string; message: string }[] {
   const told = events.reduce((sum, event) => sum + (event.kind === "told" ? (event.syncs ?? 0) : 0), 0);
-  return syncs.flatMap(({ message }) => (message === null ? [] : [message])).slice(told);
+  return syncs.flatMap(({ at, message }) => (message === null ? [] : [{ at, message }])).slice(told);
 }
 
 /** A wave task's handoff (contract coder-handoffs): null when its report holds none and it is not `done`, or it is cancelled or not started. */
-export type TaskHandoff = { key: string; title: string; handoff: string | null };
+export type TaskHandoff = { key: string; title: string; handoff: string | null; at: string };
 
 /** The handoffs of `tasks` no turn of the wave's orchestrator was told yet; never an absent one. */
 export function untoldHandoffs(events: readonly WaveEvent[], tasks: readonly TaskHandoff[]): (TaskHandoff & { handoff: string })[] {

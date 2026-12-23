@@ -56,8 +56,9 @@ Invariants:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:52-89` |
-| [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:290` |
-| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:328-333` |
+| [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:321` |
+| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:359-364` |
+| [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:287-302` |
 
 <a id="interface-build"></a>
 
@@ -73,7 +74,7 @@ them, once); an orchestrating wave that awaits the supervisor's answer rests unt
 
 <a id="interface-findingLine"></a>
 
-**`findingLine`** · `packages/agent-factory/src/wave/wave-build.ts:290` · constant · ×1 files · ×1 uses
+**`findingLine`** · `packages/agent-factory/src/wave/wave-build.ts:321` · constant · ×1 files · ×1 uses
 
 ```ts
 export const findingLine
@@ -81,7 +82,7 @@ export const findingLine
 
 <a id="interface-rule"></a>
 
-**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:328-333` · function · ×1 files · ×1 uses
+**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:359-364` · function · ×1 files · ×1 uses
 
 ```ts
 export async function rule(fold: WaveFold, task: { id: string; key: string } | null, detail: string, recordClosing: RecordClosing): Promise<void>
@@ -91,3 +92,20 @@ One ruling turn of the plan's orchestrator on the block of `task` (null: the wav
 once it ended: what it left unruled then reaches the supervisor (`notify.ts`). A turn cut short runs again.
 - Its `orchestration_done` closing goes in an `orchestrated` event before the `ruling`, so the plan report reads the closing
   as it stands after the ruling; a ruling without one leaves the earlier closing standing
+
+<a id="interface-relayReason"></a>
+
+**`relayReason`** · `packages/agent-factory/src/wave/wave-build.ts:287-302` · function · ×0 files · ×0 uses
+
+```ts
+export function relayReason(fold: Pick<WaveFold, "tasks">, states: TaskStates, events: readonly WaveEvent[], untold: UntoldItems, now = Date.now()): string | null
+```
+
+Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the
+whole session's context, and one that decides nothing is wasted.
+- A message or another wave's contract change wakes it at once: coders at work may build on what it changes
+- Handoffs and syncs wait until a decision nears: every task a pending one waits for has handed off (its gates and
+  review still run, so the brief can change before it starts), or no coder is at work, so nothing else would wake it
+- A coder at work whose task waited for a queued handoff releases it: a predecessor that passed its review without
+  reporting a handoff let the task start before any turn
+- A handoff waits `HANDOFF_HOLD_MS` at most, a sync as long as it takes
