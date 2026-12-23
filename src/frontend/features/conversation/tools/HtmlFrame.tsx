@@ -6,7 +6,8 @@
    - Height: the parent cannot read an opaque frame's DOM, so an injected script reports the document's height by
      `postMessage` ({ type: HTML_FRAME_HEIGHT_MESSAGE, height }) on every resize; only messages whose source is this
      frame's window are accepted, and the height is capped at `maxHeightPx` (the document scrolls inside beyond it)
-   - Transparent: the app sets no `color-scheme`, so the frame paints no backdrop where the document sets no background
+   - Transparent inline: the app sets no `color-scheme`, so the frame paints no backdrop where the document sets no
+     background. A filling frame is a page of its own: white like a browser tab, or its default black text would be unreadable
    Used by the tool output renderers of features/conversation/tools. */
 "use client"
 
@@ -97,7 +98,7 @@ export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, is
         width: "100%",
         ...(isFilling ? { flex: "1 1 0", minHeight: 0 } : { height: Math.min(contentHeightPx, maxHeightPx) }),
         border: 0,
-        background: "transparent",
+        background: isFilling ? "white" : "transparent",
       }}
     />
   )
