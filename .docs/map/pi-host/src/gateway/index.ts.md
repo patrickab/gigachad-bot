@@ -24,13 +24,8 @@ Invariants:
 
 ## Imports
 
-- [`pi-host/src/gateway/completions.ts`](completions.ts.md)
-- [`pi-host/src/gateway/models.ts`](models.ts.md)
-- [`pi-host/src/gateway/omp.ts`](omp.ts.md)
-- [`pi-host/src/gateway/openai.ts`](openai.ts.md)
+- [`pi-host/src/gateway/completionBridge.ts`](completionBridge.ts.md)
 - [`pi-host/src/gateway/previewModel.ts`](previewModel.ts.md)
-- [`pi-host/src/gateway/runtime.ts`](runtime.ts.md)
-- [`pi-host/src/gateway/usage.ts`](usage.ts.md)
 
 ## Imported by
 
@@ -40,23 +35,23 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleGateway`](#interface-handleGateway) | constant | ×1 | ×1 | Completion gateway (/v1/models, /v1/chat/completions) and /usage over Pi's runtime, Anthropic completions through OMP… | `pi-host/src/gateway/index.ts:60` |
-| [`GatewayHandler`](#interface-GatewayHandler) | type | ×0 | ×0 |  | `pi-host/src/gateway/index.ts:19` |
-| [`createGateway`](#interface-createGateway) | function | ×0 | ×0 | The gateway routes over `models`, resolved on first use; `omp` takes the chat completions it handles; `pinnedModel`… | `pi-host/src/gateway/index.ts:25-57` |
+| [`handleGateway`](#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this pi-host. | `pi-host/src/gateway/index.ts:110` |
+| [`GatewayHandler`](#interface-GatewayHandler) | type | ×0 | ×0 |  | `pi-host/src/gateway/index.ts:25` |
+| [`createGateway`](#interface-createGateway) | function | ×0 | ×0 | The gateway routes over `bridge`; `pinnedModel` replaces the model of every chat completion. | `pi-host/src/gateway/index.ts:76-107` |
 
 <a id="interface-handleGateway"></a>
 
-**`handleGateway`** · `pi-host/src/gateway/index.ts:60` · constant · ×1 files · ×1 uses
+**`handleGateway`** · `pi-host/src/gateway/index.ts:110` · constant · ×1 files · ×1 uses
 
 ```ts
 export const handleGateway: GatewayHandler
 ```
 
-Completion gateway (/v1/models, /v1/chat/completions) and /usage over Pi's runtime, Anthropic completions through OMP when installed.
+The gateway routes of this pi-host.
 
 <a id="interface-GatewayHandler"></a>
 
-**`GatewayHandler`** · `pi-host/src/gateway/index.ts:19` · type · ×0 files · ×0 uses
+**`GatewayHandler`** · `pi-host/src/gateway/index.ts:25` · type · ×0 files · ×0 uses
 
 ```ts
 export type GatewayHandler
@@ -64,16 +59,10 @@ export type GatewayHandler
 
 <a id="interface-createGateway"></a>
 
-**`createGateway`** · `pi-host/src/gateway/index.ts:25-57` · function · ×0 files · ×0 uses
+**`createGateway`** · `pi-host/src/gateway/index.ts:76-107` · function · ×0 files · ×0 uses
 
 ```ts
-export function createGateway(
-  models: () => Promise<Models>,
-  fetchJson?: FetchJson,
-  omp?: OmpGateway,
-  pinnedModel?: string,
-): GatewayHandler
+export function createGateway(bridge: CompletionBridge, pinnedModel?: string): GatewayHandler
 ```
 
-The gateway routes over `models`, resolved on first use; `omp` takes the chat completions it handles; `pinnedModel`
-replaces the model of every chat completion.
+The gateway routes over `bridge`; `pinnedModel` replaces the model of every chat completion.

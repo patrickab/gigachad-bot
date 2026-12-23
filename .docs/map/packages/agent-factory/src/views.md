@@ -86,7 +86,7 @@
 | [`failureExcerpt`](views/cards.ts.md#interface-failureExcerpt) | function | ×1 | ×1 | The first lines of a task's failure (`&lt;argv> (exit N)` and its output), at most `FAILURE_EXCERPT_LINES`: the failed… | `packages/agent-factory/src/views/cards.ts:178-182` |
 | [`initialWidgetState`](views/session-widget.ts.md#interface-initialWidgetState) | function | ×1 | ×2 | Depth `default`, nothing toggled, sorted by `started` ascending, height null, scroll 0. | `packages/agent-factory/src/views/session-widget.ts:121-123` |
 | [`insightsCard`](views/cards.ts.md#interface-insightsCard) | function | ×1 | ×1 | The `insights` answer for an agent: totals, a line per role, the outliers by role and metric and, over all waves, a… | `packages/agent-factory/src/views/cards.ts:617-652` |
-| [`listWaveAnswer`](views/wave-answers.ts.md#interface-listWaveAnswer) | function | ×1 | ×1 | `waves.list`'s answer. | `packages/agent-factory/src/views/wave-answers.ts:45-65` |
+| [`listWaveAnswer`](views/wave-answers.ts.md#interface-listWaveAnswer) | function | ×1 | ×1 | `waves.list`'s answer. | `packages/agent-factory/src/views/wave-answers.ts:47-69` |
 | [`noticeInputs`](views/tree-input.ts.md#interface-noticeInputs) | function | ×1 | ×1 | What notifications (`notify.ts`) judge for the Pi session `origin` of the repository `repo` (null: none), and its… | `packages/agent-factory/src/views/tree-input.ts:84-106` |
 | [`orchestratorDetail`](views/task-detail.ts.md#interface-orchestratorDetail) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/task-detail.ts:101-109` |
 | [`planAnswer`](views/plan-answer.ts.md#interface-planAnswer) | function | ×1 | ×1 | The plan's specifications with their state and every wave of the plan with its tasks, computed from the waves' logs. | `packages/agent-factory/src/views/plan-answer.ts:46-65` |
@@ -418,7 +418,7 @@ export function insightsCard(answer: Insights): FactoryCard
 
 The `insights` answer for an agent: totals, a line per role, the outliers by role and metric and, over all waves, a line per landed plan.
 
-**`listWaveAnswer`** · `packages/agent-factory/src/views/wave-answers.ts:45-65` · function · ×1 files · ×1 uses
+**`listWaveAnswer`** · `packages/agent-factory/src/views/wave-answers.ts:47-69` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listWaveAnswer(listing: WaveListing): Promise<WavesListAnswer>

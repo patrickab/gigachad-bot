@@ -4,7 +4,8 @@
  * - Consumes: the installed `pi` binary (`PI_HOST_PI_BIN`, for `/health`'s version), ~/.pi/agent (auth, models),
  *   `PI_HOST_BIND_HOST`, `PI_HOST_PORT`, the full and gateway token files (`auth.ts`)
  * - Provides: loopback only, bearer token (C1: the gateway token opens `/v1/*` only): the completion gateway `/v1/*` and
- *   `/usage` (`gateway/index.ts`); the engine bridge routes `/engine/*` (`engine/index.ts`, contract engine-host-api);
+ *   `/usage` (`gateway/index.ts`, over package completion-bridge wired in `gateway/completionBridge.ts`);
+ *   the engine bridge routes `/engine/*` (`engine/index.ts`, contract engine-host-api);
  *   the tool server's `PUT /tools/secret-values/*` (`tools/host.ts`, contract gigachad-tool-server); `GET /health`
  *   `{ok, piVersion}` for redeploy.sh; the Memory window's `/memory/*` (`memory/routes.ts`, contract
  *   user-memory-wiring); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
@@ -31,8 +32,8 @@ import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
 import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
 import { configVersionStore } from "./engine/threadSetup.ts";
+import { completionBridge } from "./gateway/completionBridge.ts";
 import { handleGateway } from "./gateway/index.ts";
-import { stopOmp } from "./gateway/omp.ts";
 import { handleMemory } from "./memory/routes.ts";
 import {
   BROWSER_STREAM_PATH,
@@ -176,11 +177,11 @@ if (import.meta.main) {
       console.error(`pi-host: closing the browser of deleted thread ${session} failed: ${String(error)}`);
     });
   });
-  /** Stop the omp gateway, the tool server and the engine connection, then exit. */
+  /** Stop the tool server, the engine connection and what the completion bridge started, then exit. */
   async function shutdown(): Promise<never> {
     await tools.close();
     await engine.close();
-    stopOmp();
+    completionBridge.close();
     process.exit(0);
   }
   const server = startServer({

@@ -15,6 +15,7 @@
 ## Packages
 
 - The code of the agent factory, harness-bridge, memory-store and repo-map (`packages/memory-store/ts/repo_map`) lives only in `packages/`. Their former repositories are archived: never clone or edit them.
+- `packages/completion-bridge` runs pi-host's chat completions, model catalogue and provider quota, with one adapter for Pi and one for OMP; pi-host keeps only the HTTP routes. Read its README before changing either side.
 - The root `package.json` is a bun workspace of `pi-host` and `packages/*`: one `bun.lock` and one `node_modules` at the root (`bun install` there). A package under `packages/` keeps its own README, types and tests; pi-host imports it as `workspace:*`.
 - Keep the `package.json` overrides `@jupyter/web-components` and `@jupyter/react-components` at `^0.17.1`: without them the page freezes.
 - No patch-package: production installs with `npm ci --ignore-scripts`. Library fixes go into `next.config.mjs`, in both the `turbopack` and the `webpack` block.

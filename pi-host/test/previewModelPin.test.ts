@@ -8,6 +8,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createModels, fauxAssistantMessage, fauxProvider, type FauxProviderHandle } from "@earendil-works/pi-ai";
+import type { CompletionBridge } from "completion-bridge";
+import { createPiBridge } from "completion-bridge/pi";
 import type { Engine } from "harness-bridge";
 import { createEngineBridge } from "../src/engine/index.ts";
 import { createGateway } from "../src/gateway/index.ts";
@@ -17,7 +19,7 @@ const PINNED = "anthropic/cheap";
 const REQUESTED = "anthropic/expensive";
 
 let faux: FauxProviderHandle;
-let models: ReturnType<typeof createModels>;
+let completions: CompletionBridge;
 let modelsCalled: string[];
 const temporaryFolders: string[] = [];
 
@@ -27,8 +29,9 @@ afterEach(() => {
 
 beforeEach(() => {
   faux = fauxProvider({ provider: "anthropic", models: [{ id: "cheap" }, { id: "expensive" }] });
-  models = createModels();
+  const models = createModels();
   models.setProvider(faux.provider);
+  completions = createPiBridge({ models: async () => models });
   modelsCalled = [];
   const answer = (_context: unknown, _options: unknown, _state: unknown, model: { provider: string; id: string }) => {
     modelsCalled.push(`${model.provider}/${model.id}`);
@@ -38,7 +41,7 @@ beforeEach(() => {
 });
 
 async function complete(pinnedModel: string | undefined, isStream: boolean): Promise<Response> {
-  const gateway = createGateway(async () => models, async () => ({}), undefined, pinnedModel);
+  const gateway = createGateway(completions, pinnedModel);
   const url = new URL("http://pi-host/v1/chat/completions");
   const body = JSON.stringify({ model: REQUESTED, stream: isStream, messages: [{ role: "user", content: "hi" }] });
   const response = await gateway(new Request(url, { method: "POST", body }), url);
@@ -117,14 +120,26 @@ describe("engine bridge", () => {
 
 describe("reading the pin at start", () => {
   test.each([{ label: "unset", value: undefined }, { label: "empty", value: "" }])("$label is no pin", async ({ value }) => {
-    expect(await readPreviewModel({ GIGACHAD_PREVIEW_MODEL: value }, async () => models)).toBeUndefined();
+    expect(await readPreviewModel({ GIGACHAD_PREVIEW_MODEL: value }, completions)).toBeUndefined();
+  });
+
+  test.each([undefined, ""])("without a pin (%p) the bridge is asked nothing", async (value) => {
+    const asked: string[] = [];
+    const serves = async (model: string) => asked.push(model) > 0;
+    await readPreviewModel({ GIGACHAD_PREVIEW_MODEL: value }, { serves });
+    expect(asked).toEqual([]);
+  });
+
+  test("a catalogue that cannot be read fails with its own error", async () => {
+    const serves = () => Promise.reject(new Error("models.json is broken"));
+    await expect(readPreviewModel({ GIGACHAD_PREVIEW_MODEL: PINNED }, { serves })).rejects.toThrow("models.json is broken");
   });
 
   test("a known model is the pin", async () => {
-    expect(await readPreviewModel({ GIGACHAD_PREVIEW_MODEL: PINNED }, async () => models)).toBe(PINNED);
+    expect(await readPreviewModel({ GIGACHAD_PREVIEW_MODEL: PINNED }, completions)).toBe(PINNED);
   });
 
   test.each(["anthropic/unknown", "cheap", "nope/cheap"])("%s fails naming the value", async (value) => {
-    await expect(readPreviewModel({ GIGACHAD_PREVIEW_MODEL: value }, async () => models)).rejects.toThrow(value);
+    await expect(readPreviewModel({ GIGACHAD_PREVIEW_MODEL: value }, completions)).rejects.toThrow(value);
   });
 });

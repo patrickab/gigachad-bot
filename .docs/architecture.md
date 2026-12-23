@@ -270,6 +270,7 @@ Coding tabs, the session picker and workbench file chats render agent threads na
 
 Bun service (`pi-host/`, `run-pi-host.sh`, `gigachad-bot-pi-host.service`): the completion gateway (`/v1/*`, `/usage`), the engine bridge to the Pi engine (`/engine/*`, events over `WS /engine/events`), the MCP tool server (own port) and auth. `GET /health` answers `{ok, piVersion}`. It runs no Pi session and no factory action.
 
+- The gateway's routes (`pi-host/src/gateway/`: HTTP, SSE, the preview model pin) sit on one `CompletionBridge` of `packages/completion-bridge`, which runs the completions and reads catalogue and quota. pi-host picks the adapters (Pi, OMP) where it creates the bridge and knows nothing else of either behind the gateway.
 - Threads run in the Pi engine (`gigachad-bot-pi-engine.service`); runs continue without a client and across backend and pi-host restarts.
 - pi-host serves the Pi engine together with its threads store (`pi-host/src/engine/threadsStore.ts`): a moved thread keeps an old thread id as an alias of the Pi session that continues it; a frozen thread (of a harness the Pi engine does not serve, or without a Pi session) is listed and readable, never run or changed.
 - A preview's pi-host uses the machine's one Pi engine, so it sees the owner's real threads. With `GIGACHAD_OWN_THREADS_FILE` set (`pi-host/src/engine/ownThreads.ts`) it changes only threads it created: reads of others pass, changes answer 409, and their Browser panel socket closes with 1008 (agent-browser sessions are machine-wide).
@@ -523,7 +524,7 @@ templates/latex/
 
 ## Provider usage
 
-- `GET /api/provider-usage` reads pi-host `GET /usage` via `lib/provider_usage.py`: the subscription quota of each provider Pi is logged in to (`pi-host/src/gateway/usage.ts`: Anthropic's OAuth subscription, Mistral's Vibe Code and API budgets), cached 60 s by pi-host, `?refresh=true` bypasses.
+- `GET /api/provider-usage` reads pi-host `GET /usage` via `lib/provider_usage.py`: the subscription quota of each provider Pi is logged in to (`packages/completion-bridge/src/pi/usage.ts`: Anthropic's OAuth subscription, Mistral's Vibe Code and API budgets), cached 60 s in pi-host's completion bridge, `?refresh=true` bypasses.
 - Returns per provider the worst limit per window (`5h`, `7d`, `week`, `month`, `api`). A provider whose endpoint fails keeps its last good report for up to an hour (reset times aged), then shows `unavailable`; 502 only when pi-host fails and no report is recent.
 - Weekly values never replace missing five-hour limits: a row leads with its `5h` window, else its first non-weekly one (Mistral's `month`).
 

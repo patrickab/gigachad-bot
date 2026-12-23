@@ -330,7 +330,7 @@ function brainstormSample(look: BrainstormLook): BrainstormAnswer {
 function wavesListSample(look: BrainstormLook): WavesListAnswer {
   // The tree holds no workspace row: the committed shapes of `tree.now[]` come from wave rows.
   const input: TreeInput = { ...LISTED_INPUT, brainstorm: look };
-  return { version: ANSWER_VERSIONS["waves.list"], waves: LISTED.map((listed) => listed.view), orchestrators: [], plans: [...input.plans], tree: factoryTree(input, NOW), agents: agentTable(input, NOW), brainstorm: brainstormSample(look), workspaces: workspacesListSample().workspaces };
+  return { version: ANSWER_VERSIONS["waves.list"], waves: LISTED.map((listed) => listed.view), orchestrators: [], plans: [...input.plans], tree: factoryTree(input, NOW), agents: agentTable(input, NOW), brainstormRef: { repo: look.repo, store: look.store }, brainstorm: brainstormSample(look), workspaces: workspacesListSample().workspaces };
 }
 
 function planSample(): PlanAnswer {

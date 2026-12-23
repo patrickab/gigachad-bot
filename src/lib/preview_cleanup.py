@@ -1,4 +1,5 @@
-"""Live previews of ended workspaces disappear without anyone opening their thread: a background sweep forgets them.
+"""Live previews nobody uses end without anyone opening their thread: a background sweep stops the idle ones
+(`workspace_preview.stop_idle`) and forgets those of ended workspaces.
 
 - Candidates are the full UUIDs among the `live-<id>` state directories and the `gigachad_preview_live-<id>` databases
   of `preview_server_url()`; test suites use other ids on the same server
@@ -6,7 +7,7 @@
 - Only the factory's `workspaces.list` says what is open. A sweep whose listing or answer fails raises before any drop
 - `lib.workspace_preview.forget` ends a preview that has a state; what no state names (a database, a directory without
   a readable `state.json`) is removed after it, under the same lock
-- Provides `start()`/`stop()` for the backend lifespan: `sweep()` now and every `SWEEP_SECONDS`, in every backend
+- Provides `start()`/`stop()` for the backend lifespan: both now and every `SWEEP_SECONDS`, in every backend
   worker; two sweeps at once are harmless, as a workspace never reopens and drops take turns under the lock
 """
 
@@ -29,7 +30,7 @@ from lib.factory_preview import (
     _task_directory,
     preview_server_url,
 )
-from lib.workspace_preview import KEY_PREFIX, forget
+from lib.workspace_preview import KEY_PREFIX, forget, stop_idle
 
 log = logging.getLogger(__name__)
 
@@ -105,6 +106,11 @@ def _drop_preview(workspace_id: str) -> None:
 async def _sweep_forever() -> None:
     while True:
         try:
+            if count := await asyncio.to_thread(stop_idle):
+                log.info("Stopped %d idle live previews", count)
+        except Exception:
+            log.exception("Stopping idle previews failed")
+        try:
             if count := await sweep():
                 log.info("Dropped the live previews of %d ended workspaces", count)
         except Exception:
@@ -116,7 +122,7 @@ _sweeper: asyncio.Task[None] | None = None
 
 
 def start() -> None:
-    """Sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime."""
+    """Stop idle previews and sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime."""
     global _sweeper
     _sweeper = asyncio.create_task(_sweep_forever(), name="preview-cleanup")
 

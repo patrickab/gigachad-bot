@@ -511,6 +511,8 @@ thread-workspaces).
     `--cwd` on reload
   - Warm set: per repository the two most recently selected previews run; selecting a third stops the least recently
     selected one; previews of different repositories never stop each other
+  - Idle: a preview not selected for 15 minutes stops, checked every 10, unless an agent's browser has it open. The
+    browser selects it again every 5 minutes while its tab is in view, so only previews out of sight stop
   - A stopped preview keeps its address, which the agent was told at thread start
   - An ended workspace's preview (processes, state directory, database) is dropped by the backend's periodic sweep
     (`src/lib/preview_cleanup.py`), also when nobody opens the thread; it drops nothing while the factory does not answer

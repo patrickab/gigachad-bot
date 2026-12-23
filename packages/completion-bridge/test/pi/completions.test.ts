@@ -1,0 +1,120 @@
+// What only the Pi adapter does, over pi-ai's faux provider: signed thinking, the provider filter, the Vibe quota payload.
+import { beforeEach, describe, expect, test } from "bun:test";
+import {
+  type AssistantMessage,
+  createModels,
+  type FauxProviderHandle,
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxText,
+  type Models,
+  type TranscriptContext,
+} from "@earendil-works/pi-ai";
+import type { Completion, CompletionBridge, CompletionChunk, CompletionRequest, StreamFailure } from "../../src/index";
+import { createPiBridge } from "../../src/pi/index";
+import { vibeQuotaPayload } from "../../src/pi/request";
+
+let faux: FauxProviderHandle;
+let bridge: CompletionBridge;
+
+function modelsOf(...providers: FauxProviderHandle["provider"][]): Models {
+  const models = createModels();
+  for (const provider of providers) models.setProvider(provider);
+  return models;
+}
+
+beforeEach(() => {
+  faux = fauxProvider({ provider: "anthropic", models: [{ id: "claude-test", reasoning: true }, { id: "plain" }] });
+  const codex = fauxProvider({ provider: "openai-codex", models: [{ id: "gpt-test" }] });
+  const models = modelsOf(faux.provider, codex.provider);
+  bridge = createPiBridge({ models: async () => models });
+});
+
+async function complete(request: CompletionRequest): Promise<Completion> {
+  const result = await bridge.complete(request, new AbortController().signal);
+  if (result.type !== "completion") throw new Error(`expected a completion, got a ${result.type}`);
+  return result.completion;
+}
+
+async function streamedChunks(request: CompletionRequest): Promise<CompletionChunk[]> {
+  const result = await bridge.complete({ ...request, stream: true }, new AbortController().signal);
+  if (result.type !== "stream") throw new Error(`expected a stream, got a ${result.type}`);
+  const isChunk = (value: CompletionChunk | StreamFailure): value is CompletionChunk => !("error" in value);
+  const values = await Array.fromAsync(result.chunks);
+  expect(values.every(isChunk)).toBe(true);
+  return values.filter(isChunk);
+}
+
+const user = (content: string) => ({ role: "user" as const, content });
+const signedThinking = { type: "thinking" as const, thinking: "let me think", thinkingSignature: "sig-1" };
+
+test("signed thinking_blocks go out (stream and non-stream) and come back in", async () => {
+  let seen: TranscriptContext | undefined;
+  faux.setResponses([
+    fauxAssistantMessage([signedThinking, fauxText("answer")]),
+    fauxAssistantMessage([signedThinking, fauxText("answer")]),
+    (context) => {
+      seen = context;
+      return fauxAssistantMessage("second turn");
+    },
+  ]);
+  const request: CompletionRequest = { model: "anthropic/claude-test", messages: [user("think")], reasoning_effort: "high" };
+  const message = (await complete(request)).choices[0]!.message;
+  expect(message.reasoning_content).toBe("let me think");
+  expect(message.thinking_blocks).toEqual([{ type: "thinking", thinking: "let me think", signature: "sig-1" }]);
+
+  const chunks = await streamedChunks(request);
+  const blockChunks = chunks.filter((chunk) => chunk.choices[0]?.delta.thinking_blocks);
+  expect(blockChunks).toHaveLength(1);
+  expect(blockChunks[0]!.choices[0]!.delta).toEqual({
+    reasoning_content: "",
+    thinking_blocks: [{ type: "thinking", thinking: "let me think", signature: "sig-1" }],
+  });
+
+  await complete({
+    ...request,
+    messages: [user("think"), { role: "assistant", content: "answer", thinking_blocks: message.thinking_blocks }, user("again")],
+  });
+  const assistant = seen?.messages.find((entry) => entry.role === "assistant") as AssistantMessage | undefined;
+  expect(assistant?.content[0]).toMatchObject({ type: "thinking", thinking: "let me think", thinkingSignature: "sig-1" });
+});
+
+describe("the provider filter", () => {
+  test("models lists the served providers with their thinking ladder, no Codex", async () => {
+    const byId = Object.fromEntries((await bridge.models()).map((model) => [model.id, model]));
+    expect(Object.keys(byId).sort()).toEqual(["anthropic/claude-test", "anthropic/plain"]);
+    expect(byId["anthropic/claude-test"]!.thinking_levels).toContain("high");
+    expect(byId["anthropic/plain"]!.thinking_levels).toEqual([]);
+    expect(byId["anthropic/plain"]).toMatchObject({ object: "model", owned_by: "anthropic", reasoning: false });
+  });
+
+  test.each([
+    ["anthropic/claude-test", true],
+    ["claude-test", true],
+    ["anthropic/nope", false],
+    ["openai-codex/gpt-test", false],
+    ["gpt-test", false],
+    ["", false],
+  ])("serves(%p) is %p", async (id, isServed) => {
+    expect(await bridge.serves(id)).toBe(isServed);
+  });
+
+  test("without an Anthropic login its models are served but not listed", async () => {
+    const loggedOut = { ...faux.provider, auth: { apiKey: { name: "Faux", resolve: async () => undefined } } };
+    const loggedOutBridge = createPiBridge({ models: async () => modelsOf(loggedOut) });
+    expect(await loggedOutBridge.models()).toEqual([]);
+    expect(await loggedOutBridge.serves("anthropic/claude-test")).toBe(true);
+  });
+});
+
+describe("Mistral Vibe quota", () => {
+  const model = (provider: string) => ({ provider }) as Parameters<typeof vibeQuotaPayload>[1];
+
+  test("mistral requests carry metadata.call_source=vibe_code and keep other metadata", () => {
+    expect(vibeQuotaPayload({ model: "m", metadata: { a: 1 } }, model("mistral"))).toEqual({ model: "m", metadata: { a: 1, call_source: "vibe_code" } });
+  });
+
+  test("other providers are left untouched", () => {
+    expect(vibeQuotaPayload({ model: "m" }, model("anthropic"))).toBeUndefined();
+  });
+});

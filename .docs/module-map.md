@@ -314,6 +314,30 @@
 │   │   │       ├── workspace-sync.ts             `workspaces.sync`: brings the target's green tip into a workspace's worktree at its agent's turn boundary (contract…
 │   │   │       └── workspaces.ts                 Workspaces (contract `workspaces`): the record of an outside agent's long-lived worktree, its store and its open and…
 │   │   └── tsconfig.json                         ?
+│   ├── completion-bridge/                        ?
+│   │   ├── README.md                             ?
+│   │   ├── package.json                          ?
+│   │   ├── src/                                  ?
+│   │   │   ├── conformance/                      ?
+│   │   │   │   ├── index.ts                      Entry `completion-bridge/conformance`: registers the `bun:test` suite every `Completer` must pass.
+│   │   │   │   └── subject.ts                    What the conformance suite runs against: an adapter over a stubbed provider that the suite scripts and observes.
+│   │   │   ├── contract.ts                       The contract every completion adapter fulfils: OpenAI's chat-completions JSON as plain values, the operations and…
+│   │   │   ├── index.ts                          completion-bridge: the seam between pi-host and whatever runs its chat completions. This entry (`completion-bridge`)…
+│   │   │   ├── omp/                              ?
+│   │   │   │   ├── chunks.ts                     Reads the OMP gateway's SSE answer into plain chunk values.
+│   │   │   │   ├── index.ts                      Entry `completion-bridge/omp`: Anthropic chat completions through `omp auth-gateway`.
+│   │   │   │   └── services.ts                   The two OMP services completions run through: `omp auth-broker` (holds the credentials) and `omp auth-gateway` (serves…
+│   │   │   ├── pi/                               ?
+│   │   │   │   ├── completions.ts                One chat completion over pi-ai, stream and non-stream.
+│   │   │   │   ├── index.ts                      completion-bridge/pi: completions, the model list and the quota over Pi's own runtime and logins.
+│   │   │   │   ├── models.ts                     Model listing and lookup of the Pi adapter, limited to the providers the bridge may serve.
+│   │   │   │   ├── pi-usage-meters.d.ts          Types for the two `pi-usage-meters` core helpers the Pi adapter uses (the package ships plain JS).
+│   │   │   │   ├── request.ts                    Completion request -> pi-ai context and stream options.
+│   │   │   │   ├── response.ts                   pi-ai results -> completions and completion chunks.
+│   │   │   │   ├── runtime.ts                    Pi's model runtime for the Pi adapter: Pi's registry, `auth.json` and token refresh.
+│   │   │   │   └── usage.ts                      The subscription quota of every configured provider, cached 60 s per `createUsage`.
+│   │   │   └── route.ts                          Chooses the adapter of each completion: Anthropic models go to OMP when it is there, everything else to Pi.
+│   │   └── tsconfig.json                         ?
 │   ├── harness-bridge/                           ?
 │   │   ├── .gitignore                            ?
 │   │   ├── AGENTS.md                             ?
@@ -673,18 +697,10 @@
 │   │   │   ├── threadSetup.ts                    Turn-start refresh: re-resolves a role thread's place before each turn and applies it when its config version changed.
 │   │   │   └── threadsStore.ts                   The store of what the retired engine leaves behind for pi-host: moved threads (an old thread id kept as an alias of the…
 │   │   ├── gateway/                              Serves model completions, the model list and provider quotas over HTTP, and holds the preview model pin.
-│   │   │   ├── completions.ts                    `POST /v1/chat/completions`: OpenAI chat completions over pi-ai, stream and non-stream.
+│   │   │   ├── completionBridge.ts               This pi-host's one `CompletionBridge`: the only place that chooses completion-bridge's adapters.
 │   │   │   ├── extension.ts                      Absolute path of the `gateway-provider` Pi extension that points a Pi child at this pi-host's `/v1`.
 │   │   │   ├── index.ts                          HTTP routes for model completions (/v1/models, /v1/chat/completions) and provider quota (/usage).
-│   │   │   ├── models.ts                         Model listing and lookup for the completion gateway, limited to the allowed providers and the user's Vibe plan.
-│   │   │   ├── omp.ts                            OMP gateway: Anthropic chat completions through `omp auth-gateway`, the path that worked before the Pi migration.
-│   │   │   ├── openai.ts                         OpenAI chat-completions wire types the gateway accepts and the HTTP error it maps to a status.
-│   │   │   ├── pi-usage-meters.d.ts              Types for the two `pi-usage-meters` core helpers pi-host uses (the package ships plain JS).
-│   │   │   ├── previewModel.ts                   Environment pin (GIGACHAD_PREVIEW_MODEL) that forces every model call of one pi-host onto a single model.
-│   │   │   ├── request.ts                        OpenAI request -> pi-ai context and stream options.
-│   │   │   ├── response.ts                       pi-ai results -> OpenAI chat-completion bodies and SSE chunks.
-│   │   │   ├── runtime.ts                        Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and token refresh.
-│   │   │   └── usage.ts                          `GET /usage`: the subscription quota of every configured provider, cached process-wide for 60 s.
+│   │   │   └── previewModel.ts                   Environment pin (GIGACHAD_PREVIEW_MODEL) that forces every model call of one pi-host onto a single model.
 │   │   ├── json.ts                               JSON value checks and the file handling of pi-host's small state files, shared by every pi-host module.
 │   │   ├── memory/                               ?
 │   │   │   └── routes.ts                         The Memory window's routes (contract user-memory-wiring, "pi-host Memory routes"): a thin translation of HTTP to…
@@ -1654,7 +1670,7 @@
 │       ├── pi_session_files.py                   Read-only parser and lister of Pi and OMP session files: headers, facts, branch transcripts and images.
 │       ├── postgres_data_store.py                PostgreSQL implementation of the application DataStore contract.
 │       ├── postgres_pool.py                      The process-wide PostgreSQL connection pool.
-│       ├── preview_cleanup.py                    Live previews of ended workspaces disappear without anyone opening their thread: a background sweep forgets them.
+│       ├── preview_cleanup.py                    Live previews nobody uses end without anyone opening their thread: a background sweep stops the idle ones…
 │       ├── process_owner.py                      Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them.
 │       ├── project_rename.py                     Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk…
 │       ├── project_store.py                      The project catalog: slug-named projects with kanban cards, chat tabs, files and an optional linked folder.

@@ -451,3 +451,34 @@ def test_the_app_flag_follows_the_section(tmp_path, section, app):
     worktree = _workspace(tmp_path, "app", _section("exec sleep 30", **section))
 
     assert select("ws-app", tmp_path / "repo", worktree).app is app
+
+
+def _make_idle(workspace_id: str) -> None:
+    state = _state(workspace_id)
+    state.selected_at -= workspace_preview.IDLE_SECONDS + 1
+    factory_preview._write_state(state)
+
+
+def test_an_idle_preview_stops_and_the_next_selection_starts_it_again(tmp_path):
+    worktree = _workspace(tmp_path, "ws1", _section(SERVER))
+    select("ws1", tmp_path, worktree)
+    _wait_for("ws1", "ready")
+    assert workspace_preview.stop_idle() == 0
+    _make_idle("ws1")
+    pids = _pids("ws1")
+    assert workspace_preview.stop_idle() == 1
+    assert status("ws1").state == "stopped"
+    assert not still_running(pids, 5)
+    select("ws1", tmp_path, worktree)
+    _wait_for("ws1", "ready")
+
+
+def test_an_idle_preview_an_agents_browser_has_open_keeps_running(tmp_path):
+    worktree = _workspace(tmp_path, "ws1", _section(SERVER, review_gate=GATE))
+    select("ws1", tmp_path, worktree)
+    _wait_for("ws1", "ready")
+    _make_idle("ws1")
+    port = int(_state("ws1").review_url.split(":")[2].split("/")[0])
+    with socket.create_connection(("127.0.0.1", port)):
+        assert workspace_preview.stop_idle() == 0
+    assert status("ws1").state == "ready"

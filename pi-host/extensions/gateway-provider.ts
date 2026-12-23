@@ -51,7 +51,7 @@ export default async function (pi: ExtensionAPI) {
     if (!response.ok) return;
     const payload: unknown = await response.json();
     if (!payload || typeof payload !== "object" || !("data" in payload) || !Array.isArray(payload.data)) return;
-    // pi-host's own `modelsBody` shape (src/gateway/models.ts).
+    // The rows are completion-bridge's `CompletionModel` (packages/completion-bridge/src/contract.ts).
     models = payload.data as GatewayModel[];
   } catch {
     return;

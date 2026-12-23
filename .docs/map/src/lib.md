@@ -77,7 +77,7 @@
 | [`pi_session_files.py`](lib/pi_session_files.py.md)             | Read-only parser and lister of Pi and OMP session files: headers, facts, branch transcripts and images. |
 | [`postgres_data_store.py`](lib/postgres_data_store.py.md)       | PostgreSQL implementation of the application DataStore contract. |
 | [`postgres_pool.py`](lib/postgres_pool.py.md)                   | The process-wide PostgreSQL connection pool. |
-| [`preview_cleanup.py`](lib/preview_cleanup.py.md)               | Live previews of ended workspaces disappear without anyone opening their thread: a background sweep forgets them. |
+| [`preview_cleanup.py`](lib/preview_cleanup.py.md)               | Live previews nobody uses end without anyone opening their thread: a background sweep stops the idle ones… |
 | [`process_owner.py`](lib/process_owner.py.md)                   | Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them. |
 | [`project_rename.py`](lib/project_rename.py.md)                 | Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk… |
 | [`project_store.py`](lib/project_store.py.md)                   | The project catalog: slug-named projects with kanban cards, chat tabs, files and an optional linked folder. |
@@ -269,7 +269,7 @@
 | [`View`](lib/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/share_links.py:35` |
 | [`WorkspaceConflict`](lib/thread_workspaces.py.md#interface-WorkspaceConflict) | class | ×1 | ×1 | The files that conflict with the workspace's target branch. | `src/lib/thread_workspaces.py:65-69` |
 | [`WorkspaceEnded`](lib/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×1 | ×1 | The thread's workspace landed or was released: no turn or `!` command starts in it; the message says why. | `src/lib/thread_workspaces.py:61-62` |
-| [`WorkspacePreview`](lib/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×1 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/workspace_preview.py:74-85` |
+| [`WorkspacePreview`](lib/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×1 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/workspace_preview.py:79-90` |
 | [`aiter_in_thread`](lib/async_utils.py.md#interface-aiter_in_thread) | function | ×1 | ×1 | Iterate a blocking iterable, pulling each item in a worker thread. | `src/lib/async_utils.py:15-19` |
 | [`annotation_canvas`](lib/references.py.md#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:154-168` |
 | [`architecture_prefix`](lib/storage_namespace.py.md#interface-architecture_prefix) | function | ×1 | ×1 | One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts. | `src/lib/storage_namespace.py:91-93` |
@@ -1410,7 +1410,7 @@ class WorkspaceEnded(Exception)
 
 The thread's workspace landed or was released: no turn or `!` command starts in it; the message says why.
 
-**`WorkspacePreview`** · `src/lib/workspace_preview.py:74-85` · class · ×1 files · ×1 uses
+**`WorkspacePreview`** · `src/lib/workspace_preview.py:79-90` · class · ×1 files · ×1 uses
 
 ```python
 class WorkspacePreview(BaseModel)

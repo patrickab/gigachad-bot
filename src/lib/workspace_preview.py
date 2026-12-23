@@ -13,6 +13,8 @@
   the preview ends it too, and a state whose copying process is gone reads `failed`
 - Warm set: per repository the `WARM_PREVIEWS_PER_REPOSITORY` most recently selected previews run; a selection stops
   the least recently selected others of its repository only
+- Idle: `stop_idle` stops a running preview nobody selected for `IDLE_SECONDS`, unless an agent's browser holds a
+  connection to its own gate; the browser selects again every few minutes while its tab is in view
 - After a preview was ready only a process that ended counts as a crash: one that runs but does not answer is
   reloading and reads `starting`. A crash restarts the preview on the next `status` or `select`, keeping its error;
   a preview that failed before it was ready stays `failed` until `select`
@@ -27,6 +29,7 @@ import signal
 import sys
 import time
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel
 
@@ -66,8 +69,10 @@ from lib.factory_preview import (
 
 KEY_PREFIX = "live-"
 WARM_PREVIEWS_PER_REPOSITORY = 2
+IDLE_SECONDS = 15 * 60
 # No process of a section can have this name: a `PortName` holds no dash.
 COPY_PROCESS = "database-copy"
+TCP_ESTABLISHED = "01"
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -153,6 +158,33 @@ def status(workspace_id: str) -> WorkspacePreview | None:
         # Its processes run but do not all answer: one is reloading an edit.
         return _answer(state, "starting", url=through_gate(state.url))
     return _answer(state, preview.state, url=preview.url, error=preview.error)
+
+
+def stop_idle() -> int:
+    """Stop the running previews that are out of use (module docstring); the number stopped."""
+    with _locked():
+        _reap()
+        selected_before = time.time() - IDLE_SECONDS
+        idle = [
+            state for state in _live_states()
+            if not state.is_stopped and state.selected_at < selected_before and not _is_open_in_agent_browser(state)
+        ]
+        for state in idle:
+            _stop(state)
+    return len(idle)
+
+
+def _is_open_in_agent_browser(state: LiveState) -> bool:
+    """Whether a page of the preview is open through its own gate, which only host processes reach.
+
+    A page keeps its hot-reload WebSocket open, so an open page always holds a connection.
+    """
+    if state.review_url is None:
+        return False
+    port_hex = f":{urlsplit(state.review_url).port:04X}"
+    sockets = [line.split() for line in Path("/proc/net/tcp").read_text().splitlines()[1:]]
+    # Fields of `proc_net_tcp(5)`: local address as hex `<ip>:<port>`, remote address, state.
+    return any(local.endswith(port_hex) and tcp_state == TCP_ESTABLISHED for _, local, _, tcp_state, *_ in sockets)
 
 
 def forget(workspace_id: str) -> None:
