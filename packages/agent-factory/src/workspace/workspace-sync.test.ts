@@ -9,7 +9,7 @@ import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { registerRepo } from "../base/settings.ts";
 import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { proofView } from "../wave/gates-prove.ts";
+import { proofsOfCommit, proofView } from "../wave/gates-prove.ts";
 import { targetGate } from "../plan/sync-facts.ts";
 
 useCoreFixture();
@@ -93,6 +93,21 @@ test("a target tip that is not green merges nothing", async () => {
   expect([whileProven.merged, afterFailing.merged]).toEqual([0, 0]);
   expect(git(path, "rev-parse", "HEAD")).toBe(head);
   expect((await view(workspace.id)).behind).toBe(1);
+});
+
+test("a sandbox's sync of an unproven target tip merges nothing and starts no proof; a normal one starts it", async () => {
+  const { repo, workspace } = await openWorkspace();
+  const tip = commitOnTarget(repo, { "factory.yaml": 'merge_gates:\n  - ["true"]\n' });
+
+  process.env.FACTORY_SANDBOX_ENV = "MEMORY_STORE_ROOT";
+  expect((await sync(workspace.id)).merged).toBe(0);
+  await callAction("workspaces.list", { repo });
+  expect(await proofsOfCommit(repo, tip)).toEqual([]);
+
+  delete process.env.FACTORY_SANDBOX_ENV;
+  await sync(workspace.id);
+  expect(await proofsOfCommit(repo, tip)).toHaveLength(1);
+  await until(async () => (await proofsOfCommit(repo, tip))[0].state === "passed", 60_000);
 });
 
 test("a released workspace is refused", async () => {

@@ -13,7 +13,7 @@ Consumes:
 
 Provides:
 - `--changed` narrows steps to what the diff reaches
-- `--affected` runs type checks, openapi and only the affected tests, never lint or a package's size check
+- `--affected` runs type checks, openapi, only the affected tests and the desktop build when the change reaches it, never lint or a package's size check
 - `--fix` lets ruff and eslint repair the changed files before any step starts; what is left fails `lint`
 - `--reuse` skips a step that passed on the same files and scope
 - `--dry-run` prints each step's commands instead of running them

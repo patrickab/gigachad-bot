@@ -29,18 +29,19 @@ The facts a target sync is built from (contract target-sync), deterministic and 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`targetGate`](#interface-targetGate) | function | ×2 | ×2 | Whether `commit` of `target` may be synced. A commit no plan landed is proven (`baseProof`, which skips a wave's merge… | `packages/agent-factory/src/plan/sync-facts.ts:33-44` |
-| [`affectedFiles`](#interface-affectedFiles) | function | ×1 | ×2 | The changed files that matter to the touched ones, sorted: changed ∩ touched, plus each changed file a touched file… | `packages/agent-factory/src/plan/sync-facts.ts:69-77` |
-| [`changedFiles`](#interface-changedFiles) | function | ×1 | ×2 | Files `from..to` changes, sorted. | `packages/agent-factory/src/plan/sync-facts.ts:56-58` |
-| [`syncMessage`](#interface-syncMessage) | function | ×1 | ×1 | The message of an affected sync: `conflicts` first (resolving them comes before one's own work), the waves merged in… | `packages/agent-factory/src/plan/sync-facts.ts:92-104` |
+| [`targetGate`](#interface-targetGate) | function | ×2 | ×2 | Whether `commit` of `target` may be synced. A commit no plan landed is proven (`baseProof`, which skips a wave's merge… | `packages/agent-factory/src/plan/sync-facts.ts:33-38` |
+| [`affectedFiles`](#interface-affectedFiles) | function | ×1 | ×2 | The changed files that matter to the touched ones, sorted: changed ∩ touched, plus each changed file a touched file… | `packages/agent-factory/src/plan/sync-facts.ts:81-89` |
+| [`changedFiles`](#interface-changedFiles) | function | ×1 | ×2 | Files `from..to` changes, sorted. | `packages/agent-factory/src/plan/sync-facts.ts:68-70` |
+| [`recordedTargetGate`](#interface-recordedTargetGate) | function | ×1 | ×1 | `targetGate` from what is recorded, starting nothing; null when only a new proof can tell. | `packages/agent-factory/src/plan/sync-facts.ts:41-49` |
+| [`syncMessage`](#interface-syncMessage) | function | ×1 | ×1 | The message of an affected sync: `conflicts` first (resolving them comes before one's own work), the waves merged in… | `packages/agent-factory/src/plan/sync-facts.ts:104-116` |
 | [`SYNC_DIFF_LINES`](#interface-SYNC_DIFF_LINES) | constant | ×0 | ×0 | Lines of diff one sync message shows at most, over all its files. | `packages/agent-factory/src/plan/sync-facts.ts:26` |
-| [`SyncMessageInput`](#interface-SyncMessageInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/plan/sync-facts.ts:79-85` |
+| [`SyncMessageInput`](#interface-SyncMessageInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/plan/sync-facts.ts:91-97` |
 | [`TargetGate`](#interface-TargetGate) | type | ×0 | ×0 |  | `packages/agent-factory/src/plan/sync-facts.ts:21` |
-| [`touchedFiles`](#interface-touchedFiles) | function | ×0 | ×0 | Files changed since `base` in `root`: committed plus uncommitted (tracked and untracked), sorted. | `packages/agent-factory/src/plan/sync-facts.ts:61-63` |
+| [`touchedFiles`](#interface-touchedFiles) | function | ×0 | ×0 | Files changed since `base` in `root`: committed plus uncommitted (tracked and untracked), sorted. | `packages/agent-factory/src/plan/sync-facts.ts:73-75` |
 
 <a id="interface-targetGate"></a>
 
-**`targetGate`** · `packages/agent-factory/src/plan/sync-facts.ts:33-44` · function · ×2 files · ×2 uses
+**`targetGate`** · `packages/agent-factory/src/plan/sync-facts.ts:33-38` · function · ×2 files · ×2 uses
 
 ```ts
 export async function targetGate(repo: string, target: string, commit: string, fallbackOrigin: string | null, env: RunnerEnv): Promise<TargetGate>
@@ -52,7 +53,7 @@ green already, so the author of an unproven commit is outside it.
 
 <a id="interface-affectedFiles"></a>
 
-**`affectedFiles`** · `packages/agent-factory/src/plan/sync-facts.ts:69-77` · function · ×1 files · ×2 uses
+**`affectedFiles`** · `packages/agent-factory/src/plan/sync-facts.ts:81-89` · function · ×1 files · ×2 uses
 
 ```ts
 export async function affectedFiles(repo: string, commit: string | null, changed: readonly string[], touched: readonly string[]): Promise<string[]>
@@ -63,7 +64,7 @@ imports (repo-map's imports, read at `commit` of `repo`, null = its working tree
 
 <a id="interface-changedFiles"></a>
 
-**`changedFiles`** · `packages/agent-factory/src/plan/sync-facts.ts:56-58` · function · ×1 files · ×2 uses
+**`changedFiles`** · `packages/agent-factory/src/plan/sync-facts.ts:68-70` · function · ×1 files · ×2 uses
 
 ```ts
 export async function changedFiles(cwd: string, from: string, to: string): Promise<string[]>
@@ -71,9 +72,19 @@ export async function changedFiles(cwd: string, from: string, to: string): Promi
 
 Files `from..to` changes, sorted.
 
+<a id="interface-recordedTargetGate"></a>
+
+**`recordedTargetGate`** · `packages/agent-factory/src/plan/sync-facts.ts:41-49` · function · ×1 files · ×1 uses
+
+```ts
+export async function recordedTargetGate(repo: string, commit: string): Promise<TargetGate | null>
+```
+
+`targetGate` from what is recorded, starting nothing; null when only a new proof can tell.
+
 <a id="interface-syncMessage"></a>
 
-**`syncMessage`** · `packages/agent-factory/src/plan/sync-facts.ts:92-104` · function · ×1 files · ×1 uses
+**`syncMessage`** · `packages/agent-factory/src/plan/sync-facts.ts:104-116` · function · ×1 files · ×1 uses
 
 ```ts
 export async function syncMessage({ cwd, from, to, files, conflicts }: SyncMessageInput): Promise<string>
@@ -95,7 +106,7 @@ Lines of diff one sync message shows at most, over all its files.
 
 <a id="interface-SyncMessageInput"></a>
 
-**`SyncMessageInput`** · `packages/agent-factory/src/plan/sync-facts.ts:79-85` · interface · ×0 files · ×0 uses
+**`SyncMessageInput`** · `packages/agent-factory/src/plan/sync-facts.ts:91-97` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface SyncMessageInput
@@ -111,7 +122,7 @@ export type TargetGate
 
 <a id="interface-touchedFiles"></a>
 
-**`touchedFiles`** · `packages/agent-factory/src/plan/sync-facts.ts:61-63` · function · ×0 files · ×0 uses
+**`touchedFiles`** · `packages/agent-factory/src/plan/sync-facts.ts:73-75` · function · ×0 files · ×0 uses
 
 ```ts
 export async function touchedFiles(root: string, base: string): Promise<string[]>

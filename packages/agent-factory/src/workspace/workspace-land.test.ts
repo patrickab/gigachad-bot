@@ -8,6 +8,7 @@ import { factoryHome } from "../base/settings.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { landJob, recordLandIntent } from "./workspace-land.ts";
+import { reviewJob } from "./workspace-review.ts";
 import { findWorkspace, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
 useCoreFixture();
@@ -199,6 +200,21 @@ test(
   },
   TEST_TIMEOUT_MS,
 );
+
+test("a sandbox's reads resume no interrupted land or review", async () => {
+  process.env.FACTORY_SANDBOX_ENV = "";
+  const repo = await registeredRepo();
+  const [landing, reviewing] = [await open(repo), await open(repo)];
+  await updateWorkspace(landing.id, (record) => ({ ...record, state: "landing" }));
+  await updateWorkspace(reviewing.id, (record) => ({ ...record, state: "reviewing", review: { state: "running" } }));
+
+  await callAction("workspaces.list", { repo });
+  await callAction("workspaces.get", { id: landing.id });
+  await callAction("workspaces.get", { id: reviewing.id });
+
+  // A runner's log is created as it is spawned.
+  expect([landJob.files(landing.id).log, reviewJob.files(reviewing.id).log].filter(existsSync)).toEqual([]);
+});
 
 test(
   "a land resumed whose finishing throws after the target holds the intent's commit stays landing: not refused, its intent kept",

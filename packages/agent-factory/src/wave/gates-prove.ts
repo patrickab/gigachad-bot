@@ -210,14 +210,24 @@ export async function proveBranch(repo: string, branch: string, origin: string |
  * with `dependencies` linked into its worktree (null: none).
  */
 export async function baseProof(repo: string, branch: string, commit: string, origin: string | null, dependencies: SlotDependencies | null, env: RunnerEnv): Promise<string | null> {
+  if (!(await needsProof(repo, commit))) return null;
+  return (await usableProof(repo, commit)) ?? startProof(repo, branch, commit, origin, dependencies, env);
+}
+
+/** Whether only a proof tells that `commit` is green: it has `merge_gates` and no wave's merge produced it. */
+export async function needsProof(repo: string, commit: string): Promise<boolean> {
   const { config } = await loadTaskFiles(runCommand, repo, commit);
-  if (config.merge_gates.length === 0) return null;
-  if ((await listWaves({ repo })).some((wave) => wave.fold.merge?.to === commit)) return null;
+  if (config.merge_gates.length === 0) return false;
+  return !(await listWaves({ repo })).some((wave) => wave.fold.merge?.to === commit);
+}
+
+/** A passed, flaky or running proof of `commit`; null when there is none. */
+export async function usableProof(repo: string, commit: string): Promise<string | null> {
   for (const id of await proofIds()) {
     const view = await proofView(id).catch(() => undefined);
     if (view?.repo === repo && view.commit === commit && view.state !== "failing" && !view.interrupted) return id;
   }
-  return startProof(repo, branch, commit, origin, dependencies, env);
+  return null;
 }
 
 export async function proofsOfCommit(repo: string, commit: string): Promise<ProofView[]> {

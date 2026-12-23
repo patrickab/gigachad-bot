@@ -50,7 +50,7 @@ Processes and the pid locks of the factory's runners (a task's, a wave's, a proo
 | [`withLock`](#interface-withLock) | re-export | ×11 | ×12 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`lockFile`](#interface-lockFile) | re-export | ×8 | ×8 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`lockHeld`](#interface-lockHeld) | re-export | ×7 | ×11 |  | `packages/agent-factory/src/base/lock.ts:18` |
-| [`startRunner`](#interface-startRunner) | function | ×5 | ×5 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with `env` less the runner-only… | `packages/agent-factory/src/base/lock.ts:47-61` |
+| [`startRunner`](#interface-startRunner) | function | ×5 | ×5 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `inheritableEnv` of `env`… | `packages/agent-factory/src/base/lock.ts:47-59` |
 | [`lockRunner`](#interface-lockRunner) | function | ×4 | ×4 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:30-34` |
 | [`handLockFile`](#interface-handLockFile) | function | ×1 | ×1 | Passes the lock file `path` to the process `pid` (a runner this process spawned); only while this process holds it. | `packages/agent-factory/src/base/lock.ts:37-40` |
 | [`procAlive`](#interface-procAlive) | function | ×1 | ×1 | Liveness from `/proc`: the pid runs and its start time is `start`, which a reused pid never repeats. | `packages/agent-factory/src/base/lock.ts:25-27` |
@@ -74,14 +74,14 @@ Processes and the pid locks of the factory's runners (a task's, a wave's, a proo
 
 <a id="interface-startRunner"></a>
 
-**`startRunner`** · `packages/agent-factory/src/base/lock.ts:47-61` · function · ×5 files · ×5 uses
+**`startRunner`** · `packages/agent-factory/src/base/lock.ts:47-59` · function · ×5 files · ×5 uses
 
 ```ts
 export async function startRunner(runner: { lock: string; argv: string[]; env: RunnerEnv; vars?: RunnerEnv; log: string; cwd: string }): Promise<void>
 ```
 
-Starts `bun <argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with `env` less the runner-only
-variables plus `vars`, and hands it the lock file `lock`, which the caller holds. A runner that does not start
+Starts `bun <argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `inheritableEnv` of
+`env` plus `vars`, and hands it the lock file `lock`, which the caller holds. A runner that does not start
 releases the lock and throws.
 
 <a id="interface-lockRunner"></a>

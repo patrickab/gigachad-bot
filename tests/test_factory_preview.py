@@ -132,6 +132,14 @@ def test_a_preview_starts_in_the_workspace_becomes_ready_behind_the_gate_and_sto
     assert not (previews / task.id).exists()
 
 
+def test_the_processes_name_the_configs_environment_as_their_own_to_the_factory(tmp_path):
+    task = _task(tmp_path, _shell('echo "$FACTORY_SANDBOX_ENV"; exec sleep 30', env={"DATA": "{data_dir}", "STORE": "x"}))
+
+    start_preview(task)
+
+    assert _log(task.id) == "DATA,STORE\n"
+
+
 def test_the_processes_get_the_configs_environment_and_none_of_the_backends(tmp_path, monkeypatch):
     monkeypatch.setenv("GIGACHAD_DATABASE_URL", "postgresql://real/app")
     line = 'echo "url=[$GIGACHAD_DATABASE_URL] data=$DATA home=$HOME repo={repo_path}"; exec sleep 30'
