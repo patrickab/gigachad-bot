@@ -7,6 +7,8 @@
  *   since agent-browser reads global flags (`--session`, `--cdp`, `--state`) anywhere on the line
  * - Screenshots go to the review's screenshot directory under a name picked here, never into the worktree; JPEG at
  *   agent-browser's default viewport width of 1280 px, which no allowed command changes
+ * - Pages are asked to hold their animations (`prefers-reduced-motion`): Chrome draws on the CPU here, and a page
+ *   that animates nonstop costs several cores for the whole review
  * - The tool (`src/pi/agent-tools.ts`) reads the values at each call; the factory sets them per review
  */
 import { readdirSync } from "node:fs";
@@ -19,6 +21,8 @@ export const REVIEW_BROWSER_SESSION_VALUE = "FACTORY_REVIEW_BROWSER_SESSION";
 export const REVIEW_SCREENSHOTS_VALUE = "FACTORY_REVIEW_SCREENSHOTS";
 
 const AGENT_BROWSER = "agent-browser";
+/** On every call, not only the first: agent-browser starts Chrome on whichever command comes first. */
+const CHROME_ARGS = "--force-prefers-reduced-motion";
 const COMMAND_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_CHARS = 20_000;
 
@@ -123,6 +127,7 @@ export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, ex
     AGENT_BROWSER,
     "--session", session,
     "--allowed-domains", previewUrl.hostname,
+    "--args", CHROME_ARGS,
     "--max-output", String(MAX_OUTPUT_CHARS),
     "--screenshot-format", "jpeg",
     command,
