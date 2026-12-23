@@ -1,18 +1,15 @@
-/**
- * OpenAI request -> pi-ai context and stream options.
- *
- * - Consumes: an `OpenAIRequest` and the resolved pi-ai model
- * - Provides: `toContext` (messages, images, tools, signed thinking back in) and `streamOptions`
- *   (tool_choice, clamped reasoning_effort, max tokens, temperature, Mistral Vibe-quota metadata)
- */
+// Completion request -> pi-ai context and stream options.
+// - Consumes a `CompletionRequest` and the resolved pi-ai model.
+// - Provides `toContext` (messages, images, tools, signed thinking back in) and `streamOptions`
+//   (tool_choice, clamped reasoning_effort, max tokens, temperature, Mistral Vibe-quota metadata).
 import {
   type Api,
   type AssistantMessage,
   clampThinkingLevel,
   type Context,
   type ImageContent,
-  type Message,
   type JsonObject,
+  type Message,
   type Model,
   type ModelsSimpleStreamOptions,
   type TextContent,
@@ -20,13 +17,13 @@ import {
   type Tool,
   type Usage,
 } from "@earendil-works/pi-ai";
-import { HttpError, type OpenAIMessage, type OpenAIRequest } from "./openai.ts";
+import { CompletionError, type CompletionMessage, type CompletionRequest } from "../contract";
 
 async function imagePart(url: string, signal: AbortSignal): Promise<ImageContent> {
   const data = /^data:([^;,]+);base64,(.*)$/s.exec(url);
   if (data) return { type: "image", mimeType: data[1]!, data: data[2]! };
   const response = await fetch(url, { signal });
-  if (!response.ok) throw new HttpError(400, `image fetch ${response.status}: ${url}`);
+  if (!response.ok) throw new CompletionError(400, `image fetch ${response.status}: ${url}`);
   return {
     type: "image",
     mimeType: response.headers.get("content-type")?.split(";")[0] ?? "image/png",
@@ -34,7 +31,7 @@ async function imagePart(url: string, signal: AbortSignal): Promise<ImageContent
   };
 }
 
-async function parts(content: OpenAIMessage["content"], signal: AbortSignal): Promise<(TextContent | ImageContent)[]> {
+async function parts(content: CompletionMessage["content"], signal: AbortSignal): Promise<(TextContent | ImageContent)[]> {
   if (content == null) return [];
   if (typeof content === "string") return [{ type: "text", text: content }];
   return Promise.all(
@@ -46,7 +43,7 @@ async function parts(content: OpenAIMessage["content"], signal: AbortSignal): Pr
   );
 }
 
-const textOf = (content: OpenAIMessage["content"]) =>
+const textOf = (content: CompletionMessage["content"]) =>
   typeof content === "string"
     ? content
     : (content ?? []).map((part) => (part.type === "text" ? part.text : "")).join("");
@@ -65,11 +62,11 @@ function toolArguments(raw: string): JsonObject {
   try {
     return JSON.parse(raw);
   } catch {
-    throw new HttpError(400, `tool call arguments are not JSON: ${raw.slice(0, 200)}`);
+    throw new CompletionError(400, `tool call arguments are not JSON: ${raw.slice(0, 200)}`);
   }
 }
 
-function assistantMessage(message: OpenAIMessage, model: Model<Api>, timestamp: number): AssistantMessage {
+function assistantMessage(message: CompletionMessage, model: Model<Api>, timestamp: number): AssistantMessage {
   const content: AssistantMessage["content"] = [];
   for (const block of message.thinking_blocks ?? []) {
     if (block.type === "thinking")
@@ -99,14 +96,14 @@ function assistantMessage(message: OpenAIMessage, model: Model<Api>, timestamp: 
   };
 }
 
-/** Translate the OpenAI messages and tools into a pi-ai context for `model`. */
-export async function toContext(body: OpenAIRequest, model: Model<Api>, signal: AbortSignal): Promise<Context> {
-  if (!Array.isArray(body.messages)) throw new HttpError(400, "messages must be an array");
+/** Translate the request's messages and tools into a pi-ai context for `model`. */
+export async function toContext(request: CompletionRequest, model: Model<Api>, signal: AbortSignal): Promise<Context> {
+  if (!Array.isArray(request.messages)) throw new CompletionError(400, "messages must be an array");
   const system: string[] = [];
   const messages: Message[] = [];
   const toolNames = new Map<string, string>();
   const now = Date.now();
-  for (const message of body.messages) {
+  for (const message of request.messages) {
     switch (message.role) {
       case "system":
       case "developer":
@@ -132,11 +129,11 @@ export async function toContext(body: OpenAIRequest, model: Model<Api>, signal: 
         });
         break;
       default:
-        throw new HttpError(400, `unsupported message ${JSON.stringify(message).slice(0, 200)}`);
+        throw new CompletionError(400, `unsupported message ${JSON.stringify(message).slice(0, 200)}`);
     }
   }
   // OpenAI JSON Schema passes through unchanged: pi-ai tools take plain JSON Schema.
-  const tools: Tool[] | undefined = body.tools?.map(({ function: definition }) => ({
+  const tools: Tool[] | undefined = request.tools?.map(({ function: definition }) => ({
     name: definition.name,
     description: definition.description ?? "",
     parameters: definition.parameters ?? { type: "object", properties: {} },
@@ -148,7 +145,7 @@ export async function toContext(body: OpenAIRequest, model: Model<Api>, signal: 
 /**
  * Mistral bills a request to the plan's Vibe Code quota instead of the exhausted API budget when its body carries
  * `metadata.call_source = "vibe_code"`, as the Vibe CLI sends it. The Pi extension `mistral-vibe.ts` does the same
- * for Pi sessions; gateway calls bypass Pi's extension hooks, so it is set here.
+ * for Pi sessions; the bridge's calls bypass Pi's extension hooks, so it is set here.
  */
 export function vibeQuotaPayload(payload: unknown, model: Model<Api>): unknown {
   if (model.provider !== "mistral" || typeof payload !== "object" || payload === null) return undefined;
@@ -157,18 +154,18 @@ export function vibeQuotaPayload(payload: unknown, model: Model<Api>): unknown {
 }
 
 /** Stream options: tool_choice degrades to auto/none, effort is clamped, temperature drops while thinking. */
-export function streamOptions(body: OpenAIRequest, model: Model<Api>, signal: AbortSignal): ModelsSimpleStreamOptions {
-  const effort = body.reasoning_effort;
+export function streamOptions(request: CompletionRequest, model: Model<Api>, signal: AbortSignal): ModelsSimpleStreamOptions {
+  const effort = request.reasoning_effort;
   const clamped = effort && effort !== "none" && model.reasoning ? clampThinkingLevel(model, effort) : undefined;
   const reasoning = clamped && clamped !== "off" ? (clamped as ThinkingLevel) : undefined;
-  const toolChoice = body.tool_choice === undefined ? undefined : body.tool_choice === "none" ? "none" : "auto";
+  const toolChoice = request.tool_choice === undefined ? undefined : request.tool_choice === "none" ? "none" : "auto";
   return {
     signal,
     reasoning,
     toolChoice,
-    maxTokens: body.max_completion_tokens ?? body.max_tokens,
+    maxTokens: request.max_completion_tokens ?? request.max_tokens,
     // Anthropic rejects temperature together with thinking.
-    temperature: reasoning ? undefined : body.temperature,
+    temperature: reasoning ? undefined : request.temperature,
     onPayload: vibeQuotaPayload,
   };
 }

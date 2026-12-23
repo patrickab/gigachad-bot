@@ -1,15 +1,11 @@
-/**
- * Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and token refresh.
- *
- * - Consumes: the Pi agent dir (`PI_CODING_AGENT_DIR`, default `~/.pi/agent`): `auth.json`, `models.json`, `models-store.json`
- * - Provides: `reloadingPiRuntime`, a pi-ai `Models` collection shared with running Pi processes that reloads when
- *   `models.json` (the backend syncs Ollama's models into it) or `models-store.json` (Pi's catalog refresh adds new
- *   models) changes, so no restart is needed
- *
- * Writes: only `auth.json`, when an OAuth token is refreshed (under Pi's own file lock, so a rotated
- * refresh token is never lost to the Pi sessions sharing it). The model catalog store is read-only
- * here and catalogs are never refreshed over the network: Pi itself keeps `models-store.json` current.
- */
+// Pi's model runtime for the Pi adapter: Pi's registry, `auth.json` and token refresh.
+// - Consumes the Pi agent dir (`PI_CODING_AGENT_DIR`, default `~/.pi/agent`): `auth.json`, `models.json`, `models-store.json`.
+// - Provides `reloadingPiRuntime`, a pi-ai `Models` collection shared with running Pi processes that reloads when
+//   `models.json` (the backend syncs Ollama's models into it) or `models-store.json` (Pi's catalog refresh adds new
+//   models) changes, so no restart is needed.
+// - Writes only `auth.json`, when an OAuth token is refreshed (under Pi's own file lock, so a rotated refresh token is
+//   never lost to the Pi sessions sharing it). The model catalog store is read-only here and catalogs are never
+//   refreshed over the network: Pi itself keeps `models-store.json` current.
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { Models, ModelsStore, ModelsStoreEntry } from "@earendil-works/pi-ai";

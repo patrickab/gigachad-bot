@@ -1,18 +1,18 @@
-/** Pi's runtime over a scratch agent dir: a `models.json` custom provider (Ollama) is listed, served and reloaded on change. */
+// Pi's runtime over a scratch agent dir: a `models.json` custom provider (Ollama) is listed, served and reloaded on change.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Server } from "bun";
-import { createGateway, type GatewayHandler } from "../src/gateway/index.ts";
-import { reloadingPiRuntime } from "../src/gateway/runtime.ts";
+import type { CompletionBridge, CompletionResult } from "../../src/index";
+import { createPiBridge } from "../../src/pi/index";
 
 type HttpServer = Server<undefined>;
 
 const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
 let scratch: string;
 let agentDir: string;
-let gateway: GatewayHandler;
+let bridge: CompletionBridge;
 let ollama: HttpServer;
 let upstreamModels: string[];
 
@@ -54,17 +54,12 @@ async function writeModelsStore(id: string): Promise<void> {
   await rename(staging, join(agentDir, "models-store.json"));
 }
 
-async function call(method: string, path: string, body?: unknown): Promise<Response> {
-  const url = new URL(`http://pi-host${path}`);
-  const init = body === undefined ? { method } : { method, body: JSON.stringify(body), headers: { "content-type": "application/json" } };
-  const response = await gateway(new Request(url, init), url);
-  if (!response) throw new Error(`no route for ${method} ${path}`);
-  return response;
+function complete(model: string): Promise<CompletionResult> {
+  return bridge.complete({ model, messages: [{ role: "user", content: "hi" }] }, new AbortController().signal);
 }
 
 async function listedIds(): Promise<string[]> {
-  const body = (await (await call("GET", "/v1/models")).json()) as { data: { id: string }[] };
-  return body.data.map((model) => model.id);
+  return (await bridge.models()).map((model) => model.id);
 }
 
 async function ollamaIds(): Promise<string[]> {
@@ -72,7 +67,7 @@ async function ollamaIds(): Promise<string[]> {
 }
 
 beforeAll(async () => {
-  scratch = await mkdtemp(join(tmpdir(), "pi-host-runtime-"));
+  scratch = await mkdtemp(join(tmpdir(), "completion-bridge-runtime-"));
   ollama = fakeOllama();
 });
 
@@ -81,7 +76,7 @@ beforeEach(async () => {
   await mkdir(agentDir, { recursive: true });
   process.env.PI_CODING_AGENT_DIR = agentDir;
   upstreamModels = [];
-  gateway = createGateway(reloadingPiRuntime());
+  bridge = createPiBridge();
 });
 
 afterAll(async () => {
@@ -92,15 +87,14 @@ afterAll(async () => {
 });
 
 describe("models.json custom provider", () => {
-  test("is listed and served through the gateway", async () => {
+  test("is listed and served through the bridge", async () => {
     await writeModelsJson("qwen3:0.6b");
     expect(await ollamaIds()).toEqual(["ollama/qwen3:0.6b"]);
 
-    const response = await call("POST", "/v1/chat/completions", { model: "ollama/qwen3:0.6b", messages: [{ role: "user", content: "hi" }] });
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as { model: string; choices: { message: { content: string } }[] };
-    expect(body.model).toBe("ollama/qwen3:0.6b");
-    expect(body.choices[0]!.message.content).toBe("hello from qwen3:0.6b");
+    const result = await complete("ollama/qwen3:0.6b");
+    if (result.type !== "completion") throw new Error(`expected a completion, got a ${result.type}`);
+    expect(result.completion.model).toBe("ollama/qwen3:0.6b");
+    expect(result.completion.choices[0]!.message.content).toBe("hello from qwen3:0.6b");
     expect(upstreamModels).toEqual(["qwen3:0.6b"]);
   });
 
@@ -113,8 +107,7 @@ describe("models.json custom provider", () => {
 
     await writeModelsJson("llava:7b");
     expect(await ollamaIds()).toEqual(["ollama/llava:7b"]);
-    const removed = await call("POST", "/v1/chat/completions", { model: "ollama/qwen3:0.6b", messages: [{ role: "user", content: "hi" }] });
-    expect(removed.status).toBe(404);
+    await expect(complete("ollama/qwen3:0.6b")).rejects.toMatchObject({ status: 404 });
   });
 
   test("a models.json created after the start is picked up", async () => {

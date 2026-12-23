@@ -1,23 +1,12 @@
-/** Gateway routes over pi-ai's faux provider: no real model, no Pi runtime, no network. */
+/** Gateway routes over the Pi bridge on pi-ai's faux provider, and over fake bridges: no real model, no Pi runtime, no network. */
 import { beforeEach, describe, expect, test } from "bun:test";
-import {
-  type AssistantMessage,
-  createModels,
-  type FauxProviderHandle,
-  fauxAssistantMessage,
-  fauxProvider,
-  fauxText,
-  fauxToolCall,
-  type Models,
-  type TranscriptContext,
-} from "@earendil-works/pi-ai";
+import { createModels, type FauxProviderHandle, fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
+import { type Completer, type Completion, type CompletionBridge, type CompletionChunk, CompletionError, routeCompletions, type UsageBody } from "completion-bridge";
+import { createPiBridge } from "completion-bridge/pi";
 import { createGateway, type GatewayHandler } from "../src/gateway/index.ts";
-import { vibeQuotaPayload } from "../src/gateway/request.ts";
-import { mapAnthropicUsage, mapMistralUsage } from "../src/gateway/usage.ts";
 
 let faux: FauxProviderHandle;
 let gateway: GatewayHandler;
-let usageCalls: number;
 
 beforeEach(() => {
   faux = fauxProvider({ provider: "anthropic", models: [{ id: "claude-test", reasoning: true }, { id: "plain" }] });
@@ -25,14 +14,7 @@ beforeEach(() => {
   const models = createModels();
   models.setProvider(faux.provider);
   models.setProvider(codex.provider);
-  usageCalls = 0;
-  gateway = createGateway(
-    async () => models,
-    async () => {
-      usageCalls++;
-      return {};
-    },
-  );
+  gateway = createGateway(createPiBridge({ models: async () => models }));
 });
 
 async function call(method: string, path: string, body?: unknown): Promise<Response> {
@@ -55,7 +37,6 @@ async function sseChunks(response: Response): Promise<Chunk[]> {
 }
 
 const user = (content: string) => ({ role: "user", content });
-const signedThinking = { type: "thinking" as const, thinking: "let me think", thinkingSignature: "sig-1" };
 
 describe("GET /v1/models", () => {
   test("lists D13 providers with their thinking ladder, no Codex", async () => {
@@ -136,38 +117,6 @@ describe("POST /v1/chat/completions", () => {
     expect(chunks.at(-1)!.choices[0]!.finish_reason).toBe("tool_calls");
   });
 
-  test("signed thinking_blocks go out (stream and non-stream) and come back in", async () => {
-    let seen: TranscriptContext | undefined;
-    faux.setResponses([
-      fauxAssistantMessage([signedThinking, fauxText("answer")]),
-      fauxAssistantMessage([signedThinking, fauxText("answer")]),
-      (context) => {
-        seen = context;
-        return fauxAssistantMessage("second turn");
-      },
-    ]);
-    const request = { model: "anthropic/claude-test", messages: [user("think")], reasoning_effort: "high" };
-    const body = await (await call("POST", "/v1/chat/completions", request)).json();
-    const message = body.choices[0].message;
-    expect(message.reasoning_content).toBe("let me think");
-    expect(message.thinking_blocks).toEqual([{ type: "thinking", thinking: "let me think", signature: "sig-1" }]);
-
-    const chunks = await sseChunks(await call("POST", "/v1/chat/completions", { ...request, stream: true }));
-    const blockChunks = chunks.filter((chunk) => chunk.choices[0]?.delta.thinking_blocks);
-    expect(blockChunks).toHaveLength(1);
-    expect(blockChunks[0]!.choices[0]!.delta).toEqual({
-      reasoning_content: "",
-      thinking_blocks: [{ type: "thinking", thinking: "let me think", signature: "sig-1" }],
-    });
-
-    await call("POST", "/v1/chat/completions", {
-      ...request,
-      messages: [user("think"), { role: "assistant", content: "answer", thinking_blocks: message.thinking_blocks }, user("again")],
-    });
-    const assistant = seen?.messages.find((entry) => entry.role === "assistant") as AssistantMessage | undefined;
-    expect(assistant?.content[0]).toMatchObject({ type: "thinking", thinking: "let me think", thinkingSignature: "sig-1" });
-  });
-
   test("unknown or unlisted model is a 404", async () => {
     const unknown = await call("POST", "/v1/chat/completions", { model: "anthropic/nope", messages: [user("hi")] });
     expect(unknown.status).toBe(404);
@@ -194,174 +143,147 @@ describe("POST /v1/chat/completions", () => {
   });
 });
 
-describe("GET /usage", () => {
-  const payload = {
-    five_hour: { utilization: 12, resets_at: "2026-11-19T18:50:00.182073+00:00" },
-    limits: [
-      { kind: "session", group: "session", percent: 12, resets_at: "2026-11-19T18:50:00.182073+00:00", scope: null },
-      { kind: "weekly_all", group: "weekly", percent: 77, resets_at: "2026-11-20T04:00:00+00:00", scope: null },
-      { kind: "weekly_scoped", group: "weekly", percent: 97, resets_at: "2026-11-20T04:00:00+00:00", scope: { model: { display_name: "Fable" } } },
-      { kind: "other", group: "monthly", percent: 1, resets_at: null },
-    ],
+/** A bridge whose operations the test names; the others fail. */
+function fakeBridge(operations: Partial<CompletionBridge>): CompletionBridge {
+  const notFaked = async () => {
+    throw new Error("this bridge operation is not faked");
   };
+  return { complete: notFaked, models: notFaked, serves: notFaked, usage: notFaked, close() {}, ...operations };
+}
 
-  test("maps limits[] to 5h and 7d windows, model-scoped keeps its label", () => {
-    expect(mapAnthropicUsage(payload)).toEqual([
-      { window: "5h", usedPercent: 12, resetsAt: "2026-11-19T18:50:00.182Z" },
-      { window: "7d", usedPercent: 77, resetsAt: "2026-11-20T04:00:00.000Z" },
-      { window: "7d", label: "Fable", usedPercent: 97, resetsAt: "2026-11-20T04:00:00.000Z" },
-    ]);
-  });
+/** Serve one request over a gateway on `bridge`. */
+async function answer(bridge: CompletionBridge, path: string, init?: RequestInit): Promise<Response> {
+  const url = new URL(`http://pi-host${path}`);
+  const response = await createGateway(bridge)(new Request(url, init), url);
+  if (!response) throw new Error(`no route for ${path}`);
+  return response;
+}
 
-  test("falls back to five_hour/seven_day without limits[]", () => {
-    expect(mapAnthropicUsage({ five_hour: { utilization: 3, resets_at: null }, seven_day: null })).toEqual([
-      { window: "5h", usedPercent: 3, resetsAt: null },
-    ]);
-  });
+describe("chat completions over HTTP", () => {
+  const request = { model: "anthropic/claude-test", messages: [user("hi")] };
+  const post = (bridge: CompletionBridge, body: object, signal?: AbortSignal) =>
+    answer(bridge, "/v1/chat/completions", { method: "POST", body: JSON.stringify(body), signal });
+  const failing = (error: Error) => fakeBridge({ complete: () => Promise.reject(error) });
 
-  // Mistral's /v1/billing/budget, as the Vibe CLI reads it: the Vibe budget's windows plus the API budget.
-  const budget = {
-    vibe_budget: {
-      usage_percentage: 5.04,
-      initial_budget: 127.5,
-      currency: "EUR",
-      reset_at: "2027-01-01T00:00:00Z",
-      payg_enabled: false,
-      windows: [{ name: "month", counts_for: "customer", amount: 127.5, used: 6.43, usage_percentage: 5.04, resets_at: "2027-01-01T00:00:00Z" }],
+  const upstreamBody = { type: "error", error: { type: "rate_limit_error", message: "slow down" }, request_id: "req-1" };
+  test.each([
+    { label: "a CompletionError with a body", error: new CompletionError(429, "slow down", upstreamBody), status: 429, expected: upstreamBody },
+    {
+      label: "a CompletionError without a body",
+      error: new CompletionError(404, "unknown model"),
+      status: 404,
+      expected: { error: { message: "unknown model", type: "gateway_error", code: 404 } },
     },
-    api_budget: {
-      usage_percentage: 100,
-      initial_budget: 12.74,
-      currency: "EUR",
-      reset_at: "2027-01-01T00:00:00Z",
-      payg_enabled: false,
-      windows: [{ name: "month", counts_for: "customer", amount: 12.74, used: 12.74, usage_percentage: 100, resets_at: "2027-01-01T00:00:00Z" }],
+    {
+      label: "any other error",
+      error: new Error("broken"),
+      status: 500,
+      expected: { error: { message: "broken", type: "gateway_error", code: 500 } },
     },
-    merged: false,
-  };
-
-  test("maps Mistral's budget: the Vibe windows keep their names, the API budget is one api window", () => {
-    expect(mapMistralUsage(budget)).toEqual([
-      { window: "month", usedPercent: 5.04, resetsAt: "2027-01-01T00:00:00.000Z" },
-      { window: "api", usedPercent: 100, resetsAt: "2027-01-01T00:00:00.000Z" },
-    ]);
+  ])("$label answers $status, stream and non-stream", async ({ error, status, expected }) => {
+    for (const stream of [false, true]) {
+      const response = await post(failing(error), { ...request, stream });
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual(expected);
+    }
   });
 
-  test("maps a Vibe budget without windows from its top-level percentage, a missing budget is no limit", () => {
-    expect(mapMistralUsage({ vibe_budget: { usage_percentage: 3.5, reset_at: "2026-12-24T09:00:00Z" } })).toEqual([
-      { window: "month", usedPercent: 3.5, resetsAt: "2026-12-24T09:00:00.000Z" },
-    ]);
-    expect(mapMistralUsage({})).toEqual([]);
-  });
-
-  // Test seam: tokenFor and the Mistral key both read getAuth; neither login touches the network.
-  const logins = (ids: string[]) =>
-    ({
-      getAuth: async (id: string) => {
-        if (!ids.includes(id)) return undefined;
-        return id === "anthropic" ? { source: "OAuth", auth: { apiKey: "token" } } : { auth: { apiKey: "mstrl-key" } };
-      },
-    }) as unknown as Models;
-
-  test("without a login no provider is reported and upstream is never called", async () => {
-    const response = await call("GET", "/usage");
+  test("a failure mid-stream is a frame followed by [DONE]", async () => {
+    const chunk: CompletionChunk = { id: "c1", object: "chat.completion.chunk", created: 1, model: request.model, choices: [] };
+    const failure = { error: { message: "connection lost", type: "gateway_error" } };
+    async function* chunks() {
+      yield chunk;
+      yield failure;
+    }
+    const response = await post(fakeBridge({ complete: async () => ({ type: "stream", chunks: chunks() }) }), { ...request, stream: true });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ fetchedAt: expect.any(String), reports: [] });
-    expect(usageCalls).toBe(0);
+    expect(response.headers.get("cache-control")).toBe("no-cache");
+    expect(await response.text()).toBe(`data: ${JSON.stringify(chunk)}\n\ndata: ${JSON.stringify(failure)}\n\ndata: [DONE]\n\n`);
   });
 
-  test("reports every configured provider, caches for 60 s, refreshes on ?refresh=1", async () => {
-    const seen: { url: string; token: string }[] = [];
-    const handler = createGateway(
-      async () => logins(["anthropic", "mistral"]),
-      async (url, token) => {
-        seen.push({ url, token });
-        return url.includes("mistral") ? budget : payload;
+  /** A bridge whose stream stays silent until its signal aborts, and that signal. */
+  function silentStream() {
+    const given: { signal?: AbortSignal } = {};
+    const bridge = fakeBridge({
+      complete: async (_request, signal) => {
+        given.signal = signal;
+        async function* chunks(): AsyncGenerator<CompletionChunk> {
+          await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+        }
+        return { type: "stream", chunks: chunks() };
       },
-    );
-    const usage = async (path: string) => (await handler(new Request(`http://pi-host${path}`), new URL(`http://pi-host${path}`)))!;
-
-    const first = await usage("/usage");
-    expect(first.status).toBe(200);
-    const body = await first.json();
-    expect(body.reports).toHaveLength(2);
-    expect(body.reports[0]).toEqual({ provider: "anthropic", limits: expect.any(Array) });
-    expect(body.reports[0].limits).toHaveLength(3);
-    expect(body.reports[1]).toEqual({
-      provider: "mistral",
-      limits: [
-        { window: "month", usedPercent: 5.04, resetsAt: "2027-01-01T00:00:00.000Z" },
-        { window: "api", usedPercent: 100, resetsAt: "2027-01-01T00:00:00.000Z" },
-      ],
     });
-    expect(Number.isFinite(Date.parse(body.fetchedAt))).toBe(true);
-    expect(seen.sort((a, b) => a.url.localeCompare(b.url))).toEqual([
-      { url: "https://api.anthropic.com/api/oauth/usage", token: "token" },
-      { url: "https://api.mistral.ai/v1/billing/budget", token: "mstrl-key" },
-    ]);
+    return { bridge, given };
+  }
 
-    await usage("/usage");
-    expect(seen).toHaveLength(2); // the 60 s cache
-    await usage("/usage?refresh=1");
-    expect(seen).toHaveLength(4); // refresh bypasses it
+  test("cancelling the response body aborts the completion", async () => {
+    const { bridge, given } = silentStream();
+    const response = await post(bridge, { ...request, stream: true });
+    expect(given.signal?.aborted).toBe(false);
+    await response.body?.cancel();
+    expect(given.signal?.aborted).toBe(true);
   });
 
-  test("a provider whose endpoint refuses carries its error, the other still reports", async () => {
-    const seen: string[] = [];
-    const handler = createGateway(
-      async () => logins(["anthropic", "mistral"]),
-      async (url) => {
-        seen.push(url);
-        if (url.includes("mistral")) throw Object.assign(new Error("HTTP 429"), { status: 429 });
-        return payload;
+  test("aborting the request aborts the completion", async () => {
+    const { bridge, given } = silentStream();
+    const client = new AbortController();
+    await post(bridge, { ...request, stream: true }, client.signal);
+    expect(given.signal?.aborted).toBe(false);
+    client.abort();
+    expect(given.signal?.aborted).toBe(true);
+  });
+
+  test("every field the client sent reaches the bridge unchanged", async () => {
+    const seen: unknown[] = [];
+    const bridge = fakeBridge({
+      complete: async (completionRequest) => {
+        seen.push(completionRequest);
+        throw new CompletionError(400, "seen enough");
       },
-    );
-    const usage = async (path: string) => (await handler(new Request(`http://pi-host${path}`), new URL(`http://pi-host${path}`)))!;
-
-    const first = await usage("/usage");
-    expect(first.status).toBe(200);
-    const body = await first.json();
-    expect(body.reports).toEqual([
-      { provider: "anthropic", limits: expect.any(Array) },
-      { provider: "mistral", error: { message: "HTTP 429", status: 429 } },
-    ]);
-
-    await usage("/usage");
-    expect(seen).toHaveLength(2); // the failure is cached like a success, until the cache expires
+    });
+    const body = { ...request, temperature: 0.3, metadata: { user_id: "u1" }, messages: [{ ...user("hi"), cache_control: { type: "ephemeral" } }] };
+    await post(bridge, body);
+    expect(seen).toEqual([body]);
   });
+});
 
-  test("a login that cannot be read is that provider's error, not a missing report", async () => {
-    const handler = createGateway(
-      async () =>
-        ({
-          getAuth: async (id: string) => {
-            if (id === "mistral") throw new Error("auth.json is locked");
-            return undefined;
-          },
-        }) as unknown as Models,
-      async () => payload,
-    );
-    const response = (await handler(new Request("http://pi-host/usage"), new URL("http://pi-host/usage")))!;
+describe("GET /usage", () => {
+  test("answers the bridge's body, passes ?refresh=1 on and keeps a failure's status", async () => {
+    const body: UsageBody = { fetchedAt: "2026-11-19T18:50:00.000Z", reports: [{ provider: "anthropic", limits: [] }] };
+    const refreshes: (boolean | undefined)[] = [];
+    const bridge = fakeBridge({
+      usage: async (options) => {
+        refreshes.push(options?.refresh);
+        return body;
+      },
+    });
+    const response = await answer(bridge, "/usage");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(body);
+    await answer(bridge, "/usage?refresh=1");
+    expect(refreshes).toEqual([false, true]);
 
-    expect((await response.json()).reports).toEqual([
-      { provider: "mistral", error: { message: "auth.json is locked", status: 502 } },
-    ]);
+    for (const [error, status] of [[new CompletionError(503, "no login"), 503], [new Error("no login"), 502]] as const) {
+      const failed = await answer(fakeBridge({ usage: () => Promise.reject(error) }), "/usage");
+      expect(failed.status).toBe(status);
+      expect(await failed.json()).toEqual({ error: { message: "no login", status } });
+    }
   });
 });
 
 describe("OMP gateway routing", () => {
   test("Anthropic completions go to OMP with the body intact, other providers stay on Pi", async () => {
     const forwarded: string[] = [];
-    const omp = {
-      handles: (model: unknown) => typeof model === "string" && model.startsWith("anthropic/"),
-      forward: async (_request: Request, body: string) => {
-        forwarded.push(body);
-        return Response.json({ via: "omp" });
+    const omp: Completer = {
+      complete: async (request) => {
+        forwarded.push(JSON.stringify(request));
+        return { type: "completion", completion: { via: "omp" } as unknown as Completion };
       },
+      close() {},
     };
     const models = createModels();
     models.setProvider(fauxProvider({ provider: "anthropic", models: [{ id: "claude-test" }] }).provider);
-    const handler = createGateway(async () => models, undefined, omp);
+    const handler = createGateway(routeCompletions({ pi: createPiBridge({ models: async () => models }), omp }));
     const post = async (model: string) => {
       const url = new URL("http://pi-host/v1/chat/completions");
       const body = JSON.stringify({ model, messages: [user("hi")] });
@@ -378,8 +300,9 @@ describe("OMP gateway routing", () => {
     faux.setResponses([fauxAssistantMessage("ok")]);
     const models = createModels();
     models.setProvider(faux.provider);
-    const handler = createGateway(async () => models, undefined, { handles: () => false, forward: async () => Response.json({}) });
-    const body = JSON.stringify({ model: "anthropic/claude-test", messages: [user("x".repeat(5_000_000))] });
+    const omp = fakeBridge({}); // would fail the completion if the bare id went there
+    const handler = createGateway(routeCompletions({ pi: createPiBridge({ models: async () => models }), omp }));
+    const body = JSON.stringify({ model: "claude-test", messages: [user("x".repeat(5_000_000))] });
     let parses = 0;
     const { parse } = JSON;
     const { json } = Request.prototype;
@@ -397,17 +320,5 @@ describe("OMP gateway routing", () => {
       JSON.parse = parse;
       Request.prototype.json = json;
     }
-  });
-});
-
-describe("Mistral Vibe quota", () => {
-  const model = (provider: string) => ({ provider }) as Parameters<typeof vibeQuotaPayload>[1];
-
-  test("mistral requests carry metadata.call_source=vibe_code and keep other metadata", () => {
-    expect(vibeQuotaPayload({ model: "m", metadata: { a: 1 } }, model("mistral"))).toEqual({ model: "m", metadata: { a: 1, call_source: "vibe_code" } });
-  });
-
-  test("other providers are left untouched", () => {
-    expect(vibeQuotaPayload({ model: "m" }, model("anthropic"))).toBeUndefined();
   });
 });

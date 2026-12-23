@@ -1,28 +1,28 @@
-/**
- * `GET /usage`: the subscription quota of every configured provider, cached process-wide for 60 s.
- *
- * - Consumes: Pi's logins through `Models.getAuth` (Anthropic's OAuth subscription, Mistral's API key) and
- *   `pi-usage-meters`' `tokenFor`/`getJson`, Anthropic's undocumented `GET /api/oauth/usage` and
- *   Mistral's `GET /v1/billing/budget` (the address the Vibe CLI reads for its usage footer)
- * - Provides: `createUsage` -> `(refresh) => Response` with
- *   `{fetchedAt, reports: [{provider, limits?: [{window, label?, usedPercent, resetsAt}], error?: {message, status}}]}`;
- *   a provider without a credential has no report, one whose quota endpoint refuses carries `error` instead
- */
+// The subscription quota of every configured provider, cached 60 s per `createUsage`.
+// - Consumes Pi's logins through `Models.getAuth` (Anthropic's OAuth subscription, Mistral's API key),
+//   `pi-usage-meters`' `tokenFor`/`getJson`, Anthropic's undocumented `GET /api/oauth/usage` and
+//   Mistral's `GET /v1/billing/budget` (the address the Vibe CLI reads for its usage footer).
+// - Provides `createUsage`: a provider without a credential has no report, one whose quota endpoint refuses carries
+//   `error` instead; it rejects only when no provider can be read.
+// The reference carries the module's types to consumers that compile this file through the package's exports.
+/// <reference path="./pi-usage-meters.d.ts" />
 import type { Models } from "@earendil-works/pi-ai";
 import { getJson, tokenFor } from "pi-usage-meters/extensions/core.js";
-import { asRecord } from "../json.ts";
-import { HttpError } from "./openai.ts";
+import { CompletionError, type UsageBody, type UsageLimit, type UsageReport, type UsageWindow } from "../contract";
 
 const ANTHROPIC_USAGE_URL = "https://api.anthropic.com/api/oauth/usage";
 const MISTRAL_BUDGET_URL = "https://api.mistral.ai/v1/billing/budget";
 const CACHE_MS = 60_000;
 
-const USAGE_WINDOWS = ["5h", "7d", "week", "month", "api"] as const;
-export type UsageWindow = (typeof USAGE_WINDOWS)[number];
-export type UsageLimit = { window: UsageWindow; label?: string; usedPercent: number; resetsAt: string | null };
-export type UsageReport = { provider: string; limits?: UsageLimit[]; error?: { message: string; status: number } };
-export type UsageBody = { fetchedAt: string; reports: UsageReport[] };
+const USAGE_WINDOWS: readonly UsageWindow[] = ["5h", "7d", "week", "month", "api"];
+
 export type FetchJson = (url: string, token: string, headers: Record<string, string>) => Promise<unknown>;
+
+/** `value` when it is a plain JSON object, else an empty one. */
+function asRecord(value: unknown): Record<string, unknown> {
+  const isRecord = typeof value === "object" && value !== null && !Array.isArray(value);
+  return isRecord ? (value as Record<string, unknown>) : {};
+}
 
 function isoOrNull(value: unknown): string | null {
   const ms = typeof value === "string" ? Date.parse(value) : NaN;
@@ -84,13 +84,14 @@ export function mapMistralUsage(payload: unknown): UsageLimit[] {
 
 /** The status a failed fetch keeps: the provider's own (e.g. 429), else 502. */
 function failureStatus(error: unknown): number {
-  if (error instanceof HttpError) return error.status;
   const status = error && typeof error === "object" && "status" in error ? error.status : undefined;
   return typeof status === "number" && status >= 400 ? status : 502;
 }
 
+const failureMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 function errorOf(error: unknown): UsageReport["error"] {
-  return { message: error instanceof Error ? error.message : String(error), status: failureStatus(error) };
+  return { message: failureMessage(error), status: failureStatus(error) };
 }
 
 /**
@@ -120,29 +121,23 @@ async function mistralReport(models: Models, fetchJson: FetchJson): Promise<Usag
   }
 }
 
-/** A `/usage` handler with one cache; failures are cached too, so a 429ing endpoint is not hammered. */
+/** The quota read with one cache; failures are cached too, so a 429ing endpoint is not hammered. */
 export function createUsage(models: () => Promise<Models>, fetchJson: FetchJson = getJson) {
-  let cached: { at: number; response: Promise<{ status: number; body: unknown }> } | undefined;
+  let cached: { at: number; body: Promise<UsageBody> } | undefined;
 
-  async function load(): Promise<{ status: number; body: unknown }> {
+  async function load(): Promise<UsageBody> {
     try {
       const runtime = await models();
-      const reports = (
-        await Promise.all([anthropicReport(runtime, fetchJson), mistralReport(runtime, fetchJson)])
-      ).filter((report): report is UsageReport => report !== undefined);
-      const body: UsageBody = { fetchedAt: new Date().toISOString(), reports };
-      return { status: 200, body };
+      const reports = await Promise.all([anthropicReport(runtime, fetchJson), mistralReport(runtime, fetchJson)]);
+      return { fetchedAt: new Date().toISOString(), reports: reports.filter((report) => report !== undefined) };
     } catch (error) {
       // The model runtime itself did not start: no provider can be read.
-      const status = failureStatus(error);
-      const message = error instanceof Error ? error.message : String(error);
-      return { status, body: { error: { message, status } } };
+      throw new CompletionError(failureStatus(error), failureMessage(error));
     }
   }
 
-  return async function usage(refresh: boolean): Promise<Response> {
-    if (refresh || !cached || Date.now() - cached.at > CACHE_MS) cached = { at: Date.now(), response: load() };
-    const { status, body } = await cached.response;
-    return Response.json(body, { status });
+  return async function usage(refresh: boolean): Promise<UsageBody> {
+    if (refresh || !cached || Date.now() - cached.at > CACHE_MS) cached = { at: Date.now(), body: load() };
+    return cached.body;
   };
 }

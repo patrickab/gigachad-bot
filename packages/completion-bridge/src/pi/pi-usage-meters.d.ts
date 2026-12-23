@@ -1,4 +1,4 @@
-/** Types for the two `pi-usage-meters` core helpers pi-host uses (the package ships plain JS). */
+/** Types for the two `pi-usage-meters` core helpers the Pi adapter uses (the package ships plain JS). */
 declare module "pi-usage-meters/extensions/core.js" {
   export type ProviderAuthSource = { modelRegistry: { getProviderAuth(provider: string): Promise<unknown> } };
   /** The provider's OAuth bearer token, undefined when it is not logged in with OAuth. */
