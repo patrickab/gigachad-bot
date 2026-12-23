@@ -10,10 +10,10 @@
  */
 import type { WorkspaceState, WorkspaceSync } from "../answers.ts";
 import { conflictMarkerFiles, git, mergeTrees, snapshotTree } from "../base/git.ts";
-import { runCommand } from "../base/run.ts";
+import { isSandboxCall, runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { FactoryError, short } from "../base/util.ts";
-import { targetGate } from "../plan/sync-facts.ts";
+import { recordedTargetGate, targetGate } from "../plan/sync-facts.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
 import { syncWorktree, type WorktreeSync } from "../task/worktree-sync.ts";
 import { findWorkspace, restingState, withWorkspace, type WorkspaceRecord } from "./workspaces.ts";
@@ -41,10 +41,10 @@ export async function syncWorkspace(id: string, env: RunnerEnv): Promise<Workspa
   });
 }
 
-/** `tip` merged into the worktree when it is green; null when it is not or nothing merged. */
+/** `tip` merged into the worktree when it is green; null when it is not or nothing merged. A sandbox's call starts no proof. */
 async function mergeGreenTip(record: WorkspaceRecord, path: string, tip: string, env: RunnerEnv): Promise<WorktreeSync | null> {
-  const gate = await targetGate(record.repo, record.target, tip, null, env);
-  if (gate.state !== "green") return null;
+  const gate = isSandboxCall() ? await recordedTargetGate(record.repo, tip) : await targetGate(record.repo, record.target, tip, null, env);
+  if (gate?.state !== "green") return null;
   return syncWorktree(runCommand, path, { branch: record.branch, mainBranch: record.target }, tip);
 }
 

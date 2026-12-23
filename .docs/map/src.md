@@ -1,6 +1,8 @@
 # `src`
 
-?
+The app's source: Python backend and its libraries, web frontend, Linux desktop app and the diagram service.
+
+The backend's settings, read from the environment, sit at this level because both the backend and its libraries use them.
 
 ## Parent
 
@@ -14,5 +16,5 @@
 | [`c4/`](src/c4.md)              | ? |
 | [`desktop/`](src/desktop.md)    | ? |
 | [`frontend/`](src/frontend.md)  | ? |
-| [`lib/`](src/lib.md)            | ? |
-| [`config.py`](src/config.py.md) | Backend settings from the environment: storage roots, state directory, CORS, production checks, session owner. |
+| [`lib/`](src/lib.md)            | The backend's libraries: storage, model calls, agent threads, factory access, previews, files and documents. |
+| [`config.py`](src/config.py.md) | Backend settings from the environment: storage roots, state directory, CORS, production and preview checks. |

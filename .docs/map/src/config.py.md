@@ -1,12 +1,13 @@
 # `src/config.py`
 
-Backend settings from the environment: storage roots, state directory, CORS, production checks, session owner.
+Backend settings from the environment: storage roots, state directory, CORS, production and preview checks.
 
 Consumes:
 - environment variables
 
 Provides:
 - is_development, is_production, is_cors_unsafe_for_production
+- is_preview: true when FACTORY_SANDBOX_ENV is set, even empty; lib.factory_preview sets it for every preview
 - session_owner_login (GIGACHAD_SESSION_OWNER_LOGIN): whose user the session sweep adopts for
 - own_threads_file (GIGACHAD_OWN_THREADS_FILE): the list of threads a preview may change; None when unset or empty, then nothing is restricted
 - state_dir(): <XDG_STATE_HOME or ~/.local/state>/gigachad-bot, the one home of that path; reads the environment on every call and creates nothing
@@ -47,15 +48,17 @@ Provides:
 | --- | --- | --- | --- | --- | --- |
 | [`state_dir`](#interface-state_dir) | function | ×5 | ×6 | Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call. | `src/config.py:22-24` |
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×5 |  | `src/config.py:19` |
-| [`DESKTOP_APP_ORIGIN`](#interface-DESKTOP_APP_ORIGIN) | constant | ×2 | ×2 |  | `src/config.py:50` |
+| [`DESKTOP_APP_ORIGIN`](#interface-DESKTOP_APP_ORIGIN) | constant | ×2 | ×2 |  | `src/config.py:60` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:12` |
-| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:67` |
-| [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:71` |
-| [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:63` |
-| [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:65` |
-| [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:53-55` |
+| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:77` |
+| [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:44` |
+| [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:81` |
+| [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:73` |
+| [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:75` |
+| [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:63-65` |
 | [`is_development`](#interface-is_development) | function | ×1 | ×1 | Whether this process runs as a local development checkout. | `src/config.py:32-34` |
-| [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, written by pi-host; None when threads are not restricted. | `src/config.py:42-45` |
+| [`is_preview`](#interface-is_preview) | function | ×1 | ×1 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:47-49` |
+| [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, written by pi-host; None when threads are not restricted. | `src/config.py:52-55` |
 | [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty. | `src/config.py:37-39` |
 | [`REMOTE_ROOT`](#interface-REMOTE_ROOT) | constant | ×0 | ×0 |  | `src/config.py:11` |
 | [`TEMPLATES`](#interface-TEMPLATES) | constant | ×0 | ×0 |  | `src/config.py:16` |
@@ -82,7 +85,7 @@ CORS_ORIGINS
 
 <a id="interface-DESKTOP_APP_ORIGIN"></a>
 
-**`DESKTOP_APP_ORIGIN`** · `src/config.py:50` · constant · ×2 files · ×2 uses
+**`DESKTOP_APP_ORIGIN`** · `src/config.py:60` · constant · ×2 files · ×2 uses
 
 ```python
 DESKTOP_APP_ORIGIN
@@ -98,15 +101,23 @@ DOCUMENTS
 
 <a id="interface-OLLAMA_BASE_URL"></a>
 
-**`OLLAMA_BASE_URL`** · `src/config.py:67` · constant · ×2 files · ×4 uses
+**`OLLAMA_BASE_URL`** · `src/config.py:77` · constant · ×2 files · ×4 uses
 
 ```python
 OLLAMA_BASE_URL
 ```
 
+<a id="interface-FACTORY_SANDBOX_VARIABLE"></a>
+
+**`FACTORY_SANDBOX_VARIABLE`** · `src/config.py:44` · constant · ×1 files · ×1 uses
+
+```python
+FACTORY_SANDBOX_VARIABLE
+```
+
 <a id="interface-MINERU_SERVER_URL"></a>
 
-**`MINERU_SERVER_URL`** · `src/config.py:71` · constant · ×1 files · ×2 uses
+**`MINERU_SERVER_URL`** · `src/config.py:81` · constant · ×1 files · ×2 uses
 
 ```python
 MINERU_SERVER_URL
@@ -114,7 +125,7 @@ MINERU_SERVER_URL
 
 <a id="interface-MODEL_DEFAULT_KEYS"></a>
 
-**`MODEL_DEFAULT_KEYS`** · `src/config.py:63` · constant · ×1 files · ×1 uses
+**`MODEL_DEFAULT_KEYS`** · `src/config.py:73` · constant · ×1 files · ×1 uses
 
 ```python
 MODEL_DEFAULT_KEYS
@@ -122,7 +133,7 @@ MODEL_DEFAULT_KEYS
 
 <a id="interface-TEST_MODEL"></a>
 
-**`TEST_MODEL`** · `src/config.py:65` · constant · ×1 files · ×1 uses
+**`TEST_MODEL`** · `src/config.py:75` · constant · ×1 files · ×1 uses
 
 ```python
 TEST_MODEL
@@ -130,7 +141,7 @@ TEST_MODEL
 
 <a id="interface-is_cors_unsafe_for_production"></a>
 
-**`is_cors_unsafe_for_production`** · `src/config.py:53-55` · function · ×1 files · ×1 uses
+**`is_cors_unsafe_for_production`** · `src/config.py:63-65` · function · ×1 files · ×1 uses
 
 ```python
 def is_cors_unsafe_for_production() -> bool
@@ -148,9 +159,19 @@ def is_development() -> bool
 
 Whether this process runs as a local development checkout.
 
+<a id="interface-is_preview"></a>
+
+**`is_preview`** · `src/config.py:47-49` · function · ×1 files · ×1 uses
+
+```python
+def is_preview() -> bool
+```
+
+Whether this backend runs in a preview, beside the instance that owns the real state.
+
 <a id="interface-own_threads_file"></a>
 
-**`own_threads_file`** · `src/config.py:42-45` · function · ×1 files · ×1 uses
+**`own_threads_file`** · `src/config.py:52-55` · function · ×1 files · ×1 uses
 
 ```python
 def own_threads_file() -> Path | None

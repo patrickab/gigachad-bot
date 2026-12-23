@@ -63,3 +63,10 @@ def test_a_sweep_starts_and_stops_with_the_backend(sweep_calls: dict[str, MagicM
         assert sweep.stop.await_count == 0
 
     assert sweep.stop.await_count == 1
+
+
+def test_a_previews_backend_starts_no_preview_cleanup(sweep_calls: dict[str, MagicMock], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FACTORY_SANDBOX_ENV", "")
+    with TestClient(server.app):
+        sweep_calls["preview_cleanup"].start.assert_not_called()
+        sweep_calls["factory_sessions"].start.assert_called_once()

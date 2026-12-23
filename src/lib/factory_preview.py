@@ -8,7 +8,8 @@
   inherit it) and `GIGACHAD_PREVIEW_URL`, where the browser reaches the preview gate (default 127.0.0.1:30185)
 - Provides `start_preview`, `get_preview` and `stop_preview`: the processes of one task on loopback ports
   `PREVIEW_PORTS`, each in its own process group and session, with an empty database and a data directory of their own.
-  They get PATH, HOME, USER and LANG plus the config's `env`, nothing else of the backend's environment
+  They get PATH, HOME, USER and LANG plus the config's `env`, nothing else of the backend's environment, and
+  `FACTORY_SANDBOX_ENV` naming that `env`, so their calls to the real factory pass none of it on to its runners
 - Provides the factory's review preview (contract review-preview, run by `factory/preview.sh` as
   `python -m lib.factory_preview review-start|review-stop`): the commit checked out in the working directory, its
   processes plus the section's `review_gate`, a preview gate of its own whose origin is the URL the reviewer opens.
@@ -57,7 +58,7 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 import yaml
 
-from config import state_dir
+from config import FACTORY_SANDBOX_VARIABLE, state_dir
 from lib.atomic_write import write_atomically
 from lib.db_schema import database_url
 from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, export_task_code
@@ -387,6 +388,7 @@ def _start_processes(
     values = _placeholder_values(state, paths)
     environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
     environment.update({name: _filled(value, values) for name, value in config.env.items()})
+    environment[FACTORY_SANDBOX_VARIABLE] = ",".join(config.env)
     setup_commands = [[_filled(argument, values) for argument in argv] for argv in config.setup]
     commands = [
         (process.name, [_filled(argument, values) for argument in process.argv], _filled(process.ready_url, values))

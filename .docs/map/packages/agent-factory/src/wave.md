@@ -106,7 +106,7 @@ A wave's detached runner process loops over the wave's log and acts on its stage
 | [`OwnerNoteSection`](wave/wave-record.ts.md#interface-OwnerNoteSection) | type | ×2 | ×4 | The owner-notes section an orchestrator's entry marked `owner` goes to: owner_changes, deviations, limits, follow_ups… | `packages/agent-factory/src/wave/wave-record.ts:102` |
 | [`WaveTaskReview`](wave/wave-record.ts.md#interface-WaveTaskReview) | type | ×2 | ×2 | One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round judged, `tree` the… | `packages/agent-factory/src/wave/wave-record.ts:93` |
 | [`appendWaveEvents`](wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×2 | ×2 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:231-246` |
-| [`baseProof`](wave/gates-prove.ts.md#interface-baseProof) | function | ×2 | ×2 | The proof the tasks of a wave on `commit` wait for, null when the tip is known green without one: it has no… | `packages/agent-factory/src/wave/gates-prove.ts:200-209` |
+| [`baseProof`](wave/gates-prove.ts.md#interface-baseProof) | function | ×2 | ×2 | The proof the tasks of a wave on `commit` wait for, null when the tip is known green without one: it has no… | `packages/agent-factory/src/wave/gates-prove.ts:200-203` |
 | [`byStarted`](wave/wave-views.ts.md#interface-byStarted) | function | ×2 | ×2 |  | `packages/agent-factory/src/wave/wave-views.ts:148-150` |
 | [`commitSubjects`](wave/wave-fixes.ts.md#interface-commitSubjects) | function | ×2 | ×3 | The subjects of `base..tip`'s commits on `files` as bullets, at most `SUBJECTS_SHOWN`. | `packages/agent-factory/src/wave/wave-fixes.ts:106-111` |
 | [`findTask`](wave/wave-task-steps.ts.md#interface-findTask) | function | ×2 | ×6 | The task whose id is `id` or starts with it; a wave's pending task is refused. | `packages/agent-factory/src/wave/wave-task-steps.ts:51-55` |
@@ -116,7 +116,7 @@ A wave's detached runner process loops over the wave's log and acts on its stage
 | [`isWavesAddCall`](wave/orchestrator-session.ts.md#interface-isWavesAddCall) | constant | ×2 | ×2 | An orchestrator's `factory` call adding tasks to its wave (`waves.add`). | `packages/agent-factory/src/wave/orchestrator-session.ts:26` |
 | [`pokeWave`](wave/wave-store.ts.md#interface-pokeWave) | function | ×2 | ×2 | Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a… | `packages/agent-factory/src/wave/wave-store.ts:101-114` |
 | [`proofView`](wave/gates-prove.ts.md#interface-proofView) | function | ×2 | ×2 |  | `packages/agent-factory/src/wave/gates-prove.ts:112-114` |
-| [`redProof`](wave/gates-prove.ts.md#interface-redProof) | function | ×2 | ×2 | The latest failing proof of `commit` in `repo` while no proof of it passed or runs (`baseProof` would start one). | `packages/agent-factory/src/wave/gates-prove.ts:227-231` |
+| [`redProof`](wave/gates-prove.ts.md#interface-redProof) | function | ×2 | ×2 | The latest failing proof of `commit` in `repo` while no proof of it passed or runs (`baseProof` would start one). | `packages/agent-factory/src/wave/gates-prove.ts:237-241` |
 | [`scoutAgentRow`](wave/wave-views.ts.md#interface-scoutAgentRow) | function | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-views.ts:307-313` |
 | [`stopWaveRunners`](wave/wave-store.ts.md#interface-stopWaveRunners) | function | ×2 | ×2 | Ends the wave's runners (SIGTERM: the runner cancels its commands and lets the lock go). | `packages/agent-factory/src/wave/wave-store.ts:132-134` |
 | [`storeDependencies`](wave/wave-store.ts.md#interface-storeDependencies) | function | ×2 | ×2 | The plan store's dependencies: those of its most recently declared wave that has any; [] when none has. | `packages/agent-factory/src/wave/wave-store.ts:324-328` |
@@ -153,7 +153,7 @@ A wave's detached runner process loops over the wave's log and acts on its stage
 | [`contractsByStability`](wave/contracts.ts.md#interface-contractsByStability) | function | ×1 | ×1 | The plan's contracts by name, then the wave contracts by name: a wave's own contract changes during the wave, and name… | `packages/agent-factory/src/wave/contracts.ts:134-140` |
 | [`decisionsFactText`](wave/contracts.ts.md#interface-decisionsFactText) | function | ×1 | ×1 | The text of a wave contract's `decisions` fact: `- &lt;decision>` then `  Why: &lt;reason>` per entry. | `packages/agent-factory/src/wave/contracts.ts:47-51` |
 | [`decisionsOfFact`](wave/contracts.ts.md#interface-decisionsOfFact) | function | ×1 | ×1 | The decision texts of a `decisions` fact written by `decisionsFactText`, without their reasons. | `packages/agent-factory/src/wave/contracts.ts:54-57` |
-| [`failingProof`](wave/gates-prove.ts.md#interface-failingProof) | function | ×1 | ×1 | The latest failing proof of `commit` in `repo`, if one ended. | `packages/agent-factory/src/wave/gates-prove.ts:222-224` |
+| [`failingProof`](wave/gates-prove.ts.md#interface-failingProof) | function | ×1 | ×1 | The latest failing proof of `commit` in `repo`, if one ended. | `packages/agent-factory/src/wave/gates-prove.ts:232-234` |
 | [`isAnsweredAt`](wave/wave-record.ts.md#interface-isAnsweredAt) | constant | ×1 | ×1 | Whether a `message` event follows the event at `index`. | `packages/agent-factory/src/wave/wave-record.ts:491` |
 | [`isRoundsBlock`](wave/wave-record.ts.md#interface-isRoundsBlock) | function | ×1 | ×1 | A wave task's block its orchestrator rules on: its rounds used up (`max_rounds: &lt;gates or review>`) or stopped at the… | `packages/agent-factory/src/wave/wave-record.ts:199-201` |
 | [`keptOf`](wave/wave-kept.ts.md#interface-keptOf) | function | ×1 | ×1 | The kept record of a final wave from its look: its runs and its tasks' facts, exactly what the look computed, and its… | `packages/agent-factory/src/wave/wave-kept.ts:17-22` |
@@ -162,6 +162,7 @@ A wave's detached runner process loops over the wave's log and acts on its stage
 | [`messageTask`](wave/wave-task-steps.ts.md#interface-messageTask) | function | ×1 | ×1 | `tasks.message`: the checks, then the text delivered (a resting task: through a new runner that takes the task lock; a… | `packages/agent-factory/src/wave/wave-task-steps.ts:205-210` |
 | [`milestoneEnded`](wave/wave-record.ts.md#interface-milestoneEnded) | function | ×1 | ×1 | Whether a milestone with its waves at `stages` has ended: every one final and one merged (a milestone with nothing… | `packages/agent-factory/src/wave/wave-record.ts:79-81` |
 | [`namedTaskId`](wave/wave-task-steps.ts.md#interface-namedTaskId) | function | ×1 | ×6 | The id of the task `name` names, exactly one way; a name its wave lacks is `not_found`. | `packages/agent-factory/src/wave/wave-task-steps.ts:104-110` |
+| [`needsProof`](wave/gates-prove.ts.md#interface-needsProof) | function | ×1 | ×1 | Whether only a proof tells that `commit` is green: it has `merge_gates` and no wave's merge produced it. | `packages/agent-factory/src/wave/gates-prove.ts:206-210` |
 | [`onlyAdds`](wave/contracts.ts.md#interface-onlyAdds) | function | ×1 | ×1 | Whether every change only adds text (a change whose old text is not known is no addition). | `packages/agent-factory/src/wave/contracts.ts:271-273` |
 | [`openOrchestratorQuestionIndex`](wave/wave-record.ts.md#interface-openOrchestratorQuestionIndex) | function | ×1 | ×1 | The index of the orchestrator's last own question that no `message` event follows; -1 when none. | `packages/agent-factory/src/wave/wave-record.ts:494-497` |
 | [`orchestratorHome`](wave/orchestrator.ts.md#interface-orchestratorHome) | function | ×1 | ×1 | The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's… | `packages/agent-factory/src/wave/orchestrator.ts:79-81` |
@@ -188,6 +189,7 @@ A wave's detached runner process loops over the wave's log and acts on its stage
 | [`untoldContractChanges`](wave/wave-record.ts.md#interface-untoldContractChanges) | function | ×1 | ×1 | The contract changes no turn of the wave's orchestrator was told yet; never its own writes. | `packages/agent-factory/src/wave/wave-record.ts:508-514` |
 | [`untoldMessages`](wave/wave-record.ts.md#interface-untoldMessages) | function | ×1 | ×1 | The supervisor's messages no turn of the orchestrator was told yet, each with the orchestrator's question it answers… | `packages/agent-factory/src/wave/wave-record.ts:473-485` |
 | [`updateTask`](wave/wave-update.ts.md#interface-updateTask) | function | ×1 | ×1 | `tasks.update`: a pending task's change appended as one `update` event, a started task's body sent to its coder and… | `packages/agent-factory/src/wave/wave-update.ts:72-132` |
+| [`usableProof`](wave/gates-prove.ts.md#interface-usableProof) | function | ×1 | ×1 | A passed, flaky or running proof of `commit`; null when there is none. | `packages/agent-factory/src/wave/gates-prove.ts:213-219` |
 | [`validateTaskSpecs`](wave/wave-tasks.ts.md#interface-validateTaskSpecs) | function | ×1 | ×1 | Checks task specs a wave adds against the keys it has: an object each, unique key of `[A-Za-z0-9._-]+`, non-empty… | `packages/agent-factory/src/wave/wave-tasks.ts:139-167` |
 | [`waitForTasks`](wave/wave-wait.ts.md#interface-waitForTasks) | function | ×1 | ×1 | Polls the watched tasks and waves until all rest, one needs attention, the deadline passes or nothing is watched. A… | `packages/agent-factory/src/wave/wave-wait.ts:41-74` |
 | [`watchedIds`](wave/wave-wait.ts.md#interface-watchedIds) | function | ×1 | ×1 | The tasks and gate proofs `ids` name (an id no task has may be a proof's). | `packages/agent-factory/src/wave/wave-wait.ts:77-89` |
@@ -430,7 +432,7 @@ read under that lock (a compare-and-append): it returns the events, or null to a
 never appends to the same wave (it would wait on the lock it runs inside). Returns the events as written, null when
 the function returned null.
 
-**`baseProof`** · `packages/agent-factory/src/wave/gates-prove.ts:200-209` · function · ×2 files · ×2 uses
+**`baseProof`** · `packages/agent-factory/src/wave/gates-prove.ts:200-203` · function · ×2 files · ×2 uses
 
 ```ts
 export async function baseProof(repo: string, branch: string, commit: string, origin: string | null, dependencies: SlotDependencies | null, env: RunnerEnv): Promise<string | null>
@@ -508,7 +510,7 @@ live one holds the wave's lock. Resolves with true when it started a runner.
 export async function proofView(id: string): Promise<ProofView>
 ```
 
-**`redProof`** · `packages/agent-factory/src/wave/gates-prove.ts:227-231` · function · ×2 files · ×2 uses
+**`redProof`** · `packages/agent-factory/src/wave/gates-prove.ts:237-241` · function · ×2 files · ×2 uses
 
 ```ts
 export async function redProof(repo: string, commit: string): Promise<ProofView | undefined>
@@ -804,7 +806,7 @@ export function decisionsOfFact(text: string): string[]
 
 The decision texts of a `decisions` fact written by `decisionsFactText`, without their reasons.
 
-**`failingProof`** · `packages/agent-factory/src/wave/gates-prove.ts:222-224` · function · ×1 files · ×1 uses
+**`failingProof`** · `packages/agent-factory/src/wave/gates-prove.ts:232-234` · function · ×1 files · ×1 uses
 
 ```ts
 export async function failingProof(repo: string, commit: string): Promise<ProofView | undefined>
@@ -874,6 +876,14 @@ export async function namedTaskId({ id, wave, key }: TaskName, action: string): 
 ```
 
 The id of the task `name` names, exactly one way; a name its wave lacks is `not_found`.
+
+**`needsProof`** · `packages/agent-factory/src/wave/gates-prove.ts:206-210` · function · ×1 files · ×1 uses
+
+```ts
+export async function needsProof(repo: string, commit: string): Promise<boolean>
+```
+
+Whether only a proof tells that `commit` is green: it has `merge_gates` and no wave's merge produced it.
 
 **`onlyAdds`** · `packages/agent-factory/src/wave/contracts.ts:271-273` · function · ×1 files · ×1 uses
 
@@ -1076,6 +1086,14 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
 ```
 
 `tasks.update`: a pending task's change appended as one `update` event, a started task's body sent to its coder and stored.
+
+**`usableProof`** · `packages/agent-factory/src/wave/gates-prove.ts:213-219` · function · ×1 files · ×1 uses
+
+```ts
+export async function usableProof(repo: string, commit: string): Promise<string | null>
+```
+
+A passed, flaky or running proof of `commit`; null when there is none.
 
 **`validateTaskSpecs`** · `packages/agent-factory/src/wave/wave-tasks.ts:139-167` · function · ×1 files · ×1 uses
 

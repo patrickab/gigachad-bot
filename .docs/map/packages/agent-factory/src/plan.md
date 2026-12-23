@@ -1,6 +1,12 @@
 # `packages/agent-factory/src/plan`
 
-?
+Everything about one plan: its brainstorm, approval, architect, branch syncing and landing on the target branch.
+
+A plan groups waves (planned sets of tasks) that land together through a central branch of the plan's own. This area also decides whether a commit of the target branch is proven green and may be merged into the branches forked from it.
+
+## Boundaries
+
+- May import base, pool, agents, task and wave; those must not import it, except runner entries
 
 ## Parent
 
@@ -96,6 +102,7 @@
 | [`planLook`](plan/plan-views.ts.md#interface-planLook) | function | ×1 | ×1 | `planView` and the time of the last fact its records hold of each agent's run, by handle: the architect's last ended… | `packages/agent-factory/src/plan/plan-views.ts:24-37` |
 | [`recordGraph`](plan/brainstorm-graph.ts.md#interface-recordGraph) | function | ×1 | ×1 | The graph of the brainstorm records alone, without the work they reached. | `packages/agent-factory/src/plan/brainstorm-graph.ts:196-198` |
 | [`recordWavePoints`](plan/plan-points.ts.md#interface-recordWavePoints) | function | ×1 | ×1 | Appends the wave's points to its plan's list, settles the points its done minors tasks were given and carries its open… | `packages/agent-factory/src/plan/plan-points.ts:217-228` |
+| [`recordedTargetGate`](plan/sync-facts.ts.md#interface-recordedTargetGate) | function | ×1 | ×1 | `targetGate` from what is recorded, starting nothing; null when only a new proof can tell. | `packages/agent-factory/src/plan/sync-facts.ts:41-49` |
 | [`requireBrainstorm`](plan/brainstorm.ts.md#interface-requireBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo`, its writes as `origin`'s like `openBrainstorm`'s; `not_found` when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:315-318` |
 | [`requireSpecificationEditable`](plan/plan-approval.ts.md#interface-requireSpecificationEditable) | function | ×1 | ×1 | Throws `refused` when the specification `id` has a wave that takes no new goal any more (reviewing, merging, merged). | `packages/agent-factory/src/plan/plan-approval.ts:209-218` |
 | [`sessionBrainstormLook`](plan/brainstorm.ts.md#interface-sessionBrainstormLook) | function | ×1 | ×1 | The brainstorm of the session's mark; null for an ordinary session or a brainstorm without store (never creates one). | `packages/agent-factory/src/plan/brainstorm.ts:370-375` |
@@ -105,7 +112,7 @@
 | [`startApprovedPlan`](plan/plan-approval.ts.md#interface-startApprovedPlan) | function | ×1 | ×1 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm: its plan stores, the waves its specifications may… | `packages/agent-factory/src/plan/plan-approval.ts:409-433` |
 | [`storeFeedback`](plan/feedback.ts.md#interface-storeFeedback) | function | ×1 | ×1 | Adds the entry to the brainstorm of `plan`'s plan record: true when it landed, false when there is no plan to keep it. | `packages/agent-factory/src/plan/feedback.ts:29-36` |
 | [`syncTarget`](plan/target-sync.ts.md#interface-syncTarget) | function | ×1 | ×1 | Brings every branch of `repo` forked from `target` up to date, recursively: the green target tip into open plan… | `packages/agent-factory/src/plan/target-sync.ts:39-55` |
-| [`targetGate`](plan/sync-facts.ts.md#interface-targetGate) | function | ×1 | ×1 | Whether `commit` of `target` may be synced. A commit no plan landed is proven (`baseProof`, which skips a wave's merge… | `packages/agent-factory/src/plan/sync-facts.ts:33-44` |
+| [`targetGate`](plan/sync-facts.ts.md#interface-targetGate) | function | ×1 | ×1 | Whether `commit` of `target` may be synced. A commit no plan landed is proven (`baseProof`, which skips a wave's merge… | `packages/agent-factory/src/plan/sync-facts.ts:33-38` |
 | [`wavePlanDocument`](plan/plan-stage.ts.md#interface-wavePlanDocument) | function | ×1 | ×1 | The wave's plan as one document (`plans.get`'s full card text); null for a store without a plan record. | `packages/agent-factory/src/plan/plan-stage.ts:88-96` |
 | [`wavesOfPlan`](plan/plan-store.ts.md#interface-wavesOfPlan) | function | ×1 | ×1 | The waves of the plan, oldest first. | `packages/agent-factory/src/plan/plan-store.ts:226-228` |
 
@@ -460,6 +467,14 @@ export async function recordWavePoints(view: WaveView, events: readonly WaveEven
 Appends the wave's points to its plan's list, settles the points its done minors tasks were given and carries its
 open minor points on; answers the counts after settling. For a wave with a plan only.
 
+**`recordedTargetGate`** · `packages/agent-factory/src/plan/sync-facts.ts:41-49` · function · ×1 files · ×1 uses
+
+```ts
+export async function recordedTargetGate(repo: string, commit: string): Promise<TargetGate | null>
+```
+
+`targetGate` from what is recorded, starting nothing; null when only a new proof can tell.
+
 **`requireBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:315-318` · function · ×1 files · ×1 uses
 
 ```ts
@@ -538,7 +553,7 @@ Brings every branch of `repo` forked from `target` up to date, recursively: the 
 centrals on it; each central's (or the target's) tip into its orchestrating/building waves (review not begun);
 records a WaveSync for each new wave branch tip. Non-blocking per (repo, target): a held lock skips.
 
-**`targetGate`** · `packages/agent-factory/src/plan/sync-facts.ts:33-44` · function · ×1 files · ×1 uses
+**`targetGate`** · `packages/agent-factory/src/plan/sync-facts.ts:33-38` · function · ×1 files · ×1 uses
 
 ```ts
 export async function targetGate(repo: string, target: string, commit: string, fallbackOrigin: string | null, env: RunnerEnv): Promise<TargetGate>

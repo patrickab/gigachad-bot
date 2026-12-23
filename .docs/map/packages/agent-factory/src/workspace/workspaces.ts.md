@@ -40,7 +40,7 @@ Workspaces (contract `workspaces`): the record of an outside agent's long-lived 
 | [`workspaceView`](#interface-workspaceView) | function | ×3 | ×9 | The published view: `base` and `behind` from git, `releasesAt` from `workspaceIdleDays`, `cost` the sum of `costs`,… | `packages/agent-factory/src/workspace/workspaces.ts:109-114` |
 | [`releaseWorkspace`](#interface-releaseWorkspace) | function | ×2 | ×2 | Frees the workspace's slot; its open work committed onto its branch first unless it landed. The branch stays while it… | `packages/agent-factory/src/workspace/workspaces.ts:170-180` |
 | [`openWorkspace`](#interface-openWorkspace) | function | ×1 | ×1 | A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`. | `packages/agent-factory/src/workspace/workspaces.ts:125-164` |
-| [`releaseIdleWorkspaces`](#interface-releaseIdleWorkspaces) | function | ×1 | ×2 | Releases every open workspace idle longer than its repository's `workspaceIdleDays`; one landing or reviewing waits for… | `packages/agent-factory/src/workspace/workspaces.ts:218-225` |
+| [`releaseIdleWorkspaces`](#interface-releaseIdleWorkspaces) | function | ×1 | ×2 | Releases every open workspace idle longer than its repository's `workspaceIdleDays`; one landing or reviewing waits for… | `packages/agent-factory/src/workspace/workspaces.ts:218-226` |
 | [`renameWorkspaceBranch`](#interface-renameWorkspaceBranch) | function | ×1 | ×1 | Renames the workspace's branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed (both… | `packages/agent-factory/src/workspace/workspaces.ts:186-201` |
 | [`withWorkspace`](#interface-withWorkspace) | function | ×1 | ×1 | `act` on the record `id` (exact), read under its lock that is held until `act` ends; `save` writes a changed record. | `packages/agent-factory/src/workspace/workspaces.ts:88-97` |
 
@@ -125,13 +125,13 @@ A new workspace in state `open`; `repo` a primary checkout registered with `repo
 
 <a id="interface-releaseIdleWorkspaces"></a>
 
-**`releaseIdleWorkspaces`** · `packages/agent-factory/src/workspace/workspaces.ts:218-225` · function · ×1 files · ×2 uses
+**`releaseIdleWorkspaces`** · `packages/agent-factory/src/workspace/workspaces.ts:218-226` · function · ×1 files · ×2 uses
 
 ```ts
 export async function releaseIdleWorkspaces(): Promise<void>
 ```
 
-Releases every open workspace idle longer than its repository's `workspaceIdleDays`; one landing or reviewing waits for its job.
+Releases every open workspace idle longer than its repository's `workspaceIdleDays`; one landing or reviewing waits for its job. Nothing for a sandbox.
 
 <a id="interface-renameWorkspaceBranch"></a>
 

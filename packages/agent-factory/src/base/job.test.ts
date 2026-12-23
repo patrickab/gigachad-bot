@@ -93,6 +93,24 @@ describe("detached jobs", () => {
     expect((await readJob(kind, "stopped")).state).toBe("interrupted");
   });
 
+  test.each([
+    ["names its variables", "SCRATCH_STORE,SCRATCH_PORT", []],
+    ["names none", "", ["SCRATCH_STORE"]],
+  ])("a runner started by a sandbox that %s is no sandbox itself and inherits none of the named", async (_, sandboxNames, inherited) => {
+    process.env.FACTORY_SANDBOX_ENV = sandboxNames;
+    process.env.SCRATCH_STORE = "/scratch";
+    try {
+      const pid = await start("requested", null);
+      const names = readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").map((entry) => entry.split("=")[0]);
+      expect(names).toContain("PATH");
+      expect(names.filter((name) => ["SCRATCH_STORE", "FACTORY_SANDBOX_ENV"].includes(name))).toEqual(inherited);
+      await stopJob(kind, "requested");
+    } finally {
+      delete process.env.FACTORY_SANDBOX_ENV;
+      delete process.env.SCRATCH_STORE;
+    }
+  });
+
   test("a runner that does not start leaves no lock and its declaration discarded", async () => {
     await expect(start("unstarted", null, join(home, "no-such-dir"))).rejects.toThrow();
     expect(existsSync(lockPath("unstarted"))).toBe(false);

@@ -27,7 +27,7 @@ The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×8 | ×10 | Checks a factory answer against the types this frontend knows; never throws. | `src/frontend/lib/domain/factoryAnswers.ts:709-713` |
+| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×8 | ×10 | Checks a factory answer against the types this frontend knows; never throws. | `src/frontend/lib/domain/factoryAnswers.ts:723-727` |
 | [`FactoryAnswerAction`](#interface-FactoryAnswerAction) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:23-24` |
 | [`FactoryAnswers`](#interface-FactoryAnswers) | interface | ×0 | ×0 | What each action's parser returns. | `src/frontend/lib/domain/factoryAnswers.ts:26-29` |
 | [`KNOWN_ANSWER_VERSIONS`](#interface-KNOWN_ANSWER_VERSIONS) | constant | ×0 | ×0 | The answer version this frontend understands, per action. | `src/frontend/lib/domain/factoryAnswers.ts:31-33` |
@@ -35,7 +35,7 @@ The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get
 
 <a id="interface-parseFactoryAnswer"></a>
 
-**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:709-713` · function · ×8 files · ×10 uses
+**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:723-727` · function · ×8 files · ×10 uses
 
 ```ts
 export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown): ParsedAnswer<FactoryAnswers[A]>

@@ -39,6 +39,16 @@ def session_owner_login() -> str | None:
     return os.environ.get("GIGACHAD_SESSION_OWNER_LOGIN") or None
 
 
+# Tells the factory CLI that a preview calls it, and which variables are the preview's own (agent-factory's AGENTS.md,
+# "Calls from a sandbox"). Set by `lib.factory_preview` for every preview.
+FACTORY_SANDBOX_VARIABLE = "FACTORY_SANDBOX_ENV"
+
+
+def is_preview() -> bool:
+    """Whether this backend runs in a preview, beside the instance that owns the real state."""
+    return FACTORY_SANDBOX_VARIABLE in os.environ
+
+
 def own_threads_file() -> Path | None:
     """The JSON list of the threads a preview may change, written by pi-host; None when threads are not restricted."""
     path = os.environ.get("GIGACHAD_OWN_THREADS_FILE")

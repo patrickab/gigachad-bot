@@ -35,21 +35,21 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resumeWorkspaceJob`](#interface-resumeWorkspaceJob) | function | ×2 | ×3 | Starts the interrupted job of a `landing` or `reviewing` record again; nothing for any other. | `packages/agent-factory/src/workspace/workspace-land.ts:89-92` |
+| [`resumeWorkspaceJob`](#interface-resumeWorkspaceJob) | function | ×2 | ×3 | Starts the interrupted job of a `landing` or `reviewing` record again; nothing for any other, nor for a sandbox. | `packages/agent-factory/src/workspace/workspace-land.ts:89-93` |
 | [`landJob`](#interface-landJob) | constant | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-land.ts:43-51` |
-| [`landWorkspace`](#interface-landWorkspace) | function | ×1 | ×1 | The land job's work (its runner calls it): lands the `landing` workspace `id` or records why not. | `packages/agent-factory/src/workspace/workspace-land.ts:101-121` |
+| [`landWorkspace`](#interface-landWorkspace) | function | ×1 | ×1 | The land job's work (its runner calls it): lands the `landing` workspace `id` or records why not. | `packages/agent-factory/src/workspace/workspace-land.ts:102-122` |
 | [`startLand`](#interface-startLand) | function | ×1 | ×1 | Puts the workspace in state `landing` at once and starts its land job. | `packages/agent-factory/src/workspace/workspace-land.ts:54-75` |
-| [`recordLandIntent`](#interface-recordLandIntent) | function | ×0 | ×0 | Records the intent of the land's merge right before the target moves; the resume reads it. | `packages/agent-factory/src/workspace/workspace-land.ts:95-98` |
+| [`recordLandIntent`](#interface-recordLandIntent) | function | ×0 | ×0 | Records the intent of the land's merge right before the target moves; the resume reads it. | `packages/agent-factory/src/workspace/workspace-land.ts:96-99` |
 
 <a id="interface-resumeWorkspaceJob"></a>
 
-**`resumeWorkspaceJob`** · `packages/agent-factory/src/workspace/workspace-land.ts:89-92` · function · ×2 files · ×3 uses
+**`resumeWorkspaceJob`** · `packages/agent-factory/src/workspace/workspace-land.ts:89-93` · function · ×2 files · ×3 uses
 
 ```ts
 export async function resumeWorkspaceJob(record: WorkspaceRecord, env: RunnerEnv): Promise<void>
 ```
 
-Starts the interrupted job of a `landing` or `reviewing` record again; nothing for any other.
+Starts the interrupted job of a `landing` or `reviewing` record again; nothing for any other, nor for a sandbox.
 
 <a id="interface-landJob"></a>
 
@@ -61,7 +61,7 @@ export const landJob: JobKind<WorkspaceRecord>
 
 <a id="interface-landWorkspace"></a>
 
-**`landWorkspace`** · `packages/agent-factory/src/workspace/workspace-land.ts:101-121` · function · ×1 files · ×1 uses
+**`landWorkspace`** · `packages/agent-factory/src/workspace/workspace-land.ts:102-122` · function · ×1 files · ×1 uses
 
 ```ts
 export async function landWorkspace(id: string, env: RunnerEnv): Promise<void>
@@ -81,7 +81,7 @@ Puts the workspace in state `landing` at once and starts its land job.
 
 <a id="interface-recordLandIntent"></a>
 
-**`recordLandIntent`** · `packages/agent-factory/src/workspace/workspace-land.ts:95-98` · function · ×0 files · ×0 uses
+**`recordLandIntent`** · `packages/agent-factory/src/workspace/workspace-land.ts:96-99` · function · ×0 files · ×0 uses
 
 ```ts
 export async function recordLandIntent(id: string, intent: MergeIntentData): Promise<void>

@@ -19,7 +19,7 @@ import { withRoleSlot } from "../agents/role-child.ts";
 import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { conflictMarkerFiles, git, isAncestor, snapshotCommit, snapshotTree, treeDiff, type TaskDiff } from "../base/git.ts";
 import { readJob, startJob, type JobKind } from "../base/job.ts";
-import { runCommand } from "../base/run.ts";
+import { isSandboxCall, runCommand } from "../base/run.ts";
 import { factoryHome, loadSettings, resolveSettings } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError, ifMissing, isBusy, short, writeAtomic } from "../base/util.ts";
@@ -85,8 +85,9 @@ async function resumeLand(record: WorkspaceRecord, env: RunnerEnv): Promise<void
   });
 }
 
-/** Starts the interrupted job of a `landing` or `reviewing` record again; nothing for any other. */
+/** Starts the interrupted job of a `landing` or `reviewing` record again; nothing for any other, nor for a sandbox. */
 export async function resumeWorkspaceJob(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
+  if (isSandboxCall()) return;
   if (record.state === "landing") await resumeLand(record, env);
   if (record.state === "reviewing") await resumeReview(record, env);
 }

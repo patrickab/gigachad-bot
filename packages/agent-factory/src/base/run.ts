@@ -4,6 +4,8 @@
  * - `pi.exec` is not used: it reports a killed command as exit 0 and kills only the direct child
  * - A command never inherits the runners' private env (`commandEnv`): a gate that runs the factory's own tests must
  *   not see itself as a task session, a lock holder or a wave's task
+ * - A sandbox (`SANDBOX_ENV`, an app's preview) calls the real factory with variables of its own: the call reads them,
+ *   nothing it starts inherits them (`inheritableEnv`, also `startRunner`'s), and it starts no work it was not asked for
  */
 import { spawn } from "node:child_process";
 import type { Timeout } from "../answers.ts";
@@ -16,13 +18,27 @@ const OUTPUT_KEEP_CHARS = 64_000;
 /** A git command that would open an editor (`rebase --continue`, `commit` without `-m`) takes the message as it is: no command has a TTY. */
 const NO_EDITOR_ENV = { GIT_EDITOR: "true", GIT_SEQUENCE_EDITOR: "true" };
 /** The runners' own variables (`runner.ts`, `wave-runner.ts`), never passed on to a command or another runner. */
-export const RUNNER_ONLY_ENV = ["FACTORY_TASK_SESSION", "FACTORY_TASK_LOCK", "FACTORY_TASK_WAVE"];
+const RUNNER_ONLY_ENV = ["FACTORY_TASK_SESSION", "FACTORY_TASK_LOCK", "FACTORY_TASK_WAVE"];
 
-/** The environment of a command: the process's without `RUNNER_ONLY_ENV`, plus `NO_EDITOR_ENV` and `extra`. */
+/** Set by a sandbox that calls the factory: the comma-separated names of the variables that are its own, maybe none. */
+export const SANDBOX_ENV = "FACTORY_SANDBOX_ENV";
+
+/** Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. */
+export function isSandboxCall(): boolean {
+  return process.env[SANDBOX_ENV] !== undefined;
+}
+
+/** `env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables. */
+export function inheritableEnv(env: Record<string, string | undefined>): Record<string, string | undefined> {
+  const sandboxNames = (process.env[SANDBOX_ENV] ?? "").split(",");
+  const inheritable = { ...env };
+  for (const key of [...RUNNER_ONLY_ENV, SANDBOX_ENV, ...sandboxNames]) delete inheritable[key];
+  return inheritable;
+}
+
+/** The environment of a command: the `inheritableEnv` of `base`, plus `NO_EDITOR_ENV` and `extra`. */
 export function commandEnv(base: Record<string, string | undefined>, extra: Record<string, string> = {}): Record<string, string | undefined> {
-  const env: Record<string, string | undefined> = { ...base, ...NO_EDITOR_ENV, ...extra };
-  for (const key of RUNNER_ONLY_ENV) delete env[key];
-  return env;
+  return inheritableEnv({ ...base, ...NO_EDITOR_ENV, ...extra });
 }
 
 export interface CommandOptions {

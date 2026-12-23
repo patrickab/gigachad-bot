@@ -505,6 +505,8 @@ thread-workspaces).
     `GIGACHAD_OWN_THREADS_FILE`, changes only threads it created; the owner's other threads are read-only there
   - **Only the database is a copy** (and the preview's data directory its own): mounted files and factory actions are
     real
+  - Every preview calls the factory as a sandbox (`FACTORY_SANDBOX_ENV`, agent-factory's `AGENTS.md`): its reads start no
+    background work, and no factory runner inherits its environment
   - A cold start builds the frontend from scratch: the main checkout's `.next` cannot be reused across worktrees (why:
     the comment at `factory.yaml` `preview.live`)
   - Pitfall: live pi-host needs the absolute `{worktree_path}/pi-host` as `--cwd`; `bun --watch` re-applies a relative

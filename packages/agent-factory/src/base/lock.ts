@@ -12,7 +12,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { procStart, unlockFile, writeAtomic } from "memory-store";
-import { RUNNER_ONLY_ENV } from "./run.ts";
+import { inheritableEnv } from "./run.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "./spawn.ts";
 
 export { lockFile, lockHeld, procStart, unlockFile, withLock } from "memory-store";
@@ -40,8 +40,8 @@ export async function handLockFile(path: string, pid: number): Promise<void> {
 }
 
 /**
- * Starts `bun <argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with `env` less the runner-only
- * variables plus `vars`, and hands it the lock file `lock`, which the caller holds. A runner that does not start
+ * Starts `bun <argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `inheritableEnv` of
+ * `env` plus `vars`, and hands it the lock file `lock`, which the caller holds. A runner that does not start
  * releases the lock and throws.
  */
 export async function startRunner(runner: { lock: string; argv: string[]; env: RunnerEnv; vars?: RunnerEnv; log: string; cwd: string }): Promise<void> {
@@ -49,9 +49,7 @@ export async function startRunner(runner: { lock: string; argv: string[]; env: R
   try {
     const bun = onPath("bun");
     if (bun === null) throw new Error("bun is not on PATH: the factory's runners need it");
-    const env = { ...runner.env };
-    for (const key of RUNNER_ONLY_ENV) delete env[key];
-    pid = await spawnDetached([bun, ...runner.argv], { ...env, ...runner.vars }, runner.log, runner.cwd);
+    pid = await spawnDetached([bun, ...runner.argv], { ...inheritableEnv(runner.env), ...runner.vars }, runner.log, runner.cwd);
     if (pid === undefined) throw new Error("the runner did not start");
   } catch (error) {
     await unlockFile(runner.lock);

@@ -42,21 +42,23 @@ The gate proof: `merge_gates` of a branch's `factory.yaml` run on its tip in a w
 | --- | --- | --- | --- | --- | --- |
 | [`ProofView`](#interface-ProofView) | interface | ×5 | ×7 |  | `packages/agent-factory/src/wave/gates-prove.ts:54-64` |
 | [`proofView`](#interface-proofView) | function | ×5 | ×6 |  | `packages/agent-factory/src/wave/gates-prove.ts:112-114` |
-| [`baseProof`](#interface-baseProof) | function | ×4 | ×4 | The proof the tasks of a wave on `commit` wait for, null when the tip is known green without one: it has no… | `packages/agent-factory/src/wave/gates-prove.ts:200-209` |
+| [`baseProof`](#interface-baseProof) | function | ×4 | ×4 | The proof the tasks of a wave on `commit` wait for, null when the tip is known green without one: it has no… | `packages/agent-factory/src/wave/gates-prove.ts:200-203` |
 | [`proofNeedsAttention`](#interface-proofNeedsAttention) | function | ×2 | ×3 | It waits for the supervisor: `failing` or interrupted. | `packages/agent-factory/src/wave/gates-prove.ts:147-149` |
 | [`proofRests`](#interface-proofRests) | function | ×2 | ×2 | It ends no more by itself: ended, or interrupted. | `packages/agent-factory/src/wave/gates-prove.ts:142-144` |
-| [`redProof`](#interface-redProof) | function | ×2 | ×2 | The latest failing proof of `commit` in `repo` while no proof of it passed or runs (`baseProof` would start one). | `packages/agent-factory/src/wave/gates-prove.ts:227-231` |
-| [`failingProof`](#interface-failingProof) | function | ×1 | ×1 | The latest failing proof of `commit` in `repo`, if one ended. | `packages/agent-factory/src/wave/gates-prove.ts:222-224` |
+| [`redProof`](#interface-redProof) | function | ×2 | ×2 | The latest failing proof of `commit` in `repo` while no proof of it passed or runs (`baseProof` would start one). | `packages/agent-factory/src/wave/gates-prove.ts:237-241` |
+| [`failingProof`](#interface-failingProof) | function | ×1 | ×1 | The latest failing proof of `commit` in `repo`, if one ended. | `packages/agent-factory/src/wave/gates-prove.ts:232-234` |
 | [`findProof`](#interface-findProof) | function | ×1 | ×1 | The proof whose id is `id` or starts with it. | `packages/agent-factory/src/wave/gates-prove.ts:137-139` |
+| [`needsProof`](#interface-needsProof) | function | ×1 | ×1 | Whether only a proof tells that `commit` is green: it has `merge_gates` and no wave's merge produced it. | `packages/agent-factory/src/wave/gates-prove.ts:206-210` |
 | [`proofsDir`](#interface-proofsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/gates-prove.ts:68-70` |
 | [`proofsOf`](#interface-proofsOf) | function | ×1 | ×1 | The views of the proofs Pi session `origin` declared. | `packages/agent-factory/src/wave/gates-prove.ts:152-154` |
-| [`proofsOfCommit`](#interface-proofsOfCommit) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/gates-prove.ts:211-214` |
+| [`proofsOfCommit`](#interface-proofsOfCommit) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/gates-prove.ts:221-224` |
 | [`proveBranch`](#interface-proveBranch) | function | ×1 | ×1 | `gates.prove`: a proof of `branch`'s tip in `repo` started; answers its view. | `packages/agent-factory/src/wave/gates-prove.ts:189-193` |
+| [`usableProof`](#interface-usableProof) | function | ×1 | ×1 | A passed, flaky or running proof of `commit`; null when there is none. | `packages/agent-factory/src/wave/gates-prove.ts:213-219` |
 | [`ProofDeclaration`](#interface-ProofDeclaration) | interface | ×0 | ×0 |  | `packages/agent-factory/src/wave/gates-prove.ts:35-44` |
 | [`ProofState`](#interface-ProofState) | type | ×0 | ×0 |  | `packages/agent-factory/src/wave/gates-prove.ts:33` |
 | [`ProofStep`](#interface-ProofStep) | interface | ×0 | ×0 |  | `packages/agent-factory/src/wave/gates-prove.ts:46-52` |
 | [`failingLogPath`](#interface-failingLogPath) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/gates-prove.ts:73` |
-| [`runProof`](#interface-runProof) | function | ×0 | ×0 | Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end. A runner… | `packages/agent-factory/src/wave/gates-prove.ts:243-302` |
+| [`runProof`](#interface-runProof) | function | ×0 | ×0 | Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end. A runner… | `packages/agent-factory/src/wave/gates-prove.ts:253-312` |
 | [`startProof`](#interface-startProof) | function | ×0 | ×0 | Starts a proof of `branch`'s tip `commit` in `repo` whose worktree links `dependencies` (null: none); its runner pokes… | `packages/agent-factory/src/wave/gates-prove.ts:171-186` |
 
 <a id="interface-ProofView"></a>
@@ -77,7 +79,7 @@ export async function proofView(id: string): Promise<ProofView>
 
 <a id="interface-baseProof"></a>
 
-**`baseProof`** · `packages/agent-factory/src/wave/gates-prove.ts:200-209` · function · ×4 files · ×4 uses
+**`baseProof`** · `packages/agent-factory/src/wave/gates-prove.ts:200-203` · function · ×4 files · ×4 uses
 
 ```ts
 export async function baseProof(repo: string, branch: string, commit: string, origin: string | null, dependencies: SlotDependencies | null, env: RunnerEnv): Promise<string | null>
@@ -109,7 +111,7 @@ It ends no more by itself: ended, or interrupted.
 
 <a id="interface-redProof"></a>
 
-**`redProof`** · `packages/agent-factory/src/wave/gates-prove.ts:227-231` · function · ×2 files · ×2 uses
+**`redProof`** · `packages/agent-factory/src/wave/gates-prove.ts:237-241` · function · ×2 files · ×2 uses
 
 ```ts
 export async function redProof(repo: string, commit: string): Promise<ProofView | undefined>
@@ -119,7 +121,7 @@ The latest failing proof of `commit` in `repo` while no proof of it passed or ru
 
 <a id="interface-failingProof"></a>
 
-**`failingProof`** · `packages/agent-factory/src/wave/gates-prove.ts:222-224` · function · ×1 files · ×1 uses
+**`failingProof`** · `packages/agent-factory/src/wave/gates-prove.ts:232-234` · function · ×1 files · ×1 uses
 
 ```ts
 export async function failingProof(repo: string, commit: string): Promise<ProofView | undefined>
@@ -136,6 +138,16 @@ export async function findProof(id: string): Promise<string>
 ```
 
 The proof whose id is `id` or starts with it.
+
+<a id="interface-needsProof"></a>
+
+**`needsProof`** · `packages/agent-factory/src/wave/gates-prove.ts:206-210` · function · ×1 files · ×1 uses
+
+```ts
+export async function needsProof(repo: string, commit: string): Promise<boolean>
+```
+
+Whether only a proof tells that `commit` is green: it has `merge_gates` and no wave's merge produced it.
 
 <a id="interface-proofsDir"></a>
 
@@ -157,7 +169,7 @@ The views of the proofs Pi session `origin` declared.
 
 <a id="interface-proofsOfCommit"></a>
 
-**`proofsOfCommit`** · `packages/agent-factory/src/wave/gates-prove.ts:211-214` · function · ×1 files · ×1 uses
+**`proofsOfCommit`** · `packages/agent-factory/src/wave/gates-prove.ts:221-224` · function · ×1 files · ×1 uses
 
 ```ts
 export async function proofsOfCommit(repo: string, commit: string): Promise<ProofView[]>
@@ -172,6 +184,16 @@ export async function proveBranch(repo: string, branch: string, origin: string |
 ```
 
 `gates.prove`: a proof of `branch`'s tip in `repo` started; answers its view.
+
+<a id="interface-usableProof"></a>
+
+**`usableProof`** · `packages/agent-factory/src/wave/gates-prove.ts:213-219` · function · ×1 files · ×1 uses
+
+```ts
+export async function usableProof(repo: string, commit: string): Promise<string | null>
+```
+
+A passed, flaky or running proof of `commit`; null when there is none.
 
 <a id="interface-ProofDeclaration"></a>
 
@@ -207,7 +229,7 @@ export const failingLogPath
 
 <a id="interface-runProof"></a>
 
-**`runProof`** · `packages/agent-factory/src/wave/gates-prove.ts:243-302` · function · ×0 files · ×0 uses
+**`runProof`** · `packages/agent-factory/src/wave/gates-prove.ts:253-312` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runProof(id: string): Promise<void>

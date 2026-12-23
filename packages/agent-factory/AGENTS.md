@@ -25,6 +25,15 @@ What the factory is and how it works: `README.md`. Its views: `VIEWS.md`. This f
 - A step that changes a worktree is all or nothing: snapshot first, restore on any failure
 - Never merge text with git's `union` driver: it keeps both versions of changed lines
 
+### Calls from a sandbox
+- An app's preview runs with scratch state yet calls the real factory. It sets `FACTORY_SANDBOX_ENV` to the
+  comma-separated names of the variables that are its own (e.g. `MEMORY_STORE_ROOT`), maybe none
+- Such a call answers from what is recorded: it starts no proof, resumes no interrupted land or review, releases no
+  idle workspace. The next normal call catches up
+- Work it asks for itself (`workspaces.land`, `tasks.start`) runs; no runner or command inherits the named variables or
+  `FACTORY_SANDBOX_ENV`, so it calls the factory normally
+- The call itself reads them: brainstorm and plans are the scratch store's, never the real ones
+
 ### Determinism over memory
 - What can be known from state is done by the factory, not asked of an agent: which waves list a contract,
   which files a task has read, when a wave may start, which decisions were taken
