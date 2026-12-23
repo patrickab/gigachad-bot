@@ -8,9 +8,14 @@
  *   changes, coders' handoffs: contract coder-handoffs, branch syncs with a message: contract target-sync); none when
  *   the recorded stage left the look's (a turn that ended during the look blocked the wave)
  * - The wave reviews only once no background job runs and nothing is untold: its orchestrator may still add tasks
- * - An answer that reaches a coder records the coder's `answer_wait` span (contract run-facts) from its `waiting_answer` state on
- * The runner entry hands down the `factory` tool, the plan's document and `orchestration_done`'s effect on a thread's
- * closing (actions/, plan/ and pi/ lie above wave).
+ * - A coder's question (contract answer-turn): the orchestrator answers it with its own `tasks.message` or passes it on;
+ *   the factory sends no answer. After a turn not cut short it reads the task anew: a question still open (as the
+ *   picker sees it: `isOpenQuestion`) gets one orchestrator note to the supervisor; one still waiting but passed on gets
+ *   none; one it left answered, passed on or not, records the coder's `answer_wait` span (contract run-facts) from its
+ *   `waiting_answer` state on. A runner delivering the answer
+ *   counts as answered: `messageTask` returns before the state leaves `waiting_answer`
+ * The runner entry hands down the plan's document and
+ * `orchestration_done`'s effect on a thread's closing (actions/, plan/ and pi/ lie above wave).
  */
 import { answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, type OrchestratingSituation, type RecordClosing, type TurnDeps } from "./orchestrator.ts";
 import { waveTaskViews } from "./wave-views.ts";
@@ -28,7 +33,7 @@ import { cancelTask } from "./wave-task-steps.ts";
 import type { TaskView } from "../task/task-views.ts";
 import { tasksById } from "../task/tasks.ts";
 import { allCancelled, readyForReview, stackOf, strandedKeys, stuckKeys, type TaskStates, waveTaskState } from "./wave-tasks.ts";
-import { type FactoryToolCall, type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, runInBackground } from "./wave-process.ts";
+import { type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, runInBackground } from "./wave-process.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 
@@ -43,7 +48,7 @@ type TurnJob = () => Promise<boolean>;
  * it to `building`); tasks that can never start while nothing else runs make the runner rest (the stage's detail names
  * them, once); an orchestrating wave that awaits the supervisor's answer rests until `waves.message` answers it.
  */
-export async function build(fold: WaveFold, callTool: FactoryToolCall, planDocumentOf: PlanDocumentOf, recordClosing: RecordClosing): Promise<Next> {
+export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf, recordClosing: RecordClosing): Promise<Next> {
   const { id, stage } = fold;
   const { states, views } = await waveTaskViews(fold);
   const move = async (to: WaveStage, reason: WaveReason | null, detail: string | null = null) => ((await moveStage(fold, stage, choice(to, reason, detail))) === null ? "again" : "rest");
@@ -63,7 +68,7 @@ export async function build(fold: WaveFold, callTool: FactoryToolCall, planDocum
   if (stopping) return "wait";
   const isStrandedCancelled = await stopStrandedTasks(fold, states, env);
   if (!isJobRunning("turn")) {
-    const turn = await dueOrchestratorTurn(fold, states, views, callTool, planDocumentOf, recordClosing);
+    const turn = await dueOrchestratorTurn(fold, states, views, planDocumentOf, recordClosing);
     if (turn !== null) runInBackground(id, "turn", turn);
   }
   if (!isJobRunning("review")) {
@@ -131,38 +136,54 @@ const turnDeps = (id: string, recordClosing: RecordClosing): TurnDeps => ({ canc
 
 // DECISION GATE: Which orchestrator turn runs next (question, ruling, orchestrating, relay): factory, from the wave's fold and log
 /** The orchestrator turn due on an orchestrated wave, null when none is. */
-async function dueOrchestratorTurn(fold: WaveFold, states: TaskStates, views: ReadonlyMap<string, TaskView>, callTool: FactoryToolCall, planDocumentOf: PlanDocumentOf, recordClosing: RecordClosing): Promise<TurnJob | null> {
+async function dueOrchestratorTurn(fold: WaveFold, states: TaskStates, views: ReadonlyMap<string, TaskView>, planDocumentOf: PlanDocumentOf, recordClosing: RecordClosing): Promise<TurnJob | null> {
   if (fold.goal === undefined) return null;
   const { fold: now, events } = await readWave(fold.id);
   // A turn that ended during this look may have moved the wave: the pickers read the fold of now, and no turn on a stale stage.
   if (now.stage !== fold.stage) return null;
   const deps = turnDeps(fold.id, recordClosing);
-  return questionTurn(now, views, events, callTool, deps) ?? rulingTurn(now, views, events, recordClosing) ?? orchestratingTurn(now, events, planDocumentOf, deps) ?? (await relayTurn(now, states, events, deps));
+  return questionTurn(now, views, events, deps) ?? rulingTurn(now, views, events, recordClosing) ?? orchestratingTurn(now, events, planDocumentOf, deps) ?? (await relayTurn(now, states, events, deps));
+}
+
+/** Whether the orchestrator passed on the question `task` asked at its state entry: an orchestrator note on it since. */
+function isPassedOn(task: TaskView, events: readonly WaveEvent[]): boolean {
+  return events.some((event) => event.kind === "note" && event.by === "orchestrator" && event.taskId === task.id && event.at >= (task.at ?? ""));
+}
+
+/** Whether `task`'s coder waits on its question with no runner delivering an answer. */
+function isWaitingOnQuestion(task: TaskView): boolean {
+  return task.state === "waiting_answer" && !task.running && task.question !== null;
+}
+
+/** Whether `task`'s coder waits on a question nobody answers: no runner delivers an answer and it was not passed on. */
+function isOpenQuestion(task: TaskView, events: readonly WaveEvent[]): boolean {
+  return isWaitingOnQuestion(task) && !isPassedOn(task, events);
 }
 
 /**
- * A coder's open question: one turn, whose answer goes to the coder as the orchestrator's call (`tasks.message` naming
- * the task by key, a decision of the wave's session); a question it passes on, or leaves unanswered, waits for the
- * supervisor (an orchestrator note on the task since it asked).
+ * A coder's open question: one turn, in which the orchestrator answers with its own `tasks.message` or passes it on.
+ * Afterwards the task read anew decides: the same question still waiting gets an orchestrator note to the supervisor
+ * unless passed on; one left answered (also after passing it on) records the coder's `answer_wait` span; a turn cut
+ * short does neither.
  */
-function questionTurn(fold: WaveFold, views: ReadonlyMap<string, TaskView>, events: readonly WaveEvent[], callTool: FactoryToolCall, deps: TurnDeps): TurnJob | null {
+function questionTurn(fold: WaveFold, views: ReadonlyMap<string, TaskView>, events: readonly WaveEvent[], deps: TurnDeps): TurnJob | null {
   const { plan } = fold;
   if (plan === null) return null;
-  const isPassedOn = (task: TaskView) => events.some((event) => event.kind === "note" && event.by === "orchestrator" && event.taskId === task.id && event.at >= (task.at ?? ""));
-  const asked = [...views].find(([, task]) => task.state === "waiting_answer" && !task.running && task.question !== null && !isPassedOn(task));
+  const asked = [...views].find(([, task]) => isOpenQuestion(task, events));
   if (asked === undefined) return null;
   const [key, task] = asked;
   const question = { id: task.id, key, question: task.question as string };
   // SAFETY: a task waiting for an answer has a state, so the time of its state entry.
   const askedAt = task.at as string;
   return async () => {
-    const turn = await answerQuestion({ ...fold, plan }, question, deps);
-    if (turn === null || turn.passedOn) return true;
-    if (turn.answer === "" || turn.edited.length > 0) await noteToSupervisor(fold.id, `The orchestrator gave no answer to: ${question.question}`, task.id, "orchestrator");
-    else {
-      await callTool({ action: "tasks.message", key, text: turn.answer }, "orchestrator", { wave: fold.id });
-      await recordRunFact({ fact: "span", wave: fold.id, kind: "answer_wait", agent: task.contextHandles.coder, startedAt: askedAt, endedAt: new Date().toISOString() });
-    }
+    if (!(await answerQuestion({ ...fold, plan }, question, deps))) return true;
+    const { fold: now, events: eventsNow } = await readWave(fold.id);
+    const taskNow = (await waveTaskViews(now)).views.get(key);
+    const isSameQuestion = taskNow !== undefined && taskNow.id === task.id && taskNow.at === askedAt;
+    const isStillWaiting = isSameQuestion && isWaitingOnQuestion(taskNow);
+    if (isStillWaiting && isPassedOn(taskNow, eventsNow)) return true;
+    if (isStillWaiting) await noteToSupervisor(fold.id, `The orchestrator gave no answer to: ${question.question}`, task.id, "orchestrator");
+    else await recordRunFact({ fact: "span", wave: fold.id, kind: "answer_wait", agent: task.contextHandles.coder, startedAt: askedAt, endedAt: new Date().toISOString() });
     return true;
   };
 }

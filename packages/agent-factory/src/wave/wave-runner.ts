@@ -114,7 +114,7 @@ async function step(id: string): Promise<Next> {
     if (await retriedOnGreenTarget(fold)) return "again";
     return isLandingWaiting ? "wait" : "rest";
   }
-  if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, callFactoryTool, (planned) => wavePlanDocument(planned, callFactoryTool), recordClosing);
+  if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, (planned) => wavePlanDocument(planned, callFactoryTool), recordClosing);
   const choose = fold.stage === "reviewing" ? await whileAt(id, "reviewing", () => review(fold)) : await merge(fold, recordWavePoints);
   const chosen = await moveStage(fold, fold.stage, choose);
   if (chosen?.to === "merged") await rewritePlanReport(id);

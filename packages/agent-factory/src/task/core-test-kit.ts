@@ -76,7 +76,8 @@ for (const [name, path] of [["factory home", factoryHome()], ["memory-store root
  *   writes that file, as a reviewer that edits
  * - orchestrator: as a reviewer, but with `$FAKE_ORCHESTRATION` it ends with that summary, no verdict; a JSON object
  *   there is orchestration_done's params (`{summary, deviations, owner_changes, breaking, follow_ups, limits}`, entries
- *   `{text, audience}` or a plain string as internal), emitted as the closing the real tool gives for them
+ *   `{text, audience}` or a plain string as internal), emitted as the closing the real tool gives for them;
+ *   `$FAKE_ORCHESTRATOR_REPLY`: its last assistant message holds that text (else none)
  * - committer: answers `$FAKE_COMMIT_ANSWER` as its one message (default a valid commit message), costing 0.05
  * - architect: notes `architecting` with its prompt; with `$FAKE_ARCHITECT` (`{contracts: {name, op}[], done: {decisions, specifications}}`) it runs
  *   the real `contract_write` per item and the real `architect_done` with `done`, emitting that call's
@@ -199,7 +200,8 @@ const playReviewer = async (prompt, values, role, session) => {
   const closing = (text) => (text.startsWith("{") ? closingOf(JSON.parse(text)) : { summary: text });
   if (isOrchestrating) emit({ type: "tool_execution_end", toolName: "orchestration_done", isError: false, result: { details: closing(values.FAKE_ORCHESTRATION) } });
   else emit({ type: "tool_execution_end", toolName: "submit_verdict", isError: false, result: { details: { findings } } });
-  emit({ type: "message_end", message: { role: "assistant", usage: usage(0.5) } });
+  const reply = role === "orchestrator" && values.FAKE_ORCHESTRATOR_REPLY !== undefined ? { content: [{ type: "text", text: values.FAKE_ORCHESTRATOR_REPLY }] } : {};
+  emit({ type: "message_end", message: { role: "assistant", ...reply, usage: usage(0.5) } });
 };
 
 // A coder, documenter or fast lane: the script of its \`/factory\` command or $FAKE_PI_SCRIPT, as factory-state entries
