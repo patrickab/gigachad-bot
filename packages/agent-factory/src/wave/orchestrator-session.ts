@@ -1,6 +1,8 @@
 /**
  * A wave's orchestrator session as a look reads it (`readWaveOrchestrator`): its turns with their calls, answers and
  * usage, the running turn's subject and the coders' questions its turns answered.
+ * - A question's answer is what its turn sent the asking task with `tasks.message` (by key or id), never the turn's
+ *   last message: that reaches no coder
  * - The running turn is the latest `orchestrator_launch`'s while `ORCHESTRATOR_TURN_LOCK` is held, also before its
  *   prompt reaches the session file
  * - Its entries come from `agentSessionEntries`: a Pi session's file or a thread's transcript alike
@@ -23,11 +25,15 @@ type OrchestratorCall = SessionTurn["calls"][number];
 /** An orchestrator's `factory` call adding tasks to its wave (`waves.add`). */
 export const isWavesAddCall = (call: OrchestratorCall): boolean => call.name === "factory" && call.arguments.action === "waves.add" && Array.isArray(call.arguments.tasks);
 
-/** One turn of the orchestrator's session: its tool calls, its last answer, its usage, when it began and last wrote. */
-type SessionTurn = { calls: { name: string; arguments: Record<string, unknown> }[]; answer: string; usage: Usage | null; began: string; last: string };
+/**
+ * One turn of the orchestrator's session: its tool calls (`isRefused`: its tool result is an error), its last answer, its
+ * usage, when it began and last wrote.
+ */
+type SessionTurn = { calls: { name: string; arguments: Record<string, unknown>; isRefused?: boolean }[]; answer: string; usage: Usage | null; began: string; last: string };
 
 function orchestratorTurns(entries: Record<string, unknown>[]): SessionTurn[] {
   const turns: SessionTurn[] = [];
+  const callsById = new Map<string, OrchestratorCall>();
   for (const entry of entries) {
     const message = entry.type === "message" && isRecord(entry.message) ? entry.message : null;
     const at = String(entry.timestamp);
@@ -35,18 +41,44 @@ function orchestratorTurns(entries: Record<string, unknown>[]): SessionTurn[] {
     const turn = turns.at(-1);
     if (turn === undefined) continue;
     turn.usage = addUsage(turn.usage, callUsage(entry));
+    const refusedCall = message?.role === "toolResult" && message.isError === true ? callsById.get(String(message.toolCallId)) : undefined;
+    if (refusedCall !== undefined) refusedCall.isRefused = true;
     if (message?.role !== "assistant") continue;
     turn.last = at;
     const text = messageText(message).trim();
     if (text !== "") turn.answer = text;
     const parts = Array.isArray(message.content) ? message.content : [];
-    for (const part of parts) if (isRecord(part) && part.type === "toolCall") turn.calls.push({ name: String(part.name), arguments: isRecord(part.arguments) ? part.arguments : {} });
+    for (const part of parts) {
+      if (!isRecord(part) || part.type !== "toolCall") continue;
+      const call: OrchestratorCall = { name: String(part.name), arguments: isRecord(part.arguments) ? part.arguments : {} };
+      turn.calls.push(call);
+      if (typeof part.id === "string") callsById.set(part.id, call);
+    }
   }
   return turns;
 }
 
-/** A coder's question the orchestrator was asked, with its answer: the last message of the session turn its launch started. */
+/**
+ * A coder's question the orchestrator was asked, with its answer: the text of the `tasks.message` calls the session turn
+ * its launch started sent to the asking task, empty when it sent none (passed on, or no answer).
+ */
 type OrchestratorQuestion = OrchestratorView["questions"][number];
+
+/**
+ * The texts `turn` delivered with `tasks.message` to the task `key` (id `taskId`), joined; a refused call delivered nothing.
+ * The call names the task by `key`, or by `id` holding its key, its id or a prefix of the id.
+ */
+function answerSentTo(turn: SessionTurn, key: string, taskId: string | null): string {
+  const namesTask = (args: Record<string, unknown>): boolean => {
+    if (args.key === key || args.id === key) return true;
+    return taskId !== null && typeof args.id === "string" && args.id !== "" && taskId.startsWith(args.id);
+  };
+  const isDelivered = (call: OrchestratorCall): boolean => call.name === "factory" && call.arguments.action === "tasks.message" && call.isRefused !== true;
+  const texts = turn.calls
+    .filter((call) => isDelivered(call) && namesTask(call.arguments))
+    .map((call) => String(call.arguments.text ?? "").trim());
+  return texts.filter((text) => text !== "").join("\n\n");
+}
 
 /**
  * A wave's orchestrator session as read once per look: its turns, its summary, its running turn's subject, the questions its
@@ -67,7 +99,10 @@ export async function readWaveOrchestrator(wave: WaveDeclaration, events: WaveEv
   const subject = isTurnRunning ? (launch?.turn ?? null) : null;
   const questions = turns.flatMap((turn) => {
     const asked = orchestratorTurnAt(events, turn.began);
-    return asked !== null && typeof asked === "object" ? [{ task: asked.task, question: asked.question, answer: turn.answer }] : [];
+    if (asked === null || typeof asked !== "object") return [];
+    const started = events.findLast((event) => event.kind === "task" && event.key === asked.task);
+    const answer = answerSentTo(turn, asked.task, started?.kind === "task" ? started.taskId : null);
+    return [{ task: asked.task, question: asked.question, answer }];
   });
   return { turns, summary: await sessionSummary(session), subject, questions, agent: launch?.agent ?? null };
 }
