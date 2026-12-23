@@ -224,7 +224,9 @@ Deeper behavior from here on.
   - factory change notices (`lib/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
     (without `releases`, following symlinks only into the factory folder and the memory store) and the memory stores'
     brainstorm logs, sent as `factory_changed` at most once per 500 ms; the board, the task view and the Pi tab's
-    factory panel re-read on it and on each reopen (`lib/client/streams/factoryChanges.ts`), no polling
+    factory panel re-read on it and on each reopen (`lib/client/streams/factoryChanges.ts`), no polling.
+    A list has one read at a time, and equal reads share one CLI run (`lib/factory_cli.py` `factory_read`): each run costs
+    the host a CPU core for a second or more, and overlapping ones overloaded it
   - images attached to a request or message: `POST /api/factory/images` (`lib/factory_images.py`, stored in
     `~/.cache/gigachad/factory-images/`), their absolute paths appended to the text for the coder to open
 - **Frontend** (`src/frontend/features/factory/`): board, task view (timeline plus a message box), settings, all

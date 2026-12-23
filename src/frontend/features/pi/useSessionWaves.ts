@@ -117,7 +117,7 @@ export function useSessionWaves(sessionId: string | null): SessionFactory {
     const read = () => {
       const call = ++latest
       const current = () => !cancelled && call === latest
-      callFactory<unknown>("waves.list", { origin: sessionId }).then(
+      return callFactory<unknown>("waves.list", { origin: sessionId }).then(
         (value) => {
           if (!current()) return
           const parsed = parseFactoryAnswer("waves.list", value)
@@ -138,8 +138,8 @@ export function useSessionWaves(sessionId: string | null): SessionFactory {
         },
       )
     }
-    readRef.current = read
-    read()
+    readRef.current = () => { void read() }
+    void read()
     const stop = observeFactoryChanges(read)
     return () => {
       cancelled = true

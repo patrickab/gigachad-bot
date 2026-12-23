@@ -8,8 +8,8 @@ const changes = vi.hoisted(() => ({ listeners: [] as (() => void)[] }))
 
 vi.mock("@/lib/client/api", () => api)
 vi.mock("@/lib/client/streams/factoryChanges", () => ({
-  observeFactoryChanges: (listener: () => void) => {
-    changes.listeners.push(listener)
+  observeFactoryChanges: (listener: () => unknown) => {
+    changes.listeners.push(() => { void listener() })
     return () => {}
   },
 }))

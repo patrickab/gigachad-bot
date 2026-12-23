@@ -148,3 +148,49 @@ async def test_a_call_does_not_block_the_event_loop(use_cli):
     ticker.cancel()
 
     assert ticks > 5
+
+
+async def test_equal_reads_share_runs_and_a_call_during_a_run_gets_the_next_ones_answer(monkeypatch):
+    runs: list[asyncio.Future[str]] = []
+
+    async def run(action, params, origin=None):
+        runs.append(asyncio.get_running_loop().create_future())
+        return await runs[-1]
+
+    monkeypatch.setattr(factory_cli, "factory_call", run)
+    first = asyncio.create_task(factory_cli.factory_read("waves.list", {}, origin="me"))
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+    later = [asyncio.create_task(factory_cli.factory_read("waves.list", {}, origin="me")) for _ in range(5)]
+    other = asyncio.create_task(factory_cli.factory_read("waves.list", {}, origin="another"))
+    await asyncio.sleep(0.01)
+    assert len(runs) == 2  # One per origin; the five wait
+
+    later[0].cancel()
+    runs[0].set_exception(factory_cli.FactoryCallError("failed", "down"))
+    runs[1].set_result("other")
+    with pytest.raises(factory_cli.FactoryCallError):
+        await first
+    assert await other == "other"
+    await asyncio.sleep(0.01)
+    assert len(runs) == 3
+    runs[2].set_result("new")
+    assert await asyncio.gather(*later[1:]) == ["new"] * 4
+
+    again = asyncio.create_task(factory_cli.factory_read("waves.list", {}, origin="me"))
+    await asyncio.sleep(0.01)
+    assert len(runs) == 4  # Nothing is kept: a call after a run reads anew
+    runs[3].set_result("newest")
+    assert await again == "newest"
+
+
+async def test_an_action_that_changes_something_is_never_shared(monkeypatch):
+    calls: list[str] = []
+
+    async def run(action, params, origin=None):
+        calls.append(action)
+        await asyncio.sleep(0)
+
+    monkeypatch.setattr(factory_cli, "factory_call", run)
+    await asyncio.gather(*(factory_cli.factory_read("tasks.start", {}) for _ in range(3)))
+    assert calls == ["tasks.start"] * 3
