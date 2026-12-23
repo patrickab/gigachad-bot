@@ -1,30 +1,30 @@
 # agent-factory
 
-Background coding for agents. A **task** is one request in its own git worktree and branch: a coder agent (Pi) works in rounds, gates check them, a passed round lands on the target. A **wave** is a planned set of tasks on its own branch: each is reviewed in its own run in parallel, then all together, and the wave lands as a whole. Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension. State: plain files.
+Background coding for agents. A **task** is one request in its own git worktree and branch: a coder agent (Pi) works in rounds, gates check them, a passed round lands on the target branch. A **wave** is a planned set of tasks on a branch of its own: each is reviewed in parallel, then how they fit, and the wave lands as a whole. Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension. State is plain files.
 
 ## Concepts
 
 | Term | Meaning |
 |---|---|
-| **task** | One request, worktree and branch, driven by a detached runner; role `coder` (default) or `documenter`; outside a wave it merges unreviewed at its end |
-| **round** | A coder turn; in a wave, then gates and the reviewer; a failed round returns to the coder (`maxRounds`); `outputStopTokens` blocks it |
+| **task** | One request, worktree and branch, driven by a detached runner; role `coder` (default) or `documenter`; outside a wave it merges when its agent ends, unreviewed |
+| **round** | A coder turn; in a wave, then gates and the reviewer; a failed round returns to the coder, up to `maxRounds`; `outputStopTokens` blocks it |
 | **gates** | The `factory.yaml` commands that must pass on exactly the tree that lands |
-| **wave** | Tasks on the branch `<target>-<tag with / as ->`, started by `after`, reviewed and landed by the runner as one commit; a `goal` wave gets an orchestrator (`big`; `huge` if no path in the goal) |
-| **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands when every specification is merged |
+| **wave** | Tasks on the branch `<target>-<tag with / as ->`, started by `after`, reviewed and landed by the runner as one commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
+| **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
 | **dependency** | A (repository, merged commit) a wave builds on, read-only at `.deps/<repo dir name>` |
 | **point** | Something noted that no round acted on, `open` or `closed` |
-| **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them; a change reaches each wave listing it |
+| **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them, a change reaches each wave listing it |
 | **map** | The repository's directory overviews and per-file notes, written by scouts, coders and documenters, read with `map_read` |
 | **scout** | A read-only agent answering a concern from the map and code |
 | **card** | The readable form of an event (`VIEWS.md`) |
-| **release** | The factory's code as one landed commit; `bun run promote` makes it current, `rollback` the previous |
+| **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous |
 | **workspace** | A task without a factory coder: a long-lived worktree an outside agent edits itself (below) |
 | **thread** | An agent run in the Pi engine: a read-only role child, or a coder or documenter |
 
 ## Invariants every step keeps
 
 - Nothing reaches a target but a commit rebased onto it that passed the gates on exactly that tree; a target only fast-forwards
-- Whoever approves a change did not write it; reviewers never edit
+- Whoever approves a change did not write it; a reviewer never edits
 - A wave never waits silently: a resting stage says why
 - Every notice is delivered once per key, across restarts; it starts the supervisor's turn only if a plan is done, something failed or an agent asks
 - Interrupted work is retried once, then goes to the supervisor
@@ -33,7 +33,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 
 - **Task**: `running` → `reviewing` (a wave's task only) → `merging` → `done`; or `waiting_answer`, `blocked`, `cancelled`
 - **Wave**: `queued` → `orchestrating` → `building` → `reviewing` → `merging` → `merged`; or `blocked` (`conflict`, `gates`, `dirty`, `infra`, `review_failed`, `rejected`), `cancelled`
-- **Plan**: `declared` → waves merge (open minor points go to minors tasks in its waves) → `landed`, or `landing_failed` (a fix wave, then landing again)
+- **Plan**: `declared` → waves merge (open minors: minors tasks) → `landed`, or `landing_failed` (a fix wave, then landing again)
 
 | Who | Decides |
 |---|---|
@@ -47,7 +47,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 
 ## Target sync
 
-A commit reaches every branch forked from it; each merges its source (target → plan central → wave branch → task worktree; a lone task or workspace its `mainBranch`). A task never merges the target directly: its diff stays its own.
+A commit reaches every branch forked from it; each merges its source (target → plan central → wave branch → task worktree; a lone task or workspace its `mainBranch`). A task never merges the target directly, so its diff stays its own.
 
 - **Gate first**: a target commit syncs once its `targetGate` proof is green; central and wave tips merge ungated
 - **Turn boundaries**: a coder merges at turn ends, never mid-tool; uncommitted work is kept, conflicts leave markers
@@ -55,12 +55,12 @@ A commit reaches every branch forked from it; each merges its source (target →
 
 ## Workspaces
 
-An outside agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinned pi-slot on a branch forked from the default branch, set up like a task outside a wave. It reuses sync, gates, merge, `after_land`: `WorkspaceView` in `src/answers.ts`.
+An outside agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinned pi-slot on a branch forked from the default branch, set up as a task outside a wave is. It reuses sync, gates, merge and `after_land`: `WorkspaceView` in `src/answers.ts`.
 
 - `open {repo, title, owner?}`: `owner` an opaque handle; refused with no free pi-slot
 - `sync`: called at the agent's turn boundary, never mid-tool; the factory never touches the worktree. Merges the target's green commits (open work kept); markers set state `conflict`, the answer's `conflict` is the event to deliver. A changed lockfile reinstalls the slot's packages before gates
-- `land`: a detached job: the read-only `committer` (`scout` tier) writes the message from the diff, a task's merge lands one gated commit, `after_land`, release. A refusal (`lastLand.reason`: `conflict`, `gates`, `empty`, `moved`, `failed`) keeps the work, state `open`
-- `review`: a detached job: the reviewer judges the diff against `base`
+- `land`: a detached job: the read-only `committer` (`scout` tier) writes the message from the diff, a task's merge lands one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason` `conflict`, `gates`, `empty`, `moved`, `failed`) keeps the work, state `open`
+- `review`: a detached job; the reviewer judges the diff against `base`
 - `release`: commits open work to the branch, frees the slot; the branch stays while the target lacks its commits
 - Idle expiry: no `workspaces.*` call naming it for `workspaceIdleDays` (repo setting, default 7) releases it at the next `open` or `list`
 - `tasks.wait {workspaces}` waits for a land or review; `get`, `list`, the wait resume an interrupted one
@@ -88,10 +88,10 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `protected` | globs the coder must not touch (default `.factory/**`) |
 | `push` | push a landed target upstream (default `true`) |
 | `render_map` | a landing first commits the changed rendered map (default `true`) |
-| `review_preview`, `preview` | the app the final review checks live if the wave touches a `user_visible` path; `FACTORY_TASK_ID` = wave id (`start`, `stop`: argv; `user_visible`: globs; `ready_timeout_s`, default 300); clients only |
+| `review_preview`, `preview` | the app the final review checks live if the wave touches a `user_visible` path (`start`, `stop`: argv; `user_visible`: globs; `ready_timeout_s`, default 300); clients only |
 | `settings` | repo settings (`maxRounds`, `models`, `roles`, `workspaceIdleDays`, ...) under start overrides |
 
-Other keys are refused. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (then passing: `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither); other gate runs run the whole suite.
+Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (passing then: `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither); every other gate run runs the whole suite.
 
 ## Install
 
@@ -126,7 +126,7 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 | repository git dir | `factory-merge.lock`, `factory-merge-pool/` (the merge queue); refs `refs/factory/...` |
 | `<repo>/../worktrees/<repo>/` | worktrees of pi-slots, gate proofs, central branches |
 
-`defaults.yaml`'s `agents` sets the extensions every factory pi loads and, per role, extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole. New threads also take `~/.config/agents/place.md` and the repo's `.agents/place.md`.
+`defaults.yaml`'s `agents` sets the extensions every factory pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole. New threads also layer `~/.config/agents/place.md` and the repo's `.agents/place.md`.
 
 Role files `roles/<role>.role.md` hold a reading role's fixed prompt (shared by Pi and threads), read-only built-in tools, served `factory` tools and `handoff` schema.
 

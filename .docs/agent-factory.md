@@ -8,9 +8,9 @@ Implementation contracts: `.docs/architecture.md` ("Agent factory" rows). Source
 
 - **A task** is one request carried out by a Pi coding session in its own git worktree: code, check, merge. One task
   is one commit.
-- **A wave** is a set of tasks declared together. They build on one branch, are each reviewed in a run of their own (in parallel), then once as a whole, and merge
+- **A wave** is a set of tasks declared together. They build on one branch, are each reviewed in a run of their own (in parallel), then, with two or more tasks or a due UI check, once as a whole, and merge
   into the target branch as a whole.
-- **Nothing merges unchecked**: quick checks after every coder turn, tests at every merge, a reviewer per task and one for the wave.
+- **Nothing merges unchecked**: quick checks after every coder turn, tests at every merge, a reviewer per task and, with two or more tasks or a due UI check, one for the wave.
 - **gigachad is a thin client.** The factory is a package of its own and runs with or without gigachad. gigachad adds
   the board, the settings dialog, previews and a revert on removal.
 - **No CI server.** The checks a CI would run are `factory/gates.sh`, and the factory runs them before every merge
