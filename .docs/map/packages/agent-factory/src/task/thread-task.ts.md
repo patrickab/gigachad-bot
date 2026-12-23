@@ -8,6 +8,7 @@ Consumes:
 - Engine (from agentEngine via runner.ts)
 - runRole/loadRole, RunHooks
 - recordingToolServer, threadHarness, threadPlaces
+- routeMessage of ops.ts: what a message to the task does by its state
 
 Provides:
 - runThreadTask(input, command)
@@ -16,6 +17,7 @@ Provides:
 Invariants:
 - One thread per task session, recorded in thread.json via recordSessionThread; a later runner re-attaches hooks, not_found starts a new thread
 - Task log (session file) has one writer: this process
+- A message's route by task state comes from routeMessage only; this host only turns refusals into OpResult errors and delivers the text
 
 ## Directory
 

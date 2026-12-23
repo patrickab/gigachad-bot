@@ -8,14 +8,12 @@ Consumes:
 - TabConfig from SettingsContext
 - PiView and LearnView from lib/domain/types
 - ThreadSummary from lib/domain/threads
+- opensInWorkbench from lib/domain/workbench
 
 Provides:
 - WorkspaceItem, Tab, AppSurface
 - newPiItem, threadItem, fileItem, scratchItem
 - useTab, useTabActive, useTabId, useMarkTabActivity, useIsPeeked
-
-Facts:
-- useTabVisible has no caller anywhere (not even tests)
 
 ## Directory
 

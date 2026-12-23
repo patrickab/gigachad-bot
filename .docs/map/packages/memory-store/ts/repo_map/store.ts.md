@@ -5,7 +5,7 @@ Locates a repository's repo-map store under the memory-store root and gives the 
 resolveStore names the store by the primary checkout's directory and leaves a checkout record in it; readStoreLog turns memory-store's corrupt error into store_malformed.
 
 Consumes:
-- memory-store core via ../index.ts (Log, createMemoryStore, defaultRoot, writeAtomic, ifMissing)
+- memory-store core via ts/plugin-kit.ts (Log, createMemoryStore, defaultRoot, writeAtomic, ifMissing)
 - repo_map/git.ts
 
 Provides:

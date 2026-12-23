@@ -2,7 +2,7 @@
 
 The wave runner's look for orchestrating and building waves: starts tasks and picks the one orchestrator turn due.
 
-Each look starts what may start and, when no `turn` background job runs, picks one orchestrator turn: a coder's open question first, then a ruling, the orchestrating turn, a relay. A question the orchestrator answers with an empty text, or edits on, becomes a note to the supervisor and is never retried.
+Each look starts what may start and, when no `turn` background job runs, picks one orchestrator turn: a coder's open question first, then a ruling, the orchestrating turn, a relay. After a question turn it reads the task anew and escalates to the supervisor only a question still waiting and not passed on.
 
 Consumes:
 - wave log and task views
@@ -15,8 +15,9 @@ Provides:
 
 Invariants:
 - Only one `turn` job per wave runs at a time (isJobRunning('turn')): a coder's question waits for the running orchestrating, ruling or relay turn
-- questionTurn skips a task once an orchestrator note on it exists since it asked (isPassedOn): the question then waits for the supervisor only
-- An answer reaches the coder as tasks.message by the orchestrator; nothing times out or retries a question that stays in waiting_answer
+- isOpenQuestion (picker) = isWaitingOnQuestion (waiting_answer, no live runner, a question) and no orchestrator note on the task since its state entry
+- After a turn not cut short the task's state decides first: same question (same task id and `at`) still waiting -> one 'gave no answer' orchestrator note unless passed on; no longer waiting -> the coder's answer_wait span, also when it was passed on first
+- The factory never sends tasks.message for the orchestrator; build takes no factory tool
 
 ## Directory
 

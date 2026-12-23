@@ -1,24 +1,24 @@
 # `src/frontend/lib/utils.ts`
 
-Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-message and set toggling.
+Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-text conversion and set toggling.
 
-The one shared place for the app's tiny helpers. `errorMessage(cause, fallback)` is the shared unknown-error-to-text helper, imported by 51 files.
+The one shared place for the app's tiny helpers. `describeError` is the one home of the caught-value-to-text conversion; `errorMessage(cause, fallback)` is its fallback variant.
 
 Consumes:
 - clsx and tailwind-merge for `cn`
 
 Provides:
 - cn
+- describeError(error): the Error's message, else String(error)
 - errorMessage(cause, fallback): the Error's non-empty message, else the fallback
 - isTerminalKeyEvent, isEditableTarget, isModKey, isAltOnly
 - compactElapsed, toggled, isRecord, blobToDataUrl
 
 Invariants:
-- errorMessage returns the fallback for a non-Error and for an Error with an empty message
+- describeError returns '' for an Error with an empty message; errorMessage returns the fallback then
 
 Facts:
-- lib/client may not import it: eslint lets lib/client import only `@/lib/domain`, `@/lib/store`, `@/lib/paths` of the app
-- About 24 places under src/frontend still hand-roll `x instanceof Error ? x.message : String(x)`, which returns '' for an empty message instead of a fallback
+- lib/client may not import it (eslint boundary): lib/client/state/liveThread.ts keeps its own private conversion
 
 ## Directory
 

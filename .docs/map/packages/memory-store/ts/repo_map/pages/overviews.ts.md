@@ -5,7 +5,7 @@ Stored versions of directory overviews: one add-only log per directory, with com
 An append succeeds only when its base is the directory's latest version under the log's lock; otherwise it answers the latest and writes nothing. Still reads a single-file legacy log overviews.jsonl written by the factory, read-only history.
 
 Consumes:
-- memory-store Log, record, field constructors
+- memory-store Log, record, field constructors, through ts/plugin-kit.ts
 - repo_map/store.ts readStoreLog, prepareStoreForAppend
 
 Provides:

@@ -7,12 +7,12 @@ Wraps `factory grants.issue|grants.bind|grants.revoke '<json>' --call`. The CLI 
 Consumes:
 - factory CLI (AGENT_FACTORY_CLI else `factory`) actions grants.issue, grants.bind {grant, session, engineSession?}, grants.revoke
 - the record's path from the caller (server.ts: beside tool-server.json)
+- json.ts jsonFileRecord for the record file (lazy load, ordered whole writes, mode 0600)
 
 Provides:
 - createFactoryGrants(runCli, statePath?): issue -> ThreadGrant, latestBound(session, engineSession?) -> {mcpServer, tools} | undefined, revokeSession
 - ThreadGrant: a ToolGrant whose bind takes (session, engineSession?); gigachad ToolGrants fit it and ignore engineSession
 - callFactoryCli, FACTORY_SERVER ("factory", also the MCP entry's name), FACTORY_GRANTS_FILE ("factory-grants.json")
-- writeAtomically(path, content): temp file + rename, mode 0600; also used by threadSetup.ts's config version store
 
 Invariants:
 - The CLI offers only issue, bind and revoke (grant or session); none changes a bound token's tools
@@ -21,10 +21,11 @@ Invariants:
 - latestBound answers the last recorded grant of the session that has an mcpServer and whose engine session (recorded engineSession, else its session) equals the one asked for (default session); so a moved thread's grant recorded without engineSession is not current and the refresh binds a new one
 - Records written before entries were kept have no mcpServer, so their thread gets one fresh grant at its next config change
 - revokeSession runs the CLI only for a session with a recorded grant, and drops all of that session's records; it revokes by the gigachad thread id
+- The record's array is changed in place (push, splice): concurrent changes all act on the one loaded array
 - The record belongs in the tool state dir of its pi-host; without statePath it is in memory only (tests)
 
 State:
-- factory-grants.json beside tool-server.json: [{grant, session, engineSession?, tools, mcpServer?}] (older records may carry an unused `entry` hash), read on first use, rewritten whole (temp+rename, 0600) after each bind/revoke
+- factory-grants.json beside tool-server.json: [{grant, session, engineSession?, tools, mcpServer?}] (older records may carry an unused `entry` hash), read on first use, rewritten whole (temp+rename, 0600) after each bind/revoke; a missing file is an empty list
 
 ## Directory
 

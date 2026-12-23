@@ -1,19 +1,22 @@
 # `src/frontend/features/pi/renderers.ts`
 
-Registry for Pi custom-message renderers that also registers each as a thread item renderer.
+Registers Pi custom-message renderers as thread item renderers and re-exports the shared tool renderer registry.
 
-registerMessageRenderer writes into a local Map (read only by renderCustomMessage, which only tests call) and into the thread item registry as custom/<type> Pi items, which is the path production renders through. Also re-exports the tool renderers.
+registerMessageRenderer adds a renderer to the thread item registry for Pi harness items of type custom/<customType>, turning the item's payload into the CustomMessage the renderer reads; ThreadTranscript renders through that registry.
 
 Consumes:
-- registerItemRenderer from features/threads/renderers
+- registerItemRenderer and HarnessItem from features/threads/renderers
 - tool renderer registry from features/conversation/tools/renderers
 - CustomMessage type
 
 Provides:
-- registerMessageRenderer
+- registerMessageRenderer and the MessageRenderer type
 - registerToolRenderer and renderToolCall re-exports
 - textOf
-- renderCustomMessage (test-only)
+
+Invariants:
+- A later registration of the same customType wins (the item registry takes the last match)
+- A payload's display is true unless explicitly false; missing content becomes an empty string
 
 Facts:
 - Defines its own PI_HARNESS = 'pi' next to lib/domain/threads PI_HARNESS

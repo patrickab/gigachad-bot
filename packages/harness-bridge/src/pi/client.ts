@@ -2,6 +2,8 @@
 // its methods and iterates its events over one unix socket connection.
 // - A started service outlives this process: it runs in its own process group, its output goes to `service.log`
 //   in the state dir, and it keeps the environment and `piCommand` of the client that started it
+// - A start settles only once its process serves or is gone: one that lost a start race and still boots would take the
+//   socket over as soon as the winner stops, and nobody would stop it
 // - Replacement rule (contract `pi-engine-internals`): a service is older when its protocol version is lower or it
 //   lacks a method this client serves (the session methods and every operation group's, the launch's extra groups
 //   included: `servedMethods` of `service/sessionMethods.ts`). A client meeting an older service asks it to stop and
@@ -15,7 +17,7 @@
 // - Failures arrive as the service's `EngineError`, rebuilt whole; a lost connection rejects its calls and open
 //   iterations `unavailable`, while `close` ends the iterations as done
 // Works with `service/protocol.ts` (frames), `service/paths.ts` (socket path) and `service/main.ts` (what it spawns).
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { closeSync, mkdirSync, openSync } from "node:fs";
 import { createConnection, type Socket } from "node:net";
 import { fileURLToPath } from "node:url";
@@ -23,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { EngineError, type Cursor, type EngineEvent } from "harness-bridge";
 
 import type { EventScope } from "./service/eventLog";
-import { servicePaths } from "./service/paths";
+import { servicePaths, type ServicePaths } from "./service/paths";
 import {
   CORE_METHODS,
   decodeEngineError,
@@ -353,7 +355,7 @@ async function reachService(launch: ServiceLaunch): Promise<ServiceConnection> {
   }
 }
 
-/** Spawns the service detached, then connects once it listens (to it, or to the one that won a start race). */
+/** Spawns the service detached and connects to it, or to the one that won a start race: then the spawned one is ended. */
 async function startService(launch: ServiceLaunch): Promise<ServiceConnection> {
   const paths = servicePaths(launch.stateDir);
   const logDescriptor = openServiceLog(paths.stateDir, paths.log);
@@ -363,10 +365,24 @@ async function startService(launch: ServiceLaunch): Promise<ServiceConnection> {
     stdio: ["ignore", logDescriptor, logDescriptor],
   });
   closeSync(logDescriptor);
+  child.unref();
+
+  let servingPid: number | undefined;
+  try {
+    const connection = await connectOnceListening(child, paths);
+    servingPid = connection.service.pid;
+    return connection;
+  } finally {
+    const isSpawnedServing = servingPid !== undefined && servingPid === child.pid;
+    if (!isSpawnedServing) await endProcess(child);
+  }
+}
+
+/** Connects to whichever service listens first; rejects `unavailable` when `child` fails or the start timeout passes. */
+async function connectOnceListening(child: ChildProcess, paths: ServicePaths): Promise<ServiceConnection> {
   let hasFailed = false;
   child.once("error", () => (hasFailed = true));
   child.once("exit", (code) => (hasFailed = code !== 0));
-  child.unref();
 
   const deadline = Date.now() + SERVICE_START_TIMEOUT_MS;
   while (!hasFailed && Date.now() < deadline) {
@@ -379,6 +395,13 @@ async function startService(launch: ServiceLaunch): Promise<ServiceConnection> {
   }
   const reason = hasFailed ? "failed to start" : `did not listen within ${SERVICE_START_TIMEOUT_MS} ms`;
   throw new EngineError("unavailable", `The Pi service of ${paths.stateDir} ${reason}; see ${paths.log}`);
+}
+
+async function endProcess(child: ChildProcess): Promise<void> {
+  const hasExited = child.exitCode !== null || child.signalCode !== null;
+  if (child.pid === undefined || hasExited) return;
+  child.kill("SIGTERM");
+  await waitForExit(child.pid);
 }
 
 /** Creates the state dir and opens the service's log for appending; rejects `unavailable` when either fails. */

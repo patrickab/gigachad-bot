@@ -9,6 +9,7 @@ Consumes:
 - tool server's bound-token state file (token, session, role, tools): adoption role, and the gigachad grant's token and tools
 - resolveThreadPlace and placeSetup (roleDefinition.ts)
 - factoryGrants.ts: latestBound(session, engineSession) for the thread's factory MCP entry and tools; issue for fresh grants, bound with engineSession
+- json.ts: jsonFileRecord for the version file, readIfPresent for the bound-token file
 - Engine.getSession (status, harness, model, workspace, harnessSessionId), setAgent, setModel
 
 Provides:
@@ -27,7 +28,7 @@ Invariants:
 - A failure stores no version; refreshes of one thread run in sequence
 
 State:
-- thread-config-versions.json beside tool-server.json (path from server.ts): {session: version}, read on first use, rewritten whole after each change; in memory without a path
+- thread-config-versions.pi.json beside tool-server.json (path from server.ts): {session: version}, read on first use, rewritten whole (0600) after each change; in memory without a path
 
 Facts:
 - Triggered for send, runCommand and commands only (PROCESS_STARTING_METHODS in index.ts)

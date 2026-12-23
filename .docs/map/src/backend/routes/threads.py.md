@@ -6,7 +6,8 @@ Thread creation, send, archive, delete, configuration, defaults, fork and side q
 
 Consumes:
 - lib.engine for engine calls, incl. engine.resolve (pi-host POST /engine/resolve) for start, configuration and defaults
-- lib.thread_configs for each thread's config record (role + deviations)
+- lib.thread_configs for each thread's config record (role + deviations), through deps.py's Configs dependency
+- deps.py's Secrets, UiParts and ToolStatus dependencies; their provider functions also feed the change relays
 - lib.thread_owners (register/forget/require), lib.thread_imports (existing import records), lib.pi_session_files (legacy routes)
 - lib.thread_workspaces for workspace open, bind, guard, sync and release; routes.factory.factory_result maps its factory refusals
 - lib.pi_host.open_browser_stream for the /{id}/browser socket relay
@@ -23,7 +24,7 @@ Provides:
 - POST /{id}/archive (archived true) and DELETE /{id}: release the opener's workspace first; a refused release fails the route
 - POST /{id}/fork and /{id}/side-questions: the new thread is bound to the parent's workspace
 - WS /api/threads/ws: per-socket subscriptions relay engine.events; WS /{id}/browser relays pi-host's browser stream
-- announce_changed(user_id, *thread_ids), also handed to the session sweep for adopted threads; get_thread_configs/Configs dependency
+- announce_changed(user_id, *thread_ids), also handed to the session sweep for adopted threads
 
 Invariants:
 - A config record is created only after owners.register (its row references agent_threads)

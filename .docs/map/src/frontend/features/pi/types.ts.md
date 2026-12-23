@@ -1,8 +1,6 @@
 # `src/frontend/features/pi/types.ts`
 
-Pi message, command, model and dialog shapes the thread UI reads, plus leftovers of the removed Pi RPC protocol.
-
-Still used: CustomMessage, PiCommand, PiModel, ExtensionDialog, the tool types re-exported from conversation/tools/types, and AgentMessage (only as the parameter type of isSilentShellNotice). The header and the PiState, isDialogRequest, UserMessage, AssistantMessage, ToolResultMessage, BashExecutionMessage, CompactionSummaryMessage, Usage, ThinkingContent and AssistantBlock declarations describe the removed pi --mode rpc runtime.
+Pi shapes the Pi tab reads: custom messages, commands, models and extension dialogs, plus re-exported tool call types.
 
 Consumes:
 - Tool call shapes from features/conversation/tools/types
@@ -10,11 +8,6 @@ Consumes:
 Provides:
 - CustomMessage, PiCommand, PiModel, ExtensionDialog
 - ToolCall, ToolRun, TextContent, ImageContent re-exports
-- AgentMessage union
-
-Facts:
-- PiState and isDialogRequest have no reference anywhere
-- UserMessage and AssistantMessage names here are unrelated to the components of the same name in features/mobile/thread/transcriptParts.tsx
 
 ## Directory
 

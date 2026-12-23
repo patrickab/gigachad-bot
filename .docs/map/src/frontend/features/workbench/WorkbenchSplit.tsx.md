@@ -2,9 +2,10 @@
 
 The workbench's editor/render split: view choice, pane layout, page-edge resize handles and the view switch.
 
-PageResizeHandles resizes a single-pane page by pointer drag: it captures the pointer on the strip element and listens for pointermove, pointerup and pointercancel on that element (no body cursor change, no unmount cleanup).
+PageResizeHandles resizes a single-pane page symmetrically by a captured pointer drag (lib/pointer capturePointerDrag) without a page cursor or selection lock; a double click resets the width.
 
 Consumes:
+- lib/pointer capturePointerDrag
 - useDeviceSetting workbenchView and workbenchPageWidth
 - useElementSize
 - PillTabs
@@ -13,7 +14,7 @@ Provides:
 - useWorkbenchView, usePaneLayout, PageResizeHandles, WorkbenchViewSwitch, PaneLayout, PageResize types
 
 Facts:
-- The drag in PageResizeHandles is one of the hand-written pointer-capture copies, near-identical to SidePanel's resize handle and FactoryBoard's ColumnGap, but it ends on pointerup/pointercancel instead of lostpointercapture
+- The page drag has no unmount cleanup; its listeners sit on the handle element and go with it
 
 ## Directory
 
