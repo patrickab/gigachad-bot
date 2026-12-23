@@ -63,7 +63,7 @@ Starts a factory task without an interactive session, and sends its session more
 | --- | --- | --- | --- | --- | --- |
 | [`RunnerEnv`](../base/spawn.ts.md#interface-RunnerEnv) | re-export | ×14 | ×30 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:41` |
 | [`liveRunners`](#interface-liveRunners) | function | ×6 | ×6 | The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id; as a list. | `packages/agent-factory/src/task/launch.ts:382-385` |
-| [`localBranchExists`](#interface-localBranchExists) | function | ×5 | ×5 |  | `packages/agent-factory/src/task/launch.ts:43-46` |
+| [`localBranchExists`](#interface-localBranchExists) | function | ×5 | ×6 |  | `packages/agent-factory/src/task/launch.ts:43-46` |
 | [`messageTask`](#interface-messageTask) | function | ×5 | ×5 | A message for the task's coder. A live runner holds the task: one line in its inbox, which it sends to Pi as a… | `packages/agent-factory/src/task/launch.ts:316-374` |
 | [`requireTarget`](#interface-requireTarget) | function | ×4 | ×4 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:49-54` |
 | [`stopRunners`](#interface-stopRunners) | function | ×4 | ×4 | Ends the task's runners (SIGTERM: the runner aborts its run and frees its pi-slot). | `packages/agent-factory/src/task/launch.ts:388-390` |
@@ -104,7 +104,7 @@ The task's live runner: the holder of its lock (`lockRunner`), named by the task
 
 <a id="interface-localBranchExists"></a>
 
-**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:43-46` · function · ×5 files · ×5 uses
+**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:43-46` · function · ×5 files · ×6 uses
 
 ```ts
 export async function localBranchExists(repo: string, branch: string): Promise<boolean>

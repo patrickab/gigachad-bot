@@ -69,7 +69,7 @@ The Code section of the sidebar joins file mounts, git worktrees and the Pi sess
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`InTopBar`](navigation/TopBarSlots.tsx.md#interface-InTopBar) | function | ×8 | ×24 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:49-52` |
-| [`TopBarPill`](navigation/TopBar.tsx.md#interface-TopBarPill) | function | ×3 | ×32 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/features/navigation/TopBar.tsx:191-195` |
+| [`TopBarPill`](navigation/TopBar.tsx.md#interface-TopBarPill) | function | ×3 | ×30 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/features/navigation/TopBar.tsx:191-195` |
 | [`TopBarSlotProvider`](navigation/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×3 | ×8 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/features/navigation/TopBarSlots.tsx:20-28` |
 | [`useHasTopBarSlot`](navigation/TopBarSlots.tsx.md#interface-useHasTopBarSlot) | function | ×3 | ×3 | Whether every one of `names` has a mounted slot, for layouts that differ when their controls live in the top bar. | `src/frontend/features/navigation/TopBarSlots.tsx:43-46` |
 | [`TopBarSlot`](navigation/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×2 | ×28 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/features/navigation/TopBarSlots.tsx:31-35` |
@@ -96,7 +96,7 @@ export function InTopBar({ name, children }: { name: TopBarSlotName; children: R
 
 Renders `children` into the `name` slot, or nothing while that slot is not mounted.
 
-**`TopBarPill`** · `src/frontend/features/navigation/TopBar.tsx:191-195` · function · ×3 files · ×32 uses
+**`TopBarPill`** · `src/frontend/features/navigation/TopBar.tsx:191-195` · function · ×3 files · ×30 uses
 
 ```tsx
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean })

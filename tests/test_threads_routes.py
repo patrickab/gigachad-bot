@@ -3,6 +3,7 @@
 import base64
 from collections.abc import AsyncIterator
 from typing import Any
+from urllib.parse import quote
 from uuid import UUID
 
 import pytest
@@ -264,6 +265,14 @@ def test_an_owned_threads_image_is_served_as_its_mime_without_sniffing(fake, ali
     assert response.headers["content-type"] == "image/png"
     assert response.headers["x-content-type-options"] == "nosniff"
     assert "immutable" in response.headers["cache-control"]
+
+
+def test_an_image_id_holding_a_slash_reaches_the_engine(fake, alice):
+    image_id = '["mine","turn/0",0]'
+    response = _client(alice).get(f"/api/threads/mine/images/{quote(image_id, safe='')}", params={"mime": "image/png"})
+
+    assert response.status_code == 200
+    assert fake.calls[-1] == ("image", (image_id, "image/png"))
 
 
 @pytest.mark.parametrize("query", ["", "?mime=text/html"])

@@ -20,7 +20,6 @@
 | [`NewTaskDialog.tsx`](factory/NewTaskDialog.tsx.md)                 | The dialog that starts a lone factory task: title, request, images and a big model override. |
 | [`PreviewPane.tsx`](factory/PreviewPane.tsx.md)                     | A factory task's preview: started on demand, polled until ready and shown in a frame. |
 | [`ReviewStep.tsx`](factory/ReviewStep.tsx.md)                       | One review as a timeline row (a task's round or a wave), plus the row class strings and verdict the timelines share. |
-| [`TaskDiff.tsx`](factory/TaskDiff.tsx.md)                           | A factory task's diff: its changed files in a sidebar card beside per-file diff sections with review comments. Works… |
 | [`TaskHandoff.tsx`](factory/TaskHandoff.tsx.md)                     | ? |
 | [`TaskSession.tsx`](factory/TaskSession.tsx.md)                     | A factory agent's session, read-only, drawn by the thread view's transcript (`features/pi/ThreadTranscript`), so there… |
 | [`TaskTimeline.tsx`](factory/TaskTimeline.tsx.md)                   | A task's pipeline, compact: totals, then each round's trigger, messages, gates, review and merge. |

@@ -6,7 +6,7 @@
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { type FactoryTask, type FactoryTimelineEntry, formatCost } from "@/lib/domain/factory"
 import { formatUsage } from "./usage"
-import type { TaskDiffFile } from "./useTaskDiff"
+import type { BranchDiffFile } from "@/features/editor/diff/branchPatch"
 
 /** What the coder said last: its handoff, undefined while it has said nothing. */
 export function handoffOf(entries: readonly FactoryTimelineEntry[]): string | undefined {
@@ -24,7 +24,7 @@ export function handoffOf(entries: readonly FactoryTimelineEntry[]): string | un
 export function TaskHandoff({ task, text, files, onShowChanges }: {
   task: FactoryTask
   text: string
-  files: readonly TaskDiffFile[]
+  files: readonly BranchDiffFile[]
   onShowChanges: () => void
 }) {
   const added = files.reduce((sum, file) => sum + (file.added ?? 0), 0)

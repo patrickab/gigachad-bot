@@ -70,28 +70,27 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×5 | ×10 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:289-318` |
-| [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×4 | ×8 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:327-358` |
+| [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×5 | ×10 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:327-358` |
+| [`BranchDiffFile`](editor/diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×4 | ×8 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:11-20` |
 | [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:78-80` |
-| [`FilePatch`](editor/diff/useRootDiff.ts.md#interface-FilePatch) | type | ×3 | ×3 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
 | [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:310-323` |
+| [`BranchDiff`](editor/diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×2 | ×2 | A branch's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,… | `src/frontend/features/editor/diff/BranchDiff.tsx:48-113` |
+| [`FilePatch`](editor/diff/useRootDiff.ts.md#interface-FilePatch) | type | ×2 | ×2 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
 | [`LazyDocumentEditor`](editor/LazyDocumentEditor.ts.md#interface-LazyDocumentEditor) | constant | ×2 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's… | `src/frontend/features/editor/LazyDocumentEditor.ts:6-9` |
-| [`ReviewNote`](editor/diff/review.ts.md#interface-ReviewNote) | interface | ×2 | ×2 |  | `src/frontend/features/editor/diff/review.ts:20-23` |
+| [`ReviewTarget`](editor/diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×2 | ×2 | Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
+| [`formatBranchReview`](editor/diff/branchPatch.ts.md#interface-formatBranchReview) | function | ×2 | ×2 | The message of a review: a first line, then one block per comment in path and line order: `path:line`, the quoted line… | `src/frontend/features/editor/diff/branchPatch.ts:83-91` |
+| [`parseBranchDiff`](editor/diff/branchPatch.ts.md#interface-parseBranchDiff) | function | ×2 | ×2 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:59-71` |
 | [`useCanvasView`](editor/canvas/useCanvasView.ts.md#interface-useCanvasView) | function | ×2 | ×2 | Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other. | `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` |
 | [`useNeovimTerminal`](editor/NeovimEditor.tsx.md#interface-useNeovimTerminal) | function | ×2 | ×2 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:95-301` |
+| [`useReviewSession`](editor/diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×2 | ×2 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
 | [`ARTIFACT_FILL`](editor/useEditorView.ts.md#interface-ARTIFACT_FILL) | constant | ×1 | ×1 | Classes that let a tool artifact's figure take its container: `cqh` is the container's height, which the map and… | `src/frontend/features/editor/useEditorView.ts:24` |
 | [`AgentView`](editor/ShellTerminal.tsx.md#interface-AgentView) | type | ×1 | ×1 | The running processes (their tmux session) or a picker over the logs of finished ones. | `src/frontend/features/editor/ShellTerminal.tsx:22` |
-| [`Annotations`](editor/diff/ReviewAnnotations.tsx.md#interface-Annotations) | function | ×1 | ×1 | Notes after one line, an open editor replaces the note it edits. | `src/frontend/features/editor/diff/ReviewAnnotations.tsx:64-74` |
 | [`CanvasCaptureContext`](editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
-| [`ChangeSummary`](editor/diff/diffTree.tsx.md#interface-ChangeSummary) | function | ×1 | ×1 | Pull-request style totals: changed files, then added and removed lines. | `src/frontend/features/editor/diff/diffTree.tsx:78-84` |
-| [`ChangedFiles`](editor/diff/diffTree.tsx.md#interface-ChangedFiles) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/diffTree.tsx:70-75` |
 | [`DocumentPicker`](editor/DocumentPicker.tsx.md#interface-DocumentPicker) | function | ×1 | ×1 | Searchable document list scoped to the project or all documents. Left arrow toggles scope. | `src/frontend/features/editor/DocumentPicker.tsx:21-70` |
-| [`Draft`](editor/diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×2 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:17` |
 | [`FilePanelProvider`](editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:96-164` |
 | [`FilePanelSlot`](editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:173-217` |
 | [`FilePanelToggle`](editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle reopening the collapsed file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:220-224` |
-| [`FileSection`](editor/diff/FileSection.tsx.md#interface-FileSection) | constant | ×1 | ×1 | One file of the diff, props are primitives or stable references so unchanged files skip re-rendering. | `src/frontend/features/editor/diff/FileSection.tsx:89-119` |
 | [`FileViewer`](editor/FileViewer.tsx.md#interface-FileViewer) | function | ×1 | ×1 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:87-173` |
-| [`LAYOUTS`](editor/diff/useDiffLayout.ts.md#interface-LAYOUTS) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useDiffLayout.ts:4` |
 | [`LOAD_MESSAGES`](editor/FilePanel.tsx.md#interface-LOAD_MESSAGES) | constant | ×1 | ×2 |  | `src/frontend/features/editor/FilePanel.tsx:360-365` |
 | [`LazyAnnotatedPdfViewer`](editor/pdf/LazyAnnotatedPdfViewer.ts.md#interface-LazyAnnotatedPdfViewer) | constant | ×1 | ×1 | Own module, like LazyPdfViewer: a static import would pull react-pdf and pdf.js into every importer's bundle. | `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6-9` |
 | [`LazyArchitectureWindow`](editor/architecture/LazyArchitectureWindow.ts.md#interface-LazyArchitectureWindow) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would pull React Flow, libavoid and the diagram surface into… | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
@@ -100,21 +99,14 @@
 | [`LazyOCRPanel`](editor/LazyOCRPanel.ts.md#interface-LazyOCRPanel) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: the OCR panel opens only after an OCR drawing, a static import would put it in… | `src/frontend/features/editor/LazyOCRPanel.ts:6-9` |
 | [`LazyPdfAssistant`](editor/pdf/LazyPdfAssistant.ts.md#interface-LazyPdfAssistant) | constant | ×1 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would put the PDF assistant and its chat in the start page's… | `src/frontend/features/editor/pdf/LazyPdfAssistant.ts:6-9` |
 | [`LazySharedCanvas`](editor/canvas/LazyCanvas.ts.md#interface-LazySharedCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:25-28` |
-| [`NO_NOTES`](editor/diff/useReviewSession.ts.md#interface-NO_NOTES) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:26` |
 | [`NeovimCommand`](editor/neovimProtocol.ts.md#interface-NeovimCommand) | type | ×1 | ×1 | What the app asks of a running session. | `src/frontend/features/editor/neovimProtocol.ts:4-18` |
 | [`NeovimSelection`](editor/NeovimEditor.tsx.md#interface-NeovimSelection) | type | ×1 | ×1 | Lines picked in visual mode with the ask keymap, 1-based and inclusive, `text` is those full lines of the file at… | `src/frontend/features/editor/NeovimEditor.tsx:47` |
 | [`NeovimStopped`](editor/NeovimEditor.tsx.md#interface-NeovimStopped) | function | ×1 | ×1 | Neovim's stopped page: an optional `message` over one button, filling its positioned parent. | `src/frontend/features/editor/NeovimEditor.tsx:326-335` |
 | [`RawFileView`](editor/RawFileView.tsx.md#interface-RawFileView) | function | ×1 | ×1 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:7-15` |
-| [`ReviewActions`](editor/diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
-| [`ReviewTarget`](editor/diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×1 | ×1 | Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
 | [`ShellTerminals`](editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
 | [`followFileLink`](editor/useEditorView.ts.md#interface-followFileLink) | function | ×1 | ×1 | A click on a rendered `#file:&lt;path>` link hands `&lt;path>` to `onNavigate` instead of changing the URL hash. | `src/frontend/features/editor/useEditorView.ts:27-32` |
 | [`isToolArtifact`](editor/useEditorView.ts.md#interface-isToolArtifact) | function | ×1 | ×1 | Plots, mind maps and diagrams open rendered, their text is the secondary view. | `src/frontend/features/editor/useEditorView.ts:19-21` |
 | [`openAgentTerminal`](editor/ShellTerminal.tsx.md#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on its repo's agent processes. | `src/frontend/features/editor/ShellTerminal.tsx:25-27` |
-| [`selectedComment`](editor/diff/diffSelection.ts.md#interface-selectedComment) | function | ×1 | ×1 | Capture code only, excluding gutters and comments, within one file and split-view side. | `src/frontend/features/editor/diff/diffSelection.ts:7-42` |
-| [`useDiffLayout`](editor/diff/useDiffLayout.ts.md#interface-useDiffLayout) | function | ×1 | ×1 | The per-user `diff_layout` setting, with auto resolved from the pane's width. | `src/frontend/features/editor/diff/useDiffLayout.ts:9-20` |
-| [`useDiffScroll`](editor/diff/useDiffScroll.ts.md#interface-useDiffScroll) | function | ×1 | ×1 | Scroll-tracked file selection over the per-file sections inside `container`; `blocked` pauses tracking. | `src/frontend/features/editor/diff/useDiffScroll.ts:21-56` |
-| [`useReviewSession`](editor/diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
 | [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:66-251` |
 
 **`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:289-318` · function · ×5 files · ×10 uses
@@ -135,7 +127,7 @@ Show `children` in the tab's file panel. The header holds the collapse toggle in
 - `width` px replaces the half-share open width
 - `bare` keeps only the toggle and `actions`, the toggle then closes through `onClose`, for owners with their own reopen control (PDF chat, workbench chat)
 
-**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:327-358` · function · ×4 files · ×8 uses
+**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:327-358` · function · ×5 files · ×10 uses
 
 ```tsx
 export function PinnedPanel({ id, label, icon, order, onClose, revealKey = null, children }: {
@@ -155,6 +147,14 @@ Keep `children` in the tab's file panel as pinned tab `id`, before whatever `Fil
 - Opening a file switches to the file's tab, the pinned tabs stay one click away
 - A new non-null `revealKey` (the newest `/btw` question) shows this tab and expands the panel
 
+**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:11-20` · interface · ×4 files · ×8 uses
+
+```ts
+export interface BranchDiffFile
+```
+
+One file of a branch's diff, shaped like a changed file of a root diff.
+
 **`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:78-80` · function · ×4 files · ×4 uses
 
 ```tsx
@@ -162,12 +162,6 @@ export function useOpenFile(): (path: string, line?: number) => void
 ```
 
 Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
-
-**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:9` · type · ×3 files · ×3 uses
-
-```ts
-export type FilePatch
-```
 
 **`NeovimEditor`** · `src/frontend/features/editor/NeovimEditor.tsx:310-323` · function · ×3 files · ×3 uses
 
@@ -182,6 +176,25 @@ export function NeovimEditor({ terminal, status, onRestart, className }: {
 
 Show `terminal` here. Keys stop at this element, so app shortcuts never steal them.
 
+**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:48-113` · function · ×2 files · ×2 uses
+
+```tsx
+export function BranchDiff({ files, root, review }: { files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview })
+```
+
+A branch's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,
+unified or split, laid out like `DiffViewer`. `files` come parsed by `parseBranchDiff` (undefined while the first read runs).
+
+- `root` names the branch in the tree's label
+- Selected code offers a comment on its line; comments show under their line, those whose line or file left the diff
+  above their file or under the tree
+
+**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:9` · type · ×2 files · ×2 uses
+
+```ts
+export type FilePatch
+```
+
 **`LazyDocumentEditor`** · `src/frontend/features/editor/LazyDocumentEditor.ts:6-9` · constant · ×2 files · ×2 uses
 
 ```ts
@@ -190,11 +203,32 @@ export const LazyDocumentEditor
 
 Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's bundle.
 
-**`ReviewNote`** · `src/frontend/features/editor/diff/review.ts:20-23` · interface · ×2 files · ×2 uses
+**`ReviewTarget`** · `src/frontend/features/editor/diff/useReviewSession.ts:14` · type · ×2 files · ×2 uses
 
 ```ts
-export interface ReviewNote extends NoteAnchor
+export type ReviewTarget
 ```
+
+Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text.
+
+**`formatBranchReview`** · `src/frontend/features/editor/diff/branchPatch.ts:83-91` · function · ×2 files · ×2 uses
+
+```ts
+export function formatBranchReview(notes: readonly ReviewNote[]): string
+```
+
+The message of a review: a first line, then one block per comment in path and line order: `path:line`, the quoted
+line as a fenced snippet, the comment. A comment keeps the line it was written on, also when the diff moved since.
+
+**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:59-71` · function · ×2 files · ×2 uses
+
+```ts
+export function parseBranchDiff({ diff, files }: Pick<FactoryTaskDiff, "diff" | "files">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[]
+```
+
+The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the
+diff without renames, so one path names one section). A file equal to one in `previous` (path, counts, section) is
+that same object, so its rendered lines are not rebuilt.
 
 **`useCanvasView`** · `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` · function · ×2 files · ×2 uses
 
@@ -229,6 +263,14 @@ Run one backend Neovim session for `document`, which is its first buffer.
 - A `notebook` document's buffer is virtual (never read from or written to disk), `:w` still calls `save`. Shift+Enter and Ctrl+Enter are sent as `<S-CR>` and `<C-CR>`, the cell they ran arrives as `run_cell`
 - App events (`NeovimEvent`) go to their handler in `options.on`
 
+**`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:29-81` · function · ×2 files · ×2 uses
+
+```ts
+export function useReviewSession(root: string, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>)
+```
+
+Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard.
+
 **`ARTIFACT_FILL`** · `src/frontend/features/editor/useEditorView.ts:24` · constant · ×1 files · ×1 uses
 
 ```ts
@@ -245,16 +287,6 @@ export type AgentView
 
 The running processes (their tmux session) or a picker over the logs of finished ones.
 
-**`Annotations`** · `src/frontend/features/editor/diff/ReviewAnnotations.tsx:64-74` · function · ×1 files · ×1 uses
-
-```tsx
-export function Annotations({ notes, draft, showNewDraft, outdated, actions, className }: {
-  notes: ReviewNote[]; draft: Draft | null; showNewDraft: boolean; outdated: boolean; actions: ReviewActions; className: string
-})
-```
-
-Notes after one line, an open editor replaces the note it edits.
-
 **`CanvasCaptureContext`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:7` · constant · ×1 files · ×2 uses
 
 ```ts
@@ -262,22 +294,6 @@ export const CanvasCaptureContext
 ```
 
 Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not beside the screenshot code, so its provider stays out of the canvas bundle.
-
-**`ChangeSummary`** · `src/frontend/features/editor/diff/diffTree.tsx:78-84` · function · ×1 files · ×1 uses
-
-```tsx
-export function ChangeSummary({ files }: { files: ChangedFile[] })
-```
-
-Pull-request style totals: changed files, then added and removed lines.
-
-**`ChangedFiles`** · `src/frontend/features/editor/diff/diffTree.tsx:70-75` · function · ×1 files · ×1 uses
-
-```tsx
-export function ChangedFiles({ files, activePath, onSelect, root, notesByPath }: {
-  files: ChangedFile[]; activePath: string | null; onSelect: (path: string) => void; root: string; notesByPath: Map<string, ReviewNote[]>
-})
-```
 
 **`DocumentPicker`** · `src/frontend/features/editor/DocumentPicker.tsx:21-70` · function · ×1 files · ×1 uses
 
@@ -293,14 +309,6 @@ export function DocumentPicker({
 ```
 
 Searchable document list scoped to the project or all documents. Left arrow toggles scope.
-
-**`Draft`** · `src/frontend/features/editor/diff/useReviewSession.ts:17` · type · ×1 files · ×2 uses
-
-```ts
-export type Draft
-```
-
-New note when noteId is null, otherwise an existing note.
 
 **`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:96-164` · function · ×1 files · ×2 uses
 
@@ -335,14 +343,6 @@ export function FilePanelToggle()
 
 Top bar toggle reopening the collapsed file panel. Expanded, the panel's own corner holds the toggle.
 
-**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:89-119` · constant · ×1 files · ×1 uses
-
-```tsx
-export const FileSection
-```
-
-One file of the diff, props are primitives or stable references so unchanged files skip re-rendering.
-
 **`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:87-173` · function · ×1 files · ×1 uses
 
 ```tsx
@@ -360,12 +360,6 @@ export function FileViewer({
 ```
 
 File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in the picker's window.
-
-**`LAYOUTS`** · `src/frontend/features/editor/diff/useDiffLayout.ts:4` · constant · ×1 files · ×1 uses
-
-```ts
-export const LAYOUTS
-```
 
 **`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:360-365` · constant · ×1 files · ×2 uses
 
@@ -427,12 +421,6 @@ Own module, like LazyAnnotatedPdfViewer: a static import would put the PDF assis
 export const LazySharedCanvas
 ```
 
-**`NO_NOTES`** · `src/frontend/features/editor/diff/useReviewSession.ts:26` · constant · ×1 files · ×1 uses
-
-```ts
-export const NO_NOTES: ReviewNote[]
-```
-
 **`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-18` · type · ×1 files · ×1 uses
 
 ```ts
@@ -464,20 +452,6 @@ export function RawFileView({ path, kind }: { path: string; kind: "image" | "pdf
 ```
 
 Image and PDF render from the raw file URL, the way the file finder previews them.
-
-**`ReviewActions`** · `src/frontend/features/editor/diff/useReviewSession.ts:19-24` · type · ×1 files · ×1 uses
-
-```ts
-export type ReviewActions
-```
-
-**`ReviewTarget`** · `src/frontend/features/editor/diff/useReviewSession.ts:14` · type · ×1 files · ×1 uses
-
-```ts
-export type ReviewTarget
-```
-
-Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text.
 
 **`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:206-248` · function · ×1 files · ×1 uses
 
@@ -517,38 +491,6 @@ export function openAgentTerminal(view: AgentView)
 ```
 
 Open the active tab's terminal on its repo's agent processes.
-
-**`selectedComment`** · `src/frontend/features/editor/diff/diffSelection.ts:7-42` · function · ×1 files · ×1 uses
-
-```ts
-export function selectedComment(container: HTMLElement, patches: Record<string, FilePatch>): SelectedComment | null
-```
-
-Capture code only, excluding gutters and comments, within one file and split-view side.
-
-**`useDiffLayout`** · `src/frontend/features/editor/diff/useDiffLayout.ts:9-20` · function · ×1 files · ×1 uses
-
-```ts
-export function useDiffLayout(container: RefObject<HTMLElement | null>)
-```
-
-The per-user `diff_layout` setting, with auto resolved from the pane's width.
-
-**`useDiffScroll`** · `src/frontend/features/editor/diff/useDiffScroll.ts:21-56` · function · ×1 files · ×1 uses
-
-```ts
-export function useDiffScroll(container: RefObject<HTMLElement | null>, files: RootDiffFiles["files"], blocked: boolean)
-```
-
-Scroll-tracked file selection over the per-file sections inside `container`; `blocked` pauses tracking.
-
-**`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:29-81` · function · ×1 files · ×1 uses
-
-```ts
-export function useReviewSession(root: string, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>)
-```
-
-Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard.
 
 **`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:66-251` · function · ×1 files · ×1 uses
 

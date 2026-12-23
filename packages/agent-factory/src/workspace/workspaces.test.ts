@@ -103,3 +103,21 @@ test("list leaves released workspaces out and narrows by owner", async () => {
   expect(await listed({})).toEqual([mine.id, other.id].sort());
   expect(await listed({ owner: "thread-1" })).toEqual([mine.id]);
 });
+
+test("rename moves the branch and its worktree to the new name; a taken or invalid name and a landing workspace are refused", async () => {
+  const repo = await registeredRepo();
+  const workspace = await open(repo);
+  git(repo, "branch", "taken", "main");
+
+  const renamed = await callAction("workspaces.rename", { id: workspace.id, branch: "fix/the-form" });
+
+  expect(renamed.branch).toBe("fix/the-form");
+  expect(git(workspace.path!, "rev-parse", "--abbrev-ref", "HEAD")).toBe("fix/the-form");
+  expect(branchExists(repo, workspace.branch)).toBe(false);
+  expect((await findWorkspace(workspace.id)).branch).toBe("fix/the-form");
+  await expect(callAction("workspaces.rename", { id: workspace.id, branch: "taken" })).rejects.toMatchObject({ code: "refused" });
+  await expect(callAction("workspaces.rename", { id: workspace.id, branch: "bad..name" })).rejects.toMatchObject({ code: "invalid" });
+  await expect(callAction("workspaces.rename", { id: workspace.id, branch: "@{-1}" })).rejects.toMatchObject({ code: "invalid" });
+  await updateWorkspace(workspace.id, (record) => ({ ...record, state: "landing" }));
+  await expect(callAction("workspaces.rename", { id: workspace.id, branch: "other" })).rejects.toMatchObject({ code: "refused" });
+});

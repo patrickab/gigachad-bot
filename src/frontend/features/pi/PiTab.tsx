@@ -203,8 +203,8 @@ function ThreadTabView({ threadId, ...props }: Omit<ThreadViewProps, "contextBre
 }
 
 /**
- * A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo and its state left in the composer's
- * row, cost and cache share right; factory, /btw and browser panels beside it. `openThread` puts a thread a turn action opened in its place.
+ * A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its workspace's controls
+ * left in the composer's row, cost and cache share right; factory, /btw, browser, preview and workspace diff panels beside it. `openThread` puts a thread a turn action opened in its place.
  */
 function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, openThread }: {
   threadId: string
@@ -225,7 +225,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
   const sideQuestion = useThreadSideQuestion(threadId)
   const factory = useThreadFactory(threadId, repo)
   const browser = useThreadBrowser(threadId)
-  useThreadWorkspace(threadId)
+  const workspace = useThreadWorkspace(threadId)
   const preview = useThreadPreview(threadId)
   const composerRoster = useMemo(() => <ThreadRoster threadId={threadId} />, [threadId])
   return (
@@ -235,7 +235,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
       files={{ repo }}
       layout="tab"
       renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} />}
-      composerLeading={(header) => <PiRepoLabel repo={repo} tone={header.tone} />}
+      composerLeading={(header) => <span className="flex min-w-0 items-center"><PiRepoLabel repo={repo} tone={header.tone} />{workspace.controls}</span>}
       composerTrailing={() => <ThreadUsageReadout threadId={threadId} factoryCost={factory.header.cost} />}
       firstSubmit={firstSubmit}
       onFirstSubmitted={onFirstSubmitted}
@@ -246,7 +246,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
       followUps={followUps}
       turnActions={turnActions}
       composerRoster={composerRoster}
-      aside={<>{factory.aside}{sideQuestion.panel}{browser.panel}{preview.panel}</>}
+      aside={<>{factory.aside}{sideQuestion.panel}{browser.panel}{preview.panel}{workspace.panel}</>}
     />
   )
 }

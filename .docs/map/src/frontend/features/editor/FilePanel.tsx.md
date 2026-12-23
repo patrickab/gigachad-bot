@@ -49,6 +49,7 @@ Invariants:
 - [`src/frontend/features/pi/ThreadPreviewPanel.tsx`](../pi/ThreadPreviewPanel.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../pi/useThreadSideQuestion.tsx.md)
+- [`src/frontend/features/pi/useThreadWorkspace.tsx`](../pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../workbench/Workbench.tsx.md)
@@ -58,7 +59,7 @@ Invariants:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FilePanel`](#interface-FilePanel) | function | ×7 | ×18 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:289-318` |
-| [`PinnedPanel`](#interface-PinnedPanel) | function | ×4 | ×8 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:327-358` |
+| [`PinnedPanel`](#interface-PinnedPanel) | function | ×5 | ×10 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:327-358` |
 | [`useOpenFile`](#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:78-80` |
 | [`LOAD_MESSAGES`](#interface-LOAD_MESSAGES) | constant | ×2 | ×3 |  | `src/frontend/features/editor/FilePanel.tsx:360-365` |
 | [`FilePanelProvider`](#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:96-164` |
@@ -87,7 +88,7 @@ Show `children` in the tab's file panel. The header holds the collapse toggle in
 
 <a id="interface-PinnedPanel"></a>
 
-**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:327-358` · function · ×4 files · ×8 uses
+**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:327-358` · function · ×5 files · ×10 uses
 
 ```tsx
 export function PinnedPanel({ id, label, icon, order, onClose, revealKey = null, children }: {

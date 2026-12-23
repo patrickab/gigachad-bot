@@ -23,7 +23,8 @@
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
 - Engine JSON (items, events, context usage) passes through unchanged; summaries are `lib.engine`'s camelCase models
-- `GET /{id}/images/{imageId}?mime=` serves `image/*` types only, so an agent's bytes never run as a page of this origin
+- `GET /{id}/images/{imageId}?mime=` serves `image/*` types only, so an agent's bytes never run as a page of this origin;
+  `imageId` is a path parameter: a Pi image id holds a `/` (its item id), which the URL decodes before routing
 - `/{id}/secrets` lists and settles the thread's secret requests (`lib.thread_secrets`); a refused reference answers
   422 with the CLI's reason. A `value` answer goes only to pi-host (`pi_host.put_secret_value`) before the request
   settles; pi-host down answers 503 and the request stays open
@@ -851,7 +852,7 @@ async def get_history(thread_id: OwnedThread, imports: Imports) -> LegacyItemsAn
     return LegacyItemsAnswer(items=history.items, complete=history.is_complete)
 
 
-@http_router.get("/{thread_id}/images/{image_id}", dependencies=[Depends(engine_thread)])
+@http_router.get("/{thread_id}/images/{image_id:path}", dependencies=[Depends(engine_thread)])
 async def get_image(image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME_PATTERN)]) -> Response:
     """An image a transcript item refers to, served as *mime*, its `ImageRef`'s type."""
     content = await engine.image(image_id, mime)

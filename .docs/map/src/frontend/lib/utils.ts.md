@@ -99,6 +99,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](../features/editor/canvas/attachments/CanvasAttachmentWindow.tsx.md)
 - [`src/frontend/features/editor/canvas/useCanvasTextNotes.ts`](../features/editor/canvas/useCanvasTextNotes.ts.md)
 - [`src/frontend/features/editor/clipboardPaste.ts`](../features/editor/clipboardPaste.ts.md)
+- [`src/frontend/features/editor/diff/BranchDiff.tsx`](../features/editor/diff/BranchDiff.tsx.md)
 - [`src/frontend/features/editor/diff/DiffViewer.tsx`](../features/editor/diff/DiffViewer.tsx.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](../features/editor/diff/FileSection.tsx.md)
 - [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](../features/editor/diff/ReviewAnnotations.tsx.md)
@@ -113,7 +114,6 @@ Facts:
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../features/factory/NewTaskDialog.tsx.md)
 - [`src/frontend/features/factory/PreviewPane.tsx`](../features/factory/PreviewPane.tsx.md)
 - [`src/frontend/features/factory/ReviewStep.tsx`](../features/factory/ReviewStep.tsx.md)
-- [`src/frontend/features/factory/TaskDiff.tsx`](../features/factory/TaskDiff.tsx.md)
 - [`src/frontend/features/factory/TaskTimeline.tsx`](../features/factory/TaskTimeline.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](../features/factory/TaskView.tsx.md)
 - [`src/frontend/features/factory/WaveOutcome.tsx`](../features/factory/WaveOutcome.tsx.md)
@@ -193,6 +193,7 @@ Facts:
 - [`src/frontend/features/pi/useThreadRoster.tsx`](../features/pi/useThreadRoster.tsx.md)
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../features/pi/useThreadSideQuestion.tsx.md)
 - [`src/frontend/features/pi/useThreadTurnActions.ts`](../features/pi/useThreadTurnActions.ts.md)
+- [`src/frontend/features/pi/useThreadWorkspace.tsx`](../features/pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../features/projects/ProjectDashboard.tsx.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../features/settings/ModelDropdown.tsx.md)
 - [`src/frontend/features/settings/ModelSettingsPanel.tsx`](../features/settings/ModelSettingsPanel.tsx.md)
@@ -227,9 +228,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×102 | ×277 |  | `src/frontend/lib/utils.ts:8-10` |
-| [`errorMessage`](#interface-errorMessage) | function | ×51 | ×74 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
-| [`describeError`](#interface-describeError) | function | ×27 | ×35 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
+| [`cn`](#interface-cn) | function | ×103 | ×278 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`errorMessage`](#interface-errorMessage) | function | ×52 | ×75 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
+| [`describeError`](#interface-describeError) | function | ×27 | ×36 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×63 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:28-32` |
@@ -241,7 +242,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×102 files · ×277 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×103 files · ×278 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -249,7 +250,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:23-25` · function · ×51 files · ×74 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:23-25` · function · ×52 files · ×75 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -259,7 +260,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-describeError"></a>
 
-**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×27 files · ×35 uses
+**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×27 files · ×36 uses
 
 ```ts
 export function describeError(error: unknown): string

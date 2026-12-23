@@ -8,6 +8,7 @@ Consumes:
 Provides:
 - is_development, is_production, is_cors_unsafe_for_production
 - session_owner_login (GIGACHAD_SESSION_OWNER_LOGIN): whose user the session sweep adopts for
+- own_threads_file (GIGACHAD_OWN_THREADS_FILE): the list of threads a preview may change; None when unset or empty, then nothing is restricted
 - state_dir(): <XDG_STATE_HOME or ~/.local/state>/gigachad-bot, the one home of that path; reads the environment on every call and creates nothing
 - storage roots and service URLs
 

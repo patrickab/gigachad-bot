@@ -25,7 +25,7 @@ Which factory workspace an agent thread works in (contract thread-workspaces), a
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadWorkspace`](#interface-ThreadWorkspace) | class | ×2 | ×4 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:89-107` |
-| [`NoThreadWorkspace`](#interface-NoThreadWorkspace) | class | ×1 | ×2 | The thread works in no workspace. | `src/lib/thread_workspaces.py:57-58` |
+| [`NoThreadWorkspace`](#interface-NoThreadWorkspace) | class | ×1 | ×3 | The thread works in no workspace. | `src/lib/thread_workspaces.py:57-58` |
 | [`OpenedWorkspace`](#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:111-121` |
 | [`WorkspaceConflict`](#interface-WorkspaceConflict) | class | ×1 | ×1 | The files that conflict with the workspace's target branch. | `src/lib/thread_workspaces.py:65-69` |
 | [`WorkspaceEnded`](#interface-WorkspaceEnded) | class | ×1 | ×1 | The thread's workspace landed or was released: no turn or `!` command starts in it; the message says why. | `src/lib/thread_workspaces.py:61-62` |
@@ -44,8 +44,9 @@ Which factory workspace an agent thread works in (contract thread-workspaces), a
 | [`land`](#interface-land) | function | ×0 | ×0 | Land the thread's workspace on its target; the workspace in state `landing`. | `src/lib/thread_workspaces.py:253-257` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/thread_workspaces.py:46` |
 | [`open_workspace`](#interface-open_workspace) | function | ×0 | ×0 | Open a workspace for a new thread in *cwd*, select its preview and write its context file. | `src/lib/thread_workspaces.py:150-171` |
-| [`release_opened`](#interface-release_opened) | function | ×0 | ×0 | Release the workspace the thread was opened for, forget its preview and drop its context file. | `src/lib/thread_workspaces.py:260-277` |
+| [`release_opened`](#interface-release_opened) | function | ×0 | ×0 | Release the workspace the thread was opened for, forget its preview and drop its context file. | `src/lib/thread_workspaces.py:272-289` |
 | [`release_unbound`](#interface-release_unbound) | function | ×0 | ×0 | Release a workspace no thread is bound to, forget its preview and drop its context file. | `src/lib/thread_workspaces.py:174-184` |
+| [`rename`](#interface-rename) | function | ×0 | ×0 | Rename the branch of the thread's workspace; every thread bound to it and its context file name the new one. | `src/lib/thread_workspaces.py:260-269` |
 | [`review`](#interface-review) | function | ×0 | ×0 | Start the review of the thread's workspace; the workspace in state `reviewing`. | `src/lib/thread_workspaces.py:246-250` |
 | [`running_workspace_of`](#interface-running_workspace_of) | function | ×0 | ×0 | The thread's workspace, reconciled; None when it has none, `WorkspaceEnded` when it landed or was released. | `src/lib/thread_workspaces.py:211-216` |
 | [`untell_conflict`](#interface-untell_conflict) | function | ×0 | ×0 | Forget that *conflict* was told: the send carrying it did not reach the agent. | `src/lib/thread_workspaces.py:232-234` |
@@ -63,7 +64,7 @@ A thread's factory workspace: its branch, its folder (None once released) and it
 
 <a id="interface-NoThreadWorkspace"></a>
 
-**`NoThreadWorkspace`** · `src/lib/thread_workspaces.py:57-58` · class · ×1 files · ×2 uses
+**`NoThreadWorkspace`** · `src/lib/thread_workspaces.py:57-58` · class · ×1 files · ×3 uses
 
 ```python
 class NoThreadWorkspace(Exception)
@@ -243,7 +244,7 @@ None when *cwd* lies in no repository registered with the factory. A failure aft
 
 <a id="interface-release_opened"></a>
 
-**`release_opened`** · `src/lib/thread_workspaces.py:260-277` · function · ×0 files · ×0 uses
+**`release_opened`** · `src/lib/thread_workspaces.py:272-289` · function · ×0 files · ×0 uses
 
 ```python
 async def release_opened(pool: ConnectionPool, thread_id: str) -> None
@@ -264,6 +265,16 @@ async def release_unbound(workspace_id: str) -> None
 Release a workspace no thread is bound to, forget its preview and drop its context file.
 
 A failure is logged: the caller's error, which made the thread not start, is the one that escapes.
+
+<a id="interface-rename"></a>
+
+**`rename`** · `src/lib/thread_workspaces.py:260-269` · function · ×0 files · ×0 uses
+
+```python
+async def rename(pool: ConnectionPool, thread_id: str, branch: str) -> ThreadWorkspace
+```
+
+Rename the branch of the thread's workspace; every thread bound to it and its context file name the new one.
 
 <a id="interface-review"></a>
 

@@ -15,11 +15,11 @@ File-root wire types (aliases of the backend's schema) and the tree helpers that
 
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/features/chat/useFilePicker.ts`](../../features/chat/useFilePicker.ts.md)
+- [`src/frontend/features/editor/diff/branchPatch.ts`](../../features/editor/diff/branchPatch.ts.md)
 - [`src/frontend/features/editor/diff/diffTree.tsx`](../../features/editor/diff/diffTree.tsx.md)
 - [`src/frontend/features/editor/diff/useDiffScroll.ts`](../../features/editor/diff/useDiffScroll.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](../../features/editor/diff/useReviewSession.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](../../features/editor/diff/useRootDiff.ts.md)
-- [`src/frontend/features/factory/useTaskDiff.ts`](../../features/factory/useTaskDiff.ts.md)
 - [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../../features/mobile/workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/navigation/FileMountPicker.tsx`](../../features/navigation/FileMountPicker.tsx.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../../features/navigation/useCodeMounts.ts.md)

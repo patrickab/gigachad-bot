@@ -13,6 +13,7 @@ The factory core's JSON answers as `POST /api/factory/call` gives them, the back
 
 ## Imported by
 
+- [`src/frontend/features/editor/diff/branchPatch.ts`](../../features/editor/diff/branchPatch.ts.md)
 - [`src/frontend/features/factory/AgentPanel.tsx`](../../features/factory/AgentPanel.tsx.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../../features/factory/FactoryBoard.tsx.md)
@@ -30,7 +31,6 @@ The factory core's JSON answers as `POST /api/factory/call` gives them, the back
 - [`src/frontend/features/factory/usage.ts`](../../features/factory/usage.ts.md)
 - [`src/frontend/features/factory/useFactoryRepos.ts`](../../features/factory/useFactoryRepos.ts.md)
 - [`src/frontend/features/factory/useFactoryTasks.ts`](../../features/factory/useFactoryTasks.ts.md)
-- [`src/frontend/features/factory/useTaskDiff.ts`](../../features/factory/useTaskDiff.ts.md)
 - [`src/frontend/features/factory/useTaskTimeline.ts`](../../features/factory/useTaskTimeline.ts.md)
 - [`src/frontend/features/factory/waveTree.ts`](../../features/factory/waveTree.ts.md)
 - [`src/frontend/features/pi/FactoryRelease.tsx`](../../features/pi/FactoryRelease.tsx.md)
@@ -44,6 +44,7 @@ The factory core's JSON answers as `POST /api/factory/call` gives them, the back
 - [`src/frontend/features/pi/useSessionWaves.ts`](../../features/pi/useSessionWaves.ts.md)
 - [`src/frontend/features/pi/useThreadFactory.tsx`](../../features/pi/useThreadFactory.tsx.md)
 - [`src/frontend/lib/client/api/factory.ts`](../client/api/factory.ts.md)
+- [`src/frontend/lib/client/api/threadWorkspace.ts`](../client/api/threadWorkspace.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](brainstorm.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](factoryAnswers.ts.md)
 
@@ -58,13 +59,13 @@ The factory core's JSON answers as `POST /api/factory/call` gives them, the back
 | [`formatCost`](#interface-formatCost) | function | ×4 | ×5 | Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent. | `src/frontend/lib/domain/factory.ts:405-407` |
 | [`FactoryAgentRow`](#interface-FactoryAgentRow) | type | ×3 | ×5 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:342` |
 | [`FactoryPlan`](#interface-FactoryPlan) | type | ×3 | ×5 | `plans.get {plan: &lt;store>}`. | `src/frontend/lib/domain/factory.ts:362` |
+| [`FactoryTaskDiff`](#interface-FactoryTaskDiff) | type | ×3 | ×4 | The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it… | `src/frontend/lib/domain/factory.ts:241` |
 | [`FactoryWaveList`](#interface-FactoryWaveList) | type | ×3 | ×9 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:348` |
 | [`FactoryActions`](#interface-FactoryActions) | interface | ×2 | ×6 | `GET /api/factory/actions`: the core's `ACTIONS`. | `src/frontend/lib/domain/factory.ts:62-64` |
 | [`FactoryListedTask`](#interface-FactoryListedTask) | type | ×2 | ×10 | The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). | `src/frontend/lib/domain/factory.ts:208-217` |
 | [`FactoryPreview`](#interface-FactoryPreview) | type | ×2 | ×4 |  | `src/frontend/lib/domain/factory.ts:249` |
 | [`FactoryReleaseStatus`](#interface-FactoryReleaseStatus) | interface | ×2 | ×5 | `release.status`: the release the factory runs against its master, what runs, the last promotion. | `src/frontend/lib/domain/factory.ts:85-99` |
 | [`FactoryRoundTrigger`](#interface-FactoryRoundTrigger) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:251` |
-| [`FactoryTaskDiff`](#interface-FactoryTaskDiff) | type | ×2 | ×3 | The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it… | `src/frontend/lib/domain/factory.ts:241` |
 | [`FactoryTier`](#interface-FactoryTier) | type | ×2 | ×11 |  | `src/frontend/lib/domain/factory.ts:117` |
 | [`FactoryTimelineData`](#interface-FactoryTimelineData) | interface | ×2 | ×5 | `data` of each timeline entry kind: the `factory-*` entry's data unchanged, the coder's and the user's text. | `src/frontend/lib/domain/factory.ts:273-308` |
 | [`FactoryWaveDetail`](#interface-FactoryWaveDetail) | interface | ×2 | ×2 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:354-359` |
@@ -183,6 +184,16 @@ export type FactoryPlan
 
 `plans.get {plan: <store>}`.
 
+<a id="interface-FactoryTaskDiff"></a>
+
+**`FactoryTaskDiff`** · `src/frontend/lib/domain/factory.ts:241` · type · ×3 files · ×4 uses
+
+```ts
+export type FactoryTaskDiff
+```
+
+The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it branched off its target.
+
 <a id="interface-FactoryWaveList"></a>
 
 **`FactoryWaveList`** · `src/frontend/lib/domain/factory.ts:348` · type · ×3 files · ×9 uses
@@ -238,16 +249,6 @@ export interface FactoryReleaseStatus
 ```ts
 export type FactoryRoundTrigger
 ```
-
-<a id="interface-FactoryTaskDiff"></a>
-
-**`FactoryTaskDiff`** · `src/frontend/lib/domain/factory.ts:241` · type · ×2 files · ×3 uses
-
-```ts
-export type FactoryTaskDiff
-```
-
-The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it branched off its target.
 
 <a id="interface-FactoryTier"></a>
 

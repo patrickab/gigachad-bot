@@ -13,8 +13,8 @@
 
 ## Imported by
 
+- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
 - [`src/frontend/features/editor/diff/DiffViewer.tsx`](DiffViewer.tsx.md)
-- [`src/frontend/features/factory/TaskDiff.tsx`](../../factory/TaskDiff.tsx.md)
 
 ## Interfaces
 

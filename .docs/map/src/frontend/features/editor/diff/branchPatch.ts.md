@@ -1,0 +1,64 @@
+# `src/frontend/features/editor/diff/branchPatch.ts`
+
+A branch's changes as the diff components show them: one unified diff with per-file line counts (a factory task's, a…
+
+## Directory
+
+- [`src/frontend/features/editor/diff/`](../diff.md)
+
+## Imports
+
+- [`src/frontend/features/editor/diff/review.ts`](review.ts.md)
+- [`src/frontend/features/editor/diff/useRootDiff.ts`](useRootDiff.ts.md)
+- [`src/frontend/lib/diff.ts`](../../../lib/diff.ts.md)
+- [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
+- [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
+
+## Imported by
+
+- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
+- [`src/frontend/features/factory/TaskHandoff.tsx`](../../factory/TaskHandoff.tsx.md)
+- [`src/frontend/features/factory/taskReview.ts`](../../factory/taskReview.ts.md)
+- [`src/frontend/features/factory/useTaskDiff.ts`](../../factory/useTaskDiff.ts.md)
+- [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../pi/useThreadWorkspace.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`BranchDiffFile`](#interface-BranchDiffFile) | interface | ×5 | ×9 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:11-20` |
+| [`formatBranchReview`](#interface-formatBranchReview) | function | ×2 | ×2 | The message of a review: a first line, then one block per comment in path and line order: `path:line`, the quoted line… | `src/frontend/features/editor/diff/branchPatch.ts:83-91` |
+| [`parseBranchDiff`](#interface-parseBranchDiff) | function | ×2 | ×2 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:59-71` |
+
+<a id="interface-BranchDiffFile"></a>
+
+**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:11-20` · interface · ×5 files · ×9 uses
+
+```ts
+export interface BranchDiffFile
+```
+
+One file of a branch's diff, shaped like a changed file of a root diff.
+
+<a id="interface-formatBranchReview"></a>
+
+**`formatBranchReview`** · `src/frontend/features/editor/diff/branchPatch.ts:83-91` · function · ×2 files · ×2 uses
+
+```ts
+export function formatBranchReview(notes: readonly ReviewNote[]): string
+```
+
+The message of a review: a first line, then one block per comment in path and line order: `path:line`, the quoted
+line as a fenced snippet, the comment. A comment keeps the line it was written on, also when the diff moved since.
+
+<a id="interface-parseBranchDiff"></a>
+
+**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:59-71` · function · ×2 files · ×2 uses
+
+```ts
+export function parseBranchDiff({ diff, files }: Pick<FactoryTaskDiff, "diff" | "files">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[]
+```
+
+The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the
+diff without renames, so one path names one section). A file equal to one in `previous` (path, counts, section) is
+that same object, so its rendered lines are not rebuilt.

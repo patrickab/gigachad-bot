@@ -112,6 +112,18 @@ describe("useThreadPreview", () => {
     if (shown.error) expect(screen.getByLabelText("Preview error")).toHaveTextContent(shown.error)
   })
 
+  it("reloads the framed preview from the panel's bar", async () => {
+    answer({ workspace: OPEN_WORKSPACE, preview: preview() })
+    renderThreadTab()
+    const frame = await screen.findByTitle("Workspace preview")
+
+    fireEvent.click(screen.getByRole("button", { name: "Reload the preview" }))
+
+    const reloaded = screen.getByTitle("Workspace preview")
+    expect(reloaded).not.toBe(frame)
+    expect(reloaded).toHaveAttribute("src", PREVIEW_URL)
+  })
+
   it("starts a stopped preview again from the panel", async () => {
     answer({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
     renderThreadTab()

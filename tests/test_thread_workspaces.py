@@ -15,7 +15,7 @@ from lib.factory_preview import PreviewError
 from lib.thread_configs import ThreadConfigs
 from lib.thread_ui_parts import ThreadUiParts
 from lib.workspace_preview import WorkspacePreview
-from tests.conftest import create_user, route_client
+from tests.conftest import create_user, git, route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -97,6 +97,8 @@ class FakeFactory:
             self.end("released")
         elif action == "workspaces.land":
             self.view["state"] = "landing"
+        elif action == "workspaces.rename":
+            self.view["branch"] = params["branch"]
         return dict(self.view)
 
 
@@ -436,3 +438,44 @@ def test_a_thread_without_worktree_never_reaches_the_factory(client, folders, fa
 
     assert fake_engine.sent == ["go"]
     assert factory.calls == []
+
+
+def test_the_diff_answers_the_workspace_code_against_its_branch_point(client, folders, factory):
+    repo, worktree = folders
+    git(repo, "init", "-q", "-b", "master")
+    (repo / "a.txt").write_text("one\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "base")
+    worktree.rmdir()
+    git(repo, "worktree", "add", "-q", "-b", "ws/work", str(worktree))
+    (worktree / "feature.txt").write_text("f\n")
+    git(worktree, "add", ".")
+    git(worktree, "commit", "-qm", "feature")
+    (worktree / "a.txt").write_text("two\n")
+    thread_id = _start(client, folders)
+
+    response = client.get(f"/api/threads/{thread_id}/workspace/diff")
+
+    assert response.status_code == 200, response.text
+    counts = {file["path"]: (file["added"], file["removed"]) for file in response.json()["files"]}
+    assert counts == {"a.txt": (1, 1), "feature.txt": (1, 0)}
+
+
+def test_the_diff_of_a_thread_without_workspace_answers_409(client, folders, fake_engine):
+    fake_engine.worktree = False
+    thread_id = _start(client, folders)
+
+    assert client.get(f"/api/threads/{thread_id}/workspace/diff").status_code == 409
+
+
+def test_a_rename_gives_every_thread_of_the_workspace_and_its_context_line_the_new_branch(client, folders, factory, pool):
+    thread_id = _start(client, folders)
+
+    response = client.post(f"/api/threads/{thread_id}/workspace/rename", json={"branch": " fix/the-form "})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["workspace"]["branch"] == "fix/the-form"
+    assert factory.calls[-1] == ("workspaces.rename", {"id": WORKSPACE_ID, "branch": "fix/the-form"})
+    assert "`fix/the-form`" in _context_file(pool, thread_id).read_text()
+    factory.is_workspace_known = False
+    assert client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["branch"] == "fix/the-form"

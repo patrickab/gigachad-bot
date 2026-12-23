@@ -22,9 +22,9 @@ A thread workspace's live preview as the `Preview` pinned tab of the tab's file 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PreviewActions`](#interface-PreviewActions) | interface | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:24-32` |
-| [`PreviewBody`](#interface-PreviewBody) | function | ×1 | ×1 | The preview's state, or its frame once ready. | `src/frontend/features/pi/ThreadPreviewPanel.tsx:48-88` |
-| [`PreviewTab`](#interface-PreviewTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:104-110` |
-| [`ThreadPreviewPanel`](#interface-ThreadPreviewPanel) | function | ×0 | ×0 | The panel: the preview's address and "open as app" above its body; a note instead while it is shown as the app. | `src/frontend/features/pi/ThreadPreviewPanel.tsx:91-102` |
+| [`PreviewBody`](#interface-PreviewBody) | function | ×1 | ×1 | The preview's state, or its frame once ready; a new `reloadRound` loads the frame again. | `src/frontend/features/pi/ThreadPreviewPanel.tsx:52-92` |
+| [`PreviewTab`](#interface-PreviewTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:110-116` |
+| [`ThreadPreviewPanel`](#interface-ThreadPreviewPanel) | function | ×0 | ×0 | The panel: the preview's address and "open as app" above its body; a note instead while it is shown as the app. | `src/frontend/features/pi/ThreadPreviewPanel.tsx:95-108` |
 
 <a id="interface-PreviewActions"></a>
 
@@ -36,17 +36,17 @@ export interface PreviewActions
 
 <a id="interface-PreviewBody"></a>
 
-**`PreviewBody`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:48-88` · function · ×1 files · ×1 uses
+**`PreviewBody`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:52-92` · function · ×1 files · ×1 uses
 
 ```tsx
-export function PreviewBody({ preview, actions }: PreviewProps)
+export function PreviewBody({ preview, actions, reloadRound = 0 }: PreviewProps & { reloadRound?: number })
 ```
 
-The preview's state, or its frame once ready.
+The preview's state, or its frame once ready; a new `reloadRound` loads the frame again.
 
 <a id="interface-PreviewTab"></a>
 
-**`PreviewTab`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:104-110` · function · ×1 files · ×1 uses
+**`PreviewTab`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:110-116` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PreviewTab(props: PreviewProps & { isShownAsApp: boolean })
@@ -54,7 +54,7 @@ export function PreviewTab(props: PreviewProps & { isShownAsApp: boolean })
 
 <a id="interface-ThreadPreviewPanel"></a>
 
-**`ThreadPreviewPanel`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:91-102` · function · ×0 files · ×0 uses
+**`ThreadPreviewPanel`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:95-108` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ThreadPreviewPanel({ preview, actions, isShownAsApp }: PreviewProps & { isShownAsApp: boolean })

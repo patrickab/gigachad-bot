@@ -10,9 +10,9 @@
 
 - [`src/frontend/features/conversation/tools/patch.ts`](../features/conversation/tools/patch.ts.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](../features/editor/diff/FileSection.tsx.md)
+- [`src/frontend/features/editor/diff/branchPatch.ts`](../features/editor/diff/branchPatch.ts.md)
 - [`src/frontend/features/editor/diff/review.ts`](../features/editor/diff/review.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](../features/editor/diff/useRootDiff.ts.md)
-- [`src/frontend/features/factory/useTaskDiff.ts`](../features/factory/useTaskDiff.ts.md)
 
 ## Interfaces
 

@@ -55,11 +55,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×78 | ×272 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×78 | ×276 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×47 | ×114 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×44 | ×197 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:156` |
-| [`git`](base/git.ts.md#interface-git) | function | ×37 | ×166 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
-| [`short`](base/util.ts.md#interface-short) | function | ×35 | ×158 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
+| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×44 | ×199 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:156` |
+| [`git`](base/git.ts.md#interface-git) | function | ×37 | ×167 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
+| [`short`](base/util.ts.md#interface-short) | function | ×35 | ×161 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×28 | ×60 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:12` |
 | [`factoryHome`](base/settings.ts.md#interface-factoryHome) | function | ×24 | ×28 |  | `packages/agent-factory/src/base/settings.ts:251-253` |
 | [`isRecord`](base/util.ts.md#interface-isRecord) | function | ×20 | ×47 |  | `packages/agent-factory/src/base/util.ts:57-59` |
@@ -221,7 +221,7 @@
 | [`toolFailureLog`](base/run-facts.ts.md#interface-toolFailureLog) | function | ×1 | ×1 | The tool failures of the plan store `store`, or with null of the factory home. | `packages/agent-factory/src/base/run-facts.ts:115-117` |
 | [`writeStore`](base/store-test-kit.ts.md#interface-writeStore) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:27-39` |
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×78 files · ×272 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×78 files · ×276 uses
 
 ```ts
 export class FactoryError extends Error
@@ -235,7 +235,7 @@ One sentence with a code (`core.ts` names them).
 export function errorText(error: unknown): string
 ```
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:156` · constant · ×44 files · ×197 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:156` · constant · ×44 files · ×199 uses
 
 ```ts
 export const runCommand: Exec
@@ -243,7 +243,7 @@ export const runCommand: Exec
 
 Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`.
 
-**`git`** · `packages/agent-factory/src/base/git.ts:26-33` · function · ×37 files · ×166 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:26-33` · function · ×37 files · ×167 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -251,7 +251,7 @@ export async function git(exec: Exec, cwd: string, args: string[], env?: Record<
 
 Stdout of `git <args>` in `cwd`, trimmed. Throws with the end of the output when git fails.
 
-**`short`** · `packages/agent-factory/src/base/util.ts:96-98` · function · ×35 files · ×158 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:96-98` · function · ×35 files · ×161 uses
 
 ```ts
 export function short(id: string | null | undefined): string

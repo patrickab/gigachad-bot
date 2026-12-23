@@ -75,7 +75,7 @@
 | [`messageTask`](task/launch.ts.md#interface-messageTask) | function | ×5 | ×5 | A message for the task's coder. A live runner holds the task: one line in its inbox, which it sends to Pi as a… | `packages/agent-factory/src/task/launch.ts:316-374` |
 | [`readScouts`](task/task-views.ts.md#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:254-264` |
 | [`readTask`](task/tasks.ts.md#interface-readTask) | function | ×5 | ×8 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:100-110` |
-| [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×4 | ×4 |  | `packages/agent-factory/src/task/launch.ts:43-46` |
+| [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×4 | ×5 |  | `packages/agent-factory/src/task/launch.ts:43-46` |
 | [`requireConventionalTitle`](task/commitmsg.ts.md#interface-requireConventionalTitle) | function | ×4 | ×4 | Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal. | `packages/agent-factory/src/task/commitmsg.ts:34-36` |
 | [`requireTarget`](task/launch.ts.md#interface-requireTarget) | function | ×4 | ×4 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:49-54` |
 | [`sessionSummary`](task/task-views.ts.md#interface-sessionSummary) | function | ×4 | ×4 | The summary of the session (none: empty), parsed again only when its file's size or mtime changed. A finished task's… | `packages/agent-factory/src/task/task-views.ts:222-248` |
@@ -325,7 +325,7 @@ export async function readTask(id: string): Promise<TaskRecord>
 
 The record in `<id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid.
 
-**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:43-46` · function · ×4 files · ×4 uses
+**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:43-46` · function · ×4 files · ×5 uses
 
 ```ts
 export async function localBranchExists(repo: string, branch: string): Promise<boolean>

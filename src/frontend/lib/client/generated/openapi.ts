@@ -2876,6 +2876,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/workspace/rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Rename */
+        post: operations["post_rename_api_threads__thread_id__workspace_rename_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/workspace/preview/select": {
         parameters: {
             query?: never;
@@ -2887,6 +2904,23 @@ export interface paths {
         put?: never;
         /** Post Select Preview */
         post: operations["post_select_preview_api_threads__thread_id__workspace_preview_select_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/workspace/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workspace Diff */
+        get: operations["get_workspace_diff_api_threads__thread_id__workspace_diff_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5110,6 +5144,14 @@ export interface components {
             path: string;
             /** Name */
             name: string;
+        };
+        /**
+         * RenameWorkspace
+         * @description The new name of the workspace's branch.
+         */
+        RenameWorkspace: {
+            /** Branch */
+            branch: string;
         };
         /**
          * RenamedDocument
@@ -11990,6 +12032,45 @@ export interface operations {
             };
         };
     };
+    post_rename_api_threads__thread_id__workspace_rename_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameWorkspace"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadWorkspaceState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_select_preview_api_threads__thread_id__workspace_preview_select_post: {
         parameters: {
             query?: never;
@@ -12012,6 +12093,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreadWorkspaceState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workspace_diff_api_threads__thread_id__workspace_diff_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDiff"];
                 };
             };
             /** @description Validation Error */

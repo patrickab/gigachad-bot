@@ -13,13 +13,13 @@
 
 ## Imported by
 
+- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](FileSection.tsx.md)
 - [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](ReviewAnnotations.tsx.md)
+- [`src/frontend/features/editor/diff/branchPatch.ts`](branchPatch.ts.md)
 - [`src/frontend/features/editor/diff/diffSelection.ts`](diffSelection.ts.md)
 - [`src/frontend/features/editor/diff/diffTree.tsx`](diffTree.tsx.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](useReviewSession.ts.md)
-- [`src/frontend/features/factory/TaskDiff.tsx`](../../factory/TaskDiff.tsx.md)
-- [`src/frontend/features/factory/taskReview.ts`](../../factory/taskReview.ts.md)
 
 ## Interfaces
 

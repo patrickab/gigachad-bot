@@ -24,7 +24,7 @@ import { TaskHandoff, handoffOf } from "./TaskHandoff"
 import { TaskSession } from "./TaskSession"
 import { shownState, statusTone, taskStatusLine } from "./states"
 import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
-import { TaskDiff } from "./TaskDiff"
+import { BranchDiff } from "@/features/editor/diff/BranchDiff"
 import { useTaskReview } from "./taskReview"
 import { useFactoryTask, useFactoryTasks } from "./useFactoryTasks"
 import { useTaskDiff } from "./useTaskDiff"
@@ -144,7 +144,7 @@ export function TaskView({ repo, taskId, onBack }: {
           ) : pane === "handoff" && handoff !== undefined ? (
             <TaskHandoff task={task} text={handoff} files={diff.files ?? []} onShowChanges={() => setPane("changes")} />
           ) : (
-            <TaskDiff files={diff.files} root={task.branch} review={review} />
+            <BranchDiff files={diff.files} root={task.branch} review={review} />
           )}
         </div>
       </div>

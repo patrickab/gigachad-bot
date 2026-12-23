@@ -96,6 +96,14 @@ def test_missing_code_or_target_is_unavailable(task, gone):
         task_diff(unavailable)
 
 
+def test_a_worktree_on_a_branch_without_a_commit_is_unavailable(task):
+    """The worktree stands on the task branch, but its ref is gone: no raw git error, unavailable."""
+    _git(Path(task.worktree), "update-ref", "-d", "refs/heads/task")
+
+    with pytest.raises(TaskCodeUnavailable):
+        task_diff(task)
+
+
 def test_export_writes_the_snapshot_as_plain_files(task, tmp_path):
     worktrees = _git(Path(task.repo), "worktree", "list")
     destination = tmp_path / "export"

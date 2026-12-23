@@ -37,10 +37,11 @@ Workspaces (contract `workspaces`): the record of an outside agent's long-lived 
 | [`listWorkspaces`](#interface-listWorkspaces) | function | ×4 | ×4 | The workspaces that hold a worktree, oldest first; `repo` a primary checkout. | `packages/agent-factory/src/workspace/workspaces.ts:80-85` |
 | [`restingState`](#interface-restingState) | constant | ×4 | ×5 | The state of a workspace no job holds: `conflict` while markers remain, else `open`. | `packages/agent-factory/src/workspace/workspaces.ts:72` |
 | [`updateWorkspace`](#interface-updateWorkspace) | function | ×4 | ×10 | `change` applied to the record `id` (exact) under its lock, and written. | `packages/agent-factory/src/workspace/workspaces.ts:100-102` |
-| [`workspaceView`](#interface-workspaceView) | function | ×3 | ×8 | The published view: `base` and `behind` from git, `releasesAt` from `workspaceIdleDays`, `cost` the sum of `costs`,… | `packages/agent-factory/src/workspace/workspaces.ts:109-114` |
+| [`workspaceView`](#interface-workspaceView) | function | ×3 | ×9 | The published view: `base` and `behind` from git, `releasesAt` from `workspaceIdleDays`, `cost` the sum of `costs`,… | `packages/agent-factory/src/workspace/workspaces.ts:109-114` |
 | [`releaseWorkspace`](#interface-releaseWorkspace) | function | ×2 | ×2 | Frees the workspace's slot; its open work committed onto its branch first unless it landed. The branch stays while it… | `packages/agent-factory/src/workspace/workspaces.ts:170-180` |
 | [`openWorkspace`](#interface-openWorkspace) | function | ×1 | ×1 | A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`. | `packages/agent-factory/src/workspace/workspaces.ts:125-164` |
-| [`releaseIdleWorkspaces`](#interface-releaseIdleWorkspaces) | function | ×1 | ×2 | Releases every open workspace idle longer than its repository's `workspaceIdleDays`; one landing or reviewing waits for… | `packages/agent-factory/src/workspace/workspaces.ts:197-204` |
+| [`releaseIdleWorkspaces`](#interface-releaseIdleWorkspaces) | function | ×1 | ×2 | Releases every open workspace idle longer than its repository's `workspaceIdleDays`; one landing or reviewing waits for… | `packages/agent-factory/src/workspace/workspaces.ts:218-225` |
+| [`renameWorkspaceBranch`](#interface-renameWorkspaceBranch) | function | ×1 | ×1 | Renames the workspace's branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed (both… | `packages/agent-factory/src/workspace/workspaces.ts:186-201` |
 | [`withWorkspace`](#interface-withWorkspace) | function | ×1 | ×1 | `act` on the record `id` (exact), read under its lock that is held until `act` ends; `save` writes a changed record. | `packages/agent-factory/src/workspace/workspaces.ts:88-97` |
 
 <a id="interface-findWorkspace"></a>
@@ -93,7 +94,7 @@ export function updateWorkspace(id: string, change: (record: WorkspaceRecord) =>
 
 <a id="interface-workspaceView"></a>
 
-**`workspaceView`** · `packages/agent-factory/src/workspace/workspaces.ts:109-114` · function · ×3 files · ×8 uses
+**`workspaceView`** · `packages/agent-factory/src/workspace/workspaces.ts:109-114` · function · ×3 files · ×9 uses
 
 ```ts
 export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceView>
@@ -124,13 +125,24 @@ A new workspace in state `open`; `repo` a primary checkout registered with `repo
 
 <a id="interface-releaseIdleWorkspaces"></a>
 
-**`releaseIdleWorkspaces`** · `packages/agent-factory/src/workspace/workspaces.ts:197-204` · function · ×1 files · ×2 uses
+**`releaseIdleWorkspaces`** · `packages/agent-factory/src/workspace/workspaces.ts:218-225` · function · ×1 files · ×2 uses
 
 ```ts
 export async function releaseIdleWorkspaces(): Promise<void>
 ```
 
 Releases every open workspace idle longer than its repository's `workspaceIdleDays`; one landing or reviewing waits for its job.
+
+<a id="interface-renameWorkspaceBranch"></a>
+
+**`renameWorkspaceBranch`** · `packages/agent-factory/src/workspace/workspaces.ts:186-201` · function · ×1 files · ×1 uses
+
+```ts
+export async function renameWorkspaceBranch(id: string, branch: string): Promise<WorkspaceRecord>
+```
+
+Renames the workspace's branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed (both
+jobs read the branch), once it ended, for a name git refuses and for a branch that exists. Under the record's lock.
 
 <a id="interface-withWorkspace"></a>
 

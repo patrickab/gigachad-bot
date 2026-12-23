@@ -5,17 +5,19 @@
   (landed, released) has no preview
 - `GET` never starts a preview; `POST .../preview/select` (a tab coming to the front) starts the open workspace's;
   it answers 503 with the reason when the preview cannot be set up (no free ports or database, invalid `preview` section)
-- `review` and `land` of a thread without a workspace answer 409; a factory refusal on any route answers as
-  `routes.factory.factory_result` maps it, `{"detail": {code, message, detail?}}`
+- `review`, `land` and `rename` (the branch, so it says what the work is about) of a thread without a workspace
+  answer 409; a factory refusal on any route answers as `routes.factory.factory_result` maps it, `{"detail": {code, message, detail?}}`
 - Every read reconciles the stored workspace with the factory's (`thread_workspaces.workspace_of`)
 - Outcomes of a review or landing are not pushed: the browser polls `GET`
+- `GET .../diff` answers the workspace's code (its worktree, uncommitted changes included) against where its branch left
+  the target, as a factory task's diff; 409 without a workspace or once its branch or target is gone
 """
 
 import asyncio
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel
 
@@ -25,6 +27,8 @@ from backend.routes.deps import get_pool, owned_thread
 from backend.routes.factory import factory_result
 from lib import thread_workspaces, workspace_preview
 from lib.factory_preview import PreviewError
+from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff, task_diff
+from lib.git import GitError
 from lib.thread_workspaces import NoThreadWorkspace, ThreadWorkspace
 from lib.workspace_preview import WorkspacePreview
 
@@ -34,6 +38,12 @@ OwnedThread = Annotated[str, Depends(owned_thread)]
 Pool = Annotated[ConnectionPool, Depends(get_pool)]
 
 router = APIRouter(prefix="/api/threads", tags=["threads"], dependencies=[host_access_only("agent threads")])
+
+
+class RenameWorkspace(BaseModel):
+    """The new name of the workspace's branch."""
+
+    branch: str
 
 
 class ThreadWorkspaceState(BaseModel):
@@ -70,6 +80,13 @@ async def post_land(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
     return await _state_of(workspace)
 
 
+@router.post("/{thread_id}/workspace/rename")
+async def post_rename(thread_id: OwnedThread, pool: Pool, body: RenameWorkspace) -> ThreadWorkspaceState:
+    with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE)):
+        workspace = await factory_result(thread_workspaces.rename(pool, thread_id, body.branch.strip()))
+    return await _state_of(workspace)
+
+
 @router.post("/{thread_id}/workspace/preview/select")
 async def post_select_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
     workspace = await factory_result(thread_workspaces.workspace_of(pool, thread_id))
@@ -78,3 +95,16 @@ async def post_select_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorks
     with http_errors((PreviewError, 503, None)):
         preview = await asyncio.to_thread(workspace_preview.select, workspace.id, Path(workspace.repo), Path(workspace.path))
     return ThreadWorkspaceState(workspace=workspace, preview=preview)
+
+
+@router.get("/{thread_id}/workspace/diff")
+async def get_workspace_diff(thread_id: OwnedThread, pool: Pool) -> TaskDiff:
+    workspace = await factory_result(thread_workspaces.workspace_of(pool, thread_id))
+    if workspace is None:
+        raise HTTPException(409, NO_WORKSPACE)
+    code = FactoryTaskRef(
+        id=workspace.id, repo=workspace.repo, worktree=workspace.path or "",
+        branch=workspace.branch, target=workspace.target, merged=None,
+    )
+    with http_errors((TaskCodeUnavailable, 409, None), (GitError, 500, None)):
+        return await asyncio.to_thread(task_diff, code)

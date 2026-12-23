@@ -463,8 +463,10 @@ thread-workspaces).
 
 - **What turns it on**: the thread's place sets `worktree: true` (role file, project `.agents/place.md`, global place or
   the thread's own deviation; the nearest layer wins), decided once at thread start
-- **What the thread gets**: its own worktree and branch from the factory, a live preview of that worktree, and Review,
-  Merge and the workspace's state in its top bar
+- **What the thread gets**: its own worktree and branch from the factory, a live preview of that worktree, and a branch
+  icon in the composer row whose popover holds the workspace's state, Diff, Review and Merge
+  - Diff opens a panel with the branch's diff against its target; its line comments go to the thread as one review
+  - Double-clicking the branch name renames the git branch (`workspaces.rename`, needs a factory release that has it)
   - A folder in no repository registered with the factory starts the thread in the folder as without `worktree`
   - Every other refusal of the factory (no free slot, an older release) fails the thread start, as does a preview that
     cannot be selected; a workspace opened for a start that failed is released again

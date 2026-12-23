@@ -110,7 +110,7 @@
 | [`waveTableCard`](views/cards.ts.md#interface-waveTableCard) | function | ×1 | ×1 | A wave's table: one CSV line per agent, then the sums by role; the flow and the estimate note as rows. | `packages/agent-factory/src/views/cards.ts:566-591` |
 | [`widgetLines`](views/session-widget.ts.md#interface-widgetLines) | function | ×1 | ×1 | Every line of the widget, top to bottom. None when every group and the table have no rows and `rulings` is 0. | `packages/agent-factory/src/views/session-widget.ts:360-432` |
 | [`windowed`](views/session-widget.ts.md#interface-windowed) | function | ×1 | ×1 | The lines drawn: all when `height` is null or holds them; else the first line, then `height - 1` lines from `1 +… | `packages/agent-factory/src/views/session-widget.ts:529-533` |
-| [`workspaceCard`](views/cards.ts.md#interface-workspaceCard) | function | ×1 | ×5 | A workspace: its branch and worktree, conflict, last land, review and idle expiry. | `packages/agent-factory/src/views/cards.ts:359-379` |
+| [`workspaceCard`](views/cards.ts.md#interface-workspaceCard) | function | ×1 | ×6 | A workspace: its branch and worktree, conflict, last land, review and idle expiry. | `packages/agent-factory/src/views/cards.ts:359-379` |
 | [`workspaceSyncCard`](views/cards.ts.md#interface-workspaceSyncCard) | function | ×1 | ×1 | A workspace's sync: what merged, the conflict it left, the packages reinstalled. | `packages/agent-factory/src/views/cards.ts:389-399` |
 | [`workspacesCard`](views/cards.ts.md#interface-workspacesCard) | function | ×1 | ×1 | The workspaces that hold a worktree, one row each. | `packages/agent-factory/src/views/cards.ts:382-386` |
 
@@ -617,7 +617,7 @@ export function windowed(lines: readonly WidgetLine[], state: Pick<WidgetState, 
 
 The lines drawn: all when `height` is null or holds them; else the first line, then `height - 1` lines from `1 + scroll` on.
 
-**`workspaceCard`** · `packages/agent-factory/src/views/cards.ts:359-379` · function · ×1 files · ×5 uses
+**`workspaceCard`** · `packages/agent-factory/src/views/cards.ts:359-379` · function · ×1 files · ×6 uses
 
 ```ts
 export function workspaceCard(workspace: WorkspaceView, title: string): FactoryCard

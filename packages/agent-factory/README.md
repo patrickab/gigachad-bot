@@ -55,12 +55,12 @@ A commit reaches every branch forked from it; each merges its source (target →
 
 ## Workspaces
 
-An outside agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinned pi-slot on a branch forked from the default branch, set up as a task outside a wave is. It reuses sync, gates, merge and `after_land`: `WorkspaceView` in `src/answers.ts`.
+An outside agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinned pi-slot on a branch off the default branch, set up as a task outside a wave is. It reuses sync, gates, merge and `after_land`: `WorkspaceView` in `src/answers.ts`.
 
 - `open {repo, title, owner?}`: `owner` an opaque handle; refused with no free pi-slot
 - `sync`: called at the agent's turn boundary, never mid-tool; the factory never touches the worktree. Merges the target's green commits (open work kept); markers set state `conflict`, the answer's `conflict` is the event to deliver. A changed lockfile reinstalls the slot's packages before gates
 - `land`: a detached job: the read-only `committer` (`scout` tier) writes the message from the diff, a task's merge lands one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason` `conflict`, `gates`, `empty`, `moved`, `failed`) keeps the work, state `open`
-- `review`: a detached job; the reviewer judges the diff against `base`
+- `review`: a detached job judging the diff against `base`. `rename`: `git branch -m`
 - `release`: commits open work to the branch, frees the slot; the branch stays while the target lacks its commits
 - Idle expiry: no `workspaces.*` call naming it for `workspaceIdleDays` (repo setting, default 7) releases it at the next `open` or `list`
 - `tasks.wait {workspaces}` waits for a land or review; `get`, `list`, the wait resume an interrupted one
