@@ -56,7 +56,7 @@ Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-ap
 | [`CheckpointId`](#interface-CheckpointId) | type | ×6 | ×8 |  | `src/frontend/lib/domain/threads.ts:24` |
 | [`Harness`](#interface-Harness) | type | ×6 | ×8 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:61` |
 | [`OutgoingImage`](#interface-OutgoingImage) | type | ×6 | ×7 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:332` |
-| [`ThreadId`](#interface-ThreadId) | type | ×6 | ×48 |  | `src/frontend/lib/domain/threads.ts:22` |
+| [`ThreadId`](#interface-ThreadId) | type | ×6 | ×50 |  | `src/frontend/lib/domain/threads.ts:22` |
 | [`ThreadImage`](#interface-ThreadImage) | interface | ×6 | ×9 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:231-234` |
 | [`NestedToolCall`](#interface-NestedToolCall) | interface | ×5 | ×7 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:243-251` |
 | [`Checkpoint`](#interface-Checkpoint) | type | ×4 | ×8 | The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. | `src/frontend/lib/domain/threads.ts:188` |
@@ -65,7 +65,7 @@ Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-ap
 | [`SendMode`](#interface-SendMode) | type | ×4 | ×3 | `prompt` starts a turn, `steer` lands in the running one, `followUp` waits for it to end. | `src/frontend/lib/domain/threads.ts:329` |
 | [`ThreadStatus`](#interface-ThreadStatus) | type | ×4 | ×9 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:228` |
 | [`ThreadUsage`](#interface-ThreadUsage) | type | ×4 | ×6 | The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none. | `src/frontend/lib/domain/threads.ts:191` |
-| [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | type | ×4 | ×9 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:335` |
+| [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | type | ×4 | ×10 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:335` |
 | [`ToolStatusLine`](#interface-ToolStatusLine) | type | ×4 | ×7 | A tool server's status line set now on a thread (`GET /threads/{id}/tool-status`); a cleared line is absent. | `src/frontend/lib/domain/threads.ts:171` |
 | [`TurnId`](#interface-TurnId) | type | ×4 | ×11 |  | `src/frontend/lib/domain/threads.ts:23` |
 | [`UiPart`](#interface-UiPart) | type | ×4 | ×11 | Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread"). `toolCallId`… | `src/frontend/lib/domain/threads.ts:308` |
@@ -108,7 +108,7 @@ Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-ap
 | [`ThreadServerFrame`](#interface-ThreadServerFrame) | type | ×1 | ×5 |  | `src/frontend/lib/domain/threads.ts:347-362` |
 | [`ToolResult`](#interface-ToolResult) | interface | ×1 | ×0 |  | `src/frontend/lib/domain/threads.ts:236-240` |
 | [`UsageMeter`](#interface-UsageMeter) | type | ×1 | ×0 | One quota meter of a harness; `resetsAt` is an ISO time. | `src/frontend/lib/domain/threads.ts:194` |
-| [`WorkspacePreview`](#interface-WorkspacePreview) | type | ×1 | ×1 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:341` |
+| [`WorkspacePreview`](#interface-WorkspacePreview) | type | ×1 | ×2 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:341` |
 | [`choiceOnServedHarness`](#interface-choiceOnServedHarness) | function | ×1 | ×1 | A stored model choice as Pi serves it: a choice on the retired Claude harness becomes Pi's listed `anthropic/&lt;slug>`. | `src/frontend/lib/domain/threads.ts:412-419` |
 | [`processExitOf`](#interface-processExitOf) | function | ×1 | ×2 | The end a `processExit` part's content holds; null for any other content. | `src/frontend/lib/domain/threads.ts:464-468` |
 | [`HarnessId`](#interface-HarnessId) | type | ×0 | ×0 |  | `src/frontend/lib/domain/threads.ts:20` |
@@ -206,7 +206,7 @@ An image the user attaches to a message, its bytes base64-encoded.
 
 <a id="interface-ThreadId"></a>
 
-**`ThreadId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×6 files · ×48 uses
+**`ThreadId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×6 files · ×50 uses
 
 ```ts
 export type ThreadId
@@ -294,7 +294,7 @@ The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null 
 
 <a id="interface-ThreadWorkspaceState"></a>
 
-**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:335` · type · ×4 files · ×9 uses
+**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:335` · type · ×4 files · ×10 uses
 
 ```ts
 export type ThreadWorkspaceState
@@ -697,7 +697,7 @@ One quota meter of a harness; `resetsAt` is an ISO time.
 
 <a id="interface-WorkspacePreview"></a>
 
-**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:341` · type · ×1 files · ×1 uses
+**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:341` · type · ×1 files · ×2 uses
 
 ```ts
 export type WorkspacePreview

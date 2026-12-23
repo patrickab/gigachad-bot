@@ -9,6 +9,7 @@ A thread's factory workspace and its live preview (`backend/routes/thread_worksp
 ## Imports
 
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
+- [`src/frontend/lib/domain/factory.ts`](../../domain/factory.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md)
 
 ## Imported by
@@ -19,14 +20,16 @@ A thread's factory workspace and its live preview (`backend/routes/thread_worksp
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`landThreadWorkspace`](#interface-landThreadWorkspace) | function | ×1 | ×1 | Land the thread's workspace on its target branch. | `src/frontend/lib/client/api/threadWorkspace.ts:18-20` |
-| [`readThreadWorkspace`](#interface-readThreadWorkspace) | function | ×1 | ×1 | The thread's workspace and its preview's status; never starts a preview. | `src/frontend/lib/client/api/threadWorkspace.ts:8-10` |
-| [`reviewThreadWorkspace`](#interface-reviewThreadWorkspace) | function | ×1 | ×1 | Start the review of the thread's workspace. | `src/frontend/lib/client/api/threadWorkspace.ts:13-15` |
-| [`selectThreadPreview`](#interface-selectThreadPreview) | function | ×1 | ×1 | Start the preview of the thread's open workspace, as a tab coming to the front does. | `src/frontend/lib/client/api/threadWorkspace.ts:23-25` |
+| [`landThreadWorkspace`](#interface-landThreadWorkspace) | function | ×1 | ×1 | Land the thread's workspace on its target branch. | `src/frontend/lib/client/api/threadWorkspace.ts:19-21` |
+| [`readThreadWorkspace`](#interface-readThreadWorkspace) | function | ×1 | ×1 | The thread's workspace and its preview's status; never starts a preview. | `src/frontend/lib/client/api/threadWorkspace.ts:9-11` |
+| [`readThreadWorkspaceDiff`](#interface-readThreadWorkspaceDiff) | function | ×1 | ×1 | The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory… | `src/frontend/lib/client/api/threadWorkspace.ts:34-36` |
+| [`renameThreadWorkspace`](#interface-renameThreadWorkspace) | function | ×1 | ×1 | Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or… | `src/frontend/lib/client/api/threadWorkspace.ts:24-26` |
+| [`reviewThreadWorkspace`](#interface-reviewThreadWorkspace) | function | ×1 | ×1 | Start the review of the thread's workspace. | `src/frontend/lib/client/api/threadWorkspace.ts:14-16` |
+| [`selectThreadPreview`](#interface-selectThreadPreview) | function | ×1 | ×1 | Start the preview of the thread's open workspace, as a tab coming to the front does. | `src/frontend/lib/client/api/threadWorkspace.ts:29-31` |
 
 <a id="interface-landThreadWorkspace"></a>
 
-**`landThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:18-20` · function · ×1 files · ×1 uses
+**`landThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:19-21` · function · ×1 files · ×1 uses
 
 ```ts
 export function landThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState>
@@ -36,7 +39,7 @@ Land the thread's workspace on its target branch.
 
 <a id="interface-readThreadWorkspace"></a>
 
-**`readThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:8-10` · function · ×1 files · ×1 uses
+**`readThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:9-11` · function · ×1 files · ×1 uses
 
 ```ts
 export function readThreadWorkspace(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadWorkspaceState>
@@ -44,9 +47,29 @@ export function readThreadWorkspace(threadId: ThreadId, signal?: AbortSignal): P
 
 The thread's workspace and its preview's status; never starts a preview.
 
+<a id="interface-readThreadWorkspaceDiff"></a>
+
+**`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:34-36` · function · ×1 files · ×1 uses
+
+```ts
+export function readThreadWorkspaceDiff(threadId: ThreadId): Promise<FactoryTaskDiff>
+```
+
+The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory task's diff.
+
+<a id="interface-renameThreadWorkspace"></a>
+
+**`renameThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:24-26` · function · ×1 files · ×1 uses
+
+```ts
+export function renameThreadWorkspace(threadId: ThreadId, branch: string): Promise<ThreadWorkspaceState>
+```
+
+Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or is reviewed.
+
 <a id="interface-reviewThreadWorkspace"></a>
 
-**`reviewThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:13-15` · function · ×1 files · ×1 uses
+**`reviewThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:14-16` · function · ×1 files · ×1 uses
 
 ```ts
 export function reviewThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState>
@@ -56,7 +79,7 @@ Start the review of the thread's workspace.
 
 <a id="interface-selectThreadPreview"></a>
 
-**`selectThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:23-25` · function · ×1 files · ×1 uses
+**`selectThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:29-31` · function · ×1 files · ×1 uses
 
 ```ts
 export function selectThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>

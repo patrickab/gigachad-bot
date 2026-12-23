@@ -138,6 +138,7 @@
 | [`StorageNotFoundError`](lib/data_store.py.md#interface-StorageNotFoundError) | class | ×5 | ×9 | A requested storage key does not exist. | `src/lib/data_store.py:29-30` |
 | [`ArchitectureStore`](lib/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×9 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/architecture_workspace.py:158-247` |
 | [`DataStore`](lib/data_store.py.md#interface-DataStore) | class | ×4 | ×27 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError. | `src/lib/data_store.py:64-98` |
+| [`GitError`](lib/git.py.md#interface-GitError) | class | ×4 | ×4 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:32-33` |
 | [`InvalidStorageKey`](lib/data_store.py.md#interface-InvalidStorageKey) | class | ×4 | ×6 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
 | [`ModelProviderStore`](lib/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:147-226` |
 | [`ThreadImports`](lib/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×10 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:68-107` |
@@ -147,7 +148,6 @@
 | [`ArchitectureError`](lib/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/architecture_workspace.py:48-49` |
 | [`CanvasMutationStore`](lib/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:185-285` |
 | [`ChatCleanup`](lib/chat_cleanup.py.md#interface-ChatCleanup) | class | ×3 | ×6 | Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state. | `src/lib/chat_cleanup.py:13-33` |
-| [`GitError`](lib/git.py.md#interface-GitError) | class | ×3 | ×3 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:32-33` |
 | [`References`](lib/references.py.md#interface-References) | class | ×3 | ×6 | One user's references, and the release of derived data nothing uses any more. | `src/lib/references.py:247-452` |
 | [`Relocate`](lib/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/document_service.py:25` |
 | [`ThreadConfig`](lib/thread_configs.py.md#interface-ThreadConfig) | class | ×3 | ×8 | A thread's role (file `roles/&lt;role>.role.md`) and its deviations. | `src/lib/thread_configs.py:67-73` |
@@ -164,6 +164,7 @@
 | [`Deviations`](lib/thread_configs.py.md#interface-Deviations) | class | ×2 | ×4 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:33-34` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:29-30` |
+| [`FactoryTaskRef`](lib/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×2 | ×3 | What locates a task's code: its core view and the target branch of its timeline. | `src/lib/factory_task_code.py:31-39` |
 | [`KernelRef`](lib/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/jupyter.py:149-151` |
 | [`KernelSpecList`](lib/jupyter.py.md#interface-KernelSpecList) | class | ×2 | ×4 |  | `src/lib/jupyter.py:144-146` |
 | [`NOTE`](lib/storage_namespace.py.md#interface-NOTE) | constant | ×2 | ×2 |  | `src/lib/storage_namespace.py:17` |
@@ -174,6 +175,8 @@
 | [`SecretReferenceRefused`](lib/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/thread_secrets.py:60-61` |
 | [`SecretRequestNotFound`](lib/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | No such request for the thread, or it is not in the state the operation needs. | `src/lib/thread_secrets.py:52-53` |
 | [`ShareLinks`](lib/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/share_links.py:96-131` |
+| [`TaskCodeUnavailable`](lib/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×2 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:42-43` |
+| [`TaskDiff`](lib/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 |  | `src/lib/factory_task_code.py:54-59` |
 | [`ThreadConfigs`](lib/thread_configs.py.md#interface-ThreadConfigs) | class | ×2 | ×5 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/thread_configs.py:76-121` |
 | [`ThreadWorkspace`](lib/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×2 | ×4 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:89-107` |
 | [`ToolNotice`](lib/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 | A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`. | `src/lib/thread_tool_status.py:49-57` |
@@ -186,6 +189,7 @@
 | [`kind_of`](lib/attachments.py.md#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:60-69` |
 | [`kind_of`](lib/workbench/__init__.py.md#interface-kind_of) | function | ×2 | ×2 | The workbench kind of *path* by its suffix, case-insensitive, None for a file the workbench does not edit. | `src/lib/workbench/__init__.py:31-33` |
 | [`stop_owned`](lib/process_owner.py.md#interface-stop_owned) | function | ×2 | ×2 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/process_owner.py:102-105` |
+| [`task_diff`](lib/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against where it branched off its target, lockfiles last. | `src/lib/factory_task_code.py:146-154` |
 | [`under`](lib/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/document_service.py:45-47` |
 | [`Access`](lib/share_links.py.md#interface-Access) | constant | ×1 | ×3 |  | `src/lib/share_links.py:34` |
 | [`AgentSandboxRunnerAdapter`](lib/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Bridge one application-lifetime native sandbox into asyncio. | `src/lib/agent_sandbox_adapter.py:21-37` |
@@ -208,7 +212,6 @@
 | [`Entity`](lib/canvas_store.py.md#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:23` |
 | [`Entry`](lib/data_store.py.md#interface-Entry) | class | ×1 | ×2 | Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is… | `src/lib/data_store.py:45-51` |
 | [`FactoryChanges`](lib/factory_changes.py.md#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:113-189` |
-| [`FactoryTaskRef`](lib/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×1 | ×2 | What locates a task's code: its core view and the target branch of its timeline. | `src/lib/factory_task_code.py:31-39` |
 | [`FileWatcher`](lib/file_watch.py.md#interface-FileWatcher) | class | ×1 | ×2 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/file_watch.py:53-120` |
 | [`GRAPH`](lib/storage_namespace.py.md#interface-GRAPH) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:20` |
 | [`ImportedThread`](lib/thread_imports.py.md#interface-ImportedThread) | class | ×1 | ×3 | One import; `archived` is the read-only thread's own state (continuable threads archive in the engine). | `src/lib/thread_imports.py:38-65` |
@@ -224,7 +227,7 @@
 | [`NeovimSession`](lib/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process in a PTY, editing temporary copies of documents. | `src/lib/neovim_session.py:195-534` |
 | [`NewAsk`](lib/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:98-122` |
 | [`NewDecided`](lib/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:160-170` |
-| [`NoThreadWorkspace`](lib/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×1 | ×2 | The thread works in no workspace. | `src/lib/thread_workspaces.py:57-58` |
+| [`NoThreadWorkspace`](lib/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×1 | ×3 | The thread works in no workspace. | `src/lib/thread_workspaces.py:57-58` |
 | [`OpenedWorkspace`](lib/thread_workspaces.py.md#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:111-121` |
 | [`OutcomeState`](lib/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:49` |
 | [`OverruleRequest`](lib/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:173-181` |
@@ -256,8 +259,6 @@
 | [`ShareTargetNotFound`](lib/share_links.py.md#interface-ShareTargetNotFound) | class | ×1 | ×1 | The owner has no such resource to share. | `src/lib/share_links.py:38-39` |
 | [`Snapshot`](lib/architecture_workspace.py.md#interface-Snapshot) | class | ×1 | ×1 | Workspace contents plus the revisions a commit must still match. | `src/lib/architecture_workspace.py:64-72` |
 | [`StatusLine`](lib/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/thread_tool_status.py:41-45` |
-| [`TaskCodeUnavailable`](lib/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×1 | ×1 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:42-43` |
-| [`TaskDiff`](lib/factory_task_code.py.md#interface-TaskDiff) | class | ×1 | ×1 |  | `src/lib/factory_task_code.py:54-59` |
 | [`ThreadSecrets`](lib/thread_secrets.py.md#interface-ThreadSecrets) | class | ×1 | ×3 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:84-217` |
 | [`ThreadToolStatus`](lib/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×1 | ×3 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/thread_tool_status.py:60-109` |
 | [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:45-102` |
@@ -311,7 +312,6 @@
 | [`stop_preview`](lib/factory_preview.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/factory_preview.py:394-403` |
 | [`stream_chat_with_tools`](lib/tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream one optional tool call and the answer, each call bound to *context* with its id. | `src/lib/tools.py:292-316` |
 | [`suffix_of`](lib/workbench/__init__.py.md#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/workbench/__init__.py:36-38` |
-| [`task_diff`](lib/factory_task_code.py.md#interface-task_diff) | function | ×1 | ×1 | The task's code against where it branched off its target, lockfiles last. | `src/lib/factory_task_code.py:141-149` |
 | [`upgrade`](lib/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply each unapplied step in a single transaction. | `src/lib/db_schema.py:85-104` |
 | [`walk_files`](lib/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/file_walk.py:120-127` |
 
@@ -387,6 +387,14 @@ class DataStore(ByteStore, Protocol)
 
 Key-addressed byte store. A stale `expected` revision raises StorageConflictError.
 
+**`GitError`** · `src/lib/git.py:32-33` · class · ×4 files · ×4 uses
+
+```python
+class GitError(RuntimeError)
+```
+
+A git command failed, with git's own message (or the timeout/OS error).
+
 **`InvalidStorageKey`** · `src/lib/data_store.py:33-34` · class · ×4 files · ×6 uses
 
 ```python
@@ -458,14 +466,6 @@ class ChatCleanup
 ```
 
 Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state.
-
-**`GitError`** · `src/lib/git.py:32-33` · class · ×3 files · ×3 uses
-
-```python
-class GitError(RuntimeError)
-```
-
-A git command failed, with git's own message (or the timeout/OS error).
 
 **`References`** · `src/lib/references.py:247-452` · class · ×3 files · ×6 uses
 
@@ -589,6 +589,14 @@ class DocumentNotFound(Exception)
 
 The document is unknown, outside the scope it was named in, or not stored.
 
+**`FactoryTaskRef`** · `src/lib/factory_task_code.py:31-39` · class · ×2 files · ×3 uses
+
+```python
+class FactoryTaskRef
+```
+
+What locates a task's code: its core view and the target branch of its timeline.
+
 **`KernelRef`** · `src/lib/jupyter.py:149-151` · class · ×2 files · ×4 uses
 
 ```python
@@ -667,6 +675,20 @@ class ShareLinks
 ```
 
 The owner's side: create, inspect and revoke the links of their own resources.
+
+**`TaskCodeUnavailable`** · `src/lib/factory_task_code.py:42-43` · class · ×2 files · ×2 uses
+
+```python
+class TaskCodeUnavailable(LookupError)
+```
+
+The task's code or its base cannot be found any more (or yet).
+
+**`TaskDiff`** · `src/lib/factory_task_code.py:54-59` · class · ×2 files · ×2 uses
+
+```python
+class TaskDiff(BaseModel)
+```
 
 **`ThreadConfigs`** · `src/lib/thread_configs.py:76-121` · class · ×2 files · ×5 uses
 
@@ -763,6 +785,14 @@ def stop_owned() -> list[int]
 ```
 
 SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids.
+
+**`task_diff`** · `src/lib/factory_task_code.py:146-154` · function · ×2 files · ×2 uses
+
+```python
+def task_diff(task: FactoryTaskRef) -> TaskDiff
+```
+
+The task's code against where it branched off its target, lockfiles last.
 
 **`under`** · `src/lib/document_service.py:45-47` · function · ×2 files · ×3 uses
 
@@ -928,14 +958,6 @@ class FactoryChanges
 
 The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop.
 
-**`FactoryTaskRef`** · `src/lib/factory_task_code.py:31-39` · class · ×1 files · ×2 uses
-
-```python
-class FactoryTaskRef
-```
-
-What locates a task's code: its core view and the target branch of its timeline.
-
 **`FileWatcher`** · `src/lib/file_watch.py:53-120` · class · ×1 files · ×2 uses
 
 ```python
@@ -1055,7 +1077,7 @@ class NewAsk(_Request)
 class NewDecided(_Request)
 ```
 
-**`NoThreadWorkspace`** · `src/lib/thread_workspaces.py:57-58` · class · ×1 files · ×2 uses
+**`NoThreadWorkspace`** · `src/lib/thread_workspaces.py:57-58` · class · ×1 files · ×3 uses
 
 ```python
 class NoThreadWorkspace(Exception)
@@ -1308,20 +1330,6 @@ Workspace contents plus the revisions a commit must still match.
 
 ```python
 class StatusLine
-```
-
-**`TaskCodeUnavailable`** · `src/lib/factory_task_code.py:42-43` · class · ×1 files · ×1 uses
-
-```python
-class TaskCodeUnavailable(LookupError)
-```
-
-The task's code or its base cannot be found any more (or yet).
-
-**`TaskDiff`** · `src/lib/factory_task_code.py:54-59` · class · ×1 files · ×1 uses
-
-```python
-class TaskDiff(BaseModel)
 ```
 
 **`ThreadSecrets`** · `src/lib/thread_secrets.py:84-217` · class · ×1 files · ×3 uses
@@ -1780,14 +1788,6 @@ def suffix_of(kind: Kind) -> str
 ```
 
 The file suffix of a new document of *kind*.
-
-**`task_diff`** · `src/lib/factory_task_code.py:141-149` · function · ×1 files · ×1 uses
-
-```python
-def task_diff(task: FactoryTaskRef) -> TaskDiff
-```
-
-The task's code against where it branched off its target, lockfiles last.
 
 **`upgrade`** · `src/lib/db_schema.py:85-104` · function · ×1 files · ×1 uses
 

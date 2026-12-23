@@ -1,14 +1,14 @@
 // A thread workspace's live preview as the `Preview` pinned tab of the tab's file panel (`PinnedPanel`, a portal),
 // contract thread-workspaces.
 // - Pure view: the preview comes from the thread's shared workspace state, `actions` start it again and open it as the app
-// - `ready` frames `url`; `starting`, `stopped` and `failed` say so; the last error (with its log tail) shows when the preview
+// - `ready` frames `url`; the panel's reload remounts the frame (works whatever the preview's origin); `starting`, `stopped` and `failed` say so; the last error (with its log tail) shows when the preview
 //   failed and stays visible, folded, after an automatic restart following a crash
 // - The frame's permissions are the factory task preview's (`features/factory/PreviewPane.tsx`)
 // - Used by `useThreadPreview.tsx`, which also puts `PreviewBody` into the whole-window view (`PreviewAppView.tsx`)
 "use client"
 
-import type { ReactNode } from "react"
-import { AppWindow, MonitorPlay } from "lucide-react"
+import { useState, type ReactNode } from "react"
+import { AppWindow, MonitorPlay, RotateCw } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { PinnedPanel } from "@/features/editor/FilePanel"
@@ -44,8 +44,12 @@ function StartButton({ actions }: { actions: PreviewActions }) {
   return <button type="button" disabled={actions.isStarting} onClick={actions.start} className={START_BUTTON_CLASS}>Start preview</button>
 }
 
-/** The preview's state, or its frame once ready. */
-export function PreviewBody({ preview, actions }: PreviewProps) {
+function isFramed(preview: WorkspacePreview): boolean {
+  return preview.state !== "starting" && preview.state !== "stopped" && preview.state !== "failed" && preview.url !== null
+}
+
+/** The preview's state, or its frame once ready; a new `reloadRound` loads the frame again. */
+export function PreviewBody({ preview, actions, reloadRound = 0 }: PreviewProps & { reloadRound?: number }) {
   if (preview.state === "starting") {
     return (
       <Centered>
@@ -82,21 +86,23 @@ export function PreviewBody({ preview, actions }: PreviewProps) {
           <pre aria-label="Preview error" className={ERROR_LOG_CLASS}>{preview.error}</pre>
         </details>
       )}
-      <iframe key={preview.url} title="Workspace preview" src={preview.url} sandbox={FRAME_SANDBOX} className="min-h-0 w-full flex-1 border-0 bg-paper" />
+      <iframe key={`${preview.url}#${reloadRound}`} title="Workspace preview" src={preview.url} sandbox={FRAME_SANDBOX} className="min-h-0 w-full flex-1 border-0 bg-paper" />
     </div>
   )
 }
 
 /** The panel: the preview's address and "open as app" above its body; a note instead while it is shown as the app. */
 export function ThreadPreviewPanel({ preview, actions, isShownAsApp }: PreviewProps & { isShownAsApp: boolean }) {
+  const [reloadRound, setReloadRound] = useState(0)
   if (isShownAsApp) return <Centered>The preview is open as the app</Centered>
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-8 shrink-0 items-center gap-1 pl-3 pr-1 text-[10px] text-ink-faint">
         <span className="min-w-0 flex-1 truncate">{preview.url}</span>
+        {isFramed(preview) && <IconButton icon={RotateCw} label="Reload the preview" onClick={() => setReloadRound((round) => round + 1)} />}
         {actions.openApp && <IconButton icon={AppWindow} label="Open as app" onClick={actions.openApp} />}
       </div>
-      <PreviewBody preview={preview} actions={actions} />
+      <PreviewBody preview={preview} actions={actions} reloadRound={reloadRound} />
     </div>
   )
 }

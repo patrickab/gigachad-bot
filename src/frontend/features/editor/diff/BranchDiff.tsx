@@ -1,31 +1,31 @@
-// A factory task's diff: its changed files in a sidebar card beside per-file diff sections with review comments.
-// Works with `useTaskDiff`/`useTaskReview` (data) and the editor's diff parts (`FileSection`, `ReviewAnnotations`, `diffTree`).
+// A branch's diff (a factory task's, a thread workspace's): its changed files in a sidebar card beside per-file diff sections with
+// review comments. Takes files parsed by ./branchPatch and a review session; built from ./FileSection, ./ReviewAnnotations, ./diffTree.
 "use client"
 
 import { useRef } from "react"
 import { useColumnWidth } from "@/components/ui/columnResize"
 import { SelectionBubble } from "@/components/ui/SelectionBubble"
 import { SIDEBAR_CARD_CLASS } from "@/components/ui/SidePanel"
-import { selectedComment } from "@/features/editor/diff/diffSelection"
-import { ChangedFiles, ChangeSummary } from "@/features/editor/diff/diffTree"
-import { FileSection } from "@/features/editor/diff/FileSection"
-import type { ReviewNote } from "@/features/editor/diff/review"
-import { Annotations } from "@/features/editor/diff/ReviewAnnotations"
-import { LAYOUTS, useDiffLayout } from "@/features/editor/diff/useDiffLayout"
-import { useDiffScroll } from "@/features/editor/diff/useDiffScroll"
-import { NO_NOTES, type Draft, type ReviewActions } from "@/features/editor/diff/useReviewSession"
-import type { FilePatch } from "@/features/editor/diff/useRootDiff"
+import type { BranchDiffFile } from "./branchPatch"
+import { selectedComment } from "./diffSelection"
+import { ChangedFiles, ChangeSummary } from "./diffTree"
+import { FileSection } from "./FileSection"
+import type { ReviewNote } from "./review"
+import { Annotations } from "./ReviewAnnotations"
+import { LAYOUTS, useDiffLayout } from "./useDiffLayout"
+import { useDiffScroll } from "./useDiffScroll"
+import { NO_NOTES, type Draft, type ReviewActions } from "./useReviewSession"
+import type { FilePatch } from "./useRootDiff"
 import { useSelectionAction } from "@/hooks/useSelectionAction"
 import { cn } from "@/lib/utils"
-import type { TaskDiffFile } from "./useTaskDiff"
 
 const FOCUS_RING = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
-/** A task's files are not edited from its diff. */
+/** A branch's files are not edited from its diff. */
 const noEdit = () => {}
 
-/** The pending review comments of the task, the open draft and what edits them, from `useTaskReview`. */
-export interface TaskDiffReview {
+/** The pending review comments, the open draft and what edits them, from a review session (e.g. `useTaskReview`). */
+export interface BranchDiffReview {
   notesByPath: Map<string, ReviewNote[]>
   draft: Draft | null
   setDraft: (draft: Draft) => void
@@ -38,14 +38,14 @@ function Placeholder({ children }: { children: string }) {
 }
 
 /**
- * A task's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,
- * unified or split, laid out like `DiffViewer`. `files` come parsed from `useTaskDiff` (undefined while the first read runs).
+ * A branch's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,
+ * unified or split, laid out like `DiffViewer`. `files` come parsed by `parseBranchDiff` (undefined while the first read runs).
  *
- * - `root` names the task's branch in the tree's label
+ * - `root` names the branch in the tree's label
  * - Selected code offers a comment on its line; comments show under their line, those whose line or file left the diff
  *   above their file or under the tree
  */
-export function TaskDiff({ files, root, review }: { files: TaskDiffFile[] | undefined; root: string; review: TaskDiffReview }) {
+export function BranchDiff({ files, root, review }: { files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview }) {
   const scrollContainer = useRef<HTMLDivElement>(null)
   const shown = files ?? []
   const { selected, registerSection, jumpToFile, trackScroll } = useDiffScroll(scrollContainer, shown, false)

@@ -115,7 +115,12 @@ def _base_and_head(task: FactoryTaskRef) -> tuple[str, str]:
         return git_text(repo, "rev-parse", f"{task.merged}^").strip(), task.merged
     target_ref = _target_ref(task)
     head = task_head(task)
-    branch_tip = f"refs/heads/{task.branch}" if _holds_task(task) else head
+    branch_tip = head
+    if _holds_task(task):
+        branch_tip = f"refs/heads/{task.branch}"
+        # A worktree can stand on a branch without a commit (unborn) or whose ref was deleted under it
+        if not _has_ref(repo, branch_tip):
+            raise TaskCodeUnavailable(f"Branch {task.branch} of task {task.id[:SHORT_ID_LENGTH]} has no commit")
     return git_text(repo, "merge-base", branch_tip, target_ref).strip(), head
 
 

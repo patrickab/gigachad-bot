@@ -42,10 +42,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×12 | ×30 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:60-65` |
+| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×13 | ×31 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:60-65` |
 | [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×5 | ×5 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:19-23` |
 | [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×5 | ×5 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:68-71` |
 | [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×3 | ×3 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:79-82` |
+| [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×3 | ×3 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:17-27` |
 | [`HarnessItem`](threads/renderers.ts.md#interface-HarnessItem) | type | ×2 | ×3 |  | `src/frontend/features/threads/renderers.ts:10` |
 | [`registerItemRenderer`](threads/renderers.ts.md#interface-registerItemRenderer) | function | ×2 | ×2 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
 | [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×2 | ×2 | The dot of a session's state at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:48-55` |
@@ -53,7 +54,6 @@
 | [`useThreadCapabilities`](threads/useThread.ts.md#interface-useThreadCapabilities) | function | ×2 | ×2 | The capabilities of the thread's harness; empty until both the harness catalog and the thread's summary are read. | `src/frontend/features/threads/useThread.ts:77-84` |
 | [`useThreadFollowUps`](threads/useThreadFollowUps.ts.md#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups for `ThreadView`, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:104-109` |
 | [`useThreadSecrets`](threads/useThreadSecrets.ts.md#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:23-76` |
-| [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×2 | ×2 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:17-27` |
 | [`SecretRequestCard`](threads/SecretRequestCard.tsx.md#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:18-76` |
 | [`SessionStatusMark`](threads/threadSessions.ts.md#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot: its tone, whether only its ring shows, and its accessible name. | `src/frontend/features/threads/threadSessions.ts:34-38` |
 | [`ThreadActions`](threads/useThread.ts.md#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:17-31` |
@@ -69,7 +69,7 @@
 | [`useThreadShell`](threads/useThreadShell.ts.md#interface-useThreadShell) | function | ×1 | ×1 | Run `command` in `threadId`'s folder; rejects with the route's message when the run is refused. | `src/frontend/features/threads/useThreadShell.ts:9-13` |
 | [`useThreadUsage`](threads/threadUsage.ts.md#interface-useThreadUsage) | function | ×1 | ×1 | The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while… | `src/frontend/features/threads/threadUsage.ts:8-22` |
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:60-65` · function · ×12 files · ×30 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:60-65` · function · ×13 files · ×31 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T
@@ -102,6 +102,14 @@ export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<str
 ```
 
 The dot of every row in `rows`, keyed by row key.
+
+**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:17-27` · function · ×3 files · ×3 uses
+
+```ts
+export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null }
+```
+
+The thread's workspace and preview, null until read (`error` says why when the first read failed).
 
 **`HarnessItem`** · `src/frontend/features/threads/renderers.ts:10` · type · ×2 files · ×3 uses
 
@@ -157,14 +165,6 @@ The thread's held follow-ups for `ThreadView`, shared by every view of the threa
 ```ts
 export function useThreadSecrets(threadId: ThreadId): ThreadSecrets
 ```
-
-**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:17-27` · function · ×2 files · ×2 uses
-
-```ts
-export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null }
-```
-
-The thread's workspace and preview, null until read (`error` says why when the first read failed).
 
 **`SecretRequestCard`** · `src/frontend/features/threads/SecretRequestCard.tsx:18-76` · function · ×1 files · ×1 uses
 

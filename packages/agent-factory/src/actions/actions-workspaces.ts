@@ -1,6 +1,6 @@
 /**
  * The workspaces namespace (contract `workspaces`): an outside agent's long-lived worktree, opened, read, synced,
- * landed, reviewed and released over the CLI and the supervisor's `factory` tool.
+ * landed, reviewed, renamed and released over the CLI and the supervisor's `factory` tool.
  * - Every call naming a workspace moves its `lastActiveAt` first; open and list first release the idle ones
  * - A `landing` or `reviewing` record read by get or list has its job resumed first (`resumeWorkspaceJob`):
  *   that is how a job survives a restart
@@ -19,6 +19,7 @@ import {
   openWorkspace,
   releaseIdleWorkspaces,
   releaseWorkspace,
+  renameWorkspaceBranch,
   updateWorkspace,
   workspaceView,
   type WorkspaceRecord,
@@ -121,6 +122,18 @@ export const WORKSPACES = namespace({
       mutates: true,
       run: async (params, { env }) => workspaceView(await startReview((await touchWorkspace(params.id)).id, env ?? process.env)),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} under review`),
+    }),
+    "workspaces.rename": action({
+      summary: "Rename the workspace's branch so it says what the work is about",
+      help: [
+        "- `branch`: the new name, a valid branch name that does not exist yet; the worktree follows the rename",
+        "- Answers the WorkspaceView with the new `branch`; the same name answers unchanged",
+        "- Refused while it lands or is reviewed, and once it ended",
+      ].join("\n"),
+      params: { id: WORKSPACE_ID, branch: str({ description: "The new branch name" }) },
+      mutates: true,
+      run: async (params) => workspaceView(await renameWorkspaceBranch((await touchWorkspace(params.id)).id, params.branch.trim())),
+      view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} renamed to ${workspace.branch}`),
     }),
     "workspaces.release": action({
       summary: "Release a workspace: its open work committed to its branch, its pi-slot freed",

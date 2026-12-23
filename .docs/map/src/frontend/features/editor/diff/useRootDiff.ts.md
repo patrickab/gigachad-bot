@@ -16,24 +16,25 @@ Polls the changed files of a root and fetches each file's patch whenever its sta
 
 ## Imported by
 
+- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
 - [`src/frontend/features/editor/diff/DiffViewer.tsx`](DiffViewer.tsx.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](FileSection.tsx.md)
+- [`src/frontend/features/editor/diff/branchPatch.ts`](branchPatch.ts.md)
 - [`src/frontend/features/editor/diff/diffSelection.ts`](diffSelection.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](useReviewSession.ts.md)
-- [`src/frontend/features/factory/TaskDiff.tsx`](../../factory/TaskDiff.tsx.md)
 - [`src/frontend/features/factory/taskReview.ts`](../../factory/taskReview.ts.md)
-- [`src/frontend/features/factory/useTaskDiff.ts`](../../factory/useTaskDiff.ts.md)
+- [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../pi/useThreadWorkspace.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePatch`](#interface-FilePatch) | type | ×6 | ×6 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
+| [`FilePatch`](#interface-FilePatch) | type | ×7 | ×7 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
 | [`useRootDiff`](#interface-useRootDiff) | function | ×1 | ×1 | Poll the changed files of `root` and fetch each file's patch whenever its stamp changes. | `src/frontend/features/editor/diff/useRootDiff.ts:22-62` |
 
 <a id="interface-FilePatch"></a>
 
-**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:9` · type · ×6 files · ×6 uses
+**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:9` · type · ×7 files · ×7 uses
 
 ```ts
 export type FilePatch

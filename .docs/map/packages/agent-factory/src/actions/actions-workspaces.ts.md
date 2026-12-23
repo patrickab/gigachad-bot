@@ -25,11 +25,11 @@ The workspaces namespace (contract `workspaces`): an outside agent's long-lived 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WORKSPACES`](#interface-WORKSPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-workspaces.ts:37-138` |
+| [`WORKSPACES`](#interface-WORKSPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-workspaces.ts:38-151` |
 
 <a id="interface-WORKSPACES"></a>
 
-**`WORKSPACES`** · `packages/agent-factory/src/actions/actions-workspaces.ts:37-138` · constant · ×1 files · ×1 uses
+**`WORKSPACES`** · `packages/agent-factory/src/actions/actions-workspaces.ts:38-151` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WORKSPACES

@@ -34,12 +34,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusDot`](#interface-StatusDot) | function | ×14 | ×17 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
+| [`StatusDot`](#interface-StatusDot) | function | ×13 | ×16 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
 | [`StatusTone`](#interface-StatusTone) | type | ×8 | ×11 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
 
 <a id="interface-StatusDot"></a>
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:24-26` · function · ×14 files · ×17 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:24-26` · function · ×13 files · ×16 uses
 
 ```tsx
 export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?: boolean })

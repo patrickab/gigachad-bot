@@ -179,6 +179,27 @@ export async function releaseWorkspace(id: string): Promise<WorkspaceRecord> {
   });
 }
 
+/**
+ * Renames the workspace's branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed (both
+ * jobs read the branch), once it ended, for a name git refuses and for a branch that exists. Under the record's lock.
+ */
+export async function renameWorkspaceBranch(id: string, branch: string): Promise<WorkspaceRecord> {
+  const { id: exactId } = await findWorkspace(id);
+  return withWorkspace(exactId, async (record, save) => {
+    if (branch === record.branch) return record;
+    if (record.state === "landing" || record.state === "reviewing") {
+      throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: rename it once that ended (tasks.wait)`);
+    }
+    if (isEnded(record)) throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: only an open workspace is renamed`);
+    // `--branch` would expand `@{-N}` to another branch while the record keeps the literal text: check the full ref
+    const valid = await runCommand(["git", "check-ref-format", `refs/heads/${branch}`], { cwd: record.repo });
+    if (valid.exitCode !== 0 || branch.startsWith("-")) throw new FactoryError("invalid", `${JSON.stringify(branch)} is no valid branch name`);
+    if (await localBranchExists(record.repo, branch)) throw new FactoryError("refused", `branch ${branch} exists already`);
+    await git(runCommand, record.repo, ["branch", "-m", record.branch, branch]);
+    return save({ ...record, branch });
+  });
+}
+
 /** The working tree as a commit on the branch's tip, without touching index or files; nothing when it matches the tip. */
 async function commitOpenWork(repo: string, path: string, branch: string): Promise<void> {
   const branchRef = `refs/heads/${branch}`;

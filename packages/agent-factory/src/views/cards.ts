@@ -339,8 +339,8 @@ export function scoutCard(scout: ScoutView, title: string, tone: CardTone = "qui
 
 /** The actions valid on a workspace in `state`. */
 function workspaceNext(state: WorkspaceState): string[] {
-  if (state === "open") return ["workspaces.sync", "workspaces.land", "workspaces.review", "workspaces.release"];
-  if (state === "conflict") return ["resolve the markers, then workspaces.sync or workspaces.land", "workspaces.release"];
+  if (state === "open") return ["workspaces.sync", "workspaces.land", "workspaces.review", "workspaces.rename", "workspaces.release"];
+  if (state === "conflict") return ["resolve the markers, then workspaces.sync or workspaces.land", "workspaces.rename", "workspaces.release"];
   if (state === "landing" || state === "reviewing") return ["tasks.wait {workspaces}", "workspaces.get"];
   return ["workspaces.open for new work"];
 }

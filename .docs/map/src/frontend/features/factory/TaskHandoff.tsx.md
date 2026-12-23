@@ -9,8 +9,8 @@
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/features/editor/diff/branchPatch.ts`](../editor/diff/branchPatch.ts.md)
 - [`src/frontend/features/factory/usage.ts`](usage.ts.md)
-- [`src/frontend/features/factory/useTaskDiff.ts`](useTaskDiff.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 
 ## Imported by
@@ -43,7 +43,7 @@ What the coder said last: its handoff, undefined while it has said nothing.
 export function TaskHandoff({ task, text, files, onShowChanges }: {
   task: FactoryTask
   text: string
-  files: readonly TaskDiffFile[]
+  files: readonly BranchDiffFile[]
   onShowChanges: () => void
 })
 ```

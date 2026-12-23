@@ -257,6 +257,18 @@ async def land(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace:
     return await _reconciled(pool, thread_id, _thread_workspace(view))
 
 
+async def rename(pool: ConnectionPool, thread_id: str, branch: str) -> ThreadWorkspace:
+    """Rename the branch of the thread's workspace; every thread bound to it and its context file name the new one."""
+    binding = await _require_binding(pool, thread_id)
+    view = await factory_cli.factory_call("workspaces.rename", {"id": binding.workspace_id, "branch": branch})
+    workspace = _thread_workspace(view)
+    await asyncio.to_thread(_store_branch, pool, workspace.id, workspace.branch)
+    if not workspace.is_ended:
+        preview = await asyncio.to_thread(workspace_preview.status, workspace.id)
+        await asyncio.to_thread(_write_context_file, workspace, preview)
+    return await _reconciled(pool, thread_id, workspace)
+
+
 async def release_opened(pool: ConnectionPool, thread_id: str) -> None:
     """Release the workspace the thread was opened for, forget its preview and drop its context file.
 
@@ -388,6 +400,11 @@ def _copy_binding(pool: ConnectionPool, thread_id: str, parent_thread_id: str) -
             " FROM thread_workspaces WHERE thread_id = %s",
             (thread_id, parent_thread_id),
         )
+
+
+def _store_branch(pool: ConnectionPool, workspace_id: str, branch: str) -> None:
+    with pool.connection() as connection:
+        connection.execute("UPDATE thread_workspaces SET branch = %s WHERE workspace_id = %s", (branch, workspace_id))
 
 
 def _binding_of(pool: ConnectionPool, thread_id: str) -> _Binding | None:

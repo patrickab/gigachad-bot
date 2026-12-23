@@ -14,9 +14,12 @@ Provides:
 - merge_gates: full `gates.sh`, then `--changed --reuse desktop`, before a wave merges and lands
 - review_preview.user_visible globs (src/frontend/**, pi-host/src/**, src/backend/routes/**): a task review touching them runs in a started preview with a browser
 - preview section: processes, env and live-preview setup for task and workspace previews
+- preview.live: workspace previews run on a copy of the development database without `assets` (and all that reference it), on unpinned models, as the OS user, changing only threads they created; task and review previews keep the empty database and the pinned cheap model
 
 Invariants:
 - A task's merge runs the `gates` command first (lint, types on the rebased tree) and `task_gates` second, one after the other
+- preview.live.env's GIGACHAD_PREVIEW_MODEL stays a quoted empty string: a bare name is YAML null, which makes the whole preview section invalid
+- GIGACHAD_OWN_THREADS_FILE must stay set while live.database is copy: the copy holds the real threads' ids
 
 ## Directory
 

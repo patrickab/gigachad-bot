@@ -8,11 +8,10 @@ Review comments on a task's diff. Consumes the editor diff's review session (not
 
 ## Imports
 
-- [`src/frontend/features/editor/diff/review.ts`](../editor/diff/review.ts.md)
+- [`src/frontend/features/editor/diff/branchPatch.ts`](../editor/diff/branchPatch.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](../editor/diff/useReviewSession.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](../editor/diff/useRootDiff.ts.md)
 - [`src/frontend/features/factory/states.ts`](states.ts.md)
-- [`src/frontend/features/factory/useTaskDiff.ts`](useTaskDiff.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
@@ -23,15 +22,14 @@ Review comments on a task's diff. Consumes the editor diff's review session (not
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTaskReview`](#interface-useTaskReview) | function | ×1 | ×1 | Pending review comments of task `taskId` on its diff `files`, shown as `state`. | `src/frontend/features/factory/taskReview.ts:44-66` |
-| [`formatTaskReview`](#interface-formatTaskReview) | function | ×0 | ×0 | The message of a review: a first line, then one block per comment in path and line order: `path:line`, the quoted line… | `src/frontend/features/factory/taskReview.ts:22-30` |
+| [`useTaskReview`](#interface-useTaskReview) | function | ×1 | ×1 | Pending review comments of task `taskId` on its diff `files`, shown as `state`. | `src/frontend/features/factory/taskReview.ts:23-45` |
 
 <a id="interface-useTaskReview"></a>
 
-**`useTaskReview`** · `src/frontend/features/factory/taskReview.ts:44-66` · function · ×1 files · ×1 uses
+**`useTaskReview`** · `src/frontend/features/factory/taskReview.ts:23-45` · function · ×1 files · ×1 uses
 
 ```ts
-export function useTaskReview(taskId: string, state: FactoryShownState | undefined, canSend: boolean, files: TaskDiffFile[] | undefined)
+export function useTaskReview(taskId: string, state: FactoryShownState | undefined, canSend: boolean, files: BranchDiffFile[] | undefined)
 ```
 
 Pending review comments of task `taskId` on its diff `files`, shown as `state`.
@@ -39,14 +37,3 @@ Pending review comments of task `taskId` on its diff `files`, shown as `state`.
 - Sendable while `canSend`: the core accepts `tasks.message` for the task
 - A sent review clears the comments it sent, a failed one keeps them and reports the error
 - Comments are discarded when the task finishes while it is shown, as its diff then no longer moves
-
-<a id="interface-formatTaskReview"></a>
-
-**`formatTaskReview`** · `src/frontend/features/factory/taskReview.ts:22-30` · function · ×0 files · ×0 uses
-
-```ts
-export function formatTaskReview(notes: readonly ReviewNote[]): string
-```
-
-The message of a review: a first line, then one block per comment in path and line order: `path:line`, the quoted
-line as a fenced snippet, the comment. A comment keeps the line it was written on, also when the diff moved since.

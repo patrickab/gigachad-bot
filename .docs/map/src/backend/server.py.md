@@ -2,11 +2,12 @@
 
 Assembles the FastAPI backend: middleware, routers and the lifespan that starts its background tasks.
 
-Every uvicorn worker runs the whole lifespan, so per-process tasks (engine thread directory, usage report, change broker, repository sweep, ollama sync, session sweep) run in every worker. The session sweep always runs and adopts settled terminal sessions; a Postgres advisory lock lets one worker adopt at a time.
+Every uvicorn worker runs the whole lifespan, so per-process tasks (engine thread directory, usage report, change broker, repository sweep, ollama sync, session sweep, preview cleanup) run in every worker. The session sweep always runs and adopts settled terminal sessions; a Postgres advisory lock lets one worker adopt at a time. The preview cleanup drops the live previews of ended factory workspaces.
 
 Consumes:
 - lib.engine.start_directory/stop_directory
 - lib.factory_sessions.start/stop, handed threads.announce_changed
+- lib.preview_cleanup.start/stop
 - backend.routes.* routers, among them thread_workspace (a thread's factory workspace and preview)
 
 Provides:
@@ -14,7 +15,7 @@ Provides:
 
 Invariants:
 - engine.start_directory() runs unconditionally in each worker's lifespan (an in-memory thread summary directory per process)
-- factory_sessions.start runs in every configuration
+- factory_sessions.start and preview_cleanup.start run in every configuration
 - Every router is mounted in the one include_router loop; a new route family is added there
 
 ## Directory

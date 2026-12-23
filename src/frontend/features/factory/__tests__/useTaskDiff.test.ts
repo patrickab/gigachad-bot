@@ -9,7 +9,8 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/lib/client/api", () => api)
 
-import { parseTaskDiff, useTaskDiff } from "@/features/factory/useTaskDiff"
+import { parseBranchDiff } from "@/features/editor/diff/branchPatch"
+import { useTaskDiff } from "@/features/factory/useTaskDiff"
 
 const MODIFIED = `diff --git a/src/a.ts b/src/a.ts
 index 1111111..2222222 100644
@@ -54,9 +55,9 @@ const NEW = counts("docs/new file.md", 2, 0)
 const OLD = counts("old.py", 0, 1)
 const LOGO = counts("img/logo.png", 0, 0)
 
-describe("parseTaskDiff", () => {
+describe("parseBranchDiff", () => {
   it("shows the core's files in its order with its counts, each with its section's status and lines", () => {
-    const files = parseTaskDiff({ diff: BINARY + DELETED + ADDED + MODIFIED, files: [A, NEW, OLD, LOGO] })
+    const files = parseBranchDiff({ diff: BINARY + DELETED + ADDED + MODIFIED, files: [A, NEW, OLD, LOGO] })
 
     expect(files.map((file) => [file.path, file.status, file.added, file.removed])).toEqual([
       ["src/a.ts", "modified", 1, 1],
@@ -69,7 +70,7 @@ describe("parseTaskDiff", () => {
   })
 
   it("keeps a file the diff was cut before, without lines", () => {
-    const files = parseTaskDiff({ diff: MODIFIED, files: [A, counts("package-lock.json", 900, 20)] })
+    const files = parseBranchDiff({ diff: MODIFIED, files: [A, counts("package-lock.json", 900, 20)] })
 
     expect(files.map((file) => [file.path, file.added, file.removed, file.patch.lines])).toEqual([
       ["src/a.ts", 1, 1, expect.any(Array)],
@@ -78,12 +79,12 @@ describe("parseTaskDiff", () => {
   })
 
   it("has no files for an empty answer", () => {
-    expect(parseTaskDiff({ diff: "", files: [] })).toEqual([])
+    expect(parseBranchDiff({ diff: "", files: [] })).toEqual([])
   })
 
   it("keeps the parsed file of an unchanged one", () => {
-    const before = parseTaskDiff({ diff: MODIFIED + ADDED, files: [A, NEW] })
-    const after = parseTaskDiff({ diff: MODIFIED + ADDED.replace("+text", "+more"), files: [A, NEW] }, before)
+    const before = parseBranchDiff({ diff: MODIFIED + ADDED, files: [A, NEW] })
+    const after = parseBranchDiff({ diff: MODIFIED + ADDED.replace("+text", "+more"), files: [A, NEW] }, before)
 
     expect(after[0]).toBe(before[0])
     expect(after[1]).not.toBe(before[1])

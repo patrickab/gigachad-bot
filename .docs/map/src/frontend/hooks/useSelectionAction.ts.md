@@ -12,9 +12,9 @@
 
 ## Imported by
 
+- [`src/frontend/features/editor/diff/BranchDiff.tsx`](../features/editor/diff/BranchDiff.tsx.md)
 - [`src/frontend/features/editor/diff/DiffViewer.tsx`](../features/editor/diff/DiffViewer.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../features/editor/pdf/PdfAssistant.tsx.md)
-- [`src/frontend/features/factory/TaskDiff.tsx`](../features/factory/TaskDiff.tsx.md)
 
 ## Interfaces
 

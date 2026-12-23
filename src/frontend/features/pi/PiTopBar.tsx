@@ -8,13 +8,10 @@
 //   thread's usage (`ThreadComposerUsage`, `useThreadUsage` of features/threads); a harness without cost shows the cached share only.
 //   A Pi tab adds its subagents' and factory agents' cost in brackets (`subCost`), a docked thread does not
 // - Context readout: a breakdown (any harness with `contextUsage`) opens `ContextUsagePopover`; without one it is the total alone
-// - A thread's workspace controls (./useThreadWorkspace) come from a hook that renders nothing: it hands them to the bar's place
-//   (`PiTopBarPlaceContext`), which the surface holding the bar (`app/_components/WorkspaceSurface.tsx`) provides and renders,
-//   since features/pi may not import the navigation's slots
 "use client"
 
 import { ArrowLeft, Check, Factory, LoaderCircle, Plus } from "lucide-react"
-import { createContext, useCallback, useContext, useEffect, useState, type ComponentProps, type ReactNode } from "react"
+import { useState, type ComponentProps, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { compactTokens, contextTone } from "@/features/chat/ContextUsage"
@@ -310,28 +307,6 @@ export interface PiTopBarSlots {
   model: HTMLElement | null
   usage: HTMLElement | null
   brainstorm: HTMLElement | null
-}
-
-/** Shows `content` in the bar's place until the returned cleanup clears it, unless other content took over meanwhile. */
-export type PiTopBarPlace = (content: ReactNode) => () => void
-
-/** The place of a Pi tab's bar for a thread's workspace controls; outside a bar nothing is shown. */
-export const PiTopBarPlaceContext = createContext<PiTopBarPlace>(() => () => {})
-
-/** The content placed in a bar and the place to provide as `PiTopBarPlaceContext`; a cleanup clears only its own content. */
-export function usePiTopBarPlace(): [placed: ReactNode, place: PiTopBarPlace] {
-  const [placed, setPlaced] = useState<ReactNode>(null)
-  const place = useCallback<PiTopBarPlace>((content) => {
-    setPlaced(content)
-    return () => setPlaced((current) => current === content ? null : current)
-  }, [])
-  return [placed, place]
-}
-
-/** Hands `content` to the bar's place while the caller is mounted; `content` is memoized by the caller, a new node re-renders the bar. */
-export function usePlaceInPiTopBar(content: ReactNode): void {
-  const place = useContext(PiTopBarPlaceContext)
-  useEffect(() => place(content), [place, content])
 }
 
 const TOP_BAR_BUTTON = "flex size-8.5 items-center justify-center rounded-full text-ink-muted hover:text-ink hover:bg-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong disabled:opacity-40 disabled:pointer-events-none"

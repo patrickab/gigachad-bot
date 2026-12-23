@@ -11,6 +11,7 @@ One way to run git: captured output, a timeout, and a locale-independent environ
 - [`src/backend/routes/factory.py`](../backend/routes/factory.py.md)
 - [`src/backend/routes/file_git.py`](../backend/routes/file_git.py.md)
 - [`src/backend/routes/file_roots.py`](../backend/routes/file_roots.py.md)
+- [`src/backend/routes/thread_workspace.py`](../backend/routes/thread_workspace.py.md)
 - [`src/lib/architecture_workspace.py`](architecture_workspace.py.md)
 - [`src/lib/factory_preview.py`](factory_preview.py.md)
 - [`src/lib/factory_task_code.py`](factory_task_code.py.md)
@@ -22,7 +23,7 @@ One way to run git: captured output, a timeout, and a locale-independent environ
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GitError`](#interface-GitError) | class | ×8 | ×16 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:32-33` |
+| [`GitError`](#interface-GitError) | class | ×9 | ×17 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:32-33` |
 | [`git_text`](#interface-git_text) | function | ×4 | ×14 | Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's stderr (else stdout). | `src/lib/git.py:36-45` |
 | [`run_git`](#interface-run_git) | function | ×3 | ×5 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment. | `src/lib/git.py:16-29` |
 | [`git_ok`](#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/git.py:48-54` |
@@ -32,7 +33,7 @@ One way to run git: captured output, a timeout, and a locale-independent environ
 
 <a id="interface-GitError"></a>
 
-**`GitError`** · `src/lib/git.py:32-33` · class · ×8 files · ×16 uses
+**`GitError`** · `src/lib/git.py:32-33` · class · ×9 files · ×17 uses
 
 ```python
 class GitError(RuntimeError)

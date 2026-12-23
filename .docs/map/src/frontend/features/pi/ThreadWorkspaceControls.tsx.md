@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/ThreadWorkspaceControls.tsx`
 
-A thread's workspace in the Pi tab's top bar (contract thread-workspaces): its state at a glance, the details in a…
+A thread's workspace in the Pi tab's composer row, after the repo label (contract thread-workspaces): a branch icon…
 
 ## Directory
 
@@ -10,7 +10,6 @@ A thread's workspace in the Pi tab's top bar (contract thread-workspaces): its s
 
 - [`src/frontend/components/ui/PillPopover.tsx`](../../components/ui/PillPopover.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
-- [`src/frontend/components/ui/TopBarFit.tsx`](../../components/ui/TopBarFit.tsx.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../threads/threadWorkspace.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
@@ -24,14 +23,14 @@ A thread's workspace in the Pi tab's top bar (contract thread-workspaces): its s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadWorkspaceControls`](#interface-ThreadWorkspaceControls) | function | ×1 | ×1 | The thread's workspace state and actions; nothing while it has no workspace or before its first read. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:81-136` |
+| [`ThreadWorkspaceControls`](#interface-ThreadWorkspaceControls) | function | ×1 | ×1 | The thread's workspace state and actions; nothing while it has no workspace or before its first read. `onDiff` shows… | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:86-145` |
 
 <a id="interface-ThreadWorkspaceControls"></a>
 
-**`ThreadWorkspaceControls`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:81-136` · function · ×1 files · ×1 uses
+**`ThreadWorkspaceControls`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:86-145` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ThreadWorkspaceControls({ threadId }: { threadId: string })
+export function ThreadWorkspaceControls({ threadId, onDiff }: { threadId: string; onDiff: () => void })
 ```
 
-The thread's workspace state and actions; nothing while it has no workspace or before its first read.
+The thread's workspace state and actions; nothing while it has no workspace or before its first read. `onDiff` shows its changes.

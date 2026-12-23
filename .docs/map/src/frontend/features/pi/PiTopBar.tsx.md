@@ -55,7 +55,6 @@ Facts:
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
 - [`src/frontend/features/pi/useThreadFactory.tsx`](useThreadFactory.tsx.md)
-- [`src/frontend/features/pi/useThreadWorkspace.tsx`](useThreadWorkspace.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](../workbench/WorkbenchChat.tsx.md)
@@ -64,32 +63,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiCatalogProps`](#interface-PiCatalogProps) | type | ×4 | ×6 | The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. | `src/frontend/features/pi/PiTopBar.tsx:60` |
-| [`HarnessChoice`](../settings/ModelDropdown.tsx.md#interface-HarnessChoice) | re-export | ×2 | ×6 | from src/frontend/features/settings/ModelDropdown.tsx | `src/frontend/features/pi/PiTopBar.tsx:23` |
-| [`PiModelControls`](#interface-PiModelControls) | interface | ×2 | ×3 | The session's model and thinking level as a header shows and changes them, with every model Pi offers it… | `src/frontend/features/pi/PiTopBar.tsx:49-57` |
-| [`PiTopBarHeader`](#interface-PiTopBarHeader) | type | ×2 | ×2 | What a Pi tab's top bar shows of a running session or thread: a panel's header plus the turn column and the Factory… | `src/frontend/features/pi/PiTopBar.tsx:396-401` |
-| [`PiPanelBar`](#interface-PiPanelBar) | function | ×1 | ×1 | The header of a session or thread in a side panel (a workbench chat), one pill per control like a Pi tab's top bar:… | `src/frontend/features/pi/PiTopBar.tsx:406-419` |
-| [`PiRepoLabel`](#interface-PiRepoLabel) | function | ×1 | ×2 | The mount a composer runs in, after its state: a `tone` dot, or `mark` (e.g. the session's live dot) when given. | `src/frontend/features/pi/PiTopBar.tsx:377-393` |
-| [`PiThinkingSelector`](#interface-PiThinkingSelector) | function | ×1 | ×1 | The session's thinking level: the model's ladder as a labelled pill, `◐ high`, so it reads like the harness and model… | `src/frontend/features/pi/PiTopBar.tsx:90-93` |
-| [`PiTopBar`](#interface-PiTopBar) | function | ×1 | ×3 | A Pi tab's controls in the tab's top bar, one pill per control: harness, thinking, model, then the context readout at… | `src/frontend/features/pi/PiTopBar.tsx:352-369` |
-| [`PiTopBarPlaceContext`](#interface-PiTopBarPlaceContext) | constant | ×1 | ×2 | The place of a Pi tab's bar for a thread's workspace controls; outside a bar nothing is shown. | `src/frontend/features/pi/PiTopBar.tsx:319` |
-| [`PiTopBarSlots`](#interface-PiTopBarSlots) | interface | ×1 | ×4 | The tab top bar's places a Pi tab fills: one pill each for the harness, the thinking level and the model, then where a… | `src/frontend/features/pi/PiTopBar.tsx:307-313` |
-| [`PiUsageStats`](#interface-PiUsageStats) | interface | ×1 | ×1 | What the top bar's readout reads of a session: its working agents and the current context window use (F3). | `src/frontend/features/pi/PiTopBar.tsx:41-46` |
-| [`ThreadComposerUsage`](#interface-ThreadComposerUsage) | function | ×1 | ×1 | An agent thread's cost and cached share before the composer's dictation button; nothing until its usage is read.… | `src/frontend/features/pi/PiTopBar.tsx:288-301` |
-| [`piModelFor`](#interface-piModelFor) | function | ×1 | ×1 | The model of `models` a catalog selector names, the session's own provider before `gateway`; null when the session… | `src/frontend/features/pi/PiTopBar.tsx:71-75` |
-| [`useHarnessModelPicking`](#interface-useHarnessModelPicking) | function | ×1 | ×1 | What a model dropdown picks from and selects for a harness session (`controls`): its pick list, selection and, for a… | `src/frontend/features/pi/PiTopBar.tsx:166-189` |
-| [`usePiTopBarPlace`](#interface-usePiTopBarPlace) | function | ×1 | ×1 | The content placed in a bar and the place to provide as `PiTopBarPlaceContext`; a cleanup clears only its own content. | `src/frontend/features/pi/PiTopBar.tsx:322-329` |
-| [`usePlaceInPiTopBar`](#interface-usePlaceInPiTopBar) | function | ×1 | ×1 | Hands `content` to the bar's place while the caller is mounted; `content` is memoized by the caller, a new node… | `src/frontend/features/pi/PiTopBar.tsx:332-335` |
-| [`PiModelDropdown`](#interface-PiModelDropdown) | function | ×0 | ×0 | The session's model: the app's dropdown over the user's catalog (`modelProps`), as a chat's. | `src/frontend/features/pi/PiTopBar.tsx:148-158` |
-| [`PiPanelHeader`](#interface-PiPanelHeader) | interface | ×0 | ×0 | What a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice. | `src/frontend/features/pi/PiTopBar.tsx:78-84` |
-| [`PiTopBarPlace`](#interface-PiTopBarPlace) | type | ×0 | ×0 | Shows `content` in the bar's place until the returned cleanup clears it, unless other content took over meanwhile. | `src/frontend/features/pi/PiTopBar.tsx:316` |
-| [`PiUsage`](#interface-PiUsage) | function | ×0 | ×0 | The top bar's readout as one line, `⟳2 · 62.8k (6%)`: running factory agents (only while some run), context tokens and… | `src/frontend/features/pi/PiTopBar.tsx:250-282` |
-| [`formatSessionCost`](#interface-formatSessionCost) | function | ×0 | ×0 | `521$ (486$)` or `0.16$ (0.40$)`: the main agent's cost, then its subagents' and factory tasks' in brackets, left out… | `src/frontend/features/pi/PiTopBar.tsx:199-202` |
-| [`piGatewayId`](#interface-piGatewayId) | function | ×0 | ×0 | The gateway's `&lt;provider>/&lt;id>` of a Pi model, how the catalog's selectors (`gatewayModelId`) name it. A model of Pi's… | `src/frontend/features/pi/PiTopBar.tsx:66-68` |
+| [`PiCatalogProps`](#interface-PiCatalogProps) | type | ×4 | ×6 | The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. | `src/frontend/features/pi/PiTopBar.tsx:57` |
+| [`HarnessChoice`](../settings/ModelDropdown.tsx.md#interface-HarnessChoice) | re-export | ×2 | ×6 | from src/frontend/features/settings/ModelDropdown.tsx | `src/frontend/features/pi/PiTopBar.tsx:20` |
+| [`PiModelControls`](#interface-PiModelControls) | interface | ×2 | ×3 | The session's model and thinking level as a header shows and changes them, with every model Pi offers it… | `src/frontend/features/pi/PiTopBar.tsx:46-54` |
+| [`PiTopBarHeader`](#interface-PiTopBarHeader) | type | ×2 | ×2 | What a Pi tab's top bar shows of a running session or thread: a panel's header plus the turn column and the Factory… | `src/frontend/features/pi/PiTopBar.tsx:371-376` |
+| [`PiPanelBar`](#interface-PiPanelBar) | function | ×1 | ×1 | The header of a session or thread in a side panel (a workbench chat), one pill per control like a Pi tab's top bar:… | `src/frontend/features/pi/PiTopBar.tsx:381-394` |
+| [`PiRepoLabel`](#interface-PiRepoLabel) | function | ×1 | ×2 | The mount a composer runs in, after its state: a `tone` dot, or `mark` (e.g. the session's live dot) when given. | `src/frontend/features/pi/PiTopBar.tsx:352-368` |
+| [`PiThinkingSelector`](#interface-PiThinkingSelector) | function | ×1 | ×1 | The session's thinking level: the model's ladder as a labelled pill, `◐ high`, so it reads like the harness and model… | `src/frontend/features/pi/PiTopBar.tsx:87-90` |
+| [`PiTopBar`](#interface-PiTopBar) | function | ×1 | ×3 | A Pi tab's controls in the tab's top bar, one pill per control: harness, thinking, model, then the context readout at… | `src/frontend/features/pi/PiTopBar.tsx:327-344` |
+| [`PiTopBarSlots`](#interface-PiTopBarSlots) | interface | ×1 | ×4 | The tab top bar's places a Pi tab fills: one pill each for the harness, the thinking level and the model, then where a… | `src/frontend/features/pi/PiTopBar.tsx:304-310` |
+| [`PiUsageStats`](#interface-PiUsageStats) | interface | ×1 | ×1 | What the top bar's readout reads of a session: its working agents and the current context window use (F3). | `src/frontend/features/pi/PiTopBar.tsx:38-43` |
+| [`ThreadComposerUsage`](#interface-ThreadComposerUsage) | function | ×1 | ×1 | An agent thread's cost and cached share before the composer's dictation button; nothing until its usage is read.… | `src/frontend/features/pi/PiTopBar.tsx:285-298` |
+| [`piModelFor`](#interface-piModelFor) | function | ×1 | ×1 | The model of `models` a catalog selector names, the session's own provider before `gateway`; null when the session… | `src/frontend/features/pi/PiTopBar.tsx:68-72` |
+| [`useHarnessModelPicking`](#interface-useHarnessModelPicking) | function | ×1 | ×1 | What a model dropdown picks from and selects for a harness session (`controls`): its pick list, selection and, for a… | `src/frontend/features/pi/PiTopBar.tsx:163-186` |
+| [`PiModelDropdown`](#interface-PiModelDropdown) | function | ×0 | ×0 | The session's model: the app's dropdown over the user's catalog (`modelProps`), as a chat's. | `src/frontend/features/pi/PiTopBar.tsx:145-155` |
+| [`PiPanelHeader`](#interface-PiPanelHeader) | interface | ×0 | ×0 | What a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice. | `src/frontend/features/pi/PiTopBar.tsx:75-81` |
+| [`PiUsage`](#interface-PiUsage) | function | ×0 | ×0 | The top bar's readout as one line, `⟳2 · 62.8k (6%)`: running factory agents (only while some run), context tokens and… | `src/frontend/features/pi/PiTopBar.tsx:247-279` |
+| [`formatSessionCost`](#interface-formatSessionCost) | function | ×0 | ×0 | `521$ (486$)` or `0.16$ (0.40$)`: the main agent's cost, then its subagents' and factory tasks' in brackets, left out… | `src/frontend/features/pi/PiTopBar.tsx:196-199` |
+| [`piGatewayId`](#interface-piGatewayId) | function | ×0 | ×0 | The gateway's `&lt;provider>/&lt;id>` of a Pi model, how the catalog's selectors (`gatewayModelId`) name it. A model of Pi's… | `src/frontend/features/pi/PiTopBar.tsx:63-65` |
 
 <a id="interface-PiCatalogProps"></a>
 
-**`PiCatalogProps`** · `src/frontend/features/pi/PiTopBar.tsx:60` · type · ×4 files · ×6 uses
+**`PiCatalogProps`** · `src/frontend/features/pi/PiTopBar.tsx:57` · type · ×4 files · ×6 uses
 
 ```tsx
 export type PiCatalogProps
@@ -99,13 +94,13 @@ The app's model dropdown as chats get it: the user's catalog, its saves, Manage 
 
 <a id="interface-HarnessChoice"></a>
 
-**`HarnessChoice`** · `src/frontend/features/pi/PiTopBar.tsx:23` · re-export · ×2 files · ×6 uses
+**`HarnessChoice`** · `src/frontend/features/pi/PiTopBar.tsx:20` · re-export · ×2 files · ×6 uses
 
 Defined in [`src/frontend/features/settings/ModelDropdown.tsx`](../settings/ModelDropdown.tsx.md#interface-HarnessChoice)
 
 <a id="interface-PiModelControls"></a>
 
-**`PiModelControls`** · `src/frontend/features/pi/PiTopBar.tsx:49-57` · interface · ×2 files · ×3 uses
+**`PiModelControls`** · `src/frontend/features/pi/PiTopBar.tsx:46-54` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface PiModelControls
@@ -115,7 +110,7 @@ The session's model and thinking level as a header shows and changes them, with 
 
 <a id="interface-PiTopBarHeader"></a>
 
-**`PiTopBarHeader`** · `src/frontend/features/pi/PiTopBar.tsx:396-401` · type · ×2 files · ×2 uses
+**`PiTopBarHeader`** · `src/frontend/features/pi/PiTopBar.tsx:371-376` · type · ×2 files · ×2 uses
 
 ```tsx
 export type PiTopBarHeader
@@ -125,7 +120,7 @@ What a Pi tab's top bar shows of a running session or thread: a panel's header p
 
 <a id="interface-PiPanelBar"></a>
 
-**`PiPanelBar`** · `src/frontend/features/pi/PiTopBar.tsx:406-419` · function · ×1 files · ×1 uses
+**`PiPanelBar`** · `src/frontend/features/pi/PiTopBar.tsx:381-394` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiPanelBar({ header, modelProps, actions }: { header: PiPanelHeader | null; modelProps: PiCatalogProps; actions?: ReactNode })
@@ -136,7 +131,7 @@ The header of a session or thread in a side panel (a workbench chat), one pill p
 
 <a id="interface-PiRepoLabel"></a>
 
-**`PiRepoLabel`** · `src/frontend/features/pi/PiTopBar.tsx:377-393` · function · ×1 files · ×2 uses
+**`PiRepoLabel`** · `src/frontend/features/pi/PiTopBar.tsx:352-368` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusTone; mark?: ReactNode })
@@ -148,7 +143,7 @@ The mount a composer runs in, after its state: a `tone` dot, or `mark` (e.g. the
 
 <a id="interface-PiThinkingSelector"></a>
 
-**`PiThinkingSelector`** · `src/frontend/features/pi/PiTopBar.tsx:90-93` · function · ×1 files · ×1 uses
+**`PiThinkingSelector`** · `src/frontend/features/pi/PiTopBar.tsx:87-90` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiThinkingSelector({ controls }: { controls: PiModelControls })
@@ -159,7 +154,7 @@ Nothing for a model without reasoning (`["off"]`).
 
 <a id="interface-PiTopBar"></a>
 
-**`PiTopBar`** · `src/frontend/features/pi/PiTopBar.tsx:352-369` · function · ×1 files · ×3 uses
+**`PiTopBar`** · `src/frontend/features/pi/PiTopBar.tsx:327-344` · function · ×1 files · ×3 uses
 
 ```tsx
 export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }: {
@@ -175,19 +170,9 @@ A Pi tab's controls in the tab's top bar, one pill per control: harness, thinkin
 
 They show the running session's or thread's (`header`), or before it runs `controls` and `harnessChoice`, what a new one starts on.
 
-<a id="interface-PiTopBarPlaceContext"></a>
-
-**`PiTopBarPlaceContext`** · `src/frontend/features/pi/PiTopBar.tsx:319` · constant · ×1 files · ×2 uses
-
-```tsx
-export const PiTopBarPlaceContext
-```
-
-The place of a Pi tab's bar for a thread's workspace controls; outside a bar nothing is shown.
-
 <a id="interface-PiTopBarSlots"></a>
 
-**`PiTopBarSlots`** · `src/frontend/features/pi/PiTopBar.tsx:307-313` · interface · ×1 files · ×4 uses
+**`PiTopBarSlots`** · `src/frontend/features/pi/PiTopBar.tsx:304-310` · interface · ×1 files · ×4 uses
 
 ```tsx
 export interface PiTopBarSlots
@@ -198,7 +183,7 @@ its reasoning selector, model dropdown and context readout.
 
 <a id="interface-PiUsageStats"></a>
 
-**`PiUsageStats`** · `src/frontend/features/pi/PiTopBar.tsx:41-46` · interface · ×1 files · ×1 uses
+**`PiUsageStats`** · `src/frontend/features/pi/PiTopBar.tsx:38-43` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface PiUsageStats
@@ -208,7 +193,7 @@ What the top bar's readout reads of a session: its working agents and the curren
 
 <a id="interface-ThreadComposerUsage"></a>
 
-**`ThreadComposerUsage`** · `src/frontend/features/pi/PiTopBar.tsx:288-301` · function · ×1 files · ×1 uses
+**`ThreadComposerUsage`** · `src/frontend/features/pi/PiTopBar.tsx:285-298` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadComposerUsage({ threadId, subCost = null }: { threadId: string; subCost?: number | null })
@@ -219,7 +204,7 @@ An agent thread's cost and cached share before the composer's dictation button; 
 
 <a id="interface-piModelFor"></a>
 
-**`piModelFor`** · `src/frontend/features/pi/PiTopBar.tsx:71-75` · function · ×1 files · ×1 uses
+**`piModelFor`** · `src/frontend/features/pi/PiTopBar.tsx:68-72` · function · ×1 files · ×1 uses
 
 ```tsx
 export function piModelFor(models: PiModel[], selector: string): PiModel | null
@@ -229,7 +214,7 @@ The model of `models` a catalog selector names, the session's own provider befor
 
 <a id="interface-useHarnessModelPicking"></a>
 
-**`useHarnessModelPicking`** · `src/frontend/features/pi/PiTopBar.tsx:166-189` · function · ×1 files · ×1 uses
+**`useHarnessModelPicking`** · `src/frontend/features/pi/PiTopBar.tsx:163-186` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useHarnessModelPicking(controls: PiModelControls | null | undefined, harnessChoice: HarnessChoice | undefined, catalog: ModelsResponse | null)
@@ -240,29 +225,9 @@ harness, its own Manage models. Null without controls, and without models unless
 
 A hook, not a component, so a bar that swaps between a chat's model and a harness's keeps one dropdown, open across the switch.
 
-<a id="interface-usePiTopBarPlace"></a>
-
-**`usePiTopBarPlace`** · `src/frontend/features/pi/PiTopBar.tsx:322-329` · function · ×1 files · ×1 uses
-
-```tsx
-export function usePiTopBarPlace(): [placed: ReactNode, place: PiTopBarPlace]
-```
-
-The content placed in a bar and the place to provide as `PiTopBarPlaceContext`; a cleanup clears only its own content.
-
-<a id="interface-usePlaceInPiTopBar"></a>
-
-**`usePlaceInPiTopBar`** · `src/frontend/features/pi/PiTopBar.tsx:332-335` · function · ×1 files · ×1 uses
-
-```tsx
-export function usePlaceInPiTopBar(content: ReactNode): void
-```
-
-Hands `content` to the bar's place while the caller is mounted; `content` is memoized by the caller, a new node re-renders the bar.
-
 <a id="interface-PiModelDropdown"></a>
 
-**`PiModelDropdown`** · `src/frontend/features/pi/PiTopBar.tsx:148-158` · function · ×0 files · ×0 uses
+**`PiModelDropdown`** · `src/frontend/features/pi/PiTopBar.tsx:145-155` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PiModelDropdown({ controls, modelProps, chatColumn, harnessChoice }: {
@@ -282,7 +247,7 @@ Nothing until the harness names its models.
 
 <a id="interface-PiPanelHeader"></a>
 
-**`PiPanelHeader`** · `src/frontend/features/pi/PiTopBar.tsx:78-84` · interface · ×0 files · ×0 uses
+**`PiPanelHeader`** · `src/frontend/features/pi/PiTopBar.tsx:75-81` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PiPanelHeader
@@ -290,19 +255,9 @@ export interface PiPanelHeader
 
 What a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice.
 
-<a id="interface-PiTopBarPlace"></a>
-
-**`PiTopBarPlace`** · `src/frontend/features/pi/PiTopBar.tsx:316` · type · ×0 files · ×0 uses
-
-```tsx
-export type PiTopBarPlace
-```
-
-Shows `content` in the bar's place until the returned cleanup clears it, unless other content took over meanwhile.
-
 <a id="interface-PiUsage"></a>
 
-**`PiUsage`** · `src/frontend/features/pi/PiTopBar.tsx:250-282` · function · ×0 files · ×0 uses
+**`PiUsage`** · `src/frontend/features/pi/PiTopBar.tsx:247-279` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
@@ -321,7 +276,7 @@ opens the agents' rows.
 
 <a id="interface-formatSessionCost"></a>
 
-**`formatSessionCost`** · `src/frontend/features/pi/PiTopBar.tsx:199-202` · function · ×0 files · ×0 uses
+**`formatSessionCost`** · `src/frontend/features/pi/PiTopBar.tsx:196-199` · function · ×0 files · ×0 uses
 
 ```tsx
 export function formatSessionCost(cost: number, subCost: number | null): string
@@ -332,7 +287,7 @@ nothing to the cent; whole dollars from 10$. An unknown `subCost` shows as the u
 
 <a id="interface-piGatewayId"></a>
 
-**`piGatewayId`** · `src/frontend/features/pi/PiTopBar.tsx:66-68` · function · ×0 files · ×0 uses
+**`piGatewayId`** · `src/frontend/features/pi/PiTopBar.tsx:63-65` · function · ×0 files · ×0 uses
 
 ```tsx
 export function piGatewayId(model: PiModel): string

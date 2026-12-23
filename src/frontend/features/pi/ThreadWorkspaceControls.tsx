@@ -1,22 +1,25 @@
-// A thread's workspace in the Pi tab's top bar (contract thread-workspaces): its state at a glance, the details in a popover,
-// and the actions Review and Merge (the factory's "land").
+// A thread's workspace in the Pi tab's composer row, after the repo label (contract thread-workspaces): a branch icon whose popover
+// holds the workspace's state, details and the actions Diff, Review and Merge (the factory's "land").
 // - Reads the thread's shared workspace state (`useThreadWorkspaceState`, one poll per thread); renders nothing without a workspace
+// - Diff (`onDiff`) shows the workspace's changes in the file panel (./useThreadWorkspace) until the workspace ended
 // - Offers only what the factory accepts: Review while `open`, Merge while `open` or `conflict`, nothing while a review or landing
 //   runs or once the workspace ended (`landed`, `released`)
+// - A double-click on the branch name renames the branch (Enter or leaving the field saves, Escape cancels) while the workspace is
+//   `open` or `conflict`: the factory refuses a taken or invalid name
+// - The icon turns red on a conflict or a failed merge: the state the owner must act on
 // - An action's answer is the whole state, `set` on the shared resource so every reader sees it at once; a refusal (the route's
 //   `detail.message`) opens the details and shows until the workspace's state changes
-// - Rendered by the bar (`app/_components/WorkspaceSurface.tsx`), handed there by ./useThreadWorkspace
+// - Rendered by ./useThreadWorkspace, which `PiTab.tsx`'s `ThreadTab` puts into the composer's leading row
 "use client"
 
 import { GitBranch } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
-import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
-import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
+import type { StatusTone } from "@/components/ui/StatusDot"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
-import { landThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource } from "@/lib/client"
+import { landThreadWorkspace, renameThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
-import { describeError } from "@/lib/utils"
+import { cn, describeError } from "@/lib/utils"
 
 type WorkspaceAction = "review" | "merge"
 
@@ -25,7 +28,7 @@ const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<Thr
   merge: landThreadWorkspace,
 }
 
-const ACTION_LABELS: Record<WorkspaceAction, string> = { review: "Review", merge: "Merge" }
+const ACTION_LABELS: Record<WorkspaceAction | "rename", string> = { review: "Review", merge: "Merge", rename: "Rename" }
 
 /** Why a landing failed, by the factory's `last_land.reason`. */
 const LANDING_FAILURES: Record<string, string> = {
@@ -38,6 +41,8 @@ const LANDING_FAILURES: Record<string, string> = {
 
 const SHORT_COMMIT_LENGTH = 7
 
+const ACTION_BUTTON_CLASS = "h-7 whitespace-nowrap rounded-full px-2 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong disabled:pointer-events-none disabled:opacity-40"
+
 interface WorkspaceStatus {
   label: string
   tone: StatusTone
@@ -45,7 +50,7 @@ interface WorkspaceStatus {
 
 /** A refused action, shown while the workspace is still in the state it was refused in. */
 interface Refusal {
-  action: WorkspaceAction
+  action: WorkspaceAction | "rename"
   message: string
   state: ThreadWorkspace["state"]
 }
@@ -77,11 +82,10 @@ function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[] {
   return []
 }
 
-/** The thread's workspace state and actions; nothing while it has no workspace or before its first read. */
-export function ThreadWorkspaceControls({ threadId }: { threadId: string }) {
+/** The thread's workspace state and actions; nothing while it has no workspace or before its first read. `onDiff` shows its changes. */
+export function ThreadWorkspaceControls({ threadId, onDiff }: { threadId: string; onDiff: () => void }) {
   const { state } = useThreadWorkspaceState(threadId)
   const popover = usePillPopover()
-  const isCompact = useTopBarFit()?.right ?? false
   const [pendingAction, setPendingAction] = useState<WorkspaceAction | null>(null)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const workspace = state?.workspace
@@ -102,46 +106,54 @@ export function ThreadWorkspaceControls({ threadId }: { threadId: string }) {
     }
   }
 
+  const rename = async (branch: string) => {
+    setRefusal(null)
+    try {
+      threadWorkspaceResource(threadId).set(await renameThreadWorkspace(threadId, branch))
+    } catch (error) {
+      setRefusal({ action: "rename", message: describeError(error), state: workspace.state })
+    }
+  }
+
+  const isEnded = workspace.state === "landed" || workspace.state === "released"
+  const showDiff = () => {
+    popover.close()
+    onDiff()
+  }
   return (
-    <div className="flex min-w-0 items-center gap-0.5 pr-1">
-      <PillPopover
-        popover={popover}
-        triggerLabel={`Workspace ${workspace.branch}: ${status.label}`}
-        triggerContent={<>
-          <StatusDot tone={status.tone} />
-          <TopBarExtra collapsed={isCompact}><span className="inline-flex items-center gap-1"><GitBranch aria-hidden className="h-3.5 w-3.5" />{workspace.branch}</span></TopBarExtra>
-          <span className="whitespace-nowrap">{status.label}</span>
-        </>}
-        label="Workspace"
-        placement="below"
-        align="end"
-        portal="trigger"
-        panelClassName="w-80 max-h-[min(70vh,32rem)] overflow-y-auto p-3"
-      >
-        <WorkspaceDetails workspace={workspace} refusal={shownRefusal} />
-      </PillPopover>
-      {offeredActions(workspace).map((action) => (
-        <button
-          key={action}
-          type="button"
-          onClick={() => run(action)}
-          disabled={pendingAction !== null}
-          className="h-7 whitespace-nowrap rounded-full px-2.5 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong disabled:pointer-events-none disabled:opacity-40"
-        >
-          {ACTION_LABELS[action]}
-        </button>
-      ))}
-    </div>
+    <PillPopover
+      popover={popover}
+      triggerLabel={`Workspace ${workspace.branch}: ${status.label}`}
+      triggerContent={<GitBranch aria-hidden className={cn("h-3.5 w-3.5", status.tone === "error" && "text-danger")} />}
+      triggerClassName="w-7 shrink-0 justify-center px-0"
+      label="Workspace"
+      portal="trigger"
+      align="center"
+      panelClassName="w-max max-w-[min(90vw,24rem)] max-h-[min(70vh,32rem)] overflow-y-auto p-3"
+    >
+      <WorkspaceDetails workspace={workspace} refusal={shownRefusal} onRename={rename} />
+      {(!isEnded || offeredActions(workspace).length > 0) && <div className="mt-3 flex items-center gap-1 border-t border-divider pt-2">
+        {!isEnded && <button type="button" onClick={showDiff} className={ACTION_BUTTON_CLASS}>Diff</button>}
+        {offeredActions(workspace).map((action) => (
+          <button key={action} type="button" onClick={() => run(action)} disabled={pendingAction !== null} className={ACTION_BUTTON_CLASS}>
+            {ACTION_LABELS[action]}
+          </button>
+        ))}
+      </div>}
+    </PillPopover>
   )
 }
 
 /** Everything the owner may need: branch and target, how far behind, the conflict, the review, the last landing, a refusal. */
-function WorkspaceDetails({ workspace, refusal }: { workspace: ThreadWorkspace; refusal: Refusal | null }) {
+function WorkspaceDetails({ workspace, refusal, onRename }: { workspace: ThreadWorkspace; refusal: Refusal | null; onRename: (branch: string) => void }) {
   const { conflict, review, last_land: lastLanding } = workspace
   const isEnded = workspace.state === "landed" || workspace.state === "released"
+  const isRenamable = workspace.state === "open" || workspace.state === "conflict"
   return (
     <div className="space-y-2.5 text-xs text-ink-muted">
-      <p className="break-all text-ink">{workspace.branch} → {workspace.target}</p>
+      <p className="break-all text-ink">
+        {isRenamable ? <BranchName branch={workspace.branch} onRename={onRename} /> : workspace.branch} → {workspace.target}
+      </p>
       {refusal && <p role="alert" className="text-danger">{ACTION_LABELS[refusal.action]} refused: {refusal.message}</p>}
       {workspace.state === "released" && <p>The workspace was released.</p>}
       {workspace.state === "landing" && <p>Merging into {workspace.target}…</p>}
@@ -165,5 +177,54 @@ function WorkspaceDetails({ workspace, refusal }: { workspace: ThreadWorkspace; 
         {lastLanding.detail && <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-elevated p-2 font-mono text-[11px] text-ink">{lastLanding.detail}</pre>}
       </div>}
     </div>
+  )
+}
+
+/** The branch name; a double-click makes the text itself editable (no layout change): blur or Enter renames, Escape cancels. */
+function BranchName({ branch, onRename }: { branch: string; onRename: (branch: string) => void }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [editing, setEditing] = useState(false)
+  // A new key after each edit remounts the span, discarding the typed text React does not track
+  const [round, setRound] = useState(0)
+  const active = useRef(false)
+  useEffect(() => {
+    const node = ref.current
+    if (!editing || !node) return
+    node.focus()
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+  }, [editing])
+  const finish = (save: boolean) => {
+    const node = ref.current
+    // Enter finishes and the remount may blur again: only the first finish counts
+    if (!active.current) return
+    active.current = false
+    const name = node?.textContent?.trim() ?? ""
+    setEditing(false)
+    setRound((value) => value + 1)
+    if (save && name && name !== branch) onRename(name)
+  }
+  return (
+    <span
+      key={round}
+      ref={ref}
+      role={editing ? "textbox" : undefined}
+      aria-label={editing ? "Branch name" : undefined}
+      contentEditable={editing ? "plaintext-only" : undefined}
+      suppressContentEditableWarning
+      spellCheck={false}
+      onDoubleClick={() => { active.current = true; setEditing(true) }}
+      onBlur={() => editing && finish(true)}
+      onKeyDown={(event) => {
+        if (!editing) return
+        event.stopPropagation()
+        if (event.key === "Enter") { event.preventDefault(); finish(true) }
+        if (event.key === "Escape") { event.preventDefault(); finish(false) }
+      }}
+      className="outline-none"
+    >{branch}</span>
   )
 }

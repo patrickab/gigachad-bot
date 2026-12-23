@@ -2,18 +2,19 @@
 
 Serves harness-bridge's Engine (by default the Pi engine with moved and frozen threads) over HTTP and an event socket.
 
-server.ts mounts it behind the full token and the Origin check. Calls and events pass through as JSON; createSession with a role starts on the thread's resolved place (role file, global and project place files, deviations) plus tool grants, model fields are replaced while a preview model pin is set, and calls that may start a thread's agent process first run the turn-start refresh, except on a frozen thread.
+server.ts mounts it behind the full token and the Origin check. Calls and events pass through as JSON; createSession with a role starts on the thread's resolved place (role file, global and project place files, deviations) plus tool grants, model fields are replaced while a preview model pin is set, and calls that may start a thread's agent process first run the turn-start refresh, except on a frozen thread. In a preview with the own-threads switch set, only threads this pi-host created can be changed.
 
 Consumes:
 - Default connect: harness-bridge/pi connectPi (its defaults) wrapped in PiThreadsEngine over openThreadsStore() (contract pi-only-engine); a new PiThreadsEngine per connect, so a reconnect reads the store again
 - roleDefinition.ts: resolveThreadPlace, parseDeviations, placeSetup, grantedAgent (contract thread-config)
 - ToolServer via serveTools (gigachad grant issue/bind/revoke), the tool server's token state path and the backend's thread records for the refresh
-- threadSetup.ts (turn-start refresh, config version store)
+- threadSetup.ts (turn-start refresh, config version store, runnableThinking: the thinking level under the pin)
 - factoryGrants.ts (contract thread-supervisor), injectable as the `factoryGrants` option
 - PREVIEW_MODEL from ../gateway/previewModel.ts (contract preview-model-pin)
+- ownThreads.ts guard over the file GIGACHAD_OWN_THREADS_FILE names (contract own-threads); unset or empty: no guard
 
 Provides:
-- createEngineBridge({connect, rolesDirectory, globalPlaceFile, pinnedModel, factoryGrants, configVersions}?): each field defaults to the production value; globalPlaceFile undefined = harness-bridge's ~/.config/agents/place.md, null = none
+- createEngineBridge({connect, rolesDirectory, globalPlaceFile, pinnedModel, factoryGrants, configVersions, ownThreadsFile}?): each field defaults to the production value; globalPlaceFile undefined = harness-bridge's ~/.config/agents/place.md, null = none
 - POST /engine/call {method, args[]} -> {result}; method must be in CALLABLE_METHOD_NAMES
 - POST /engine/resolve {workspace, role, deviations?} -> {harness, model, thinking|null, worktree, serverTools, provenance, layers, version}; read-only
 - GET /engine/images/{imageId}?mime=
@@ -38,11 +39,14 @@ Invariants:
 - With a pinned model: every createSession, every setModel naming a model and every model the refresh applies are on the pinned model
 - Events socket: a `from` query parameter is refused at upgrade; with resume=1 events start only after the first {type: resume, from} frame
 - Error body {error:{code,message,capability?,field?,harness?}}; status by code (unsupported 409, conflict 409, not_found 404, unavailable 503)
+- Every method of /engine/call and connection goes through reachEngine: the own-threads guard decides before the refresh and the engine; the events and image routes, reads only, bypass it, and so does the pin's own harnesses() read
+- With a pinned model: a thinking level it lacks becomes its nearest one at createSession and setModel; a thinking-only setModel stays without a model unless the pinned model has no levels, then it names the model instead
 
 Facts:
 - Engine reconnects lazily after an `unavailable` failure
 - The cursor moved from the URL to a resume frame because long threads' cursors made the request line exceed limits (HTTP 431)
 - On Pi a new thread's id equals its Pi session id, so creation binds without engineSession in practice
+- The model pin applies to /engine/call only: connection passes createSession and setModel as given
 
 ## Directory
 

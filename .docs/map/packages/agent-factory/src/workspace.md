@@ -35,20 +35,21 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`workspaceView`](workspace/workspaces.ts.md#interface-workspaceView) | function | ×3 | ×8 | The published view: `base` and `behind` from git, `releasesAt` from `workspaceIdleDays`, `cost` the sum of `costs`,… | `packages/agent-factory/src/workspace/workspaces.ts:109-114` |
+| [`workspaceView`](workspace/workspaces.ts.md#interface-workspaceView) | function | ×3 | ×9 | The published view: `base` and `behind` from git, `releasesAt` from `workspaceIdleDays`, `cost` the sum of `costs`,… | `packages/agent-factory/src/workspace/workspaces.ts:109-114` |
 | [`findWorkspace`](workspace/workspaces.ts.md#interface-findWorkspace) | function | ×2 | ×6 | By id or a unique prefix; `not_found` else. | `packages/agent-factory/src/workspace/workspaces.ts:75-77` |
 | [`listWorkspaces`](workspace/workspaces.ts.md#interface-listWorkspaces) | function | ×2 | ×2 | The workspaces that hold a worktree, oldest first; `repo` a primary checkout. | `packages/agent-factory/src/workspace/workspaces.ts:80-85` |
 | [`resumeWorkspaceJob`](workspace/workspace-land.ts.md#interface-resumeWorkspaceJob) | function | ×2 | ×3 | Starts the interrupted job of a `landing` or `reviewing` record again; nothing for any other. | `packages/agent-factory/src/workspace/workspace-land.ts:89-92` |
 | [`WorkspaceRecord`](workspace/workspaces.ts.md#interface-WorkspaceRecord) | interface | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspaces.ts:27-44` |
 | [`openWorkspace`](workspace/workspaces.ts.md#interface-openWorkspace) | function | ×1 | ×1 | A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`. | `packages/agent-factory/src/workspace/workspaces.ts:125-164` |
-| [`releaseIdleWorkspaces`](workspace/workspaces.ts.md#interface-releaseIdleWorkspaces) | function | ×1 | ×2 | Releases every open workspace idle longer than its repository's `workspaceIdleDays`; one landing or reviewing waits for… | `packages/agent-factory/src/workspace/workspaces.ts:197-204` |
+| [`releaseIdleWorkspaces`](workspace/workspaces.ts.md#interface-releaseIdleWorkspaces) | function | ×1 | ×2 | Releases every open workspace idle longer than its repository's `workspaceIdleDays`; one landing or reviewing waits for… | `packages/agent-factory/src/workspace/workspaces.ts:218-225` |
 | [`releaseWorkspace`](workspace/workspaces.ts.md#interface-releaseWorkspace) | function | ×1 | ×1 | Frees the workspace's slot; its open work committed onto its branch first unless it landed. The branch stays while it… | `packages/agent-factory/src/workspace/workspaces.ts:170-180` |
+| [`renameWorkspaceBranch`](workspace/workspaces.ts.md#interface-renameWorkspaceBranch) | function | ×1 | ×1 | Renames the workspace's branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed (both… | `packages/agent-factory/src/workspace/workspaces.ts:186-201` |
 | [`startLand`](workspace/workspace-land.ts.md#interface-startLand) | function | ×1 | ×1 | Puts the workspace in state `landing` at once and starts its land job. | `packages/agent-factory/src/workspace/workspace-land.ts:54-75` |
 | [`startReview`](workspace/workspace-review.ts.md#interface-startReview) | function | ×1 | ×1 | Puts the workspace in state `reviewing` with its review running at once and starts the review job. | `packages/agent-factory/src/workspace/workspace-review.ts:41-67` |
 | [`syncWorkspace`](workspace/workspace-sync.ts.md#interface-syncWorkspace) | function | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-sync.ts:24-42` |
 | [`updateWorkspace`](workspace/workspaces.ts.md#interface-updateWorkspace) | function | ×1 | ×1 | `change` applied to the record `id` (exact) under its lock, and written. | `packages/agent-factory/src/workspace/workspaces.ts:100-102` |
 
-**`workspaceView`** · `packages/agent-factory/src/workspace/workspaces.ts:109-114` · function · ×3 files · ×8 uses
+**`workspaceView`** · `packages/agent-factory/src/workspace/workspaces.ts:109-114` · function · ×3 files · ×9 uses
 
 ```ts
 export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceView>
@@ -94,7 +95,7 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
 
 A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`.
 
-**`releaseIdleWorkspaces`** · `packages/agent-factory/src/workspace/workspaces.ts:197-204` · function · ×1 files · ×2 uses
+**`releaseIdleWorkspaces`** · `packages/agent-factory/src/workspace/workspaces.ts:218-225` · function · ×1 files · ×2 uses
 
 ```ts
 export async function releaseIdleWorkspaces(): Promise<void>
@@ -110,6 +111,15 @@ export async function releaseWorkspace(id: string): Promise<WorkspaceRecord>
 
 Frees the workspace's slot; its open work committed onto its branch first unless it landed. The branch stays while
 it holds commits its target lacks. Idempotent; refused while it lands. Under the record's lock: no land starts meanwhile.
+
+**`renameWorkspaceBranch`** · `packages/agent-factory/src/workspace/workspaces.ts:186-201` · function · ×1 files · ×1 uses
+
+```ts
+export async function renameWorkspaceBranch(id: string, branch: string): Promise<WorkspaceRecord>
+```
+
+Renames the workspace's branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed (both
+jobs read the branch), once it ended, for a name git refuses and for a branch that exists. Under the record's lock.
 
 **`startLand`** · `packages/agent-factory/src/workspace/workspace-land.ts:54-75` · function · ×1 files · ×1 uses
 

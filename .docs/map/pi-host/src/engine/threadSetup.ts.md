@@ -2,7 +2,7 @@
 
 Turn-start refresh: re-resolves a role thread's place before each turn and applies it when its config version changed.
 
-Makes an existing thread follow committed changes of its place files, role file and backend record from its next turn on, without touching a running turn. The new definition reaches the engine only through Engine.setAgent; nothing is read back from the engine. Never rejects: a failure leaves the thread as it is and puts one notice on it. Also holds the store of each thread's last applied config version.
+Makes an existing thread follow committed changes of its place files, role file and backend record from its next turn on, without touching a running turn. The new definition reaches the engine only through Engine.setAgent; nothing is read back from the engine. Never rejects: a failure leaves the thread as it is and puts one notice on it. Also holds the store of each thread's last applied config version and the rule for the thinking level under the preview model pin.
 
 Consumes:
 - the backend's thread records (ThreadRecords: GET/POST /api/internal/tools/threads/{id}/config via tools/backend.ts)
@@ -10,12 +10,13 @@ Consumes:
 - resolveThreadPlace and placeSetup (roleDefinition.ts)
 - factoryGrants.ts: latestBound(session, engineSession) for the thread's factory MCP entry and tools; issue for fresh grants, bound with engineSession
 - json.ts: jsonFileRecord for the version file, readIfPresent for the bound-token file
-- Engine.getSession (status, harness, model, workspace, harnessSessionId), setAgent, setModel
+- Engine.getSession (status, harness, model, workspace, harnessSessionId), setAgent, setModel; harnesses (the pinned model's thinkingLevels)
 
 Provides:
 - createThreadSetup(options).refresh(engine, session)
 - configVersionStore(statePath?): get/set/delete of a thread's config version
 - ThreadRecords and ConfigVersions types
+- runnableThinking(engine, pinnedModel, thinking): the level to ask for under the pin, shared with index.ts
 
 Invariants:
 - No record: adopted only with a bound gigachad token (last bound token's role, deviations {harness, model, thinking} of the session now; a 409 rereads); no record and no token = untouched
@@ -24,7 +25,8 @@ Invariants:
 - Changed version: setAgent and setModel only when the resolved harness is the thread's; the version is stored either way, after both
 - The thread's gigachad entry is rebuilt from the last bound token as `{name, url: <toolServer.url>/mcp, Authorization: Bearer <token>}`; the factory entry is the last recorded one with its entry for the thread's Pi session id (summary harnessSessionId, contract factory-pi-engine)
 - A grant is re-issued (bound before setAgent, revoked if it fails) only when the place's tool set differs or the grant is unknown; old tokens stay valid
-- setModel only when model (pin applied) or a resolved thinking differs from the session's
+- setModel only when model or a resolved thinking, both after the pin is applied, differs from the session's
+- runnableThinking: the pinned model's nearest level (the lower on a tie), undefined when it has none; unchanged without a pin, for an unlisted model or an unknown level
 - A failure stores no version; refreshes of one thread run in sequence
 
 State:
