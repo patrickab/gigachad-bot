@@ -35,7 +35,7 @@ import {
 import type { ThreadImage, ThreadItem, ThreadState, TimedStatusText, ToolCallPair } from "./threadTypes"
 
 const PI_EXTENSION_TOOL_PREFIXES = ["pi.custom/", "pi.entry/", "pi.widget/"]
-/** `[label](t3-context://v1/...)`: a context reference t3 writes into user text; the label is shown apart from the text. */
+/** `[label](t3-context://v1/...)`: a context reference older transcripts carry in user text; the label is shown apart from the text. */
 const CONTEXT_REFERENCE = /\[([^\]]*)\]\(t3-context:\/\/v1\/[^)]*\)/g
 
 export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState {
@@ -295,7 +295,7 @@ class ThreadDraft {
         this.dialog = { type: "extension", request: event.request }
         return this.setStatus("waiting")
       case "dialog.ended": {
-        const isOpenDialog = this.dialog?.type === "extension" && this.dialog.request.requestId === event.requestId
+        const isOpenDialog = this.dialog?.request.requestId === event.requestId
         if (!isOpenDialog) return
         this.dialog = null
         return this.setStatus("running")

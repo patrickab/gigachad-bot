@@ -25,7 +25,7 @@
  * `createSession` with a place listing `serverTools` issues the thread's grant, binds it to the new session or revokes
  * it when `createSession` fails; `deleteSession` revokes the thread's token. `connection` is this bridge's lazy connection
  * as an `Engine` for the tool server and its tools: no second connection. It also serves `image`, `setAgent` and
- * `injectContext`, which `POST /engine/call` refuses (contract engine-choice).
+ * `injectContext`, which `POST /engine/call` refuses.
  *
  * Factory grants (contract thread-supervisor, section 3): a place listing `serverTools.factory` gets agent-factory's grant
  * through the `factory` CLI (`factoryGrants.ts`) the same way at `createSession`: issued before the engine call (a failed issue creates no session), bound to the new session with the Pi session id serving
@@ -212,10 +212,11 @@ export function createEngineBridge({
     return isModelChange ? [args[0], withPinnedModel(change), ...args.slice(2)] : args;
   }
 
-  /** Refresh the setup of the thread a process-starting call names; any other call passes at once. */
+  /** Refresh the setup of the thread a process-starting call names; any other call, and a frozen thread, passes at once. */
   async function refreshedBeforeStart(connected: Engine, method: string, args: unknown[]): Promise<void> {
     const session = args[0];
     if (!threadSetup || !PROCESS_STARTING_METHODS.has(method) || typeof session !== "string") return;
+    if (connected instanceof PiThreadsEngine && (await connected.isFrozen(session as SessionId))) return;
     await threadSetup.refresh(connected, session as SessionId);
   }
 

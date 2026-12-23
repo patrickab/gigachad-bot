@@ -270,9 +270,9 @@ stateDiagram-v2
   diagnostics about lines you did not change.
 - **Tags**: every task has a `tag`, a login or, in a wave, the wave's tag (`plugin/m1/w1`), and may name its plan's
   memory_store (`plan`).
-- **Sessions** live in `<agent dir>/factory/sessions/<repo dir name>/`, apart from the user's Pi sessions. gigachad
-  no longer imports them: threads from earlier imports stay hidden. The sweep adopts each settled terminal session
-  the engine lists and no user owns as a visible thread of the owner.
+- **Sessions** live in `<agent dir>/factory/sessions/<repo dir name>/`, apart from the user's Pi sessions. Threads of
+  earlier imports stay hidden; the sweep (`src/lib/factory_sessions.py`) adopts each settled terminal session the engine
+  lists and no user owns as a visible thread of the owner.
 
 ## Branches
 

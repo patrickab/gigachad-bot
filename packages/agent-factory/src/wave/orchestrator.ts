@@ -13,7 +13,7 @@
  *   now (free pi-slots, the started tasks of the open waves on its target), the plan's scouts
  * - Its turn ends with `orchestration_done {summary, deviations, owner_changes, breaking, follow_ups, limits}`, the entries
  *   marked owner also as `owner_notes`; the wave runner (`wave-build.ts`) moves the stage
- * - With an engine the session is one thread per wave (`runRoleChild`), resumed for every turn: the closing is its
+ * - On the engine the session is one thread per wave (`runRoleChild`), resumed for every turn: the closing is its
  *   typed handoff (the role file's), recorded by `TurnDeps.recordClosing` (`orchestration_done`'s effect, which lives
  *   in pi/ and is handed down by the runner entry); an answer turn sends `ANSWER_HANDOFF` instead. How a thread's turn
  *   ends is told by the turn's last prompt line (`ThreadHandoff.ending`), never by the role text Pi shares

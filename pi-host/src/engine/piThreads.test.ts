@@ -243,6 +243,16 @@ test("a frozen thread is listed, found by title and read from the store, and ref
   expect(harness).toEqual({ id: "claude-bare" as HarnessId, label: "Claude", capabilities: new Set(), models: [] });
 });
 
+test("only a frozen thread is told frozen", async () => {
+  const engine = new PiThreadsEngine({ pi: fakePi().engine, store: await populatedStore() });
+
+  const frozen = await engine.isFrozen(id("claude-work"));
+  const moved = await engine.isFrozen(id("old-planning"));
+  const native = await engine.isFrozen(id("pi-terminal"));
+
+  expect({ frozen, moved, native }).toEqual({ frozen: true, moved: false, native: false });
+});
+
 test("a moved thread whose Pi session is gone is not found and not listed", async () => {
   const engine = new PiThreadsEngine({ pi: fakePi().engine, store: await populatedStore() });
 
@@ -281,7 +291,11 @@ test("a broken moved threads file makes every call unavailable", async () => {
     harnesses: await rejectionCode(engine.harnesses()),
     piThread: await rejectionCode(engine.getSession(id("pi-terminal"))),
     frozenThread: await rejectionCode(engine.transcript(id("claude-work"))),
+    usage: await rejectionCode(engine.usage("pi-bare" as HarnessId)),
+    awaitTurn: await rejectionCode(engine.awaitTurn("turn" as TurnId)),
+    image: await rejectionCode(engine.image(CLAUDE_IMAGE)),
+    answerDialog: await rejectionCode(engine.answerDialog("request", { cancelled: true })),
   };
 
-  expect(codes).toEqual({ list: "unavailable", search: "unavailable", harnesses: "unavailable", piThread: "unavailable", frozenThread: "unavailable" });
+  expect(Object.values(codes)).toEqual(Array(9).fill("unavailable"));
 });

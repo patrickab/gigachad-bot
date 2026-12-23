@@ -20,7 +20,8 @@
  * Failures:
  * - Moved threads unreadable: every call rejects `unavailable` (ids cannot be told apart); the next call reads again
  * - Frozen threads unreadable: `list`, `search` and `harnesses` answer Pi's part; an id Pi does not know rejects the
- *   store's `unavailable`
+ *   store's `unavailable`. While the frozen index is missing, every call on a Pi-native thread costs one extra
+ *   `getSession` (`requirePiSession`), `send` and `events` included
  *
  * Invariants:
  * - The store is only read: nothing writes it at runtime
@@ -104,7 +105,8 @@ export class PiThreadsEngine implements Engine {
     return [...piHarnesses, ...frozenHarnesses];
   }
 
-  usage(harness: HarnessId): Promise<UsageMeter[]> {
+  async usage(harness: HarnessId): Promise<UsageMeter[]> {
+    await this.directory();
     return this.pi.usage(harness);
   }
 
@@ -167,7 +169,8 @@ export class PiThreadsEngine implements Engine {
     return this.onPi(id, (session) => this.pi.interrupt(session));
   }
 
-  awaitTurn(turn: TurnId): Promise<TurnResult> {
+  async awaitTurn(turn: TurnId): Promise<TurnResult> {
+    await this.directory();
     return this.pi.awaitTurn(turn);
   }
 
@@ -195,6 +198,7 @@ export class PiThreadsEngine implements Engine {
 
   /** Pi's image, else a frozen thread's; neither having it answers Pi's `not_found`. */
   async image(id: ImageId): Promise<Uint8Array> {
+    await this.directory();
     try {
       return await this.pi.image(id);
     } catch (error) {
@@ -241,7 +245,8 @@ export class PiThreadsEngine implements Engine {
     );
   }
 
-  answerDialog(requestId: string, answer: DialogAnswer): Promise<void> {
+  async answerDialog(requestId: string, answer: DialogAnswer): Promise<void> {
+    await this.directory();
     return this.pi.answerDialog(requestId, answer);
   }
 
@@ -271,6 +276,11 @@ export class PiThreadsEngine implements Engine {
 
   close(): Promise<void> {
     return this.pi.close();
+  }
+
+  /** Whether `id` is a frozen thread: one that is never run, so its setup is never refreshed. */
+  async isFrozen(id: SessionId): Promise<boolean> {
+    return (await this.route(id)).engine === "frozen";
   }
 
   /** The thread directory, loaded once; a failed load is tried again on the next call. */

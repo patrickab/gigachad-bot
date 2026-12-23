@@ -46,7 +46,7 @@ export type ThreadsStore = {
   recordMovedThread(threadId: string, moved: MovedThread): Promise<boolean>;
   /** Replaces one frozen thread's transcript and images. Not listed before `writeFrozenIndex` names it. */
   writeFrozenThread(thread: FrozenThread): Promise<void>;
-  /** Replaces the list of frozen threads and their harnesses, atomically, as the last write of the threads' move. */
+  /** Replaces the list of frozen threads and their harnesses, atomically. */
   writeFrozenIndex(index: FrozenIndex): Promise<void>;
   frozenIndex(): Promise<FrozenIndex>;
   /** The whole transcript, oldest first. */

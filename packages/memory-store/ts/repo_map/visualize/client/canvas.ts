@@ -2,7 +2,7 @@
  * The centre canvas (region `#canvas`): the repository as nested circles on an infinite canvas with semantic zoom,
  * its legend (which doubles as the state filter), the imports switch, the fit control and focus mode.
  *
- * - Own Canvas2D renderer: force-graph missed 60 fps with semantic zoom at gigachad-t3code's size (about 6,300 nodes)
+ * - Own Canvas2D renderer: force-graph missed 60 fps with semantic zoom at a large TypeScript monorepo's size (about 6,300 nodes)
  *   and its layout was neither stable nor order independent. Draws only on demand (one frame per change), culls what
  *   lies outside the view and batches circles and edges per colour
  * - Layout: canvas-lib.ts's circle packing, computed once per topology; a reload with the same nodes and edges keeps

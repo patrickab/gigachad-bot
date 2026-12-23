@@ -240,12 +240,10 @@ Every operation of `Engine` passes C1, and all but `setAgent` pass C2. Operation
 | `usage` | yes | yes | capability `usage`; Pi answers `[]` |
 | `createSession`, `getSession`, `list`, `search`, `archive`, `pin` | yes | yes | finding X9 on `alsoTools` |
 | `attachHooks` | yes | yes | — |
-| `importNative`, `resyncNative` | yes | yes | "native session file" assumes a file, and a harness without one declines. Pi declines both. Finding X8 |
 | `send`, `interrupt`, `awaitTurn`, `pendingMessages` | yes | yes | `steer` / `queue` gated by capabilities |
 | `events`, `transcript`, `image` | yes | yes | findings X5, X6 on item contents |
 | `contextUsage`, `contextBreakdown` | yes | yes | finding X4 on row names |
-| `checkpoints`, `rewind`, `removeTurn`, `fork`, `diff` | yes | yes | `fileRestore`, `fork`, `diffs` gated |
-| `browser`, `answerSecret` | yes | yes | capabilities `browser`, `secrets` |
+| `checkpoints`, `rewind`, `removeTurn`, `fork` | yes | yes | `fileRestore`, `fork` gated |
 | `setModel` | yes | yes | — |
 | `commands`, `runCommand` | yes | yes | finding X3 on `source` |
 | `pendingDialogs`, `answerDialog` | yes | yes | finding X2 |
@@ -266,7 +264,6 @@ Every operation of `Engine` passes C1, and all but `setAgent` pass C2. Operation
 | X5 | `src/contract.ts:382`: `native` item `{ harness, kind, data }` hands a harness's raw item to consumers | another harness | follow-up | the adapter maps such items to `notice` / `status` or drops them; the variant goes | yes: `gigachad-bot` declares the variant (`src/frontend/lib/domain/threads.ts:128`), shows a harness error item's message (`src/frontend/lib/client/state/transcript.ts:92, 337-338`) and tests it (`state/__tests__/transcript.test.ts:54-62`) | follow-up; needs `gigachad-bot` |
 | X6 | `src/contract.ts:379, 457-459`: `tool_call.name` / `input` and `ToolCallRequest.name` / `input` are the harness's own tool names and input shapes; `input` is only "as complete as the harness's approval path passes it" | Pi and other harnesses | follow-up | an added optional neutral field naming the tool (`BuiltinTool` id, or server and tool for MCP); `writes` is already neutral | an addition: no. Replacing `name`: yes, `agent-factory` puts it into refusal texts (`src/task/thread-task.ts:227`) | follow-up |
 | X7 | `src/contract.ts:627-628`: `setAgent` guarantees "every harness process started after it resolves" | Pi (one process per session) | follow-up | "every turn that starts after it resolves uses the new definition; a running turn ends with the old one" | no consumer calls `setAgent` | follow-up. Since `1f8877c` the neutral guarantee holds on Pi for an idle session. Still open: after a `setAgent` during a running turn, the process keeps the old setup until it closes, so turns after the running one may still use it; Pi meets the guarantee once such a process also closes at its turn's end |
-| X8 | `src/contract.ts:550-553`: `importNative` names no capability, though Pi declines it with `importSessions` (`src/pi/engine.ts:107-109`) | — | complete the doc | "Capability `importSessions`", as `resyncNative` names its capability | no | done (`cb597bd`) |
 | X9 | `src/contract.ts:503-504`: `alsoTools` takes tool names without saying whose: in practice the harness's own | Pi and other harnesses | follow-up | `BuiltinTool` ids and MCP server/tool names, mapped by the adapter | no consumer passes `alsoTools` | follow-up |
 | X10 | `src/contract.ts:2`: the header named the plan the contract was written from | a plan | reword | drop the plan name | no | done (`cb597bd`) |
 
@@ -277,7 +274,7 @@ Kept on purpose, though their vocabulary comes from Pi:
 - `harnessSessionId` (`src/contract.ts:238-242`) names Pi and Claude only as examples; the description holds without them
 - `context_folded` with `ledger` and `children` comes from the pi-context-prune extension; the fields are optional and gated by `contextFold`
 
-Conformance suites: they use only the `Engine` contract. Harness specifics sit in the subject an adapter supplies (`toolNames`, `nativeSession`, `closeIdleProcess`), not in what a consumer sees.
+Conformance suites: they use only the `Engine` contract. Harness specifics sit in the subject an adapter supplies (`toolNames`, `closeIdleProcess`), not in what a consumer sees.
 
 ## Open for the owner, not carried out
 

@@ -177,7 +177,7 @@ function runNoticeAction(action: NoticeAction, runCommand: (name: string, args: 
 
 /** The composer's dialog for an open extension dialog; secret requests show as cards instead. */
 function composerDialog(dialog: Dialog | null): ExtensionDialog | undefined {
-  if (dialog?.type !== "extension") return undefined
+  if (!dialog) return undefined
   const { request } = dialog
   const id = request.requestId
   if (request.kind === "select") return { id, method: "select", title: request.title, options: request.options }

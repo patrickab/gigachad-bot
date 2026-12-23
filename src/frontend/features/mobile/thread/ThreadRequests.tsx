@@ -149,7 +149,7 @@ export function ThreadRequests({ threadId }: { threadId: string }) {
   const dialog = useThreadSelector(threadId, selectDialog)
   const actions = useThreadActions(threadId)
   const secrets = useThreadSecrets(threadId)
-  const extensionRequest = dialog?.type === "extension" ? dialog.request : null
+  const extensionRequest = dialog?.request ?? null
   if (!extensionRequest && secrets.requests.length === 0) return null
 
   return (
