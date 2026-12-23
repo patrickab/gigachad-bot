@@ -1,7 +1,7 @@
 // Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-api) and the thread socket's frames.
 // - Route answers and bodies the schema declares are aliases of the generated types (`generated/openapi.ts`): the backend owns them
 // - Hand-written, outside the schema: the socket frames and the engine data inside them (`EngineEvent`, `TranscriptItem`,
-//   `ContextUsage`, ...), a hand-kept copy of harness-bridge's `src/contract.ts` (`/home/noob/git/harness-bridge/src/contract.ts`);
+//   `ContextUsage`, ...), a hand-kept copy of harness-bridge's `src/contract.ts` (`packages/harness-bridge/src/contract.ts`);
 //   the routes answering them (items, history, context usage) declare loose JSON, so the api module casts to these
 // - Copy differences, all forced by JSON: branded ids are plain strings, `Harness.capabilities` is an array, not a Set
 // - `ThreadItem` is thread-view's engine-neutral item (re-exported by `lib/client/state/threadTypes.ts`); it lives here because
