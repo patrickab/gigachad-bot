@@ -17,7 +17,7 @@ import shutil
 from uuid import UUID
 
 import psycopg
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from lib import factory_cli
 from lib.factory_preview import (
@@ -91,7 +91,7 @@ def _is_full_uuid(text: str) -> bool:
 
 def _drop_preview(workspace_id: str) -> None:
     """Forget the workspace's preview, then remove its database and directory where no state named them."""
-    with contextlib.suppress(ValidationError):  # an unparsable state names no process to end: removed below
+    with contextlib.suppress(ValueError):  # an undecodable or unparsable state names no process to end: removed below
         forget(workspace_id)
     key = f"{KEY_PREFIX}{workspace_id}"
     with _locked():

@@ -151,12 +151,13 @@ def test_only_what_ended_workspaces_left_goes(server, state_root, monkeypatch):
     assert {entry.name for entry in state_root.iterdir() if entry.is_dir()} == kept_directories
 
 
-def test_an_unreadable_state_does_not_keep_an_ended_workspaces_preview(server, state_root, monkeypatch):
+@pytest.mark.parametrize("content", [b"{", b"\xff"], ids=["unparsable", "undecodable"])
+def test_an_unreadable_state_does_not_keep_an_ended_workspaces_preview(server, state_root, monkeypatch, content):
     workspace_id = str(uuid4())
     server.create(workspace_id)
     directory = state_root / f"live-{workspace_id}"
     directory.mkdir()
-    (directory / "state.json").write_text("{")
+    (directory / "state.json").write_bytes(content)
     _fake_factory(monkeypatch, _answer)
 
     assert asyncio.run(preview_cleanup.sweep()) == 1

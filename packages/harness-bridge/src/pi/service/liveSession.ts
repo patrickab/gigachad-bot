@@ -536,33 +536,6 @@ export class LiveSession {
   }
 }
 
-<<<<<<< f33fd08dbb2396c8a5557ffef4da32da3dbdbaad
-async function readBytes(file: string, start: number, end: number): Promise<Buffer> {
-  const handle = await open(file, "r");
-  try {
-    const bytes = Buffer.alloc(end - start);
-    const { bytesRead } = await handle.read(bytes, 0, bytes.length, start);
-    return bytes.subarray(0, bytesRead);
-  } finally {
-    await handle.close();
-  }
-}
-
-/** The entries of whole session file lines; a line that is no entry (torn, blank) is skipped. */
-function entriesOfLines(lines: Buffer): PiEntry[] {
-  return lines
-    .toString("utf8")
-    .split("\n")
-    .flatMap((line) => {
-      try {
-        const entry = JSON.parse(line) as Partial<PiEntry> | null;
-        return typeof entry?.id === "string" && typeof entry.type === "string" ? [entry as PiEntry] : [];
-      } catch {
-        return [];
-      }
-    });
-}
-
 /** The recorded model and thinking level of a branch without messages; `{}` when Pi restores them itself. */
 function selectionPiWouldDrop(branch: PiEntry[]): { model?: ModelId; thinking?: ThinkingLevel } {
   // Left to Pi where it can restore: it falls back for a model it no longer offers, `--model` does not.
@@ -580,8 +553,6 @@ function selectionPiWouldDrop(branch: PiEntry[]): { model?: ModelId; thinking?: 
   };
 }
 
-=======
->>>>>>> 6b5b30d2d7b85e310ecedde4951868e1179b40b5
 function isRewindRecord(entry: PiEntry): boolean {
   return entry.type === "custom" && entry.customType === REWIND_RECORD_TYPE;
 }
