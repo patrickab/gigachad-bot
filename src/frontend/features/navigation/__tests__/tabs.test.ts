@@ -144,6 +144,13 @@ const legacyPiItem = (sessionId: string): WorkspaceItem => ({ kind: "pi", path: 
 const piTab = (item: WorkspaceItem) => ({ ...nextTab(), ...showingItem(item) })
 
 describe("tabShowingItem", () => {
+  it("reuses the tab of the same plugin, not of its namesake in another project", () => {
+    const plugin: WorkspaceItem = { kind: "plugin", path: "lab", projectSlug: "frog" }
+    const [frog, toad] = [tabWith(plugin), tabWith({ ...plugin, projectSlug: "toad" })]
+    expect(tabShowingItem([toad, frog], plugin, "")).toBe(frog)
+    expect(tabShowingItem([toad], plugin, "")).toBeUndefined()
+  })
+
   const canvas: WorkspaceItem = { kind: "canvas", path: "project/proj/document/board.canvas", projectSlug: "proj" }
   const first = tabWith(canvas)
   const second = tabWith(canvas)
@@ -196,11 +203,12 @@ describe("parseSavedTabs", () => {
     for (const raw of [null, "", "{", "{}", JSON.stringify({ tabs: [] })]) expect(parseSavedTabs(raw)).toBeNull()
   })
 
-  it("keeps saved Pi tabs and drops the omp and learn tabs old builds saved", () => {
+  it("keeps saved Pi tabs and drops tabs of a kind this build does not know", () => {
     const pi = { ...nextTab(), ...showingItem({ kind: "pi", path: "app", projectSlug: null, pi: { sessionId: "s1", repo: "app" } }) }
     const omp = { ...nextTab(), appMode: "omp", workspaceItem: { kind: "omp", path: "/git/app", projectSlug: null, omp: { kind: "session", sessionId: "o1" } } }
     const learn = { ...nextTab(), workspaceItem: { kind: "learn", path: "", projectSlug: null, learn: { kind: "home" } } }
-    expect(parseSavedTabs(JSON.stringify({ tabs: [omp, learn, pi], activeId: learn.id }))).toEqual({ tabs: [pi], activeId: pi.id })
+    const newer = { ...nextTab(), workspaceItem: { kind: "from-a-newer-build", path: "x", projectSlug: null } }
+    expect(parseSavedTabs(JSON.stringify({ tabs: [omp, learn, newer, pi], activeId: learn.id }))).toEqual({ tabs: [pi], activeId: pi.id })
     expect(parseSavedTabs(JSON.stringify({ tabs: [omp], activeId: omp.id }))).toBeNull()
   })
 

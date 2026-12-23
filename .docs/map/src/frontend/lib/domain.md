@@ -37,7 +37,6 @@
 ## Imports from
 
 - [`src/frontend/lib/`](../lib.md)
-- [`src/frontend/lib/client/generated/`](client/generated.md)
 - [`src/frontend/lib/factory-answers/`](factory-answers.md)
 
 ## Imported by
@@ -128,6 +127,7 @@
 | [`architectureSource`](domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×5 | ×5 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:10` |
 | [`emptyCanvasDoc`](domain/canvasDocument.ts.md#interface-emptyCanvasDoc) | function | ×5 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:149-151` |
 | [`parseHistoryFile`](domain/historyFile.ts.md#interface-parseHistoryFile) | function | ×5 | ×6 | Split `slug/filename` (project chat) into parts. A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:2-8` |
+| [`workbenchKindOf`](domain/workbench.ts.md#interface-workbenchKindOf) | function | ×5 | ×8 | The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null. | `src/frontend/lib/domain/workbench.ts:11-16` |
 | [`Ask`](domain/decisions.ts.md#interface-Ask) | type | ×4 | ×10 | A structured ask; `answer` and `delivery` are null while it is open. | `src/frontend/lib/domain/decisions.ts:10` |
 | [`BrainstormItem`](domain/brainstorm.ts.md#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). | `src/frontend/lib/domain/brainstorm.ts:49-52` |
 | [`BranchMeta`](domain/histories.ts.md#interface-BranchMeta) | type | ×4 | ×10 | `qa_count` is null when the chat's messages are malformed. | `src/frontend/lib/domain/histories.ts:11` |
@@ -151,7 +151,6 @@
 | [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×4 | ×8 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
 | [`parseCanvasDoc`](domain/canvasDocument.ts.md#interface-parseCanvasDoc) | function | ×4 | ×4 | Parse and migrate a saved canvas, returning an empty document for invalid JSON or unknown versions. | `src/frontend/lib/domain/canvasDocument.ts:216-222` |
 | [`plotFigureOf`](domain/types.ts.md#interface-plotFigureOf) | function | ×4 | ×4 | The figure a `.json` document holds, null when it holds none. | `src/frontend/lib/domain/types.ts:69-81` |
-| [`workbenchKindOf`](domain/workbench.ts.md#interface-workbenchKindOf) | function | ×4 | ×8 | The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null. | `src/frontend/lib/domain/workbench.ts:11-16` |
 | [`A4_ASPECT`](domain/canvasDocument.ts.md#interface-A4_ASPECT) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:8` |
 | [`ArchitectureView`](domain/architecture.ts.md#interface-ArchitectureView) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/architecture.ts:46-59` |
 | [`ArchitectureViewNode`](domain/architecture.ts.md#interface-ArchitectureViewNode) | interface | ×3 | ×3 |  | `src/frontend/lib/domain/architecture.ts:22-33` |
@@ -681,6 +680,14 @@ export function parseHistoryFile(historyFile: string): { slug: string | null; fi
 
 Split `slug/filename` (project chat) into parts. A bare filename has no slug.
 
+**`workbenchKindOf`** · `src/frontend/lib/domain/workbench.ts:11-16` · function · ×5 files · ×8 uses
+
+```ts
+export function workbenchKindOf(path: string): WorkbenchKind | null
+```
+
+The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null.
+
 **`Ask`** · `src/frontend/lib/domain/decisions.ts:10` · type · ×4 files · ×10 uses
 
 ```ts
@@ -861,14 +868,6 @@ The figure a `.json` document holds, null when it holds none.
 
 - `.plot.json` (the plot tool's documents): any JSON object, Plotly validates the interior
 - Any other `.json`: only what `fig.to_json()` writes, a `data` array of traces beside a `layout` object
-
-**`workbenchKindOf`** · `src/frontend/lib/domain/workbench.ts:11-16` · function · ×4 files · ×8 uses
-
-```ts
-export function workbenchKindOf(path: string): WorkbenchKind | null
-```
-
-The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null.
 
 **`A4_ASPECT`** · `src/frontend/lib/domain/canvasDocument.ts:8` · constant · ×3 files · ×3 uses
 

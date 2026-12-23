@@ -8,7 +8,6 @@ Chat stream and chat history routes.
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
 - [`src/frontend/lib/client/http/sse.ts`](../http/sse.ts.md)
 - [`src/frontend/lib/client/urls.ts`](../urls.ts.md)

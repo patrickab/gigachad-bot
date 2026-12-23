@@ -1,4 +1,4 @@
-import { Archive, FileText, FolderPlus, GitCompare, MessageSquare, Shapes, Upload } from "lucide-react"
+import { Archive, Blocks, FileText, FolderPlus, GitCompare, MessageSquare, Shapes, Upload } from "lucide-react"
 import { ArchitectureIcon } from "@/components/ui/ArchitectureIcon"
 import { DEFAULT_DRAG_KIND, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import type { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
@@ -6,6 +6,7 @@ import type { AppSurface, WorkspaceItem } from "@/contexts/TabContext"
 import { isArchitecturePath } from "@/lib/domain/architecturePaths"
 import { mountOf, type FileTreeNode } from "@/lib/domain/files"
 import type { BranchMeta } from "@/lib/domain/histories"
+import type { PluginEntry } from "@/lib/client"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
 import { baseName, isInside, trimSlash } from "@/lib/paths"
 import type { ArchiveEntry } from "./ArchiveSelector"
@@ -44,6 +45,10 @@ type ProjectTreeContext =
     activeFile: string | null
     activeQaIndex: number | null
     projects: ProjectListItem[]
+    /** Each project's plugins by its slug. */
+    plugins: Record<string, PluginEntry[]>
+    /** Name of the plugin in the tab in front, of the active project. */
+    activePlugin?: string | null
     pending: (key: string) => boolean
     appMode: AppSurface
     activeCanvasPath?: string | null
@@ -134,7 +139,7 @@ export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[
   ]
 }
 
-/** The chats, canvases and (for a project) files folders of `project`, or of the general scope when null. */
+/** The chats, canvases and (for a project) files and, once it has one, plugins folders of `project`, or of the general scope when null. */
 function categoryItems(context: ProjectTreeContext, project: ProjectListItem | null, projectMeta: [string, BranchMeta][] = []): FileTreeItem<string>[] {
   const { branchMeta, pending, appMode, move, createAndOpen, remove } = context
   const scope = project?.slug ?? ""
@@ -213,6 +218,15 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
           ? context.renameOf(`file:${scope}:${doc.path}`, (name) => context.renameFile({ path: doc.path, name: doc.name, scope }, name), true)
           : undefined,
       }, extractions.get(doc.path))),
+    }] : []),
+    ...(project && context.plugins[scope] ? [{
+      id: `${prefix}:plugins`, label: "Plugins", icon: Blocks, type: "folder" as const,
+      children: context.plugins[scope].map((plugin): FileTreeItem<string> => ({
+        id: `${prefix}:plugin:${plugin.name}`, label: plugin.title, type: "element",
+        description: plugin.error ?? plugin.description,
+        isActive: context.activeProjectSlug === scope && context.activePlugin === plugin.name,
+        onSelect: () => context.onItemOpen?.({ kind: "plugin", path: plugin.name, projectSlug: scope, pluginTitle: plugin.title }),
+      })),
     }] : []),
   ]
 }

@@ -15,6 +15,7 @@
 | [`connection.ts`](streams/connection.ts.md)         | The shared core of every stream client (contract client-data-layer, "Streams" and "Connection state"): reconnect with… |
 | [`factoryChanges.ts`](streams/factoryChanges.ts.md) | The page's one WebSocket to the backend's factory change notices (`WS /api/factory/changes`,… |
 | [`fileWatch.ts`](streams/fileWatch.ts.md)           | The file watch socket (`WS /api/files/watch`): disk files the open views follow, announced through… |
+| [`pluginLive.ts`](streams/pluginLive.ts.md)         | The live socket of one open plugin page (`WS /api/plugins/{slug}/{name}/live`): it keeps the plugin's server running… |
 | [`threadBrowser.ts`](streams/threadBrowser.ts.md)   | A thread's browser stream (`WS /api/threads/{thread_id}/browser`, contract session-browser): the agent's Chrome as JPEG… |
 | [`threadSocket.ts`](streams/threadSocket.ts.md)     | The page's one WebSocket for agent threads (`WS /api/threads/ws`, contract threads-http-api), shared by every watched… |
 
@@ -54,6 +55,7 @@
 | [`subscribeConnectionState`](streams/connection.ts.md#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:80-85` |
 | [`subscribeThread`](streams/threadSocket.ts.md#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor. | `src/frontend/lib/client/streams/threadSocket.ts:198-214` |
 | [`watchFiles`](streams/fileWatch.ts.md#interface-watchFiles) | function | ×1 | ×1 | Follow the disk changes of absolute files and folders until the returned function is called. | `src/frontend/lib/client/streams/fileWatch.ts:126-140` |
+| [`watchPlugin`](streams/pluginLive.ts.md#interface-watchPlugin) | function | ×1 | ×1 | Report the plugin's events to `onEvent` until the returned function is called. | `src/frontend/lib/client/streams/pluginLive.ts:19-39` |
 
 **`ConnectionState`** · `src/frontend/lib/client/streams/connection.ts:11` · type · ×5 files · ×7 uses
 
@@ -212,3 +214,11 @@ Follow the disk changes of absolute files and folders until the returned functio
 - A path held by several registrations is sent once and unwatched only when the last one leaves
 - Each change goes to the `onFileChange` listeners, a folder watch reports the changed file inside it
 - After a reconnect every watched path is reported once more, since writes during the outage were missed; not on the first open
+
+**`watchPlugin`** · `src/frontend/lib/client/streams/pluginLive.ts:19-39` · function · ×1 files · ×1 uses
+
+```ts
+export function watchPlugin(slug: string, name: string, onEvent: (event: PluginEvent) => void): () => void
+```
+
+Report the plugin's events to `onEvent` until the returned function is called.

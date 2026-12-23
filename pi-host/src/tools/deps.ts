@@ -26,6 +26,24 @@ export type ToolDeps = {
   notifyError(session: SessionId, text: string): Promise<void>;
   secrets: SecretStore;
   widgets: WidgetStore;
+  plugins: PluginStore;
+};
+
+/** A plugin of a project with its actions; `error` says why they cannot be listed. */
+export type WorkspacePlugin = {
+  plugin: string;
+  title: string;
+  description: string;
+  actions: { name: string; signature: string; description: string }[];
+  error: string | null;
+};
+
+export type PluginCall = { workspace: string; plugin: string; action: string; input: { [key: string]: unknown } };
+
+/** The plugins of the project a workspace belongs to; a refusal rejects with `BackendError`. */
+export type PluginStore = {
+  list(workspace: string): Promise<WorkspacePlugin[]>;
+  call(call: PluginCall, signal: AbortSignal): Promise<unknown>;
 };
 
 /** One version of a page `show_widget` shows; `widget` is its id in the thread. */

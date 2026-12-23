@@ -8,7 +8,6 @@ Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
 
 ## Imported by

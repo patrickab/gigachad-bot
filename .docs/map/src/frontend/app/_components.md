@@ -17,7 +17,7 @@
 | [`AppShell.tsx`](_components/AppShell.tsx.md)                 | The app's shell: the providers around the tabs, the tab manager with its chrome, and app-wide watchers. |
 | [`AppSidebar.tsx`](_components/AppSidebar.tsx.md)             | Renders the app's one Sidebar for the tab in front, apart from every chat, so streamed tokens never re-render… |
 | [`TabContent.tsx`](_components/TabContent.tsx.md)             | One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory) beside it. |
-| [`WorkspaceSurface.tsx`](_components/WorkspaceSurface.tsx.md) | The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory). |
+| [`WorkspaceSurface.tsx`](_components/WorkspaceSurface.tsx.md) | The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory,… |
 | [`deepLink.ts`](_components/deepLink.ts.md)                   | ? |
 | [`useTabChat.ts`](_components/useTabChat.ts.md)               | One tab's chat: history, turns, attachments and shortcuts, run in every mode so the chat survives mode switches. |
 
@@ -39,6 +39,7 @@
 - [`src/frontend/features/navigation/`](../features/navigation.md)
 - [`src/frontend/features/notebook/`](../features/notebook.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
+- [`src/frontend/features/plugins/`](../features/plugins.md)
 - [`src/frontend/features/projects/`](../features/projects.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
 - [`src/frontend/features/workbench/`](../features/workbench.md)

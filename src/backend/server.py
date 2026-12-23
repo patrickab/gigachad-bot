@@ -46,6 +46,7 @@ from backend.routes import (
     neovim,
     ocr,
     pi,
+    plugins,
     projects,
     share_links,
     sync,
@@ -65,6 +66,7 @@ from lib import (
     factory_sessions,
     jupyter_service,
     ollama_models,
+    plugin_service,
     preview_cleanup,
     repository_index,
     upstream,
@@ -121,6 +123,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         preview_cleanup.start()
     workspace_follow_ups.start(get_postgres_pool(), is_foreign_thread)
     yield
+    await plugin_service.aclose()
     await workspace_follow_ups.stop()
     await preview_cleanup.stop()
     await factory_sessions.stop()
@@ -212,6 +215,7 @@ for _router in (
     ocr.router,
     dictation.router,
     projects.router,
+    plugins.router,
     sync.router,
     canvases.router,
     share_links.owner_router,

@@ -8,7 +8,6 @@ The factory core's JSON answers as `POST /api/factory/call` gives them, the back
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../client/generated/openapi.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../factory-answers/answers.ts.md)
 
 ## Imported by

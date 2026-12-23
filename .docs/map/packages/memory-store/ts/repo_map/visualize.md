@@ -11,8 +11,6 @@
 | Name                                          | Description |
 | --------------------------------------------- | --- |
 | [`client/`](visualize/client.md)              | ? |
-| [`fonts/`](visualize/fonts.md)                | ? |
-| [`vendor/`](visualize/vendor.md)              | ? |
 | [`assets.ts`](visualize/assets.ts.md)         | The viewer's assets: `loadViewerAssets` of the contract repo-map-visualize, the only code reading the package's own… |
 | [`client-lib.ts`](visualize/client-lib.ts.md) | The viewer page's pure helpers shared by several browser modules: escaping, state order/colours/labels, the URL… |
 | [`client.ts`](visualize/client.ts.md)         | The entry of the viewer's browser bundle: creates the app store, mounts the shell and the four panels, and owns the… |

@@ -13,11 +13,11 @@ import type { ThreadSummary } from "@/lib/domain/threads"
 import { opensInWorkbench } from "@/lib/domain/workbench"
 
 /** Top-level workspace mode of a tab. */
-export type AppSurface = "chat" | "canvas" | "document" | "pi" | "workbench" | "factory"
+export type AppSurface = "chat" | "canvas" | "document" | "pi" | "workbench" | "factory" | "plugin"
 
 export interface WorkspaceItem {
-  kind: "canvas" | "architecture" | "scratch" | "document" | "diff" | "pi" | "workbench" | "factory"
-  /** A `scratch` item is the unsaved canvas, its path "". A `diff` item holds the mounted directory it compares against HEAD, a `pi` item its repo name, a `workbench` item its file, a `factory` item `<repo>` for its board or `<repo>/<task id>`. */
+  kind: "canvas" | "architecture" | "scratch" | "document" | "diff" | "pi" | "workbench" | "factory" | "plugin"
+  /** A `scratch` item is the unsaved canvas, its path "". A `diff` item holds the mounted directory it compares against HEAD, a `pi` item its repo name, a `workbench` item its file, a `factory` item `<repo>` for its board or `<repo>/<task id>`, a `plugin` item its plugin's name in `projectSlug`. */
   path: string
   projectSlug: string | null
   /** The path a `workbench` item was opened under, kept when the file is renamed so its editor session goes on. */
@@ -28,14 +28,21 @@ export interface WorkspaceItem {
   chat?: { sessionId: string }
   /** What a `pi` item shows: its repo and thread (or a legacy Pi session). */
   pi?: PiView
+  /** The title of a `plugin` item's plugin when it was opened. */
+  pluginTitle?: string
 }
 
-/** Surface that shows `item`. */
-function surfaceOf(item: WorkspaceItem): AppSurface {
-  if (item.kind === "pi") return "pi"
-  if (item.kind === "workbench") return "workbench"
-  if (item.kind === "factory") return "factory"
-  return item.kind === "document" || item.kind === "diff" ? "document" : "canvas"
+/** Surface that shows each kind of item. */
+const SURFACE_OF: Record<WorkspaceItem["kind"], AppSurface> = {
+  canvas: "canvas",
+  architecture: "canvas",
+  scratch: "canvas",
+  document: "document",
+  diff: "document",
+  pi: "pi",
+  workbench: "workbench",
+  factory: "factory",
+  plugin: "plugin",
 }
 
 /** A Pi tab item of `pi` in `repo`, named by the repo's last path segment. */
@@ -79,7 +86,7 @@ export function shownItem(tab: Tab): WorkspaceItem | null {
 /** The surface the tab shows: its shown item's, else "chat". */
 export function tabSurface(tab: Tab): AppSurface {
   const item = shownItem(tab)
-  return item ? surfaceOf(item) : "chat"
+  return item ? SURFACE_OF[item.kind] : "chat"
 }
 
 /** A new unsaved canvas of `projectSlug`. */

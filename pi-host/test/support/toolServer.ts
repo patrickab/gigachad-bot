@@ -7,7 +7,7 @@
 // - `close()` must run after every test (e.g. in `afterEach`): it stops the server and aborts running calls
 import type { Engine, InjectedContext, Json, SessionId, TurnId } from "harness-bridge";
 import { createToolServer, type Tool, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
-import type { PublishedUiPart, SecretStore, ToolDeps, WidgetStore } from "../../src/tools/deps";
+import type { PublishedUiPart, SecretStore, ToolDeps, PluginStore, WidgetStore } from "../../src/tools/deps";
 
 const SERVER_NAME = "gigachad";
 const PROTOCOL_VERSION = "2025-06-18";
@@ -75,7 +75,7 @@ export type FakeToolDeps = ToolDeps & {
   statuses: { session: SessionId; key: string; text: string | null }[];
 };
 
-export type ToolDepsOverrides = Partial<Omit<ToolDeps, "secrets" | "widgets">> & { secrets?: Partial<SecretStore>; widgets?: Partial<WidgetStore> };
+export type ToolDepsOverrides = Partial<Omit<ToolDeps, "secrets" | "widgets" | "plugins">> & { plugins?: Partial<PluginStore>; secrets?: Partial<SecretStore>; widgets?: Partial<WidgetStore> };
 
 /**
  * A `ToolDeps` that records wakes, injections, published UI-only parts, status lines and error notices; every part a
@@ -88,7 +88,7 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
   const publishedUiParts: FakeToolDeps["publishedUiParts"] = [];
   const errorNotices: FakeToolDeps["errorNotices"] = [];
   const statuses: FakeToolDeps["statuses"] = [];
-  const { secrets: secretOverrides, widgets: widgetOverrides, ...depsOverrides } = overrides;
+  const { secrets: secretOverrides, widgets: widgetOverrides, plugins: pluginOverrides, ...depsOverrides } = overrides;
   return {
     wakes,
     injections,
@@ -123,6 +123,11 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
       save: async () => notFaked("widgets.save"),
       read: async () => notFaked("widgets.read"),
       ...widgetOverrides,
+    },
+    plugins: {
+      list: async () => notFaked("plugins.list"),
+      call: async () => notFaked("plugins.call"),
+      ...pluginOverrides,
     },
   };
 }

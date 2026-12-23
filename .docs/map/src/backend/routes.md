@@ -38,6 +38,7 @@ Most routes declare pydantic response models (schemas.py and per-file models), s
 | [`neovim.py`](routes/neovim.py.md)                     | Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
 | [`ocr.py`](routes/ocr.py.md)                           | ? |
 | [`pi.py`](routes/pi.py.md)                             | Pi-tab support routes: start-folder list (`/repos`), packages, file completion, pastes and memory editing. |
+| [`plugins.py`](routes/plugins.py.md)                   | Plugins of a project (`lib.plugins`) for its pages, host access only since a plugin's server runs with the user's… |
 | [`projects.py`](routes/projects.py.md)                 | Project routes: catalog by slug, kanban cards, chat tabs, rename, archive, delete. |
 | [`schemas.py`](routes/schemas.py.md)                   | Request and response models shared across routes. |
 | [`share_links.py`](routes/share_links.py.md)           | Share links over HTTP (`lib.share_links`). |

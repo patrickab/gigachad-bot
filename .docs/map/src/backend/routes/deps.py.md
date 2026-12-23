@@ -62,6 +62,7 @@ FastAPI dependencies shared by the routes: per-request user stores, services and
 - [`src/backend/routes/neovim.py`](neovim.py.md)
 - [`src/backend/routes/ocr.py`](ocr.py.md)
 - [`src/backend/routes/pi.py`](pi.py.md)
+- [`src/backend/routes/plugins.py`](plugins.py.md)
 - [`src/backend/routes/projects.py`](projects.py.md)
 - [`src/backend/routes/share_links.py`](share_links.py.md)
 - [`src/backend/routes/thread_workspace.py`](thread_workspace.py.md)
@@ -74,9 +75,9 @@ FastAPI dependencies shared by the routes: per-request user stores, services and
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_file_roots`](#interface-get_file_roots) | function | ×12 | ×43 |  | `src/backend/routes/deps.py:248-252` |
+| [`get_file_roots`](#interface-get_file_roots) | function | ×13 | ×44 |  | `src/backend/routes/deps.py:248-252` |
 | [`get_asset_store`](#interface-get_asset_store) | function | ×7 | ×17 |  | `src/backend/routes/deps.py:153-154` |
-| [`get_project_store`](#interface-get_project_store) | function | ×6 | ×26 |  | `src/backend/routes/deps.py:226-230` |
+| [`get_project_store`](#interface-get_project_store) | function | ×7 | ×27 |  | `src/backend/routes/deps.py:226-230` |
 | [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×6 |  | `src/backend/routes/deps.py:261-262` |
 | [`Configs`](#interface-Configs) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:109` |
 | [`get_document_store`](#interface-get_document_store) | function | ×3 | ×14 |  | `src/backend/routes/deps.py:149-150` |
@@ -116,7 +117,7 @@ FastAPI dependencies shared by the routes: per-request user stores, services and
 
 <a id="interface-get_file_roots"></a>
 
-**`get_file_roots`** · `src/backend/routes/deps.py:248-252` · function · ×12 files · ×43 uses
+**`get_file_roots`** · `src/backend/routes/deps.py:248-252` · function · ×13 files · ×44 uses
 
 ```python
 def get_file_roots(
@@ -135,7 +136,7 @@ def get_asset_store(scope: UserScope = Depends(get_user_scope)) -> AssetStore
 
 <a id="interface-get_project_store"></a>
 
-**`get_project_store`** · `src/backend/routes/deps.py:226-230` · function · ×6 files · ×26 uses
+**`get_project_store`** · `src/backend/routes/deps.py:226-230` · function · ×7 files · ×27 uses
 
 ```python
 def get_project_store(

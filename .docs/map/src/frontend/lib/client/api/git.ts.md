@@ -8,7 +8,6 @@ Git worktree and diff routes of mounted file roots, typed by the backend's schem
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../domain/files.ts.md)
 

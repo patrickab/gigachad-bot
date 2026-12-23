@@ -25,7 +25,6 @@
 | [`mathjax.d.ts`](frontend/mathjax.d.ts.md)             | ? |
 | [`next-env.d.ts`](frontend/next-env.d.ts.md)           | / &lt;reference types="next" /> / &lt;reference types="next/image-types/global" /> |
 | [`next.config.mjs`](frontend/next.config.mjs.md)       | Next.js config: static export build, dev server on :2999 with the Jupyter seams for Turbopack and webpack. |
-| [`package-lock.json`](frontend/package-lock.json.md)   | ? |
 | [`package.json`](frontend/package.json.md)             | ? |
 | [`postcss.config.mjs`](frontend/postcss.config.mjs.md) | ? |
 | [`tsconfig.json`](frontend/tsconfig.json.md)           | ? |

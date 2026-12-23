@@ -10,10 +10,11 @@
      message }) for `onScriptError`; the text comes from the untrusted page
    - Transparent inline: the app sets no `color-scheme`, so the frame paints no backdrop where the document sets no
      background. A filling frame is a page of its own: white like a browser tab, or its default black text would be unreadable
-   Used by the tool output renderers, the widgets and the file preview of the panel. */
+   - `bridge`: a script of the app that runs before the page, and what answers the messages it posts (a plugin's page calling its actions)
+   Used by the tool output renderers, the widgets, the file preview of the panel and plugin pages. */
 "use client"
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
+import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
 
 export const HTML_FRAME_HEIGHT_MESSAGE = "gigachad:html-frame-height"
 export const HTML_FRAME_ERROR_MESSAGE = "gigachad:html-frame-error"
@@ -65,14 +66,16 @@ interface HtmlFrameProps {
   maxHeightPx?: number
   /** Take the height of the flex column it sits in instead of the document's. */
   isFilling?: boolean
+  /** A script run ahead of the document's own, and the handler of every message the frame posts; `reply` posts back into the frame. */
+  bridge?: { script: string; onMessage: (data: unknown, reply: (message: unknown) => void) => void }
   /** Called with each uncaught script error of the document. */
   onScriptError?: (message: string) => void
 }
 
-/** Put the CSP and the height reporter ahead of the document's own markup, after its doctype (keeps standards mode). */
-export function withFramePreamble(html: string): string {
+/** Put the CSP, the height reporter and `script` ahead of the document's own markup, after its doctype (keeps standards mode). */
+export function withFramePreamble(html: string, script?: string): string {
   const doctype = html.match(DOCTYPE)?.[0] ?? ""
-  return doctype + FRAME_PREAMBLE + html.slice(doctype.length)
+  return doctype + FRAME_PREAMBLE + (script ? `<script>${script}</script>` : "") + html.slice(doctype.length)
 }
 
 function readReportedHeight(data: unknown): number | null {
@@ -89,14 +92,18 @@ function readScriptError(data: unknown): string | null {
   return type === HTML_FRAME_ERROR_MESSAGE && typeof message === "string" ? message : null
 }
 
-export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, isFilling = false, onScriptError }: HtmlFrameProps) {
+export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, isFilling = false, bridge, onScriptError }: HtmlFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [contentHeightPx, setContentHeightPx] = useState(INITIAL_HEIGHT_PX)
-  const frameDocument = useMemo(() => withFramePreamble(html), [html])
+  const bridgeScript = bridge?.script
+  const frameDocument = useMemo(() => withFramePreamble(html, bridgeScript), [html, bridgeScript])
 
   const scriptFailed = useEffectEvent((message: string) => onScriptError?.(message))
+  // An opaque origin has no name to address: the message reaches this frame's window only
+  const bridged = useEffectEvent((data: unknown) => bridge?.onMessage(data, (message) => frameRef.current?.contentWindow?.postMessage(message, "*")))
 
-  useEffect(() => {
+  // Before the frame can run: a passive effect may come after its first message, which would be lost
+  useLayoutEffect(() => {
     const onMessage = (event: MessageEvent) => {
       const isFromThisFrame = event.source !== null && event.source === frameRef.current?.contentWindow
       if (!isFromThisFrame) return
@@ -104,6 +111,7 @@ export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, is
       if (height !== null) setContentHeightPx(height)
       const scriptError = readScriptError(event.data)
       if (scriptError !== null) scriptFailed(scriptError)
+      bridged(event.data)
     }
     window.addEventListener("message", onMessage)
     return () => window.removeEventListener("message", onMessage)

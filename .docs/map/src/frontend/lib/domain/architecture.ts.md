@@ -6,10 +6,6 @@ Wire types for /api/architecture: the LikeC4 workspace the C4 service returns an
 
 - [`src/frontend/lib/domain/`](../domain.md)
 
-## Imports
-
-- [`src/frontend/lib/client/generated/openapi.ts`](../client/generated/openapi.ts.md)
-
 ## Imported by
 
 - [`src/frontend/features/editor/architecture/ArchitectureTree.tsx`](../../features/editor/architecture/ArchitectureTree.tsx.md)

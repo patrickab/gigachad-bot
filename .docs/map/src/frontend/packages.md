@@ -8,10 +8,9 @@
 
 ## Contents
 
-| Name                                                 | Description |
-| ---------------------------------------------------- | --- |
-| [`chat-ui/`](packages/chat-ui.md)                    | ? |
-| [`deepfocus-ambient`](packages/deepfocus-ambient.md) | ? |
+| Name                              | Description |
+| --------------------------------- | --- |
+| [`chat-ui/`](packages/chat-ui.md) | ? |
 
 ## Imported by
 

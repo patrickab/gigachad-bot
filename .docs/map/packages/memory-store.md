@@ -10,7 +10,6 @@
 
 | Name                                             | Description |
 | ------------------------------------------------ | --- |
-| [`.docs/`](memory-store/.docs.md)                | ? |
 | [`apps/`](memory-store/apps.md)                  | ? |
 | [`ts/`](memory-store/ts.md)                      | ? |
 | [`.gitignore`](memory-store/.gitignore.md)       | ? |

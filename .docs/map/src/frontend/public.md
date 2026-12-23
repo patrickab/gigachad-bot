@@ -10,6 +10,4 @@
 
 | Name                                                     | Description |
 | -------------------------------------------------------- | --- |
-| [`assets/`](public/assets.md)                            | ? |
-| [`icons/`](public/icons.md)                              | ? |
 | [`manifest.webmanifest`](public/manifest.webmanifest.md) | ? |

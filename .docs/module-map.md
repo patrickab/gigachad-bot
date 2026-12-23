@@ -28,11 +28,8 @@
 ├── AGENTS.md                                     ?
 ├── CONTEXT.md                                    ?
 ├── DECISIONS.md                                  ?
-├── LICENSE                                       ?
-├── LICENSE-EXCEPTION                             ?
 ├── PRODUCT.md                                    ?
 ├── README.md                                     ?
-├── bun.lock                                      ?
 ├── bunfig.toml                                   ?
 ├── compose.yaml                                  Docker Compose definition of the PostgreSQL 17 container behind the backend.
 ├── db/                                           ?
@@ -455,64 +452,15 @@
 │   │   │   └── values.ts                         Small value helpers the package shares: the plain-object test, lenient JSON parsing, offset-cursor paging and the…
 │   │   └── tsconfig.json                         ?
 │   └── memory-store/                             ?
-│       ├── .docs/                                ?
-│       │   ├── map/                              ?
-│       │   │   ├── .gitignore.md                 ?
-│       │   │   ├── DECISIONS.md.md               ?
-│       │   │   ├── README.md.md                  ?
-│       │   │   ├── bun.lock.md                   ?
-│       │   │   ├── factory.yaml.md               ?
-│       │   │   ├── package.json.md               ?
-│       │   │   ├── ts.md                         ?
-│       │   │   ├── ts/                           ?
-│       │   │   │   ├── cli.md                    ?
-│       │   │   │   ├── cli/                      ?
-│       │   │   │   │   └── main.ts.md            ?
-│       │   │   │   ├── index.ts.md               ?
-│       │   │   │   ├── lock.ts.md                ?
-│       │   │   │   ├── log.md                    ?
-│       │   │   │   ├── log/                      ?
-│       │   │   │   │   ├── index.ts.md           ?
-│       │   │   │   │   └── records.ts.md         ?
-│       │   │   │   ├── render.md                 ?
-│       │   │   │   ├── render/                   ?
-│       │   │   │   │   ├── sync.ts.md            ?
-│       │   │   │   │   └── tree.ts.md            ?
-│       │   │   │   ├── store.md                  ?
-│       │   │   │   ├── store/                    ?
-│       │   │   │   │   ├── index.ts.md           ?
-│       │   │   │   │   ├── memory.ts.md          ?
-│       │   │   │   │   ├── paths.ts.md           ?
-│       │   │   │   │   ├── read.ts.md            ?
-│       │   │   │   │   └── write.ts.md           ?
-│       │   │   │   ├── user_memory.md            ?
-│       │   │   │   ├── user_memory/              ?
-│       │   │   │   │   ├── edit.ts.md            ?
-│       │   │   │   │   ├── index.ts.md           ?
-│       │   │   │   │   ├── lines.ts.md           ?
-│       │   │   │   │   ├── pages.ts.md           ?
-│       │   │   │   │   ├── prompt.ts.md          ?
-│       │   │   │   │   ├── tools.ts.md           ?
-│       │   │   │   │   └── topics.ts.md          ?
-│       │   │   │   └── util.ts.md                ?
-│       │   │   └── tsconfig.json.md              ?
-│       │   └── module-map.md                     ?
 │       ├── .gitignore                            ?
 │       ├── README.md                             ?
 │       ├── apps/                                 ?
 │       │   └── repo-map-explorer/                ?
 │       │       ├── .gitignore                    ?
-│       │       ├── Cargo.lock                    ?
 │       │       ├── Cargo.toml                    Linux desktop shell of the repo-map explorer: one Tauri window over the explorer page of a chosen server.
 │       │       ├── build.rs                      Tauri build step: embeds tauri.conf.json, the capabilities and the icons into the binary, and declares the app's…
 │       │       ├── capabilities/                 ?
 │       │       │   └── default.json              ?
-│       │       ├── icons/                        ?
-│       │       │   ├── 128x128.png               ?
-│       │       │   ├── 256x256.png               ?
-│       │       │   ├── 32x32.png                 ?
-│       │       │   ├── 512x512.png               ?
-│       │       │   └── icon.svg                  ?
 │       │       ├── mise.toml                     Build toolchain and the build-and-install command of the repo-map explorer app. Once per checkout: `mise trust && mise…
 │       │       ├── page/                         ?
 │       │       │   ├── address.ts                Normalises an explorer server address as a user pastes it into the absolute page URL the app's window loads.
@@ -543,36 +491,10 @@
 │       │   │   ├── analysis/                     ?
 │       │   │   │   ├── cache.ts                  Content-keyed parse cache of tree-sitter extractions under the store's .repo-map-cache directory.
 │       │   │   │   ├── extract.ts                The per-file pass: text + language unit -> extraction. The only code that holds a syntax tree.
-│       │   │   │   ├── fixtures/                 ?
-│       │   │   │   │   └── faulty-worker.ts      Test-only parse worker entry (ts/analysis/pool.test.ts): extracts like ../worker.ts, except for a path naming a fault,…
 │       │   │   │   ├── grammars.ts               The tree-sitter runtime and its grammars: the only code that imports web-tree-sitter and locates tree-sitter-wasms.
 │       │   │   │   ├── index.ts                  The source analysis of repo-map (contract repo-map-source-analysis): language support, imports resolved to files,…
 │       │   │   │   ├── languages/                ?
 │       │   │   │   │   ├── comments.ts           The documentation of units whose doc comment is a `/** … *\/` block or a run of line comments directly above a…
-│       │   │   │   │   ├── fixtures/             ?
-│       │   │   │   │   │   ├── python/           ?
-│       │   │   │   │   │   │   ├── definitions.py  ?
-│       │   │   │   │   │   │   ├── exported.py   ?
-│       │   │   │   │   │   │   ├── shadowing.py  ?
-│       │   │   │   │   │   │   └── syntax_error.py  ?
-│       │   │   │   │   │   ├── rust/             ?
-│       │   │   │   │   │   │   ├── Cargo.toml    ?
-│       │   │   │   │   │   │   └── src/          ?
-│       │   │   │   │   │   │       ├── app.rs    ?
-│       │   │   │   │   │   │       ├── app/      ?
-│       │   │   │   │   │   │       │   └── handler.rs  ?
-│       │   │   │   │   │   │       ├── broken.rs  ?
-│       │   │   │   │   │   │       ├── lib.rs    ?
-│       │   │   │   │   │   │       ├── store.rs  ?
-│       │   │   │   │   │   │       └── util/     ?
-│       │   │   │   │   │   │           ├── mod.rs  ?
-│       │   │   │   │   │   │           └── shape.rs  ?
-│       │   │   │   │   │   └── typescript/       ?
-│       │   │   │   │   │       ├── import-like-text.js  ?
-│       │   │   │   │   │       ├── imports-and-exports.ts  ?
-│       │   │   │   │   │       ├── shadowing.ts  ?
-│       │   │   │   │   │       ├── syntax-error-with-imports.ts  ?
-│       │   │   │   │   │       └── syntax-error.ts  ?
 │       │   │   │   │   ├── index.ts              The registry of language units: every unit of contract repo-map-language-units, found by file extension.
 │       │   │   │   │   ├── python.ts             The unit python (.py).
 │       │   │   │   │   ├── rust.ts               The unit rust (.rs).
@@ -659,23 +581,11 @@
 │       │   │       │   ├── wiki.css              The wiki panel's page (client/wiki.ts and wiki-lib.ts), inside #wiki: head, sections, path lists, interfaces and…
 │       │   │       │   └── wiki.ts               The right panel (region `#wiki`): the store's page of the selected node (contract explorer-api `NodePage`).
 │       │   │       ├── export.ts                 The viewer's static copy: `exportViewer` of the contract repo-map-viewer writes the page, its assets and the documents…
-│       │   │       ├── fonts/                    ?
-│       │   │       │   ├── JetBrainsMono-Variable.woff2  ?
-│       │   │       │   ├── LICENSE.OFL-1.1.txt   ?
-│       │   │       │   └── Outfit-Variable.woff2  ?
 │       │   │       ├── graph.ts                  The viewer's document builder: a repository snapshot as the graph of files and directories the page draws.
 │       │   │       ├── page.ts                   The viewer's HTML: one template for the served page and the static copy, plus the content security policy both carry.
 │       │   │       ├── server.ts                 The viewer's server: `startViewer` of the contract repo-map-viewer serves the page, its assets and every known…
 │       │   │       ├── styles.css                The viewer's look follows gigachad-bot's UI: warm near-black or warm paper surfaces, ink instead of a colour accent,…
-│       │   │       ├── types.ts                  The viewer's shared shapes: the graph document of a repository, the static copy's document and the assets.
-│       │   │       └── vendor/                   ?
-│       │   │           ├── LICENSE.d3-hierarchy.txt  ?
-│       │   │           ├── LICENSE.dompurify-apache-2.0.txt  ?
-│       │   │           ├── LICENSE.dompurify-mpl-2.0.txt  ?
-│       │   │           ├── LICENSE.marked.txt    ?
-│       │   │           ├── LICENSE.openwiki.txt  ?
-│       │   │           ├── marked.min.js         marked v12.0.2 - a markdown parser Copyright (c) 2011-2024, Christopher Jeffrey. (MIT Licensed)…
-│       │   │           └── purify.min.js         ! @license DOMPurify 3.4.12 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla…
+│       │   │       └── types.ts                  The viewer's shared shapes: the graph document of a repository, the static copy's document and the assets.
 │       │   ├── store/                            ?
 │       │   │   ├── index.ts                      Store surface: wave ts/store exports the memory store API here.
 │       │   │   ├── memory.ts                     The memory file on disk.
@@ -733,6 +643,7 @@
 │   │       ├── index.ts                          Registry of the tool factories served by gigachad's MCP tool server; a role may list only tools from these.
 │   │       ├── intercom.ts                       The `intercom` tool of gigachad's MCP tool server (contract gigachad-tool-server): sessions of any harness message each…
 │   │       ├── memory.ts                         The user-memory MCP tools (tree, read, remember, edit) as a thin adapter over memory-store.
+│   │       ├── plugins.ts                        The `plugin_list` and `plugin_call` tools of gigachad's MCP tool server: an agent runs the same actions as the pages of…
 │   │       ├── preview.ts                        The `show_preview` tool of gigachad's MCP tool server: a file of the thread's working directory in the user's file…
 │   │       ├── process.ts                        The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server): long-running and interactive…
 │   │       ├── secrets.ts                        The request_secret and list_secrets MCP tools; neither ever returns a secret value.
@@ -759,6 +670,9 @@
 │   ├── dev-db-from-prod.sh                       Replace the dev database with a copy of production's, so the dev stack can try anything on real data. Reads production…
 │   ├── setup-postgres.sh                         Bootstrap only the development database, never the application servers.
 │   └── sync-factory-answers.sh                   Copies the installed factory release's answer types into src/frontend/lib/factory-answers/, which the frontend imports…
+├── skills/                                       ?
+│   └── gigachad-plugin/                          ?
+│       └── SKILL.md                              ?
 ├── src/                                          The app's source: Python backend and its libraries, web frontend, Linux desktop app and the diagram service.
 │   ├── backend/                                  The FastAPI backend: app assembly, identity and access gates, background services and one router file per route family.
 │   │   ├── __init__.py                           ?
@@ -766,6 +680,7 @@
 │   │   ├── identity.py                           Trusted Tailnet identity and browser-device registration.
 │   │   ├── install_deps.py                       Dev-time installer of the locked Python and npm dependencies, repairing a stale lock outside production.
 │   │   ├── jupyter_service.py                    The Jupyter service: the one process that runs the Jupyter Server, its kernels and the map from notebook to kernel.
+│   │   ├── plugin_service.py                     The plugin service: the one process that runs the servers of the project plugins (`lib.plugins.PluginHost`).
 │   │   ├── preview_gate.py                       Identity gate proxying every factory preview through one loopback port, admitting only host-capable logins.
 │   │   ├── reverse_proxy.py                      Reverse-proxy plumbing shared by the factory preview gate and the Jupyter proxy route.
 │   │   ├── routes/                               FastAPI routers of the backend: one file per route family, mounted by server.py under /api.
@@ -795,6 +710,7 @@
 │   │   │   ├── neovim.py                         Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
 │   │   │   ├── ocr.py                            ?
 │   │   │   ├── pi.py                             Pi-tab support routes: start-folder list (`/repos`), packages, file completion, pastes and memory editing.
+│   │   │   ├── plugins.py                        Plugins of a project (`lib.plugins`) for its pages, host access only since a plugin's server runs with the user's…
 │   │   │   ├── projects.py                       Project routes: catalog by slug, kanban cards, chat tabs, rename, archive, delete.
 │   │   │   ├── schemas.py                        Request and response models shared across routes.
 │   │   │   ├── share_links.py                    Share links over HTTP (`lib.share_links`).
@@ -827,7 +743,6 @@
 │   │   │   ├── plan-views.ts                     Planners that edit a view's `include`/`exclude` rules, and the follow-up that makes a gesture's visible effect match…
 │   │   │   ├── plan.ts                           One planner per operation: what source edits and position changes it makes.
 │   │   │   └── text.ts                           Pure source-text helpers: edits, offsets, indentation and LikeC4 literals.
-│   │   ├── package-lock.json                     ?
 │   │   ├── package.json                          ?
 │   │   ├── payload.ts                            Projects a parsed workspace into the plain JSON the backend and UI consume.
 │   │   ├── server.ts                             Loopback-only JSON API for the FastAPI backend. Stateless: every request carries the workspace sources and every answer…
@@ -836,16 +751,10 @@
 │   ├── config.py                                 Backend settings from the environment: storage roots, state directory, CORS, production and preview checks.
 │   ├── desktop/                                  ?
 │   │   ├── .gitignore                            ?
-│   │   ├── Cargo.lock                            ?
 │   │   ├── Cargo.toml                            Linux desktop shell of GigaChad Bot: one Tauri window over the frontend's static export or, in dev mode, a server's…
 │   │   ├── build.rs                              Tauri build step: embeds tauri.conf.json, the capabilities and the icons into the binary. The app manifest puts the…
 │   │   ├── capabilities/                         ?
 │   │   │   └── default.json                      ?
-│   │   ├── icons/                                ?
-│   │   │   ├── 128x128.png                       ?
-│   │   │   ├── 256x256.png                       ?
-│   │   │   ├── 32x32.png                         ?
-│   │   │   └── 512x512.png                       ?
 │   │   ├── mise.toml                             Pinned build toolchain of the desktop app, installed per user by `mise install` (see .docs/desktop.md).
 │   │   ├── src/                                  ?
 │   │   │   ├── main.rs                           ! Opens the app's one window in the stored mode and registers the plugins and app commands the frontend's ! platform…
@@ -865,15 +774,9 @@
 │   │   │   │   ├── AppShell.tsx                  The app's shell: the providers around the tabs, the tab manager with its chrome, and app-wide watchers.
 │   │   │   │   ├── AppSidebar.tsx                Renders the app's one Sidebar for the tab in front, apart from every chat, so streamed tokens never re-render…
 │   │   │   │   ├── TabContent.tsx                One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory) beside it.
-│   │   │   │   ├── WorkspaceSurface.tsx          The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory).
+│   │   │   │   ├── WorkspaceSurface.tsx          The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory,…
 │   │   │   │   ├── deepLink.ts                   ?
 │   │   │   │   └── useTabChat.ts                 One tab's chat: history, turns, attachments and shortcuts, run in every mode so the chat survives mode switches.
-│   │   │   ├── fonts/                            ?
-│   │   │   │   ├── ArchitectsDaughter-Regular.woff2  ?
-│   │   │   │   ├── JetBrainsMono-Variable.woff2  ?
-│   │   │   │   ├── Outfit-Variable.woff2         ?
-│   │   │   │   ├── SymbolsNerdFont-LICENSE       ?
-│   │   │   │   └── SymbolsNerdFontMono-Regular.woff2  ?
 │   │   │   ├── globals.css                       The app's global stylesheet: theme tokens (dark default, `.light`), the Tailwind token mapping, glass mode and app-wide…
 │   │   │   ├── layout.tsx                        The root layout of every page: fonts, metadata, and the inline head scripts that must run before hydration (UUID…
 │   │   │   ├── m/                                ?
@@ -945,6 +848,7 @@
 │   │   │       ├── ConnectionStatus.tsx          The data layer's aggregate connection state as an ambient indicator, hidden while it is `open`.
 │   │   │       ├── ContainerCard.tsx             ?
 │   │   │       ├── ContentArea.tsx               ?
+│   │   │       ├── DataTable.tsx                 A sortable, filterable table over plain records, the `Table` of plugin pages (`features/plugins/hostApi.ts`).
 │   │   │       ├── Dialog.tsx                    ?
 │   │   │       ├── Disclosure.tsx                ?
 │   │   │       ├── DocumentLoadState.tsx         ?
@@ -1273,6 +1177,7 @@
 │   │   │   │   ├── TopBar.tsx                    The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`).
 │   │   │   │   ├── TopBarSlots.tsx               Named places in a tab's top bar that surfaces render their controls into by portal.
 │   │   │   │   ├── UsageDashboard.tsx            ?
+│   │   │   │   ├── itemKinds.ts                  What the workspace knows about each kind of tab item, in one table: whether it holds a file, what counts as work in it,…
 │   │   │   │   ├── tabs.ts                       Pure tab logic of the tab manager: new tabs, follow-ups to project moves and file renames, which open tab already shows…
 │   │   │   │   ├── useArchivedDirectories.ts     ?
 │   │   │   │   ├── useCodeMounts.ts              Data hook of the sidebar's Code section: mounts, worktrees, git status, archive state and each workspace's Pi sessions.
@@ -1386,6 +1291,11 @@
 │   │   │   │   ├── useThreadTurnActions.ts       Fork, edit and delete actions of a Pi-tab thread's turns, gated by the thread's harness capabilities.
 │   │   │   │   ├── useThreadWorkspace.tsx        A thread's workspace in the Pi tab (contract thread-workspaces): its controls in the composer row and its `Diff` pinned…
 │   │   │   │   └── waveAnalytics.ts              Wave analytics table model (no React): the columns of a `waves.table` answer, their cell texts and the row sort.
+│   │   │   ├── plugins/                          ?
+│   │   │   │   ├── HtmlPage.tsx                  A plugin's `page.html` in the sandboxed frame, with the bridge that lets it call the plugin's actions.
+│   │   │   │   ├── LazyPlugin.ts                 The plugin tab's entry point for the app shell, loaded on first render so no plugin code is in the start page's bundle.
+│   │   │   │   ├── PluginTab.tsx                 A tab showing one plugin's page: loads it, keeps the plugin running while it is open (`watchPlugin`) and loads it again…
+│   │   │   │   └── hostApi.ts                    What a plugin's `page.tsx` gets from the app: the module `gigachad`, and how its compiled code is run.
 │   │   │   ├── projects/                         ?
 │   │   │   │   ├── LazyProjectDashboard.ts       ?
 │   │   │   │   └── ProjectDashboard.tsx          A project's kanban board: cards drag between columns, click to advance, right-click to go back.
@@ -1486,6 +1396,7 @@
 │   │   │   │   │   ├── memory.ts                 The host's user memory through the backend relay `/api/pi/memory/*` (contract user-memory-wiring); typed by the…
 │   │   │   │   │   ├── models.ts                 Model catalog, model settings and prompt routes.
 │   │   │   │   │   ├── pi.ts                     Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi-host settings (`backend/routes/pi.py`).
+│   │   │   │   │   ├── plugins.ts                A project's plugins (`/api/plugins`): their list, a plugin's page and its actions.
 │   │   │   │   │   ├── projects.ts               Project, kanban card and project tab routes under /api/projects, typed by the backend's schema through `apiClient`.
 │   │   │   │   │   ├── references.ts             Live chat references: attach any app or disk file by path, re-read on every send, and write a text reference back to…
 │   │   │   │   │   ├── shareLinks.ts             Share links (`backend/routes/share_links.py`): the owner's `/shares` routes and a secret's `/shared/<secret>` routes,…
@@ -1494,8 +1405,6 @@
 │   │   │   │   │   ├── threads.ts                Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their…
 │   │   │   │   │   ├── uploads.ts                Chat upload routes under /files.
 │   │   │   │   │   └── workbench.ts              Workbench preparation, chat and image routes (`backend/routes/workbench.py`, contract workbench-chat).
-│   │   │   │   ├── generated/                    ?
-│   │   │   │   │   └── openapi.ts                This file was auto-generated by openapi-typescript. Do not make direct changes to the file.
 │   │   │   │   ├── http/                         ?
 │   │   │   │   │   ├── bytes.ts                  Byte reads of URLs the backend handed out (raw files, PDFs, images, attachments, canvas export images).
 │   │   │   │   │   ├── deviceId.ts               The per-install device id, kept in the platform's storage and sent as `X-Device-Id` on every request.
@@ -1521,6 +1430,7 @@
 │   │   │   │   │   ├── connection.ts             The shared core of every stream client (contract client-data-layer, "Streams" and "Connection state"): reconnect with…
 │   │   │   │   │   ├── factoryChanges.ts         The page's one WebSocket to the backend's factory change notices (`WS /api/factory/changes`,…
 │   │   │   │   │   ├── fileWatch.ts              The file watch socket (`WS /api/files/watch`): disk files the open views follow, announced through…
+│   │   │   │   │   ├── pluginLive.ts             The live socket of one open plugin page (`WS /api/plugins/{slug}/{name}/live`): it keeps the plugin's server running…
 │   │   │   │   │   ├── threadBrowser.ts          A thread's browser stream (`WS /api/threads/{thread_id}/browser`, contract session-browser): the agent's Chrome as JPEG…
 │   │   │   │   │   └── threadSocket.ts           The page's one WebSocket for agent threads (`WS /api/threads/ws`, contract threads-http-api), shared by every watched…
 │   │   │   │   └── urls.ts                       URL builders for the backend: query strings, asset and media URLs, SSE streams and WebSocket endpoints.
@@ -1581,45 +1491,37 @@
 │   │   ├── mathjax.d.ts                          ?
 │   │   ├── next-env.d.ts                         / <reference types="next" /> / <reference types="next/image-types/global" />
 │   │   ├── next.config.mjs                       Next.js config: static export build, dev server on :2999 with the Jupyter seams for Turbopack and webpack.
-│   │   ├── package-lock.json                     ?
 │   │   ├── package.json                          ?
 │   │   ├── packages/                             ?
-│   │   │   ├── chat-ui/                          ?
-│   │   │   │   ├── package.json                  ?
-│   │   │   │   └── src/                          ?
-│   │   │   │       ├── CodeBlock.tsx             ?
-│   │   │   │       ├── MarkmapDiagram.tsx        ?
-│   │   │   │       ├── MermaidDiagram.tsx        ?
-│   │   │   │       ├── Turn.tsx                  ?
-│   │   │   │       ├── code.css                  Fenced code and diagrams of @gigachad/chat-ui (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`).
-│   │   │   │       ├── diagramPalette.ts         Mirrors the role colors in palette.css (sRGB of the oklch palette). Hardcoded because mermaid can't parse oklch() and…
-│   │   │   │       ├── grammars/                 ?
-│   │   │   │       │   └── likec4.tmLanguage.json  ?
-│   │   │   │       ├── hints.css                 Click hint labels (`hints.ts`). Reads the host's role tokens (--surface-elevated, --ink, --ink-faint, --divider,…
-│   │   │   │       ├── hints.ts                  Keyboard click hints, like Vimium's `f`: label every visible clickable, typing a label activates it.
-│   │   │   │       ├── index.ts                  ?
-│   │   │   │       ├── listEditing.ts            Enter and Tab in a markdown list, shared by every text input that edits markdown (textareas here, the composer's…
-│   │   │   │       ├── markdown.css              Prose presentation of @gigachad/chat-ui.
-│   │   │   │       ├── modules.d.ts              ?
-│   │   │   │       ├── palette.css               gigachad-bot's role colors per mode, the one place their values live.
-│   │   │   │       ├── previewHead.ts            ?
-│   │   │   │       ├── scheme.css                Fallback copy of the oh-lucy-evening scheme (Neovim/Pi), for installs without ~/.os. Edited by hand, no generator. With…
-│   │   │   │       ├── schemeTheme.ts            Shiki theme of the code blocks: TextMate scopes on the color scheme's syntax roles (`--nb-syn-*`), the ones Neovim and…
-│   │   │   │       ├── selectionToMarkdown.ts    ?
-│   │   │   │       ├── shikiBundle.ts            Shiki with every grammar and theme the code blocks use: one chunk `syntaxHighlighting` loads on the first highlight,…
-│   │   │   │       ├── syntaxHighlighting.ts     ?
-│   │   │   │       ├── turn.css                  Q&A turn cards (`Turn.tsx`), the one definition gigachad-bot's chat renders.
-│   │   │   │       ├── useCopyFeedback.ts        ?
-│   │   │   │       └── useHighlightedHtml.ts     ?
-│   │   │   └── deepfocus-ambient                 ?
+│   │   │   └── chat-ui/                          ?
+│   │   │       ├── package.json                  ?
+│   │   │       └── src/                          ?
+│   │   │           ├── CodeBlock.tsx             ?
+│   │   │           ├── MarkmapDiagram.tsx        ?
+│   │   │           ├── MermaidDiagram.tsx        ?
+│   │   │           ├── Turn.tsx                  ?
+│   │   │           ├── code.css                  Fenced code and diagrams of @gigachad/chat-ui (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`).
+│   │   │           ├── diagramPalette.ts         Mirrors the role colors in palette.css (sRGB of the oklch palette). Hardcoded because mermaid can't parse oklch() and…
+│   │   │           ├── grammars/                 ?
+│   │   │           │   └── likec4.tmLanguage.json  ?
+│   │   │           ├── hints.css                 Click hint labels (`hints.ts`). Reads the host's role tokens (--surface-elevated, --ink, --ink-faint, --divider,…
+│   │   │           ├── hints.ts                  Keyboard click hints, like Vimium's `f`: label every visible clickable, typing a label activates it.
+│   │   │           ├── index.ts                  ?
+│   │   │           ├── listEditing.ts            Enter and Tab in a markdown list, shared by every text input that edits markdown (textareas here, the composer's…
+│   │   │           ├── markdown.css              Prose presentation of @gigachad/chat-ui.
+│   │   │           ├── modules.d.ts              ?
+│   │   │           ├── palette.css               gigachad-bot's role colors per mode, the one place their values live.
+│   │   │           ├── previewHead.ts            ?
+│   │   │           ├── scheme.css                Fallback copy of the oh-lucy-evening scheme (Neovim/Pi), for installs without ~/.os. Edited by hand, no generator. With…
+│   │   │           ├── schemeTheme.ts            Shiki theme of the code blocks: TextMate scopes on the color scheme's syntax roles (`--nb-syn-*`), the ones Neovim and…
+│   │   │           ├── selectionToMarkdown.ts    ?
+│   │   │           ├── shikiBundle.ts            Shiki with every grammar and theme the code blocks use: one chunk `syntaxHighlighting` loads on the first highlight,…
+│   │   │           ├── syntaxHighlighting.ts     ?
+│   │   │           ├── turn.css                  Q&A turn cards (`Turn.tsx`), the one definition gigachad-bot's chat renders.
+│   │   │           ├── useCopyFeedback.ts        ?
+│   │   │           └── useHighlightedHtml.ts     ?
 │   │   ├── postcss.config.mjs                    ?
 │   │   ├── public/                               ?
-│   │   │   ├── assets/                           ?
-│   │   │   │   └── icon.png                      ?
-│   │   │   ├── icons/                            ?
-│   │   │   │   ├── apple-touch-icon.png          ?
-│   │   │   │   ├── icon-192.png                  ?
-│   │   │   │   └── icon-512.png                  ?
 │   │   │   └── manifest.webmanifest              ?
 │   │   ├── tsconfig.json                         ?
 │   │   ├── vitest.config.ts                      Vitest for the frontend: jsdom, the test setup, and the same path aliases as tsconfig.json (`@/`, the in-repo packages).
@@ -1688,6 +1590,9 @@
 │       ├── pi_models_json.py                     Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir.
 │       ├── pi_pastes.py                          Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension…
 │       ├── pi_session_files.py                   Read-only parser and lister of Pi and OMP session files: headers, facts, branch transcripts and images.
+│       ├── plugin_runner.py                      Runs one plugin's `server.py` in its project's Python, and checks a plugin folder from the command line.
+│       ├── plugin_service.py                     The backend workers' way to the one `lib.plugins.PluginHost`, which the plugin service (`backend.plugin_service`) runs.
+│       ├── plugins.py                            Project plugins: folders that add a page, a server or both to one project.
 │       ├── postgres_data_store.py                PostgreSQL implementation of the application DataStore contract.
 │       ├── postgres_pool.py                      The process-wide PostgreSQL connection pool.
 │       ├── preview_cleanup.py                    Live previews nobody uses end without anyone opening their thread: a background sweep stops the idle ones…
@@ -1737,96 +1642,70 @@
 │       │   └── prompts.py                        The kinds of workbench chat, one per role `workbench-<kind>` (contract workbench-chat).
 │       ├── workspace_follow_ups.py               Carries on by itself what a click on Review or Merge started (contract workspace-follow-ups).
 │       └── workspace_preview.py                  Live previews of factory workspaces (contract thread-workspaces), on `lib.factory_preview`'s machinery.
-├── templates/                                    ?
-│   ├── latex/                                    ?
-│   │   ├── AGENTS.md                             ?
-│   │   ├── draft/                                ?
-│   │   │   ├── STYLE.md                          ?
-│   │   │   ├── beamerthemedraft.sty              ?
-│   │   │   ├── skeleton.tex                      ?
-│   │   │   └── template.toml                     ?
-│   │   ├── letter/                               ?
-│   │   │   ├── layout.lco                        ?
-│   │   │   ├── sender.lco                        ?
-│   │   │   ├── skeleton.tex                      ?
-│   │   │   └── template.toml                     ?
-│   │   ├── presentation/                         ?
-│   │   │   ├── STYLE.md                          ?
-│   │   │   ├── beamerthemepresentation.sty       ?
-│   │   │   ├── example.pdf                       ?
-│   │   │   ├── example.tex                       ?
-│   │   │   ├── previews/                         ?
-│   │   │   │   ├── figures/                      ?
-│   │   │   │   │   ├── 01-fullbleed.png          ?
-│   │   │   │   │   ├── 02-evidence.png           ?
-│   │   │   │   │   ├── 03-annotated.png          ?
-│   │   │   │   │   ├── 04-chart.png              ?
-│   │   │   │   │   ├── 05-bars.png               ?
-│   │   │   │   │   └── 06-figrow.png             ?
-│   │   │   │   ├── numbers/                      ?
-│   │   │   │   │   ├── 01-hero.png               ?
-│   │   │   │   │   ├── 02-keyfigures.png         ?
-│   │   │   │   │   ├── 03-keyequation.png        ?
-│   │   │   │   │   └── 04-equations.png          ?
-│   │   │   │   ├── process/                      ?
-│   │   │   │   │   ├── 01-steps.png              ?
-│   │   │   │   │   └── 02-gantt.png              ?
-│   │   │   │   ├── tables/                       ?
-│   │   │   │   │   ├── 01-datatable.png          ?
-│   │   │   │   │   └── 02-decision.png           ?
-│   │   │   │   └── text/                         ?
-│   │   │   │       ├── 01-bullets.png            ?
-│   │   │   │       ├── 02-cards.png              ?
-│   │   │   │       ├── 03-statement.png          ?
-│   │   │   │       └── 04-references.png         ?
-│   │   │   ├── primitives/                       ?
-│   │   │   │   ├── figures/                      ?
-│   │   │   │   │   ├── 01-fullbleed.tex          ?
-│   │   │   │   │   ├── 02-evidence.tex           ?
-│   │   │   │   │   ├── 03-annotated.tex          ?
-│   │   │   │   │   ├── 04-chart.tex              ?
-│   │   │   │   │   ├── 05-bars.tex               ?
-│   │   │   │   │   └── 06-figrow.tex             ?
-│   │   │   │   ├── numbers/                      ?
-│   │   │   │   │   ├── 01-hero.tex               ?
-│   │   │   │   │   ├── 02-keyfigures.tex         ?
-│   │   │   │   │   ├── 03-keyequation.tex        ?
-│   │   │   │   │   └── 04-equations.tex          ?
-│   │   │   │   ├── process/                      ?
-│   │   │   │   │   ├── 01-steps.tex              ?
-│   │   │   │   │   └── 02-gantt.tex              ?
-│   │   │   │   ├── tables/                       ?
-│   │   │   │   │   ├── 01-datatable.tex          ?
-│   │   │   │   │   └── 02-decision.tex           ?
-│   │   │   │   └── text/                         ?
-│   │   │   │       ├── 01-bullets.tex            ?
-│   │   │   │       ├── 02-cards.tex              ?
-│   │   │   │       ├── 03-statement.tex          ?
-│   │   │   │       └── 04-references.tex         ?
-│   │   │   ├── skeleton.tex                      ?
-│   │   │   └── template.toml                     ?
-│   │   └── render.py                             Render each template set's primitives into example.tex, build example.pdf and one preview PNG per primitive.
-│   ├── prompts/                                  ?
-│   │   ├── _blocks/                              ?
-│   │   │   ├── didactics.md                      ?
-│   │   │   ├── format-emoji.md                   ?
-│   │   │   ├── format-general.md                 ?
-│   │   │   └── wiki-style.md                     ?
-│   │   ├── _order                                ?
-│   │   ├── advisor.md                            ?
-│   │   ├── article.md                            ?
-│   │   ├── concept-in-depth.md                   ?
-│   │   ├── empty.md                              ?
-│   │   ├── feynman.md                            ?
-│   │   ├── quick-overview.md                     ?
-│   │   └── tutor.md                              ?
-│   └── workbench/                                ?
-│       ├── canvas.md                             ?
-│       ├── latex.md                              ?
-│       ├── markdown.md                           ?
-│       ├── notebook.md                           ?
-│       └── pdf.md                                ?
-└── uv.lock                                       ?
+└── templates/                                    ?
+    ├── latex/                                    ?
+    │   ├── AGENTS.md                             ?
+    │   ├── draft/                                ?
+    │   │   ├── STYLE.md                          ?
+    │   │   ├── beamerthemedraft.sty              ?
+    │   │   ├── skeleton.tex                      ?
+    │   │   └── template.toml                     ?
+    │   ├── letter/                               ?
+    │   │   ├── layout.lco                        ?
+    │   │   ├── sender.lco                        ?
+    │   │   ├── skeleton.tex                      ?
+    │   │   └── template.toml                     ?
+    │   ├── presentation/                         ?
+    │   │   ├── STYLE.md                          ?
+    │   │   ├── beamerthemepresentation.sty       ?
+    │   │   ├── example.tex                       ?
+    │   │   ├── primitives/                       ?
+    │   │   │   ├── figures/                      ?
+    │   │   │   │   ├── 01-fullbleed.tex          ?
+    │   │   │   │   ├── 02-evidence.tex           ?
+    │   │   │   │   ├── 03-annotated.tex          ?
+    │   │   │   │   ├── 04-chart.tex              ?
+    │   │   │   │   ├── 05-bars.tex               ?
+    │   │   │   │   └── 06-figrow.tex             ?
+    │   │   │   ├── numbers/                      ?
+    │   │   │   │   ├── 01-hero.tex               ?
+    │   │   │   │   ├── 02-keyfigures.tex         ?
+    │   │   │   │   ├── 03-keyequation.tex        ?
+    │   │   │   │   └── 04-equations.tex          ?
+    │   │   │   ├── process/                      ?
+    │   │   │   │   ├── 01-steps.tex              ?
+    │   │   │   │   └── 02-gantt.tex              ?
+    │   │   │   ├── tables/                       ?
+    │   │   │   │   ├── 01-datatable.tex          ?
+    │   │   │   │   └── 02-decision.tex           ?
+    │   │   │   └── text/                         ?
+    │   │   │       ├── 01-bullets.tex            ?
+    │   │   │       ├── 02-cards.tex              ?
+    │   │   │       ├── 03-statement.tex          ?
+    │   │   │       └── 04-references.tex         ?
+    │   │   ├── skeleton.tex                      ?
+    │   │   └── template.toml                     ?
+    │   └── render.py                             Render each template set's primitives into example.tex, build example.pdf and one preview PNG per primitive.
+    ├── prompts/                                  ?
+    │   ├── _blocks/                              ?
+    │   │   ├── didactics.md                      ?
+    │   │   ├── format-emoji.md                   ?
+    │   │   ├── format-general.md                 ?
+    │   │   └── wiki-style.md                     ?
+    │   ├── _order                                ?
+    │   ├── advisor.md                            ?
+    │   ├── article.md                            ?
+    │   ├── concept-in-depth.md                   ?
+    │   ├── empty.md                              ?
+    │   ├── feynman.md                            ?
+    │   ├── quick-overview.md                     ?
+    │   └── tutor.md                              ?
+    └── workbench/                                ?
+        ├── canvas.md                             ?
+        ├── latex.md                              ?
+        ├── markdown.md                           ?
+        ├── notebook.md                           ?
+        └── pdf.md                                ?
 ```
 
 ## Entry points
@@ -1847,11 +1726,8 @@
 - [`AGENTS.md`](map/AGENTS.md.md)
 - [`CONTEXT.md`](map/CONTEXT.md.md)
 - [`DECISIONS.md`](map/DECISIONS.md.md)
-- [`LICENSE`](map/LICENSE.md)
-- [`LICENSE-EXCEPTION`](map/LICENSE-EXCEPTION.md)
 - [`PRODUCT.md`](map/PRODUCT.md.md)
 - [`README.md`](map/README.md.md)
-- [`bun.lock`](map/bun.lock.md)
 - [`bunfig.toml`](map/bunfig.toml.md)
 - [`compose.yaml`](map/compose.yaml.md)
 - [`db/`](map/db.md)
@@ -1872,6 +1748,6 @@
 - [`run-preview-gate.sh`](map/run-preview-gate.sh.md)
 - [`run.sh`](map/run.sh.md)
 - [`scripts/`](map/scripts.md)
+- [`skills/`](map/skills.md)
 - [`src/`](map/src.md)
 - [`templates/`](map/templates.md)
-- [`uv.lock`](map/uv.lock.md)

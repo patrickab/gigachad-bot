@@ -9,7 +9,6 @@ Workbench preparation, chat and image routes (`backend/routes/workbench.py`, con
 ## Imports
 
 - [`src/frontend/lib/client/api/threads.ts`](threads.ts.md)
-- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
 - [`src/frontend/lib/domain/latex.ts`](../../domain/latex.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md)

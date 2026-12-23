@@ -53,6 +53,7 @@ BACKEND_ONLY_ENV = frozenset({
     "GIGACHAD_ENV",
     "GIGACHAD_DEV_USER",
     "GIGACHAD_JUPYTER_SOCKET",
+    "GIGACHAD_PLUGINS_SOCKET",
     "C4_SERVICE_URL",
     "GIGACHAD_SESSION_OWNER_LOGIN",
     "VIRTUAL_ENV",  # the backend's .venv: uv and other tools would use it in a runner's other repository

@@ -8,7 +8,6 @@ Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): th
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
 - [`src/frontend/lib/client/setup.ts`](../setup.ts.md)
 - [`src/frontend/lib/client/urls.ts`](../urls.ts.md)

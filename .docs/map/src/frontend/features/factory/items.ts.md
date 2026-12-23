@@ -13,7 +13,7 @@
 ## Imported by
 
 - [`src/frontend/features/factory/FactorySurface.tsx`](FactorySurface.tsx.md)
-- [`src/frontend/features/navigation/tabs.ts`](../navigation/tabs.ts.md)
+- [`src/frontend/features/navigation/itemKinds.ts`](../navigation/itemKinds.ts.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../navigation/useCodeMounts.ts.md)
 
 ## Interfaces

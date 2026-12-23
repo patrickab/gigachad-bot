@@ -15,7 +15,6 @@ The registry of language units: every unit of contract repo-map-language-units, 
 
 ## Imported by
 
-- [`packages/memory-store/ts/repo_map/analysis/fixtures/faulty-worker.ts`](../fixtures/faulty-worker.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/index.ts`](../index.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/resolve.ts`](../resolve.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/worker.ts`](../worker.ts.md)
@@ -24,12 +23,12 @@ The registry of language units: every unit of contract repo-map-language-units, 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`unitFor`](#interface-unitFor) | function | ×4 | ×6 | The unit reading `path`, by its last extension; null for a language repo-map does not know. | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:25-27` |
+| [`unitFor`](#interface-unitFor) | function | ×3 | ×5 | The unit reading `path`, by its last extension; null for a language repo-map does not know. | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:25-27` |
 | [`LANGUAGE_UNITS`](#interface-LANGUAGE_UNITS) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:13-20` |
 
 <a id="interface-unitFor"></a>
 
-**`unitFor`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:25-27` · function · ×4 files · ×6 uses
+**`unitFor`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:25-27` · function · ×3 files · ×5 uses
 
 ```ts
 export function unitFor(path: string): LanguageUnit | null

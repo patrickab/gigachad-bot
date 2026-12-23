@@ -12,6 +12,7 @@ One way to run git: captured output, a timeout, and a locale-independent environ
 - [`src/backend/routes/file_git.py`](../backend/routes/file_git.py.md)
 - [`src/backend/routes/file_roots.py`](../backend/routes/file_roots.py.md)
 - [`src/backend/routes/thread_workspace.py`](../backend/routes/thread_workspace.py.md)
+- [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
 - [`src/lib/architecture_workspace.py`](architecture_workspace.py.md)
 - [`src/lib/factory_preview.py`](factory_preview.py.md)
 - [`src/lib/factory_task_code.py`](factory_task_code.py.md)
@@ -25,9 +26,9 @@ One way to run git: captured output, a timeout, and a locale-independent environ
 | --- | --- | --- | --- | --- | --- |
 | [`GitError`](#interface-GitError) | class | ×9 | ×17 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:32-33` |
 | [`git_text`](#interface-git_text) | function | ×4 | ×14 | Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's stderr (else stdout). | `src/lib/git.py:36-45` |
+| [`main_checkout`](#interface-main_checkout) | function | ×3 | ×3 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/git.py:57-69` |
 | [`run_git`](#interface-run_git) | function | ×3 | ×5 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment. | `src/lib/git.py:16-29` |
 | [`git_ok`](#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/git.py:48-54` |
-| [`main_checkout`](#interface-main_checkout) | function | ×2 | ×2 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/git.py:57-69` |
 | [`DEFAULT_TIMEOUT_SECONDS`](#interface-DEFAULT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/git.py:13` |
 | [`repository_top`](#interface-repository_top) | function | ×1 | ×3 | The top of the work tree holding *directory*, None outside one. | `src/lib/git.py:72-77` |
 
@@ -52,6 +53,19 @@ def git_text(
 ```
 
 Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's stderr (else stdout).
+
+<a id="interface-main_checkout"></a>
+
+**`main_checkout`** · `src/lib/git.py:57-69` · function · ×3 files · ×3 uses
+
+```python
+def main_checkout(directory: Path) -> Path | None
+```
+
+The primary checkout of the repository whose work tree holds *directory*, None outside a work tree.
+
+- A linked worktree maps to the clone it branched off, so every worktree of a repository shares one answer
+- A repository without a `.git` folder (bare clone, separate git dir) has no primary checkout: its own top answers
 
 <a id="interface-run_git"></a>
 
@@ -79,19 +93,6 @@ def git_ok(directory: Path, *args: str) -> bool
 ```
 
 Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe.
-
-<a id="interface-main_checkout"></a>
-
-**`main_checkout`** · `src/lib/git.py:57-69` · function · ×2 files · ×2 uses
-
-```python
-def main_checkout(directory: Path) -> Path | None
-```
-
-The primary checkout of the repository whose work tree holds *directory*, None outside a work tree.
-
-- A linked worktree maps to the clone it branched off, so every worktree of a repository shares one answer
-- A repository without a `.git` folder (bare clone, separate git dir) has no primary checkout: its own top answers
 
 <a id="interface-DEFAULT_TIMEOUT_SECONDS"></a>
 

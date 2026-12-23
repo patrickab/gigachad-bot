@@ -15,9 +15,11 @@ import { fileItem, itemOf, scratchItem, tabSurface, useTab, type WorkspaceItem }
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { useMemoryViewer } from "@/features/memory/MemoryViewerContext"
 import {
-  addFileRoot, cloneFileRoot, createTexProjectFile, refreshDocumentLists, refreshProjectDocuments,
+  addFileRoot, cloneFileRoot, createTexProjectFile, pluginsResource, refreshDocumentLists, refreshProjectDocuments,
   refreshRootTree,
 } from "@/lib/client"
+import { usePolling } from "@/hooks/usePolling"
+import { useResource } from "@/hooks/useResource"
 import { SidePanel, SidePanelScroll } from "@/components/ui/SidePanel"
 import { ArchiveSelector } from "./ArchiveSelector"
 import { useBranches } from "./BranchContext"
@@ -31,6 +33,9 @@ import { useFileRename } from "./useFileRename"
 import { useProjectActions } from "./useProjectActions"
 import { useWorkspaceDocuments } from "./useWorkspaceDocuments"
 import { directoryEntries, owningProject, projectItems, workspaceItems } from "./workspaceTree"
+
+const NO_PLUGINS = {}
+const PLUGIN_POLL_MS = 10_000
 
 /** `name` as a LaTeX project file name: `.tex` appended unless it names its own extension. */
 const texFileName = (name: string) => (/\.[^./]+$/.test(name) ? name : `${name}.tex`)
@@ -60,6 +65,7 @@ export function Sidebar(props: SidebarProps) {
   }
   const front = {
     appMode: tabSurface(tab), activeCanvasPath: itemOf(tab, "canvas")?.path ?? null, activeDocumentPath: (itemOf(tab, "document") ?? itemOf(tab, "workbench"))?.path,
+    activePlugin: itemOf(tab, "plugin")?.path ?? null,
   }
   // A row that switched tabs keeps no focus, so Tab and Space act on the tabs again, as when each tab's own sidebar went inert
   useEffect(() => {
@@ -94,6 +100,9 @@ export function Sidebar(props: SidebarProps) {
   const { renameOf } = useInlineRename()
   const documents = useWorkspaceDocuments({ ...props, onCanvasDeleted, projects, moveHistory: branches.moveHistory })
   const code = useCodeMounts(props)
+  const plugins = useResource(null, pluginsResource, code.hostAccess) ?? NO_PLUGINS
+  // Agents write plugins as folders on disk, which no change event reports
+  usePolling(() => pluginsResource.invalidate(), { intervalMs: PLUGIN_POLL_MS, active: code.hostAccess && !collapsed })
   const fileRename = useFileRename({
     // Opening a stored file in the workbench moves it to disk, so the row may hold the key it had before
     currentPath: ({ path, name, scope }) => {
@@ -122,6 +131,7 @@ export function Sidebar(props: SidebarProps) {
   const activeFile = tab.historyFile
   const activeQaIndex = props.activeQaIndex ?? null
   const items = projectItems({
+    plugins,
     ...props, ...front, ...branches, activeFile, activeQaIndex, ...documents, ...projectActions, ...fileRename, ...folderRows, renameOf, projects, pending, deleteChat, activeProjectSlug: tab.projectSlug,
   })
   const codeContext = { ...props, ...front, ...code, ...fileRename, ...folderRows, renameOf, projects, pending }

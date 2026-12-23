@@ -25,13 +25,14 @@ change log + SSE                    |-- /v1 completion gateway
 | Backend | `127.0.0.1:8001` | `127.0.0.1:8002`, several workers | `src/backend/server.py`; routes are the HTTP boundary, logic lives in `src/lib` |
 | LikeC4 service | `127.0.0.1:8011` | `127.0.0.1:8012` | `src/c4`; stateless parsing, layout and source edits |
 | Jupyter service | Unix socket | Unix socket | `src/backend/jupyter_service.py`; the one owner of the Jupyter Server and its kernels |
+| Plugin service | Unix socket | Unix socket | `src/backend/plugin_service.py`; the one owner of the project plugins' servers |
 | pi-host | `127.0.0.1:8300` | `127.0.0.1:8301` | Bun service: gateway, engine bridge, tool server |
 | pi-host tool server | `8320` by default | `GIGACHAD_TOOLS_PORT` | MCP server `gigachad` for agent threads |
 | Pi engine | One per machine, shared by both | Same | `gigachad-bot-pi-engine.service`; runs the agent threads |
 | Preview gate | `127.0.0.1:30185` | Same, behind Tailscale Serve | `src/backend/preview_gate.py`; the only browser path to previews |
 
 - `run.sh` starts all of them. Only the backend or the frontend ending ends the run.
-- `run-backend.sh` starts LikeC4 and the Jupyter service before the workers. LikeC4 failing its health check fails the launch.
+- `run-backend.sh` starts LikeC4, the Jupyter service and the plugin service before the workers. LikeC4 failing its health check fails the launch.
 - **Never block the event loop**: store, file and git IO blocks, so its handler is a plain `def` or uses `asyncio.to_thread`. One blocking `async def` stalls every request and stream of the worker (`tests/test_route_concurrency.py`).
 - **Several workers run in production**: state in process memory is per worker. What all must see goes through PostgreSQL (rows, `NOTIFY`, advisory locks), a file lock or a single process of its own.
 - `openai` and GPT-Researcher are imported on first use: a module-level import moves their cost into startup.

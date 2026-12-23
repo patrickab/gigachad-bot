@@ -1,5 +1,5 @@
 /**
- * The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory).
+ * The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory, plugin).
  * - Provides the conversation bar's measured fit (`TopBarFitContext`) to the bar's controls and the chat column
  * - Provides the factory agent window's opener (`AgentWindowContext`) and mounts that one window (`AgentWindow`)
  * - Trap: a card bar (its controls cover the column) moves a conversation's surface below the bar; otherwise it runs under the bar
@@ -23,6 +23,7 @@ import { CanvasCaptureContext, LazyCanvasWorkspace } from "@/features/editor/can
 import type { useCanvasView } from "@/features/editor/canvas/useCanvasView"
 import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchitectureWindow"
 import { LazyAgentWindow, LazyFactorySurface } from "@/features/factory/LazyFactory"
+import { LazyPluginTab } from "@/features/plugins/LazyPlugin"
 import { AgentWindowContext } from "@/features/pi/agentWindow"
 import { LazyLatexWorkbench } from "@/features/latex/LazyLatexWorkbench"
 import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/features/workbench/LazyWorkbench"
@@ -34,6 +35,7 @@ import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"
 import { BARRIER_PAD, BARRIER_TOP, NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/TopBarFit"
 import { TopBar, TopBarPill, TopBarTransparent } from "@/features/navigation/TopBar"
+import { ITEM_KINDS } from "@/features/navigation/itemKinds"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { TopBarSlot, useTopBarSlot } from "@/features/navigation/TopBarSlots"
 import { fileItem, shownItem, tabSurface, useMarkTabActivity, useTab, type WorkspaceItem } from "@/contexts/TabContext"
@@ -352,6 +354,12 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
         runsUnderTopBar: false,
         body: <LazyFactorySurface item={shown} />,
       }
+      case "plugin": return {
+        left: null,
+        right: <>{closeFile}{filePanelToggle}</>,
+        runsUnderTopBar: false,
+        body: <LazyPluginTab key={`${shown.projectSlug}/${shown.path}`} slug={shown.projectSlug ?? ""} name={shown.path} title={shown.pluginTitle ?? shown.path} />,
+      }
     }
   }
   const surface = surfaceFor()
@@ -360,9 +368,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   // The tab picker's order: a keystroke on a canvas, an edit in a document, notebook or workbench (agent turns mark it in `ThreadView`)
   const bodyRef = useRef<HTMLDivElement>(null)
   const markActivity = useMarkTabActivity()
-  const activityKind = shown?.kind === "canvas" || shown?.kind === "architecture" || shown?.kind === "scratch" ? "keystroke"
-    : shown?.kind === "document" || shown?.kind === "workbench" ? "edit"
-    : null
+  const activityKind = shown && ITEM_KINDS[shown.kind].activity
   useEventListener(bodyRef, "keydown", (event) => { if (isKeystroke(event)) markActivity() }, { active: activityKind === "keystroke", capture: true })
   useEventListener(bodyRef, "beforeinput", markActivity, { active: activityKind === "edit", capture: true })
 

@@ -6,10 +6,6 @@ Wire shapes of the Jupyter kernel routes (`/api/jupyter`): the frontend's names 
 
 - [`src/frontend/lib/domain/`](../domain.md)
 
-## Imports
-
-- [`src/frontend/lib/client/generated/openapi.ts`](../client/generated/openapi.ts.md)
-
 ## Imported by
 
 - [`src/frontend/features/notebook/NotebookToolbar.tsx`](../../features/notebook/NotebookToolbar.tsx.md)

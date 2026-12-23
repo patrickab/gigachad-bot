@@ -9,6 +9,8 @@
   relayed live to the thread's sockets under a fresh id and never stored
 - A thread's config record (`lib.thread_configs`, contract thread-config): pi-host reads it before every turn and
   creates it only to adopt a thread that has none; a create never overwrites (409)
+- The plugins of the project a thread works in (`lib.plugins`), found by the thread's workspace: pi-host asks for them
+  before every turn, since only threads of a project with plugins get the plugin tools
 - `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
   error message
 """
@@ -16,6 +18,7 @@
 import asyncio
 from datetime import datetime
 import hmac
+from pathlib import Path
 from typing import Annotated, Literal
 import uuid
 
@@ -24,8 +27,12 @@ from pydantic import ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import Configs, Secrets, ToolStatus, UiParts
-from lib import pi_host, secret_allow_list
+from lib import pi_host, plugin_service, plugins, secret_allow_list
+from lib.git import main_checkout
 from lib.pi_host import ContractModel
+from lib.plugins import Plugin, PluginFailed, PluginNotFound
+from lib.postgres_pool import get_postgres_pool
+from lib.project_store import project_states
 from lib.secret_allow_list import AllowListRefused, SecretNameUnknown
 from lib.thread_configs import ThreadConfig
 from lib.thread_owners import ThreadNotOwned
@@ -220,3 +227,77 @@ async def post_resolve(body: ResolveByName | ResolveByHandle, secrets: Secrets) 
         else:
             value = await asyncio.to_thread(secrets.resolve, body.thread_id, body.handle)
     return ResolvedSecret(value=value)
+
+
+class PluginAction(ContractModel):
+    name: str
+    signature: str
+    description: str
+
+
+class WorkspacePlugin(ContractModel):
+    plugin: str
+    title: str
+    description: str
+    actions: list[PluginAction] = Field(default_factory=list)
+    # Why its actions cannot be listed.
+    error: str | None = None
+
+
+class WorkspacePlugins(ContractModel):
+    plugins: list[WorkspacePlugin]
+
+
+class PluginCall(ContractModel):
+    workspace: str
+    plugin: str
+    action: str
+    input: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class PluginCallResult(ContractModel):
+    result: JsonValue
+
+
+def _workspace_plugins(workspace: str) -> tuple[Path, list[Plugin]]:
+    """The main checkout of *workspace* and the plugins of the projects it belongs to."""
+    folder = main_checkout(Path(workspace)) or Path(workspace)
+    if not (available := plugins.all_plugins()):
+        return folder, []
+    states = project_states(get_postgres_pool(), list(available))
+    return folder, [plugin for slug in plugins.projects_of_folder(states, folder) for plugin in available[slug]]
+
+
+@router.get("/plugins")
+def get_plugins(workspace: str) -> WorkspacePlugins:
+    """The plugins a thread in *workspace* can use; runs none of their code."""
+    _, found = _workspace_plugins(workspace)
+    entries = [WorkspacePlugin(plugin=p.name, title=p.title, description=p.description, error=p.error) for p in found]
+    return WorkspacePlugins(plugins=entries)
+
+
+@router.get("/plugins/actions")
+async def get_plugin_actions(workspace: str) -> WorkspacePlugins:
+    """The same with each plugin's actions, which starts their servers."""
+    folder, found = await asyncio.to_thread(_workspace_plugins, workspace)
+
+    async def described(plugin: Plugin) -> WorkspacePlugin:
+        actions, error = [], plugin.error
+        try:
+            actions = [PluginAction.model_validate(action) for action in await plugin_service.host().actions(plugin, folder)]
+        except PluginFailed as failure:
+            error = str(failure)
+        return WorkspacePlugin(plugin=plugin.name, title=plugin.title, description=plugin.description, actions=actions, error=error)
+
+    return WorkspacePlugins(plugins=await asyncio.gather(*map(described, found)))
+
+
+@router.post("/plugins/call")
+async def post_plugin_call(body: PluginCall) -> PluginCallResult:
+    folder, found = await asyncio.to_thread(_workspace_plugins, body.workspace)
+    plugin = next((plugin for plugin in found if plugin.name == body.plugin), None)
+    if plugin is None:
+        names = ", ".join(plugin.name for plugin in found) or "none"
+        raise HTTPException(status_code=404, detail=f"This project has no plugin {body.plugin}. Plugins: {names}")
+    with http_errors((PluginNotFound, 404, None), (PluginFailed, 422, None)):
+        return PluginCallResult(result=await plugin_service.host().call(plugin, folder, body.action, body.input))

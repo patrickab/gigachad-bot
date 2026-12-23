@@ -5,17 +5,9 @@
 import { createContext } from "react"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
 import { scratchItem, showingItem, shownItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
-import { parseFactoryPath } from "@/features/factory/items"
+import { ITEM_KINDS, type ShownName } from "@/features/navigation/itemKinds"
 import { relocatedWorkbenchPath, workbenchKindOf } from "@/lib/domain/workbench"
 import { baseName, isInside, kindOf } from "@/lib/paths"
-
-/** The display name project `slug` gives its file `path`, if any. */
-type ShownName = (slug: string | null, path: string) => string | undefined
-
-/** The name a canvas or document item shows: its project's display name, else its file name. */
-function itemName(item: WorkspaceItem, shownName: ShownName): string {
-  return shownName(item.projectSlug, item.path) ?? baseName(item.path)
-}
 
 /** A fresh chat tab with `config` over the default tab config. */
 export function nextTab(config?: Partial<TabConfig>): Tab {
@@ -45,12 +37,10 @@ export function relocatedTab(tab: Tab, oldSlug: string, newSlug: string): Tab {
   }
 }
 
-const FILE_ITEM_KINDS: readonly WorkspaceItem["kind"][] = ["canvas", "document", "workbench"]
-
 /** `tab` with its file item moved from `oldPath` to `newPath` after a rename, or `tab` itself. A workbench item keeps its editor session. Reads the held item, shown or not. */
 export function renamedTab(tab: Tab, oldPath: string, newPath: string): Tab {
   const item = tab.workspaceItem
-  if (!item || item.path !== oldPath || !FILE_ITEM_KINDS.includes(item.kind)) return tab
+  if (!item || item.path !== oldPath || !ITEM_KINDS[item.kind].holdsFile) return tab
   const sessionKey = item.kind === "workbench" ? { sessionKey: item.sessionKey ?? oldPath } : {}
   return { ...tab, workspaceItem: { ...item, path: newPath, ...sessionKey } }
 }
@@ -88,12 +78,13 @@ function isSamePiTarget(item: WorkspaceItem | null, target: { threadId: string }
   return "threadId" in target ? item.pi?.threadId === target.threadId : item.pi?.sessionId === target.sessionId
 }
 
-/** The tab already showing file `item` or Pi thread `item`, the active one first: opening it again switches there instead of duplicating it. Reads the held item, shown or not. */
+/** The tab already showing file, plugin or Pi thread `item`, the active one first: opening it again switches there instead of duplicating it. Reads the held item, shown or not. */
 export function tabShowingItem(tabs: Tab[], item: WorkspaceItem, activeId: string): Tab | undefined {
   const piTarget = piTargetOf(item)
-  if (!piTarget && !FILE_ITEM_KINDS.includes(item.kind)) return undefined
+  const isPlugin = item.kind === "plugin"
+  if (!piTarget && !isPlugin && !ITEM_KINDS[item.kind].holdsFile) return undefined
   const shows = ({ workspaceItem }: Tab) => workspaceItem?.kind === item.kind
-    && (piTarget ? isSamePiTarget(workspaceItem, piTarget) : workspaceItem.path === item.path)
+    && (piTarget ? isSamePiTarget(workspaceItem, piTarget) : workspaceItem.path === item.path && (!isPlugin || workspaceItem.projectSlug === item.projectSlug))
   return tabs.find((tab) => tab.id === activeId && shows(tab)) ?? tabs.find(shows)
 }
 
@@ -106,8 +97,8 @@ export function parseSavedTabs(raw: string | null): SavedTabs | null {
   try {
     const saved = JSON.parse(raw) as Partial<SavedTabs>
     if (!Array.isArray(saved.tabs)) return null
-    // An older build's omp or learn tab: nothing shows them any more
-    const kept = (saved.tabs as (Tab & { appMode?: string })[]).filter((tab) => tab.appMode !== "omp" && !["omp", "learn"].includes(tab.workspaceItem?.kind as string))
+    // Another build's tab of a kind this one does not know (an older one's omp or learn): nothing shows it
+    const kept = (saved.tabs as (Tab & { appMode?: string })[]).filter((tab) => tab.appMode !== "omp" && (!tab.workspaceItem || Object.hasOwn(ITEM_KINDS, tab.workspaceItem.kind)))
     const tabs = kept.map(({ appMode, ...tab }): Tab => {
       // An older build's tab: `appMode` named its surface, "chat" over an item hid it, "canvas" without one was the scratch canvas
       const workspaceItem = appMode === "canvas" && !tab.workspaceItem ? scratchItem(tab.projectSlug) : tab.workspaceItem
@@ -125,7 +116,7 @@ export function parseSavedTabs(raw: string | null): SavedTabs | null {
 export function filesOfTabs(tabs: readonly Tab[]): Set<string> {
   const files = new Set<string>()
   for (const { workspaceItem } of tabs) {
-    if (workspaceItem && FILE_ITEM_KINDS.includes(workspaceItem.kind)) files.add(workspaceItem.path)
+    if (workspaceItem && ITEM_KINDS[workspaceItem.kind].holdsFile) files.add(workspaceItem.path)
   }
   return files
 }
@@ -133,7 +124,7 @@ export function filesOfTabs(tabs: readonly Tab[]): Set<string> {
 /** Whether `tab` shows the deleted `path` (a file or a folder): its file item lies inside it, or it is a workbench of a LaTeX project folder inside it. */
 export function showsRemoved(tab: Tab, path: string): boolean {
   const item = tab.workspaceItem
-  if (!item || !FILE_ITEM_KINDS.includes(item.kind)) return false
+  if (!item || !ITEM_KINDS[item.kind].holdsFile) return false
   return isInside(item.path, path) || (item.kind === "workbench" && !!item.texFolder && isInside(item.texFolder, path))
 }
 
@@ -165,33 +156,14 @@ export function tabAfterClosing(tabs: Tab[], id: string): string {
 /** Describe the visible surface, not a background item retained by the tab; `shownName` resolves project display names. */
 export function tabLocation(tab: Tab, shownName: ShownName) {
   const item = shownItem(tab)
-  switch (item?.kind) {
-    case "pi": return { category: "code", file: tab.title ?? (item.pi ? baseName(item.pi.repo) : "Pi") }
-    case "workbench": return { category: workbenchKindOf(item.path) ?? "files", file: baseName(item.path) }
-    case "factory": {
-      const { repo, taskId } = parseFactoryPath(item.path)
-      return { category: "factory", file: taskId ? "task" : baseName(repo) }
-    }
-    case "architecture": return { category: "architecture", file: "System overview" }
-    case "canvas": return { category: "canvases", file: itemName(item, shownName) }
-    case "scratch": return { category: "canvases", file: "new.canvas" }
-    case "diff": return { category: "diff", file: baseName(item.path) }
-    case "document": return { category: "files", file: itemName(item, shownName) }
-    default: return { category: "chats", file: tab.title ?? (tab.historyFile ? baseName(tab.historyFile) : "New chat") }
-  }
+  if (item) return ITEM_KINDS[item.kind].location(item, { title: tab.title, shownName })
+  return { category: "chats", file: tab.title ?? (tab.historyFile ? baseName(tab.historyFile) : "New chat") }
 }
 
 /** Activity description of `tab` for screen readers; a chat and the scratch canvas show their latest mode label. */
 export function tabLabel(tab: Tab, modeLabel: string | undefined, shownName: ShownName): string {
   const item = shownItem(tab)
-  switch (item?.kind) {
-    case "pi": return tab.title ?? (item.pi ? baseName(item.pi.repo) : "Pi")
-    case "workbench": return baseName(item.path)
-    case "factory": return "Factory"
-    case "architecture": return "Architecture"
-    case "canvas": case "document": case "diff": return itemName(item, shownName)
-    default: return modeLabel || "Chat"
-  }
+  return (item && ITEM_KINDS[item.kind].label(item, { title: tab.title, shownName })) ?? (modeLabel || "Chat")
 }
 
 /** The tab the tab picker previews and the box in its card the tab is scaled into. */

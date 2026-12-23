@@ -10,7 +10,6 @@
 
 | Name                                     | Description |
 | ---------------------------------------- | --- |
-| [`fixtures/`](analysis/fixtures.md)      | ? |
 | [`languages/`](analysis/languages.md)    | ? |
 | [`cache.ts`](analysis/cache.ts.md)       | Content-keyed parse cache of tree-sitter extractions under the store's .repo-map-cache directory. |
 | [`extract.ts`](analysis/extract.ts.md)   | The per-file pass: text + language unit -> extraction. The only code that holds a syntax tree. |

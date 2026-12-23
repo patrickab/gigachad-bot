@@ -52,6 +52,7 @@ Invariants:
 - [`src/backend/routes/neovim.py`](routes/neovim.py.md)
 - [`src/backend/routes/ocr.py`](routes/ocr.py.md)
 - [`src/backend/routes/pi.py`](routes/pi.py.md)
+- [`src/backend/routes/plugins.py`](routes/plugins.py.md)
 - [`src/backend/routes/projects.py`](routes/projects.py.md)
 - [`src/backend/routes/share_links.py`](routes/share_links.py.md)
 - [`src/backend/routes/sync.py`](routes/sync.py.md)
@@ -74,6 +75,7 @@ Invariants:
 - [`src/lib/jupyter_service.py`](../lib/jupyter_service.py.md)
 - [`src/lib/mineru.py`](../lib/mineru.py.md)
 - [`src/lib/ollama_models.py`](../lib/ollama_models.py.md)
+- [`src/lib/plugin_service.py`](../lib/plugin_service.py.md)
 - [`src/lib/postgres_pool.py`](../lib/postgres_pool.py.md)
 - [`src/lib/preview_cleanup.py`](../lib/preview_cleanup.py.md)
 - [`src/lib/process_owner.py`](../lib/process_owner.py.md)
@@ -86,16 +88,16 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:92` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:139` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:167-168` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:103-136` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:82` |
-| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:95-99` |
+| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:94` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:142` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:170-171` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:105-139` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:84` |
+| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:97-101` |
 
 <a id="interface-DEFAULT_EXECUTOR_WORKERS"></a>
 
-**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:92` · constant · ×0 files · ×0 uses
+**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:94` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_EXECUTOR_WORKERS
@@ -103,7 +105,7 @@ DEFAULT_EXECUTOR_WORKERS
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:139` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:142` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -111,7 +113,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:167-168` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:170-171` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -119,7 +121,7 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:103-136` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:105-139` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]
@@ -127,7 +129,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/server.py:82` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/server.py:84` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -135,7 +137,7 @@ log
 
 <a id="interface-widen_default_executor"></a>
 
-**`widen_default_executor`** · `src/backend/server.py:95-99` · function · ×0 files · ×0 uses
+**`widen_default_executor`** · `src/backend/server.py:97-101` · function · ×0 files · ×0 uses
 
 ```python
 def widen_default_executor() -> None

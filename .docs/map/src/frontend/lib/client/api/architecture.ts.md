@@ -8,7 +8,6 @@ Architecture model routes under /api/architecture, typed by the backend's schema
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
 - [`src/frontend/lib/domain/architecture.ts`](../../domain/architecture.ts.md)
 

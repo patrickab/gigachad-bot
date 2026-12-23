@@ -421,6 +421,7 @@ export function createEngineBridge({
     serveTools(server, setup) {
       toolServer = server;
       if (!setup) return;
+      placeOptions.hasPlugins = (workspace) => setup.records.hasPlugins(workspace);
       threadSetup = createThreadSetup({
         toolServer: server,
         tokenStatePath: setup.tokenStatePath,
