@@ -119,7 +119,7 @@ async def get_repositories(
 
     Worktrees in `~/git/worktrees` are left out: the sidebar lists them under their clone, and their sessions belong to it.
     """
-    worktrees = pi_host.REPOSITORIES_ROOT / "worktrees"
+    worktrees = repository_index.REPOSITORIES_ROOT / "worktrees"
     repositories = [
         repository for repository in await asyncio.to_thread(repository_index.list_repositories)
         if not Path(repository.path).is_relative_to(worktrees)

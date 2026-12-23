@@ -13,7 +13,7 @@ import { IconButton } from "@/components/ui/IconButton"
 import { callFactory } from "@/lib/client"
 import type { FactoryWaveMessage } from "@/lib/domain/factory"
 import { useEventListener } from "@/hooks/useEventListener"
-import { isAltOnly, isTerminalKeyEvent } from "@/lib/utils"
+import { isAltOnly, isTerminalKeyEvent, describeError } from "@/lib/utils"
 import { FactoryCard } from "./FactoryCard"
 import { orchestratorQuestionWave, type FactoryCard as Card } from "./factoryCard"
 
@@ -152,7 +152,7 @@ function OrchestratorAnswer({ wave, open, onClose }: { wave: string; open: boole
       setDraft("")
       onClose()
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
+      setError(describeError(failure))
     } finally {
       setSending(false)
     }

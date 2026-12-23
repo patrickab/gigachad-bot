@@ -34,7 +34,8 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({
 }))
 
 // A Pi tab on a live thread: the network and socket faked (`installFakeThreadBackend`), the app-wide providers stubbed
-vi.mock("@/hooks/useResource", () => ({
+vi.mock("@/hooks/useResource", async (importOriginal) => ({
+  useResourceOnMount: (await importOriginal<typeof import("@/hooks/useResource")>()).useResourceOnMount,
   useResource: () => undefined,
   useResourceState: () => ({ value: undefined, error: null }),
   useResourceFamily: () => ({}),

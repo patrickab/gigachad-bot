@@ -1,10 +1,11 @@
-"use client"
 // One review as a timeline row (a task's round or a wave), plus the row class strings and verdict the timelines share.
 // - Consumes `ShownReview`, which both the task timeline and the wave outcome map their reviews onto
-// - Cost through `formatCost` of `@/lib/domain/factory`, tokens through `./usage`; an unknown failure status shows as is
+// - Cost through `formatCost` of `@/lib/domain/factory`, tokens through `./usage`, durations through
+//   `features/conversation/tools/format`; an unknown failure status shows as is
+"use client"
 
 import type { ReactNode } from "react"
-import { formatDuration } from "@/features/pi/tools/format"
+import { formatDuration } from "@/features/conversation/tools/format"
 import { formatCost } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
 import { formatUsage } from "./usage"

@@ -7,14 +7,13 @@
 //   factory release's (`agent-factory/answers`, the committed copy in `lib/factory-answers`, contract factory-answer-types): the `Factory*` names here are aliases, never copies
 // - Type imports only, so the bundle carries none of the release; a runtime list of an enumeration is a record keyed by its type
 // - Hand-written: what the release does not publish (the action catalogue, error codes, tasks, settings, config, timeline,
-//   contexts, `waves.get`, `waves.message` and `release.status`), stage labels and the formatters
+//   `waves.get`, `waves.message` and `release.status`), stage labels and the formatters
 // - The backend's own routes (task diff, task preview) alias the generated schema (`generated/openapi.ts`); `FactoryActions`
 //   stays hand-written: the backend passes the core's catalogue through with untyped parameter schemas
 
 import type {
-  AgentLaunch, AgentRow, AgentTable, ArchitectTurnView, ArchitectView, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, ModelRole,
-  OrchestratorView, PlanAnswer, PlanMap, PlanView, PointsSummary, Roles, ScoutRow, State, Tier, TreeCount, TreeHeader, TreeMark, TreeRow,
-  TreeRowKind, TreeRowType, TaskRole, Usage, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer,
+  AgentLaunch, AgentRow, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, State, Tier,
+  TaskRole, Usage, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer,
 } from "agent-factory/answers"
 import type { components } from "@/lib/client/generated/openapi"
 
@@ -37,11 +36,6 @@ export type FactoryActionName =
   | "contexts.get" | "scouts.get" | "insights"
   | "release.status" | "release.promote"
   | "map.agentView"
-
-/** Codes of a failed call, in its `detail.code`: the core's refusals and pi-host's own `factory_plugin_missing`. */
-export type FactoryErrorCode =
-  | "invalid" | "not_found" | "busy" | "refused" | "failed"
-  | "factory_plugin_missing"
 
 /** The task actions the core would accept for a task now, as `FactoryTask.actions` lists them. */
 export type FactoryTaskAction = "tasks.retry" | "tasks.cancel" | "tasks.remove" | "tasks.message"
@@ -128,8 +122,6 @@ export const FACTORY_TIERS = Object.keys(TIER_ORDER) as FactoryTier[]
 
 /** The model (`provider/model`) of each tier. */
 export type FactoryTierModels = Record<FactoryTier, string>
-
-export type FactoryRole = ModelRole
 
 /** The tier each role runs on; `coder`: the tiers a task's model may name, the last one its default. */
 export type FactoryRoles = Roles
@@ -330,30 +322,13 @@ export interface FactoryTimeline {
 
 /** Where a wave is: a rejected wave is `blocked` with reason `rejected`. */
 export type FactoryWaveStage = WaveStage
-/** A wave's open points: minors fixed and left, open points of the wave and of its plan. */
-export type FactoryPointsSummary = PointsSummary
 /** One declared task of a wave and, once started, its task (`taskId`) and state (`pending` before the start). */
 export type FactoryWaveTask = WaveView["tasks"][number]
 /** One review of a wave's whole diff; its model is `agent.model`. */
 export type FactoryWaveReview = WaveReview
-/** A scout of a wave as a row of its view. */
-export type FactoryScout = ScoutRow
 /** A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. */
 export type FactoryWave = WaveView
 
-export type FactoryTreeRowKind = TreeRowKind
-export type FactoryTreeRowType = TreeRowType
-export type FactoryTreeMark = TreeMark
-/** How many of a row's tasks or a plan's specifications are done. */
-export type FactoryTreeCount = TreeCount
-/** A plan's map report: pages its stores delivered, hold and cited, and the overview writes. */
-export type FactoryPlanMap = PlanMap
-/** What a click on a tree row opens. */
-export type FactoryTreeDetail = NonNullable<TreeRow["detail"]>
-/** One row of the factory tree, computed by the factory; its `id` starts with its group and keys its open state. */
-export type FactoryTreeRow = TreeRow
-/** The tree's sums: dollars and ms per done task of the averaged plans. */
-export type FactoryTreeHeader = TreeHeader
 /**
  * The factory tree, grouped by the factory.
  *
@@ -362,27 +337,11 @@ export type FactoryTreeHeader = TreeHeader
  * - `history`: closed rows, newest end first
  */
 export type FactoryTree = FactoryTreeAnswer
-/** The groups of tree rows; `unknown` lists what the tree's numbers could not know. */
-export type FactoryTreeGroup = Exclude<keyof FactoryTree, "header" | "unknown">
-
-/** The tree's groups in the order the panel shows them; keyed by every group so one the factory adds fails the type check. */
-const TREE_GROUP_ORDER: Record<FactoryTreeGroup, true> = { now: true, plans: true, history: true }
-export const FACTORY_TREE_GROUPS = Object.keys(TREE_GROUP_ORDER) as FactoryTreeGroup[]
 
 /** One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. */
 export type FactoryAgentRow = AgentRow
-/** One sum per agent type of the agents table; `cost` in dollars, `time` in ms. */
-export type FactoryAgentFoot = AgentTable["foot"][number]
-/** `rows` oldest `started` first; `foot` one per type present. */
-export type FactoryAgentTable = AgentTable
 /** A wave's orchestrator; `wave` (its wave's id) is its key. */
 export type FactoryOrchestrator = OrchestratorView
-/** One turn of a plan's architect. */
-export type FactoryArchitectTurn = ArchitectTurnView
-/** A plan's architect. */
-export type FactoryArchitect = ArchitectView
-/** A plan's own agents: its architect and its scouts. */
-export type FactoryPlanAgents = PlanView
 /** An answer as this frontend reads it: without `version` it counts as 1 (contract answer-version), e.g. a copy stored before it. */
 export type FactoryVersioned<Answer extends { version: number }> = Omit<Answer, "version"> & { version?: number }
 /** `waves.list`; `brainstorm` is null outside a factory session. */
@@ -427,30 +386,6 @@ const WAVE_STAGE_LABELS: Record<FactoryWaveStage, string> = {
 export function waveStageLabel(wave: Pick<FactoryWave, "stage" | "reason" | "interrupted">): string {
   if (wave.interrupted) return "interrupted"
   return wave.stage === "blocked" && wave.reason ? `blocked · ${wave.reason}` : WAVE_STAGE_LABELS[wave.stage]
-}
-
-/** One part of a recorded first context: `stable` = system prompt part, else first message part; `tokens` = ceil(chars / 4). */
-export interface FactoryContextPart {
-  name: string
-  source: string
-  stable: boolean
-  chars: number
-  tokens: number
-  text: string
-}
-
-/** One recorded launch of an agent; `cacheShare` 0..1 of its first request's input read from cache, null when unknown. */
-export interface FactoryAgentContext {
-  role: string
-  at: string
-  parts: FactoryContextPart[]
-  cacheShare: number | null
-}
-
-/** `contexts.get` (params `{agent: "<type>:<id>"}`): the agent's launches oldest first, [] when none was recorded. */
-export interface FactoryContexts {
-  agent: string
-  contexts: FactoryAgentContext[]
 }
 
 /** What a view shows for a number the factory does not know: never 0. */

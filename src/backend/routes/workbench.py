@@ -23,8 +23,8 @@ from pydantic import BaseModel
 
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
-from backend.routes import threads as threads_routes
 from backend.routes.deps import (
+    Configs,
     get_asset_store,
     get_disk_files,
     get_document_store,
@@ -462,7 +462,7 @@ async def post_chat(
     assets: Annotated[AssetStore, Depends(get_asset_store)],
     owners: Annotated[ThreadOwners, Depends(get_thread_owners)],
     imports: Annotated[ThreadImports, Depends(get_thread_imports)],
-    configs: threads_routes.Configs,
+    configs: Configs,
 ) -> OpenedChat:
     """Open the chat of `path` and make its thread the file's active one (`ChatTarget`, `_chat`).
 

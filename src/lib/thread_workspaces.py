@@ -25,7 +25,6 @@ import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import logging
-import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
@@ -33,6 +32,7 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ValidationError
 
+from config import state_dir
 from lib import factory_cli, workspace_preview
 from lib.thread_ui_parts import ThreadUiParts, UiPart
 from lib.upstream import UpstreamContractError
@@ -354,8 +354,7 @@ def _sorted_conflict(conflict: dict[str, Any] | None) -> WorkspaceConflict | Non
 
 
 def _context_file_of(workspace_id: str) -> Path:
-    state_home = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
-    return (Path(state_home) / "gigachad-bot" / "thread-workspaces" / f"{workspace_id}.md").absolute()
+    return (state_dir() / "thread-workspaces" / f"{workspace_id}.md").absolute()
 
 
 def _write_context_file(workspace: ThreadWorkspace, preview: WorkspacePreview | None) -> Path:

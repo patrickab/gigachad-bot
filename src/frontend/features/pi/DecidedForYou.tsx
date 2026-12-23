@@ -15,14 +15,11 @@ import { useNowMs } from "@/hooks/useNowMs"
 import { listDecided, overruleDecided } from "@/lib/client"
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 import { ageLabel } from "./decideInbox"
+import { describeError } from "@/lib/utils"
 
 const DECIDED_POLL_MS = 30_000
 const NO_ENTRIES: readonly DecidedEntry[] = []
 const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-xs text-ink-muted ring-1 ring-ink-muted/40 hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-60"
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
 
 /** The decided entries of the session `origin` (recorded ones only when null), read at mount and every `DECIDED_POLL_MS`. */
 export function useDecidedForYou(origin: string | null): {
@@ -44,7 +41,7 @@ export function useDecidedForYou(origin: string | null): {
         setEntries(decided)
         setReadError(null)
       },
-      (failure) => isCurrent() && setReadError(errorMessage(failure)),
+      (failure) => isCurrent() && setReadError(describeError(failure)),
     )
   }, [origin])
   useEffect(() => {
@@ -136,7 +133,7 @@ function OverruleField({ entry, onOverruled }: { entry: DecidedEntry; onOverrule
       setError(null)
       onOverruled()
     } catch (failure) {
-      setError(errorMessage(failure))
+      setError(describeError(failure))
     } finally {
       setIsSending(false)
     }

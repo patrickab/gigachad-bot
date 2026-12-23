@@ -18,6 +18,7 @@ import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
 import { ThreadModelPicker } from "./ThreadModelPicker"
 import { ThreadRequests } from "./ThreadRequests"
 import { TranscriptList } from "./TranscriptList"
+import { describeError } from "@/lib/utils"
 
 interface ThreadConversationProps {
   threadId: string
@@ -38,10 +39,6 @@ const selectModel = (state: LiveThreadState) => state.summary?.model ?? null
 const selectIsLoaded = (state: LiveThreadState) => state.isLoaded
 const selectConnection = (state: LiveThreadState) => state.connection
 const selectError = (state: LiveThreadState) => state.error
-
-function messageOf(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason)
-}
 
 /** The thread's own connection while it is not open. */
 function ThreadConnection({ connection }: { connection: ConnectionState }) {
@@ -79,7 +76,7 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
 
   const changeModel = (picked: ModelRef) => {
     setModelError(null)
-    actions.setModel(picked).catch((reason: unknown) => setModelError(messageOf(reason)))
+    actions.setModel(picked).catch((reason: unknown) => setModelError(describeError(reason)))
   }
 
   return (

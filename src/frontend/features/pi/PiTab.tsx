@@ -45,6 +45,7 @@ import { useThreadSubagents } from "./useThreadSubagents"
 import { useThreadTurnActions } from "./useThreadTurnActions"
 import { useThreadWorkspace } from "./useThreadWorkspace"
 import type { PiCommand } from "./types"
+import { describeError } from "@/lib/utils"
 
 /** First message of a Pi tab started from a chat, sent once the tab's thread exists. */
 export interface PiLaunch {
@@ -262,10 +263,6 @@ function launchModelRef(harnesses: Harness[], launch: Pick<PiLaunch, "model" | "
   return modelRefFor(pi, pi.models[controlModels.indexOf(picked)], launch.thinking || null)
 }
 
-function messageOf(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason)
-}
-
 /**
  * A Pi tab without a thread: the chat's empty state (greeting over the lifted composer) and the harness, model and thinking level to
  * start on, from the engine's harness catalog. Its draft is kept per repo, a failed start shows with the composer's notices.
@@ -308,7 +305,7 @@ function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }
       onStarted(thread.threadId, submit)
       return true
     } catch (reason) {
-      setError(messageOf(reason))
+      setError(describeError(reason))
       return false
     } finally {
       setStarting(false)

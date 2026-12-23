@@ -28,7 +28,7 @@ from backend.routes.deps import (
     get_references,
     get_relocate,
 )
-from backend.routes.schemas import FileListResponse, FileMeta, file_meta, folder_meta
+from backend.routes.schemas import FileListResponse, FileMeta, StatusResponse, file_meta, folder_meta
 from lib import document_service, jupyter_service
 from lib.architecture_workspace import ArchitectureStore
 from lib.asset_store import AssetStore
@@ -80,12 +80,6 @@ class RenamedDocument(FileMeta):
     """The renamed document and the absolute paths of the other files whose content the rename rewrote."""
 
     changed: list[str] = Field(default_factory=list)
-
-
-class StatusResponse(BaseModel):
-    """An acknowledgement, always `{"status": "ok"}`."""
-
-    status: str
 
 
 class RemovedDocuments(StatusResponse):

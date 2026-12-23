@@ -16,6 +16,7 @@ import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { landThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
+import { describeError } from "@/lib/utils"
 
 type WorkspaceAction = "review" | "merge"
 
@@ -76,10 +77,6 @@ function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[] {
   return []
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 /** The thread's workspace state and actions; nothing while it has no workspace or before its first read. */
 export function ThreadWorkspaceControls({ threadId }: { threadId: string }) {
   const { state } = useThreadWorkspaceState(threadId)
@@ -98,7 +95,7 @@ export function ThreadWorkspaceControls({ threadId }: { threadId: string }) {
     try {
       threadWorkspaceResource(threadId).set(await ACTION_REQUESTS[action](threadId))
     } catch (error) {
-      setRefusal({ action, message: messageOf(error), state: workspace.state })
+      setRefusal({ action, message: describeError(error), state: workspace.state })
       popover.show()
     } finally {
       setPendingAction(null)

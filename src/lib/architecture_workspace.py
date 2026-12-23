@@ -10,13 +10,15 @@ and commits what changed.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from contextlib import suppress
 from dataclasses import dataclass
 import hashlib
 import json
 import os
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+from lib.atomic_write import write_atomically
 from lib.data_store import (
     ByteStore,
     DataStore,
@@ -31,6 +33,9 @@ from lib.data_store import (
 )
 from lib.git import run_git
 from lib.storage_namespace import GRAPH, architecture_prefix, project_json
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 SOURCE_SUFFIX = ".c4"
 # Where a project's architecture lives inside its linked workspace (the file root named like the project).
@@ -110,9 +115,7 @@ class DirectoryFiles:
         for key, content, _ in writes:
             path = self._path(key)
             path.parent.mkdir(parents=True, exist_ok=True)
-            staged = path.with_name(f".{path.name}.tmp")
-            staged.write_bytes(content)
-            os.replace(staged, path)
+            write_atomically(path, content)
             revisions.append(self._revision(content))
         for key in deletes:
             self.delete(key)
@@ -240,8 +243,6 @@ class ArchitectureStore:
         if writes:
             self._files.apply(writes, [])
         for key in gone:
-            try:
+            with suppress(StorageNotFoundError):
                 self._files.delete(key)
-            except StorageNotFoundError:
-                pass
 

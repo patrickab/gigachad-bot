@@ -1,11 +1,11 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import { renderCustomMessage } from "../renderers"
+import { renderCustomMessageItem } from "./customMessageItem"
 import { isSilentShellNotice } from "../ShellNotices"
 import type { CustomMessage } from "../types"
 
 const notice = (details: unknown): CustomMessage => ({ role: "custom", customType: "interactive-shell-transfer", content: "Session w completed. Full output: /x.log", display: true, details } as CustomMessage)
-const show = (details: unknown) => render(<>{renderCustomMessage(notice(details), () => <p>raw text</p>)}</>)
+const show = (details: unknown) => render(<>{renderCustomMessageItem(notice(details), () => <p>raw text</p>)}</>)
 
 describe("interactive-shell notices", () => {
   it("leaves a session that ended well out of the transcript, a failed or unreadable one in", () => {

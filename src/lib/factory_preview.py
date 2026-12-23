@@ -56,6 +56,8 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 import yaml
 
+from config import state_dir
+from lib.atomic_write import write_atomically
 from lib.db_schema import database_url
 from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, export_task_code
 from lib.git import GitError, git_text, main_checkout
@@ -481,8 +483,7 @@ def _factory_document(file: Path) -> dict:
 
 
 def _state_root() -> Path:
-    state_home = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
-    return Path(state_home) / "gigachad-bot" / "factory-previews"
+    return state_dir() / "factory-previews"
 
 
 def _task_directory(task_id: str) -> Path:
@@ -517,9 +518,7 @@ def _readable_state(task_id: str) -> PreviewState | None:
 def _write_state(state: PreviewState) -> None:
     """Replace the task's `state.json` in one step: a reader never sees half a file."""
     file = _task_directory(state.task_id) / "state.json"
-    scratch = file.with_suffix(".tmp")
-    scratch.write_text(state.model_dump_json())
-    scratch.replace(file)
+    write_atomically(file, state.model_dump_json().encode())
 
 
 def _filled(template: str, values: dict[str, str]) -> str:

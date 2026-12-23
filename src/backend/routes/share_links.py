@@ -18,16 +18,9 @@ from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
 from backend.http_plumbing import http_errors
-from backend.routes.canvases import (
-    CanvasMutationBatchRequest,
-    CanvasRevision,
-    CanvasSnapshot,
-    apply_mutations,
-    canvas_snapshot,
-    follow_canvas,
-    stream_batches,
-)
+from backend.routes.canvases import apply_mutations, canvas_snapshot, follow_canvas, stream_batches
 from backend.routes.deps import get_share_links
+from backend.routes.schemas import CanvasMutationBatchRequest, CanvasRevision, CanvasSnapshot
 from lib.canvas_store import CanvasMutationStore
 from lib.changes import UserScope
 from lib.data_store import InvalidStorageKey, StorageNotFoundError, validate_key

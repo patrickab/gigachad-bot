@@ -7,7 +7,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 import pytest
 
-from backend.routes.canvases import CanvasMutationBatchRequest
+from backend.routes.schemas import CanvasMutationBatchRequest
 from backend.routes.share_links import (
     ShareTargetRequest,
     create_share,

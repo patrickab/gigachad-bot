@@ -119,10 +119,6 @@ def _base_and_head(task: FactoryTaskRef) -> tuple[str, str]:
     return git_text(repo, "merge-base", branch_tip, target_ref).strip(), head
 
 
-def _is_lockfile(path: str) -> bool:
-    return Path(path).name in LOCKFILE_NAMES
-
-
 def _file_counts(repo: Path, base: str, head: str) -> list[FileCounts]:
     numstat = git_text(repo, "diff", "--no-renames", "--no-ext-diff", "--numstat", "-z", base, head)
     files = []

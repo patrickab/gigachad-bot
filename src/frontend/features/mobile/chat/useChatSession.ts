@@ -10,6 +10,7 @@ import { loadChatHistory, saveChat } from "@/lib/client"
 import { buildHistory, streamChatReply } from "@/lib/chatTurn"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import type { Message, Usage } from "@/lib/domain/types"
+import { describeError } from "@/lib/utils"
 
 /** What a save needs beside the messages, as read from the history file. */
 interface SavedChat {
@@ -30,10 +31,6 @@ export interface ChatSession {
   send: (text: string, model: string) => Promise<void>
   /** Aborts the streaming reply, keeping what arrived. */
   interrupt: () => void
-}
-
-function messageOf(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason)
 }
 
 /** A chat's usage as saved: none before its first reply, as the desktop saves it. */
@@ -70,7 +67,7 @@ export function useChatSession(historyFile: string): ChatSession {
         setMessages(read.messages)
         setChat(read.chat)
       },
-      (reason: unknown) => { if (isCurrent) setError(messageOf(reason)) },
+      (reason: unknown) => { if (isCurrent) setError(describeError(reason)) },
     )
     return () => { isCurrent = false }
   }, [historyFile])
@@ -104,7 +101,7 @@ export function useChatSession(historyFile: string): ChatSession {
       setChat((current) => current && { ...current, usage })
       const finished = [...prior, question, { ...answer }]
       await saveChat(historyFile, chat.projectSlug, finished, { chatId: chat.chatId, title: chat.title, usage: savedUsage(usage) })
-    }).catch((reason: unknown) => setError(`The chat could not be saved: ${messageOf(reason)}`))
+    }).catch((reason: unknown) => setError(`The chat could not be saved: ${describeError(reason)}`))
   }, [chat, historyFile])
 
   const interrupt = useCallback(() => abortRef.current?.(), [])

@@ -2,7 +2,8 @@
  * The store of what the retired engine leaves behind for pi-host: moved threads (an old thread id kept as an alias of
  * the Pi session that continues it) and frozen threads (read-only listing, transcripts and images of every other one).
  *
- * - Consumes: harness-bridge's engine types and `EngineError`; `stateDir` of `../auth.ts` for the default directory
+ * - Consumes: harness-bridge's engine types and `EngineError`; `stateDir` of `../auth.ts` for the default directory;
+ *   the file reads and writes of `../json.ts`
  * - Provides: `openThreadsStore`, read by pi-host's engine; nothing writes the store at runtime and nothing else knows
  *   its files
  *
@@ -19,8 +20,8 @@
  * - Writes of one store are serialised, so concurrent records never lose an alias
  */
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { stat } from "node:fs/promises";
+import { join } from "node:path";
 import {
   EngineError,
   type HarnessId,
@@ -30,6 +31,7 @@ import {
   type TranscriptItem,
 } from "harness-bridge";
 import { stateDir } from "../auth.ts";
+import { isRecord, readIfPresent, writeAtomically } from "../json.ts";
 
 /** One store for every pi-host of the host. */
 export const THREADS_STORE_DIRECTORY = `${stateDir}/threads`;
@@ -96,21 +98,21 @@ export function openThreadsStore(directory: string = THREADS_STORE_DIRECTORY): T
         const movedByThread = await movedThreads();
         const known = movedByThread[threadId];
         movedByThread[threadId] = { piSession: known?.piSession ?? moved.piSession, title: moved.title };
-        await writeWhole(movedPath, JSON.stringify({ version: STORE_VERSION, moved: movedByThread } satisfies MovedFile));
+        await writeAtomically(movedPath, JSON.stringify({ version: STORE_VERSION, moved: movedByThread } satisfies MovedFile));
         return known === undefined;
       }),
 
     writeFrozenThread: ({ summary, transcript, images }) =>
       serialised(async () => {
-        for (const [image, bytes] of images) await writeWhole(imagePath(image), bytes);
+        for (const [image, bytes] of images) await writeAtomically(imagePath(image), bytes);
         const file: TranscriptFile = { version: STORE_VERSION, transcript };
-        await writeWhole(transcriptPath(summary.id), JSON.stringify(file));
+        await writeAtomically(transcriptPath(summary.id), JSON.stringify(file));
       }),
 
     writeFrozenIndex: (index) =>
       serialised(() => {
         const file: FrozenIndexFile = { version: STORE_VERSION, harnesses: index.harnesses, threads: index.threads };
-        return writeWhole(frozenIndexPath, JSON.stringify(file));
+        return writeAtomically(frozenIndexPath, JSON.stringify(file));
       }),
 
     async frozenIndex() {
@@ -126,11 +128,13 @@ export function openThreadsStore(directory: string = THREADS_STORE_DIRECTORY): T
     },
 
     async frozenImage(image) {
+      let bytes: Uint8Array | undefined;
       try {
-        return new Uint8Array(await readFile(imagePath(image)));
+        bytes = await readIfPresent(imagePath(image), "bytes");
       } catch (error) {
-        if (!isMissingFile(error)) throw unavailable(`the frozen image ${image} cannot be read: ${messageOf(error)}`);
+        throw unavailable(`the frozen image ${image} cannot be read: ${messageOf(error)}`);
       }
+      if (bytes !== undefined) return bytes;
       await assertFrozenStoreExists(frozenDirectory);
       return undefined;
     },
@@ -145,9 +149,8 @@ function fileName(id: string): string {
 /** The file's text, undefined when it does not exist; any other failure rejects `unavailable`. */
 async function readText(path: string, what: string): Promise<string | undefined> {
   try {
-    return await readFile(path, "utf8");
+    return await readIfPresent(path);
   } catch (error) {
-    if (isMissingFile(error)) return undefined;
     throw unavailable(`${what} cannot be read (${path}): ${messageOf(error)}`);
   }
 }
@@ -171,14 +174,6 @@ function parseStoreFile<T>(text: string, path: string, isExpectedShape: (value: 
   return parsed;
 }
 
-/** Writes `content` to a temp file beside `path`, then renames it over `path`, so readers see the old or the new file. */
-async function writeWhole(path: string, content: string | Uint8Array): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  const temporaryPath = `${path}.${process.pid}.${crypto.randomUUID()}.tmp`;
-  await writeFile(temporaryPath, content);
-  await rename(temporaryPath, path);
-}
-
 function isMovedFile(value: unknown): value is MovedFile {
   return isVersioned(value) && isRecord(value.moved) && Object.values(value.moved).every(isMovedThread);
 }
@@ -197,14 +192,6 @@ function isTranscriptFile(value: unknown): value is TranscriptFile {
 
 function isVersioned(value: unknown): value is Record<string, unknown> {
   return isRecord(value) && value.version === STORE_VERSION;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isMissingFile(error: unknown): boolean {
-  return isRecord(error) && error.code === "ENOENT";
 }
 
 function messageOf(error: unknown): string {

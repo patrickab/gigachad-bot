@@ -9,7 +9,8 @@ import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, thre
 
 const openFile = vi.hoisted(() => vi.fn())
 vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => openFile }))
-vi.mock("@/hooks/useResource", () => ({
+vi.mock("@/hooks/useResource", async (importOriginal) => ({
+  useResourceOnMount: (await importOriginal<typeof import("@/hooks/useResource")>()).useResourceOnMount,
   useResource: () => undefined,
   useResourceState: () => ({ value: undefined, error: null }),
   useResourceFamily: () => ({}),

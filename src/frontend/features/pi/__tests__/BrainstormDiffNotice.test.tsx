@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import "../BrainstormDiffNotice"
-import { renderCustomMessage } from "../renderers"
+import { renderCustomMessageItem } from "./customMessageItem"
 import type { CustomMessage } from "../types"
 
 const show = (details: unknown, content = "question-3 added") =>
-  render(<>{renderCustomMessage({ role: "custom", customType: "brainstorm-diff", content, display: true, timestamp: 0, details } as CustomMessage, () => <p>raw text</p>)}</>)
+  render(<>{renderCustomMessageItem({ role: "custom", customType: "brainstorm-diff", content, display: true, timestamp: 0, details } as CustomMessage, () => <p>raw text</p>)}</>)
 
 describe("brainstorm diff notice", () => {
   it("shows a collapsed card that opens to the rows and text", () => {

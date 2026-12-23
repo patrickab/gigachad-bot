@@ -1,0 +1,70 @@
+import { act, cleanup, renderHook } from "@testing-library/react"
+import { afterEach, describe, expect, it } from "vitest"
+import { useResource, useResourceOnMount } from "@/hooks/useResource"
+import type { Resource } from "@/lib/client"
+
+afterEach(cleanup)
+
+/** A resource holding `initial` whose loads the test settles one by one, each with the signal it was given. */
+function deferredResource<T>(initial: T | undefined) {
+  let value = initial
+  const listeners = new Set<() => void>()
+  const loads: { signal: AbortSignal | undefined; resolve: (next: T) => void; reject: (cause: unknown) => void }[] = []
+  const resource: Resource<T> = {
+    get: () => value,
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    load: (signal) => new Promise<T>((resolve, reject) => {
+      const settle = (next: T) => {
+        value = next
+        listeners.forEach((listener) => listener())
+        resolve(next)
+      }
+      loads.push({ signal, resolve: settle, reject })
+    }),
+    invalidate: () => {},
+    set: (next) => { value = next },
+  }
+  return { resource, loads }
+}
+
+describe("useResourceOnMount", () => {
+  it("loads on mount even when the resource already holds a value", () => {
+    const { resource, loads } = deferredResource("held")
+    const { result } = renderHook(() => useResourceOnMount(resource))
+    expect(result.current).toEqual({ value: "held", error: null })
+    expect(loads).toHaveLength(1)
+  })
+
+  it("answers the failure's text and clears it after a successful load", async () => {
+    const { resource, loads } = deferredResource<string>(undefined)
+    const { result, rerender } = renderHook(({ source }) => useResourceOnMount(source), { initialProps: { source: resource } })
+    await act(async () => { loads[0].reject(new Error("gone")) })
+    expect(result.current).toEqual({ value: undefined, error: "gone" })
+
+    const retried = { ...resource }
+    rerender({ source: retried })
+    await act(async () => { loads[1].resolve("fresh") })
+    expect(result.current).toEqual({ value: "fresh", error: null })
+  })
+
+  it("aborts its load on unmount and sets nothing from its late failure", async () => {
+    const { resource, loads } = deferredResource<string>(undefined)
+    const { result, unmount } = renderHook(() => useResourceOnMount(resource))
+    unmount()
+    expect(loads[0].signal?.aborted).toBe(true)
+    await act(async () => { loads[0].reject(new Error("late")) })
+    expect(result.current.error).toBeNull()
+  })
+})
+
+describe("useResource", () => {
+  it("does not load a resource that already holds a value", () => {
+    const { resource, loads } = deferredResource("held")
+    const { result } = renderHook(() => useResource(null, resource))
+    expect(result.current).toBe("held")
+    expect(loads).toHaveLength(0)
+  })
+})

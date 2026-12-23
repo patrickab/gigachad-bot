@@ -48,7 +48,7 @@ import type { Ask } from "@/lib/domain/decisions"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 import { useUserSetting } from "@/lib/settings/userSettings"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
-import { cn } from "@/lib/utils"
+import { cn, describeError } from "@/lib/utils"
 import { FastLaneCardView, OverviewCardView, type OverviewActions } from "./BrainstormCards"
 import { BrainstormDocument } from "./BrainstormDocument"
 import { documentOf, OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
@@ -247,10 +247,6 @@ function EmptyTabNote({ children }: { children: ReactNode }) {
   return <p className="px-2 py-1 font-sans text-xs text-ink-faint">{children}</p>
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof ApiError || error instanceof Error ? error.message : String(error)
-}
-
 /** A section's title row, with its count when given, opening and closing its content. */
 function SectionToggle({ title, count, isOpen, onToggle, children }: {
   title: string
@@ -422,7 +418,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
       setRefusal(cardId, null)
       return true
     } catch (failure) {
-      setRefusal(cardId, errorMessage(failure))
+      setRefusal(cardId, describeError(failure))
       return false
     }
   }, [setRefusal])

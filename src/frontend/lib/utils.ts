@@ -1,3 +1,7 @@
+// Small shared UI helpers: class merge, key and target checks, error-to-text conversion.
+// `describeError` shows any caught value; `errorMessage` substitutes a fallback for empty messages.
+// lib/client/** must not import this file (lint boundary).
+
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
@@ -8,6 +12,11 @@ export function cn(...inputs: ClassValue[]) {
 /** True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. */
 export function isTerminalKeyEvent(event: Event): boolean {
   return event.target instanceof Element && event.target.closest("[data-terminal]") !== null
+}
+
+/** Message of an `Error`, else the string form of `error`. */
+export function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
 /** Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. */

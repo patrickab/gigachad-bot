@@ -26,6 +26,7 @@ from psycopg.errors import UndefinedTable
 from psycopg_pool import PoolTimeout
 
 from lib import ollama_models, pi_host, pi_models
+from lib.atomic_write import write_atomically
 from lib.changes import UserScope
 from lib.model_provider_store import ModelProviderStore, providers_for_ui
 from lib.postgres_data_store import PostgresDataStore
@@ -226,22 +227,9 @@ def _stamp(path: Path) -> tuple[int, int] | None:
 
 
 def _write_private(path: Path, content: str, *, unless: Callable[[], bool] | None = None) -> bool:
-    """Replace *path* atomically with an owner-only file, False instead when *unless* holds right before the rename.
-
-    The staging file never outlives the call.
-    """
+    """Replace *path* atomically with an owner-only file, False instead when *unless* holds right before the rename."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    staging = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    try:
-        descriptor = os.open(staging, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(descriptor, "w", encoding="utf-8") as file:
-            file.write(content)
-        if unless is not None and unless():
-            return False
-        os.replace(staging, path)
-        return True
-    finally:
-        staging.unlink(missing_ok=True)
+    return write_atomically(path, content.encode("utf-8"), mode=0o600, unless=unless)
 
 
 @contextmanager

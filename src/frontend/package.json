@@ -12,7 +12,6 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.1",
     "@codemirror/lang-cpp": "^6.0.3",
     "@codemirror/lang-css": "^6.3.1",
@@ -36,7 +35,6 @@
     "@jupyterlab/rendermime-interfaces": "^3.14.4",
     "@jupyterlab/services": "^7.6.4",
     "@lezer/highlight": "^1.2.5",
-    "@lezer/markdown": "^1.8.1",
     "@lumino/widgets": "^2.10.0",
     "@streamdown/math": "^1.0.2",
     "@xterm/addon-fit": "^0.11.0",

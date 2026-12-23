@@ -256,7 +256,6 @@ A moved supervisor thread gets no factory notices:
   - One-time scripts are the promotion's: gigachad's own deploy runs none.
 - Failure tail: every run with a report ends its stdout with its `failed` lines and `report: <path>`, so they are in the last 10 lines the after_land hook's notice shows. An unexpected command error is recorded as `failed deploy: <command> exited <code>`.
 - Pending failures: the deferred job and a full deploy run outside the hook, so their failures go to `~/.local/state/gigachad-bot/deploy-failures.pending`; the next landed run reports each as `failed earlier deploy`, removes the file and exits 1. Until a plan lands they stay unseen.
-- The installer stops, disables and removes the retired `gigachad-bot-omp.service`, and the omp-web units once no omp session runs (see "Retire omp-web").
 
 | Service | Development | Production |
 | --- | --- | --- |
@@ -298,22 +297,15 @@ cd "$PROD" && uv run agent-sandbox doctor --profile gigachad
 
 On a host still running omp-web, after the redeploy that removed it:
 
-1. Reinstall the units. `install-systemd-service.sh` stops, disables and removes `gigachad-bot-omp-web-gate.service`, `gigachad-bot-omp-web.service` and `gigachad-bot-omp-web-host.service` only when no omp session runs (omp-web's `runningSessionIds`, else the processes the host daemon runs besides itself). Otherwise it keeps them and reports how many sessions run: rerun once they are idle.
-
-   ```bash
-   "$PROD/deploy/install-systemd-service.sh"
-   systemctl --user list-unit-files 'gigachad-bot-omp-web*'   # expect none
-   ```
-
-2. Turn off Tailscale Serve on `:8443` (pointed at the removed gate):
+1. Turn off Tailscale Serve on `:8443` (pointed at the removed gate):
 
    ```bash
    tailscale serve --https=8443 off
    tailscale serve status   # expect :443, :8444 and :8445 only
    ```
 
-3. Remove the `GIGACHAD_OMP_WEB_*` lines from `$ENV`.
-4. Optional cleanup: `~/.local/share/gigachad-bot/ompweb-upstream*` (served worktree, daemon log, lock) and `~/git/ompweb_original`. Old omp sessions stay in `~/.omp/agent/sessions`, reachable through the `omp` CLI.
+2. Remove the `GIGACHAD_OMP_WEB_*` lines from `$ENV`.
+3. Optional cleanup: `~/.local/share/gigachad-bot/ompweb-upstream*` (served worktree, daemon log, lock) and `~/git/ompweb_original`. Old omp sessions stay in `~/.omp/agent/sessions`, reachable through the `omp` CLI.
 
 Development: `run.sh` no longer starts omp-web. An instance an earlier `run.sh` started on `127.0.0.1:30177` ends with that run; its `ompweb host` daemon loop (started with `setsid`) runs until you stop it, once its omp sessions are idle: `pkill -f 'omp-web.js host'`.
 
@@ -365,7 +357,6 @@ Once per production host, before service startup:
 
 3. Check: `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:30185/` prints `403` (no Tailnet login).
 
-- Host that ran the Agents-in-a-box factory engine: `install-systemd-service.sh` stops, disables and removes `gigachad-bot-factory.service`. Remove `GIGACHAD_FACTORY_URL` from `$ENV`. Optional cleanup: the `factory` database in production PostgreSQL and `~/.config/agent-sandbox/factory.yaml`.
 - Repository contracts: [Agent factory](system-overview.md#agent-factory).
 
 ## 2. Publish the private HTTPS ingress

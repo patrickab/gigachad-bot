@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { canvasEndpoint, loadCanvasSnapshot, loadFileViewerText, subscribeToCanvasMutationBatches } from "@/lib/client"
 import { applyCanvasMutations, parseCanvasDoc, type CanvasDocument, type CanvasMutation } from "@/lib/domain/canvasDocument"
+import { describeError } from "@/lib/utils"
 
 interface CanvasLoad {
   document: CanvasDocument | null
@@ -17,10 +18,6 @@ interface CanvasLoad {
 
 export function isDiskCanvas(canvasKey: string): boolean {
   return canvasKey.startsWith("/")
-}
-
-function messageOf(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
 }
 
 /** Canvas `canvasKey` as stored now, null until loaded; mount it once per key. */
@@ -33,7 +30,7 @@ export function useCanvasDocument(canvasKey: string): CanvasLoad {
     let isActive = true
     let stopStream = () => {}
     const show = (loaded: CanvasDocument) => { if (isActive) setDocument(loaded) }
-    const fail = (cause: unknown) => { if (isActive) setError(messageOf(cause)) }
+    const fail = (cause: unknown) => { if (isActive) setError(describeError(cause)) }
 
     if (isDiskCanvas(canvasKey)) {
       loadFileViewerText(canvasKey).then((text) => show(parseCanvasDoc(text)), fail)

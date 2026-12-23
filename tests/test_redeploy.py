@@ -515,8 +515,7 @@ def test_upstream_landing_on_another_branch_deploys_nothing(deployment: Deployme
     assert has_line(report_lines(done), "skipped pi-context-prune")
 
 
-def test_unit_installer_removes_the_retired_engine_unit_and_installs_none(tmp_path: Path):
-    retired_unit = "gigachad-bot-t3-engine.service"
+def test_unit_installer_installs_the_current_units(tmp_path: Path):
     worktree = tmp_path / "prod"
     shutil.copytree(REPOSITORY / "deploy", worktree / "deploy")
     for runner in (".venv/bin/uvicorn", "run-backend.sh", "run-pi-engine.sh", "run-preview-gate.sh"):
@@ -525,7 +524,6 @@ def test_unit_installer_removes_the_retired_engine_unit_and_installs_none(tmp_pa
         fake_command(runner_path.parent, runner_path.name, "")
     unit_dir = tmp_path / "config/systemd/user"
     unit_dir.mkdir(parents=True)
-    (unit_dir / retired_unit).write_text("[Unit]\n")
     binaries = tmp_path / "bin"
     binaries.mkdir()
     fake_command(binaries, "systemctl", f'echo "$*" >>{tmp_path}/systemctl.log\n')
@@ -534,8 +532,4 @@ def test_unit_installer_removes_the_retired_engine_unit_and_installs_none(tmp_pa
     done = run_script(worktree / "deploy/install-systemd-service.sh", environment)
 
     assert done.returncode == 0, done.stderr
-    assert not (unit_dir / retired_unit).exists()
     assert (unit_dir / "gigachad-bot-pi-engine.service").exists()
-    systemctl_calls = (tmp_path / "systemctl.log").read_text().splitlines()
-    assert f"--user disable --now {retired_unit}" in systemctl_calls
-    assert [call for call in systemctl_calls if call.startswith("--user enable") and retired_unit in call] == []

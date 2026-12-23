@@ -11,8 +11,14 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes import workbench as workbench_route
-from backend.routes.deps import get_asset_store, get_document_store, get_file_roots, get_thread_imports, get_thread_owners
-from backend.routes.threads import get_thread_configs
+from backend.routes.deps import (
+    get_asset_store,
+    get_document_store,
+    get_file_roots,
+    get_thread_configs,
+    get_thread_imports,
+    get_thread_owners,
+)
 import config
 from lib import engine, extract_queue, latex_templates, pi_session_files
 from lib.git import run_git

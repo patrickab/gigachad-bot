@@ -15,6 +15,7 @@ from lib import engine, pi_host, repository_index, upstream
 from tests.conftest import mounted_roots, request_identity, route_client
 
 TOKEN = "secret-token"
+TOPIC = {"path": "work", "descriptor": "Work", "facts": []}
 
 
 @pytest.fixture(autouse=True)
@@ -32,9 +33,9 @@ def repositories(tmp_path, monkeypatch):
     (root / "notes").mkdir()
     (tmp_path / "dev" / "tool").mkdir(parents=True)
     (tmp_path / "code" / "proj" / ".git").mkdir(parents=True)
-    monkeypatch.setattr(pi_host, "HOME", tmp_path)
-    monkeypatch.setattr(pi_host, "DEV_ROOT", tmp_path / "dev")
-    monkeypatch.setattr(pi_host, "REPOSITORIES_ROOT", root)
+    monkeypatch.setattr(repository_index, "HOME", tmp_path)
+    monkeypatch.setattr(repository_index, "DEV_ROOT", tmp_path / "dev")
+    monkeypatch.setattr(repository_index, "REPOSITORIES_ROOT", root)
     return root
 
 
@@ -85,57 +86,57 @@ def test_urls_follow_the_environment(monkeypatch):
 
 
 async def test_requests_carry_the_bearer_token(monkeypatch):
-    host = _serve(monkeypatch, {"GET /health": (200, {"ok": True, "piVersion": "1.5.2"})})
+    host = _serve(monkeypatch, {"GET /memory/topic": (200, TOPIC)})
 
-    health = await pi_host.health()
+    topic = await pi_host.memory_topic("work")
 
-    assert health.pi_version == "1.5.2"
+    assert topic.descriptor == "Work"
     assert host.requests[0].headers["authorization"] == f"Bearer {TOKEN}"
     assert "origin" not in host.requests[0].headers
 
 
 async def test_a_missing_token_file_means_pi_host_is_unavailable(monkeypatch, token_file):
     token_file.unlink()
-    _serve(monkeypatch, {"GET /health": (200, {"ok": True, "piVersion": "1.5.2"})})
+    _serve(monkeypatch, {"GET /memory/topic": (200, TOPIC)})
 
     with pytest.raises(pi_host.PiHostUnavailable, match="token"):
-        await pi_host.health()
+        await pi_host.memory_topic("work")
 
 
 async def test_consecutive_calls_share_one_pooled_client(monkeypatch):
-    _serve(monkeypatch, {"GET /health": (200, {"ok": True, "piVersion": "1.5.2"})})
+    _serve(monkeypatch, {"GET /memory/topic": (200, TOPIC)})
 
-    await pi_host.health()
+    await pi_host.memory_topic("work")
     first = pi_host._client.built[1]
-    await pi_host.health()
+    await pi_host.memory_topic("work")
 
     assert pi_host._client.built[1] is first
 
 
 async def test_a_call_after_the_pool_was_closed_builds_a_new_client(monkeypatch):
-    host = _serve(monkeypatch, {"GET /health": (200, {"ok": True, "piVersion": "1.5.2"})})
-    await pi_host.health()
+    host = _serve(monkeypatch, {"GET /memory/topic": (200, TOPIC)})
+    await pi_host.memory_topic("work")
     await upstream.close_clients()
 
-    health = await pi_host.health()
+    topic = await pi_host.memory_topic("work")
 
-    assert health.pi_version == "1.5.2"
+    assert topic.descriptor == "Work"
     assert len(host.requests) == 2
 
 
 async def test_a_down_host_is_unavailable_on_a_pooled_client(monkeypatch):
     _serve(monkeypatch, {})
     with pytest.raises(pi_host.PiHostUnavailable):
-        await pi_host.health()
+        await pi_host.memory_topic("work")
 
 
 async def test_a_changed_token_file_is_picked_up(monkeypatch, token_file):
-    host = _serve(monkeypatch, {"GET /health": (200, {"ok": True, "piVersion": "1.5.2"})})
-    await pi_host.health()
+    host = _serve(monkeypatch, {"GET /memory/topic": (200, TOPIC)})
+    await pi_host.memory_topic("work")
 
     token_file.write_text("rotated\n")
     os.utime(token_file, ns=(1, 1))
-    await pi_host.health()
+    await pi_host.memory_topic("work")
 
     assert host.requests[-1].headers["authorization"] == "Bearer rotated"
 
@@ -155,10 +156,10 @@ def test_the_gateway_token_is_its_own_file(monkeypatch, tmp_path):
 async def test_a_pi_host_that_does_not_answer_is_logged_with_the_call_and_the_exception(monkeypatch, caplog):
     _serve(monkeypatch, {})
 
-    with pytest.raises(pi_host.PiHostUnavailable, match=r"does not answer GET /health after \d+ s \(ConnectError"):
-        await pi_host.health()
+    with pytest.raises(pi_host.PiHostUnavailable, match=r"does not answer GET /memory/topic after \d+ s \(ConnectError"):
+        await pi_host.memory_topic("work")
 
-    assert "GET /health failed after" in caplog.text
+    assert "GET /memory/topic failed after" in caplog.text
     assert "ConnectError" in caplog.text
 
 
@@ -208,16 +209,16 @@ def test_logins_without_host_access_are_refused(repositories):
 
 
 async def test_a_changed_shape_is_a_bad_response_naming_the_field(monkeypatch):
-    _serve(monkeypatch, {"GET /health": (200, {"ok": True})})
+    _serve(monkeypatch, {"GET /memory/topic": (200, {"path": "work", "descriptor": "Work"})})
 
-    with pytest.raises(pi_host.PiHostBadResponse, match="piVersion"):
-        await pi_host.health()
+    with pytest.raises(pi_host.PiHostBadResponse, match="facts"):
+        await pi_host.memory_topic("work")
 
 
 async def test_a_refusal_keeps_its_status_and_body(monkeypatch):
-    _serve(monkeypatch, {"GET /health": (409, {"error": "locked"})})
+    _serve(monkeypatch, {"GET /memory/topic": (409, {"error": "locked"})})
 
     with pytest.raises(pi_host.PiHostRejected) as refused:
-        await pi_host.health()
+        await pi_host.memory_topic("work")
 
     assert (refused.value.status, str(refused.value), refused.value.body) == (409, "locked", {"error": "locked"})

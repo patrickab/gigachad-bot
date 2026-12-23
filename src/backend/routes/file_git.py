@@ -10,8 +10,7 @@ from pydantic import BaseModel
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_file_roots
-from backend.routes.file_roots import OkResponse
-from backend.routes.schemas import RootFile
+from backend.routes.schemas import OkResponse, RootFile
 from lib import git_diff, git_worktree
 from lib.file_roots import FileRoots
 from lib.git import GitError

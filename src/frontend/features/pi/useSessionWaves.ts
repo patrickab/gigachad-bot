@@ -11,6 +11,7 @@ import { readStorage, removeStorageUnder, writeStorage } from "@/lib/storage"
 import { type FactoryAgentRow, type FactoryTree, type FactoryWaveList } from "@/lib/domain/factory"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
+import { describeError } from "@/lib/utils"
 
 /** The coder model of a task by task id, without its provider. */
 export type TaskModels = Record<string, string>
@@ -93,7 +94,6 @@ function storeWaveList(sessionId: string, answer: FactoryWaveList): void {
   if (isStorable) writeStorage(storeKey(sessionId), serialized)
 }
 
-const describeFailure = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
 const NO_LIST = { waves: [], orchestrators: [], plans: [], tree: null, agents: null, brainstorm: null }
 
@@ -135,7 +135,7 @@ export function useSessionWaves(sessionId: string | null): SessionFactory {
         (cause: unknown) => {
           if (!current()) return
           console.error("waves.list failed", cause)
-          setError({ sessionId, message: `waves.list failed: ${describeFailure(cause)}` })
+          setError({ sessionId, message: `waves.list failed: ${describeError(cause)}` })
         },
       )
     }

@@ -88,9 +88,10 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
 }))
 // Only the chat histories load, which a save reads again.
 vi.mock("@/hooks/useResource", async (importOriginal) => {
-  const { useResourceState } = await importOriginal<typeof import("@/hooks/useResource")>()
+  const { useResourceState, useResourceOnMount } = await importOriginal<typeof import("@/hooks/useResource")>()
   const { historiesResource } = await import("@/lib/client/state/resources")
   return {
+    useResourceOnMount,
     useResource: () => undefined,
     useResourceState: (label: string | null, resource: Resource<unknown>) => useResourceState(label, resource, resource === historiesResource),
     useResourceFamily: () => ({}),

@@ -18,6 +18,11 @@ TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
 CORS_ORIGINS = [origin.strip() for origin in os.environ.get("GIGACHAD_CORS_ORIGINS", "*").split(",") if origin.strip()]
 
 
+def state_dir() -> Path:
+    """Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call."""
+    return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "gigachad-bot"
+
+
 def is_production() -> bool:
     """Whether this process runs as the production deployment."""
     return os.environ.get("GIGACHAD_ENV") == "production"

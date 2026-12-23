@@ -204,19 +204,6 @@ export async function post<T>(path: string, body: unknown, options: { retryOffli
   return request<T>(path, { ...await jsonInit("POST", body), ...options })
 }
 
-export async function put<T>(path: string, body: unknown, headers: Record<string, string> = {}): Promise<T> {
-  return request<T>(path, await jsonInit("PUT", body, headers))
-}
-
-export async function patch<T>(path: string, body: unknown): Promise<T> {
-  return request<T>(path, await jsonInit("PATCH", body))
-}
-
-export function del<T>(path: string): Promise<T> {
-  // keepalive: a deletion committed while the page unloads still reaches the backend
-  return request<T>(path, { method: "DELETE", keepalive: true })
-}
-
 export function fileForm(file: File | Blob, filename?: string): FormData {
   const form = new FormData()
   if (filename !== undefined) form.append("file", file, filename)

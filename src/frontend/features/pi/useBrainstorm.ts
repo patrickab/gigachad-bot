@@ -10,6 +10,7 @@ import {
   type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
+import { describeError } from "@/lib/utils"
 
 export interface BrainstormData {
   /** Null until `brainstorm.get` answered, and for a null ref. */
@@ -65,7 +66,7 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: strin
       (cause: unknown) => {
         if (cancelled) return
         console.error("brainstorm.get failed", cause)
-        setFailedRead({ refKey, message: cause instanceof Error ? cause.message : String(cause) })
+        setFailedRead({ refKey, message: describeError(cause) })
       },
     )
     // A read takes seconds on a large brainstorm and notices come faster: overlapping reads piled up on the factory, and dropping

@@ -13,12 +13,12 @@ import {
   INSPECT_COMMAND, inspectCommandArgs, inspectReplyFromThreadItems, inspectReplyInItems, type InspectReply, type SubagentRow,
 } from "./subagents"
 import { useThreadSubagents } from "./useThreadSubagents"
+import { describeError } from "@/lib/utils"
 
 const INSPECT_TIMEOUT_MS = 15_000
 
 const isTurnInProgress = (status: ThreadStatus) => status === "running" || status === "waiting"
 
-const messageOf = (reason: unknown) => reason instanceof Error ? reason.message : String(reason)
 
 /** Every child thread id the thread's `subagent` items name. */
 function childThreadIdsOf(items: readonly ThreadItem[]): ReadonlySet<string> {
@@ -32,7 +32,7 @@ async function inspectChildThread(childThreadId: string): Promise<InspectReply> 
     const { transcript } = loadThreadState(childThreadId, wireItems, "idle")
     return inspectReplyFromThreadItems(childThreadId, transcript.items)
   } catch (reason) {
-    return { requestId: childThreadId, error: { code: "unavailable", message: messageOf(reason) } }
+    return { requestId: childThreadId, error: { code: "unavailable", message: describeError(reason) } }
   }
 }
 
@@ -50,7 +50,7 @@ async function inspectBackgroundChild(
   }
   const unsubscribe = store.subscribe(resolveOnReply)
   const timer = setTimeout(() => resolve(failed("No answer from the subagent extension")), INSPECT_TIMEOUT_MS)
-  runCommand(INSPECT_COMMAND, inspectCommandArgs(requestId, target)).catch((reason: unknown) => resolve(failed(messageOf(reason))))
+  runCommand(INSPECT_COMMAND, inspectCommandArgs(requestId, target)).catch((reason: unknown) => resolve(failed(describeError(reason))))
   const reply = await promise
   clearTimeout(timer)
   unsubscribe()

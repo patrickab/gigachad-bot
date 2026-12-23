@@ -10,6 +10,7 @@ import { ElevatedContainer, ElevationProvider } from "@/components/ui/ElevatedCo
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
+import { capturePointerDrag } from "@/lib/pointer"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { InTopBar } from "@/features/navigation/TopBarSlots"
 import { useStoredJson } from "@/hooks/useStoredJson"
@@ -67,33 +68,21 @@ function ColumnGap({ gap, onDrag, onChange }: { gap: number; onDrag: (gap: numbe
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return
     event.preventDefault()
-    const handle = event.currentTarget
-    handle.setPointerCapture(event.pointerId)
     const startX = event.clientX
     const startGap = gap
     let next = gap
-    document.body.style.cursor = "col-resize"
-    document.body.style.userSelect = "none"
-    const onPointerMove = (moved: PointerEvent) => {
-      next = clampGap(startGap + moved.clientX - startX)
-      onDrag(next)
-    }
-    const stop = () => {
-      stopDrag.current = null
-      handle.removeEventListener("pointermove", onPointerMove)
-      handle.removeEventListener("lostpointercapture", onCaptureEnd)
-      document.body.style.cursor = ""
-      document.body.style.userSelect = ""
-    }
-    // Capture ends on release and on cancel alike
-    const onCaptureEnd = () => {
-      stop()
-      onChange(next)
-      onDrag(null)
-    }
-    stopDrag.current = stop
-    handle.addEventListener("pointermove", onPointerMove)
-    handle.addEventListener("lostpointercapture", onCaptureEnd)
+    stopDrag.current = capturePointerDrag(event.currentTarget, event.pointerId, {
+      pageCursor: "col-resize",
+      onMove: (moved) => {
+        next = clampGap(startGap + moved.clientX - startX)
+        onDrag(next)
+      },
+      onEnd: () => {
+        stopDrag.current = null
+        onChange(next)
+        onDrag(null)
+      },
+    })
   }
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const next = { ArrowLeft: gap - GAP_STEP, ArrowRight: gap + GAP_STEP, Home: 0, End: GAP_MAX }[event.key]

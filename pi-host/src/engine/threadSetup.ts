@@ -28,13 +28,12 @@
  *   refresh succeeds; the caller goes on with the thread's previous definition. Refreshes of one thread run one after
  *   another
  * - `setAgent` applies from the thread's next agent process start, so a running process is not disturbed
- * - Versions persist in their state file (written whole, temp file and rename); without one they live in memory
+ * - Versions persist in their state file (a `jsonFileRecord` of `../json.ts`); without one they live in memory
  */
-import { readFile } from "node:fs/promises";
 import type { Engine, McpServer, ModelId, ResolvedPlace, SessionId, SessionSummary } from "harness-bridge";
 import type { ToolServer } from "harness-bridge/tools";
-import { isRecord } from "../json.ts";
-import { writeAtomically, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
+import { isRecord, jsonFileRecord, readIfPresent } from "../json.ts";
+import type { FactoryGrants, ThreadGrant } from "./factoryGrants.ts";
 import { parseDeviations, placeSetup, resolveThreadPlace, type Deviations, type PlaceOptions, type ThreadConfig } from "./roleDefinition.ts";
 
 const SETUP_NOTICE = "This thread's setup could not be refreshed: it runs with its previous setup.";
@@ -208,39 +207,21 @@ async function applyModel(engine: Engine, summary: SessionSummary, place: Resolv
 
 /** Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. */
 export function configVersionStore(statePath?: string): ConfigVersions {
-  let loaded: Promise<Map<string, string>> | undefined;
-  let pendingWrite: Promise<void> = Promise.resolve();
-  const versions = () => (loaded ??= statePath ? readVersions(statePath) : Promise.resolve(new Map()));
-
-  async function change(update: (current: Map<string, string>) => void): Promise<void> {
-    const current = await versions();
-    update(current);
-    if (statePath === undefined) return;
-    const content = JSON.stringify(Object.fromEntries(current), null, 2);
-    const write = pendingWrite.then(() => writeAtomically(statePath, content));
-    pendingWrite = write.catch(() => undefined);
-    await write;
-  }
+  const versions = jsonFileRecord<Map<string, string>>(statePath, {
+    empty: () => new Map(),
+    fromJson(json, path) {
+      const isVersionMap = isRecord(json) && Object.values(json).every((version) => typeof version === "string");
+      if (!isVersionMap) throw new Error(`${path} is no map of thread config versions`);
+      return new Map(Object.entries(json as Record<string, string>));
+    },
+    toJson: (current) => Object.fromEntries(current),
+  });
 
   return {
-    get: async (session) => (await versions()).get(session),
-    set: (session, version) => change((current) => current.set(session, version)),
-    delete: (session) => change((current) => current.delete(session)),
+    get: async (session) => (await versions.value()).get(session),
+    set: (session, version) => versions.change((current) => current.set(session, version)),
+    delete: (session) => versions.change((current) => current.delete(session)),
   };
-}
-
-async function readVersions(statePath: string): Promise<Map<string, string>> {
-  let content: string;
-  try {
-    content = await readFile(statePath, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return new Map();
-    throw error;
-  }
-  const parsed: unknown = JSON.parse(content);
-  const isVersionMap = isRecord(parsed) && Object.values(parsed).every((version) => typeof version === "string");
-  if (!isVersionMap) throw new Error(`${statePath} is no map of thread config versions`);
-  return new Map(Object.entries(parsed as Record<string, string>));
 }
 
 /** `read` called on first use only, its answer kept. */
@@ -264,13 +245,8 @@ function toolServerEntry(toolServer: ToolServer, token: string): McpServer {
 
 /** The tool server's bound tokens; a missing state file holds none. */
 async function readBoundTokens(statePath: string): Promise<BoundToken[]> {
-  let content: string;
-  try {
-    content = await readFile(statePath, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw error;
-  }
+  const content = await readIfPresent(statePath);
+  if (content === undefined) return [];
   const parsed: unknown = JSON.parse(content);
   if (!Array.isArray(parsed) || !parsed.every(isBoundToken)) throw new Error(`${statePath} is no list of bound tokens`);
   return parsed;

@@ -7,7 +7,7 @@
 
 import { memo, useLayoutEffect, useRef, useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { useResource } from "@/features/threads/useResource"
+import { useResourceOnMount } from "@/hooks/useResource"
 import { modelsResource, type Json } from "@/lib/client"
 import type { Message, ToolCallRecord } from "@/lib/domain/types"
 import { rememberLastModel, useUserSetting } from "@/lib/settings/userSettings"
@@ -81,7 +81,7 @@ function ChatMessages({ messages, isStreaming }: { messages: Message[]; isStream
 
 export function ChatConversation({ session }: { session: ChatSession }) {
   const { chat, messages, isStreaming, error, send, interrupt } = session
-  const catalog = useResource(modelsResource)
+  const catalog = useResourceOnMount(modelsResource)
   const [pickedModel, setPickedModel] = useState<string | null>(null)
   const [lastModel] = useUserSetting("last_model")
   const model = pickedModel ?? lastModel

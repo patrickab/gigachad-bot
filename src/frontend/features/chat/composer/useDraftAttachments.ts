@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react"
 import { uploadFile, attachReference, objectUrlOf, releaseObjectUrl } from "@/lib/client"
 import { readReferences, saveAttachmentEdit, withReferenceRead } from "@/features/chat/attachments"
 import type { Attachment } from "@/lib/domain/types"
+import { describeError } from "@/lib/utils"
 
 /** Stores a file and resolves to its attachment. */
 export type StoreFile = (file: File) => Promise<Attachment>
@@ -58,7 +59,7 @@ export function useDraftAttachments(chatId: string, slug: string | null) {
         setAttachments((prev) => [...prev, att])
         if (att.mime === "application/pdf") setUnchosen((prev) => new Set(prev).add(att.name))
       }),
-      (reason: unknown) => settle(() => setUploadError(`Could not upload ${name}: ${reason instanceof Error ? reason.message : String(reason)}`)),
+      (reason: unknown) => settle(() => setUploadError(`Could not upload ${name}: ${describeError(reason)}`)),
     )
   }, [chatId, slug])
 

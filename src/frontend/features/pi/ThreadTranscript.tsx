@@ -58,7 +58,7 @@ import { piCustomText } from "@/lib/domain/threads"
 import type { Attachment } from "@/lib/domain/types"
 import { resolveLocalFileHref } from "@/lib/fileLinks"
 import { isRecord } from "@/lib/utils"
-import type { AgentMessage, ToolCall, ToolRun } from "./types"
+import type { CustomMessage, ToolCall, ToolRun } from "./types"
 
 /** The transcript this component draws, for features that may import `features/pi` but not `features/threads` (the factory). */
 export type { Transcript }
@@ -150,7 +150,7 @@ function toolRunOf(item: ToolCallItem, isTurnRunning: boolean): ToolRun | undefi
 /** A background session that ended well stays out of the transcript, as in the Pi tab. */
 function isSilentShellItem(item: HarnessItem): boolean {
   if (item.type !== "custom/interactive-shell-transfer" || !isRecord(item.payload)) return false
-  return isSilentShellNotice({ role: "custom", customType: "interactive-shell-transfer", details: item.payload.details } as AgentMessage)
+  return isSilentShellNotice({ role: "custom", customType: "interactive-shell-transfer", details: item.payload.details } as CustomMessage)
 }
 
 /** A harness item no renderer took: a displayed Pi `custom/*` message's text, nothing else. */

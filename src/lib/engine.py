@@ -46,8 +46,9 @@ from lib.upstream import TIMEOUT_SECONDS, UpstreamContractError, UpstreamRequest
 log = logging.getLogger(__name__)
 
 LABEL = "engine"
-# Starting a session, a turn or a command waits on the harness, like a Pi child's RPC behind pi-host.
-HARNESS_TIMEOUT_SECONDS = pi_host.CHILD_TIMEOUT_SECONDS
+# Calls that wait on the harness (starting, forking or rewinding a session, a turn, a command) get longer than reads'
+# `TIMEOUT_SECONDS`, so the backend does not hang up on work pi-host's engine is still doing.
+HARNESS_TIMEOUT_SECONDS = 75.0
 _REPLY_WIDGET = "pi.widget/subagent-inspect"
 # Summaries one list asks for at once. Hundreds at once queue in the HTTP pool, whose waiters block the event loop for
 # seconds (every other request stalls) and time out; a few lists at this bound stay under the pool's 100 connections.

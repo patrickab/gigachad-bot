@@ -10,7 +10,7 @@
 import { useMemo } from "react"
 import { ApiError, fetchBytes, type CheckpointId, type OutgoingImage, type ThreadImage } from "@/lib/client"
 import type { Capability } from "@/lib/domain/threads"
-import { blobToDataUrl } from "@/lib/utils"
+import { blobToDataUrl, describeError } from "@/lib/utils"
 import { useThreadActions, useThreadCapabilities, type ThreadActions } from "@/features/threads/useThread"
 import type { ThreadTurnActions, UserItem } from "./ThreadTranscript"
 
@@ -19,7 +19,7 @@ const CONFLICT_STATUS = 409
 function turnErrorMessage(reason: unknown): string {
   const isRunning = reason instanceof ApiError && reason.status === CONFLICT_STATUS && reason.code === "running"
   if (isRunning) return "Wait for the run to finish"
-  return reason instanceof Error ? reason.message : String(reason)
+  return describeError(reason)
 }
 
 /** Run `action`, rejecting with the turn-error wording on failure. */

@@ -88,11 +88,18 @@ from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from backend.routes import deps
 from backend.routes.deps import (
+    Configs,
+    Secrets,
+    ToolStatus,
+    UiParts,
     get_file_roots,
     get_pool,
     get_project_store,
     get_thread_imports,
     get_thread_owners,
+    get_thread_secrets,
+    get_thread_tool_status,
+    get_thread_ui_parts,
     owned_thread,
 )
 from backend.routes.factory import factory_result
@@ -114,9 +121,9 @@ from lib.project_store import ProjectStore
 from lib.thread_configs import ROLE_NAME_PATTERN, Deviations, RoleName, ThreadConfig, ThreadConfigs
 from lib.thread_imports import ImportedThread, ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
-from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound, ThreadSecrets
-from lib.thread_tool_status import NoticeLevel, StatusLine, ThreadToolStatus, ToolNotice
-from lib.thread_ui_parts import ThreadUiParts, UiPart
+from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
+from lib.thread_tool_status import NoticeLevel, StatusLine, ToolNotice
+from lib.thread_ui_parts import UiPart
 from lib.thread_workspaces import OpenedWorkspace, ThreadWorkspace, WorkspaceConflict, WorkspaceEnded
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
@@ -596,34 +603,6 @@ def get_change_announcer(identity: Annotated[RequestIdentity, Depends(get_reques
 
 
 AnnounceChanged = Annotated[Callable[[str], None], Depends(get_change_announcer)]
-
-
-def get_thread_secrets() -> ThreadSecrets:
-    return ThreadSecrets(deps.get_postgres_pool())
-
-
-Secrets = Annotated[ThreadSecrets, Depends(get_thread_secrets)]
-
-
-def get_thread_ui_parts() -> ThreadUiParts:
-    return ThreadUiParts(deps.get_postgres_pool())
-
-
-UiParts = Annotated[ThreadUiParts, Depends(get_thread_ui_parts)]
-
-
-def get_thread_tool_status() -> ThreadToolStatus:
-    return ThreadToolStatus(deps.get_postgres_pool())
-
-
-ToolStatus = Annotated[ThreadToolStatus, Depends(get_thread_tool_status)]
-
-
-def get_thread_configs() -> ThreadConfigs:
-    return ThreadConfigs(deps.get_postgres_pool())
-
-
-Configs = Annotated[ThreadConfigs, Depends(get_thread_configs)]
 
 
 def _matches_filter(summary: engine.ThreadSummary, archived: bool | None, cwd: str | None) -> bool:

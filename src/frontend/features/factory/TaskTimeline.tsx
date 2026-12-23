@@ -2,7 +2,7 @@
 // - Consumes `useTaskTimeline`'s entries in append order, grouped by `groupTimeline`, and the core's task usage
 // - Details (failed output, merge errors, earlier findings) stay behind disclosures
 // - A round's state the frontend does not know (stored by an older factory) shows as "Unknown state" (`knownState`)
-// - Cost through `formatCost` of `@/lib/domain/factory`; durations still through `features/pi/tools/format`
+// - Cost through `formatCost` of `@/lib/domain/factory`; durations through `features/conversation/tools/format`
 "use client"
 
 import { useMemo } from "react"
@@ -10,7 +10,7 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { formatDuration } from "@/features/pi/tools/format"
+import { formatDuration } from "@/features/conversation/tools/format"
 import {
   type FactoryRoundTrigger, type FactoryTimelineData, type FactoryTimelineEntry, type FactoryUsage, formatCost,
 } from "@/lib/domain/factory"

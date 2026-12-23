@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { useState, type ReactNode } from "react"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
-import { PiTopBar, PiTopBarPlaceContext, piModelFor, usePiTopBarPlace, usePlaceInPiTopBar, type PiCatalogProps, type PiSessionControls, type PiTopBarHeader, type PiTopBarSlots } from "../PiTopBar"
+import { PiTopBar, PiTopBarPlaceContext, piModelFor, usePiTopBarPlace, usePlaceInPiTopBar, type PiCatalogProps, type PiTopBarHeader, type PiTopBarSlots } from "../PiTopBar"
 import type { PiModel } from "../types"
 
 vi.mock("@/lib/client/api", () => ({
@@ -28,7 +28,7 @@ const HAIKU: PiModel = { provider: "anthropic", id: "claude-haiku-4-5", name: "C
 const OPUS: PiModel = { provider: "anthropic", id: "claude-opus-4-5", name: "Claude Opus 4.5", reasoning: true }
 const GPT: PiModel = { provider: "openai", id: "gpt-5", reasoning: true }
 
-function controls(overrides: Partial<PiSessionControls> = {}): PiSessionControls {
+function controls(overrides: Partial<PiTopBarHeader["controls"]> = {}): PiTopBarHeader["controls"] {
   return {
     model: OPUS,
     models: [HAIKU, OPUS, GPT],

@@ -11,16 +11,11 @@ import { Code2, Pencil, Server } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Switch } from "@/components/ui/Switch"
 import { platform } from "@/lib/platform"
-import { cn } from "@/lib/utils"
+import { cn, describeError } from "@/lib/utils"
 
 const ADDRESS_EXAMPLE = "https://host.tailnet.ts.net"
 const INPUT_CLASS = "w-full rounded-md border border-divider bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-divider-strong"
 const BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted disabled:opacity-40"
-
-/** The reason a refused setting carries. */
-function refusalMessage(refusal: unknown): string {
-  return refusal instanceof Error ? refusal.message : String(refusal)
-}
 
 /** Address input that stores what the user submits; the app restarts on success. */
 function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: string; autoFocus?: boolean }) {
@@ -32,7 +27,7 @@ function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: stri
     try {
       await platform.setServerOrigin(address)
     } catch (refusal) {
-      setError(refusalMessage(refusal))
+      setError(describeError(refusal))
     }
   }
 
@@ -103,7 +98,7 @@ export function DesktopModeSetting({ rowClassName, labelClassName }: { rowClassN
     try {
       await platform.setMode(isDevMode ? "prod" : "dev")
     } catch (refusal) {
-      setError(refusalMessage(refusal))
+      setError(describeError(refusal))
     }
   }
 
