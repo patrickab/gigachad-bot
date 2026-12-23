@@ -356,12 +356,11 @@ export async function dropPackageSnapshots(exec: Exec, path: string): Promise<vo
  */
 export async function removeWorktree(exec: Exec, repo: string, path: string): Promise<void> {
   if (isMainWorkingTree(path)) throw new Error(`${path} is a repository's main working tree, not a linked worktree: it is not removed`);
-  if (existsSync(path)) {
-    await dropPackageSnapshots(exec, path);
-    // Its failure is not final: a folder git does not know as a worktree is deleted below.
-    await exec(["git", "worktree", "remove", "--force", "--force", path], { cwd: repo });
-    await rm(path, { recursive: true, force: true });
-  }
+  await dropPackageSnapshots(exec, path);
+  // Also for a folder already gone: `prune` alone keeps a locked worktree's note.
+  // Its failure is not final: a folder git does not know as a worktree is deleted below.
+  await exec(["git", "worktree", "remove", "--force", "--force", path], { cwd: repo });
+  await rm(path, { recursive: true, force: true });
   await git(exec, repo, ["worktree", "prune"]);
 }
 

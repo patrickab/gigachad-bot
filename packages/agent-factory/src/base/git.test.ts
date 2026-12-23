@@ -52,8 +52,12 @@ test("removeWorktree removes a worktree with changed and untracked files, folder
   expect(listedWorktrees()).toEqual([repo]);
 });
 
-test("removeWorktree drops git's note of a worktree whose folder is already gone", async () => {
+test.each([
+  ["", false],
+  [" locked", true],
+])("removeWorktree drops git's note of a%s worktree whose folder is already gone", async (_case, isLocked) => {
   const path = addWorktree("gone");
+  if (isLocked) git(repo, "worktree", "lock", path);
   rmSync(path, { recursive: true, force: true });
 
   await removeWorktree(runCommand, repo, path);

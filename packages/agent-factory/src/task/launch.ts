@@ -74,7 +74,7 @@ async function worktreeOfBranch(repo: string, branch: string): Promise<string | 
   return undefined;
 }
 
-/** Best effort, through git only: removes the worktree at `path` and deletes `branch`, the task's own branch, when given. */
+/** Best effort: removes the worktree at `path` and deletes `branch`, the task's own branch, when given. */
 async function removeTaskWorktree(repo: string, path: string | undefined, branch: string | undefined): Promise<void> {
   if (path !== undefined) await removeWorktree(runCommand, repo, path).catch(() => undefined);
   else await runCommand(["git", "worktree", "prune"], { cwd: repo });

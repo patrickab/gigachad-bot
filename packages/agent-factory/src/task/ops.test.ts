@@ -359,6 +359,8 @@ describe("routeMessage", () => {
     const before = pi.states().length;
     const route = await routeMessage(pi.deps, pi.deps.session.snapshot!, async () => wave);
     expect(route).toMatchObject(expected);
+    // `toMatchObject` is a subset match: a `conflict` in the opening would pass it.
+    if (route.kind === "opens") expect(route.opening).toEqual({});
     const added = pi.states().slice(before);
     expect(added.length).toBe(addedStates.length);
     addedStates.forEach((prefix, index) => expect(added[index]).toStartWith(prefix));

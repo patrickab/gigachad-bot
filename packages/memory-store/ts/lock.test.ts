@@ -108,8 +108,8 @@ describe("withLock within one process", () => {
     let runningActs = 0;
     let maxRunningActs = 0;
     let nextStart = Promise.withResolvers<string>();
-    // Each act runs until the test releases it, far longer than the 20 ms poll of a lock-file waiter.
-    const caller = (name: string) => withLock(path, "held", 10_000, async () => {
+    // The wait limit is far below the time `a` holds the lock: a caller polling the lock file would give up.
+    const caller = (name: string) => withLock(path, "held", 10, async () => {
       runningActs += 1;
       maxRunningActs = Math.max(maxRunningActs, runningActs);
       started.push(name);
@@ -122,7 +122,7 @@ describe("withLock within one process", () => {
     const calls = [caller("a")];
     expect(await nextStart.promise).toBe("a");
     calls.push(...names.slice(1).map(caller));
-    await Bun.sleep(50); // the later callers would poll the held lock file here if they were not queued
+    await Bun.sleep(50); // the later callers would time out on the held lock file here if they were not queued
     for (const name of names) {
       nextStart = Promise.withResolvers<string>();
       release.get(name)!();
