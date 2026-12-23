@@ -8,7 +8,6 @@ Project wire types (aliases of the backend's schema, a few fields narrowed for t
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../client/generated/openapi.ts.md)
 - [`src/frontend/lib/domain/files.ts`](files.ts.md)
 
 ## Imported by

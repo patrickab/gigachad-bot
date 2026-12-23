@@ -13,7 +13,6 @@ The shapes of repo-map's directory pages: data, write request and result, and th
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/affected-tests.ts`](affected-tests.ts.md)
-- [`packages/memory-store/ts/repo_map/analysis/fixtures/faulty-worker.ts`](analysis/fixtures/faulty-worker.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/grammars.ts`](analysis/grammars.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/pool.ts`](analysis/pool.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](index.ts.md)
@@ -41,7 +40,7 @@ The shapes of repo-map's directory pages: data, write request and result, and th
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DirectoryPath`](#interface-DirectoryPath) | type | ×12 | ×55 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `packages/memory-store/ts/repo_map/types.ts:10` |
-| [`RepoMapError`](#interface-RepoMapError) | class | ×12 | ×28 |  | `packages/memory-store/ts/repo_map/types.ts:129-150` |
+| [`RepoMapError`](#interface-RepoMapError) | class | ×11 | ×27 |  | `packages/memory-store/ts/repo_map/types.ts:129-150` |
 | [`StoreOptions`](#interface-StoreOptions) | interface | ×10 | ×16 | Root: memory-store root, passed through. | `packages/memory-store/ts/repo_map/types.ts:104-107` |
 | [`Overview`](#interface-Overview) | interface | ×9 | ×13 |  | `packages/memory-store/ts/repo_map/types.ts:58-73` |
 | [`Author`](#interface-Author) | interface | ×5 | ×7 | Who wrote a version. Both non-empty, one line. | `packages/memory-store/ts/repo_map/types.ts:13-16` |
@@ -68,7 +67,7 @@ Repository-relative POSIX path of a directory: "" is the root, else no leading "
 
 <a id="interface-RepoMapError"></a>
 
-**`RepoMapError`** · `packages/memory-store/ts/repo_map/types.ts:129-150` · class · ×12 files · ×28 uses
+**`RepoMapError`** · `packages/memory-store/ts/repo_map/types.ts:129-150` · class · ×11 files · ×27 uses
 
 ```ts
 export class RepoMapError extends Error

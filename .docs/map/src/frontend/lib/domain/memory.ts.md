@@ -6,10 +6,6 @@ Shapes of the host's user memory (memory-store's user_memory plugin, contract us
 
 - [`src/frontend/lib/domain/`](../domain.md)
 
-## Imports
-
-- [`src/frontend/lib/client/generated/openapi.ts`](../client/generated/openapi.ts.md)
-
 ## Imported by
 
 - [`src/frontend/features/memory/MemoryPage.tsx`](../../features/memory/MemoryPage.tsx.md)

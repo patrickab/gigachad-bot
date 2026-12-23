@@ -1,6 +1,6 @@
 # `src/frontend/app/_components/WorkspaceSurface.tsx`
 
-The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory).
+The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory,…
 
 ## Directory
 
@@ -28,10 +28,12 @@ The workspace's top bar and the surface of the tab's current mode (chat, Pi, can
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../../features/navigation/SidebarContext.tsx.md)
 - [`src/frontend/features/navigation/TopBar.tsx`](../../features/navigation/TopBar.tsx.md)
 - [`src/frontend/features/navigation/TopBarSlots.tsx`](../../features/navigation/TopBarSlots.tsx.md)
+- [`src/frontend/features/navigation/itemKinds.ts`](../../features/navigation/itemKinds.ts.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/agentWindow.ts`](../../features/pi/agentWindow.ts.md)
+- [`src/frontend/features/plugins/LazyPlugin.ts`](../../features/plugins/LazyPlugin.ts.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../../features/settings/ModelDropdown.tsx.md)
 - [`src/frontend/features/settings/ReasoningSelector.tsx`](../../features/settings/ReasoningSelector.tsx.md)
 - [`src/frontend/features/settings/ThemeToggle.tsx`](../../features/settings/ThemeToggle.tsx.md)
@@ -52,12 +54,12 @@ The workspace's top bar and the surface of the tab's current mode (chat, Pi, can
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 | Model picker props shared by the chat, document and Pi top bars. | `src/frontend/app/_components/WorkspaceSurface.tsx:49` |
-| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 | The top bar and the surface of the tab's current mode. | `src/frontend/app/_components/WorkspaceSurface.tsx:147-390` |
+| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 | Model picker props shared by the chat, document and Pi top bars. | `src/frontend/app/_components/WorkspaceSurface.tsx:51` |
+| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 | The top bar and the surface of the tab's current mode. | `src/frontend/app/_components/WorkspaceSurface.tsx:149-396` |
 
 <a id="interface-ModelProps"></a>
 
-**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:49` · type · ×1 files · ×1 uses
+**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:51` · type · ×1 files · ×1 uses
 
 ```tsx
 export type ModelProps
@@ -67,7 +69,7 @@ Model picker props shared by the chat, document and Pi top bars.
 
 <a id="interface-WorkspaceSurface"></a>
 
-**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:147-390` · function · ×1 files · ×1 uses
+**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:149-396` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, onLaunched, launchHarness }: WorkspaceSurfaceProps)

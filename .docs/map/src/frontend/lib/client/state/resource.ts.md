@@ -21,7 +21,7 @@ Shared store for backend values every mounted tab reads, e.g. the model catalog.
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Resource`](#interface-Resource) | interface | ×6 | ×9 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
-| [`createResource`](#interface-createResource) | function | ×4 | ×14 | Share `read`'s result between every caller and subscriber. An answer `same` as the value keeps the value and notifies… | `src/frontend/lib/client/state/resource.ts:50-178` |
+| [`createResource`](#interface-createResource) | function | ×4 | ×15 | Share `read`'s result between every caller and subscriber. An answer `same` as the value keeps the value and notifies… | `src/frontend/lib/client/state/resource.ts:50-178` |
 | [`refresh`](#interface-refresh) | function | ×4 | ×6 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:202-206` |
 | [`resourceFamily`](#interface-resourceFamily) | function | ×4 | ×8 | One resource per key, created on first use, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:188-199` |
 | [`ResourceFamily`](#interface-ResourceFamily) | interface | ×1 | ×2 | One resource per key, created on first use, and the members created so far. | `src/frontend/lib/client/state/resource.ts:181-185` |
@@ -41,7 +41,7 @@ One backend value shared by every subscriber.
 
 <a id="interface-createResource"></a>
 
-**`createResource`** · `src/frontend/lib/client/state/resource.ts:50-178` · function · ×4 files · ×14 uses
+**`createResource`** · `src/frontend/lib/client/state/resource.ts:50-178` · function · ×4 files · ×15 uses
 
 ```ts
 export function createResource<T>(

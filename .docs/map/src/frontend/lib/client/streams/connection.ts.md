@@ -18,6 +18,7 @@ The shared core of every stream client (contract client-data-layer, "Streams" an
 - [`src/frontend/lib/client/streams/changes.ts`](changes.ts.md)
 - [`src/frontend/lib/client/streams/factoryChanges.ts`](factoryChanges.ts.md)
 - [`src/frontend/lib/client/streams/fileWatch.ts`](fileWatch.ts.md)
+- [`src/frontend/lib/client/streams/pluginLive.ts`](pluginLive.ts.md)
 - [`src/frontend/lib/client/streams/threadSocket.ts`](threadSocket.ts.md)
 
 ## Interfaces
@@ -25,9 +26,9 @@ The shared core of every stream client (contract client-data-layer, "Streams" an
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ConnectionState`](#interface-ConnectionState) | type | ×7 | ×10 |  | `src/frontend/lib/client/streams/connection.ts:11` |
+| [`createReconnectingStream`](#interface-createReconnectingStream) | function | ×6 | ×6 | Build one stream client on the shared core; nothing connects before the first `subscribe`. | `src/frontend/lib/client/streams/connection.ts:98-277` |
 | [`StreamLink`](#interface-StreamLink) | interface | ×5 | ×5 | How a transport reports one connection to the core. | `src/frontend/lib/client/streams/connection.ts:20-31` |
 | [`StreamTransport`](#interface-StreamTransport) | interface | ×5 | ×5 |  | `src/frontend/lib/client/streams/connection.ts:33-35` |
-| [`createReconnectingStream`](#interface-createReconnectingStream) | function | ×5 | ×5 | Build one stream client on the shared core; nothing connects before the first `subscribe`. | `src/frontend/lib/client/streams/connection.ts:98-277` |
 | [`ConnectionStateSource`](#interface-ConnectionStateSource) | interface | ×2 | ×2 | A connection state, readable now and subscribable. | `src/frontend/lib/client/streams/connection.ts:55-58` |
 | [`connectionState`](#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:73-77` |
 | [`subscribeConnectionState`](#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:80-85` |
@@ -43,6 +44,18 @@ The shared core of every stream client (contract client-data-layer, "Streams" an
 ```ts
 export type ConnectionState
 ```
+
+<a id="interface-createReconnectingStream"></a>
+
+**`createReconnectingStream`** · `src/frontend/lib/client/streams/connection.ts:98-277` · function · ×6 files · ×6 uses
+
+```ts
+export function createReconnectingStream<Frame, Cursor = never>(
+  definition: StreamDefinition<Frame, Cursor>,
+): ReconnectingStream<Frame, Cursor>
+```
+
+Build one stream client on the shared core; nothing connects before the first `subscribe`.
 
 <a id="interface-StreamLink"></a>
 
@@ -61,18 +74,6 @@ How a transport reports one connection to the core.
 ```ts
 export interface StreamTransport
 ```
-
-<a id="interface-createReconnectingStream"></a>
-
-**`createReconnectingStream`** · `src/frontend/lib/client/streams/connection.ts:98-277` · function · ×5 files · ×5 uses
-
-```ts
-export function createReconnectingStream<Frame, Cursor = never>(
-  definition: StreamDefinition<Frame, Cursor>,
-): ReconnectingStream<Frame, Cursor>
-```
-
-Build one stream client on the shared core; nothing connects before the first `subscribe`.
 
 <a id="interface-ConnectionStateSource"></a>
 

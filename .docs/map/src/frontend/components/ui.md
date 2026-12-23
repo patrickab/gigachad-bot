@@ -22,6 +22,7 @@
 | [`ConnectionStatus.tsx`](ui/ConnectionStatus.tsx.md)   | The data layer's aggregate connection state as an ambient indicator, hidden while it is `open`. |
 | [`ContainerCard.tsx`](ui/ContainerCard.tsx.md)         | ? |
 | [`ContentArea.tsx`](ui/ContentArea.tsx.md)             | ? |
+| [`DataTable.tsx`](ui/DataTable.tsx.md)                 | A sortable, filterable table over plain records, the `Table` of plugin pages (`features/plugins/hostApi.ts`). |
 | [`Dialog.tsx`](ui/Dialog.tsx.md)                       | ? |
 | [`Disclosure.tsx`](ui/Disclosure.tsx.md)               | ? |
 | [`DocumentLoadState.tsx`](ui/DocumentLoadState.tsx.md) | ? |
@@ -94,6 +95,7 @@
 - [`src/frontend/features/navigation/`](../features/navigation.md)
 - [`src/frontend/features/notebook/`](../features/notebook.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
+- [`src/frontend/features/plugins/`](../features/plugins.md)
 - [`src/frontend/features/projects/`](../features/projects.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
 - [`src/frontend/features/sharing/`](../features/sharing.md)
@@ -105,7 +107,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×47 | ×148 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×19 | ×21 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
+| [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×20 | ×22 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×14 | ×29 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×13 | ×16 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
 | [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×9 | ×10 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
@@ -113,12 +115,12 @@
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×8 | ×16 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×8 | ×11 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
 | [`Collapse`](ui/Collapse.tsx.md#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
-| [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×27 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
+| [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
+| [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×28 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
 | [`MenuPopover`](ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×6 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape. | `src/frontend/components/ui/MenuPopover.tsx:84-125` |
 | [`PillTabs`](ui/PillTabs.tsx.md#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
 | [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×6 | ×7 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
 | [`Dialog`](ui/Dialog.tsx.md#interface-Dialog) | function | ×5 | ×10 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
-| [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×5 | ×12 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
 | [`Disclosure`](ui/Disclosure.tsx.md#interface-Disclosure) | function | ×4 | ×16 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:46-81` |
 | [`ElevatedContainer`](ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×4 | ×14 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
 | [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
@@ -184,6 +186,7 @@
 | [`Container`](ui/ContainerCard.tsx.md#interface-Container) | function | ×1 | ×4 | A card-shaped container in a column. Top to bottom: the title row (a button that opens and closes the container: title… | `src/frontend/components/ui/ContainerCard.tsx:31-75` |
 | [`ContentAreaProvider`](ui/ContentArea.tsx.md#interface-ContentAreaProvider) | function | ×1 | ×2 | Collect content areas, the regions overlays and floating controls center on. | `src/frontend/components/ui/ContentArea.tsx:24-32` |
 | [`DEFAULT_DRAG_KIND`](ui/file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:120` |
+| [`DataTable`](ui/DataTable.tsx.md#interface-DataTable) | function | ×1 | ×1 |  | `src/frontend/components/ui/DataTable.tsx:52-111` |
 | [`FileTreeCreateChoice`](ui/file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-30` |
 | [`InlineText`](ui/InlineText.tsx.md#interface-InlineText) | function | ×1 | ×3 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:29-135` |
 | [`ModalBackdrop`](ui/ModalBackdrop.tsx.md#interface-ModalBackdrop) | function | ×1 | ×2 | Full-screen fading overlay that centers its children over the content area and calls `onClose` when the backdrop itself… | `src/frontend/components/ui/ModalBackdrop.tsx:9-28` |
@@ -206,7 +209,7 @@ export function ErrorText({ children, className }: { children?: ReactNode; class
 
 Small alert paragraph for an error message, nothing when there is none.
 
-**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:22-26` · function · ×19 files · ×21 uses
+**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:22-26` · function · ×20 files · ×22 uses
 
 ```tsx
 export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
@@ -272,7 +275,15 @@ export function Collapse({ open, children, ...props }: CollapseProps)
 Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed.
 Content already open on mount appears at once. Plain show and hide under reduced motion. Other props go to the content's div.
 
-**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` · interface · ×6 files · ×27 uses
+**`ErrorBoundary`** · `src/frontend/components/ui/ErrorBoundary.tsx:16-46` · class · ×6 files · ×14 uses
+
+```tsx
+export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState>
+```
+
+Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children.
+
+**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` · interface · ×6 files · ×28 uses
 
 ```tsx
 export interface FileTreeItem<T = unknown>
@@ -345,14 +356,6 @@ export function Dialog({ open, onClose, icon: Icon, title, initialFocusRef, pane
 ```
 
 Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades and grows in, instantly under reduced motion.
-
-**`ErrorBoundary`** · `src/frontend/components/ui/ErrorBoundary.tsx:16-46` · class · ×5 files · ×12 uses
-
-```tsx
-export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState>
-```
-
-Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children.
 
 **`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:46-81` · function · ×4 files · ×16 uses
 
@@ -1032,6 +1035,12 @@ Collect content areas, the regions overlays and floating controls center on.
 
 ```tsx
 export const DEFAULT_DRAG_KIND
+```
+
+**`DataTable`** · `src/frontend/components/ui/DataTable.tsx:52-111` · function · ×1 files · ×1 uses
+
+```tsx
+export function DataTable<R extends Row>({ rows, columns, sort: initialSort, filter = false, onRowClick }: DataTableProps<R>)
 ```
 
 **`FileTreeCreateChoice`** · `src/frontend/components/ui/file-tree/FileTree.tsx:22-30` · interface · ×1 files · ×1 uses

@@ -1799,6 +1799,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plugins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plugins */
+        get: operations["list_plugins_api_plugins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{slug}/{name}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Page */
+        get: operations["get_page_api_plugins__slug___name__page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{slug}/{name}/actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Call Action */
+        post: operations["call_action_api_plugins__slug___name__actions__action__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sync/stream": {
         parameters: {
             query?: never;
@@ -3102,6 +3153,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/internal/tools/plugins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Plugins
+         * @description The plugins a thread in *workspace* can use; runs none of their code.
+         */
+        get: operations["get_plugins_api_internal_tools_plugins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/plugins/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Plugin Actions
+         * @description The same with each plugin's actions, which starts their servers.
+         */
+        get: operations["get_plugin_actions_api_internal_tools_plugins_actions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/plugins/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Plugin Call */
+        post: operations["post_plugin_call_api_internal_tools_plugins_call_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/factory/call": {
         parameters: {
             query?: never;
@@ -3330,6 +3438,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActionCall */
+        ActionCall: {
+            /**
+             * Input
+             * @default {}
+             */
+            input: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /** ActionResult */
+        ActionResult: {
+            result: components["schemas"]["JsonValue"];
+        };
         /** AddCardRequest */
         AddCardRequest: {
             /** Title */
@@ -4872,6 +4994,60 @@ export interface components {
             /** Commit */
             commit?: string | null;
         };
+        /** PluginAction */
+        PluginAction: {
+            /** Name */
+            name: string;
+            /** Signature */
+            signature: string;
+            /** Description */
+            description: string;
+        };
+        /** PluginCall */
+        PluginCall: {
+            /** Workspace */
+            workspace: string;
+            /** Plugin */
+            plugin: string;
+            /** Action */
+            action: string;
+            /** Input */
+            input?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /** PluginCallResult */
+        PluginCallResult: {
+            result: components["schemas"]["JsonValue"];
+        };
+        /** PluginEntry */
+        PluginEntry: {
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Error */
+            error: string | null;
+        };
+        /** PluginList */
+        PluginList: {
+            /** Projects */
+            projects: {
+                [key: string]: components["schemas"]["PluginEntry"][];
+            };
+        };
+        /** PluginPage */
+        PluginPage: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tsx" | "html";
+            /** Source */
+            source: string;
+        };
         /**
          * PreparedFile
          * @description The file on disk and its kind.
@@ -6041,6 +6217,24 @@ export interface components {
             reason: string | null;
             /** Detail */
             detail: string | null;
+        };
+        /** WorkspacePlugin */
+        WorkspacePlugin: {
+            /** Plugin */
+            plugin: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Actions */
+            actions?: components["schemas"]["PluginAction"][];
+            /** Error */
+            error?: string | null;
+        };
+        /** WorkspacePlugins */
+        WorkspacePlugins: {
+            /** Plugins */
+            plugins: components["schemas"]["WorkspacePlugin"][];
         };
         /**
          * WorkspacePreview
@@ -9885,6 +10079,116 @@ export interface operations {
             };
         };
     };
+    list_plugins_api_plugins_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_page_api_plugins__slug___name__page_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                slug: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    call_action_api_plugins__slug___name__actions__action__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                slug: string;
+                name: string;
+                action: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionCall"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     stream_changes_api_sync_stream_get: {
         parameters: {
             query?: {
@@ -12468,6 +12772,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResolvedSecret"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plugins_api_internal_tools_plugins_get: {
+        parameters: {
+            query: {
+                workspace: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspacePlugins"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plugin_actions_api_internal_tools_plugins_actions_get: {
+        parameters: {
+            query: {
+                workspace: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspacePlugins"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_plugin_call_api_internal_tools_plugins_call_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginCall"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginCallResult"];
                 };
             };
             /** @description Validation Error */

@@ -8,7 +8,6 @@ Backend config, user settings, provider usage, OCR stream, dictation and redeplo
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
 - [`src/frontend/lib/client/http/sse.ts`](../http/sse.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../domain/types.ts.md)

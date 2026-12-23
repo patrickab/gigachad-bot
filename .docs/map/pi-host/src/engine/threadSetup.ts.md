@@ -56,17 +56,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadRecords`](#interface-ThreadRecords) | type | ×2 | ×2 | The backend's thread records (contract thread-config, internal routes). | `pi-host/src/engine/threadSetup.ts:45-50` |
-| [`configVersionStore`](#interface-configVersionStore) | function | ×2 | ×2 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `pi-host/src/engine/threadSetup.ts:234-250` |
-| [`ConfigVersions`](#interface-ConfigVersions) | type | ×1 | ×1 | The config version each thread last applied. | `pi-host/src/engine/threadSetup.ts:53-57` |
-| [`ThreadSetup`](#interface-ThreadSetup) | type | ×1 | ×1 |  | `pi-host/src/engine/threadSetup.ts:71-74` |
-| [`createThreadSetup`](#interface-createThreadSetup) | function | ×1 | ×1 |  | `pi-host/src/engine/threadSetup.ts:87-114` |
-| [`runnableThinking`](#interface-runnableThinking) | function | ×1 | ×1 | The thinking level to ask of the engine in place of `thinking` while `pinnedModel` is set. | `pi-host/src/engine/threadSetup.ts:217-231` |
-| [`ThreadSetupOptions`](#interface-ThreadSetupOptions) | type | ×0 | ×0 |  | `pi-host/src/engine/threadSetup.ts:59-69` |
+| [`ThreadRecords`](#interface-ThreadRecords) | type | ×2 | ×2 | The backend's thread records (contract thread-config, internal routes). | `pi-host/src/engine/threadSetup.ts:45-52` |
+| [`configVersionStore`](#interface-configVersionStore) | function | ×2 | ×2 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `pi-host/src/engine/threadSetup.ts:236-252` |
+| [`ConfigVersions`](#interface-ConfigVersions) | type | ×1 | ×1 | The config version each thread last applied. | `pi-host/src/engine/threadSetup.ts:55-59` |
+| [`ThreadSetup`](#interface-ThreadSetup) | type | ×1 | ×1 |  | `pi-host/src/engine/threadSetup.ts:73-76` |
+| [`createThreadSetup`](#interface-createThreadSetup) | function | ×1 | ×1 |  | `pi-host/src/engine/threadSetup.ts:89-116` |
+| [`runnableThinking`](#interface-runnableThinking) | function | ×1 | ×1 | The thinking level to ask of the engine in place of `thinking` while `pinnedModel` is set. | `pi-host/src/engine/threadSetup.ts:219-233` |
+| [`ThreadSetupOptions`](#interface-ThreadSetupOptions) | type | ×0 | ×0 |  | `pi-host/src/engine/threadSetup.ts:61-71` |
 
 <a id="interface-ThreadRecords"></a>
 
-**`ThreadRecords`** · `pi-host/src/engine/threadSetup.ts:45-50` · type · ×2 files · ×2 uses
+**`ThreadRecords`** · `pi-host/src/engine/threadSetup.ts:45-52` · type · ×2 files · ×2 uses
 
 ```ts
 export type ThreadRecords
@@ -76,7 +76,7 @@ The backend's thread records (contract thread-config, internal routes).
 
 <a id="interface-configVersionStore"></a>
 
-**`configVersionStore`** · `pi-host/src/engine/threadSetup.ts:234-250` · function · ×2 files · ×2 uses
+**`configVersionStore`** · `pi-host/src/engine/threadSetup.ts:236-252` · function · ×2 files · ×2 uses
 
 ```ts
 export function configVersionStore(statePath?: string): ConfigVersions
@@ -86,7 +86,7 @@ Versions kept in `statePath`, read on first use and written whole after each cha
 
 <a id="interface-ConfigVersions"></a>
 
-**`ConfigVersions`** · `pi-host/src/engine/threadSetup.ts:53-57` · type · ×1 files · ×1 uses
+**`ConfigVersions`** · `pi-host/src/engine/threadSetup.ts:55-59` · type · ×1 files · ×1 uses
 
 ```ts
 export type ConfigVersions
@@ -96,7 +96,7 @@ The config version each thread last applied.
 
 <a id="interface-ThreadSetup"></a>
 
-**`ThreadSetup`** · `pi-host/src/engine/threadSetup.ts:71-74` · type · ×1 files · ×1 uses
+**`ThreadSetup`** · `pi-host/src/engine/threadSetup.ts:73-76` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadSetup
@@ -104,7 +104,7 @@ export type ThreadSetup
 
 <a id="interface-createThreadSetup"></a>
 
-**`createThreadSetup`** · `pi-host/src/engine/threadSetup.ts:87-114` · function · ×1 files · ×1 uses
+**`createThreadSetup`** · `pi-host/src/engine/threadSetup.ts:89-116` · function · ×1 files · ×1 uses
 
 ```ts
 export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup
@@ -112,7 +112,7 @@ export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup
 
 <a id="interface-runnableThinking"></a>
 
-**`runnableThinking`** · `pi-host/src/engine/threadSetup.ts:217-231` · function · ×1 files · ×1 uses
+**`runnableThinking`** · `pi-host/src/engine/threadSetup.ts:219-233` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runnableThinking(
@@ -129,7 +129,7 @@ The thinking level to ask of the engine in place of `thinking` while `pinnedMode
 
 <a id="interface-ThreadSetupOptions"></a>
 
-**`ThreadSetupOptions`** · `pi-host/src/engine/threadSetup.ts:59-69` · type · ×0 files · ×0 uses
+**`ThreadSetupOptions`** · `pi-host/src/engine/threadSetup.ts:61-71` · type · ×0 files · ×0 uses
 
 ```ts
 export type ThreadSetupOptions

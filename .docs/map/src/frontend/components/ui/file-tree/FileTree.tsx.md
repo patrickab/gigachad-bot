@@ -38,7 +38,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileTreeItem`](#interface-FileTreeItem) | interface | ×6 | ×27 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
+| [`FileTreeItem`](#interface-FileTreeItem) | interface | ×6 | ×28 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
 | [`FileTree`](#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
 | [`DEFAULT_DRAG_KIND`](#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:120` |
 | [`FileTreeCreateChoice`](#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-30` |
@@ -46,7 +46,7 @@
 
 <a id="interface-FileTreeItem"></a>
 
-**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` · interface · ×6 files · ×27 uses
+**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` · interface · ×6 files · ×28 uses
 
 ```tsx
 export interface FileTreeItem<T = unknown>

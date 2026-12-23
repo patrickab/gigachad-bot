@@ -34,7 +34,7 @@ function build(expanded: ReadonlySet<string>) {
   const { tree, projects, branchMeta, visited } = fixture()
   const rows = { renameOf: () => undefined, renameFile: async () => {}, moveToFolder: async () => {}, createLatexFile: async () => {}, isExpanded: (id: string) => expanded.has(id) }
   const roots = projectItems({
-    ...rows, projects, branchMeta, pending: () => false, hasArchitecture: () => false, documents: {}, notes: [], visibleRootFiles: [],
+    ...rows, projects, plugins: {}, branchMeta, pending: () => false, hasArchitecture: () => false, documents: {}, notes: [], visibleRootFiles: [],
     activeProjectSlug: null, appMode: "chat", activeFile: null, activeQaIndex: null,
   } as unknown as Parameters<typeof projectItems>[0])
   const items = workspaceItems(roots, {

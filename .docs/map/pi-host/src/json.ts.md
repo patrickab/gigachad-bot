@@ -18,6 +18,7 @@ JSON value checks and the file handling of pi-host's small state files, shared b
 - [`pi-host/src/tools/backend.ts`](tools/backend.ts.md)
 - [`pi-host/src/tools/browserStream.ts`](tools/browserStream.ts.md)
 - [`pi-host/src/tools/host.ts`](tools/host.ts.md)
+- [`pi-host/src/tools/plugins.ts`](tools/plugins.ts.md)
 - [`pi-host/src/tools/process.ts`](tools/process.ts.md)
 - [`pi-host/src/tools/web.ts`](tools/web.ts.md)
 - [`pi-host/src/tools/widget.ts`](tools/widget.ts.md)
@@ -26,7 +27,7 @@ JSON value checks and the file handling of pi-host's small state files, shared b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isRecord`](#interface-isRecord) | function | ×8 | ×27 | True for a plain JSON object (not null, not an array). | `pi-host/src/json.ts:23-25` |
+| [`isRecord`](#interface-isRecord) | function | ×9 | ×29 | True for a plain JSON object (not null, not an array). | `pi-host/src/json.ts:23-25` |
 | [`readIfPresent`](#interface-readIfPresent) | function | ×6 | ×14 | The file's text (or its bytes with `"bytes"`), undefined when it does not exist; any other failure throws. | `pi-host/src/json.ts:33` |
 | [`jsonFileRecord`](#interface-jsonFileRecord) | function | ×2 | ×2 | A value kept in the JSON file `path`, read on first use and written after each change; in memory without `path`. | `pi-host/src/json.ts:69-85` |
 | [`writeAtomically`](#interface-writeAtomically) | function | ×2 | ×5 | Write `content` to `path` whole (directory created, temporary file, then rename), with `mode` when given. | `pi-host/src/json.ts:45-50` |
@@ -36,7 +37,7 @@ JSON value checks and the file handling of pi-host's small state files, shared b
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `pi-host/src/json.ts:23-25` · function · ×8 files · ×27 uses
+**`isRecord`** · `pi-host/src/json.ts:23-25` · function · ×9 files · ×29 uses
 
 ```ts
 export function isRecord(value: unknown): value is Record<string, unknown>

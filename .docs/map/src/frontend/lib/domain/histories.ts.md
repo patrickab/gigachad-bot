@@ -8,7 +8,6 @@ Saved-chat wire shapes of `/api/chat-histories`: aliases of the backend's genera
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../client/generated/openapi.ts.md)
 - [`src/frontend/lib/domain/types.ts`](types.ts.md)
 
 ## Imported by

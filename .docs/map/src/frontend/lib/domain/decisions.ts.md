@@ -6,10 +6,6 @@ Wire shapes of the decision asks and "Decided for you" API (`/api/decisions`, co
 
 - [`src/frontend/lib/domain/`](../domain.md)
 
-## Imports
-
-- [`src/frontend/lib/client/generated/openapi.ts`](../client/generated/openapi.ts.md)
-
 ## Imported by
 
 - [`src/frontend/features/pi/DecideInbox.tsx`](../../features/pi/DecideInbox.tsx.md)

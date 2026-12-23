@@ -433,7 +433,7 @@ function startOwnThreadsBridge(ownThreadsFile: string | undefined) {
   const bridge = createEngineBridge({ connect: async () => engine, ownThreadsFile });
   const toolServer = { revoke: async () => undefined, notice: () => undefined } as unknown as ToolServer;
   const threadConfig = async (thread: string) => void reached.push(`refresh ${thread}`);
-  const records = { threadConfig, createThreadConfig: async () => true };
+  const records = { threadConfig, createThreadConfig: async () => true, hasPlugins: async () => false };
   bridge.serveTools(toolServer, { tokenStatePath: join(temporaryFolder(), "none.json"), records });
   const address = serve(bridge);
   const call = (method: string, ...args: unknown[]) =>

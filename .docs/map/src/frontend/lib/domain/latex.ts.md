@@ -8,7 +8,6 @@ Wire shapes of the LaTeX routes (`/api/latex`) and the workbench image paste: th
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../client/generated/openapi.ts.md)
 - [`src/frontend/lib/paths.ts`](../paths.ts.md)
 
 ## Imported by

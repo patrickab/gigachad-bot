@@ -16,7 +16,6 @@ The per-file pass: text + language unit -> extraction. The only code that holds 
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/analysis/cache.ts`](cache.ts.md)
-- [`packages/memory-store/ts/repo_map/analysis/fixtures/faulty-worker.ts`](fixtures/faulty-worker.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/pool.ts`](pool.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/resolve.ts`](resolve.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/worker.ts`](worker.ts.md)
@@ -26,7 +25,7 @@ The per-file pass: text + language unit -> extraction. The only code that holds 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Extraction`](#interface-Extraction) | interface | ×3 | ×18 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:47-53` |
-| [`extract`](#interface-extract) | function | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:71-109` |
+| [`extract`](#interface-extract) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:71-109` |
 | [`ExtractedImport`](#interface-ExtractedImport) | interface | ×1 | ×6 | One import statement as written, before resolution. | `packages/memory-store/ts/repo_map/analysis/extract.ts:33-45` |
 | [`ExtractedName`](#interface-ExtractedName) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:16-23` |
 | [`HandedOnName`](#interface-HandedOnName) | interface | ×0 | ×0 | A name an import's module is handed on as; `name` null = the whole module (`export *`, a namespace binding). | `packages/memory-store/ts/repo_map/analysis/extract.ts:26-30` |
@@ -41,7 +40,7 @@ export interface Extraction
 
 <a id="interface-extract"></a>
 
-**`extract`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:71-109` · function · ×3 files · ×3 uses
+**`extract`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:71-109` · function · ×2 files · ×2 uses
 
 ```ts
 export async function extract(content: string, unit: LanguageUnit): Promise<Extraction>

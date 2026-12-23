@@ -11,11 +11,14 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 
 from backend.http_plumbing import http_errors
+from backend.identity import RequestIdentity, get_request_identity
 from backend.routes.deps import get_chat_cleanup, get_project_store
 from backend.routes.schemas import ChatSnapshot, StatusResponse
+from lib import plugins
 from lib.chat_cleanup import ChatCleanup
 from lib.data_store import StorageConflictError
-from lib.project_store import ProjectExists, ProjectStore
+from lib.postgres_pool import get_postgres_pool
+from lib.project_store import ProjectExists, ProjectStore, project_states
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -114,9 +117,19 @@ def create_project(req: CreateProjectRequest, store: ProjectStore = Depends(get_
 
 
 @router.patch("/{slug}", response_model=UpdatedProject)
-def update_project(slug: str, req: UpdateProjectRequest, store: ProjectStore = Depends(get_project_store)) -> dict[str, Any]:
+def update_project(
+    slug: str,
+    req: UpdateProjectRequest,
+    store: ProjectStore = Depends(get_project_store),
+    identity: RequestIdentity = Depends(get_request_identity),
+) -> dict[str, Any]:
     with http_errors((StorageConflictError, 409, None), _PROJECT_NOT_FOUND, (ValueError, 400, None)):
-        return store.update_project(slug, name=req.name, archived=req.archived)
+        updated = store.update_project(slug, name=req.name, archived=req.archived)
+    # The plugins folder is one per host and named by slug: only who may use plugins moves it, and never from under another
+    # user's project of that name
+    if updated["slug"] != slug and identity.has_host_access and not project_states(get_postgres_pool(), [slug]):
+        plugins.move_project(slug, updated["slug"])
+    return updated
 
 
 @router.delete("/{slug}", response_model=StatusResponse)

@@ -21,6 +21,7 @@ The HTTP API of the backend, one module per route family: an `export` in a domai
 - [`src/frontend/lib/client/api/memory.ts`](memory.ts.md)
 - [`src/frontend/lib/client/api/models.ts`](models.ts.md)
 - [`src/frontend/lib/client/api/pi.ts`](pi.ts.md)
+- [`src/frontend/lib/client/api/plugins.ts`](plugins.ts.md)
 - [`src/frontend/lib/client/api/projects.ts`](projects.ts.md)
 - [`src/frontend/lib/client/api/shareLinks.ts`](shareLinks.ts.md)
 - [`src/frontend/lib/client/api/system.ts`](system.ts.md)
@@ -46,44 +47,45 @@ The HTTP API of the backend, one module per route family: an `export` in a domai
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ApiError`](../http/request.ts.md#interface-ApiError) | re-export | ×2 | ×2 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
-| [`ThreadListFilter`](threads.ts.md#interface-ThreadListFilter) | re-export | ×2 | ×7 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`fetchThreadHistory`](threads.ts.md#interface-fetchThreadHistory) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`fetchThreadItems`](threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`fetchThreads`](threads.ts.md#interface-fetchThreads) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`NewThread`](threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`archiveThread`](threads.ts.md#interface-archiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`deleteThread`](threads.ts.md#interface-deleteThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
+| [`ThreadListFilter`](threads.ts.md#interface-ThreadListFilter) | re-export | ×2 | ×7 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`fetchThreadHistory`](threads.ts.md#interface-fetchThreadHistory) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`fetchThreadItems`](threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`fetchThreads`](threads.ts.md#interface-fetchThreads) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`NewThread`](threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`archiveThread`](threads.ts.md#interface-archiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`deleteThread`](threads.ts.md#interface-deleteThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`fetchBackendConfig`](system.ts.md#interface-fetchBackendConfig) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:4` |
 | [`fetchBranchMeta`](chat.ts.md#interface-fetchBranchMeta) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:5` |
-| [`fetchHarnesses`](threads.ts.md#interface-fetchHarnesses) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
+| [`fetchHarnesses`](threads.ts.md#interface-fetchHarnesses) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`fetchModels`](models.ts.md#interface-fetchModels) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchPiCatalog`](models.ts.md#interface-fetchPiCatalog) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchPrompts`](models.ts.md#interface-fetchPrompts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchProviderUsage`](system.ts.md#interface-fetchProviderUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:4` |
 | [`fetchReasoningLevels`](models.ts.md#interface-fetchReasoningLevels) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
-| [`fetchThread`](threads.ts.md#interface-fetchThread) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`fetchThreadCheckpoints`](threads.ts.md#interface-fetchThreadCheckpoints) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`fetchThreadContextUsage`](threads.ts.md#interface-fetchThreadContextUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`fetchThreadPending`](threads.ts.md#interface-fetchThreadPending) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`fetchThreadToolStatus`](threads.ts.md#interface-fetchThreadToolStatus) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`fetchThreadUiParts`](threads.ts.md#interface-fetchThreadUiParts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`fetchThreadUsage`](threads.ts.md#interface-fetchThreadUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
+| [`fetchThread`](threads.ts.md#interface-fetchThread) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`fetchThreadCheckpoints`](threads.ts.md#interface-fetchThreadCheckpoints) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`fetchThreadContextUsage`](threads.ts.md#interface-fetchThreadContextUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`fetchThreadPending`](threads.ts.md#interface-fetchThreadPending) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`fetchThreadToolStatus`](threads.ts.md#interface-fetchThreadToolStatus) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`fetchThreadUiParts`](threads.ts.md#interface-fetchThreadUiParts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`fetchThreadUsage`](threads.ts.md#interface-fetchThreadUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`fetchWorktrees`](git.ts.md#interface-fetchWorktrees) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/api/index.ts:8` |
 | [`fileRootTree`](fileroots.ts.md#interface-fileRootTree) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:7` |
 | [`fileRootsEnabled`](fileroots.ts.md#interface-fileRootsEnabled) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:7` |
-| [`forkThread`](threads.ts.md#interface-forkThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
+| [`forkThread`](threads.ts.md#interface-forkThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`listAllDocuments`](documents.ts.md#interface-listAllDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`listChatHistories`](chat.ts.md#interface-listChatHistories) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`listNotes`](documents.ts.md#interface-listNotes) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
+| [`listPlugins`](plugins.ts.md#interface-listPlugins) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/plugins.ts | `src/frontend/lib/client/api/index.ts:14` |
 | [`listProjectDocuments`](documents.ts.md#interface-listProjectDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`listProjects`](projects.ts.md#interface-listProjects) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/api/index.ts:13` |
-| [`loadTemplateSets`](latex.ts.md#interface-loadTemplateSets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/api/index.ts:19` |
-| [`pinThread`](threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`postThread`](threads.ts.md#interface-postThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
+| [`loadTemplateSets`](latex.ts.md#interface-loadTemplateSets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/api/index.ts:20` |
+| [`pinThread`](threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`postThread`](threads.ts.md#interface-postThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`readArchitecture`](architecture.ts.md#interface-readArchitecture) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/api/index.ts:12` |
-| [`readThreadWorkspace`](threadWorkspace.ts.md#interface-readThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:17` |
-| [`searchThreads`](threads.ts.md#interface-searchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`threadImageUrl`](threads.ts.md#interface-threadImageUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
+| [`readThreadWorkspace`](threadWorkspace.ts.md#interface-readThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:18` |
+| [`searchThreads`](threads.ts.md#interface-searchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`threadImageUrl`](threads.ts.md#interface-threadImageUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`currentConnectionPool`](../http/request.ts.md#interface-currentConnectionPool) | re-export | ×0 | ×0 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
 | [`leaveConnectionPool`](../http/request.ts.md#interface-leaveConnectionPool) | re-export | ×0 | ×0 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
 
@@ -95,43 +97,43 @@ Defined in [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md#int
 
 <a id="interface-ThreadListFilter"></a>
 
-**`ThreadListFilter`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×2 files · ×7 uses
+**`ThreadListFilter`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×2 files · ×7 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-ThreadListFilter)
 
 <a id="interface-fetchThreadHistory"></a>
 
-**`fetchThreadHistory`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×2 files · ×2 uses
+**`fetchThreadHistory`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadHistory)
 
 <a id="interface-fetchThreadItems"></a>
 
-**`fetchThreadItems`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×2 files · ×2 uses
+**`fetchThreadItems`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadItems)
 
 <a id="interface-fetchThreads"></a>
 
-**`fetchThreads`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×2 files · ×2 uses
+**`fetchThreads`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreads)
 
 <a id="interface-NewThread"></a>
 
-**`NewThread`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`NewThread`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-NewThread)
 
 <a id="interface-archiveThread"></a>
 
-**`archiveThread`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`archiveThread`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-archiveThread)
 
 <a id="interface-deleteThread"></a>
 
-**`deleteThread`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`deleteThread`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-deleteThread)
 
@@ -149,7 +151,7 @@ Defined in [`src/frontend/lib/client/api/chat.ts`](chat.ts.md#interface-fetchBra
 
 <a id="interface-fetchHarnesses"></a>
 
-**`fetchHarnesses`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`fetchHarnesses`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchHarnesses)
 
@@ -185,43 +187,43 @@ Defined in [`src/frontend/lib/client/api/models.ts`](models.ts.md#interface-fetc
 
 <a id="interface-fetchThread"></a>
 
-**`fetchThread`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×2 uses
+**`fetchThread`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThread)
 
 <a id="interface-fetchThreadCheckpoints"></a>
 
-**`fetchThreadCheckpoints`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`fetchThreadCheckpoints`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadCheckpoints)
 
 <a id="interface-fetchThreadContextUsage"></a>
 
-**`fetchThreadContextUsage`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`fetchThreadContextUsage`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadContextUsage)
 
 <a id="interface-fetchThreadPending"></a>
 
-**`fetchThreadPending`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`fetchThreadPending`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadPending)
 
 <a id="interface-fetchThreadToolStatus"></a>
 
-**`fetchThreadToolStatus`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`fetchThreadToolStatus`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadToolStatus)
 
 <a id="interface-fetchThreadUiParts"></a>
 
-**`fetchThreadUiParts`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`fetchThreadUiParts`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadUiParts)
 
 <a id="interface-fetchThreadUsage"></a>
 
-**`fetchThreadUsage`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`fetchThreadUsage`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadUsage)
 
@@ -245,7 +247,7 @@ Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interfac
 
 <a id="interface-forkThread"></a>
 
-**`forkThread`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`forkThread`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-forkThread)
 
@@ -267,6 +269,12 @@ Defined in [`src/frontend/lib/client/api/chat.ts`](chat.ts.md#interface-listChat
 
 Defined in [`src/frontend/lib/client/api/documents.ts`](documents.ts.md#interface-listNotes)
 
+<a id="interface-listPlugins"></a>
+
+**`listPlugins`** · `src/frontend/lib/client/api/index.ts:14` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/plugins.ts`](plugins.ts.md#interface-listPlugins)
+
 <a id="interface-listProjectDocuments"></a>
 
 **`listProjectDocuments`** · `src/frontend/lib/client/api/index.ts:9` · re-export · ×1 files · ×1 uses
@@ -281,19 +289,19 @@ Defined in [`src/frontend/lib/client/api/projects.ts`](projects.ts.md#interface-
 
 <a id="interface-loadTemplateSets"></a>
 
-**`loadTemplateSets`** · `src/frontend/lib/client/api/index.ts:19` · re-export · ×1 files · ×1 uses
+**`loadTemplateSets`** · `src/frontend/lib/client/api/index.ts:20` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/latex.ts`](latex.ts.md#interface-loadTemplateSets)
 
 <a id="interface-pinThread"></a>
 
-**`pinThread`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`pinThread`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-pinThread)
 
 <a id="interface-postThread"></a>
 
-**`postThread`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`postThread`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-postThread)
 
@@ -305,19 +313,19 @@ Defined in [`src/frontend/lib/client/api/architecture.ts`](architecture.ts.md#in
 
 <a id="interface-readThreadWorkspace"></a>
 
-**`readThreadWorkspace`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
+**`readThreadWorkspace`** · `src/frontend/lib/client/api/index.ts:18` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](threadWorkspace.ts.md#interface-readThreadWorkspace)
 
 <a id="interface-searchThreads"></a>
 
-**`searchThreads`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`searchThreads`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-searchThreads)
 
 <a id="interface-threadImageUrl"></a>
 
-**`threadImageUrl`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
+**`threadImageUrl`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-threadImageUrl)
 

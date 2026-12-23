@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the backend (development or --prod) with its PostgreSQL container, C4 service and Jupyter service; any one
+# Starts the backend (development or --prod) with its PostgreSQL container, C4 service, Jupyter service and plugin service; any one
 # ending stops the rest. Used by run.sh and gigachad-bot.service. Sources deploy/lib.sh and deploy/load-env.sh.
 set -euo pipefail
 
@@ -11,6 +11,7 @@ postgres_started=false
 backend_pid=''
 c4_pid=''
 jupyter_pid=''
+plugins_pid=''
 
 usage() {
     printf 'usage: %s [--prod] [--tailscale]\n' "${BASH_SOURCE[0]}" >&2
@@ -69,7 +70,7 @@ stop_postgres() {
 # or without its reloader, until killed by hand.
 stop_children() {
     local pid
-    for pid in "$backend_pid" "$c4_pid" "$jupyter_pid"; do
+    for pid in "$backend_pid" "$c4_pid" "$jupyter_pid" "$plugins_pid"; do
         [[ -n "$pid" ]] || continue
         stop_tree 10 "$pid"
         wait "$pid" 2>/dev/null || true
@@ -77,6 +78,7 @@ stop_children() {
     backend_pid=''
     c4_pid=''
     jupyter_pid=''
+    plugins_pid=''
 }
 
 cleanup() {
@@ -214,7 +216,23 @@ jupyter_ready() {
     return 1
 }
 
-# The three start side by side and the backend waits for each: it answers 503 on every architecture route while the
+# The plugin service runs the servers of the project plugins for every backend worker (src/backend/plugin_service.py),
+# on a socket next to the Jupyter service's. One process, no reload.
+export GIGACHAD_PLUGINS_SOCKET="$socket_dir/plugins-$profile.sock"
+printf 'Starting plugin service on %s\n' "$GIGACHAD_PLUGINS_SOCKET"
+uvicorn backend.plugin_service:app --app-dir "$root_dir/src" --uds "$GIGACHAD_PLUGINS_SOCKET" --no-access-log --timeout-graceful-shutdown 3 &
+plugins_pid=$!
+plugins_ready() {
+    curl -sf -o /dev/null --unix-socket "$GIGACHAD_PLUGINS_SOCKET" http://plugin-service/health && return 0
+    if ! kill -0 "$plugins_pid" 2>/dev/null; then
+        printf 'error: the plugin service exited during startup\n' >&2
+        plugins_pid=''
+        exit 1
+    fi
+    return 1
+}
+
+# They start side by side and the backend waits for each: it answers 503 on every architecture route while the
 # C4 service is down, so one that never gets healthy fails the unit.
 if ! wait_until 300 0.1 c4_ready; then
     printf 'error: the C4 service did not become healthy within 30s\n' >&2
@@ -222,6 +240,10 @@ if ! wait_until 300 0.1 c4_ready; then
 fi
 if ! wait_until 300 0.1 jupyter_ready; then
     printf 'error: the Jupyter service did not become healthy within 30s\n' >&2
+    exit 1
+fi
+if ! wait_until 300 0.1 plugins_ready; then
+    printf 'error: the plugin service did not become healthy within 30s\n' >&2
     exit 1
 fi
 if [[ -n "$postgres_up_pid" ]] && ! wait "$postgres_up_pid"; then
@@ -247,8 +269,8 @@ fi
 backend_pid=$!
 
 # Any process ending takes the others down with it and fails the script, so systemd's Restart=on-failure
-# brings them all back instead of leaving a backend without its C4 or Jupyter service.
-wait -n "$backend_pid" "$c4_pid" "$jupyter_pid" || true
+# brings them all back instead of leaving a backend without its C4, Jupyter or plugin service.
+wait -n "$backend_pid" "$c4_pid" "$jupyter_pid" "$plugins_pid" || true
 if ! kill -0 "$backend_pid" 2>/dev/null; then
     if wait "$backend_pid"; then
         backend_pid=''
@@ -261,6 +283,11 @@ fi
 if ! kill -0 "$jupyter_pid" 2>/dev/null; then
     printf 'error: the Jupyter service exited; stopping the backend so it is restarted together\n' >&2
     jupyter_pid=''
+    exit 1
+fi
+if ! kill -0 "$plugins_pid" 2>/dev/null; then
+    printf 'error: the plugin service exited; stopping the backend so it is restarted together\n' >&2
+    plugins_pid=''
     exit 1
 fi
 printf 'error: the C4 service exited; stopping the backend so it is restarted together\n' >&2

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any, Callable
 import uuid
@@ -13,6 +14,8 @@ from lib.naming import slugify
 from lib.storage_namespace import PROJECTS_META, project_dir, project_document_prefix, project_json
 
 if TYPE_CHECKING:
+    from psycopg_pool import ConnectionPool
+
     from lib.references import Released
 
 # Moves a project to a new slug: `(slug, new_slug, name)`.
@@ -50,6 +53,14 @@ def _sorted_by_name(files: dict[str, str | None]) -> list[tuple[str, str]]:
     """`(path, display name)` pairs, a missing name filled in by the file name, sorted case-insensitively by name."""
     named = [(path, name or PurePosixPath(path).name) for path, name in files.items()]
     return sorted(named, key=lambda item: item[1].lower())
+
+
+def project_states(pool: ConnectionPool, slugs: list[str]) -> list[tuple[str, dict[str, Any]]]:
+    """`(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is."""
+    keys = {project_json(slug): slug for slug in slugs}
+    with pool.connection() as connection:
+        rows = connection.execute("SELECT key, content FROM documents WHERE key = ANY(%s) AND NOT is_dir", (list(keys),)).fetchall()
+    return [(keys[key], json.loads(content)) for key, content in rows]
 
 
 class ProjectStore:

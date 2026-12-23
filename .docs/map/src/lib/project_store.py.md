@@ -33,8 +33,10 @@ Invariants:
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/documents.py`](../backend/routes/documents.py.md)
 - [`src/backend/routes/file_attach.py`](../backend/routes/file_attach.py.md)
+- [`src/backend/routes/plugins.py`](../backend/routes/plugins.py.md)
 - [`src/backend/routes/projects.py`](../backend/routes/projects.py.md)
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
+- [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/architecture_service.py`](architecture_service.py.md)
 - [`src/lib/document_service.py`](document_service.py.md)
@@ -43,13 +45,14 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectStore`](#interface-ProjectStore) | class | ×9 | ×46 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:55-354` |
-| [`ProjectExists`](#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:25-26` |
-| [`Rename`](#interface-Rename) | constant | ×0 | ×0 |  | `src/lib/project_store.py:19` |
+| [`ProjectStore`](#interface-ProjectStore) | class | ×10 | ×47 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:66-365` |
+| [`project_states`](#interface-project_states) | function | ×2 | ×2 | `(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is. | `src/lib/project_store.py:58-63` |
+| [`ProjectExists`](#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:28-29` |
+| [`Rename`](#interface-Rename) | constant | ×0 | ×0 |  | `src/lib/project_store.py:22` |
 
 <a id="interface-ProjectStore"></a>
 
-**`ProjectStore`** · `src/lib/project_store.py:55-354` · class · ×9 files · ×46 uses
+**`ProjectStore`** · `src/lib/project_store.py:66-365` · class · ×10 files · ×47 uses
 
 ```python
 class ProjectStore
@@ -57,9 +60,19 @@ class ProjectStore
 
 Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management.
 
+<a id="interface-project_states"></a>
+
+**`project_states`** · `src/lib/project_store.py:58-63` · function · ×2 files · ×2 uses
+
+```python
+def project_states(pool: ConnectionPool, slugs: list[str]) -> list[tuple[str, dict[str, Any]]]
+```
+
+`(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is.
+
 <a id="interface-ProjectExists"></a>
 
-**`ProjectExists`** · `src/lib/project_store.py:25-26` · class · ×1 files · ×1 uses
+**`ProjectExists`** · `src/lib/project_store.py:28-29` · class · ×1 files · ×1 uses
 
 ```python
 class ProjectExists(ValueError)
@@ -69,7 +82,7 @@ A new project's directory is already taken.
 
 <a id="interface-Rename"></a>
 
-**`Rename`** · `src/lib/project_store.py:19` · constant · ×0 files · ×0 uses
+**`Rename`** · `src/lib/project_store.py:22` · constant · ×0 files · ×0 uses
 
 ```python
 Rename

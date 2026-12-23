@@ -9,7 +9,6 @@ Project, kanban card and project tab routes under /api/projects, typed by the ba
 ## Imports
 
 - [`src/frontend/lib/client/api/chat.ts`](chat.ts.md)
-- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
 - [`src/frontend/lib/domain/historyFile.ts`](../../domain/historyFile.ts.md)
 - [`src/frontend/lib/domain/projects.ts`](../../domain/projects.ts.md)

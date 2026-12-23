@@ -8,7 +8,6 @@ Factory routes: every factory action through the core (`POST /api/factory/call`)
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../domain/factory.ts.md)
 

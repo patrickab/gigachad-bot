@@ -16,7 +16,7 @@ import type { ThreadItemPart } from "harness-bridge/tools";
 import type { ThreadConfig } from "../engine/roleDefinition.ts";
 import type { ThreadRecords } from "../engine/threadSetup.ts";
 import { isRecord } from "../json.ts";
-import type { Widget } from "./deps.ts";
+import type { PluginCall, Widget, WorkspacePlugin } from "./deps.ts";
 
 export const BACKEND_URL = process.env.GIGACHAD_BACKEND_URL || "http://127.0.0.1:8001";
 
@@ -24,6 +24,8 @@ const INTERNAL_PREFIX = "/api/internal/tools";
 const SECRET_VALUES_PATH = /^\/tools\/secret-values\/([^/]+)$/;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
+/** Every thread start and turn waits for this lookup. */
+const PLUGIN_LOOKUP_TIMEOUT_MS = 3000;
 
 /** A backend answer other than success; `status` tells the cases of the contract apart. */
 export class BackendError extends Error {
@@ -54,6 +56,9 @@ export type BackendClient = ThreadRecords & {
   publishThreadItem(threadId: string, item: ThreadItem): Promise<void>;
   /** The newest version of a widget of the thread; undefined when it has none. */
   widget(threadId: string, widget: string): Promise<Widget | undefined>;
+  /** The plugins of the workspace's project with their actions, which starts their servers. */
+  pluginActions(workspace: string): Promise<WorkspacePlugin[]>;
+  callPlugin(call: PluginCall, signal: AbortSignal): Promise<unknown>;
 };
 
 export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient {
@@ -95,6 +100,19 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
         if (error instanceof BackendError && error.status === HTTP_NOT_FOUND) return undefined;
         throw error;
       }
+    },
+    async pluginActions(workspace) {
+      const { plugins } = (await (await send("GET", `/plugins/actions?${new URLSearchParams({ workspace })}`)).json()) as { plugins: WorkspacePlugin[] };
+      return plugins;
+    },
+    async callPlugin(call, signal) {
+      const { result } = (await (await send("POST", "/plugins/call", call, signal)).json()) as { result: unknown };
+      return result;
+    },
+    async hasPlugins(workspace) {
+      const path = `/plugins?${new URLSearchParams({ workspace })}`;
+      const { plugins } = (await (await send("GET", path, undefined, AbortSignal.timeout(PLUGIN_LOOKUP_TIMEOUT_MS))).json()) as { plugins: unknown[] };
+      return plugins.length > 0;
     },
     async threadConfig(threadId) {
       try {

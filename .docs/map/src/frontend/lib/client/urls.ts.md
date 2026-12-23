@@ -25,6 +25,7 @@ URL builders for the backend: query strings, asset and media URLs, SSE streams a
 - [`src/frontend/lib/client/streams/canvas.ts`](streams/canvas.ts.md)
 - [`src/frontend/lib/client/streams/factoryChanges.ts`](streams/factoryChanges.ts.md)
 - [`src/frontend/lib/client/streams/fileWatch.ts`](streams/fileWatch.ts.md)
+- [`src/frontend/lib/client/streams/pluginLive.ts`](streams/pluginLive.ts.md)
 - [`src/frontend/lib/client/streams/threadBrowser.ts`](streams/threadBrowser.ts.md)
 - [`src/frontend/lib/client/streams/threadSocket.ts`](streams/threadSocket.ts.md)
 
@@ -32,10 +33,10 @@ URL builders for the backend: query strings, asset and media URLs, SSE streams a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fileViewerRawUrl`](#interface-fileViewerRawUrl) | function | ×12 | ×16 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
+| [`fileViewerRawUrl`](#interface-fileViewerRawUrl) | function | ×13 | ×17 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
 | [`apiRoot`](#interface-apiRoot) | function | ×3 | ×3 | What the backend's root-relative paths (`/api/assets/...`) resolve against: its origin, plus the prefix a proxy serves… | `src/frontend/lib/client/urls.ts:27-29` |
+| [`apiWsUrl`](#interface-apiWsUrl) | function | ×3 | ×3 | WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to… | `src/frontend/lib/client/urls.ts:76-78` |
 | [`rewriteImages`](#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/client/urls.ts:42-45` |
-| [`apiWsUrl`](#interface-apiWsUrl) | function | ×2 | ×2 | WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to… | `src/frontend/lib/client/urls.ts:76-78` |
 | [`chatFileUrl`](#interface-chatFileUrl) | function | ×2 | ×2 |  | `src/frontend/lib/client/urls.ts:47-49` |
 | [`encodePath`](#interface-encodePath) | function | ×2 | ×2 |  | `src/frontend/lib/client/urls.ts:10-12` |
 | [`toQuery`](#interface-toQuery) | function | ×2 | ×3 | Omits null, undefined and false. Arrays repeat the key. true becomes "true". | `src/frontend/lib/client/urls.ts:15-24` |
@@ -51,7 +52,7 @@ URL builders for the backend: query strings, asset and media URLs, SSE streams a
 
 <a id="interface-fileViewerRawUrl"></a>
 
-**`fileViewerRawUrl`** · `src/frontend/lib/client/urls.ts:52-55` · function · ×12 files · ×16 uses
+**`fileViewerRawUrl`** · `src/frontend/lib/client/urls.ts:52-55` · function · ×13 files · ×17 uses
 
 ```ts
 export function fileViewerRawUrl(path: string, version = 0): string
@@ -69,6 +70,16 @@ export function apiRoot(): string
 
 What the backend's root-relative paths (`/api/assets/...`) resolve against: its origin, plus the prefix a proxy serves it under.
 
+<a id="interface-apiWsUrl"></a>
+
+**`apiWsUrl`** · `src/frontend/lib/client/urls.ts:76-78` · function · ×3 files · ×3 uses
+
+```ts
+export function apiWsUrl(path: string): string
+```
+
+WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to ws(s).
+
 <a id="interface-rewriteImages"></a>
 
 **`rewriteImages`** · `src/frontend/lib/client/urls.ts:42-45` · function · ×3 files · ×3 uses
@@ -78,16 +89,6 @@ export function rewriteImages(content: string, pdfName: string): string
 ```
 
 Point MinerU's relative `images/<name>` markdown refs at the per-user library cache, keyed by the PDF's stem.
-
-<a id="interface-apiWsUrl"></a>
-
-**`apiWsUrl`** · `src/frontend/lib/client/urls.ts:76-78` · function · ×2 files · ×2 uses
-
-```ts
-export function apiWsUrl(path: string): string
-```
-
-WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to ws(s).
 
 <a id="interface-chatFileUrl"></a>
 

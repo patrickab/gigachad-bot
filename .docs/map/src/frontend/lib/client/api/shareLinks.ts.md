@@ -9,7 +9,6 @@ Share links (`backend/routes/share_links.py`): the owner's `/shares` routes and 
 ## Imports
 
 - [`src/frontend/lib/client/api/canvases.ts`](canvases.ts.md)
-- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
 - [`src/frontend/lib/client/setup.ts`](../setup.ts.md)
 

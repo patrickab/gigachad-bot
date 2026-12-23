@@ -9,7 +9,7 @@
 import { createResource, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
 import {
   ApiError, fetchBackendConfig, fetchBranchMeta, fetchModels, fetchPiCatalog, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
-  listChatHistories, listNotes, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture,
+  listChatHistories, listNotes, listPlugins, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture,
 } from "../api"
 import { getDeviceId } from "../http/deviceId"
 import { onFileChange, onFileMove, onFileRemoval } from "./fileEvents"
@@ -35,6 +35,9 @@ export const promptsResource = createResource((signal) => fetchPrompts(signal))
 
 /** Reasoning levels a model accepts, `[]` when it cannot reason. */
 export const reasoningLevelsResource = resourceFamily(async (model, signal) => (await fetchReasoningLevels(model, signal)).levels)
+
+/** The plugins of every project that has one, by project slug; their folders change without an event. */
+export const pluginsResource = createResource((signal) => listPlugins(signal), { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) })
 
 /** Whether any file root is mounted. */
 export const fileRootsEnabledResource = createResource(async (signal) => (await fileRootsEnabled(signal)).enabled)
@@ -137,6 +140,7 @@ export async function refreshRootTree(): Promise<void> {
 export function revalidateOnActivation(): void {
   const diskBacked = projectDocumentsResource.members().filter((list) => list.get()?.some((doc) => doc.children || isArchitecturePath(doc.path)))
   for (const resource of diskBacked) resource.invalidate()
+  pluginsResource.invalidate()
   revalidateStale()
 }
 

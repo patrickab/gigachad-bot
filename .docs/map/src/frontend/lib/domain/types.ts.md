@@ -8,7 +8,6 @@ The frontend's shared domain types: chat usage and messages, model catalogs, wor
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../client/generated/openapi.ts.md)
 - [`src/frontend/lib/utils.ts`](../utils.ts.md)
 
 ## Imported by

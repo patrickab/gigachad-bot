@@ -8,7 +8,6 @@ Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-ap
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../client/generated/openapi.ts.md)
 - [`src/frontend/lib/utils.ts`](../utils.ts.md)
 
 ## Imported by

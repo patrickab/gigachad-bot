@@ -8,7 +8,6 @@ Project document routes under /api/documents, typed by the backend's schema thro
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../generated/openapi.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
 - [`src/frontend/lib/domain/projects.ts`](../../domain/projects.ts.md)
 

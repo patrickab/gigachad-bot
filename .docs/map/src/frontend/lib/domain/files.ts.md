@@ -8,7 +8,6 @@ File-root wire types (aliases of the backend's schema) and the tree helpers that
 
 ## Imports
 
-- [`src/frontend/lib/client/generated/openapi.ts`](../client/generated/openapi.ts.md)
 - [`src/frontend/lib/paths.ts`](../paths.ts.md)
 
 ## Imported by

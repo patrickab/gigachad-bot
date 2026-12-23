@@ -18,6 +18,7 @@ The FastAPI backend: app assembly, identity and access gates, background service
 | [`identity.py`](backend/identity.py.md)                 | Trusted Tailnet identity and browser-device registration. |
 | [`install_deps.py`](backend/install_deps.py.md)         | Dev-time installer of the locked Python and npm dependencies, repairing a stale lock outside production. |
 | [`jupyter_service.py`](backend/jupyter_service.py.md)   | The Jupyter service: the one process that runs the Jupyter Server, its kernels and the map from notebook to kernel. |
+| [`plugin_service.py`](backend/plugin_service.py.md)     | The plugin service: the one process that runs the servers of the project plugins (`lib.plugins.PluginHost`). |
 | [`preview_gate.py`](backend/preview_gate.py.md)         | Identity gate proxying every factory preview through one loopback port, admitting only host-capable logins. |
 | [`reverse_proxy.py`](backend/reverse_proxy.py.md)       | Reverse-proxy plumbing shared by the factory preview gate and the Jupyter proxy route. |
 | [`server.py`](backend/server.py.md)                     | Assembles the FastAPI backend: middleware, routers and the lifespan that starts its background tasks. |

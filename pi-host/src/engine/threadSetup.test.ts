@@ -138,6 +138,7 @@ function world(options: WorldOptions = {}) {
   const records = {
     threadConfig: async (threadId: string) => (threadId === THREAD && options.hasRecord !== false ? record : undefined),
     createThreadConfig: async () => true,
+    hasPlugins: async () => false,
   };
   const places = { rolesDirectory, globalPlaceFile: null };
   const configVersions = configVersionStore();

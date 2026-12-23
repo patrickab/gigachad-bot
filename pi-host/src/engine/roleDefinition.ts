@@ -18,6 +18,8 @@
  *   `extensions` made absolute against the folder of the layer that listed them (provenance `from.path`), since the
  *   fork accepts only absolute paths; `agentDirCopies` replaced by `agentDirFiles`, the listed files of `piAgentDir()`
  *   read anew at every call (a missing path is skipped, any other read failure fails `invalid_input`)
+ * - The plugin tools (`../tools/plugins.ts`) are left out unless the workspace's project has a plugin; with one, the
+ *   version says so, so the first plugin reaches a running thread with its next turn
  * - One grant per server of the resolved `serverTools`, issued last so no earlier failure leaks one: the factory grant
  *   first (the CLI call may fail), then the gigachad one; their MCP entries follow the layers' own `mcpServers`,
  *   gigachad's first. The caller binds them to the new session or revokes them. No `serverTools.factory`, no CLI call
@@ -38,6 +40,7 @@ import {
 } from "harness-bridge";
 import type { ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
+import { PLUGIN_TOOLS } from "../tools/plugins.ts";
 import { FACTORY_SERVER, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
 
 /** The repository's `roles/` folder. */
@@ -65,9 +68,14 @@ export type ThreadConfig = { role: string; deviations: Deviations };
 
 /**
  * Where places are read from: role files in `rolesDirectory`; the global place file at `globalPlaceFile`
- * (undefined: harness-bridge's default `~/.config/agents/place.md`; null: no global layer).
+ * (undefined: harness-bridge's default `~/.config/agents/place.md`; null: no global layer). `hasPlugins` tells whether
+ * the workspace's project has a gigachad plugin (undefined: none has).
  */
-export type PlaceOptions = { rolesDirectory: string; globalPlaceFile?: string | null };
+export type PlaceOptions = {
+  rolesDirectory: string;
+  globalPlaceFile?: string | null;
+  hasPlugins?: (workspace: string) => Promise<boolean>;
+};
 
 /** A place's agent definition without server grants, and the tools it lists on pi-host's and agent-factory's servers. */
 export type PlaceSetup = { agent: AgentDefinition; gigachadTools?: readonly string[]; factoryTools?: readonly string[] };
@@ -81,7 +89,8 @@ export async function resolveThreadPlace(
 ): Promise<ResolvedPlace> {
   const threadDeviations = { ...deviations, role: roleFilePath(roleName, options.rolesDirectory) } as ThreadDeviations;
   try {
-    return await resolvePlace(workspace, threadDeviations, { globalFile: options.globalPlaceFile });
+    const place = await resolvePlace(workspace, threadDeviations, { globalFile: options.globalPlaceFile });
+    return await withPluginTools(place, workspace, options);
   } catch (error) {
     if (error instanceof PlaceError || error instanceof RoleError) throw new EngineError("invalid_input", error.message);
     throw error;
@@ -115,6 +124,22 @@ function isHiddenTools(hide: unknown): boolean {
   const tools = hide.tools;
   const isToolList = tools === undefined || (Array.isArray(tools) && tools.every((tool) => typeof tool === "string"));
   return hasOnlyTools && isToolList;
+}
+
+/** `place` without the plugin tools unless the project of `workspace` has a plugin, which its version then names. */
+async function withPluginTools(place: ResolvedPlace, workspace: string, options: PlaceOptions): Promise<ResolvedPlace> {
+  const listsPluginTools = Object.values(place.serverTools).some((tools) => tools.some((tool) => PLUGIN_TOOLS.includes(tool)));
+  if (!listsPluginTools) return place;
+  const hasPlugins = await options.hasPlugins?.(workspace).catch((error: unknown) => {
+    // A backend that does not answer must not keep a thread from starting
+    console.error(`pi-host: looking up the plugins of ${workspace} failed: ${error instanceof Error ? error.message : String(error)}`);
+    return false;
+  });
+  if (hasPlugins) return { ...place, version: `${place.version}+plugins` as ResolvedPlace["version"] };
+  const serverTools = Object.fromEntries(
+    Object.entries(place.serverTools).map(([server, tools]) => [server, tools.filter((tool) => !PLUGIN_TOOLS.includes(tool))]),
+  );
+  return { ...place, serverTools };
 }
 
 function roleFilePath(roleName: unknown, rolesDirectory: string): string {

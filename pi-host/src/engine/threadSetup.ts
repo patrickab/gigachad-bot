@@ -47,6 +47,8 @@ export type ThreadRecords = {
   threadConfig(threadId: string): Promise<ThreadConfig | undefined>;
   /** Create the thread's record; false when one exists already. */
   createThreadConfig(threadId: string, config: ThreadConfig): Promise<boolean>;
+  /** Whether the project `workspace` belongs to has a gigachad plugin. */
+  hasPlugins(workspace: string): Promise<boolean>;
 };
 
 /** The config version each thread last applied. */

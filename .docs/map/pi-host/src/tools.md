@@ -20,6 +20,7 @@
 | [`index.ts`](tools/index.ts.md)                     | Registry of the tool factories served by gigachad's MCP tool server; a role may list only tools from these. |
 | [`intercom.ts`](tools/intercom.ts.md)               | The `intercom` tool of gigachad's MCP tool server (contract gigachad-tool-server): sessions of any harness message each… |
 | [`memory.ts`](tools/memory.ts.md)                   | The user-memory MCP tools (tree, read, remember, edit) as a thin adapter over memory-store. |
+| [`plugins.ts`](tools/plugins.ts.md)                 | The `plugin_list` and `plugin_call` tools of gigachad's MCP tool server: an agent runs the same actions as the pages of… |
 | [`preview.ts`](tools/preview.ts.md)                 | The `show_preview` tool of gigachad's MCP tool server: a file of the thread's working directory in the user's file… |
 | [`process.ts`](tools/process.ts.md)                 | The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server): long-running and interactive… |
 | [`secrets.ts`](tools/secrets.ts.md)                 | The request_secret and list_secrets MCP tools; neither ever returns a secret value. |
@@ -34,6 +35,7 @@
 ## Imported by
 
 - [`pi-host/src/`](../src.md)
+- [`pi-host/src/engine/`](engine.md)
 
 ## Interfaces
 
@@ -42,13 +44,14 @@
 | [`BROWSER_STREAM_PATH`](tools/browserStream.ts.md#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `pi-host/src/tools/browserStream.ts:23` |
 | [`BrowserStreamSessions`](tools/browserStream.ts.md#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `pi-host/src/tools/browserStream.ts:29-39` |
 | [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `pi-host/src/tools/browserStream.ts:42-56` |
+| [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 |  | `pi-host/src/tools/plugins.ts:11` |
 | [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `pi-host/src/tools/host.ts:37` |
 | [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `pi-host/src/tools/host.ts:63-70` |
 | [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×3 | Production instance, lazy: starts nothing until first used. | `pi-host/src/tools/browserSessions.ts:106-109` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `pi-host/src/tools/childEnv.ts:40-49` |
-| [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `pi-host/src/tools/backend.ts:59-117` |
+| [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `pi-host/src/tools/backend.ts:64-135` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `pi-host/src/tools/browserStream.ts:92-223` |
-| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:72-135` |
+| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:72-136` |
 
 **`BROWSER_STREAM_PATH`** · `pi-host/src/tools/browserStream.ts:23` · constant · ×1 files · ×1 uses
 
@@ -71,6 +74,12 @@ export type BrowserStreamSocketData
 ```
 
 The data of one browser stream socket; its id is the control holder id it takes control with.
+
+**`PLUGIN_TOOLS`** · `pi-host/src/tools/plugins.ts:11` · constant · ×1 files · ×2 uses
+
+```ts
+export const PLUGIN_TOOLS: readonly string[]
+```
 
 **`TOOL_SERVER_STATE_PATH`** · `pi-host/src/tools/host.ts:37` · constant · ×1 files · ×1 uses
 
@@ -102,7 +111,7 @@ export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.
 
 The allowlisted environment a child gets. Pi's own update check is off.
 
-**`createBackendClient`** · `pi-host/src/tools/backend.ts:59-117` · function · ×1 files · ×1 uses
+**`createBackendClient`** · `pi-host/src/tools/backend.ts:64-135` · function · ×1 files · ×1 uses
 
 ```ts
 export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient
@@ -114,7 +123,7 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
 export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs = DEFAULT_QUIET_MS } = {}): BrowserStream
 ```
 
-**`startToolHost`** · `pi-host/src/tools/host.ts:72-135` · function · ×1 files · ×1 uses
+**`startToolHost`** · `pi-host/src/tools/host.ts:72-136` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({
