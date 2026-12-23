@@ -1,6 +1,12 @@
 # `packages/agent-factory/src/wave`
 
-?
+The wave runner process: drives one wave through orchestrating, building, review and merge, with its orchestrator turns.
+
+A wave's detached runner process loops over the wave's log and acts on its stage, so a wave rests and resumes from the log alone. Its stage modules share process state (stop flag, background jobs, stage changes) and receive what lies above wave (the `factory` tool, the plan's steps) from the runner entry.
+
+## Boundaries
+
+- Imports from actions/, plan/ and pi/ only at the runner entry and its plan-stage hand-down; stage modules take them as parameters
 
 ## Parent
 

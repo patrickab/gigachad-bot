@@ -2,7 +2,7 @@
 
 FastAPI routers of the backend: one file per route family, mounted by server.py under /api.
 
-Most routes declare pydantic response models (schemas.py and per-file models), so app.openapi() describes them and the frontend's generated API types follow from it. Many handlers still return dicts and set the model through the decorator's response_model, because tests call them directly. Exceptions: SSE, file-byte, 204 and proxy routes (the Jupyter proxy is left out of the schema entirely), factory/call, and several untyped dict returns in routes such as projects, histories, models and prompts.
+Most routes declare pydantic response models (schemas.py and per-file models), so app.openapi() describes them and the frontend's generated API types follow from it. Many handlers still return dicts and set the model through the decorator's response_model, because tests call them directly. Exceptions: SSE, file-byte, 204 and proxy routes (the Jupyter proxy is left out of the schema entirely), factory/call, and several untyped dict returns in routes such as projects, histories, models and prompts. A model used by more than one route module lives in schemas.py and a shared FastAPI dependency (provider with its Annotated alias) in deps.py; route modules import only helper functions from one another.
 
 ## Parent
 

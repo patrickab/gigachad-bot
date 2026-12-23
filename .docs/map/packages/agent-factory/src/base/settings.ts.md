@@ -13,11 +13,13 @@ Provides:
 - EngineConfig = { agents: boolean; agentDir?; stateDir?; piCommand?: string[] }: connectPi's options
 - threadHarness(tier): configured harnesses[tier], else "pi-bare"
 - tierHarnesses check: map of tier (TIERS) to a non-empty string
+- MODEL_ID_PATTERN: the one `provider/model` pattern text; the settings schema's model pattern and models.ts's MODEL_ID regex both derive from it
 
 Invariants:
 - An unknown agents.yaml key throws naming file and key
 - engine: agents is a required boolean; any other key than agents/agentDir/stateDir/piCommand (e.g. t3's url, token) throws naming the valid keys; dirs absolute or ~/; piCommand a non-empty string list
 - engine and harnesses are not in SHIPPED_AGENT_KEYS: never required in defaults.yaml
+- The pattern lives here, not in models.ts: models.ts imports settings.ts, so the reverse import would form a cycle
 
 Facts:
 - The Pi engine serves only the pi-bare harness: another configured harness fails the thread start with Pi's error

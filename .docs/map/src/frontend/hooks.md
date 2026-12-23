@@ -34,7 +34,7 @@
 | [`usePolling.ts`](hooks/usePolling.ts.md)                   | ? |
 | [`useRequiredContext.ts`](hooks/useRequiredContext.ts.md)   | ? |
 | [`useResetOnChange.ts`](hooks/useResetOnChange.ts.md)       | ? |
-| [`useResource.ts`](hooks/useResource.ts.md)                 | React bindings of the shared client resources and resource families, loading them as startup reads or quietly. |
+| [`useResource.ts`](hooks/useResource.ts.md)                 | The one module binding shared client resources to components: load-once (startup or quiet) and load-on-mount reads. |
 | [`useRootFileDocument.ts`](hooks/useRootFileDocument.ts.md) | Load, edit, save and follow one file the backend serves, through a codec for its text. |
 | [`useSelectionAction.ts`](hooks/useSelectionAction.ts.md)   | ? |
 | [`useSpeechInput.ts`](hooks/useSpeechInput.ts.md)           | Speech input: cuts the microphone stream at pauses and transcribes each segment once. |

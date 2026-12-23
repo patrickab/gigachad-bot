@@ -140,7 +140,7 @@
 │   │   │   ├── architect.role.md                 ?
 │   │   │   ├── coder.role.md                     ?
 │   │   │   ├── committer.role.md                 ?
-│   │   │   ├── orchestrator.role.md              ?
+│   │   │   ├── orchestrator.role.md              Role file of the factory's wave orchestrator: its tools, closing handoff schema and the rules it plans and answers by.
 │   │   │   ├── read-only-shell.md                ?
 │   │   │   ├── reviewer.role.md                  ?
 │   │   │   └── scout.role.md                     ?
@@ -315,7 +315,7 @@
 │   │   │   │   ├── view-fixtures.ts              Fixture views for the tests of the agent view and the cards: one full view per action, as `callAction` answers it.
 │   │   │   │   ├── view-rows.ts                  The factory tree and the agents table: the one view model every surface renders (`waves.list` answers it, the Pi widget…
 │   │   │   │   └── wave-answers.ts               The answers of `waves.get` (`waveDetail`) and `waves.list` (`listWaveAnswer`): wave looks (`wave-views.ts`) joined with…
-│   │   │   ├── wave/                             ?
+│   │   │   ├── wave/                             The wave runner process: drives one wave through orchestrating, building, review and merge, with its orchestrator turns.
 │   │   │   │   ├── contracts.ts                  Contracts: memory-store facts a wave's tasks work by (`<store>/run/contract/<name>/<fact>`, or one document…
 │   │   │   │   ├── gates-prove.ts                The gate proof: `merge_gates` of a branch's `factory.yaml` run on its tip in a worktree of its own, in the background,…
 │   │   │   │   ├── orchestrator-session.ts       A wave's orchestrator session as a look reads it (`readWaveOrchestrator`): its turns with their calls, answers and…
@@ -841,7 +841,7 @@
 │   │   ├── server.ts                             Loopback-only JSON API for the FastAPI backend. Stateless: every request carries the workspace sources and every answer…
 │   │   ├── tsconfig.json                         ?
 │   │   └── workspace.ts                          Parses a LikeC4 workspace held in memory and indexes the syntax-tree nodes that ops/ edits surgically; payload.ts…
-│   ├── config.py                                 Backend settings read from the environment: storage roots, CORS, production checks, the session sweep's owner login.
+│   ├── config.py                                 Backend settings from the environment: storage roots, state directory, CORS, production checks, session owner.
 │   ├── desktop/                                  ?
 │   │   ├── .gitignore                            ?
 │   │   ├── Cargo.lock                            ?
@@ -1370,7 +1370,7 @@
 │   │   │   │   ├── notifications.ts              System notifications for agent thread runs, started once by `AppShell` (port of omp-web's notification rules, MIT,…
 │   │   │   │   ├── openFile.tsx                  Pi's `/files` in a thread (`pi-extensions/files.ts`): its `open-file` custom message, a `custom/open-file` harness item…
 │   │   │   │   ├── planTree.ts                   A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model).
-│   │   │   │   ├── renderers.ts                  Registry for Pi custom-message renderers that also registers each as a thread item renderer.
+│   │   │   │   ├── renderers.ts                  Registers Pi custom-message renderers as thread item renderers and re-exports the shared tool renderer registry.
 │   │   │   │   ├── repoWiki.ts                   The human pages of a repository's `.docs` folder for the wiki view (./RepoWiki.tsx), read from the mounted file tree.
 │   │   │   │   ├── searchFocus.ts                The search hit a thread transcript is showing: the session picker sets it, the transcript scrolls to and paints it,…
 │   │   │   │   ├── sortedByValue.ts              Stable sort of rows by one sortable value with nulls last, shared by the factory sidebar's tables.
@@ -1378,7 +1378,7 @@
 │   │   │   │   ├── tools/                        ?
 │   │   │   │   │   ├── DiffView.tsx              One-line pass-through re-exporting the conversation feature's DiffView module under the old Pi path.
 │   │   │   │   │   └── format.ts                 One-line pass-through re-exporting the conversation feature's tool format helpers under the old Pi path.
-│   │   │   │   ├── types.ts                      Pi message, command, model and dialog shapes the thread UI reads, plus leftovers of the removed Pi RPC protocol.
+│   │   │   │   ├── types.ts                      Pi shapes the Pi tab reads: custom messages, commands, models and extension dialogs, plus re-exported tool call types.
 │   │   │   │   ├── useBrainstorm.ts              The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.…
 │   │   │   │   ├── useFastLaneTasks.ts           The fast-lane cards of a repo for the Plans tab: the core's `tasks.list` as the parsed tasks, provides…
 │   │   │   │   ├── usePiSidebar.tsx              Resolves each Pi session to its checkout; builds the sidebar Sessions folders the pickers share.
@@ -1464,7 +1464,7 @@
 │   │   │   ├── usePolling.ts                     ?
 │   │   │   ├── useRequiredContext.ts             ?
 │   │   │   ├── useResetOnChange.ts               ?
-│   │   │   ├── useResource.ts                    React bindings of the shared client resources and resource families, loading them as startup reads or quietly.
+│   │   │   ├── useResource.ts                    The one module binding shared client resources to components: load-once (startup or quiet) and load-on-mount reads.
 │   │   │   ├── useRootFileDocument.ts            Load, edit, save and follow one file the backend serves, through a codec for its text.
 │   │   │   ├── useSelectionAction.ts             ?
 │   │   │   ├── useSpeechInput.ts                 Speech input: cuts the microphone stream at pauses and transcribes each segment once.
@@ -1578,7 +1578,7 @@
 │   │   │   │   ├── browser.ts                    The browser platform, and the Web API helpers the desktop platform shares with it.
 │   │   │   │   ├── desktop.ts                    The Tauri desktop platform, over the globals Tauri injects (no `@tauri-apps/*` package, contract desktop-app).
 │   │   │   │   └── index.ts                      The frontend's one platform seam: the browser or the Tauri desktop app, resolved once at module load.
-│   │   │   ├── pointer.ts                        Tracks one pointer drag on window until it lifts or is cancelled, with an early-cancel function.
+│   │   │   ├── pointer.ts                        Pointer drag helpers: following the pointer on window, and capturing it on a drag handle.
 │   │   │   ├── retryImport.ts                    Lazy chunk loading that survives a rebuild: while the dev server recompiles (or a deploy swaps chunks) a chunk request…
 │   │   │   ├── settings/                         ?
 │   │   │   │   ├── deviceSettings.ts             Per-device settings: the one registry of settings that belong to this browser (layout, open folders), kept in…
@@ -1587,7 +1587,7 @@
 │   │   │   ├── store.ts                          One value with listeners: `set` replaces it and calls every subscriber before it returns.
 │   │   │   ├── themeTransition.ts                Color switches share one document, even when several workspace tabs are mounted.
 │   │   │   ├── toolCalls.ts                      Reads tool-call records into the payload each renderer needs; the one place that knows tool names and their detail keys.
-│   │   │   ├── utils.ts                          Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-message and set toggling.
+│   │   │   ├── utils.ts                          Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-text conversion and set toggling.
 │   │   │   └── workbenchLead.ts                  The file lead of a workbench chat (contract workbench-chat): the lines that name a chat's file to its thread, when a…
 │   │   ├── mathjax.d.ts                          ?
 │   │   ├── next-env.d.ts                         / <reference types="next" /> / <reference types="next/image-types/global" />
@@ -1704,7 +1704,7 @@
 │       ├── neovim_setup.lua                      ?
 │       ├── ollama_models.py                      Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`.
 │       ├── os_theme.py                           The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS…
-│       ├── pi_host.py                            The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory, browser stream, repository scan.
+│       ├── pi_host.py                            The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory calls and browser stream.
 │       ├── pi_models.py                          Pi as a model source: chats reach Pi's logins through pi-host's completion gateway.
 │       ├── pi_models_json.py                     Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir.
 │       ├── pi_pastes.py                          Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension…
@@ -1722,7 +1722,7 @@
 │       ├── pty_process.py                        A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close.
 │       ├── reasoning_levels.py                   Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`.
 │       ├── references.py                         What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more.
-│       ├── repository_index.py                   Host-wide list of folders where Pi sessions may start, stored in the repositories table.
+│       ├── repository_index.py                   Scans the home folder for where Pi sessions may start and keeps the host-wide list in the repositories table.
 │       ├── research.py                           Configure and execute serialized GPT-Researcher runs, its chat models served by pi-host's gateway.
 │       ├── sandbox_plot.py                       Create interactive Plotly figures through the fast or persistent sandbox path.
 │       ├── sandbox_service.py                    Coordinate workspace snapshots and durable rich sandbox outputs.

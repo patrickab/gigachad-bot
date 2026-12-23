@@ -1,6 +1,6 @@
 # `src/config.py`
 
-Backend settings read from the environment: storage roots, CORS, production checks, the session sweep's owner login.
+Backend settings from the environment: storage roots, state directory, CORS, production checks, session owner.
 
 Consumes:
 - environment variables
@@ -8,6 +8,7 @@ Consumes:
 Provides:
 - is_development, is_production, is_cors_unsafe_for_production
 - session_owner_login (GIGACHAD_SESSION_OWNER_LOGIN): whose user the session sweep adopts for
+- state_dir(): <XDG_STATE_HOME or ~/.local/state>/gigachad-bot, the one home of that path; reads the environment on every call and creates nothing
 - storage roots and service URLs
 
 ## Directory

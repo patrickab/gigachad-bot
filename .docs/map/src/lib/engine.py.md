@@ -29,6 +29,7 @@ State:
 - _directory: the in-memory thread summary directory once start_directory ran
 
 Facts:
+- HARNESS_TIMEOUT_SECONDS (75 s) is owned here: calls waiting on the harness (create, fork, rewind, send, command, set_model, delete, resolve) get it; reads keep upstream's TIMEOUT_SECONDS
 - CODING_ROLE is the backend's only role constant; workbench and factory callers pass their own role names
 - archive is a plain engine call: pi-host runs no cleanup for it, only for deleteSession
 - Resolution is also the base of routes/threads.py's ThreadConfiguration answer, so its fields reach the browser's schema

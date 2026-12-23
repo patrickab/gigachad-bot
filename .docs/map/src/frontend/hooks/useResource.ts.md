@@ -1,21 +1,26 @@
 # `src/frontend/hooks/useResource.ts`
 
-React bindings of the shared client resources and resource families, loading them as startup reads or quietly.
+The one module binding shared client resources to components: load-once (startup or quiet) and load-on-mount reads.
 
-A first read with a label runs as a startup read through useStartupRead (shared banner, retry, 15 s bound); a null label reads quietly after syncCursorReady and retries by retryWhenStale. Loads only while enabled and the value is undefined. The quiet read never reports an error, so useResourceState's error is null for a null label.
+Load-once hooks read a resource only while it is unloaded: a label makes it a startup read through useStartupRead (shared banner, retry, 15 s bound); a null label reads quietly after syncCursorReady and retries by retryWhenStale, never reporting an error. The load-on-mount hook reads again on every mount even over a held value, aborts on unmount and answers the failure's text.
 
 Consumes:
 - useStartupRead from contexts/StartupReadContext
 - syncCursorReady, retryWhenStale, Resource, ResourceFamily from @/lib/client
+- describeError from @/lib/utils
 
 Provides:
-- useResource(label, resource, enabled?) -> value | undefined
-- useResourceState(label, resource, enabled?) -> {value, error}
-- useResourceFamily(label, family, keys, enabled?)
+- useResource(label, resource, enabled?) -> value | undefined (load once)
+- useResourceState(label, resource, enabled?) -> {value, error} (load once)
+- useResourceFamily(label, family, keys, enabled?) (load once)
+- useResourceOnMount(resource) -> {value, error}: loads on every mount; error is the describeError text, cleared on a successful load
+
+Invariants:
+- useResourceOnMount sets no state after unmount (checks its aborted signal on both settle paths)
+- Tests that vi.mock this module must also export useResourceOnMount, else trees using thread/session/mobile list hooks throw
 
 Facts:
-- 16 production importers; six tests vi.mock it with the three hooks
-- features/threads/useResource.ts is a second, differently shaped hook with the same name (8 importers)
+- useResourceOnMount serves features/threads (thread lists, usage, workspace, session rows), usePiSidebar and the phone canvas, chat and workbench lists
 
 ## Directory
 
