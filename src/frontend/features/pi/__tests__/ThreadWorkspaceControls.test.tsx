@@ -1,21 +1,17 @@
 // Tests of a thread's workspace controls in the composer row (ThreadWorkspaceControls) over the workspace's states, with the API faked:
-// what each state and pending follow-up offers (Diff, Review, Merge, Fix findings, nothing), what its details show, the reason of a refused Merge, the
-// findings Fix findings sends (sent by useThreadWorkspace's `useSendToThread`), the rename of the branch, and the full run after a merge with its
-// fix task.
+// what each state and pending follow-up offers (Diff, the review, Merge now, nothing), what its details show, the reason of a refused Merge,
+// the rename of the branch, and the full run after a merge with its fix task.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { ApiError, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
-const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), reviewThreadWorkspace: vi.fn(), landThreadWorkspace: vi.fn(), renameThreadWorkspace: vi.fn(), sendToThread: vi.fn() }))
-const thread = vi.hoisted(() => ({ isRunning: false }))
+const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), reviewThreadWorkspace: vi.fn(), landThreadWorkspace: vi.fn(), renameThreadWorkspace: vi.fn() }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
-vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: () => thread.isRunning }))
 
 import { AgentWindowContext } from "../agentWindow"
 import { ThreadWorkspaceControls } from "../ThreadWorkspaceControls"
-import { useSendToThread } from "../useThreadWorkspace"
 
 const OPEN: ThreadWorkspace = {
   id: "w1", title: "Session", repo: "/w/repo", branch: "ws/session", target: "master", path: "/w/worktrees/repo/1",
@@ -31,10 +27,6 @@ const openAgentWindow = vi.fn()
 
 let threadCount = 0
 
-function Controls({ threadId, onDiff }: { threadId: string; onDiff: () => void }) {
-  return <ThreadWorkspaceControls threadId={threadId} onDiff={onDiff} onSend={useSendToThread(threadId)} />
-}
-
 /** Render the controls of a fresh thread whose workspace reads as `workspace`; the visible state once read. */
 async function renderControls(workspace: ThreadWorkspace | null, onDiff = () => {}) {
   threadCount += 1
@@ -42,21 +34,20 @@ async function renderControls(workspace: ThreadWorkspace | null, onDiff = () => 
   api.readThreadWorkspace.mockResolvedValue(state)
   const threadId = `t${threadCount}`
   const view = render(
-    <AgentWindowContext.Provider value={openAgentWindow}><Controls threadId={threadId} onDiff={onDiff} /></AgentWindowContext.Provider>,
+    <AgentWindowContext.Provider value={openAgentWindow}><ThreadWorkspaceControls threadId={threadId} onDiff={onDiff} /></AgentWindowContext.Provider>,
   )
   await vi.waitFor(() => expect(threadWorkspaceResource(threadId).get()).toEqual(state))
   if (workspace) await screen.findByRole("button", { name: /^Workspace / })
   return view
 }
 
-const actionNames = () => screen.queryAllByRole("button").map((button) => button.textContent).filter((name) => name === "Diff" || name === "Review" || name === "Merge" || name === "Fix findings")
+const actionNames = () => screen.queryAllByRole("button").map((button) => button.textContent).filter((name) => name === "Diff" || name === "Review, fix & merge" || name === "Merge now")
 
 const openDetails = () => fireEvent.click(screen.getByRole("button", { name: /^Workspace / }))
 
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
-  thread.isRunning = false
 })
 
 describe("ThreadWorkspaceControls", () => {
@@ -66,25 +57,25 @@ describe("ThreadWorkspaceControls", () => {
   })
 
   it.each<{ name: string; workspace: ThreadWorkspace; label: string; actions: string[]; details: string[] }>([
-    { name: "open", workspace: OPEN, label: "open", actions: ["Diff", "Review", "Merge"], details: ["ws/session → master"] },
-    { name: "open and behind", workspace: { ...OPEN, behind: 3 }, label: "3 behind", actions: ["Diff", "Review", "Merge"], details: ["3 commits behind master"] },
+    { name: "open", workspace: OPEN, label: "open", actions: ["Diff", "Review, fix & merge", "Merge now"], details: ["ws/session → master"] },
+    { name: "open and behind", workspace: { ...OPEN, behind: 3 }, label: "3 behind", actions: ["Diff", "Review, fix & merge", "Merge now"], details: ["3 commits behind master"] },
     {
       name: "conflict", workspace: { ...OPEN, state: "conflict", conflict: { files: ["src/a.py", "src/b.ts"], target: "master" } },
-      label: "conflict", actions: ["Diff", "Merge"], details: ["src/a.py", "src/b.ts"],
+      label: "conflict", actions: ["Diff", "Merge now"], details: ["src/a.py", "src/b.ts"],
     },
     { name: "reviewing", workspace: { ...OPEN, state: "reviewing", review: { state: "running", verdict: null, findings: [], has_brief: false } }, label: "reviewing", actions: ["Diff"], details: ["Review running…"] },
     { name: "landing", workspace: { ...OPEN, state: "landing" }, label: "merging", actions: ["Diff"], details: ["Merging into master…"] },
     {
       name: "done review", workspace: { ...OPEN, review: { state: "done", verdict: "changes", findings: ["Missing test", "Typo in header"], has_brief: false } },
-      label: "changes requested", actions: ["Diff", "Review", "Merge", "Fix findings"], details: ["Review: changes requested", "Missing test", "Typo in header"],
+      label: "changes requested", actions: ["Diff", "Review, fix & merge", "Merge now"], details: ["Review: changes requested", "Missing test", "Typo in header"],
     },
     {
       name: "failed landing", workspace: { ...OPEN, last_land: { ok: false, commit: null, reason: "gates", detail: "pytest: 2 failed" } },
-      label: "merge failed", actions: ["Diff", "Review", "Merge"], details: ["Merge failed: the gates failed", "pytest: 2 failed"],
+      label: "merge failed", actions: ["Diff", "Review, fix & merge", "Merge now"], details: ["Merge failed: the gates failed", "pytest: 2 failed"],
     },
     {
-      name: "pending brief", workspace: { ...REVIEWED, follow_up: { kind: "brief", attempt: null } },
-      label: "writing brief", actions: ["Diff"], details: ["The agent is writing the brief"],
+      name: "scheduled merge", workspace: { ...REVIEWED, follow_up: { kind: "merge", attempt: null } },
+      label: "merge scheduled", actions: ["Diff"], details: ["starts once the agent's turn ends"],
     },
     {
       name: "pending fix of failed gates", workspace: { ...REVIEWED, last_land: { ok: false, commit: null, reason: "gates", detail: null }, follow_up: { kind: "fix", attempt: 1 } },
@@ -96,7 +87,7 @@ describe("ThreadWorkspaceControls", () => {
     },
     {
       name: "review without a brief", workspace: REVIEWED,
-      label: "approved", actions: ["Diff", "Review", "Merge", "Fix findings"], details: ["Reviewed without the agent's brief."],
+      label: "approved", actions: ["Diff", "Review, fix & merge", "Merge now"], details: ["Reviewed without the agent's brief."],
     },
     {
       name: "landed", workspace: LANDED,
@@ -129,53 +120,17 @@ describe("ThreadWorkspaceControls", () => {
     api.landThreadWorkspace.mockRejectedValue(new ApiError("Landing already in flight", 409, "refused"))
     await renderControls(OPEN)
     openDetails()
-    fireEvent.click(await screen.findByRole("button", { name: "Merge" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Merge refused: Landing already in flight")
+    fireEvent.click(await screen.findByRole("button", { name: "Merge now" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Merge now refused: Landing already in flight")
   })
 
-  it("shows the answered state once Review is accepted", async () => {
-    api.reviewThreadWorkspace.mockResolvedValue({ workspace: { ...OPEN, state: "reviewing", review: { state: "running", verdict: null, findings: [] } }, preview: null })
+  it("closes the details once Review is accepted, as the chat goes on", async () => {
+    api.reviewThreadWorkspace.mockResolvedValue({ workspace: OPEN, preview: null })
     await renderControls(OPEN)
     openDetails()
-    fireEvent.click(await screen.findByRole("button", { name: "Review" }))
-    expect(await screen.findByRole("button", { name: "Workspace ws/session: reviewing" })).toBeInTheDocument()
-    expect(actionNames()).toEqual(["Diff"])
-  })
-
-  it.each([
-    { isRunning: true, mode: "steer" },
-    { isRunning: false, mode: "prompt" },
-  ])("sends every finding once on a double click, as $mode", async ({ isRunning, mode }) => {
-    thread.isRunning = isRunning
-    api.sendToThread.mockResolvedValue(undefined)
-    await renderControls(REVIEWED)
-    openDetails()
-    const button = await screen.findByRole("button", { name: "Fix findings" })
-    expect(api.sendToThread).not.toHaveBeenCalled()
-    fireEvent.click(button)
-    fireEvent.click(button)
+    fireEvent.click(await screen.findByRole("button", { name: "Review, fix & merge" }))
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    expect(api.sendToThread).toHaveBeenCalledExactlyOnceWith(
-      expect.any(String), "Fix these review findings:\n\n- Missing test\n- Typo in header", [], mode,
-    )
-  })
-
-  it.each<{ name: string; workspace: ThreadWorkspace }>([
-    { name: "a review without findings", workspace: { ...OPEN, review: { state: "done", verdict: "approve", findings: [], has_brief: false } } },
-    { name: "a conflict", workspace: { ...REVIEWED, state: "conflict" } },
-  ])("offers no Fix findings for $name", async ({ workspace }) => {
-    await renderControls(workspace)
-    openDetails()
-    await screen.findByRole("dialog", { name: "Workspace" })
-    expect(screen.queryByRole("button", { name: "Fix findings" })).not.toBeInTheDocument()
-  })
-
-  it("shows why the findings could not be sent", async () => {
-    api.sendToThread.mockRejectedValue(new ApiError("Thread is busy", 409, "refused"))
-    await renderControls(REVIEWED)
-    openDetails()
-    fireEvent.click(await screen.findByRole("button", { name: "Fix findings" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Fix findings refused: Thread is busy")
+    expect(api.reviewThreadWorkspace).toHaveBeenCalledOnce()
   })
 
   it("shows only the branch icon, the state in its label and details", async () => {

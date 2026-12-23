@@ -55,6 +55,7 @@ Starts a factory task without an interactive session, and sends its session more
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
 - [`packages/agent-factory/src/wave/wave-test-kit.ts`](../wave/wave-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/wave-update.ts`](../wave/wave-update.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-sync.ts`](../workspace/workspace-sync.ts.md)
 - [`packages/agent-factory/src/workspace/workspaces.ts`](../workspace/workspaces.ts.md)
 
 ## Interfaces
@@ -63,9 +64,9 @@ Starts a factory task without an interactive session, and sends its session more
 | --- | --- | --- | --- | --- | --- |
 | [`RunnerEnv`](../base/spawn.ts.md#interface-RunnerEnv) | re-export | ×14 | ×30 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:41` |
 | [`liveRunners`](#interface-liveRunners) | function | ×6 | ×6 | The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id; as a list. | `packages/agent-factory/src/task/launch.ts:382-385` |
-| [`localBranchExists`](#interface-localBranchExists) | function | ×5 | ×5 |  | `packages/agent-factory/src/task/launch.ts:43-46` |
+| [`localBranchExists`](#interface-localBranchExists) | function | ×6 | ×9 |  | `packages/agent-factory/src/task/launch.ts:43-46` |
 | [`messageTask`](#interface-messageTask) | function | ×5 | ×5 | A message for the task's coder. A live runner holds the task: one line in its inbox, which it sends to Pi as a… | `packages/agent-factory/src/task/launch.ts:316-374` |
-| [`requireTarget`](#interface-requireTarget) | function | ×4 | ×4 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:49-54` |
+| [`requireTarget`](#interface-requireTarget) | function | ×4 | ×5 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:49-54` |
 | [`stopRunners`](#interface-stopRunners) | function | ×4 | ×4 | Ends the task's runners (SIGTERM: the runner aborts its run and frees its pi-slot). | `packages/agent-factory/src/task/launch.ts:388-390` |
 | [`DONE_REFUSAL`](#interface-DONE_REFUSAL) | constant | ×3 | ×3 | A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did. | `packages/agent-factory/src/task/launch.ts:301` |
 | [`deleteTask`](#interface-deleteTask) | function | ×3 | ×3 | Removes the task's own branch (through git), its record, its runner log, its lock and its inbox. The session file stays. | `packages/agent-factory/src/task/launch.ts:418-425` |
@@ -104,7 +105,7 @@ The task's live runner: the holder of its lock (`lockRunner`), named by the task
 
 <a id="interface-localBranchExists"></a>
 
-**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:43-46` · function · ×5 files · ×5 uses
+**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:43-46` · function · ×6 files · ×9 uses
 
 ```ts
 export async function localBranchExists(repo: string, branch: string): Promise<boolean>
@@ -130,7 +131,7 @@ appended is never refused, it goes with the next runner. A done task outside a w
 
 <a id="interface-requireTarget"></a>
 
-**`requireTarget`** · `packages/agent-factory/src/task/launch.ts:49-54` · function · ×4 files · ×4 uses
+**`requireTarget`** · `packages/agent-factory/src/task/launch.ts:49-54` · function · ×4 files · ×5 uses
 
 ```ts
 export async function requireTarget(repo: string, branch: string): Promise<void>

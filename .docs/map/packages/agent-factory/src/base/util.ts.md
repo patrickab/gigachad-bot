@@ -157,9 +157,9 @@ Small helpers every factory module shares: the error clients see, error text, re
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×83 | ×296 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](#interface-FactoryError) | class | ×83 | ×297 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](#interface-errorText) | function | ×55 | ×126 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×36 | ×166 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
+| [`short`](#interface-short) | function | ×36 | ×167 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×25 | ×31 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×23 | ×47 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×22 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
@@ -190,7 +190,7 @@ Small helpers every factory module shares: the error clients see, error text, re
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×83 files · ×296 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×83 files · ×297 uses
 
 ```ts
 export class FactoryError extends Error
@@ -208,7 +208,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:96-98` · function · ×36 files · ×166 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:96-98` · function · ×36 files · ×167 uses
 
 ```ts
 export function short(id: string | null | undefined): string

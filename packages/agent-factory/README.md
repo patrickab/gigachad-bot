@@ -55,9 +55,9 @@ A commit reaches every branch forked from it; each merges its source (target →
 
 ## Workspaces
 
-An agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinned pi-slot, branched off the default branch, set up like a lone task: `WorkspaceView` in `src/answers.ts`.
+An agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinned pi-slot, set up like a lone task: `WorkspaceView` in `src/answers.ts`.
 
-- `open {repo, title, owner?}`: `owner` an opaque handle; needs a free pi-slot
+- `open {repo, title, owner?, target?}`: `owner` an opaque handle; `target` (of `targets {repo}`) the default branch, else landings stay local: no push, `after_land`, fix task
 - `sync`: called at the agent's turn boundary, never mid-tool or by the factory. Merges the target's green commits (open work kept); markers set state `conflict`, give the answer's `conflict` to the agent. A changed lockfile reinstalls
 - `land`: detached; `gates` repair the worktree; the stored `commitMessage`, else the `committer`'s (`scout` tier) from the diff; one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason`) keeps work and message, state `open`
 - Then `merge_gates` run on the commit (`fullRun`); a failure starts a fix task
@@ -65,7 +65,7 @@ An agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinne
 - `commitMessage {id, message}`: what the user agreed to, landed as is. Refused while landing and once ended
 - `rename`: `git branch -m`
 - `release`: commits open work, frees the slot; the branch stays until the target has its commits
-- Never released for its age: only a landing or `release` ends it
+- Only a landing or `release` ends it, never its age
 - `tasks.wait {workspaces}` waits for a land or review; it, `get` and `list` resume an interrupted one
 - Board: `workspaces` of `waves.list` (`VIEWS.md`)
 

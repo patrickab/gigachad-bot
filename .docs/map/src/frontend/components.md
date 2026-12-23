@@ -98,6 +98,7 @@
 | [`Switch`](components/ui/Switch.tsx.md#interface-Switch) | function | ×4 | ×4 | An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,… | `src/frontend/components/ui/Switch.tsx:9-25` |
 | [`usePillPopover`](components/ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×4 | ×4 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:45-64` |
 | [`useTopBarFit`](components/ui/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/TopBarFit.tsx:23-25` |
+| [`CommandPicker`](components/ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×3 | ×3 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
 | [`Field`](components/ui/Field.tsx.md#interface-Field) | function | ×3 | ×26 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`MissingFile`](components/content/MissingFile.tsx.md#interface-MissingFile) | function | ×3 | ×3 | Says that the file `name` is missing, in place of its content. | `src/frontend/components/content/MissingFile.tsx:16-27` |
 | [`PickerGroup`](components/ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×3 | ×5 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
@@ -113,7 +114,6 @@
 | [`BARRIER_TOP`](components/ui/TopBarFit.tsx.md#interface-BARRIER_TOP) | constant | ×2 | ×2 | The barrier mode of the top bar: a surface below it starts here, as `top-*` and `pt-*`: the bar's bottom (3.5 + 2.5… | `src/frontend/components/ui/TopBarFit.tsx:45` |
 | [`BoardColumn`](components/ui/BoardColumn.tsx.md#interface-BoardColumn) | function | ×2 | ×4 | Kanban column: an elevated frame with a quiet title, its count (hidden and the title dimmed when empty) and an optional… | `src/frontend/components/ui/BoardColumn.tsx:28-48` |
 | [`COMPOSER_ICON_BUTTON`](components/ui/Composer.tsx.md#interface-COMPOSER_ICON_BUTTON) | constant | ×2 | ×3 | Round icon button of the composer's action row, e.g. its "+" and tools menus. | `src/frontend/components/ui/Composer.tsx:12` |
-| [`CommandPicker`](components/ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×2 | ×2 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
 | [`ComposerEditorHandle`](components/ui/ComposerEditor.tsx.md#interface-ComposerEditorHandle) | interface | ×2 | ×2 | What owners of the editor reach through its ref. | `src/frontend/components/ui/ComposerEditor.tsx:77-82` |
 | [`ConnectionStatus`](components/ui/ConnectionStatus.tsx.md#interface-ConnectionStatus) | function | ×2 | ×2 | The connection state as a small status line: dot and word, nothing while the backend is reachable. | `src/frontend/components/ui/ConnectionStatus.tsx:16-25` |
 | [`ElevationProvider`](components/ui/ElevatedContainer.tsx.md#interface-ElevationProvider) | function | ×2 | ×4 | Reset the nesting level for the outermost `ElevatedContainer`s below: to zero (--paper), or to `base`. | `src/frontend/components/ui/ElevatedContainer.tsx:13-15` |
@@ -507,6 +507,22 @@ Open state of a `PillPopover`: a press outside its trigger and panel or Escape c
 export function useTopBarFit(): TopBarFit | null
 ```
 
+**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×3 files · ×3 uses
+
+```tsx
+export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
+  triggerLabel: string
+  triggerContent: ReactNode
+  triggerClassName?: string
+  placement?: "above" | "below"
+  panelClassName?: string
+  /** Set when the caller opens the picker itself, e.g. from a shortcut. */
+  popover?: PillPopoverState
+})
+```
+
+Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the rest.
+
 **`Field`** · `src/frontend/components/ui/Field.tsx:11-19` · function · ×3 files · ×26 uses
 
 ```tsx
@@ -694,22 +710,6 @@ export const COMPOSER_ICON_BUTTON
 ```
 
 Round icon button of the composer's action row, e.g. its "+" and tools menus.
-
-**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×2 files · ×2 uses
-
-```tsx
-export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
-  triggerLabel: string
-  triggerContent: ReactNode
-  triggerClassName?: string
-  placement?: "above" | "below"
-  panelClassName?: string
-  /** Set when the caller opens the picker itself, e.g. from a shortcut. */
-  popover?: PillPopoverState
-})
-```
-
-Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the rest.
 
 **`ComposerEditorHandle`** · `src/frontend/components/ui/ComposerEditor.tsx:77-82` · interface · ×2 files · ×2 uses
 

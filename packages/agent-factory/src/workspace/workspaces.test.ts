@@ -37,6 +37,50 @@ test("open gives a workspace in state open whose path is a worktree on a branch 
   expect(await slotOwners()).toEqual([workspace.id]);
 });
 
+test("a workspace opens on a picked target; targets lists the branches that can be one, the checkout's own as current", async () => {
+  const repo = await registeredRepo();
+  git(repo, "branch", "other");
+  git(repo, "switch", "-qc", "feature");
+  writeFileSync(join(repo, "feature.txt"), "feature\n");
+  git(repo, "add", "-A");
+  git(repo, "commit", "-qm", "feat: feature");
+  git(repo, "branch", "unready");
+  git(repo, "switch", "-q", "unready");
+  git(repo, "rm", "-q", "factory.yaml");
+  git(repo, "commit", "-qm", "chore: no factory");
+  expect((await callAction("workspaces.targets", { repo })).current).toBe("main");
+  git(repo, "switch", "-q", "feature");
+
+  const workspace = await callAction("workspaces.open", { repo, title: "on feature", target: "feature" });
+
+  expect(workspace).toMatchObject({ target: "feature", base: git(repo, "rev-parse", "feature") });
+  const { current, branches } = await callAction("workspaces.targets", { repo });
+  expect(current).toBe("feature");
+  expect(branches[0]).toBe("feature");
+  expect([...branches].sort()).toEqual(["feature", "main", "other"]);
+});
+
+test("a target branch deleted meanwhile leaves the workspace readable, unlandable and releasable", async () => {
+  const repo = await registeredRepo();
+  git(repo, "branch", "feature");
+  const { id, path, branch } = await callAction("workspaces.open", { repo, title: "on feature", target: "feature" });
+  const healthy = await open(repo);
+  writeFileSync(join(path!, "work.txt"), "work\n");
+  git(repo, "branch", "-D", "feature");
+
+  expect(await callAction("workspaces.get", { id })).toMatchObject({ state: "open", base: "", behind: 0 });
+  expect((await callAction("workspaces.list", { repo })).workspaces.map((each) => each.id)).toEqual([id, healthy.id]);
+  expect(await callAction("workspaces.sync", { id })).toMatchObject({ merged: 0, base: "", conflict: null });
+  const gone = { code: "refused", message: expect.stringContaining("target branch feature") };
+  await expect(callAction("workspaces.land", { id })).rejects.toMatchObject(gone);
+  await expect(callAction("workspaces.review", { id })).rejects.toMatchObject(gone);
+  expect(await callAction("workspaces.get", { id })).toMatchObject({ state: "open" });
+
+  expect(await callAction("workspaces.release", { id })).toMatchObject({ state: "released", path: null });
+  expect(git(repo, "show", `${branch}:work.txt`)).toBe("work");
+  expect(await slotOwners()).not.toContain(id);
+});
+
 test("open with every pi-slot held fails as busy and leaves no branch behind", async () => {
   process.env.FACTORY_PI_SLOTS = "1";
   const repo = await registeredRepo();

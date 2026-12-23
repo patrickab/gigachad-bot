@@ -17,7 +17,7 @@ skills: [../skills/gigachad-plugin]
 tools: [read, bash, edit, write]
 # gigachad's tool server (pi-host `src/tools/`), the thread's own browser and the host's user memory among its tools.
 serverTools:
-  gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets, browser, show_widget, show_preview, plugin_list, plugin_call, memory_tree, memory_read, memory_remember, memory_edit]
+  gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets, browser, show_widget, show_preview, plugin_list, plugin_call, review_fix_merge, merge_now, memory_tree, memory_read, memory_remember, memory_edit]
 harness:
   pi-bare:
     # Pi's codemode tool: scripts batch tool calls so only what they return reaches the context. Only the Pi engine honours it.

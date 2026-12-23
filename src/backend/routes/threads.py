@@ -131,7 +131,7 @@ from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
 from lib.thread_tool_status import NoticeLevel, StatusLine, ToolNotice
 from lib.thread_ui_parts import UiPart
-from lib.thread_workspaces import OpenedWorkspace, ThreadWorkspace, WorkspaceEnded
+from lib.thread_workspaces import OpenedWorkspace, ThreadWorkspace, WorkspaceEnded, WorkspaceTargets
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
 log = logging.getLogger(__name__)
@@ -195,9 +195,13 @@ http_router = APIRouter(dependencies=[host_access_only("agent threads")], route_
 
 
 class NewThreadBody(ContractModel):
-    """`model` None starts on what the places resolve for the role; `role` None is the coding role."""
+    """`model` None starts on what the places resolve for the role; `role` None is the coding role.
+
+    `branch` is the one a workspace of its own forks from and merges into; None is the repository's default branch.
+    """
 
     cwd: str
+    branch: str | None = None
     model: engine.ModelRef | None = None
     role: RoleName | None = None
     title: str | None = None
@@ -724,7 +728,7 @@ async def post_thread(
     opened = None
     if resolution.worktree:
         owner = str(identity.user_id)
-        opened = await factory_result(thread_workspaces.open_workspace(cwd, body.title or cwd.name, owner))
+        opened = await factory_result(thread_workspaces.open_workspace(cwd, body.title or cwd.name, owner, body.branch))
     if opened is None:
         summary = await _create_registered_thread(cwd, config, body.title, owners, configs)
     else:
@@ -774,6 +778,13 @@ async def get_defaults(
         thinking=resolution.thinking,
         model_place=resolution.place_of("model"),
     )
+
+
+@http_router.get("/branches")
+async def get_branches(cwd: str) -> WorkspaceTargets | None:
+    """The branches a new thread in *cwd* can start from; null when it would get no workspace of its own."""
+    resolution = await engine.resolve(Path(cwd), engine.CODING_ROLE)
+    return await factory_result(thread_workspaces.workspace_targets(Path(cwd))) if resolution.worktree else None
 
 
 @http_router.get("/search")

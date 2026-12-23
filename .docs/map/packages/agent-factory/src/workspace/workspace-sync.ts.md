@@ -15,6 +15,7 @@
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
+- [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/worktree-sync.ts`](../task/worktree-sync.ts.md)
 - [`packages/agent-factory/src/workspace/workspaces.ts`](workspaces.ts.md)
 
@@ -26,11 +27,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`syncWorkspace`](#interface-syncWorkspace) | function | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-sync.ts:24-42` |
+| [`syncWorkspace`](#interface-syncWorkspace) | function | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-sync.ts:26-45` |
 
 <a id="interface-syncWorkspace"></a>
 
-**`syncWorkspace`** · `packages/agent-factory/src/workspace/workspace-sync.ts:24-42` · function · ×1 files · ×1 uses
+**`syncWorkspace`** · `packages/agent-factory/src/workspace/workspace-sync.ts:26-45` · function · ×1 files · ×1 uses
 
 ```ts
 export async function syncWorkspace(id: string, env: RunnerEnv): Promise<WorkspaceSync>

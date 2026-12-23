@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react"
 import type { PiRepository, SessionRow, SessionStatus } from "@/lib/client"
 import { abbreviatePath, shortPath } from "@/lib/paths"
 import { cn, compactElapsed } from "@/lib/utils"
-import { PiStatusDot, piSessionRepository, piSessionWorktree } from "./usePiSidebar"
+import { PiStatusDot, piSessionFolder, piSessionRepository, piSessionWorktree } from "./usePiSidebar"
 
 /** Widest a row's title and its details line get, one value so both edges line up. */
 export const ROW_TEXT_WIDTH = "max-w-[16rem]"
@@ -42,7 +42,7 @@ export function SessionCard({ row, status, repositories, now, snippet }: { row: 
       ? <span className={cn("ml-3.5 truncate text-[10px] text-ink-subtle", ROW_TEXT_WIDTH)}>{snippet}</span>
       : <span className={cn("ml-3.5 flex min-w-0 gap-2 text-[10px] tabular-nums text-ink-subtle", ROW_TEXT_WIDTH)}>
         <span className="w-6 shrink-0">{compactElapsed(Date.parse(row.updatedAt), now)}</span>
-        <FittedPath path={shortPath(row.cwd)} />
+        <FittedPath path={shortPath(piSessionFolder(row, repositories))} />
         {worktree && <span className="max-w-[6rem] shrink-0 truncate">{worktree}</span>}
       </span>}
   </span>

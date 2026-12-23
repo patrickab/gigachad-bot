@@ -27,11 +27,11 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`dropReviewSnapshot`](#interface-dropReviewSnapshot) | function | ×1 | ×2 |  | `packages/agent-factory/src/workspace/workspace-review.ts:27-29` |
-| [`resumeReview`](#interface-resumeReview) | function | ×1 | ×1 | Starts an interrupted review of a `reviewing` workspace again; nothing while its job runs. | `packages/agent-factory/src/workspace/workspace-review.ts:78-85` |
+| [`resumeReview`](#interface-resumeReview) | function | ×1 | ×1 | Starts an interrupted review of a `reviewing` workspace again; nothing while its job runs. | `packages/agent-factory/src/workspace/workspace-review.ts:79-86` |
 | [`reviewDir`](#interface-reviewDir) | constant | ×1 | ×1 | The directory of a workspace's review job: its lock, log and the reviewer's session dir. | `packages/agent-factory/src/workspace/workspace-review.ts:22` |
 | [`reviewJob`](#interface-reviewJob) | constant | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-review.ts:31-39` |
 | [`reviewSnapshotRef`](#interface-reviewSnapshotRef) | constant | ×1 | ×1 | The ref that keeps the snapshot of the reviewed worktree alive while its review runs. | `packages/agent-factory/src/workspace/workspace-review.ts:25` |
-| [`startReview`](#interface-startReview) | function | ×1 | ×1 | Puts the workspace in state `reviewing` with its review running at once and starts the review job; a blank `brief`… | `packages/agent-factory/src/workspace/workspace-review.ts:42-70` |
+| [`startReview`](#interface-startReview) | function | ×1 | ×1 | Puts the workspace in state `reviewing` with its review running at once and starts the review job; a blank `brief`… | `packages/agent-factory/src/workspace/workspace-review.ts:42-71` |
 
 <a id="interface-dropReviewSnapshot"></a>
 
@@ -43,7 +43,7 @@ export async function dropReviewSnapshot(repo: string, id: string): Promise<void
 
 <a id="interface-resumeReview"></a>
 
-**`resumeReview`** · `packages/agent-factory/src/workspace/workspace-review.ts:78-85` · function · ×1 files · ×1 uses
+**`resumeReview`** · `packages/agent-factory/src/workspace/workspace-review.ts:79-86` · function · ×1 files · ×1 uses
 
 ```ts
 export async function resumeReview(record: WorkspaceRecord, env: RunnerEnv): Promise<void>
@@ -81,7 +81,7 @@ The ref that keeps the snapshot of the reviewed worktree alive while its review 
 
 <a id="interface-startReview"></a>
 
-**`startReview`** · `packages/agent-factory/src/workspace/workspace-review.ts:42-70` · function · ×1 files · ×1 uses
+**`startReview`** · `packages/agent-factory/src/workspace/workspace-review.ts:42-71` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startReview(id: string, brief: string | undefined, env: RunnerEnv): Promise<WorkspaceRecord>

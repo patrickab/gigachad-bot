@@ -71,7 +71,7 @@ Git facts a factory task needs, as thin calls over the command runner (`Exec`).
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×41 | ×175 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
+| [`git`](#interface-git) | function | ×41 | ×177 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
 | [`primaryCheckout`](#interface-primaryCheckout) | function | ×9 | ×14 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:94-97` |
 | [`isAncestor`](#interface-isAncestor) | function | ×8 | ×11 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:157-161` |
 | [`nulList`](#interface-nulList) | function | ×8 | ×14 |  | `packages/agent-factory/src/base/git.ts:52-54` |
@@ -109,7 +109,7 @@ Git facts a factory task needs, as thin calls over the command runner (`Exec`).
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/base/git.ts:26-33` · function · ×41 files · ×175 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:26-33` · function · ×41 files · ×177 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>

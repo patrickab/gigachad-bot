@@ -71,15 +71,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `pi-host/src/engine/index.ts:111` |
-| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `pi-host/src/engine/index.ts:126-145` |
-| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `pi-host/src/engine/index.ts:120-122` |
-| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `pi-host/src/engine/index.ts:169-449` |
-| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `pi-host/src/engine/index.ts:159-167` |
+| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `pi-host/src/engine/index.ts:112` |
+| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `pi-host/src/engine/index.ts:127-146` |
+| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `pi-host/src/engine/index.ts:121-123` |
+| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `pi-host/src/engine/index.ts:170-450` |
+| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `pi-host/src/engine/index.ts:160-168` |
 
 <a id="interface-EVENTS_PATH"></a>
 
-**`EVENTS_PATH`** · `pi-host/src/engine/index.ts:111` · constant · ×1 files · ×1 uses
+**`EVENTS_PATH`** · `pi-host/src/engine/index.ts:112` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EVENTS_PATH
@@ -87,7 +87,7 @@ export const EVENTS_PATH
 
 <a id="interface-EngineBridge"></a>
 
-**`EngineBridge`** · `pi-host/src/engine/index.ts:126-145` · type · ×1 files · ×1 uses
+**`EngineBridge`** · `pi-host/src/engine/index.ts:127-146` · type · ×1 files · ×1 uses
 
 ```ts
 export type EngineBridge
@@ -95,7 +95,7 @@ export type EngineBridge
 
 <a id="interface-EngineSocketData"></a>
 
-**`EngineSocketData`** · `pi-host/src/engine/index.ts:120-122` · type · ×1 files · ×4 uses
+**`EngineSocketData`** · `pi-host/src/engine/index.ts:121-123` · type · ×1 files · ×4 uses
 
 ```ts
 export type EngineSocketData
@@ -106,7 +106,7 @@ engine iteration.
 
 <a id="interface-createEngineBridge"></a>
 
-**`createEngineBridge`** · `pi-host/src/engine/index.ts:169-449` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `pi-host/src/engine/index.ts:170-450` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -122,7 +122,7 @@ export function createEngineBridge({
 
 <a id="interface-EngineBridgeOptions"></a>
 
-**`EngineBridgeOptions`** · `pi-host/src/engine/index.ts:159-167` · interface · ×0 files · ×0 uses
+**`EngineBridgeOptions`** · `pi-host/src/engine/index.ts:160-168` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface EngineBridgeOptions

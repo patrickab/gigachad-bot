@@ -26,6 +26,7 @@ Provides:
 - [`pi-host/src/tools/secrets.ts`](secrets.ts.md)
 - [`pi-host/src/tools/web.ts`](web.ts.md)
 - [`pi-host/src/tools/widget.ts`](widget.ts.md)
+- [`pi-host/src/tools/workspace.ts`](workspace.ts.md)
 
 ## Imported by
 
@@ -35,11 +36,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TOOL_FACTORIES`](#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `pi-host/src/tools/index.ts:14` |
+| [`TOOL_FACTORIES`](#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `pi-host/src/tools/index.ts:15` |
 
 <a id="interface-TOOL_FACTORIES"></a>
 
-**`TOOL_FACTORIES`** · `pi-host/src/tools/index.ts:14` · constant · ×1 files · ×1 uses
+**`TOOL_FACTORIES`** · `pi-host/src/tools/index.ts:15` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_FACTORIES: readonly ToolFactory[]

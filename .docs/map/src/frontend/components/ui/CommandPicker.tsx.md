@@ -28,6 +28,7 @@ The list-and-preview picker behind every finder of the app, with its project fil
 - [`src/frontend/features/navigation/TabManager.tsx`](../../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../../features/navigation/TabPicker.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../../features/pi/PiSessionPicker.tsx.md)
+- [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../../features/pi/PiWorkspacePicker.tsx.md)
 
 ## Interfaces
@@ -35,9 +36,9 @@ The list-and-preview picker behind every finder of the app, with its project fil
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FloatingPicker`](#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:428-437` |
+| [`CommandPicker`](#interface-CommandPicker) | function | ×3 | ×3 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
 | [`PickerGroup`](#interface-PickerGroup) | interface | ×3 | ×5 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
 | [`useProjectFilter`](#interface-useProjectFilter) | function | ×3 | ×3 | Project filter of a picker: "All", then `projects` in the order given (most recently used first), then `extras` (views… | `src/frontend/components/ui/CommandPicker.tsx:383-406` |
-| [`CommandPicker`](#interface-CommandPicker) | function | ×2 | ×2 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
 | [`isRemoveRowKey`](#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:91-95` |
 | [`neighbourKey`](#interface-neighbourKey) | function | ×2 | ×2 | The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:98-101` |
 | [`useAltKeyPicker`](#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while… | `src/frontend/components/ui/CommandPicker.tsx:412-425` |
@@ -56,6 +57,24 @@ export function FloatingPicker<T>({ onClose, panelClassName, ...list }: PickerLi
 ```
 
 Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See `PickerList`.
+
+<a id="interface-CommandPicker"></a>
+
+**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×3 files · ×3 uses
+
+```tsx
+export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
+  triggerLabel: string
+  triggerContent: ReactNode
+  triggerClassName?: string
+  placement?: "above" | "below"
+  panelClassName?: string
+  /** Set when the caller opens the picker itself, e.g. from a shortcut. */
+  popover?: PillPopoverState
+})
+```
+
+Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the rest.
 
 <a id="interface-PickerGroup"></a>
 
@@ -82,24 +101,6 @@ project, e.g. an archive), Tab / Shift+Tab cycles it.
 - `bar`: the row to pass as the picker's `header`, its active entry kept centered; null while there is only one project and no extra
 - `onKeyDown`: handles Tab / Shift+Tab, call it from the picker's `onKeyDown`
 - `reset`: back to All
-
-<a id="interface-CommandPicker"></a>
-
-**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×2 files · ×2 uses
-
-```tsx
-export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
-  triggerLabel: string
-  triggerContent: ReactNode
-  triggerClassName?: string
-  placement?: "above" | "below"
-  panelClassName?: string
-  /** Set when the caller opens the picker itself, e.g. from a shortcut. */
-  popover?: PillPopoverState
-})
-```
-
-Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the rest.
 
 <a id="interface-isRemoveRowKey"></a>
 

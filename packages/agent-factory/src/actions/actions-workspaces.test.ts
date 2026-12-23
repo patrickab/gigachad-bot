@@ -11,7 +11,7 @@ test("help over the CLI names workspaces.open with its params", async () => {
 
   expect(exitCode).toBe(0);
   const answer = JSON.parse(stdout) as { result: { text: string } };
-  expect(answer.result.text.split("\n")[0]).toStartWith("workspaces.open {repo, title, owner?}");
+  expect(answer.result.text.split("\n")[0]).toStartWith("workspaces.open {repo, title, owner?, target?}");
 });
 
 test("the supervisor's factory tool offers every workspaces action", () => {

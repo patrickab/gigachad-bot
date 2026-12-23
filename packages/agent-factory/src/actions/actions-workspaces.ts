@@ -6,7 +6,7 @@
  *   that is how a job survives a restart
  * - The steps live in `src/workspace/`: the record and its open and release in `workspaces.ts`, one module per job
  */
-import { opt, str } from "@earendil-works/pi-schema";
+import { bool, opt, str } from "@earendil-works/pi-schema";
 import { ANSWER_VERSIONS, type WorkspacesListAnswer } from "../answers.ts";
 import { short } from "../base/util.ts";
 import { COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS } from "../task/commitmsg.ts";
@@ -24,6 +24,7 @@ import {
   updateWorkspace,
   workspaceView,
   type WorkspaceRecord,
+  workspaceTargets,
 } from "../workspace/workspaces.ts";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
 
@@ -42,19 +43,31 @@ export const WORKSPACES = namespace({
     "A workspace is a long-lived worktree an outside agent works in: workspaces.sync brings its target in at the agent's turn boundary, workspaces.land lands it through the gates.",
   actions: {
     "workspaces.open": action({
-      summary: "Open a workspace: a worktree on a branch forked from the repository's default branch, in a pi-slot of its own",
+      summary: "Open a workspace: a worktree on a branch forked from its target branch, in a pi-slot of its own",
       help: [
         "- `repo`: a path inside a repository registered with repos.add; `owner`: an opaque handle the factory only stores and filters by",
+        "- `target`: the local branch it forks from and lands on (workspaces.targets lists them), default the repository's default branch. Landing on any other branch neither pushes nor runs `hooks.after_land`",
         "- Answers the WorkspaceView in state open; its `path` is the worktree the outside agent works in",
         "- not_found: the repository is not registered; busy: no free pi-slot within the machine's cap (open again later)",
       ].join("\n"),
-      params: { repo: REPO, title: str({ description: "A short title of the workspace's work" }), owner: opt(OWNER) },
+      params: { repo: REPO, title: str({ description: "A short title of the workspace's work" }), owner: opt(OWNER), target: opt(str({ description: "The local branch to fork from and land on" })) },
       mutates: true,
       run: async (params, { cwd }) => {
         const repo = await primaryOf(params.repo, cwd);
-        return workspaceView(await openWorkspace({ repo, title: params.title, owner: params.owner }));
+        return workspaceView(await openWorkspace({ repo, title: params.title, owner: params.owner, target: params.target }));
       },
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} opened`),
+    }),
+    "workspaces.targets": action({
+      summary: "List the branches a workspace can fork from and land on",
+      help: [
+        "- `branches`: the local branches with a factory.yaml, the last committed first, without those of running tasks and workspaces",
+        "- `current`: the branch the primary checkout is on, else the default branch; null when neither can be a target",
+        "- not_found: the repository is not registered",
+      ].join("\n"),
+      params: { repo: REPO },
+      mutates: false,
+      run: async (params, { cwd }) => workspaceTargets(await primaryOf(params.repo, cwd)),
     }),
     "workspaces.get": action({
       summary: "Show one workspace",
@@ -103,11 +116,12 @@ export const WORKSPACES = namespace({
         "- Answers the WorkspaceView in state landing at once; tasks.wait {workspaces} waits for the outcome in `lastLand`",
         "- Landed: state landed and the workspace released; refused: state open again, the worktree as before but for the repairs of `gates`, `lastLand.reason` conflict, gates, empty, moved or failed with its detail",
         "- Commits the message workspaces.commitMessage stored; without one the committer writes it from the diff",
+        "- `skipGates`: land at once, without any gate and ahead of the merge queue; merges at their gates bring the moved target in and run them again. A conflict still refuses",
         "- Refused unless the workspace is open",
       ].join("\n"),
-      params: { id: WORKSPACE_ID },
+      params: { id: WORKSPACE_ID, skipGates: opt(bool({ description: "true: land at once without running any gate. Only when the user asked for it. Default: the gates decide" })) },
       mutates: true,
-      run: async (params, { env }) => workspaceView(await startLand((await touchWorkspace(params.id)).id, env ?? process.env)),
+      run: async (params, { env }) => workspaceView(await startLand((await touchWorkspace(params.id)).id, env ?? process.env, { skipsGates: params.skipGates })),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} lands`),
     }),
     "workspaces.review": action({

@@ -26,6 +26,7 @@
 | [`secrets.ts`](tools/secrets.ts.md)                 | The request_secret and list_secrets MCP tools; neither ever returns a secret value. |
 | [`web.ts`](tools/web.ts.md)                         | The web_search and web_fetch MCP tools, ported from pi-web-access, configured by the owner's web-search.json. |
 | [`widget.ts`](tools/widget.ts.md)                   | The `show_widget` tool of gigachad's MCP tool server: an HTML page the agent shows the user in the thread's file panel. |
+| [`workspace.ts`](tools/workspace.ts.md)             | The `review_fix_merge` and `merge_now` tools of gigachad's MCP tool server: the agent of an interactive thread has its… |
 
 ## Imports from
 
@@ -49,9 +50,9 @@
 | [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `pi-host/src/tools/host.ts:63-70` |
 | [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×3 | Production instance, lazy: starts nothing until first used. | `pi-host/src/tools/browserSessions.ts:106-109` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `pi-host/src/tools/childEnv.ts:40-49` |
-| [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `pi-host/src/tools/backend.ts:64-135` |
+| [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `pi-host/src/tools/backend.ts:66-144` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `pi-host/src/tools/browserStream.ts:92-223` |
-| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:72-136` |
+| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:72-137` |
 
 **`BROWSER_STREAM_PATH`** · `pi-host/src/tools/browserStream.ts:23` · constant · ×1 files · ×1 uses
 
@@ -111,7 +112,7 @@ export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.
 
 The allowlisted environment a child gets. Pi's own update check is off.
 
-**`createBackendClient`** · `pi-host/src/tools/backend.ts:64-135` · function · ×1 files · ×1 uses
+**`createBackendClient`** · `pi-host/src/tools/backend.ts:66-144` · function · ×1 files · ×1 uses
 
 ```ts
 export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient
@@ -123,7 +124,7 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
 export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs = DEFAULT_QUIET_MS } = {}): BrowserStream
 ```
 
-**`startToolHost`** · `pi-host/src/tools/host.ts:72-136` · function · ×1 files · ×1 uses
+**`startToolHost`** · `pi-host/src/tools/host.ts:72-137` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({

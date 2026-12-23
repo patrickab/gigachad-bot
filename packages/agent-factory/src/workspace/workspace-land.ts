@@ -5,6 +5,8 @@
  *   cannot repair refuses nothing. The empty and marker checks run before them and again on the tree they leave
  * - The merge is `mergeTask` on the blocking gates (`blockingGates`) with the task-gate env, the module map rendered,
  *   then the push and `hooks.after_land`; stale map notes never refuse it (no map tools outside)
+ * - `skipsGates` lands at once: no gate runs and the merge takes no turn in the merge queue. The conflict and marker checks,
+ *   the push and `hooks.after_land` stay. The record keeps the choice, so a resumed job lands the same way
  * - The message is the record's `commitMessage` as it is, a refusal keeps it for the next land; without one the
  *   committer writes it from the diff in a slot of its own at a snapshot commit, its cost goes to `costs`
  * - A refusal leaves the work's files as they were but for the gates' repairs (committed onto the branch) and
@@ -33,7 +35,7 @@ import { runGates } from "../task/gates.ts";
 import { mergeTask, saveDeadTaskWork, type MergedTask, type MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { resumeReview } from "./workspace-review.ts";
-import { findWorkspace, listWorkspaces, releaseWorkspace, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
+import { isPublishedTarget, findWorkspace, listWorkspaces, releaseWorkspace, requireTargetBranch, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
 type LandOutcome = NonNullable<WorkspaceView["lastLand"]>;
 type Refusal = Extract<LandOutcome, { ok: false }>;
@@ -55,11 +57,12 @@ export const landJob: JobKind<WorkspaceRecord> = {
 };
 
 /** Puts the workspace in state `landing` at once and starts its land job. */
-export async function startLand(id: string, env: RunnerEnv): Promise<WorkspaceRecord> {
-  const { id: exactId, repo } = await findWorkspace(id);
+export async function startLand(id: string, env: RunnerEnv, { skipsGates = false } = {}): Promise<WorkspaceRecord> {
+  const found = await findWorkspace(id);
+  const { id: exactId, repo } = found;
   const toLanding = (record: WorkspaceRecord): WorkspaceRecord => {
     if (!LANDABLE_STATES.includes(record.state)) throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: only an open workspace lands`);
-    return { ...record, state: "landing" };
+    return { ...record, state: "landing", skipsGates };
   };
   // Written under the job's lock, so a reader never sees `landing` without its runner and resumes it twice.
   let landing = null as WorkspaceRecord | null;
@@ -68,6 +71,7 @@ export async function startLand(id: string, env: RunnerEnv): Promise<WorkspaceRe
     env,
     cwd: repo,
     declare: async () => {
+      if (LANDABLE_STATES.includes(found.state)) await requireTargetBranch(found);
       landing = await updateWorkspace(exactId, toLanding);
     },
     discard: async () => {
@@ -140,7 +144,8 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
   const submitted = await landableChange(record, root, base);
   if ("reason" in submitted) return endRefused(record.id, submitted);
   const { config } = await loadTaskFiles(runCommand, root, base);
-  await repairWithGates(root, base, config);
+  const skipsGates = record.skipsGates === true;
+  if (!skipsGates) await repairWithGates(root, base, config);
   const repaired = await landableChange(record, root, base);
   if ("reason" in repaired) return endRefused(record.id, repaired);
   const message = record.commitMessage === undefined ? await writtenCommitMessage(record, root, repaired) : agreedCommitMessage(record.commitMessage);
@@ -157,7 +162,8 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
     intent: (intent) => recordLandIntent(record.id, intent),
     status: log,
     message,
-    gates: blockingGates(config),
+    gates: skipsGates ? [] : blockingGates(config),
+    skipsQueue: skipsGates,
     // None counts as passed: the repairing run's verdict is ignored.
     roundGates: [],
     baseEnv: true,
@@ -216,14 +222,16 @@ async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff:
   return run.message ?? commitMessageFallback(record.title);
 }
 
-/** Push and `hooks.after_land` as a landing of a task outside a wave starts them, then `landed` and the release. */
+/** Push and `hooks.after_land` as a landing of a task outside a wave starts them, only for the default branch; then `landed` and the release. */
 async function finishLanding(record: WorkspaceRecord, commit: string, config: FactoryConfig, env: RunnerEnv): Promise<void> {
   const { repo, target } = record;
   // Neither undoes the landing: a failure is only logged.
   try {
-    const push = await pushLanded(repo, target, commit, config);
-    if (push !== null) console.error(push.line);
-    await startLandHook({ repo, branch: target, commit, plan: null, origin: null, commands: config.hooks.after_land, pushError: push?.error ?? null }, env);
+    if (await isPublishedTarget(record)) {
+      const push = await pushLanded(repo, target, commit, config);
+      if (push !== null) console.error(push.line);
+      await startLandHook({ repo, branch: target, commit, plan: null, origin: null, commands: config.hooks.after_land, pushError: push?.error ?? null }, env);
+    }
   } catch (error) {
     console.error(`workspace ${short(record.id)}: hooks.after_land did not start for the landed commit ${commit}: ${errorText(error)}`);
   }

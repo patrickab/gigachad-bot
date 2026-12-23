@@ -4,7 +4,7 @@ import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { isInside } from "@/lib/paths"
 import { resetResources, sessionRows, type SessionRow } from "@/lib/client"
-import { piSessionRepository, piSessionsInside, piSessionWorktree, unmountedPiWorkspaces, usePiSidebar } from "../usePiSidebar"
+import { piSessionFolder, piSessionRepository, piSessionsInside, piSessionWorktree, unmountedPiWorkspaces, usePiSidebar } from "../usePiSidebar"
 
 vi.mock("@/contexts/TabContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/TabContext")>(),
@@ -50,6 +50,13 @@ describe("Pi sidebar grouping", () => {
     expect(piSessionWorktree(worktree, repositories[0])).toBe("feat")
     expect(piSessionWorktree(row("m", "/git/proj"), repositories[0])).toBeNull()
     expect(piSessionRepository(row("x", "/git/proj-two"), repositories)?.name).toBe("proj-two")
+  })
+
+  it("shows a worktree session under its main checkout's path and never names a factory slot", () => {
+    const slot = row("s", "/git/worktrees/proj/slot-4")
+    expect(piSessionFolder(slot, repositories)).toBe("/git/proj")
+    expect(piSessionWorktree(slot, repositories[0])).toBeNull()
+    expect(piSessionFolder(row("sub", "/git/proj/src"), repositories)).toBe("/git/proj/src")
   })
 
   it("picks the deepest checkout, so a home folder never shadows the repo inside it", () => {

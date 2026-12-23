@@ -27,6 +27,7 @@ export type ToolDeps = {
   secrets: SecretStore;
   widgets: WidgetStore;
   plugins: PluginStore;
+  workspaces: WorkspaceActions;
 };
 
 /** A plugin of a project with its actions; `error` says why they cannot be listed. */
@@ -44,6 +45,14 @@ export type PluginCall = { workspace: string; plugin: string; action: string; in
 export type PluginStore = {
   list(workspace: string): Promise<WorkspacePlugin[]>;
   call(call: PluginCall, signal: AbortSignal): Promise<unknown>;
+};
+
+/** Review and merge of the workspace the session's thread works in; a refusal rejects with `BackendError`. */
+export type WorkspaceActions = {
+  /** Start a review, whose approval leads to the merge; its `number` since the user last had a say, of `limit` allowed. */
+  review(session: SessionId, brief: string): Promise<{ number: number; limit: number }>;
+  /** Merge without review and gates once the session's running turn ended. */
+  mergeNow(session: SessionId): Promise<void>;
 };
 
 /** One version of a page `show_widget` shows; `widget` is its id in the thread. */

@@ -20,6 +20,8 @@ const WORKBENCH_KINDS = ["latex", "markdown", "notebook", "pdf", "canvas"];
 const OMP_TOOL_WORDS = ["glob", "`cp`", "shell (", ".omp/", "sed", "perl"];
 // Only coding remembers: the roles including coding hide these.
 const USER_MEMORY_TOOLS = ["memory_tree", "memory_read", "memory_remember", "memory_edit"];
+// Only coding works in a workspace of its own, which these review and merge.
+const WORKSPACE_TOOLS = ["review_fix_merge", "merge_now"];
 const USER_MEMORY_EXTENSION = resolve(import.meta.dir, "../extensions/user-memory.ts");
 const FACTORY_TOOLS = ["factory", "brainstorm"];
 const FACTORY_EXTENSION = "~/.pi/agent/factory/releases/current/src/pi/index.ts";
@@ -68,12 +70,12 @@ function setupOf(place: ResolvedPlace) {
   return { harness, model, thinking, definition, serverTools };
 }
 
-/** Coding's setup with the user memory tools and prompt extension taken out, as every role including coding hides them. */
-function withoutMemory(coding: ResolvedPlace) {
+/** Coding's setup without the workspace tools, the user memory tools and prompt extension, as every role including coding hides them. */
+function withoutCodingOnly(coding: ResolvedPlace) {
   const setup = setupOf(coding);
   const piExtras = setup.definition.extras as PiExtras;
   const extensions = piExtras.extensions.filter((entry) => extensionPath(entry) !== USER_MEMORY_EXTENSION);
-  const gigachadTools = setup.serverTools.gigachad!.filter((tool) => !USER_MEMORY_TOOLS.includes(tool));
+  const gigachadTools = setup.serverTools.gigachad!.filter((tool) => ![...USER_MEMORY_TOOLS, ...WORKSPACE_TOOLS].includes(tool));
   return {
     ...setup,
     definition: { ...setup.definition, extras: { ...piExtras, extensions } },
@@ -119,8 +121,8 @@ describe("role files", () => {
     expect(await piExtensionsOfRole(CODING_ROLE)).toContain(USER_MEMORY_EXTENSION);
   });
 
-  test("supervisor is coding with the factory MCP tools, without memory and agent-factory's Pi extension", async () => {
-    const coding = withoutMemory(await resolveRole("coding"));
+  test("supervisor is coding with the factory MCP tools, without coding's own tools and agent-factory's Pi extension", async () => {
+    const coding = withoutCodingOnly(await resolveRole("coding"));
     const codingExtras = coding.definition.extras as PiExtras;
     expect(codingExtras.extensions).toContain(FACTORY_EXTENSION);
 
@@ -133,8 +135,8 @@ describe("role files", () => {
     expect(setupOf(await resolveRole("supervisor"))).toEqual(expected);
   });
 
-  test.each(WORKBENCH_KINDS)("workbench-%s is coding plus its kind's prompt, without memory", async (kind) => {
-    const coding = withoutMemory(await resolveRole("coding"));
+  test.each(WORKBENCH_KINDS)("workbench-%s is coding plus its kind's prompt, without coding's own tools", async (kind) => {
+    const coding = withoutCodingOnly(await resolveRole("coding"));
     const kindPrompt = join(WORKBENCH_PROMPTS_DIR, `${kind}.md`);
     await access(kindPrompt);
 

@@ -24,8 +24,8 @@
  * Tool server (contract gigachad-tool-server, "Threads get their tools"): once `serveTools` named pi-host's tool server,
  * `createSession` with a place listing `serverTools` issues the thread's grant, binds it to the new session or revokes
  * it when `createSession` fails; `deleteSession` revokes the thread's token. `connection` is this bridge's lazy connection
- * as an `Engine` for the tool server and its tools: no second connection. It also serves `image`, `setAgent` and
- * `injectContext`, which `POST /engine/call` refuses.
+ * as an `Engine` for the tool server and its tools: no second connection. It also serves `image` and `setAgent`,
+ * which `POST /engine/call` refuses.
  *
  * Factory grants (contract thread-supervisor, section 3): a place listing `serverTools.factory` gets agent-factory's grant
  * through the `factory` CLI (`factoryGrants.ts`) the same way at `createSession`: issued before the engine call (a failed issue creates no session), bound to the new session with the Pi session id serving
@@ -42,7 +42,7 @@
  * not create is refused `conflict` before the refresh and the engine.
  *
  * Turn-start refresh: once `serveTools` also named the tool server's token state file and the backend's thread
- * records, every `send`, `runCommand` and `commands` (each may start the thread's agent process; `commands` lists them
+ * records, every `send`, `injectContext`, `runCommand` and `commands` (each may start the thread's agent process; `commands` lists them
  * from a short-lived one) first awaits `threadSetup.ts`'s refresh, also when the tool server calls them through
  * `connection`: the thread's place is resolved again and applied through `Engine.setAgent` only when its config
  * version changed. The refresh never fails the call. A definition reaches the engine only through `createSession` and
@@ -70,7 +70,7 @@ import { configVersionStore, createThreadSetup, runnableThinking, type ConfigVer
 import { openThreadsStore } from "./threadsStore.ts";
 
 /** Engine methods that may start a thread's agent process, which loads the thread's current definition. */
-const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "runCommand", "commands"]);
+const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "injectContext", "runCommand", "commands"]);
 
 /**
  * Engine methods served by `POST /engine/call`: all but `events`, `image` and `close`, which have their own routes.
@@ -80,11 +80,12 @@ const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
   "harnesses", "usage", "createSession", "getSession", "list", "search", "archive", "pin", "send", "interrupt",
   "awaitTurn", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "setModel", "commands", "runCommand",
   "pendingDialogs", "answerDialog", "deleteSession", "pendingMessages", "removeTurn", "contextBreakdown", "moveSession",
+  "injectContext",
 ];
 const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
 
 /** Engine methods only pi-host's own code reaches, through `connection`: never served by `POST /engine/call`. */
-const CONNECTION_ONLY_METHOD_NAMES: readonly (keyof Engine)[] = ["image", "setAgent", "injectContext"];
+const CONNECTION_ONLY_METHOD_NAMES: readonly (keyof Engine)[] = ["image", "setAgent"];
 const CONNECTION_METHODS: ReadonlySet<string> = new Set([...CALLABLE_METHOD_NAMES, ...CONNECTION_ONLY_METHOD_NAMES]);
 
 /** The definition `role: null` stands for. */

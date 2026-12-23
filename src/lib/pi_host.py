@@ -47,6 +47,8 @@ SLOW_SECONDS = 5.0
 logger = logging.getLogger(__name__)
 LABEL = "pi-host"
 
+# Failures before the request left: there was no connection to send it on.
+_UNSENT_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
 # Tests swap in an `httpx.MockTransport`, None is the real network.
 _transport: httpx.AsyncBaseTransport | None = None
 # Pooled connections of every HTTP call, closed with the app's lifespan (`upstream.close_clients`).
@@ -57,6 +59,10 @@ _token_cache: tuple[Path, int, str] | None = None
 
 class PiHostUnavailable(UpstreamUnavailable):
     """pi-host does not answer, or its token file is missing (it never started)."""
+
+
+class PiHostUnreached(PiHostUnavailable):
+    """The request never got to pi-host, so it had no effect there."""
 
 
 class PiHostBadResponse(UpstreamContractError):
@@ -148,9 +154,9 @@ def token() -> str:
             return _token_cache[2]
         value = path.read_text().strip()
     except OSError as exc:
-        raise PiHostUnavailable(f"{LABEL} token {path} is unreadable, is pi-host running? ({exc})") from exc
+        raise PiHostUnreached(f"{LABEL} token {path} is unreadable, is pi-host running? ({exc})") from exc
     if not value:
-        raise PiHostUnavailable(f"{LABEL} token {path} is empty")
+        raise PiHostUnreached(f"{LABEL} token {path} is empty")
     _token_cache = (path, modified_ns, value)
     return value
 
@@ -199,7 +205,8 @@ async def _send(
         elapsed = time.monotonic() - started
         kind = type(exc).__name__
         logger.warning("%s %s %s failed after %.1f s (limit %.0f s): %s %s", LABEL, method, path, elapsed, timeout, kind, exc)
-        raise PiHostUnavailable(
+        failure = PiHostUnreached if isinstance(exc, _UNSENT_ERRORS) else PiHostUnavailable
+        raise failure(
             f"{LABEL} at {base_url()} does not answer {method} {path} after {elapsed:.0f} s ({kind}: {exc})"
         ) from exc
     elapsed = time.monotonic() - started

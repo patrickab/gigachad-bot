@@ -11,6 +11,8 @@
   creates it only to adopt a thread that has none; a create never overwrites (409)
 - The plugins of the project a thread works in (`lib.plugins`), found by the thread's workspace: pi-host asks for them
   before every turn, since only threads of a project with plugins get the plugin tools
+- The review and merge of the workspace a thread works in (`lib.thread_workspaces`), asked for by its agent; every refusal
+  is a text the agent can act on
 - `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
   error message
 """
@@ -27,7 +29,8 @@ from pydantic import ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import Configs, Secrets, ToolStatus, UiParts
-from lib import pi_host, plugin_service, plugins, secret_allow_list
+from lib import pi_host, plugin_service, plugins, secret_allow_list, thread_workspaces
+from lib.factory_cli import FactoryCallError, FactoryPluginMissing
 from lib.git import main_checkout
 from lib.pi_host import ContractModel
 from lib.plugins import Plugin, PluginFailed, PluginNotFound
@@ -39,10 +42,16 @@ from lib.thread_owners import ThreadNotOwned
 from lib.thread_secrets import OutcomeState, SecretHandleUnusable, SecretReferenceRefused, SecretRequestNotFound
 from lib.thread_tool_status import NoticeLevel, ToolNotice
 from lib.thread_ui_parts import UiPart
+from lib.thread_workspaces import FollowUpPending, NoThreadWorkspace, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded
 
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 600
 MAX_REQUEST_TIMEOUT_SECONDS = 3600
 UNAUTHORIZED = "pi-host's bearer token is required"
+WORKSPACE_REFUSALS = (
+    (NoThreadWorkspace, 409, "This session works in no workspace of its own: there is nothing to review or merge."),
+    ((FollowUpPending, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded, FactoryCallError), 409, None),
+    (FactoryPluginMissing, 503, None),
+)
 
 
 def require_pi_host_token(authorization: Annotated[str | None, Header()] = None) -> None:
@@ -185,6 +194,32 @@ async def post_thread_item(thread_id: str, body: ThreadItemBody, tool_status: To
         action = item.action.model_dump(by_alias=True, exclude_none=True) if item.action is not None else None
         notice = ToolNotice(thread_id, uuid.uuid4().hex, item.level, item.text, action, body.at)
         await asyncio.to_thread(tool_status.announce_notice, notice)
+
+
+class WorkspaceReviewBody(ContractModel):
+    brief: str = Field(min_length=1)
+
+
+class StartedReview(ContractModel):
+    """The review's number since the user last had a say, and how many the agent may start."""
+
+    number: int
+    limit: int
+
+
+@router.post("/threads/{thread_id}/workspace/review")
+async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> StartedReview:
+    """Start the review; its result reaches the agent and the merge follows by themselves (`lib.workspace_follow_ups`)."""
+    with http_errors(*WORKSPACE_REFUSALS):
+        number = await thread_workspaces.start_review(get_postgres_pool(), thread_id, body.brief)
+    return StartedReview(number=number, limit=thread_workspaces.MAX_REVIEWS)
+
+
+@router.post("/threads/{thread_id}/workspace/merge", status_code=204)
+async def post_workspace_merge(thread_id: str) -> None:
+    """Merge the workspace without review and gates once the agent's running turn ended."""
+    with http_errors(*WORKSPACE_REFUSALS):
+        await thread_workspaces.merge_now(get_postgres_pool(), thread_id)
 
 
 @router.get("/threads/{thread_id}/config", response_model_exclude_unset=True)
