@@ -1,6 +1,6 @@
 """`/api/factory/*`: the factory core's actions for logins with host access (`backend.identity.HOST_CAPABILITY`).
 
-- Consumes `lib.factory_cli.factory_call`/`factory_actions`: the backend runs the factory CLI, whose core owns repos,
+- Consumes `lib.factory_cli.factory_call`/`factory_read`/`factory_actions`: the backend runs the factory CLI, whose core owns repos,
   settings, `factory.yaml`, tasks and their runners. This backend keeps no factory state
 - Provides `POST /api/factory/call {action, params, origin?}` (the core's result as it is; `origin`, the calling Pi
   session, becomes the CLI run's `PI_SESSION_ID`, never a param) and `GET /api/factory/actions` (`{actions}`)
@@ -149,7 +149,7 @@ async def post_call(body: FactoryCall, identity: Annotated[RequestIdentity, Depe
     """Run the core action *action* with *params* as the Pi session *origin*, if given; the answer is its result."""
     params = {"tag": login_tag(identity.login)} | body.params if body.action == "tasks.start" else body.params
     revert = await _commit_to_revert(params) if body.action == "tasks.remove" else None
-    result = await factory_result(factory_cli.factory_call(body.action, params, origin=body.origin))
+    result = await factory_result(factory_cli.factory_read(body.action, params, origin=body.origin))
     if body.action == "tasks.remove":
         await _stop_removed_preview(result["removed"])
         if revert is not None:

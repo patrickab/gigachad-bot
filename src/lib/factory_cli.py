@@ -6,6 +6,8 @@
 - Provides `factory_call`/`factory_actions` to `routes/factory.py` (and through it the preview and decision routes) and
   `lib.decision_asks`:
   the core's JSON untouched, a refusal `FactoryCallError` with the core's code, no startable CLI `FactoryPluginMissing`
+- Provides `factory_read`: `factory_call` for `SHARED_READS`, where equal calls at one time share a CLI run, so more tabs and
+  devices cost the host no more processes
 - The calling Pi session is never a param: a string `origin` runs that one CLI process with `PI_SESSION_ID=<origin>`
 - A refusal is read from the stdout document `{"error": {code, message, detail?}}`, else from the stderr line
   `factory: <code>: <message>`; a code is never invented. A run without either is `FactoryCallError("failed")` naming
@@ -81,6 +83,44 @@ async def factory_call(action: str, params: dict[str, Any], origin: str | None =
         raise FactoryCallError("invalid", "The origin must be a non-empty session id.")
     session = {} if origin is None else {"PI_SESSION_ID": origin}
     return await _answer_from_cli([action, "-", "--json"], stdin=json.dumps(params), extra_env=session)
+
+
+# The lists every open page reads again on each factory change. They change nothing, so one answer serves equal calls.
+SHARED_READS = frozenset({"waves.list", "tasks.list", "brainstorm.get"})
+_running_reads: dict[str, asyncio.Task[Any]] = {}
+_waiting_reads: dict[str, asyncio.Task[Any]] = {}
+
+
+async def factory_read(action: str, params: dict[str, Any], origin: str | None = None) -> Any:  # noqa: ANN401 - the core's JSON
+    """`factory_call`, sharing the CLI run of equal `SHARED_READS`: at most one runs and one waits per action, params, origin.
+
+    A call during a run never takes that run's answer, which may predate the change the caller asks about: it joins
+    the one run that starts after it."""
+    if action not in SHARED_READS:
+        return await factory_call(action, params, origin=origin)
+    key = json.dumps([action, params, origin], sort_keys=True)
+    read = _waiting_reads.get(key)
+    if read is None:
+        running = _running_reads.get(key)
+        read = asyncio.create_task(_run_read(key, running, action, params, origin))
+        (_running_reads if running is None else _waiting_reads)[key] = read
+    return await asyncio.shield(read)  # A caller that leaves must not end the run for the others
+
+
+async def _run_read(
+    key: str, previous: asyncio.Task[Any] | None, action: str, params: dict[str, Any], origin: str | None,
+) -> Any:  # noqa: ANN401 - the core's JSON
+    """The CLI run of one shared read, after *previous* ended however it did."""
+    this_read = cast("asyncio.Task[Any]", asyncio.current_task())
+    if previous is not None:
+        await asyncio.wait({previous})
+        del _waiting_reads[key]
+        _running_reads[key] = this_read
+    try:
+        return await factory_call(action, params, origin=origin)
+    finally:
+        if _running_reads.get(key) is this_read:
+            del _running_reads[key]
 
 
 async def factory_actions() -> dict[str, Any]:

@@ -27,6 +27,7 @@ class FakeSocket {
 }
 
 const IDLE_CLOSE_MS = 2_000
+const REST_MS = 2_000
 const latestSocket = () => FakeSocket.instances.at(-1)!
 
 beforeEach(() => {
@@ -58,6 +59,44 @@ describe("observeFactoryChanges", () => {
 
     stopFirst()
     stopSecond()
+  })
+
+  it("never overlaps a listener's runs: notices meanwhile become one more run after its rest", async () => {
+    const finish: (() => void)[] = []
+    const listener = vi.fn(() => new Promise<void>((resolve) => { finish.push(resolve) }))
+    const notice = () => latestSocket().receive(JSON.stringify({ type: "factory_changed" }))
+    const stop = observeFactoryChanges(listener)
+    latestSocket().open()
+
+    notice()
+    notice()
+    await vi.advanceTimersByTimeAsync(60_000)
+    notice()
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    finish[0]()
+    await vi.advanceTimersByTimeAsync(REST_MS - 1)
+    expect(listener).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(listener).toHaveBeenCalledTimes(2)
+
+    finish[1]()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(listener).toHaveBeenCalledTimes(2)
+    stop()
+  })
+
+  it("drops the run that waits when the listener leaves", async () => {
+    const listener = vi.fn(() => Promise.resolve())
+    const notice = () => latestSocket().receive(JSON.stringify({ type: "factory_changed" }))
+    const stop = observeFactoryChanges(listener)
+    latestSocket().open()
+    notice()
+    await vi.advanceTimersByTimeAsync(0)
+    notice()
+    stop()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(listener).toHaveBeenCalledTimes(1)
   })
 
   it("runs every listener once as a resync on a reopen after a drop, not on the first open", () => {

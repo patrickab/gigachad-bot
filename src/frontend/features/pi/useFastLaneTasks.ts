@@ -29,7 +29,7 @@ export function useFastLaneTasks(repo: string): ReadTasks {
       },
     )
     void read()
-    const stop = observeFactoryChanges(() => { void read() })
+    const stop = observeFactoryChanges(read)
     return () => {
       isCancelled = true
       stop()

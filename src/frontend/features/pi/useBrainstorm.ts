@@ -84,7 +84,7 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: strin
     }
     readRef.current = readBrainstorm
     void readBrainstorm()
-    const stop = observeFactoryChanges(() => { void readBrainstorm() })
+    const stop = observeFactoryChanges(readBrainstorm)
     return () => {
       cancelled = true
       readRef.current = null

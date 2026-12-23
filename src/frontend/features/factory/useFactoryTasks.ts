@@ -76,8 +76,8 @@ function readTasks(repo: string): Promise<void> {
   return read.queued
 }
 
-function readWatched() {
-  for (const repo of watchers.keys()) void readTasks(repo)
+function readWatched(): Promise<unknown> {
+  return Promise.all([...watchers.keys()].map(readTasks))
 }
 
 function watchRepo(repo: string): () => void {
