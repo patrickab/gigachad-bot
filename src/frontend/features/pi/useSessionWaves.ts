@@ -1,4 +1,4 @@
-// The data of a factory session's panel (a Pi session or an agent thread, by its id as the factory's origin). Consumes the core's `waves.list {origin}`,
+// The data of a factory session's panel (a Pi session or an agent thread, by its id as the factory's origin). Consumes the core's `waves.list {origin, brief}`,
 // provides `useSessionWaves`: the session's waves, tree (header and `now`/`plans`/`history` groups), agents, orchestrators
 // and plans as the factory answered them.
 // - Every `waves.list` answer, read or stored, passes `parseFactoryAnswer` (contract factory-answer-parser): a read that fails
@@ -27,7 +27,7 @@ export function taskModels(rows: readonly FactoryAgentRow[]): TaskModels {
 }
 
 /** The factory's part of a session's panel. */
-export type SessionFactory = Omit<FactoryWaveList, "version" | "tree" | "agents" | "brainstorm"> & {
+export type SessionFactory = Omit<FactoryWaveList, "version" | "tree" | "agents" | "brainstorm" | "brainstormRef"> & {
   /** Null until a read answered and nothing is stored. */
   tree: FactoryWaveList["tree"] | null
   /** Null with `tree`. */
@@ -83,7 +83,7 @@ function recentSessions(): string[] {
 
 /** Store `answer` for the early display; keep only the newest sessions' answers and drop every other one. */
 function storeWaveList(sessionId: string, answer: FactoryWaveList): void {
-  const isEmpty = answer.waves.length === 0 && !hasTreeRows(answer.tree) && !answer.brainstorm
+  const isEmpty = answer.waves.length === 0 && !hasTreeRows(answer.tree) && !answer.brainstormRef
   const serialized = isEmpty ? "" : JSON.stringify(answer)
   const isStorable = !isEmpty && serialized.length <= MAX_STORED_ANSWER_CHARS
   const others = recentSessions().filter((id) => id !== sessionId)
@@ -94,7 +94,7 @@ function storeWaveList(sessionId: string, answer: FactoryWaveList): void {
   if (isStorable) writeStorage(storeKey(sessionId), serialized)
 }
 
-const NO_LIST = { waves: [], orchestrators: [], plans: [], tree: null, agents: null, brainstorm: null }
+const NO_LIST = { waves: [], orchestrators: [], plans: [], tree: null, agents: null, brainstormRef: null }
 
 /**
  * The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and plans.
@@ -117,7 +117,7 @@ export function useSessionWaves(sessionId: string | null): SessionFactory {
     const read = () => {
       const call = ++latest
       const current = () => !cancelled && call === latest
-      return callFactory<unknown>("waves.list", { origin: sessionId }).then(
+      return callFactory<unknown>("waves.list", { origin: sessionId, brief: true }).then(
         (value) => {
           if (!current()) return
           const parsed = parseFactoryAnswer("waves.list", value)
@@ -149,8 +149,7 @@ export function useSessionWaves(sessionId: string | null): SessionFactory {
   return useMemo(() => {
     const storedList = sessionId === null ? null : storedWaveList(sessionId)
     const list = answered?.sessionId === sessionId ? answered.list : storedList
-    const { waves, orchestrators, plans, tree, agents, brainstorm } = list ?? NO_LIST
-    const brainstormRef = brainstorm ? { repo: brainstorm.repo, store: brainstorm.store } : null
+    const { waves, orchestrators, plans, tree, agents, brainstormRef } = list ?? NO_LIST
     const models = taskModels(agents?.rows ?? [])
     return { waves, orchestrators, plans, tree, agents, models, brainstorm: brainstormRef, error: error?.sessionId === sessionId ? error.message : null, refresh }
   }, [answered, sessionId, error, refresh])

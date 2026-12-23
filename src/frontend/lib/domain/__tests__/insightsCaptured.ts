@@ -3,6 +3,7 @@
 // - Trimmed to a manageable size, values unchanged: the last 30 entries of tasks, trend, facts.uncovered, runtime.waves,
 //   overhead.firstTask.waves, parallelism.waves and specifications; the first 5 outliers per role
 // - `facts.covered` is empty in this capture, so runtime and errors are null: the views show "not recorded"
+// - `probes` was added by hand to both answers (0 per role, null per tool): the factory did not count them yet
 //
 // Also: the real `insights` answer of wave structure/specification-60, as captured from the running factory (agent-factory 052051f)
 // on 2026-12-15, untrimmed:
@@ -292,7 +293,7 @@ export const CAPTURED_INSIGHTS_ALL: unknown = {
     "median": 70102.5
    },
    "turns": 16088,
-   "failedCalls": 326,
+   "failedCalls": 326, "probes": 0,
    "box": {
     "cost": {
      "min": 0.0192656,
@@ -394,7 +395,7 @@ export const CAPTURED_INSIGHTS_ALL: unknown = {
     "median": 35880
    },
    "turns": 4654,
-   "failedCalls": 26,
+   "failedCalls": 26, "probes": 0,
    "box": {
     "cost": {
      "min": 0.09520379999999999,
@@ -496,7 +497,7 @@ export const CAPTURED_INSIGHTS_ALL: unknown = {
     "median": 48057
    },
    "turns": 710,
-   "failedCalls": 102,
+   "failedCalls": 102, "probes": 0,
    "box": {
     "cost": {
      "min": 0.1219947,
@@ -598,7 +599,7 @@ export const CAPTURED_INSIGHTS_ALL: unknown = {
     "median": 327184
    },
    "turns": 6467,
-   "failedCalls": 211,
+   "failedCalls": 211, "probes": 0,
    "box": {
     "cost": {
      "min": 0.1408366,
@@ -700,7 +701,7 @@ export const CAPTURED_INSIGHTS_ALL: unknown = {
     "median": 43162
    },
    "turns": 908,
-   "failedCalls": 23,
+   "failedCalls": 23, "probes": 0,
    "box": {
     "cost": {
      "min": 0.0521658,
@@ -2149,7 +2150,7 @@ export const CAPTURED_INSIGHTS_ALL: unknown = {
    "n": 315
   }
  },
- "failures": [
+ "probes": null, "failures": [
   {
    "tool": "bash",
    "failures": 166,
@@ -2932,7 +2933,7 @@ export const CAPTURED_INSIGHTS_WAVE: unknown = {
     "median": 617851
    },
    "turns": 49,
-   "failedCalls": 2,
+   "failedCalls": 2, "probes": 0,
    "box": {
     "cost": {
      "min": 4.322804400000001,
@@ -2988,7 +2989,7 @@ export const CAPTURED_INSIGHTS_WAVE: unknown = {
     "median": 122331.5
    },
    "turns": 459,
-   "failedCalls": 13,
+   "failedCalls": 13, "probes": 0,
    "box": {
     "cost": {
      "min": 0.3808192,
@@ -3044,7 +3045,7 @@ export const CAPTURED_INSIGHTS_WAVE: unknown = {
     "median": 433325
    },
    "turns": 91,
-   "failedCalls": 1,
+   "failedCalls": 1, "probes": 0,
    "box": {
     "cost": {
      "min": 10.7513524,
@@ -3100,7 +3101,7 @@ export const CAPTURED_INSIGHTS_WAVE: unknown = {
     "median": 69414
    },
    "turns": 15,
-   "failedCalls": 1,
+   "failedCalls": 1, "probes": 0,
    "box": {
     "cost": {
      "min": 0.4676194,
@@ -3515,7 +3516,7 @@ export const CAPTURED_INSIGHTS_WAVE: unknown = {
    "n": 1
   }
  },
- "failures": null,
+ "probes": null, "failures": null,
  "waiting": {
   "orchestrator": {
    "waitingMs": 0,

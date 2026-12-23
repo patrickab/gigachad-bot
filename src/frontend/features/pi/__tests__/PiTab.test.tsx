@@ -332,7 +332,7 @@ describe("PiTab", () => {
     const sample = ANSWER_SAMPLES["waves.list"]
     const wavesList = { ...sample, tree: { ...sample.tree, header: { ...sample.tree.header, cost: 1 } } }
     answerRoutes((path, body) => {
-      const isWavesListOfThread = path === "/factory/call" && JSON.stringify(body) === JSON.stringify({ action: "waves.list", params: { origin: "t5" } })
+      const isWavesListOfThread = path === "/factory/call" && JSON.stringify(body) === JSON.stringify({ action: "waves.list", params: { origin: "t5", brief: true } })
       return isWavesListOfThread ? Response.json(wavesList) : null
     })
     render(<PiTab view={{ repo: "/w/repo", threadId: "t5" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)

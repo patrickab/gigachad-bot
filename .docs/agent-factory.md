@@ -420,7 +420,7 @@ settings once at `waves.start`.
   agents table row) it opens that agent's window (markdown from `factoryDetail.ts`). While all three groups and the
   decisions are empty it is absent.
 - **Brainstorm** (`features/pi/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's
-  Brainstorm section, for a session with a brainstorm (`waves.list`'s `brainstorm`)
+  Brainstorm section, for a session with a brainstorm (`waves.list`'s `brainstormRef`; the panel reads the list `brief`, the content comes from `brainstorm.get`)
   - A flat overview (`brainstormOverview.ts`, contract brainstorm-overview): one card per idea and per plan, shown once,
     in sections Needs you, Building, Ideas, Landed, Parked (empty ones absent; Landed and Parked start closed)
   - Idea and plan refer to each other by name, never by nesting; a click on a reference opens and scrolls to that card

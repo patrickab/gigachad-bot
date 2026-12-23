@@ -345,7 +345,7 @@ export type FactoryOrchestrator = OrchestratorView
 /** An answer as this frontend reads it: without `version` it counts as 1 (contract answer-version), e.g. a copy stored before it. */
 export type FactoryVersioned<Answer extends { version: number }> = Omit<Answer, "version"> & { version?: number }
 /** `waves.list`; `brainstorm` is null outside a factory session. */
-export type FactoryWaveList = FactoryVersioned<Omit<WavesListAnswer, "brainstorm">> & { brainstorm: FactoryVersioned<BrainstormAnswer> | null }
+export type FactoryWaveList = FactoryVersioned<Omit<WavesListAnswer, "brainstorm" | "workspaces">> & { brainstorm: FactoryVersioned<BrainstormAnswer> | null }
 
 /** A review of one task of a wave. */
 export type FactoryWaveTaskReview = FactoryWaveReview & { key: string; taskId: string }

@@ -31,7 +31,7 @@
     "mutates": true
   },
   "repos.list": {
-    "summary": "The registered repositories (those with a settings file)",
+    "summary": "The registered repositories",
     "help": "- Answers `{repos: string[]}`: primary checkout paths",
     "params": {
       "type": "object",
@@ -41,7 +41,7 @@
     "mutates": false
   },
   "repos.add": {
-    "summary": "Register a repository: give it a settings file",
+    "summary": "Register a repository",
     "help": "- `repo`: a path inside the repository; its primary checkout is registered\n- Already registered: nothing changes\n- Answers `{repo, repos}`: the primary checkout and every registered repository\n- Refused (not_found) when `repo` is not inside a git repository",
     "params": {
       "type": "object",
@@ -77,8 +77,8 @@
     "mutates": false
   },
   "settings.get": {
-    "summary": "The repository's settings: stored, resolved over the defaults, and the defaults",
-    "help": "- Answers `{stored, resolved, defaults}`: `resolved` is the stored settings over the defaults\n- Refused (not_found) when `repo` is not inside a git repository",
+    "summary": "The repository's settings: committed in factory.yaml on its default branch, resolved over the defaults, and the defaults",
+    "help": "- Answers `{stored, resolved, defaults, source}`: `stored` is the `settings` section of `factory.yaml` at the default branch's tip, `resolved` it over the defaults; `source` `{path, branch, commit}`, null without a factory.yaml there\n- Refused (not_found) when `repo` is not inside a git repository; invalid when the committed `settings` section is wrong",
     "params": {
       "type": "object",
       "properties": {
@@ -95,8 +95,8 @@
     "mutates": false
   },
   "settings.set": {
-    "summary": "Replace the repository's stored settings",
-    "help": "- `settings` replaces the stored settings whole: a key left out falls back to its default; read the current and default values with settings.get first\n- Answers `{stored, resolved, defaults}` as settings.get\n- Refused when a model in `settings.models` is not a factory model (see models.get) or no factory models are set; invalid when a value does not fit its setting",
+    "summary": "Refused: settings live in the `settings` section of the repository's factory.yaml on its default branch",
+    "help": "- Always refused: change the `settings` section of `factory.yaml` by a commit on the default branch; settings.get reads it",
     "params": {
       "type": "object",
       "properties": {
@@ -198,11 +198,16 @@
             },
             "fixMinors": {
               "type": "boolean",
-              "description": "Once every wave of a plan ended, one wave with a small-model fix: task for the plan's open minor findings"
+              "description": "Minors tasks (small model) for a plan's open minor findings: a merged wave's go to the plan's next wave, the plan's last wave gets one closing task before it merges; false: neither is added"
+            },
+            "workspaceIdleDays": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Days without a workspaces.* call naming a workspace before the factory releases it"
             }
           },
           "additionalProperties": false,
-          "description": "The new stored settings, replacing the old whole"
+          "description": "Not stored: settings change by a commit of factory.yaml"
         }
       },
       "required": [
@@ -211,7 +216,7 @@
       ],
       "additionalProperties": false
     },
-    "mutates": true
+    "mutates": false
   },
   "config.get": {
     "summary": "The repository's factory.yaml, or a draft when it has none",
@@ -338,7 +343,7 @@
   },
   "tasks.start": {
     "summary": "Start a task on its own branch, run in a pi-slot",
-    "help": "- Branches off the branch checked out in the current directory; answers the task's TaskView once its runner is spawned\n- title: a conventional commit title (e.g. `feat: ...`); title and request must not be empty\n- tier by role: coder mini|small|big; documenter mini|small|big; default the last of coder's\n  - mini for plain, local edits (a key, a label, a style value, a docs line); small when the change needs judgement\n- role: documenter for documentation, prompts, skills and pure writing; coder (default) for code\n- Runs in the fast lane: a reduced prompt, no review, no gates in its rounds; merged on `gates` and `task_gates` (the tests its change reaches), red ones or a conflict go back to it\n- overrides: settings over the repository's stored ones, checked against the task settings\n- from: ids of ideas or decisions of the repo's brainstorm; tag default: the system user; thinking default: Pi's\n- Refused when the target branch is an open wave's branch (give the work to the wave with waves.add), or a tier's model is unavailable",
+    "help": "- Branches off the branch checked out in the current directory; answers the task's TaskView once its runner is spawned\n- title: a conventional commit title (e.g. `feat: ...`); title and request must not be empty\n- tier by role: coder mini|small|big; documenter mini|small|big; default the last of coder's\n  - mini for plain, local edits (a key, a label, a style value, a docs line); small when the change needs judgement\n- role: documenter for documentation, prompts, skills and pure writing; coder (default) for code\n- Runs in the fast lane: a reduced prompt, no review, no gates in its rounds; merged on `gates` and `task_gates` (the tests its change reaches), red ones or a conflict go back to it\n- overrides: settings over the repository's stored ones, checked against the task settings\n- from: ids of ideas or decisions of the repo's brainstorm; tag default: the system user; thinking default: medium\n- Refused when the target branch is an open wave's branch (give the work to the wave with waves.add), or a tier's model is unavailable",
     "params": {
       "type": "object",
       "properties": {
@@ -470,7 +475,7 @@
             "medium",
             "high"
           ],
-          "description": "Default Pi's"
+          "description": "Default medium"
         }
       },
       "required": [
@@ -494,7 +499,7 @@
         },
         "wave": {
           "type": "string",
-          "description": "With key, instead of id"
+          "description": "With key, or with id: the task of that wave whose key or id it is"
         },
         "key": {
           "type": "string",
@@ -521,7 +526,7 @@
         },
         "wave": {
           "type": "string",
-          "description": "With key, instead of id"
+          "description": "With key, or with id: the task of that wave whose key or id it is"
         },
         "key": {
           "type": "string",
@@ -556,7 +561,7 @@
   },
   "tasks.message": {
     "summary": "Send a task a message",
-    "help": "- A resting task runs new rounds with it; a done task outside a wave too, merged as a new commit\n- A task in waiting_answer gets it as the answer to its question (same round); a running coder gets it as a follow-up\n- Name the task by `id` or by `wave` and `key`, exactly one way\n- Answers the task's TaskView\n- Refused before the task started, while it merges, when it is done in a wave (more work is waves.add), or when its wave has left building (but an answer to its question)",
+    "help": "- A resting task runs new rounds with it; a done task outside a wave too, merged as a new commit\n- A task in waiting_answer gets it as the answer to its question (same round); a running coder gets it as a follow-up\n- A wave's task that has not started: the message is queued and delivered once it starts. Answers `{wave, key, queued}`\n- Name the task by `id` or by `wave` and `key`, exactly one way\n- Answers the task's TaskView\n- Refused while it merges, when it is done in a wave (more work is waves.add), or when its wave has left building (but an answer to its question)",
     "params": {
       "type": "object",
       "properties": {
@@ -566,7 +571,7 @@
         },
         "wave": {
           "type": "string",
-          "description": "With key, instead of id"
+          "description": "With key, or with id: the task of that wave whose key or id it is"
         },
         "key": {
           "type": "string",
@@ -586,7 +591,7 @@
   },
   "tasks.wait": {
     "summary": "Wait until the watched tasks and waves rest or one needs attention, or the timeout passes",
-    "help": "- A task or wave started from a Pi session reports back on its own; elsewhere block on tasks.wait instead of polling\n- Give exactly one of ids, tag and wave; ids may also name gate proofs\n- A task rests with no runner in waiting_answer, blocked, done or cancelled, or interrupted; it needs attention resting and not done (a cancelled task of a watched wave left the wave and needs none)\n- A wave rests merged or cancelled; it needs attention blocked, interrupted, building with tasks that can never start while none of its tasks runs, or queued after a cancelled wave\n  - A queued wave that can still start keeps the wait going; its tasks resting while it builds, reviews or merges is not the end\n- Answers {tasks, waves, proofs, attention: ids needing attention, timedOut}\n- Refused (invalid) without exactly one of ids, tag and wave; not_found for an unknown id or wave",
+    "help": "- A task or wave started from a Pi session reports back on its own; elsewhere block on tasks.wait instead of polling\n- Give at most one of ids, tag and wave, and `workspaces` alone or beside it; ids may also name gate proofs\n- A workspace rests when it is neither landing nor reviewing; its view (`lastLand`, `review`) is in `workspaces`. A land or review interrupted by a restart starts again first\n- A task rests with no runner in waiting_answer, blocked, done or cancelled, or interrupted; it needs attention resting and not done (a cancelled task of a watched wave left the wave and needs none)\n- A wave rests merged or cancelled; it needs attention blocked, interrupted, building with tasks that can never start while none of its tasks runs, or queued after a cancelled wave\n  - A queued wave that can still start keeps the wait going; its tasks resting while it builds, reviews or merges is not the end\n- Answers {tasks, waves, proofs, workspaces, attention: ids needing attention, timedOut}; proofs and workspaces only when watched\n- Refused (invalid) without one of ids, tag, wave and workspaces, or with more than one of ids, tag and wave; not_found for an unknown id, wave or workspace",
     "params": {
       "type": "object",
       "properties": {
@@ -605,6 +610,14 @@
         "wave": {
           "type": "string",
           "description": "Watch this wave and its tasks"
+        },
+        "workspaces": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Watch these workspaces (ids or unique prefixes) until none lands or reviews"
         },
         "timeoutMs": {
           "type": "integer",
@@ -629,7 +642,7 @@
         },
         "wave": {
           "type": "string",
-          "description": "With key, instead of id"
+          "description": "With key, or with id: the task of that wave whose key or id it is"
         },
         "key": {
           "type": "string",
@@ -679,7 +692,8 @@
               "kind": {
                 "enum": [
                   "acceptance",
-                  "lasting"
+                  "lasting",
+                  "ui"
                 ]
               },
               "proves": {
@@ -694,7 +708,7 @@
             ],
             "additionalProperties": false
           },
-          "description": "Required with `change`: the tests the task writes or changes, `[]` = no test. `kind` acceptance: proves the task done, its file is removed before the merge; lasting: stays in the repository"
+          "description": "Required with `change`: the tests the task writes or changes, `[]` = no test. `kind` acceptance: proves the task done, its file is removed before the merge; lasting: stays in the repository; ui: a check the reviewer runs in the preview, `file` = the changed source file of the view, `proves` = what to do and what must be seen, nothing is committed or removed for it"
         },
         "after": {
           "type": "array",
@@ -826,7 +840,8 @@
                     "kind": {
                       "enum": [
                         "acceptance",
-                        "lasting"
+                        "lasting",
+                        "ui"
                       ]
                     },
                     "proves": {
@@ -841,7 +856,7 @@
                   ],
                   "additionalProperties": false
                 },
-                "description": "Required with `change`: the tests the task writes or changes, `[]` = no test. `kind` acceptance: proves the task done, its file is removed before the merge; lasting: stays in the repository"
+                "description": "Required with `change`: the tests the task writes or changes, `[]` = no test. `kind` acceptance: proves the task done, its file is removed before the merge; lasting: stays in the repository; ui: a check the reviewer runs in the preview, `file` = the changed source file of the view, `proves` = what to do and what must be seen, nothing is committed or removed for it"
               }
             },
             "required": [
@@ -979,8 +994,7 @@
       ],
       "additionalProperties": false
     },
-    "mutates": true,
-    "repair": true
+    "mutates": true
   },
   "waves.add": {
     "summary": "Add tasks to a wave",
@@ -990,7 +1004,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The wave id or a unique prefix of it"
+          "description": "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)"
         },
         "tasks": {
           "type": "array",
@@ -1079,7 +1093,8 @@
                     "kind": {
                       "enum": [
                         "acceptance",
-                        "lasting"
+                        "lasting",
+                        "ui"
                       ]
                     },
                     "proves": {
@@ -1094,7 +1109,7 @@
                   ],
                   "additionalProperties": false
                 },
-                "description": "Required with `change`: the tests the task writes or changes, `[]` = no test. `kind` acceptance: proves the task done, its file is removed before the merge; lasting: stays in the repository"
+                "description": "Required with `change`: the tests the task writes or changes, `[]` = no test. `kind` acceptance: proves the task done, its file is removed before the merge; lasting: stays in the repository; ui: a check the reviewer runs in the preview, `file` = the changed source file of the view, `proves` = what to do and what must be seen, nothing is committed or removed for it"
               }
             },
             "required": [
@@ -1123,7 +1138,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The wave id or a unique prefix of it"
+          "description": "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)"
         }
       },
       "required": [
@@ -1141,7 +1156,7 @@
       "properties": {
         "wave": {
           "type": "string",
-          "description": "The wave id or a unique prefix of it"
+          "description": "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)"
         }
       },
       "required": [
@@ -1153,7 +1168,7 @@
   },
   "waves.list": {
     "summary": "List waves with their orchestrators, plans' agents, factory tree and agents table",
-    "help": "- Default: the open waves and those whose last write, once ended, is within 24 hours; `all: true` the whole history\n- Filters repo, tag, origin, open combine; plan: every wave of that plan, ended or not; id: that one wave\n- With origin also the plans whose architect the session gave a turn, the session's agents outside its waves, and its brainstorm\n- With origin the header's cost and the agents' totals cover the session's whole history whatever the window: its ended waves outside the listing by their kept record, the plans of every one of its waves' stores, its tasks outside waves. id, plan, tag, repo narrow them\n- Header: cost the session's cost; perTask over the done tasks of the newest ≤10 ended plans (window `{kind: \"plans\", n: 10}`, plans and tasks their counts): cost and time the means of the tasks' own, allInCost the plans' whole cost over them, throughput the plans' durations over them\n- Agents: rows one window (`{kind: \"listed\", ms}` the last 24 hours, `{kind: \"all\"}` with all): every agent of the listed waves, plus each plan agent and agent outside a wave that is active or started within it; foot the rows by type; totals the session's runs by type, their costs summing to header.cost\n- Costs in dollars and times in ms, unrounded; null when unknown, and tree.unknown names each agent `{kind, id, why}` whose usage is unknown and each ended wave whose kept record could not be computed\n- Tree groups: now (work at it or waiting for a ruling), plans (brainstorm, open plans by plan name, open waves without a plan), history (ended plans, waves and tasks)\n- Answers `{version, waves, orchestrators, plans, tree: {header: {active, cost, perTask: {window, plans, tasks, cost, allInCost, time, throughput}}, now, plans, history, unknown}, agents: {rows, window, foot, totals}, brainstorm: {repo, store, logs, graph: {nodes, roots}} | null}`; version: the answer's shape version, raised on a break (absent counts as 1), the nested brainstorm carries brainstorm.get's; brainstorm is null without origin or for an ordinary session\n- Refused (invalid): an empty origin or an invalid tag; (not_found) an unknown id",
+    "help": "- Default: the open waves and those whose last write, once ended, is within 24 hours; `all: true` the whole history\n- Filters repo, tag, origin, open combine; plan: every wave of that plan, ended or not; id: that one wave\n- With origin also the plans whose architect the session gave a turn, the session's agents outside its waves, and its brainstorm\n- With origin the header's cost and the agents' totals cover the session's whole history whatever the window: its ended waves outside the listing by their kept record, the plans of every one of its waves' stores, its tasks outside waves. id, plan, tag, repo narrow them\n- Header: cost the session's cost; perTask over the done tasks of the newest ≤10 ended plans (window `{kind: \"plans\", n: 10}`, plans and tasks their counts): cost and time the means of the tasks' own, allInCost the plans' whole cost over them, throughput the plans' durations over them\n- Agents: rows one window (`{kind: \"listed\", ms}` the last 24 hours, `{kind: \"all\"}` with all): every agent of the listed waves, plus each plan agent and agent outside a wave that is active or started within it; foot the rows by type; totals the session's runs by type, their costs summing to header.cost\n- Costs in dollars and times in ms, unrounded; null when unknown, and tree.unknown names each agent `{kind, id, why}` whose usage is unknown and each ended wave whose kept record could not be computed\n- Tree groups: now (work at it or waiting for a ruling), plans (brainstorm, open plans by plan name, open waves without a plan), history (ended plans, waves and tasks)\n- Answers `{version, waves, orchestrators, plans, tree: {header: {active, cost, perTask: {window, plans, tasks, cost, allInCost, time, throughput}}, now, plans, history, unknown}, agents: {rows, window, foot, totals}, brainstormRef: {repo, store} | null, brainstorm: {repo, store, logs, graph: {nodes, roots}} | null, workspaces}`; version: the answer's shape version, raised on a break (absent counts as 1), the nested brainstorm carries brainstorm.get's; brainstormRef and brainstorm are null without origin or for an ordinary session; brief: true leaves brainstorm null and its row out of tree.plans, brainstorm.get answers it; workspaces: the open workspaces of repo (every open one without repo), each a row of the tree's now\n- Refused (invalid): an empty origin or an invalid tag; (not_found) an unknown id",
     "params": {
       "type": "object",
       "properties": {
@@ -1175,7 +1190,7 @@
         },
         "id": {
           "type": "string",
-          "description": "Only this wave: its id or a unique prefix"
+          "description": "Only this wave: its id, a unique prefix of it or its tag (the newest not cancelled)"
         },
         "plan": {
           "type": "string",
@@ -1184,6 +1199,10 @@
         "all": {
           "type": "boolean",
           "description": "true: also the waves last written more than 24 hours ago"
+        },
+        "brief": {
+          "type": "boolean",
+          "description": "true: only name the session's brainstorm (brainstormRef), without its content: several times faster on a long session"
         }
       },
       "additionalProperties": false
@@ -1198,7 +1217,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The wave id or a unique prefix of it"
+          "description": "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)"
         }
       },
       "required": [
@@ -1216,7 +1235,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The wave id or a unique prefix of it"
+          "description": "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)"
         }
       },
       "required": [
@@ -1234,7 +1253,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The wave id or a unique prefix of it"
+          "description": "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)"
         },
         "force": {
           "type": "boolean",
@@ -1256,7 +1275,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The wave id or a unique prefix of it"
+          "description": "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)"
         },
         "text": {
           "type": "string",
@@ -1279,7 +1298,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The wave id or a unique prefix of it"
+          "description": "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)"
         },
         "title": {
           "type": "string"
@@ -1334,7 +1353,7 @@
   },
   "brainstorm.call": {
     "summary": "Add, edit or purge one item of the repository's brainstorm as the user",
-    "help": "- `id` is the brainstorm item id `<record>-<n>` (e.g. `idea-3`), not a task, wave or scout\n- Ops: `add` takes `data`; `edit` takes `id`, `based_on_seq` (the item's seq you last saw) and `data` (only the fields to change); `purge` takes `id`\n- `purge` deletes every line of the item from its log, leaving only a purge line: no data of it stays, its id is not reused\n- `reason`: optional on every op, stored on the log line\n- `data` fields per record (every record also has `from`: ids `<record>-<n>` of live items of any of the seven records it comes from; `priority`: a number, higher first, default 0):\n  - idea: `title` (one line), `text`, `priority`\n  - question: `title`, `text`; it is answered while a live decision's `from` names it\n  - decision: `title`, `text`, `priority`; answers the questions its `from` names\n  - plan: `plan_name` (its store name after `<repository's dir name>/`), `approved` `yes` or `no`, `architect` `yes` (the architect writes the contracts between its specifications before their waves start) or `no` (default), `priority`\n  - specification: `plan_name`, `title` (a conventional commit title: its wave's), `repo` (absolute path; empty: this one), `today`, `requirements`, `constraints` (each a list of lines), `priority`; the same plan's specifications its `from` names are the ones it builds on\n  - point: an open point of a plan's merged wave, written by the factory: `key`, `kind`, `state` (`open`, `closed`, `dropped`), `text`, `file`, `line`, `waveId`, `wave`, `task`, `why`; `from` is its plan record\n  - feedback: what cost an agent of a plan's wave runtime or context: `kind`, `what`, `cost`, `suggestion`, `task`, `wave`; `from` is its plan record\n- After a write of a plan or specification its approved plan starts: a plan store per repository of its specifications, a wave per specification whose builds-on specifications have theirs (another repository's merged and landed)\n  - A newly declared wave gets one quiet plan note naming the specifications of its plan and repository that have a wave but no builds-on path to or from its own (direct or through others): their waves may change the same code side by side, and a `from` link orders them\n- After a write the waves of edited specifications get the new goal and title (`waves.update`); a started wave's orchestrator takes it as a goal change\n- Answers `{item, started}`: the item after the op (`null` after purge); `started`: `{declared: wave tags, updated: tags of waves whose goal changed, waiting: specification ids}` after a plan or specification write, else null\n- Refused:\n  - an unknown record or op, `edit`/`purge` without `id`, `edit` without `based_on_seq`, a field the record does not have\n  - a ref or `from` id that names no live item of its log\n  - a stale edit (the item changed after `based_on_seq`): nothing is written, the message shows the item's changes since\n  - an edit of a specification whose wave reviews, merges or merged: nothing is written; add a new specification for the change\n  - after the write, when the approved plan cannot start: no specification, an open question on its ideas, a link to no live record, a title that is no conventional commit title, a builds-on cycle, a repository that is no git repository, a reserved plan name, or a foreign store of that name; the item stays written",
+    "help": "- `id` is the brainstorm item id `<record>-<n>` (e.g. `idea-3`), not a task, wave or scout\n- Ops: `add` takes `data`; `edit` takes `id`, `based_on_seq` (the item's seq you last saw) and `data` (only the fields to change); `purge` takes `id`\n- `purge` deletes every line of the item from its log, leaving only a purge line: no data of it stays, its id is not reused\n- `reason`: optional on every op, stored on the log line\n- Runs as the calling session (`origin`): an added record belongs to it, an edit makes it the owner of a record without one; only the owner's turn diffs show a record's changes\n- `data` fields per record (every record also has `from`: an array of ids `<record>-<n>` of live items of any of the seven records it comes from; `priority`: a number, higher first, default 0):\n  - idea: `title` (one line), `text`, `parked` (`yes` or `no`), `priority`\n  - question: `title`, `text`; it is answered while a live decision's `from` names it\n  - decision: `title`, `text`, `priority`; answers the questions its `from` names\n  - plan: `plan_name` (its store name after `<repository's dir name>/`), `approved` `yes` or `no`, `architect` `yes` (the architect writes the contracts between its specifications before their waves start) or `no` (default), `priority`\n  - specification: `plan_name`, `title` (a conventional commit title: its wave's), `repo` (absolute path; empty: this one), `today`, `requirements`, `constraints` (each an array of single-line strings, e.g. `[\"first line\", \"second line\"]`), `priority`; the same plan's specifications its `from` names are the ones it builds on\n  - point: an open point of a plan's merged wave, written by the factory: `key`, `kind`, `state` (`open`, `closed`, `dropped`), `text`, `file`, `line`, `waveId`, `wave`, `task`, `why`; `from` is its plan record\n  - feedback: what cost an agent of a plan's wave runtime or context: `kind`, `what`, `cost`, `suggestion`, `task`, `wave`; `from` is its plan record\n- After a write of a plan or specification its approved plan starts: a plan store per repository of its specifications, a wave per specification whose builds-on specifications have theirs (another repository's merged and landed)\n  - A newly declared wave gets one quiet plan note naming the specifications of its plan and repository that have a wave but no builds-on path to or from its own (direct or through others): their waves may change the same code side by side, and a `from` link orders them\n- After a write the waves of edited specifications get the new goal and title (`waves.update`); a started wave's orchestrator takes it as a goal change\n- Answers `{item, started}`: the item after the op (`null` after purge); `started`: `{declared: wave tags, updated: tags of waves whose goal changed, waiting: specification ids}` after a plan or specification write, else null\n- Refused:\n  - an unknown record or op, `edit`/`purge` without `id`, `edit` without `based_on_seq`, a field the record does not have\n  - a field value of the wrong format (e.g. one string for a lines field): the message names the field and one valid call\n  - a ref or `from` id that names no live item of its log\n  - a call without a calling session; an edit or purge of a record of another brainstorm session, except an idea's purge or an edit of its `parked` alone (the idea keeps its session)\n  - a stale edit (the item changed after `based_on_seq`): nothing is written, the message shows the item's changes since\n  - an edit of a specification whose wave reviews, merges or merged: nothing is written; add a new specification for the change\n  - after the write, when the approved plan cannot start: no specification, an open question on its ideas, a link to no live record, a title that is no conventional commit title, a builds-on cycle, a repository that is no git repository, a reserved plan name, or a foreign store of that name; the item stays written",
     "params": {
       "type": "object",
       "properties": {
@@ -1361,7 +1380,7 @@
         "data": {
           "type": "object",
           "additionalProperties": {},
-          "description": "The record's field values (add; edit: only those to change)"
+          "description": "The record's field values (add; edit: only those to change); lines fields (`today`, `requirements`, `constraints`, `from`) are arrays of single-line strings"
         },
         "reason": {
           "type": "string",
@@ -1444,7 +1463,7 @@
   },
   "decisions.list": {
     "summary": "The decisions of a session in order",
-    "help": "- A decision: an action of the supervisor that settles a question, rejection or block\n- Answers `{decisions: {at, card}[]}`; `card.answers` is the notice key it settles, when it settles one\n- Refused (invalid) without `origin` outside a Pi session",
+    "help": "- A decision: an action of the supervisor that settles a question, rejection or block, or one recorded with decisions.record\n- Answers `{decisions: {at, card, onBehalf?}[]}`; `card.answers` is the notice key it settles, when it settles one; `onBehalf` {what, alternative, about?} on a recorded one\n- Refused (invalid) without `origin` outside a Pi session",
     "params": {
       "type": "object",
       "properties": {
@@ -1456,6 +1475,33 @@
       "additionalProperties": false
     },
     "mutates": false
+  },
+  "decisions.record": {
+    "summary": "Record a decision you took on the owner's behalf",
+    "help": "- Appends it to the calling session's decisions, which the owner reads as decided for them and may overrule\n- `about`: the wave, task or brainstorm record id it belongs to, so an overrule reaches it\n- Refused (invalid) for an empty or multi-line `what` or `alternative`, and outside a Pi session",
+    "params": {
+      "type": "object",
+      "properties": {
+        "what": {
+          "type": "string",
+          "description": "The decision taken, one line"
+        },
+        "alternative": {
+          "type": "string",
+          "description": "The option rejected, one line"
+        },
+        "about": {
+          "type": "string",
+          "description": "The wave, task or brainstorm record id the decision belongs to"
+        }
+      },
+      "required": [
+        "what",
+        "alternative"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
   },
   "gates.prove": {
     "summary": "Run a branch's merge_gates in the background before a wave is declared on it",
@@ -1475,6 +1521,80 @@
       "required": [
         "repo"
       ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "grants.issue": {
+    "summary": "Issue an unbound MCP grant of the factory's tool server for a supervisor thread",
+    "help": "- Answers {grant, mcpServer: {name, url, headers}}: grant is the id grants.bind takes; the token answers 401 until bound\n- Starts the tool server when none listens; failed: no engine is configured or reachable\n- invalid: a tool the supervisor's tool table lacks",
+    "params": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "supervisor"
+          ],
+          "description": "The role the grant's tools run as"
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The tools the token may list and call"
+        }
+      },
+      "required": [
+        "role",
+        "tools"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "grants.bind": {
+    "summary": "Bind an issued grant to an engine session, which becomes a supervisor thread",
+    "help": "- Once per grant; failed: an unknown, bound or revoked grant, or a session the engine does not know\n- session keys the binding, its token and grants.revoke; every engine call for the thread addresses engineSession",
+    "params": {
+      "type": "object",
+      "properties": {
+        "grant": {
+          "type": "string",
+          "description": "The grant id grants.issue answered"
+        },
+        "session": {
+          "type": "string",
+          "description": "gigachad's id of the thread"
+        },
+        "engineSession": {
+          "type": "string",
+          "description": "The engine's id of the thread where it differs from session (a moved thread); default session"
+        }
+      },
+      "required": [
+        "grant",
+        "session"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "grants.revoke": {
+    "summary": "Drop an unbound grant, or every token bound to an engine session and its supervisor binding",
+    "help": "- Exactly one of grant and session; revoking what is gone is no error",
+    "params": {
+      "type": "object",
+      "properties": {
+        "grant": {
+          "type": "string",
+          "description": "An issued, unbound grant id"
+        },
+        "session": {
+          "type": "string",
+          "description": "The session id grants.bind took, whose tokens and supervisor binding go"
+        }
+      },
       "additionalProperties": false
     },
     "mutates": true
@@ -1502,7 +1622,7 @@
       "properties": {
         "wave": {
           "type": "string",
-          "description": "The wave id or a unique prefix of it"
+          "description": "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)"
         }
       },
       "additionalProperties": false
@@ -1536,7 +1656,7 @@
   },
   "notices.pending": {
     "summary": "Claim and answer the notices due to a Pi session: the notifier's look",
-    "help": "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it\n- `lastTurnAt`: informing notices of older states come folded\n- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts); `settings`: each repository's settings as last answered\n- Answers `{retries, notices, tree, tasks, settled, scouts, watch, settings}`: every notice answered is claimed, so no other call answers it again",
+    "help": "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it\n- `lastTurnAt`: informing notices of older states come folded\n- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts)\n- Answers `{retries, notices, tree, tasks, settled, scouts, watch}`: every notice answered is claimed, so no other call answers it again",
     "params": {
       "type": "object",
       "properties": {
@@ -1579,10 +1699,6 @@
             }
           },
           "additionalProperties": false
-        },
-        "settings": {
-          "type": "object",
-          "additionalProperties": {}
         }
       },
       "required": [
@@ -1617,7 +1733,7 @@
   },
   "plans.finish": {
     "summary": "Land a finished plan's central branch on its target, after merging the target into it",
-    "help": "- Call once the owner approved the merge\n- Brings the target into the central branch first (fast-forward or one merge commit), proves that tip green, then lands it on the target: rebase onto a moved target, autostash of a dirty checkout\n- The store and the central worktree stay\n- Answers {plan, branch, target, commit, alreadyLanded, push}; alreadyLanded: the target held the tip, nothing ran; push: what the push of the target to its upstream did (pushed, not pushed: no upstream, push refused: git's error line), null with push: false; a refused push also comes as a notice\n- Answers {plan, branch, target, commit, proof} while the proof of commit (the synced tip) runs: the plan lands by itself once it passes\n- A landing notes the plan's card on its last ended wave and starts the specifications that waited on it\n- Refused while a wave of the plan is not merged or cancelled\n- Refused while a specification of the plan's repository has no merged wave serving it; records the landing as failed, naming them: merge a wave for each or remove it from the plan\n- A stop declares the plan's fix wave <plan name>/fix-<n> (one `fix:` task, after the plan's last merged wave), records the landing as failed naming it and answers {plan, branch, target, commit, fixWave: {id, tag}}; the plan lands again once that wave is final. The stops:\n  - a conflict merging the target into the central branch, or of the landing's rebase: central moves to the target merged in with its conflict markers (commit)\n  - uncommitted changes of the plan's worktree that do not apply on the synced tip: kept under refs/factory/plans/<plan name>/worktree-<n>, the worktree reset clean and synced, central moves to them merged onto the synced tip with their markers\n  - a failed proof of the tip (none passes or runs) or a failed merge gate of the landing: central stays\n- Past 3 fix waves, or without a merged wave, a stop fails: a failed proof is answered with its commit, gate and log while a new proof runs; a conflict, a failed merge gate or uncommitted changes in the central worktree fail the landing",
+    "help": "- Call once the owner approved the merge\n- Brings the target into the central branch first (fast-forward or one merge commit), proves that tip green, then lands it on the target: rebase onto a moved target, autostash of a dirty checkout\n- The store and the central worktree stay\n- Answers {plan, branch, target, commit, alreadyLanded, push}; alreadyLanded: the target held the tip, nothing ran; push: what the push of the target to its upstream did (pushed, not pushed: no upstream, push refused: git's error line), null with push: false; a refused push also comes as a notice\n- Answers {plan, branch, target, commit, proof} while the proof of commit (the synced tip) runs: the plan lands by itself once it passes\n- Answers {plan, branch, target, commit, checkoutCollides} while uncommitted files of the target's checkout (the owner's) collide with the landing: nothing moved, the files are noted once per commit, the plan lands by itself once they are gone\n- A landing notes the plan's card on its last ended wave and starts the specifications that waited on it\n- Refused while a wave of the plan is not merged or cancelled\n- Refused while a specification of the plan's repository has no merged wave serving it; records the landing as failed, naming them: merge a wave for each or remove it from the plan\n- A stop declares the plan's fix wave <plan name>/fix-<n> (one `fix:` task, after the plan's last merged wave), records the landing as failed naming it and answers {plan, branch, target, commit, fixWave: {id, tag}}; the plan lands again once that wave is final. The stops:\n  - a conflict merging the target into the central branch, or of the landing's rebase: central moves to the target merged in with its conflict markers (commit)\n  - uncommitted changes of the plan's worktree that do not apply on the synced tip: kept under refs/factory/plans/<plan name>/worktree-<n>, the worktree reset clean and synced, central moves to them merged onto the synced tip with their markers\n  - a failed proof of the tip (none passes or runs) or a failed merge gate of the landing: central stays\n- Past 3 fix waves, or without a merged wave, a stop fails: a failed proof is answered with its commit, gate and log while a new proof runs; a conflict, a failed merge gate or uncommitted changes in the central worktree fail the landing",
     "params": {
       "type": "object",
       "properties": {
@@ -1636,13 +1752,17 @@
   },
   "plans.get": {
     "summary": "Read a plan by specification: its specifications with their state and its waves",
-    "help": "- Answers {version, plan, stage, landed, landingFailure, minorsWaves, specifications, waves, unknown}:\n  - version: the answer's shape version, raised on a break (absent counts as 1)\n  - stage: open, landed or landing_failed; landed {target, commit, at} | null: the last landing; landingFailure {reason, at} | null: the last failed landing, cleared by a landing; minorsWaves: ids of the minors waves the plan declared\n  - specifications: the brainstorm specifications of the plan for its repository in order, each as stored {id, title, repo, today, requirements, constraints, from} plus cost (its waves' known costs summed) and waves (tags naming it, oldest first); a wave serving several counts whole in each\n  - costs in dollars, unrounded, null when unknown; unknown: {kind, id, why}[] each agent whose usage is unknown\n  - waves: every wave of the plan once: {id, tag, title, stage, specifications, cost (its agents' runs, its orchestrator included; a final wave's from its kept record), tasks: {key, title, state, commit (of its last merge) | null, files (declared)}[]}",
+    "help": "- Answers {version, plan, stage, landed, landingFailure, minorsWaves, specifications, waves, unknown}:\n  - version: the answer's shape version, raised on a break (absent counts as 1)\n  - stage: open, landed or landing_failed; landed {target, commit, at} | null: the last landing; landingFailure {reason, at} | null: the last failed landing, cleared by a landing; minorsWaves: ids of the minors waves the plan declared\n  - specifications: the brainstorm specifications of the plan for its repository in order, each as stored {id, title, repo, today, requirements, constraints, from} plus cost (its waves' known costs summed) and waves (tags naming it, oldest first); a wave serving several counts whole in each\n  - costs in dollars, unrounded, null when unknown; unknown: {kind, id, why}[] each agent whose usage is unknown\n  - waves: every wave of the plan once: {id, tag, title, stage, specifications, cost (its agents' runs, its orchestrator included; a final wave's from its kept record), tasks: {key, title, state, commit (of its last merge) | null, files (declared)}[]}\n- The text holds the stage, one line per specification (id, title, cost, its waves with their stages) and the waves serving no specification; `full: true` adds the whole plan document: each specification as written with its waves' tasks",
     "params": {
       "type": "object",
       "properties": {
         "plan": {
           "type": "string",
           "description": "The plan's store"
+        },
+        "full": {
+          "type": "boolean",
+          "description": "true: the text adds every specification's whole document and its waves' tasks. Default: one line per specification"
         }
       },
       "required": [
@@ -1654,7 +1774,7 @@
   },
   "plans.report": {
     "summary": "Read-only numbers of a plan for the retro, by specification and per wave and task",
-    "help": "- Read-only: writes nothing; `coldResumes` are as the plan's last wave merge or landing recorded them\n- Costs in dollars, unrounded, each over the agents' runs (a final wave's from its kept record); null when unknown\n- `plan`, `cost`: the plan's total, the runs of every wave, the architect and the plan's scouts counted once\n- `unknown {kind, id, why}[]`: each agent whose usage is unknown, left out of every cost\n- `stage` (open, landed, landing_failed), `landed {target, commit, at} | null` (the last landing), `landingFailure {reason, at} | null` (the last failed landing, cleared by a landing), `minorsWaves` (ids of the minors waves the plan declared)\n- `orchestrator {cost}`: the waves' orchestrators summed (already inside each wave's cost)\n- `architect {cost, launches}` (its turns), `scouts {cost}` (the plan's own scouts); launches are distinct (tier, model, thinking) in order of first use\n- `cache {coder, reviewer, orchestrator, scout, architect}`: per role the share of all input tokens of its agents' sessions read from the cache, 0..1; null without one\n- `coldResumes {role, count, extraCost}[]`: per role with any, requests sent after the prompt cache expired and their extra cost in dollars\n- `toolFailures {role, count, failures {at, role, agent, tool, action, error}[]}[]`: per role with any, failed tool calls oldest first; the supervisor's while the plan's waves ran\n- `specifications {id, title, cost, waves}[]`: per specification of the plan its waves and summed cost; a wave serving several counts whole in each\n- `waves[]`: id, tag, stage, orchestrator {output, cost, launches}, reviewer {launches}, scouts {id, concern, agent}[], cost, timeMs per stage, reviews, rejections with cited files, timeouts, flaky, specifications, feedback count\n- `waves[].tasks[]`: key, state (pending before it started), cost, rounds, timeMs, timeouts, flaky, questions, agents (coder and reviewer launches)\n- `points {open, closed}`: the open points with kind, place, wave and task; the count of closed ones\n- `map {pagesDelivered, pagesCurrent, confirms, replacements, refusedWrites, pagesCited, orchestratorReadsBeforeFirstTask {wave, reads}[]}`: the plan's use of the repository map, absent without any: delivered pages with an overview and how many were current, map_write outcomes, directories delivered or read that a wave decision names as `<directory>/`, per wave with an orchestrator its `read` calls before its first waves.add (its brief left out)",
+    "help": "- Read-only: writes nothing; `coldResumes` are as the plan's last wave merge or landing recorded them\n- Costs in dollars, unrounded, each over the agents' runs (a final wave's from its kept record); null when unknown\n- `plan`, `cost`: the plan's total, the runs of every wave, the architect and the plan's scouts counted once\n- `unknown {kind, id, why}[]`: each agent whose usage is unknown, left out of every cost\n- `stage` (open, landed, landing_failed), `landed {target, commit, at} | null` (the last landing), `landingFailure {reason, at} | null` (the last failed landing, cleared by a landing), `minorsWaves` (ids of the minors waves the plan declared)\n- `orchestrator {cost}`: the waves' orchestrators summed (already inside each wave's cost)\n- `architect {cost, launches}` (its turns), `scouts {cost}` (the plan's own scouts); launches are distinct (tier, model, thinking) in order of first use\n- `cache {coder, reviewer, orchestrator, scout, architect}`: per role the share of all input tokens of its agents' sessions read from the cache, 0..1; null without one\n- `coldResumes {role, count, extraCost}[]`: per role with any, requests sent after the prompt cache expired and their extra cost in dollars\n- `toolFailures {role, count, probes, failures {at, role, agent, tool, action, error}[]}[]`: per role with any, failed tool calls oldest first and the count of probes (a bash exit 1 printing nothing, an ls/cat or read of a missing path), which are no failures; the supervisor's while the plan's waves ran\n- `specifications {id, title, cost, waves}[]`: per specification of the plan its waves and summed cost; a wave serving several counts whole in each\n- `waves[]`: id, tag, stage, orchestrator {output, cost, launches}, reviewer {launches}, scouts {id, concern, agent}[], cost, timeMs per stage, reviews, rejections with cited files, timeouts, flaky, specifications, feedback count\n- `waves[].tasks[]`: key, state (pending before it started), cost, rounds, timeMs, timeouts, flaky, questions, agents (coder and reviewer launches)\n- `points {open, closed}`: the open points with kind, place, wave and task; the count of closed ones\n- `summary {title, items}[]`: the details the landing card only counts, sections with items only: each wave's last closing (deviations, owner changes, breaking changes, limits, follow-ups), migrations, each distinct decision, frictions, open points\n- `map {pagesDelivered, pagesCurrent, confirms, replacements, refusedWrites, pagesCited, orchestratorReadsBeforeFirstTask {wave, reads}[]}`: the plan's use of the repository map, absent without any: delivered pages with an overview and how many were current, map_write outcomes, directories delivered or read that a wave decision names as `<directory>/`, per wave with an orchestrator its `read` calls before its first waves.add (its brief left out)",
     "params": {
       "type": "object",
       "properties": {
@@ -1810,5 +1930,164 @@
       "additionalProperties": false
     },
     "mutates": false
+  },
+  "workspaces.open": {
+    "summary": "Open a workspace: a worktree on a branch forked from the repository's default branch, in a pi-slot of its own",
+    "help": "- `repo`: a path inside a repository registered with repos.add; `owner`: an opaque handle the factory only stores and filters by\n- Answers the WorkspaceView in state open; its `path` is the worktree the outside agent works in\n- First releases every workspace idle longer than its repository's workspaceIdleDays, its open work committed to its branch\n- not_found: the repository is not registered; busy: no free pi-slot within the machine's cap (open again later)",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "title": {
+          "type": "string",
+          "description": "A short title of the workspace's work"
+        },
+        "owner": {
+          "type": "string",
+          "description": "An opaque handle of the caller (e.g. a thread id); the factory never interprets it"
+        }
+      },
+      "required": [
+        "repo",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "workspaces.get": {
+    "summary": "Show one workspace",
+    "help": "- Answers its WorkspaceView; a land or review interrupted by a restart starts again first",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The workspace id or a unique prefix of it"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "workspaces.list": {
+    "summary": "List the workspaces that hold a worktree, all or a repository's or an owner's",
+    "help": "- Answers `{version, workspaces}`: released and landed workspaces left out; `version` is workspaces.get's\n- First releases every workspace idle longer than its repository's workspaceIdleDays, its open work committed to its branch",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "owner": {
+          "type": "string",
+          "description": "An opaque handle of the caller (e.g. a thread id); the factory never interprets it"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "workspaces.sync": {
+    "summary": "Merge the target's green commits into the workspace's worktree",
+    "help": "- Call it at the agent's turn boundary, never while its tool runs: the factory never touches the worktree on its own\n- A merge, never a rebase; uncommitted work kept; a file both sides changed holds conflict markers, listed in `conflict` (state conflict)\n- Answers `{merged, base, conflict, reinstalled}`: reinstalled, the package directories whose lockfile changed\n- Refused for a released or landing workspace",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The workspace id or a unique prefix of it"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "workspaces.land": {
+    "summary": "Land the workspace's work on its target: commit, sync, gates, one fast-forward, after_land, then release",
+    "help": "- Answers the WorkspaceView in state landing at once; tasks.wait {workspaces} waits for the outcome in `lastLand`\n- Landed: state landed and the workspace released; refused: state open again, the worktree as before, `lastLand.reason` conflict, gates, empty, moved or failed with its detail\n- Refused unless the workspace is open",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The workspace id or a unique prefix of it"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "workspaces.review": {
+    "summary": "Have the factory reviewer judge the workspace's diff against its base",
+    "help": "- Answers the WorkspaceView with review.state running at once; the verdict and findings appear in `review` (tasks.wait {workspaces})\n- Read-only: the reviewer never edits the worktree",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The workspace id or a unique prefix of it"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "workspaces.rename": {
+    "summary": "Rename the workspace's branch so it says what the work is about",
+    "help": "- `branch`: the new name, a valid branch name that does not exist yet; the worktree follows the rename\n- Answers the WorkspaceView with the new `branch`; the same name answers unchanged\n- Refused while it lands or is reviewed, and once it ended",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The workspace id or a unique prefix of it"
+        },
+        "branch": {
+          "type": "string",
+          "description": "The new branch name"
+        }
+      },
+      "required": [
+        "id",
+        "branch"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "workspaces.release": {
+    "summary": "Release a workspace: its open work committed to its branch, its pi-slot freed",
+    "help": "- The branch is kept while it holds commits its target lacks; idempotent: a released workspace answers the same\n- Answers the WorkspaceView in state released (landed for one that landed), path null\n- Refused while it lands",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The workspace id or a unique prefix of it"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
   }
 }
