@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { removeWorktree } from "./git.ts";
+import { commitTitlesIfPresent, diffFileCountsIfPresent, removeWorktree } from "./git.ts";
 import { runCommand } from "./run.ts";
 
 let root: string;
@@ -76,4 +76,12 @@ test("removeWorktree of a path that never was a worktree is no error", async () 
   await removeWorktree(runCommand, repo, join(root, "never"));
 
   expect(listedWorktrees()).toEqual([repo]);
+});
+
+test("the reads of records answer nothing for a repository that no longer exists", async () => {
+  const commit = git(repo, "rev-parse", "HEAD");
+  rmSync(repo, { recursive: true });
+
+  expect(await commitTitlesIfPresent(runCommand, repo, [commit])).toEqual(new Map());
+  expect(await diffFileCountsIfPresent(runCommand, repo, commit, commit)).toBeNull();
 });
