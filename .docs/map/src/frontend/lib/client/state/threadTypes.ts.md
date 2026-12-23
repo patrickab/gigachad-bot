@@ -50,6 +50,7 @@ The engine-neutral thread model every agent view renders (contract thread-view):
 | [`OutgoingImage`](../../domain/threads.ts.md#interface-OutgoingImage) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`PendingMessage`](../../domain/threads.ts.md#interface-PendingMessage) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`SendMode`](../../domain/threads.ts.md#interface-SendMode) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
+| [`SkillSummary`](../../domain/threads.ts.md#interface-SkillSummary) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThinkingLevel`](../../domain/threads.ts.md#interface-ThinkingLevel) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThreadCommand`](../../domain/threads.ts.md#interface-ThreadCommand) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThreadContextFold`](../../domain/threads.ts.md#interface-ThreadContextFold) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
@@ -236,6 +237,12 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#int
 **`SendMode`** · `src/frontend/lib/client/state/threadTypes.ts:10` · re-export · ×0 files · ×0 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-SendMode)
+
+<a id="interface-SkillSummary"></a>
+
+**`SkillSummary`** · `src/frontend/lib/client/state/threadTypes.ts:10` · re-export · ×0 files · ×0 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-SkillSummary)
 
 <a id="interface-ThinkingLevel"></a>
 

@@ -13,7 +13,8 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { useLoaded } from "@/hooks/useLoaded"
 import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
-import { commandNames, composerAction, piCompletions, type ComposerAction } from "./composerInput"
+import { composerAction, type ComposerAction } from "./composerInput"
+import { useSkillCommands } from "./useSkillCommands"
 import type { ExtensionDialog, ImageContent, PiCommand } from "./types"
 
 export interface Notice {
@@ -131,7 +132,7 @@ interface PiComposerProps {
 }
 
 /**
- * gigachad's composer driving Pi: `/` lists Pi's commands, `@` the files of `files`, `!cmd`/`!!cmd` run in the shell, `/compact` compacts.
+ * gigachad's composer driving Pi: `/` lists Pi's commands and the user's skill library (expanded by the backend at send), `@` the files of `files`, `!cmd`/`!!cmd` run in the shell, `/compact` compacts.
  *
  * - While a run streams Ctrl+Enter steers, Alt+Enter queues a follow-up, Esc (or Stop) aborts and takes queued messages back into the draft
  * - Composer chips join prompts, a `!` command leaves them staged for the next message
@@ -153,8 +154,7 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
   const draftKey = piDraftKey(sessionKey)
   const chips = useComposerChips(draftKey)
   const files = useScopeFiles(fileScope)
-  const complete = useMemo(() => piCompletions(commands, files), [commands, files])
-  const highlightedCommands = useMemo(() => commandNames(commands), [commands])
+  const { complete, commandNames } = useSkillCommands(commands, files)
   const picker = useMemo(() => dialogPicker(dialog, onAnswerDialog), [dialog, onAnswerDialog])
   const textDialog = dialog && (dialog.method === "input" || dialog.method === "editor") ? dialog : undefined
   /** Set while an Alt+Enter keydown passes through `ChatInput`, so its send queues a follow-up. */
@@ -259,7 +259,7 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
         toolsMenu={false}
         placeholder={textDialog && textDialog.method === "input" ? textDialog.placeholder ?? "Message" : "Message"}
         complete={textDialog ? undefined : complete}
-        commandNames={highlightedCommands}
+        commandNames={commandNames}
         picker={picker}
         storeVideo={storeVideo}
         accept={acceptsFile}

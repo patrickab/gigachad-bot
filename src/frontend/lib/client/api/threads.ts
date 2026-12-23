@@ -6,7 +6,7 @@
 import type { components } from "../generated/openapi"
 import type {
   Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest,
-  OutgoingImage, PendingMessage, SendMode, ThreadBranches, ThreadCommand, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
+  OutgoingImage, PendingMessage, SendMode, SkillSummary, ThreadBranches, ThreadCommand, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
 import type { UsageGranularity, UsageReport, UsageTimeRange } from "@/lib/domain/usageReport"
@@ -157,6 +157,11 @@ export async function fetchThreadCommands(threadId: ThreadId, signal?: AbortSign
   const path = { thread_id: threadId }
   const commands = await dataOf(apiClient.GET("/api/threads/{thread_id}/commands", { params: { path }, signal }))
   return commands.map((command) => ({ ...command, description: command.description ?? "" }))
+}
+
+/** The user's skill library; it belongs to no thread. */
+export function fetchSkills(): Promise<SkillSummary[]> {
+  return dataOf(apiClient.GET("/api/threads/skills"))
 }
 
 export function runThreadCommand(threadId: ThreadId, name: string, args: string): Promise<void> {

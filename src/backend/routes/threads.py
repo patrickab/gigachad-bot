@@ -787,6 +787,12 @@ async def get_branches(cwd: str) -> WorkspaceTargets | None:
     return await factory_result(thread_workspaces.workspace_targets(Path(cwd))) if resolution.worktree else None
 
 
+@http_router.get("/skills")
+async def get_skills() -> list[engine.SkillSummary]:
+    """The user's skill library: a message opening with `/skill:<name>` hands that skill to the agent."""
+    return await engine.skills()
+
+
 @http_router.get("/search")
 async def get_search(owners: Owners, imports: Imports, q: str) -> list[engine.ThreadSearchResult]:
     listed = await _listed_thread_ids(owners, imports)

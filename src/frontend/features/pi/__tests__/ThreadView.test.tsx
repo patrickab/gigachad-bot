@@ -135,6 +135,19 @@ describe("ThreadView", () => {
       await waitFor(() => expect(draftText(composerEditor())).toBe("Summarize it briefly"))
     })
 
+    it("refills the draft of a failed edit with the skill's call, not its text", async () => {
+      const block = '<skill name="review" location="/lib/review/SKILL.md">\nRead it.\n</skill>'
+      const [question, answer] = settledTurn()
+      fake.items = [{ ...question, text: `${block}\n\nSummarize the paper` } as ThreadItem, answer]
+      const onEdit = vi.fn(async () => { throw new Error("Wait for the run to finish") })
+      render(<ThreadView threadId="t1" cwd="/work/pdf" turnActions={{ onEdit }} />)
+
+      editPrompt("Summarize it briefly")
+
+      await waitFor(() => expect(draftText(composerEditor())).toBe("/skill:review Summarize it briefly"))
+      expect(onEdit).toHaveBeenCalledWith(expect.anything(), `${block}\n\nSummarize it briefly`)
+    })
+
     it("keeps a draft typed meanwhile when an edit fails", async () => {
       fake.items = settledTurn()
       const onEdit = vi.fn(async () => { throw new Error("Wait for the run to finish") })

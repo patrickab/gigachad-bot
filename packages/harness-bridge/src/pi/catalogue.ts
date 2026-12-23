@@ -152,8 +152,14 @@ function textOf(content: unknown): string {
   return content.map((part) => (isPlainObject(part) && part.type === "text" && typeof part.text === "string" ? part.text : "")).join("");
 }
 
+/** An expanded skill at a prompt's start, as Pi writes it: its name, then its whole text. */
+const SKILL_BLOCK = /^<skill name="([^"]*)"[^>]*>\n[\s\S]*?\n<\/skill>\s*/;
+
+/** The first line of what the user wrote; a skill called without a request gives its call. */
 function titleOf(userText: string): string {
-  const firstLine = userText.trim().split("\n")[0] ?? "";
+  const skill = SKILL_BLOCK.exec(userText);
+  const request = skill === null ? userText : userText.slice(skill[0].length) || `/skill:${skill[1]}`;
+  const firstLine = request.trim().split("\n")[0] ?? "";
   return firstLine.slice(0, TITLE_MAX_LENGTH).trim();
 }
 

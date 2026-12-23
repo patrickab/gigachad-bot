@@ -23,6 +23,7 @@ import { newPiItem, threadItem, useMarkTabActivity, useTab, type WorkspaceItem }
 import type { Attachment } from "@/lib/domain/types"
 import { useLaunchHarness, type PiLaunch } from "@/features/pi/PiTab"
 import { useHostAccess } from "@/contexts/SettingsContext"
+import { useSkillCommands } from "@/features/pi/useSkillCommands"
 import { PiWorkspacePicker } from "@/features/pi/PiWorkspacePicker"
 import { useCanvasView } from "@/features/editor/canvas/useCanvasView"
 import { useStore } from "@/hooks/useStore"
@@ -31,6 +32,8 @@ import { WorkspaceSurface, type ModelProps } from "./WorkspaceSurface"
 // The tool renderers a feature's rows need from another feature, loaded where both are known: a chat memory call
 // renders as Pi's memory row (`features/pi/MemoryTool.tsx`), without the chat importing Pi.
 import "@/features/pi/MemoryTool"
+
+const NO_FILES: readonly string[] = []
 
 interface TabContentProps {
   onOpenChat: (historyFile: string, qaIndex?: number, hit?: ChatRevealHit) => void
@@ -117,6 +120,9 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
   // The harness the session starts on, Pi by default; a harness other than Pi needs a folder, the plain chat runs on the gateway
   const launchHarness = useLaunchHarness()
   const hostAccess = useHostAccess()
+  // The first message goes to an agent, not to the chat's model: `/` offers what the agent will understand
+  const startsSession = isEmptyChat && folder !== null
+  const sessionCommands = useSkillCommands(null, NO_FILES, startsSession)
   const [harnessNotice, setHarnessNotice] = useState<string | null>(null)
   const handleSend = (text: string, attachments: Attachment[]): boolean => {
     if (isEmptyChat && folder === null && launchHarness.modelRef) {
@@ -155,6 +161,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       attachmentActions={attachmentActions}
       attachMenuItems={attachMenuItems}
       composerLeading={isEmptyChat ? <PiWorkspacePicker folder={folder} onChange={(picked) => { setHarnessNotice(null); pickFolder(picked) }} onOpenThread={(thread) => onOpenItem(threadItem(thread, projectSlug))} /> : undefined}
+      composerCommands={startsSession ? sessionCommands : undefined}
       composerNotice={(isEmptyChat && launchHarness.modelRef ? harnessNotice : null) || turns.turnError || docs.architectureError || undefined}
     />
   )

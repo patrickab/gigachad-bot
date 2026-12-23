@@ -286,3 +286,14 @@ test("a state dir inside the sessions directory is refused", async () => {
   const opening = SessionCatalogue.open({ agentDir, stateDir: join(agentDir, "sessions", "state") });
   await expect(opening).rejects.toMatchObject({ code: "invalid_input" });
 });
+
+test("a session opening with a skill is titled by the request after it, else by the skill's call", async () => {
+  const skill = '<skill name="review" location="/lib/SKILL.md">\nReferences are relative to /lib.\n\nRead it.\n</skill>';
+  await writeSession("--work-skill--/asked.jsonl", lines(header("asked"), user(1, `${skill}\n\nthe last commit`)));
+  await writeSession("--work-skill--/bare.jsonl", lines(header("bare"), user(1, skill)));
+
+  const listed = byId(await (await openCatalogue()).list());
+
+  expect(listed.get("asked")?.title).toBe("the last commit");
+  expect(listed.get("bare")?.title).toBe("/skill:review");
+});

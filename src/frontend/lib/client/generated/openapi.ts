@@ -2257,6 +2257,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Skills
+         * @description The user's skill library: a message opening with `/skill:<name>` hands that skill to the agent.
+         */
+        get: operations["get_skills_api_threads_skills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/search": {
         parameters: {
             query?: never;
@@ -5602,6 +5622,16 @@ export interface components {
             command: string;
             /** Context */
             context: boolean;
+        };
+        /**
+         * SkillSummary
+         * @description A skill of the user's library, called as `/skill:<name>`.
+         */
+        SkillSummary: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
         };
         /** SourceFile */
         SourceFile: {
@@ -11108,6 +11138,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceTargets"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_skills_api_threads_skills_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillSummary"][];
                 };
             };
             /** @description Validation Error */

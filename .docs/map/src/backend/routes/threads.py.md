@@ -117,13 +117,13 @@ Facts:
 | [`RemoveTurnBody`](#interface-RemoveTurnBody) | class | ×0 | ×0 |  | `src/backend/routes/threads.py:258-261` |
 | [`RewindBody`](#interface-RewindBody) | class | ×0 | ×0 |  | `src/backend/routes/threads.py:253-255` |
 | [`SECRET_REQUEST_NOT_FOUND`](#interface-SECRET_REQUEST_NOT_FOUND) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:149` |
-| [`SESSION_NOT_FOUND`](#interface-SESSION_NOT_FOUND) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:802` |
+| [`SESSION_NOT_FOUND`](#interface-SESSION_NOT_FOUND) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:808` |
 | [`SUMMARY_EVENT_TYPES`](#interface-SUMMARY_EVENT_TYPES) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:147` |
 | [`SecretAnswerBody`](#interface-SecretAnswerBody) | class | ×0 | ×0 | Exactly one of a reference, a value or `decline: true`. | `src/backend/routes/threads.py:292-304` |
 | [`SecretRequestView`](#interface-SecretRequestView) | class | ×0 | ×0 |  | `src/backend/routes/threads.py:307-315` |
 | [`SecretRequestsAnswer`](#interface-SecretRequestsAnswer) | class | ×0 | ×0 |  | `src/backend/routes/threads.py:318-319` |
 | [`SendBody`](#interface-SendBody) | class | ×0 | ×0 |  | `src/backend/routes/threads.py:222-225` |
-| [`SessionRoots`](#interface-SessionRoots) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:801` |
+| [`SessionRoots`](#interface-SessionRoots) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:807` |
 | [`ShellAnswer`](#interface-ShellAnswer) | class | ×0 | ×0 |  | `src/backend/routes/threads.py:357-360` |
 | [`ShellBody`](#interface-ShellBody) | class | ×0 | ×0 |  | `src/backend/routes/threads.py:348-350` |
 | [`StatusLineView`](#interface-StatusLineView) | class | ×0 | ×0 |  | `src/backend/routes/threads.py:268-276` |
@@ -139,55 +139,56 @@ Facts:
 | [`WIDGET_PAGE_HEADERS`](#interface-WIDGET_PAGE_HEADERS) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:323-329` |
 | [`WidgetErrorBody`](#interface-WidgetErrorBody) | class | ×0 | ×0 |  | `src/backend/routes/threads.py:353-354` |
 | [`announce_changed`](#interface-announce_changed) | function | ×0 | ×0 | Tell the user's sockets in this process that these threads' summaries changed; also the session sweep's announcer. | `src/backend/routes/threads.py:619-622` |
-| [`delete_thread`](#interface-delete_thread) | function | ×0 | ×0 | Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete. | `src/backend/routes/threads.py:985-997` |
+| [`delete_thread`](#interface-delete_thread) | function | ×0 | ×0 | Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete. | `src/backend/routes/threads.py:991-1003` |
 | [`engine_thread`](#interface-engine_thread) | function | ×0 | ×0 | The owned thread's id once the engine holds it: a read-only import answers 409. | `src/backend/routes/threads.py:165-170` |
 | [`get_branches`](#interface-get_branches) | function | ×0 | ×0 | The branches a new thread in *cwd* can start from; null when it would get no workspace of its own. | `src/backend/routes/threads.py:784-787` |
 | [`get_change_announcer`](#interface-get_change_announcer) | function | ×0 | ×0 | Announces a changed thread to the request user's sockets. | `src/backend/routes/threads.py:625-627` |
-| [`get_checkpoints`](#interface-get_checkpoints) | function | ×0 | ×0 | The checkpoints the thread can return to, oldest first. | `src/backend/routes/threads.py:1092-1094` |
-| [`get_commands`](#interface-get_commands) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1001-1002` |
-| [`get_configuration`](#interface-get_configuration) | function | ×0 | ×0 | The thread's role and deviations, and what they resolve to now with where each value comes from. | `src/backend/routes/threads.py:950-957` |
-| [`get_context_breakdown`](#interface-get_context_breakdown) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1022-1023` |
-| [`get_context_usage`](#interface-get_context_usage) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1017-1018` |
+| [`get_checkpoints`](#interface-get_checkpoints) | function | ×0 | ×0 | The checkpoints the thread can return to, oldest first. | `src/backend/routes/threads.py:1098-1100` |
+| [`get_commands`](#interface-get_commands) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1007-1008` |
+| [`get_configuration`](#interface-get_configuration) | function | ×0 | ×0 | The thread's role and deviations, and what they resolve to now with where each value comes from. | `src/backend/routes/threads.py:956-963` |
+| [`get_context_breakdown`](#interface-get_context_breakdown) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1028-1029` |
+| [`get_context_usage`](#interface-get_context_usage) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1023-1024` |
 | [`get_defaults`](#interface-get_defaults) | function | ×0 | ×0 | The harness, model and thinking a new thread of *role* in *cwd* starts on without deviations, and the layer of the… | `src/backend/routes/threads.py:770-780` |
-| [`get_harness_usage`](#interface-get_harness_usage) | function | ×0 | ×0 | The subscription meters of every harness that reports them. | `src/backend/routes/threads.py:832-834` |
+| [`get_harness_usage`](#interface-get_harness_usage) | function | ×0 | ×0 | The subscription meters of every harness that reports them. | `src/backend/routes/threads.py:838-840` |
 | [`get_harnesses`](#interface-get_harnesses) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:640-641` |
-| [`get_history`](#interface-get_history) | function | ×0 | ×0 | An imported thread's items from before its import, read from the original file. | `src/backend/routes/threads.py:875-883` |
-| [`get_image`](#interface-get_image) | function | ×0 | ×0 | An image a transcript item refers to, served as *mime*, its `ImageRef`'s type. | `src/backend/routes/threads.py:887-892` |
-| [`get_items`](#interface-get_items) | function | ×0 | ×0 | The persisted transcript, oldest first, without unread extension output. | `src/backend/routes/threads.py:865-871` |
-| [`get_legacy_image`](#interface-get_legacy_image) | function | ×0 | ×0 | An image of a legacy session entry; a stored type other than `image/*` is treated as absent. | `src/backend/routes/threads.py:821-827` |
-| [`get_legacy_items`](#interface-get_legacy_items) | function | ×0 | ×0 | The active branch of a session file that is not a thread; `complete` is false when a line did not parse. | `src/backend/routes/threads.py:813-817` |
-| [`get_pending`](#interface-get_pending) | function | ×0 | ×0 | The messages waiting for delivery, oldest first. | `src/backend/routes/threads.py:1027-1029` |
-| [`get_search`](#interface-get_search) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:791-793` |
-| [`get_secrets`](#interface-get_secrets) | function | ×0 | ×0 | The thread's open secret requests, oldest first. | `src/backend/routes/threads.py:1049-1052` |
-| [`get_side_questions`](#interface-get_side_questions) | function | ×0 | ×0 | The thread's side questions, oldest first. | `src/backend/routes/threads.py:1156-1159` |
-| [`get_thread`](#interface-get_thread) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:853-861` |
-| [`get_thread_usage`](#interface-get_thread_usage) | function | ×0 | ×0 | The thread's token and cost sums over its ended turns. | `src/backend/routes/threads.py:1098-1100` |
+| [`get_history`](#interface-get_history) | function | ×0 | ×0 | An imported thread's items from before its import, read from the original file. | `src/backend/routes/threads.py:881-889` |
+| [`get_image`](#interface-get_image) | function | ×0 | ×0 | An image a transcript item refers to, served as *mime*, its `ImageRef`'s type. | `src/backend/routes/threads.py:893-898` |
+| [`get_items`](#interface-get_items) | function | ×0 | ×0 | The persisted transcript, oldest first, without unread extension output. | `src/backend/routes/threads.py:871-877` |
+| [`get_legacy_image`](#interface-get_legacy_image) | function | ×0 | ×0 | An image of a legacy session entry; a stored type other than `image/*` is treated as absent. | `src/backend/routes/threads.py:827-833` |
+| [`get_legacy_items`](#interface-get_legacy_items) | function | ×0 | ×0 | The active branch of a session file that is not a thread; `complete` is false when a line did not parse. | `src/backend/routes/threads.py:819-823` |
+| [`get_pending`](#interface-get_pending) | function | ×0 | ×0 | The messages waiting for delivery, oldest first. | `src/backend/routes/threads.py:1033-1035` |
+| [`get_search`](#interface-get_search) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:797-799` |
+| [`get_secrets`](#interface-get_secrets) | function | ×0 | ×0 | The thread's open secret requests, oldest first. | `src/backend/routes/threads.py:1055-1058` |
+| [`get_side_questions`](#interface-get_side_questions) | function | ×0 | ×0 | The thread's side questions, oldest first. | `src/backend/routes/threads.py:1162-1165` |
+| [`get_skills`](#interface-get_skills) | function | ×0 | ×0 | The user's skill library: a message opening with `/skill:&lt;name>` hands that skill to the agent. | `src/backend/routes/threads.py:791-793` |
+| [`get_thread`](#interface-get_thread) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:859-867` |
+| [`get_thread_usage`](#interface-get_thread_usage) | function | ×0 | ×0 | The thread's token and cost sums over its ended turns. | `src/backend/routes/threads.py:1104-1106` |
 | [`get_threads`](#interface-get_threads) | function | ×0 | ×0 | The user's threads but side questions, newest registered first; a filter left out does not filter. | `src/backend/routes/threads.py:700-714` |
-| [`get_tool_status`](#interface-get_tool_status) | function | ×0 | ×0 | The tool-server status lines set now on the thread. | `src/backend/routes/threads.py:1042-1045` |
-| [`get_ui_parts`](#interface-get_ui_parts) | function | ×0 | ×0 | The thread's UI-only parts, oldest first. | `src/backend/routes/threads.py:1070-1073` |
-| [`get_usage_report`](#interface-get_usage_report) | function | ×0 | ×0 | Tokens and cost of every harness's sessions on this machine, for the usage dashboard (`lib.usage_report`). | `src/backend/routes/threads.py:838-849` |
-| [`get_widget_page`](#interface-get_widget_page) | function | ×0 | ×0 | A widget's newest version as a page of its own; the sandbox gives it an opaque origin, so it reaches nothing of the app. | `src/backend/routes/threads.py:1077-1082` |
+| [`get_tool_status`](#interface-get_tool_status) | function | ×0 | ×0 | The tool-server status lines set now on the thread. | `src/backend/routes/threads.py:1048-1051` |
+| [`get_ui_parts`](#interface-get_ui_parts) | function | ×0 | ×0 | The thread's UI-only parts, oldest first. | `src/backend/routes/threads.py:1076-1079` |
+| [`get_usage_report`](#interface-get_usage_report) | function | ×0 | ×0 | Tokens and cost of every harness's sessions on this machine, for the usage dashboard (`lib.usage_report`). | `src/backend/routes/threads.py:844-855` |
+| [`get_widget_page`](#interface-get_widget_page) | function | ×0 | ×0 | A widget's newest version as a page of its own; the sandbox gives it an opaque origin, so it reaches nothing of the app. | `src/backend/routes/threads.py:1083-1088` |
 | [`http_router`](#interface-http_router) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:194` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:137` |
-| [`post_archive`](#interface-post_archive) | function | ×0 | ×0 | A read-only import keeps its archived state in its record, every other thread in the engine. | `src/backend/routes/threads.py:967-981` |
-| [`post_command`](#interface-post_command) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1006-1008` |
-| [`post_dialog_answer`](#interface-post_dialog_answer) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1012-1013` |
-| [`post_fork`](#interface-post_fork) | function | ×0 | ×0 | A new thread from the checkpoint with a copy of the parent's record, registered to the user before it is answered. | `src/backend/routes/threads.py:1104-1118` |
-| [`post_interrupt`](#interface-post_interrupt) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:937-938` |
-| [`post_remove_turn`](#interface-post_remove_turn) | function | ×0 | ×0 | Remove the turn and every later one; a dry run only answers which, and announces nothing. | `src/backend/routes/threads.py:1033-1038` |
-| [`post_rewind`](#interface-post_rewind) | function | ×0 | ×0 | Return the thread to the checkpoint; its status and update time change. | `src/backend/routes/threads.py:1163-1166` |
-| [`post_secret_answer`](#interface-post_secret_answer) | function | ×0 | ×0 | Answer an open request with a reference that resolves now or with a value pi-host takes, or decline it. | `src/backend/routes/threads.py:1056-1066` |
-| [`post_send`](#interface-post_send) | function | ×0 | ×0 | Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first. | `src/backend/routes/threads.py:902-910` |
-| [`post_shell`](#interface-post_shell) | function | ×0 | ×0 | Run the command in the thread's folder and record it; with `context` its output goes with the next send. | `src/backend/routes/threads.py:926-933` |
-| [`post_side_question`](#interface-post_side_question) | function | ×0 | ×0 | A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched. | `src/backend/routes/threads.py:1131-1152` |
+| [`post_archive`](#interface-post_archive) | function | ×0 | ×0 | A read-only import keeps its archived state in its record, every other thread in the engine. | `src/backend/routes/threads.py:973-987` |
+| [`post_command`](#interface-post_command) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1012-1014` |
+| [`post_dialog_answer`](#interface-post_dialog_answer) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1018-1019` |
+| [`post_fork`](#interface-post_fork) | function | ×0 | ×0 | A new thread from the checkpoint with a copy of the parent's record, registered to the user before it is answered. | `src/backend/routes/threads.py:1110-1124` |
+| [`post_interrupt`](#interface-post_interrupt) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:943-944` |
+| [`post_remove_turn`](#interface-post_remove_turn) | function | ×0 | ×0 | Remove the turn and every later one; a dry run only answers which, and announces nothing. | `src/backend/routes/threads.py:1039-1044` |
+| [`post_rewind`](#interface-post_rewind) | function | ×0 | ×0 | Return the thread to the checkpoint; its status and update time change. | `src/backend/routes/threads.py:1169-1172` |
+| [`post_secret_answer`](#interface-post_secret_answer) | function | ×0 | ×0 | Answer an open request with a reference that resolves now or with a value pi-host takes, or decline it. | `src/backend/routes/threads.py:1062-1072` |
+| [`post_send`](#interface-post_send) | function | ×0 | ×0 | Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first. | `src/backend/routes/threads.py:908-916` |
+| [`post_shell`](#interface-post_shell) | function | ×0 | ×0 | Run the command in the thread's folder and record it; with `context` its output goes with the next send. | `src/backend/routes/threads.py:932-939` |
+| [`post_side_question`](#interface-post_side_question) | function | ×0 | ×0 | A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched. | `src/backend/routes/threads.py:1137-1158` |
 | [`post_thread`](#interface-post_thread) | function | ×0 | ×0 | Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`. | `src/backend/routes/threads.py:718-737` |
-| [`post_widget_error`](#interface-post_widget_error) | function | ×0 | ×0 | A script error of the shown widget; the agent gets it with the thread's next send, each one once per version. | `src/backend/routes/threads.py:1086-1088` |
-| [`put_model`](#interface-put_model) | function | ×0 | ×0 | Switch the model, then pin it in the record; a switch the engine refuses (another harness) changes no record. | `src/backend/routes/threads.py:942-946` |
-| [`put_pin`](#interface-put_pin) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:961-963` |
+| [`post_widget_error`](#interface-post_widget_error) | function | ×0 | ×0 | A script error of the shown widget; the agent gets it with the thread's next send, each one once per version. | `src/backend/routes/threads.py:1092-1094` |
+| [`put_model`](#interface-put_model) | function | ×0 | ×0 | Switch the model, then pin it in the record; a switch the engine refuses (another harness) changes no record. | `src/backend/routes/threads.py:948-952` |
+| [`put_pin`](#interface-put_pin) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:967-969` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:193` |
-| [`session_roots`](#interface-session_roots) | function | ×0 | ×0 | Where legacy session files are searched. | `src/backend/routes/threads.py:796-798` |
-| [`thread_browser_socket`](#interface-thread_browser_socket) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1251-1273` |
-| [`thread_socket`](#interface-thread_socket) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1198-1205` |
+| [`session_roots`](#interface-session_roots) | function | ×0 | ×0 | Where legacy session files are searched. | `src/backend/routes/threads.py:802-804` |
+| [`thread_browser_socket`](#interface-thread_browser_socket) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1257-1279` |
+| [`thread_socket`](#interface-thread_socket) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:1204-1211` |
 
 <a id="interface-list_user_threads"></a>
 
@@ -469,7 +470,7 @@ SECRET_REQUEST_NOT_FOUND
 
 <a id="interface-SESSION_NOT_FOUND"></a>
 
-**`SESSION_NOT_FOUND`** · `src/backend/routes/threads.py:802` · constant · ×0 files · ×0 uses
+**`SESSION_NOT_FOUND`** · `src/backend/routes/threads.py:808` · constant · ×0 files · ×0 uses
 
 ```python
 SESSION_NOT_FOUND
@@ -519,7 +520,7 @@ class SendBody(ContractModel)
 
 <a id="interface-SessionRoots"></a>
 
-**`SessionRoots`** · `src/backend/routes/threads.py:801` · constant · ×0 files · ×0 uses
+**`SessionRoots`** · `src/backend/routes/threads.py:807` · constant · ×0 files · ×0 uses
 
 ```python
 SessionRoots
@@ -651,7 +652,7 @@ Tell the user's sockets in this process that these threads' summaries changed; a
 
 <a id="interface-delete_thread"></a>
 
-**`delete_thread`** · `src/backend/routes/threads.py:985-997` · function · ×0 files · ×0 uses
+**`delete_thread`** · `src/backend/routes/threads.py:991-1003` · function · ×0 files · ×0 uses
 
 ```python
 async def delete_thread(
@@ -695,7 +696,7 @@ Announces a changed thread to the request user's sockets.
 
 <a id="interface-get_checkpoints"></a>
 
-**`get_checkpoints`** · `src/backend/routes/threads.py:1092-1094` · function · ×0 files · ×0 uses
+**`get_checkpoints`** · `src/backend/routes/threads.py:1098-1100` · function · ×0 files · ×0 uses
 
 ```python
 async def get_checkpoints(thread_id: OwnedThread) -> list[engine.Checkpoint]
@@ -705,7 +706,7 @@ The checkpoints the thread can return to, oldest first.
 
 <a id="interface-get_commands"></a>
 
-**`get_commands`** · `src/backend/routes/threads.py:1001-1002` · function · ×0 files · ×0 uses
+**`get_commands`** · `src/backend/routes/threads.py:1007-1008` · function · ×0 files · ×0 uses
 
 ```python
 async def get_commands(thread_id: EngineThread) -> list[engine.HarnessCommand]
@@ -713,7 +714,7 @@ async def get_commands(thread_id: EngineThread) -> list[engine.HarnessCommand]
 
 <a id="interface-get_configuration"></a>
 
-**`get_configuration`** · `src/backend/routes/threads.py:950-957` · function · ×0 files · ×0 uses
+**`get_configuration`** · `src/backend/routes/threads.py:956-963` · function · ×0 files · ×0 uses
 
 ```python
 async def get_configuration(thread_id: OwnedThread, configs: Configs) -> ThreadConfiguration
@@ -723,7 +724,7 @@ The thread's role and deviations, and what they resolve to now with where each v
 
 <a id="interface-get_context_breakdown"></a>
 
-**`get_context_breakdown`** · `src/backend/routes/threads.py:1022-1023` · function · ×0 files · ×0 uses
+**`get_context_breakdown`** · `src/backend/routes/threads.py:1028-1029` · function · ×0 files · ×0 uses
 
 ```python
 async def get_context_breakdown(thread_id: EngineThread) -> engine.ContextBreakdown
@@ -731,7 +732,7 @@ async def get_context_breakdown(thread_id: EngineThread) -> engine.ContextBreakd
 
 <a id="interface-get_context_usage"></a>
 
-**`get_context_usage`** · `src/backend/routes/threads.py:1017-1018` · function · ×0 files · ×0 uses
+**`get_context_usage`** · `src/backend/routes/threads.py:1023-1024` · function · ×0 files · ×0 uses
 
 ```python
 async def get_context_usage(thread_id: EngineThread) -> JsonValue
@@ -751,7 +752,7 @@ The harness, model and thinking a new thread of *role* in *cwd* starts on withou
 
 <a id="interface-get_harness_usage"></a>
 
-**`get_harness_usage`** · `src/backend/routes/threads.py:832-834` · function · ×0 files · ×0 uses
+**`get_harness_usage`** · `src/backend/routes/threads.py:838-840` · function · ×0 files · ×0 uses
 
 ```python
 async def get_harness_usage() -> list[engine.HarnessUsage]
@@ -769,7 +770,7 @@ async def get_harnesses() -> list[engine.Harness]
 
 <a id="interface-get_history"></a>
 
-**`get_history`** · `src/backend/routes/threads.py:875-883` · function · ×0 files · ×0 uses
+**`get_history`** · `src/backend/routes/threads.py:881-889` · function · ×0 files · ×0 uses
 
 ```python
 async def get_history(thread_id: OwnedThread, imports: Imports) -> LegacyItemsAnswer
@@ -779,7 +780,7 @@ An imported thread's items from before its import, read from the original file.
 
 <a id="interface-get_image"></a>
 
-**`get_image`** · `src/backend/routes/threads.py:887-892` · function · ×0 files · ×0 uses
+**`get_image`** · `src/backend/routes/threads.py:893-898` · function · ×0 files · ×0 uses
 
 ```python
 async def get_image(image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME_PATTERN)]) -> Response
@@ -789,7 +790,7 @@ An image a transcript item refers to, served as *mime*, its `ImageRef`'s type.
 
 <a id="interface-get_items"></a>
 
-**`get_items`** · `src/backend/routes/threads.py:865-871` · function · ×0 files · ×0 uses
+**`get_items`** · `src/backend/routes/threads.py:871-877` · function · ×0 files · ×0 uses
 
 ```python
 async def get_items(thread_id: OwnedThread, imports: Imports) -> ItemsAnswer
@@ -799,7 +800,7 @@ The persisted transcript, oldest first, without unread extension output.
 
 <a id="interface-get_legacy_image"></a>
 
-**`get_legacy_image`** · `src/backend/routes/threads.py:821-827` · function · ×0 files · ×0 uses
+**`get_legacy_image`** · `src/backend/routes/threads.py:827-833` · function · ×0 files · ×0 uses
 
 ```python
 async def get_legacy_image(session_id: str, entry_id: str, image_index: int, roots: SessionRoots) -> Response
@@ -809,7 +810,7 @@ An image of a legacy session entry; a stored type other than `image/*` is treate
 
 <a id="interface-get_legacy_items"></a>
 
-**`get_legacy_items`** · `src/backend/routes/threads.py:813-817` · function · ×0 files · ×0 uses
+**`get_legacy_items`** · `src/backend/routes/threads.py:819-823` · function · ×0 files · ×0 uses
 
 ```python
 async def get_legacy_items(session_id: str, roots: SessionRoots) -> LegacyItemsAnswer
@@ -819,7 +820,7 @@ The active branch of a session file that is not a thread; `complete` is false wh
 
 <a id="interface-get_pending"></a>
 
-**`get_pending`** · `src/backend/routes/threads.py:1027-1029` · function · ×0 files · ×0 uses
+**`get_pending`** · `src/backend/routes/threads.py:1033-1035` · function · ×0 files · ×0 uses
 
 ```python
 async def get_pending(thread_id: EngineThread) -> list[engine.PendingMessage]
@@ -829,7 +830,7 @@ The messages waiting for delivery, oldest first.
 
 <a id="interface-get_search"></a>
 
-**`get_search`** · `src/backend/routes/threads.py:791-793` · function · ×0 files · ×0 uses
+**`get_search`** · `src/backend/routes/threads.py:797-799` · function · ×0 files · ×0 uses
 
 ```python
 async def get_search(owners: Owners, imports: Imports, q: str) -> list[engine.ThreadSearchResult]
@@ -837,7 +838,7 @@ async def get_search(owners: Owners, imports: Imports, q: str) -> list[engine.Th
 
 <a id="interface-get_secrets"></a>
 
-**`get_secrets`** · `src/backend/routes/threads.py:1049-1052` · function · ×0 files · ×0 uses
+**`get_secrets`** · `src/backend/routes/threads.py:1055-1058` · function · ×0 files · ×0 uses
 
 ```python
 async def get_secrets(thread_id: OwnedThread, secrets: Secrets) -> SecretRequestsAnswer
@@ -847,7 +848,7 @@ The thread's open secret requests, oldest first.
 
 <a id="interface-get_side_questions"></a>
 
-**`get_side_questions`** · `src/backend/routes/threads.py:1156-1159` · function · ×0 files · ×0 uses
+**`get_side_questions`** · `src/backend/routes/threads.py:1162-1165` · function · ×0 files · ×0 uses
 
 ```python
 async def get_side_questions(thread_id: OwnedThread, owners: Owners) -> list[engine.ThreadSummary]
@@ -855,9 +856,19 @@ async def get_side_questions(thread_id: OwnedThread, owners: Owners) -> list[eng
 
 The thread's side questions, oldest first.
 
+<a id="interface-get_skills"></a>
+
+**`get_skills`** · `src/backend/routes/threads.py:791-793` · function · ×0 files · ×0 uses
+
+```python
+async def get_skills() -> list[engine.SkillSummary]
+```
+
+The user's skill library: a message opening with `/skill:<name>` hands that skill to the agent.
+
 <a id="interface-get_thread"></a>
 
-**`get_thread`** · `src/backend/routes/threads.py:853-861` · function · ×0 files · ×0 uses
+**`get_thread`** · `src/backend/routes/threads.py:859-867` · function · ×0 files · ×0 uses
 
 ```python
 async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadSummary
@@ -865,7 +876,7 @@ async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadS
 
 <a id="interface-get_thread_usage"></a>
 
-**`get_thread_usage`** · `src/backend/routes/threads.py:1098-1100` · function · ×0 files · ×0 uses
+**`get_thread_usage`** · `src/backend/routes/threads.py:1104-1106` · function · ×0 files · ×0 uses
 
 ```python
 async def get_thread_usage(thread_id: OwnedThread) -> engine.TokenUsage
@@ -894,7 +905,7 @@ The user's threads but side questions, newest registered first; a filter left ou
 
 <a id="interface-get_tool_status"></a>
 
-**`get_tool_status`** · `src/backend/routes/threads.py:1042-1045` · function · ×0 files · ×0 uses
+**`get_tool_status`** · `src/backend/routes/threads.py:1048-1051` · function · ×0 files · ×0 uses
 
 ```python
 async def get_tool_status(thread_id: OwnedThread, tool_status: ToolStatus) -> ToolStatusAnswer
@@ -904,7 +915,7 @@ The tool-server status lines set now on the thread.
 
 <a id="interface-get_ui_parts"></a>
 
-**`get_ui_parts`** · `src/backend/routes/threads.py:1070-1073` · function · ×0 files · ×0 uses
+**`get_ui_parts`** · `src/backend/routes/threads.py:1076-1079` · function · ×0 files · ×0 uses
 
 ```python
 async def get_ui_parts(thread_id: OwnedThread, ui_parts: UiParts) -> UiPartsAnswer
@@ -914,7 +925,7 @@ The thread's UI-only parts, oldest first.
 
 <a id="interface-get_usage_report"></a>
 
-**`get_usage_report`** · `src/backend/routes/threads.py:838-849` · function · ×0 files · ×0 uses
+**`get_usage_report`** · `src/backend/routes/threads.py:844-855` · function · ×0 files · ×0 uses
 
 ```python
 async def get_usage_report(
@@ -930,7 +941,7 @@ The backend refreshes the data every few minutes; `refresh` reads changed sessio
 
 <a id="interface-get_widget_page"></a>
 
-**`get_widget_page`** · `src/backend/routes/threads.py:1077-1082` · function · ×0 files · ×0 uses
+**`get_widget_page`** · `src/backend/routes/threads.py:1083-1088` · function · ×0 files · ×0 uses
 
 ```python
 async def get_widget_page(thread_id: OwnedThread, widget_id: str, ui_parts: UiParts) -> HTMLResponse
@@ -956,7 +967,7 @@ log
 
 <a id="interface-post_archive"></a>
 
-**`post_archive`** · `src/backend/routes/threads.py:967-981` · function · ×0 files · ×0 uses
+**`post_archive`** · `src/backend/routes/threads.py:973-987` · function · ×0 files · ×0 uses
 
 ```python
 async def post_archive(
@@ -970,7 +981,7 @@ A read-only import keeps its archived state in its record, every other thread in
 
 <a id="interface-post_command"></a>
 
-**`post_command`** · `src/backend/routes/threads.py:1006-1008` · function · ×0 files · ×0 uses
+**`post_command`** · `src/backend/routes/threads.py:1012-1014` · function · ×0 files · ×0 uses
 
 ```python
 async def post_command(thread_id: EngineThread, body: CommandBody, pool: Pool) -> None
@@ -978,7 +989,7 @@ async def post_command(thread_id: EngineThread, body: CommandBody, pool: Pool) -
 
 <a id="interface-post_dialog_answer"></a>
 
-**`post_dialog_answer`** · `src/backend/routes/threads.py:1012-1013` · function · ×0 files · ×0 uses
+**`post_dialog_answer`** · `src/backend/routes/threads.py:1018-1019` · function · ×0 files · ×0 uses
 
 ```python
 async def post_dialog_answer(thread_id: EngineThread, dialog_id: str, body: DialogAnswerBody) -> None
@@ -986,7 +997,7 @@ async def post_dialog_answer(thread_id: EngineThread, dialog_id: str, body: Dial
 
 <a id="interface-post_fork"></a>
 
-**`post_fork`** · `src/backend/routes/threads.py:1104-1118` · function · ×0 files · ×0 uses
+**`post_fork`** · `src/backend/routes/threads.py:1110-1124` · function · ×0 files · ×0 uses
 
 ```python
 async def post_fork(
@@ -1000,7 +1011,7 @@ A new thread from the checkpoint with a copy of the parent's record, registered 
 
 <a id="interface-post_interrupt"></a>
 
-**`post_interrupt`** · `src/backend/routes/threads.py:937-938` · function · ×0 files · ×0 uses
+**`post_interrupt`** · `src/backend/routes/threads.py:943-944` · function · ×0 files · ×0 uses
 
 ```python
 async def post_interrupt(thread_id: EngineThread) -> None
@@ -1008,7 +1019,7 @@ async def post_interrupt(thread_id: EngineThread) -> None
 
 <a id="interface-post_remove_turn"></a>
 
-**`post_remove_turn`** · `src/backend/routes/threads.py:1033-1038` · function · ×0 files · ×0 uses
+**`post_remove_turn`** · `src/backend/routes/threads.py:1039-1044` · function · ×0 files · ×0 uses
 
 ```python
 async def post_remove_turn(thread_id: EngineThread, body: RemoveTurnBody, announce: AnnounceChanged) -> RemoveTurnAnswer
@@ -1018,7 +1029,7 @@ Remove the turn and every later one; a dry run only answers which, and announces
 
 <a id="interface-post_rewind"></a>
 
-**`post_rewind`** · `src/backend/routes/threads.py:1163-1166` · function · ×0 files · ×0 uses
+**`post_rewind`** · `src/backend/routes/threads.py:1169-1172` · function · ×0 files · ×0 uses
 
 ```python
 async def post_rewind(thread_id: OwnedThread, body: RewindBody, announce: AnnounceChanged) -> None
@@ -1028,7 +1039,7 @@ Return the thread to the checkpoint; its status and update time change.
 
 <a id="interface-post_secret_answer"></a>
 
-**`post_secret_answer`** · `src/backend/routes/threads.py:1056-1066` · function · ×0 files · ×0 uses
+**`post_secret_answer`** · `src/backend/routes/threads.py:1062-1072` · function · ×0 files · ×0 uses
 
 ```python
 async def post_secret_answer(thread_id: OwnedThread, request_id: str, body: SecretAnswerBody, secrets: Secrets) -> None
@@ -1038,7 +1049,7 @@ Answer an open request with a reference that resolves now or with a value pi-hos
 
 <a id="interface-post_send"></a>
 
-**`post_send`** · `src/backend/routes/threads.py:902-910` · function · ×0 files · ×0 uses
+**`post_send`** · `src/backend/routes/threads.py:908-916` · function · ×0 files · ×0 uses
 
 ```python
 async def post_send(thread_id: EngineThread, body: SendBody, pool: Pool) -> None
@@ -1048,7 +1059,7 @@ Send the text after the output of every `!` run since the last send, a workspace
 
 <a id="interface-post_shell"></a>
 
-**`post_shell`** · `src/backend/routes/threads.py:926-933` · function · ×0 files · ×0 uses
+**`post_shell`** · `src/backend/routes/threads.py:932-939` · function · ×0 files · ×0 uses
 
 ```python
 async def post_shell(thread_id: EngineThread, body: ShellBody, ui_parts: UiParts, pool: Pool) -> ShellAnswer
@@ -1058,7 +1069,7 @@ Run the command in the thread's folder and record it; with `context` its output 
 
 <a id="interface-post_side_question"></a>
 
-**`post_side_question`** · `src/backend/routes/threads.py:1131-1152` · function · ×0 files · ×0 uses
+**`post_side_question`** · `src/backend/routes/threads.py:1137-1158` · function · ×0 files · ×0 uses
 
 ```python
 async def post_side_question(
@@ -1088,7 +1099,7 @@ Start a thread in *cwd*, or in a factory workspace of its own when its resolved 
 
 <a id="interface-post_widget_error"></a>
 
-**`post_widget_error`** · `src/backend/routes/threads.py:1086-1088` · function · ×0 files · ×0 uses
+**`post_widget_error`** · `src/backend/routes/threads.py:1092-1094` · function · ×0 files · ×0 uses
 
 ```python
 async def post_widget_error(thread_id: OwnedThread, widget_id: str, body: WidgetErrorBody, ui_parts: UiParts) -> None
@@ -1098,7 +1109,7 @@ A script error of the shown widget; the agent gets it with the thread's next sen
 
 <a id="interface-put_model"></a>
 
-**`put_model`** · `src/backend/routes/threads.py:942-946` · function · ×0 files · ×0 uses
+**`put_model`** · `src/backend/routes/threads.py:948-952` · function · ×0 files · ×0 uses
 
 ```python
 async def put_model(thread_id: EngineThread, body: ModelBody, configs: Configs, announce: AnnounceChanged) -> None
@@ -1108,7 +1119,7 @@ Switch the model, then pin it in the record; a switch the engine refuses (anothe
 
 <a id="interface-put_pin"></a>
 
-**`put_pin`** · `src/backend/routes/threads.py:961-963` · function · ×0 files · ×0 uses
+**`put_pin`** · `src/backend/routes/threads.py:967-969` · function · ×0 files · ×0 uses
 
 ```python
 async def put_pin(thread_id: EngineThread, body: PinBody, announce: AnnounceChanged) -> None
@@ -1124,7 +1135,7 @@ router
 
 <a id="interface-session_roots"></a>
 
-**`session_roots`** · `src/backend/routes/threads.py:796-798` · function · ×0 files · ×0 uses
+**`session_roots`** · `src/backend/routes/threads.py:802-804` · function · ×0 files · ×0 uses
 
 ```python
 def session_roots() -> tuple[Path, ...]
@@ -1134,7 +1145,7 @@ Where legacy session files are searched.
 
 <a id="interface-thread_browser_socket"></a>
 
-**`thread_browser_socket`** · `src/backend/routes/threads.py:1251-1273` · function · ×0 files · ×0 uses
+**`thread_browser_socket`** · `src/backend/routes/threads.py:1257-1279` · function · ×0 files · ×0 uses
 
 ```python
 async def thread_browser_socket(
@@ -1144,7 +1155,7 @@ async def thread_browser_socket(
 
 <a id="interface-thread_socket"></a>
 
-**`thread_socket`** · `src/backend/routes/threads.py:1198-1205` · function · ×0 files · ×0 uses
+**`thread_socket`** · `src/backend/routes/threads.py:1204-1211` · function · ×0 files · ×0 uses
 
 ```python
 async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> None

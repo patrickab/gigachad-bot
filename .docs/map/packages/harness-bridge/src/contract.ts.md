@@ -33,6 +33,7 @@ Facts:
 - [`packages/harness-bridge/src/places/types.ts`](places/types.ts.md)
 - [`packages/harness-bridge/src/roles/role.ts`](roles/role.ts.md)
 - [`packages/harness-bridge/src/roles/runRole.ts`](roles/runRole.ts.md)
+- [`packages/harness-bridge/src/skills/skills.ts`](skills/skills.ts.md)
 - [`packages/harness-bridge/src/tools/mcp.ts`](tools/mcp.ts.md)
 - [`packages/harness-bridge/src/tools/sessionEvents.ts`](tools/sessionEvents.ts.md)
 - [`packages/harness-bridge/src/tools/tokenStore.ts`](tools/tokenStore.ts.md)
@@ -46,12 +47,12 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`Json`](#interface-Json) | type | ×9 | ×21 |  | `packages/harness-bridge/src/contract.ts:20` |
 | [`SessionId`](#interface-SessionId) | type | ×8 | ×40 |  | `packages/harness-bridge/src/contract.ts:14` |
+| [`EngineError`](#interface-EngineError) | class | ×6 | ×20 | The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation the… | `packages/harness-bridge/src/contract.ts:159-175` |
 | [`HarnessId`](#interface-HarnessId) | type | ×6 | ×10 |  | `packages/harness-bridge/src/contract.ts:12` |
 | [`McpServer`](#interface-McpServer) | type | ×6 | ×8 |  | `packages/harness-bridge/src/contract.ts:195-198` |
 | [`ModelId`](#interface-ModelId) | type | ×6 | ×9 |  | `packages/harness-bridge/src/contract.ts:13` |
 | [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×6 | ×11 |  | `packages/harness-bridge/src/contract.ts:177` |
 | [`BuiltinTool`](#interface-BuiltinTool) | type | ×5 | ×8 | `browser`: a browser the engine itself gives the session's agent, not a tool of the harness. | `packages/harness-bridge/src/contract.ts:184-194` |
-| [`EngineError`](#interface-EngineError) | class | ×5 | ×19 | The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation the… | `packages/harness-bridge/src/contract.ts:159-175` |
 | [`AgentDefinition`](#interface-AgentDefinition) | type | ×3 | ×3 |  | `packages/harness-bridge/src/contract.ts:199-214` |
 | [`Engine`](#interface-Engine) | interface | ×3 | ×6 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:510-632` |
 | [`JsonSchema`](#interface-JsonSchema) | type | ×3 | ×7 |  | `packages/harness-bridge/src/contract.ts:21` |
@@ -122,6 +123,18 @@ export type Json
 export type SessionId
 ```
 
+<a id="interface-EngineError"></a>
+
+**`EngineError`** · `packages/harness-bridge/src/contract.ts:159-175` · class · ×6 files · ×20 uses
+
+```ts
+export class EngineError extends Error
+```
+
+The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation
+the engine or harness lacks) or `field` and `harness` (a definition field that harness cannot apply). A `conflict`
+one may carry `conflict`, where the operation names a reason.
+
 <a id="interface-HarnessId"></a>
 
 **`HarnessId`** · `packages/harness-bridge/src/contract.ts:12` · type · ×6 files · ×10 uses
@@ -163,18 +176,6 @@ export type BuiltinTool
 ```
 
 `browser`: a browser the engine itself gives the session's agent, not a tool of the harness.
-
-<a id="interface-EngineError"></a>
-
-**`EngineError`** · `packages/harness-bridge/src/contract.ts:159-175` · class · ×5 files · ×19 uses
-
-```ts
-export class EngineError extends Error
-```
-
-The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation
-the engine or harness lacks) or `field` and `harness` (a definition field that harness cannot apply). A `conflict`
-one may carry `conflict`, where the operation names a reason.
 
 <a id="interface-AgentDefinition"></a>
 

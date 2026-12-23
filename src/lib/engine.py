@@ -14,6 +14,7 @@
   thinking: pi-host resolves them from the places, `{}` starting the thread on the defaults
 - `resolve` asks pi-host's `POST /engine/resolve` what a role and deviations resolve to in a workspace, also whether its
   place wants a worktree of its own (`Resolution.worktree`); it writes nothing
+- `skills` and `skill` read the user's skill library (pi-host's `GET /engine/skills`), which no thread loads
 - `list_sessions` pages through every session the engine lists, for adoption (`lib.factory_sessions`)
 - `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
 - `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
@@ -189,6 +190,21 @@ class HarnessCommand(ContractModel):
     name: str
     description: str | None
     source: Literal["builtin", "extension", "skill", "prompt"]
+
+
+class SkillSummary(ContractModel):
+    """A skill of the user's library, called as `/skill:<name>`."""
+
+    name: str
+    description: str | None
+
+
+class Skill(SkillSummary):
+    """The whole skill: its file's *path*, the *directory* its relative paths refer to and its text."""
+
+    path: str
+    directory: str
+    content: str
 
 
 class Checkpoint(ContractModel):
@@ -555,11 +571,33 @@ async def resolve(cwd: Path, role: str, deviations: Deviations | None = None) ->
     if deviations is not None:
         body["deviations"] = deviations.as_json()
     response = await _request("POST", "/engine/resolve", json=body, timeout=HARNESS_TIMEOUT_SECONDS)
+    return _answer(Resolution, response, "resolve")
+
+
+async def skills() -> list[SkillSummary]:
+    """The skills of the user's library, by name."""
+    return _answer(list[SkillSummary], await _request("GET", "/engine/skills"), "skills")
+
+
+async def skill(name: str) -> Skill | None:
+    """The library's skill *name*, None when it has none."""
+    if name in {".", ".."}:
+        # As a path segment they would name another route: `quote` keeps dots, httpx resolves them
+        return None
+    try:
+        response = await _request("GET", f"/engine/skills/{quote(name, safe='')}")
+    except ThreadNotFound:
+        return None
+    return _answer(Skill, response, "skill")
+
+
+def _answer[Result](result: type[Result], response: httpx.Response, method: str) -> Result:
+    """The JSON body of *response* as *result*, `EngineBadResponse` otherwise."""
     try:
         answer = response.json()
     except ValueError as exc:
-        raise EngineBadResponse(f"{LABEL} resolve answered no JSON") from exc
-    return _validated(Resolution, answer, "resolve")
+        raise EngineBadResponse(f"{LABEL} {method} answered no JSON") from exc
+    return _validated(result, answer, method)
 
 
 async def get_thread(thread_id: ThreadId) -> ThreadSummary:

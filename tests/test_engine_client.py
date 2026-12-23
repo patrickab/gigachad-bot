@@ -609,3 +609,25 @@ def test_only_extension_output_no_view_reads_is_emptied():
         "shell": "shell output",
         "card": "card",
     }
+
+
+async def test_the_skill_library_is_read_from_pi_host_and_an_unknown_skill_is_none(monkeypatch):
+    skill = {"name": "review", "description": None, "path": "/lib/review/SKILL.md", "directory": "/lib/review", "content": "Read it."}
+    answers = {
+        "/engine/skills": (200, [{"name": "review", "description": None}]),
+        "/engine/skills/review": (200, skill),
+        "/engine/skills/a%2Fb": (404, {"error": {"code": "not_found", "message": "no skill"}}),
+    }
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        status, body = answers[request.url.raw_path.decode()]
+        return httpx.Response(status, json=body)
+
+    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(handle))
+
+    assert await engine.skills() == [engine.SkillSummary(name="review", description=None)]
+    assert await engine.skill("review") == engine.Skill.model_validate(skill)
+    assert await engine.skill("a/b") is None
+    # Never asked for: as path segments they would reach another route
+    assert await engine.skill(".") is None
+    assert await engine.skill("..") is None

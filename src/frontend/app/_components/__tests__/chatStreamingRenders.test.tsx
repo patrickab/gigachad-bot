@@ -1,4 +1,4 @@
-// Render-count tests: a streamed chat frame re-renders the live turn only (see the block comment below).
+// Render-count tests: a streamed chat frame re-renders the live turn only (see the block comment below); and what `/` offers in the empty chat.
 import { Profiler, type ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
@@ -11,7 +11,7 @@ import type { Attachment, Message } from "@/lib/domain/types"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 import { TabChat, TabContent } from "../TabContent"
 import { useTabChat } from "../useTabChat"
-import { composerEditor, sendText } from "@/components/ui/__tests__/composerDriver"
+import { composerEditor, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 
 /**
  * A streamed frame re-renders the live turn only, wired as the app wires it: `useTabChat`'s real outputs, passed to
@@ -22,7 +22,7 @@ import { composerEditor, sendText } from "@/components/ui/__tests__/composerDriv
  * Props covered, every one `TabContent` hands `TabChat` (add a new one here and to `ChatOfTab` below):
  * chatId, historyFile, draftKey, onChatColumnChange, chat (messages, isStreaming, cancel), historyLoading, onEditPair, extracting,
  * onSend, onBranch, reveal, branchMessageIdx, chatInputRef, slug, attachmentActions
- * (onToggleActive, onRemove, onContentChange, onPreviewOpen), attachMenuItems, composerLeading, composerNotice.
+ * (onToggleActive, onRemove, onContentChange, onPreviewOpen), attachMenuItems, composerLeading, composerCommands, composerNotice.
  * What `ChatContainer` hands a pair from them: the pair's messages and indexes, isStreaming, onCollapse,
  * onAttachmentClick (its preview opener), onEdit, laterTurnsOf, onBranch, the branch separator.
  * Edit pauses through `TurnEditsPaused` while a reply streams: no prop of a settled pair changes when a send starts or ends.
@@ -83,6 +83,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   loadChatHistory: async () => history.current,
   createChatStream: () => controlledStream(),
   saveChat: async () => {},
+  fetchSkills: async () => [{ name: "repomix", description: "Regenerate the docs" }],
   writeDocument: async () => {},
 }))
 // The empty chat's harness selector reads the catalog: settled up front, so its read never lands mid-measure
@@ -118,6 +119,14 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({
 const profile = vi.hoisted(() => (id: string, _phase: string, actualDuration: number) => {
   if (durations.measuring) durations.ms.set(id, (durations.ms.get(id) ?? 0) + actualDuration)
 })
+vi.mock("@/features/pi/PiWorkspacePicker", () => ({
+  PiWorkspacePicker: ({ onChange }: { onChange: (folder: string | null) => void }) => (
+    <>
+      <button onClick={() => onChange("/repo")}>pick folder</button>
+      <button onClick={() => onChange(null)}>no folder</button>
+    </>
+  ),
+}))
 // The top bar, the composer, the surface and the tab workspace, counted and profiled around the real components
 vi.mock("@/features/navigation/TopBar", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/navigation/TopBar")>()
@@ -213,6 +222,7 @@ function ChatOfTab({ onTabChat }: { onTabChat: (tabChat: ReturnType<typeof useTa
       attachmentActions={attachmentActions}
       attachMenuItems={attachMenuItems}
       composerLeading={undefined}
+      composerCommands={undefined}
       composerNotice={turns.turnError || docs.architectureError || undefined}
     />
   )
@@ -323,6 +333,35 @@ describe("a tab's chat while a reply streams", () => {
     expect(counts).toEqual({ ModelDropdown: 0, ChatInput: 0, WorkspaceSurface: 0, TabWorkspace: 0 })
 
     await act(async () => stream.current!.push({ event: "done", data: "" }))
+  })
+})
+
+describe("/ in an empty chat", () => {
+  afterEach(cleanup)
+
+  it("offers the skill library only while a folder is picked, without a session's builtins", async () => {
+    const emptyTab: TabContextValue = { ...tab, tab: { ...tab.tab, chatId: "new", historyFile: null } }
+    render(
+      <SidebarProvider>
+        <TabContext.Provider value={emptyTab}>
+          <TabContent onOpenChat={noop} onOpenItem={onOpenItem} reveal={reveal} />
+        </TabContext.Provider>
+      </SidebarProvider>,
+    )
+    /** What `/` offers, once the menu's delay is over. */
+    const offered = async () => {
+      composerEditor().focus()
+      typeInto(composerEditor(), "")
+      typeInto(composerEditor(), "/")
+      // Twice: a state set during `act` renders at its end, so skills that load in the first wait are asked for in the second
+      for (let round = 0; round < 2; round++) await act(() => new Promise((resolve) => setTimeout(resolve, 150)))
+      return screen.queryAllByRole("option").map((option) => option.textContent)
+    }
+    expect(await offered()).toEqual([])
+    fireEvent.click(screen.getByText("pick folder"))
+    expect(await offered()).toEqual([expect.stringContaining("/skill:repomix")])
+    fireEvent.click(screen.getByText("no folder"))
+    expect(await offered()).toEqual([])
   })
 })
 
