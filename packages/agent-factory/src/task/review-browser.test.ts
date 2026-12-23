@@ -64,6 +64,7 @@ describe("runReviewBrowser", () => {
     for (const argv of runs) {
       expect(flagValue(argv, "--session")).toBe(SESSION);
       expect(flagValue(argv, "--allowed-domains")).toBe("127.0.0.1");
+      expect(flagValue(argv, "--args")).toBe("--force-prefers-reduced-motion");
     }
   });
 });
