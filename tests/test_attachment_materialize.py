@@ -10,6 +10,7 @@ import pytest
 
 from lib.attachment_materialize import materialize, store_library_output, store_library_pdf
 from lib.storage_namespace import library_markdown
+from tests.support.documents import documents_root_fixture, no_enqueue_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
 

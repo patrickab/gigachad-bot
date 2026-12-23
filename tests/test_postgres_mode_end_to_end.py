@@ -15,6 +15,7 @@ import pytest
 from backend.identity import CAPABILITIES_HEADER, HOST_CAPABILITY
 from lib.storage_namespace import pdf_annotations
 from tests.conftest import TRUNCATE_ALL
+from tests.support.documents import documents_root_fixture, no_enqueue_fixture  # noqa: F401
 
 
 @pytest.fixture

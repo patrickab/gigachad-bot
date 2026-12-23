@@ -10,7 +10,7 @@ from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes.factory import get_factory_changes, router
 from lib.factory_changes import WINDOW_SECONDS, FactoryChanges, scan
-from tests.conftest import request_identity, route_client
+from tests.support.routes import request_identity, route_client
 
 # Longer than the window plus the watch's batching and its jitter on a busy host.
 QUIET_SECONDS = WINDOW_SECONDS + 1.0

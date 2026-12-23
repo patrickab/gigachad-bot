@@ -276,15 +276,19 @@ export async function removeTask(record: TaskRecord, force: boolean): Promise<{ 
 }
 
 /**
- * `tasks.start`: a task outside a wave launched on the branch checked out in `cwd`, once its models are available;
- * answers its view.
+ * A task outside a wave launched on `target`, by default the branch checked out in `cwd` (`tasks.start`), once its
+ * models are available; answers its view.
  */
-export async function startLoneTask({ cwd, ...input }: Omit<LaunchInput, "target" | "beforeRecord"> & { overrides: StoredSettings; cwd: string | undefined }): Promise<TaskView> {
+export async function startLoneTask({
+  cwd,
+  target: givenTarget,
+  ...input
+}: Omit<LaunchInput, "target" | "beforeRecord"> & { overrides: StoredSettings; cwd: string | undefined; target?: string }): Promise<TaskView> {
   const { repo, role, tier } = input;
   const resolved = resolveSettings([await loadSettings(repo), input.overrides]);
   // DECISION GATE: Task coder model: factory, from the resolved settings' coder tiers; the supervisor's per-call tier and thinking level
   await requireModels({ coder: resolved.models[taskCoderTier(resolved, role ?? "coder", tier)] });
-  const target = await checkedOutBranch(runCommand, cwd);
+  const target = givenTarget ?? (await checkedOutBranch(runCommand, cwd));
   await requireNoOpenWaveBranch(repo, target);
   // Again once the branch exists: a wave declared on the branch meanwhile (a racing `waves.start`) wins.
   const beforeRecord = (branch: string) => requireNoOpenWaveBranch(repo, branch);

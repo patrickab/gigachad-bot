@@ -8,6 +8,10 @@
  * - Every release but the one after a landing first commits the worktree's open work onto the branch (a snapshot
  *   commit: also mid rebase nothing is lost), then unpins the slot; the branch goes only when the target holds it all
  * - A released record keeps `landed` when it landed; `listWorkspaces` leaves out both, they hold no worktree
+ * - `commitMessage` is what the user agreed to for the landing (`workspace-land.ts` commits it); it never changes while
+ *   the workspace lands
+ * - `fullRun` (contract `workspace-full-run`) is written by `workspace-full-run.ts`, whose runner holds `fullRunLockPath`;
+ *   the view shows it once `landed`, as `error` when that runner died. A record of an older release has none
  * - Nothing here releases on its own: the namespace calls `releaseIdleWorkspaces` at open and list
  */
 import { mkdir, readdir, readFile } from "node:fs/promises";
@@ -16,13 +20,16 @@ import { join } from "node:path";
 import { defaultBranch } from "harness-bridge";
 import type { WorkspaceState, WorkspaceView } from "../answers.ts";
 import { git, snapshotTree } from "../base/git.ts";
-import { withLock } from "../base/lock.ts";
+import { lockHeld, withLock } from "../base/lock.ts";
 import { isSandboxCall, runCommand } from "../base/run.ts";
-import { factoryHome, loadSettings, registeredRepos, resolveSettings } from "../base/settings.ts";
+import { factoryHome, loadSettings, registeredRepos, repoDirName, resolveSettings } from "../base/settings.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 import { pinSlot, unpinSlot, piSlotCap, type SlotOwner } from "../pool/pi-slots.ts";
+import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
+
+export type FullRun = NonNullable<WorkspaceView["fullRun"]>;
 
 export interface WorkspaceRecord {
   id: string;
@@ -37,6 +44,9 @@ export interface WorkspaceRecord {
   conflict: WorkspaceView["conflict"];
   lastLand: WorkspaceView["lastLand"];
   review: WorkspaceView["review"];
+  commitMessage?: WorkspaceView["commitMessage"];
+  /** Set from the start of a landing on; absent before and in a record of an older release. */
+  fullRun?: FullRun | null;
   createdAt: string;
   lastActiveAt: string;
   /** What each agent the workspace caused cost, USD. */
@@ -44,6 +54,7 @@ export interface WorkspaceRecord {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const COMMIT_MAX_CHARS = 100;
 const OPEN_WORK_MESSAGE = "chore: the workspace's open work at its release";
 /** States whose workspace holds no worktree any more. */
 const ENDED_STATES: readonly WorkspaceState[] = ["landed", "released"];
@@ -51,6 +62,10 @@ const ENDED_STATES: readonly WorkspaceState[] = ["landed", "released"];
 const workspacesDir = (): string => join(factoryHome(), "workspaces");
 const recordPath = (id: string): string => join(workspacesDir(), `${id}.json`);
 const lockPath = (id: string): string => join(workspacesDir(), `${id}.lock`);
+/** Held by the runner that follows the workspace's full run. */
+export const fullRunLockPath = (id: string): string => join(workspacesDir(), `${id}.full-run.lock`);
+/** Held while a full run of `repo` looks for its unfinished fix task or starts one. */
+export const fixTaskLockPath = (repo: string): string => join(workspacesDir(), `${repoDirName(repo)}.fix-task.lock`);
 const slotOwner = (id: string): SlotOwner => ({ kind: "workspace", id });
 const isEnded = (record: WorkspaceRecord): boolean => ENDED_STATES.includes(record.state);
 
@@ -110,13 +125,25 @@ export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceV
   const { costs, ...fields } = record;
   const releasesAt = isEnded(record) ? null : new Date(Date.parse(record.lastActiveAt) + (await idleDays(record.repo)) * DAY_MS).toISOString();
   const cost = costs.reduce((sum, each) => sum + each.usd, 0);
-  return { ...fields, ...(await branchPosition(record)), releasesAt, cost };
+  return { ...fields, ...(await branchPosition(record)), fullRun: await fullRunView(record), releasesAt, cost };
+}
+
+/** The full run of a landed workspace; `error` when its runner died before it wrote the end. */
+async function fullRunView({ id, state, fullRun }: WorkspaceRecord): Promise<FullRun | null> {
+  if (state !== "landed" || !fullRun) return null;
+  if (fullRun.state !== "running" || (await lockHeld(fullRunLockPath(id)))) return fullRun;
+  // The runner writes the end before it gives the lock up: only a record read after the lock tells.
+  const { fullRun: current } = await readRecord(id);
+  if (current?.state !== "running") return current ?? null;
+  return { ...current, state: "error", failing: "the full run's runner was interrupted" };
 }
 
 /** Where the branch stands on its target; a branch deleted at its release (the target holds it all) has no base and is behind by nothing. */
 async function branchPosition({ repo, branch, target }: WorkspaceRecord): Promise<{ base: string; behind: number }> {
-  if (!(await localBranchExists(repo, branch))) return { base: "", behind: 0 };
-  const base = await git(runCommand, repo, ["merge-base", `refs/heads/${branch}`, `refs/heads/${target}`]);
+  // The tip read once: a release may delete the branch between two reads.
+  const tip = await runCommand(["git", "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { cwd: repo, maxStdoutChars: COMMIT_MAX_CHARS });
+  if (tip.exitCode !== 0) return { base: "", behind: 0 };
+  const base = await git(runCommand, repo, ["merge-base", tip.stdout.trim(), `refs/heads/${target}`]);
   const behind = Number(await git(runCommand, repo, ["rev-list", "--count", `${base}..refs/heads/${target}`]));
   return { base, behind };
 }
@@ -197,6 +224,18 @@ export async function renameWorkspaceBranch(id: string, branch: string): Promise
     if (await localBranchExists(record.repo, branch)) throw new FactoryError("refused", `branch ${branch} exists already`);
     await git(runCommand, record.repo, ["branch", "-m", record.branch, branch]);
     return save({ ...record, branch });
+  });
+}
+
+/** Stores the message the workspace's landing commits, replacing an earlier one. Refused while it lands and once it ended. */
+export async function storeCommitMessage(id: string, message: string): Promise<WorkspaceRecord> {
+  const { id: exactId } = await findWorkspace(id);
+  const commitMessage = commitText(agreedCommitMessage(message));
+  return updateWorkspace(exactId, (record) => {
+    if (record.state === "landing" || isEnded(record)) {
+      throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: its commit message is set before it lands`);
+    }
+    return { ...record, commitMessage };
   });
 }
 

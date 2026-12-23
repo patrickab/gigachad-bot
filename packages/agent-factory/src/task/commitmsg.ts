@@ -6,15 +6,17 @@
  *   the task title (`commitMessageFallback`)
  * - The committer role (`commit-writer.ts`) is asked for the same format (`COMMIT_MESSAGE_FORMAT`) for a change no
  *   coder made
+ * - A message the user agreed to (`workspaces.commitMessage`) is only checked for what a commit takes
+ *   (`agreedCommitMessage`): the format rules above are for messages a model writes unasked
  */
 
 import { FactoryError } from "../base/util.ts";
 
 /** A conventional commit title. */
 export const COMMIT_TITLE_RE = /^(feat|fix|refactor|perf|docs|test|chore|build|ci|style|revert)(\([^)]+\))?!?: .+/;
-/** The longest commit title the coder may answer with. */
+/** The longest commit title taken from a coder, the committer or an agreed message. */
 export const COMMIT_TITLE_MAX_CHARS = 72;
-/** The longest commit body the coder may answer with: it goes to `git commit -m` as one argument. */
+/** The longest commit body taken from any of them: it goes to `git commit -m` as one argument. */
 export const COMMIT_BODY_MAX_CHARS = 4096;
 export const COMMIT_BODY_MAX_LINES = 50;
 /** Control characters but the newline (tab included); a NUL cannot even pass as an argument. */
@@ -22,7 +24,7 @@ const CONTROL_CHAR_RE = /[\u0000-\u0009\u000b-\u001f\u007f]/;
 
 export interface CommitMessage {
   title: string;
-  /** `- ` bullet lines joined by newlines, empty for a title-only message. */
+  /** Empty for a title-only message; `- ` bullet lines when a model wrote it, free text when the user agreed to it. */
   body: string;
 }
 
@@ -66,6 +68,23 @@ export function parseCommitMessage(answer: string): CommitMessage | null {
   const message = { title, body: body.join("\n") };
   if (message.body.length > COMMIT_BODY_MAX_CHARS || CONTROL_CHAR_RE.test(message.title) || CONTROL_CHAR_RE.test(message.body)) return null;
   return message;
+}
+
+/**
+ * The message a user agreed to: a title of any form, then optionally a blank line and a body of any form. Trailing
+ * whitespace is dropped, the rest stays as given. Refused as `invalid` when a commit could not carry it as it is.
+ */
+export function agreedCommitMessage(text: string): CommitMessage {
+  const [title = "", separator = "", ...bodyLines] = text.trimEnd().split("\n");
+  const body = bodyLines.join("\n");
+  const invalid = (reason: string) => new FactoryError("invalid", `the commit message ${reason}`);
+  if (title.trim() === "") throw invalid("needs a title on its first line");
+  if (separator.trim() !== "") throw invalid("needs a blank line between its title and its body");
+  if (CONTROL_CHAR_RE.test(title) || CONTROL_CHAR_RE.test(body)) throw invalid("holds a control character (a tab or carriage return counts): only newlines are taken");
+  if (title.length > COMMIT_TITLE_MAX_CHARS) throw invalid(`has a title of ${title.length} characters, at most ${COMMIT_TITLE_MAX_CHARS} are taken`);
+  if (bodyLines.length > COMMIT_BODY_MAX_LINES) throw invalid(`has a body of ${bodyLines.length} lines, at most ${COMMIT_BODY_MAX_LINES} are taken`);
+  if (body.length > COMMIT_BODY_MAX_CHARS) throw invalid(`has a body of ${body.length} characters, at most ${COMMIT_BODY_MAX_CHARS} are taken`);
+  return { title, body };
 }
 
 /** The message as `git commit -m` takes it. */

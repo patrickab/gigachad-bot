@@ -71,7 +71,8 @@
 │       ├── 0030_imported_threads_synced.sql      Adds synced_last_entry to imported_threads: how far an engine copy follows its original file.
 │       ├── 0031_thread_configs.sql               Each agent thread's configuration record (contract thread-config): its role name and its deviations from the places'…
 │       ├── 0032_thread_workspaces.sql            The factory workspace each agent thread works in (contract thread-workspaces). Written only by…
-│       └── 0033_adopted_threads.sql              Table of Pi-engine sessions adopted as threads of the owner login.
+│       ├── 0033_adopted_threads.sql              Table of Pi-engine sessions adopted as threads of the owner login.
+│       └── 0034_thread_workspace_follow_ups.sql  What the backend still does by itself after a click on Review (contract workspace-follow-ups), on the row of the thread…
 ├── deploy/                                       ?
 │   ├── gigachad-bot-pi-engine.service            systemd user unit for the keeper of harness-bridge's Pi engine service.
 │   ├── gigachad-bot-pi-host.service              systemd user unit running production pi-host on port 8301.
@@ -307,6 +308,7 @@
 │   │   │   │   ├── wave-views.ts                 The wave as clients see it: its look (`lookWave`), its tasks' views (`taskView`, `waveTaskViews`), its agents' rows…
 │   │   │   │   └── wave-wait.ts                  `tasks.wait`, the supervisor's completion signal: `waitForTasks` polls the watched tasks, waves and gate proofs until…
 │   │   │   └── workspace/                        Long-lived worktrees that agents outside the factory work in: opening, syncing, reviewing, landing, releasing.
+│   │   │       ├── workspace-full-run.ts         The full run after a landing (contract `workspace-full-run`): `merge_gates` on the landed commit as a gate proof, and…
 │   │   │       ├── workspace-land-runner.ts      `bun workspace-land-runner.ts <workspace id>`: the detached runner of one workspace's land job (`landJob`). `startLand`…
 │   │   │       ├── workspace-land.ts             `workspaces.land`: lands a workspace's work on its target as a detached job (`landJob`, runner…
 │   │   │       ├── workspace-review-runner.ts    `bun workspace-review-runner.ts <workspace id>`: the detached runner of one workspace review (`workspace-review.ts`…
@@ -1697,6 +1699,7 @@
 │       ├── thread_imports.py                     Reads and serves the existing imported_threads records: threads made earlier from old Pi/OMP session files.
 │       ├── thread_owners.py                      Records which user owns which agent thread (agent_threads), plus hidden-thread and adoption bookkeeping.
 │       ├── thread_secrets.py                     Per-thread secret requests: store, answer by reference (bw/op CLI) or value, and resolution at use.
+│       ├── thread_sends.py                       A message to an agent thread with everything gigachad does before its turn: the one way to send for user and backend.
 │       ├── thread_shell.py                       The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract…
 │       ├── thread_tool_status.py                 Stores tool-server status lines of threads and relays their notices live over Postgres NOTIFY, never storing notices.
 │       ├── thread_ui_parts.py                    UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context.
@@ -1714,6 +1717,7 @@
 │       │   ├── __init__.py                       Disk layout of workbench documents: one chat directory per kind, one folder per document inside it.
 │       │   ├── links.py                          The agent threads linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json` (G4).
 │       │   └── prompts.py                        The kinds of workbench chat, one per role `workbench-<kind>` (contract workbench-chat).
+│       ├── workspace_follow_ups.py               Carries on by itself what a click on Review or Merge started (contract workspace-follow-ups).
 │       └── workspace_preview.py                  Live previews of factory workspaces (contract thread-workspaces), on `lib.factory_preview`'s machinery.
 ├── templates/                                    ?
 │   ├── latex/                                    ?

@@ -1887,8 +1887,11 @@ export const ANSWER_SAMPLES: {
           "verdict": "changes",
           "findings": [
             "src/login.ts:12 major: the password is logged"
-          ]
+          ],
+          "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate."
         },
+        "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
+        "fullRun": null,
         "createdAt": "2025-01-02T09:00:00.000Z",
         "lastActiveAt": "2025-01-02T10:20:00.000Z",
         "releasesAt": "2025-01-09T10:20:00.000Z",
@@ -1915,6 +1918,8 @@ export const ANSWER_SAMPLES: {
         "review": {
           "state": "running"
         },
+        "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
+        "fullRun": null,
         "createdAt": "2025-01-02T09:00:00.000Z",
         "lastActiveAt": "2025-01-02T10:20:00.000Z",
         "releasesAt": "2025-01-09T10:20:00.000Z",
@@ -3384,7 +3389,18 @@ export const ANSWER_SAMPLES: {
       "verdict": "changes",
       "findings": [
         "src/login.ts:12 major: the password is logged"
-      ]
+      ],
+      "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate."
+    },
+    "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
+    "fullRun": {
+      "proof": "9c1d2e3f-aaaa-4bbb-8ccc-dddddddddddd",
+      "state": "failed",
+      "failing": "bash factory/gates.sh",
+      "fixTask": {
+        "id": "7d3a2e9c-4444-4555-8666-b77778888999",
+        "title": "fix: repair the full gates after 9c4f1a2b"
+      }
     },
     "createdAt": "2025-01-02T09:00:00.000Z",
     "lastActiveAt": "2025-01-02T10:20:00.000Z",
@@ -3416,8 +3432,11 @@ export const ANSWER_SAMPLES: {
           "verdict": "changes",
           "findings": [
             "src/login.ts:12 major: the password is logged"
-          ]
+          ],
+          "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate."
         },
+        "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
+        "fullRun": null,
         "createdAt": "2025-01-02T09:00:00.000Z",
         "lastActiveAt": "2025-01-02T10:20:00.000Z",
         "releasesAt": "2025-01-09T10:20:00.000Z",
@@ -3444,6 +3463,8 @@ export const ANSWER_SAMPLES: {
         "review": {
           "state": "running"
         },
+        "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
+        "fullRun": null,
         "createdAt": "2025-01-02T09:00:00.000Z",
         "lastActiveAt": "2025-01-02T10:20:00.000Z",
         "releasesAt": "2025-01-09T10:20:00.000Z",

@@ -34,24 +34,46 @@ State:
 - [`src/lib/preview_cleanup.py`](preview_cleanup.py.md)
 - [`src/lib/thread_shell.py`](thread_shell.py.md)
 - [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
+- [`src/lib/workspace_follow_ups.py`](workspace_follow_ups.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`FactoryCallError`](#interface-FactoryCallError) | class | ×1 | ×1 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_cli.py:69-77` |
+| [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×1 | ×1 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_cli.py:65-66` |
 | [`_cli_environment`](#interface-_cli_environment) | function | ×1 | ×1 | The backend's environment without what only the backend has, plus *extra_env*. | `src/lib/factory_cli.py:148-153` |
 | [`BACKEND_ONLY_ENV`](#interface-BACKEND_ONLY_ENV) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:45-59` |
 | [`FACTORY_CALL_TIMEOUT_SECONDS`](#interface-FACTORY_CALL_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:41` |
 | [`FACTORY_ERROR_CODES`](#interface-FACTORY_ERROR_CODES) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:39` |
 | [`FACTORY_PLUGIN_SOURCE`](#interface-FACTORY_PLUGIN_SOURCE) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:36` |
-| [`FactoryCallError`](#interface-FactoryCallError) | class | ×0 | ×0 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_cli.py:69-77` |
 | [`FactoryErrorCode`](#interface-FactoryErrorCode) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:38` |
-| [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×0 | ×0 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_cli.py:65-66` |
 | [`SHARED_READS`](#interface-SHARED_READS) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:89` |
 | [`STDERR_REFUSAL_LINE`](#interface-STDERR_REFUSAL_LINE) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:62` |
 | [`factory_actions`](#interface-factory_actions) | function | ×0 | ×0 | The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything. | `src/lib/factory_cli.py:126-131` |
 | [`factory_call`](#interface-factory_call) | function | ×0 | ×0 | Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result as plain JSON. | `src/lib/factory_cli.py:80-85` |
 | [`factory_read`](#interface-factory_read) | function | ×0 | ×0 | `factory_call`, sharing the CLI run of equal `SHARED_READS`: at most one runs and one waits per action, params, origin. | `src/lib/factory_cli.py:94-107` |
+
+<a id="interface-FactoryCallError"></a>
+
+**`FactoryCallError`** · `src/lib/factory_cli.py:69-77` · class · ×1 files · ×1 uses
+
+```python
+class FactoryCallError(RuntimeError)
+```
+
+The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence,
+`detail` the core's structured hint when it gives one (`{"force": true}`: `force` would allow the refused removal).
+
+<a id="interface-FactoryPluginMissing"></a>
+
+**`FactoryPluginMissing`** · `src/lib/factory_cli.py:65-66` · class · ×1 files · ×1 uses
+
+```python
+class FactoryPluginMissing(RuntimeError)
+```
+
+No factory CLI could be started: the message names the command and where the factory comes from.
 
 <a id="interface-_cli_environment"></a>
 
@@ -95,17 +117,6 @@ FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...]
 FACTORY_PLUGIN_SOURCE
 ```
 
-<a id="interface-FactoryCallError"></a>
-
-**`FactoryCallError`** · `src/lib/factory_cli.py:69-77` · class · ×0 files · ×0 uses
-
-```python
-class FactoryCallError(RuntimeError)
-```
-
-The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence,
-`detail` the core's structured hint when it gives one (`{"force": true}`: `force` would allow the refused removal).
-
 <a id="interface-FactoryErrorCode"></a>
 
 **`FactoryErrorCode`** · `src/lib/factory_cli.py:38` · constant · ×0 files · ×0 uses
@@ -113,16 +124,6 @@ The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`)
 ```python
 FactoryErrorCode
 ```
-
-<a id="interface-FactoryPluginMissing"></a>
-
-**`FactoryPluginMissing`** · `src/lib/factory_cli.py:65-66` · class · ×0 files · ×0 uses
-
-```python
-class FactoryPluginMissing(RuntimeError)
-```
-
-No factory CLI could be started: the message names the command and where the factory comes from.
 
 <a id="interface-SHARED_READS"></a>
 

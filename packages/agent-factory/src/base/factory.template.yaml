@@ -39,7 +39,8 @@ gates: []
 task_gates: []
 # gates_at_task_merge: false skips gates at the merge of a wave's task into its
 # wave's branch (task_gates still run; its rounds still run gates, merge_gates
-# run in full at the wave's end). A task outside a wave is unaffected.
+# run in full at the wave's end). A task outside a wave is unaffected. A
+# workspace's landing then runs task_gates alone too, so gates cannot refuse it.
 # gates_at_task_merge: true
 # A runner without a related mode (bun test, pytest): run the test files repo-map selects. Its answer is one path
 # per line, nothing (no test reached) or `all` and a reason; pass the lines of $FACTORY_CHANGED as extra arguments

@@ -269,6 +269,12 @@ async def test_send_modes_map_to_deliveries(monkeypatch, mode, delivery):
     }
 
 
+async def test_send_answers_the_id_of_the_turn_the_engine_started(monkeypatch):
+    _fake(monkeypatch, {"send": "turn-1"})
+
+    assert await engine.send(THREAD_ID, "hello") == "turn-1"
+
+
 def _harness(capabilities: list[str]) -> dict:
     return {"id": "pi", "label": "Pi", "capabilities": capabilities, "models": []}
 
@@ -415,6 +421,29 @@ async def test_thread_usage_reads_an_ended_turn_once_and_leaves_a_running_turn_o
 
     assert usage.input_tokens == 5
     assert sorted(args[0] for args in fake.args_of("awaitTurn")) == ["t1", "t2"]
+
+
+async def test_a_turns_outcome_carries_its_last_assistant_text(monkeypatch):
+    items = [
+        {"id": "i1", "turn": "t1", "type": "assistant", "text": "I look first."},
+        {"id": "i2", "turn": "t1", "type": "assistant", "text": "The brief.\n"},
+        {"id": "i3", "turn": "t1", "type": "assistant", "text": " "},
+        {"id": "i4", "turn": "t2", "type": "assistant", "text": "A later turn."},
+    ]
+    _fake(monkeypatch, {"awaitTurn": TURN_RESULTS["t1"], "transcript": {"items": items, "nextCursor": None}})
+
+    assert await engine.turn_outcome(THREAD_ID, "t1") == engine.TurnOutcome("completed", "The brief.")
+
+
+async def test_a_turn_that_still_runs_has_no_outcome(monkeypatch):
+    async def never_answer(_request: httpx.Request) -> httpx.Response:
+        await asyncio.Event().wait()
+        raise AssertionError("unreachable")
+
+    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(never_answer))
+    monkeypatch.setattr(engine, "OPEN_TURN_WAIT_SECONDS", 0.01)
+
+    assert await engine.turn_outcome(THREAD_ID, "t1") is None
 
 
 async def test_harness_usage_reads_the_meters_of_harnesses_declaring_usage(monkeypatch):

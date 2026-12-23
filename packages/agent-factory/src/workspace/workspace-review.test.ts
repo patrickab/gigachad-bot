@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { lockHeld } from "../base/lock.ts";
+import { stopJob } from "../base/job.ts";
 import { registerRepo } from "../base/settings.ts";
 import { caseDir, git, makeRepo, noted, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { reviewJob } from "./workspace-review.ts";
@@ -36,6 +37,10 @@ function worktreeState(path: string): string {
 async function reviewed(workspace: WorkspaceView): Promise<WorkspaceView> {
   const started = await callAction("workspaces.review", { id: workspace.id });
   expect(started).toMatchObject({ state: "reviewing", review: { state: "running" } });
+  return reviewEnded(workspace);
+}
+
+async function reviewEnded(workspace: WorkspaceView): Promise<WorkspaceView> {
   await until(async () => (await findWorkspace(workspace.id)).state !== "reviewing", REVIEW_TEST_TIMEOUT_MS);
   return callAction("workspaces.get", { id: workspace.id });
 }
@@ -56,6 +61,47 @@ test.each([
     expect(view.cost).toBeCloseTo(FAKE_REVIEW_COST);
     expect(worktreeState(workspace.path!)).toBe(before);
     expect(noted<{ diff: string }>("reviewed")[0].diff).toContain("new.txt");
+  },
+  REVIEW_TEST_TIMEOUT_MS,
+);
+
+const BRIEF = "Keep the typed name after a failed login.\n\nNo retry limit is deliberate.";
+
+test.each([
+  ["a brief", BRIEF, { brief: BRIEF }],
+  ["no brief", undefined, {}],
+  ["a blank brief", " \n", {}],
+])(
+  "a review with %s: the reviewer and the view, running and done, carry exactly the brief given",
+  async (_name, brief, kept) => {
+    const workspace = await workspaceWithOpenWork();
+
+    const started = await callAction("workspaces.review", { id: workspace.id, brief });
+    const ended = await reviewEnded(workspace);
+
+    expect(started.review).toStrictEqual({ state: "running", ...kept });
+    expect(ended.review).toStrictEqual({ state: "done", verdict: "approve", findings: [], ...kept });
+    expect(noted<{ prompt: string }>("reviewed")[0].prompt.includes(BRIEF)).toBe("brief" in kept);
+  },
+  REVIEW_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a review whose runner was stopped is resumed with the brief it was started with",
+  async () => {
+    const gate = join(caseDir, "review-gate");
+    process.env.FAKE_REVIEW_GATE = gate;
+    const workspace = await workspaceWithOpenWork();
+    await callAction("workspaces.review", { id: workspace.id, brief: BRIEF });
+    await until(() => noted<string>("reviewing").length > 0, REVIEW_TEST_TIMEOUT_MS);
+    await stopJob(reviewJob, workspace.id);
+
+    writeFileSync(gate, "");
+    await callAction("workspaces.get", { id: workspace.id });
+    const ended = await reviewEnded(workspace);
+
+    expect(ended.review).toMatchObject({ state: "done", verdict: "approve", brief: BRIEF });
+    expect(noted<{ prompt: string }>("reviewed").at(-1)!.prompt).toContain(BRIEF);
   },
   REVIEW_TEST_TIMEOUT_MS,
 );

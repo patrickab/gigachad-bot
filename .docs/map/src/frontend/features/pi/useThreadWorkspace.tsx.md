@@ -29,12 +29,13 @@ A thread's workspace in the Pi tab (contract thread-workspaces): its controls in
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWorkspace`](#interface-useThreadWorkspace) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:98-107` |
-| [`ThreadWorkspace`](#interface-ThreadWorkspace) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:27-32` |
+| [`useThreadWorkspace`](#interface-useThreadWorkspace) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:105-115` |
+| [`ThreadWorkspace`](#interface-ThreadWorkspace) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:28-33` |
+| [`useSendToThread`](#interface-useSendToThread) | function | ×0 | ×0 | Send `text` to the thread's agent: steering its running turn, else as a new prompt. | `src/frontend/features/pi/useThreadWorkspace.tsx:63-66` |
 
 <a id="interface-useThreadWorkspace"></a>
 
-**`useThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:98-107` · function · ×1 files · ×1 uses
+**`useThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:105-115` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadWorkspace(threadId: string): ThreadWorkspace
@@ -42,8 +43,18 @@ export function useThreadWorkspace(threadId: string): ThreadWorkspace
 
 <a id="interface-ThreadWorkspace"></a>
 
-**`ThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:27-32` · interface · ×0 files · ×0 uses
+**`ThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:28-33` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ThreadWorkspace
 ```
+
+<a id="interface-useSendToThread"></a>
+
+**`useSendToThread`** · `src/frontend/features/pi/useThreadWorkspace.tsx:63-66` · function · ×0 files · ×0 uses
+
+```tsx
+export function useSendToThread(threadId: string): (text: string) => Promise<void>
+```
+
+Send `text` to the thread's agent: steering its running turn, else as a new prompt.

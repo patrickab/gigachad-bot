@@ -1,3 +1,5 @@
+"""Tests of file roots and the file routes: trees, project files, workspace files and extraction markdown."""
+
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -21,8 +23,11 @@ from lib.document_service import add_extraction
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
 from lib.storage_namespace import library_images_prefix, library_markdown
-from tests.conftest import git, mounted_roots, request_identity, route_client
-from tests.fakes import MemoryAssetStore, MemoryDataStore, RecordingScope
+from tests.conftest import git
+from tests.fakes import MemoryAssetStore, MemoryDataStore
+from tests.support.file_roots import mounted_roots
+from tests.support.routes import request_identity, route_client
+from tests.support.scope import RecordingScope
 
 
 def test_tree_lists_every_non_ignored_file_by_full_name(tmp_path):

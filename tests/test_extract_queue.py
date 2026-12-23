@@ -16,6 +16,7 @@ import pytest
 from lib.attachment_materialize import materialize
 import lib.extract_queue as extract_queue
 from lib.storage_namespace import library_markdown
+from tests.support.documents import documents_root_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
 

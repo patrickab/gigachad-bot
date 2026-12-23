@@ -18,7 +18,9 @@ from backend.routes import threads
 from lib import engine, factory_sessions, thread_owners
 from lib.thread_imports import ImportedThread
 from lib.thread_owners import ThreadOwners
-from tests.conftest import create_user, record_import, route_client
+from tests.conftest import create_user
+from tests.support.routes import route_client
+from tests.support.thread_imports import record_import
 
 if TYPE_CHECKING:
     from uuid import UUID

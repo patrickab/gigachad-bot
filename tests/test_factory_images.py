@@ -5,7 +5,7 @@ from pathlib import Path
 from backend.identity import get_request_identity
 from backend.routes.factory import router
 from lib import factory_images
-from tests.conftest import request_identity, route_client
+from tests.support.routes import request_identity, route_client
 
 PNG = b"\x89PNG\r\n\x1a\n"
 

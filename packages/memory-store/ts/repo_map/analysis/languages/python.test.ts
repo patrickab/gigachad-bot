@@ -80,6 +80,13 @@ describe("bases", () => {
     expect(await edgesOf("src/app/main.py", "import helpers", ["src/helpers.py"])).toEqual(["src/helpers.py"]);
     expect(await edgesOf("src/app/main.py", "import sibling", ["src/app/sibling.py"])).toEqual(["src/app/sibling.py"]);
   });
+
+  test("a src directory beside the file's directories is tried last, the nearest first", async () => {
+    const files = ["src/util.py", "pkg/src/util.py"];
+    expect(await edgesOf("tests/test_a.py", "import util", files)).toEqual(["src/util.py"]);
+    expect(await edgesOf("pkg/tests/test_a.py", "import util", files)).toEqual(["pkg/src/util.py"]);
+    expect(await edgesOf("tests/test_a.py", "import util", ["tests/util.py", ...files])).toEqual(["tests/util.py"]);
+  });
 });
 
 describe("import uses", () => {

@@ -103,6 +103,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`thread_imports.py`](lib/thread_imports.py.md)                 | Reads and serves the existing imported_threads records: threads made earlier from old Pi/OMP session files. |
 | [`thread_owners.py`](lib/thread_owners.py.md)                   | Records which user owns which agent thread (agent_threads), plus hidden-thread and adoption bookkeeping. |
 | [`thread_secrets.py`](lib/thread_secrets.py.md)                 | Per-thread secret requests: store, answer by reference (bw/op CLI) or value, and resolution at use. |
+| [`thread_sends.py`](lib/thread_sends.py.md)                     | A message to an agent thread with everything gigachad does before its turn: the one way to send for user and backend. |
 | [`thread_shell.py`](lib/thread_shell.py.md)                     | The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract… |
 | [`thread_tool_status.py`](lib/thread_tool_status.py.md)         | Stores tool-server status lines of threads and relays their notices live over Postgres NOTIFY, never storing notices. |
 | [`thread_ui_parts.py`](lib/thread_ui_parts.py.md)               | UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context. |
@@ -116,6 +117,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`user_settings.py`](lib/user_settings.py.md)                   | Per-user settings kept in the users.settings jsonb column; only values the user changed are stored. |
 | [`web_search.py`](lib/web_search.py.md)                         | Plan queries and retrieve citation-ready Brave evidence. |
 | [`wiki_links.py`](lib/wiki_links.py.md)                         | Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files. |
+| [`workspace_follow_ups.py`](lib/workspace_follow_ups.py.md)     | Carries on by itself what a click on Review or Merge started (contract workspace-follow-ups). |
 | [`workspace_preview.py`](lib/workspace_preview.py.md)           | Live previews of factory workspaces (contract thread-workspaces), on `lib.factory_preview`'s machinery. |
 
 ## Imports from
@@ -134,7 +136,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`FileRoots`](lib/file_roots.py.md#interface-FileRoots) | class | ×13 | ×71 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:34-260` |
 | [`AssetStore`](lib/asset_store.py.md#interface-AssetStore) | class | ×8 | ×29 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
 | [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×7 | ×31 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:55-354` |
-| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×6 | ×19 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
+| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×6 | ×20 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
 | [`DiskFiles`](lib/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×8 | Creates and overwrites files under the file roots and records the change. | `src/lib/disk_files.py:18-46` |
 | [`StorageNotFoundError`](lib/data_store.py.md#interface-StorageNotFoundError) | class | ×5 | ×9 | A requested storage key does not exist. | `src/lib/data_store.py:29-30` |
 | [`ArchitectureStore`](lib/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×9 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/architecture_workspace.py:158-247` |
@@ -180,7 +182,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`TaskCodeUnavailable`](lib/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×2 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:42-43` |
 | [`TaskDiff`](lib/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 |  | `src/lib/factory_task_code.py:54-59` |
 | [`ThreadConfigs`](lib/thread_configs.py.md#interface-ThreadConfigs) | class | ×2 | ×5 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/thread_configs.py:76-121` |
-| [`ThreadWorkspace`](lib/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×2 | ×4 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:89-107` |
+| [`ThreadWorkspace`](lib/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×2 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:173-193` |
 | [`ToolNotice`](lib/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 | A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`. | `src/lib/thread_tool_status.py:49-57` |
 | [`UiPart`](lib/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:35-42` |
 | [`UpstreamContractError`](lib/upstream.py.md#interface-UpstreamContractError) | class | ×2 | ×4 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
@@ -215,6 +217,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`Entry`](lib/data_store.py.md#interface-Entry) | class | ×1 | ×2 | Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is… | `src/lib/data_store.py:45-51` |
 | [`FactoryChanges`](lib/factory_changes.py.md#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:113-189` |
 | [`FileWatcher`](lib/file_watch.py.md#interface-FileWatcher) | class | ×1 | ×2 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/file_watch.py:53-120` |
+| [`FollowUpPending`](lib/thread_workspaces.py.md#interface-FollowUpPending) | class | ×1 | ×2 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/thread_workspaces.py:93-97` |
 | [`GRAPH`](lib/storage_namespace.py.md#interface-GRAPH) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:20` |
 | [`ImportedThread`](lib/thread_imports.py.md#interface-ImportedThread) | class | ×1 | ×3 | One import; `archived` is the read-only thread's own state (continuable threads archive in the engine). | `src/lib/thread_imports.py:38-65` |
 | [`InvalidCanvasMutation`](lib/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation would violate the canvas's ID-keyed entity invariant. | `src/lib/canvas_store.py:45-46` |
@@ -229,8 +232,8 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`NeovimSession`](lib/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process in a PTY, editing temporary copies of documents. | `src/lib/neovim_session.py:195-534` |
 | [`NewAsk`](lib/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:98-122` |
 | [`NewDecided`](lib/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:160-170` |
-| [`NoThreadWorkspace`](lib/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×1 | ×3 | The thread works in no workspace. | `src/lib/thread_workspaces.py:57-58` |
-| [`OpenedWorkspace`](lib/thread_workspaces.py.md#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:111-121` |
+| [`NoThreadWorkspace`](lib/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×1 | ×3 | The thread works in no workspace. | `src/lib/thread_workspaces.py:85-86` |
+| [`OpenedWorkspace`](lib/thread_workspaces.py.md#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:197-207` |
 | [`OutcomeState`](lib/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:49` |
 | [`OverruleRequest`](lib/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:173-181` |
 | [`PDFS`](lib/storage_namespace.py.md#interface-PDFS) | constant | ×1 | ×2 |  | `src/lib/storage_namespace.py:25` |
@@ -269,8 +272,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`UsageUnavailable`](lib/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | pi-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/provider_usage.py:34-35` |
 | [`UserSettings`](lib/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-56` |
 | [`View`](lib/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/share_links.py:35` |
-| [`WorkspaceConflict`](lib/thread_workspaces.py.md#interface-WorkspaceConflict) | class | ×1 | ×1 | The files that conflict with the workspace's target branch. | `src/lib/thread_workspaces.py:65-69` |
-| [`WorkspaceEnded`](lib/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×1 | ×1 | The thread's workspace landed or was released: no turn or `!` command starts in it; the message says why. | `src/lib/thread_workspaces.py:61-62` |
+| [`WorkspaceEnded`](lib/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×1 | ×2 | The thread's workspace landed or was released: no turn or `!` command starts in it; the message says why. | `src/lib/thread_workspaces.py:89-90` |
 | [`WorkspacePreview`](lib/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×1 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/workspace_preview.py:79-90` |
 | [`aiter_in_thread`](lib/async_utils.py.md#interface-aiter_in_thread) | function | ×1 | ×1 | Iterate a blocking iterable, pulling each item in a worker thread. | `src/lib/async_utils.py:15-19` |
 | [`annotation_canvas`](lib/references.py.md#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:154-168` |
@@ -341,7 +343,7 @@ class ProjectStore
 
 Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management.
 
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×6 files · ×19 uses
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×6 files · ×20 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -700,7 +702,7 @@ class ThreadConfigs
 
 The configuration record of every thread; callers check thread ownership themselves.
 
-**`ThreadWorkspace`** · `src/lib/thread_workspaces.py:89-107` · class · ×2 files · ×4 uses
+**`ThreadWorkspace`** · `src/lib/thread_workspaces.py:173-193` · class · ×2 files · ×3 uses
 
 ```python
 class ThreadWorkspace(BaseModel)
@@ -971,6 +973,14 @@ Reports changed paths to *on_change* for one watch set that `replace` swaps as a
 Every watch blocks a thread of its own, started here and never taken from the event loop's executor or anyio's shared
 pool, which sync routes depend on. A watch ends within a polling step of its set being replaced or closed.
 
+**`FollowUpPending`** · `src/lib/thread_workspaces.py:93-97` · class · ×1 files · ×2 uses
+
+```python
+class FollowUpPending(Exception)
+```
+
+The workspace has a pending follow-up: no review or landing starts until it is done.
+
 **`GRAPH`** · `src/lib/storage_namespace.py:20` · constant · ×1 files · ×1 uses
 
 ```python
@@ -1079,7 +1089,7 @@ class NewAsk(_Request)
 class NewDecided(_Request)
 ```
 
-**`NoThreadWorkspace`** · `src/lib/thread_workspaces.py:57-58` · class · ×1 files · ×3 uses
+**`NoThreadWorkspace`** · `src/lib/thread_workspaces.py:85-86` · class · ×1 files · ×3 uses
 
 ```python
 class NoThreadWorkspace(Exception)
@@ -1087,7 +1097,7 @@ class NoThreadWorkspace(Exception)
 
 The thread works in no workspace.
 
-**`OpenedWorkspace`** · `src/lib/thread_workspaces.py:111-121` · class · ×1 files · ×1 uses
+**`OpenedWorkspace`** · `src/lib/thread_workspaces.py:197-207` · class · ×1 files · ×1 uses
 
 ```python
 class OpenedWorkspace
@@ -1396,15 +1406,7 @@ Every per-user setting; None means unset, the frontend's default applies.
 View
 ```
 
-**`WorkspaceConflict`** · `src/lib/thread_workspaces.py:65-69` · class · ×1 files · ×1 uses
-
-```python
-class WorkspaceConflict(BaseModel)
-```
-
-The files that conflict with the workspace's target branch.
-
-**`WorkspaceEnded`** · `src/lib/thread_workspaces.py:61-62` · class · ×1 files · ×1 uses
+**`WorkspaceEnded`** · `src/lib/thread_workspaces.py:89-90` · class · ×1 files · ×2 uses
 
 ```python
 class WorkspaceEnded(Exception)

@@ -45,3 +45,4 @@
 | [`0031_thread_configs.sql`](schema/0031_thread_configs.sql.md)                           | Each agent thread's configuration record (contract thread-config): its role name and its deviations from the places'… |
 | [`0032_thread_workspaces.sql`](schema/0032_thread_workspaces.sql.md)                     | The factory workspace each agent thread works in (contract thread-workspaces). Written only by… |
 | [`0033_adopted_threads.sql`](schema/0033_adopted_threads.sql.md)                         | Table of Pi-engine sessions adopted as threads of the owner login. |
+| [`0034_thread_workspace_follow_ups.sql`](schema/0034_thread_workspace_follow_ups.sql.md) | What the backend still does by itself after a click on Review (contract workspace-follow-ups), on the row of the thread… |

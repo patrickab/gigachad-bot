@@ -1,10 +1,13 @@
+"""Tests of the LaTeX template sets: finding them, their primitives and previews, and the routes serving them."""
+
 import os
 from pathlib import Path
 
 import pytest
 
 from lib import latex_templates
-from tests.conftest import PRESENTATION_SOURCE, PREVIEW_PNG, PRIMITIVE_FRAME
+from tests.support.latex import scope_fixture, tex_client_fixture, vault_fixture  # noqa: F401
+from tests.support.latex_templates import PRESENTATION_SOURCE, PREVIEW_PNG, PRIMITIVE_FRAME, template_sets_fixture  # noqa: F401
 from tests.test_latex import ROOT_SOURCE, write_files
 
 

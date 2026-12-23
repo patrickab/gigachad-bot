@@ -7,7 +7,7 @@ import { registerRepo } from "../base/settings.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 import { git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
-import { findWorkspace, updateWorkspace } from "./workspaces.ts";
+import { findWorkspace, updateWorkspace, workspaceView, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
 
 useCoreFixture();
 
@@ -102,6 +102,39 @@ test("list leaves released workspaces out and narrows by owner", async () => {
 
   expect(await listed({})).toEqual([mine.id, other.id].sort());
   expect(await listed({ owner: "thread-1" })).toEqual([mine.id]);
+});
+
+test("commitMessage replaces an earlier message, refuses an empty title as invalid, and is refused on a landing and an ended workspace", async () => {
+  const repo = await registeredRepo();
+  const workspace = await open(repo);
+  const store = (message: string) => callAction("workspaces.commitMessage", { id: workspace.id, message });
+  expect(workspace).not.toHaveProperty("commitMessage");
+
+  await store("First try");
+  expect((await store("Keep the name\n\nThe form cleared it.")).commitMessage).toBe("Keep the name\n\nThe form cleared it.");
+
+  await expect(store("\n\nonly a body")).rejects.toMatchObject({ code: "invalid" });
+  await updateWorkspace(workspace.id, (record) => ({ ...record, state: "landing" }));
+  await expect(store("Too late")).rejects.toMatchObject({ code: "refused" });
+  await updateWorkspace(workspace.id, (record) => ({ ...record, state: "open" }));
+  await callAction("workspaces.release", { id: workspace.id });
+  await expect(store("Too late")).rejects.toMatchObject({ code: "refused" });
+  expect((await findWorkspace(workspace.id)).commitMessage).toBe("Keep the name\n\nThe form cleared it.");
+});
+
+const RUNNING_FULL_RUN: FullRun = { proof: "9c1d2e3f-aaaa-4bbb-8ccc-dddddddddddd", state: "running", failing: null, fixTask: null };
+
+test.each<[string, Partial<WorkspaceRecord>, FullRun["state"] | null]>([
+  ["a landed record of an older release has none", { state: "landed" }, null],
+  ["it is hidden while the workspace still lands", { state: "landing", fullRun: RUNNING_FULL_RUN }, null],
+  ["a running one no runner follows is an error", { state: "landed", fullRun: RUNNING_FULL_RUN }, "error"],
+])("full run: %s", async (_case, stored, state) => {
+  const { id } = await open(await registeredRepo());
+  const record = await updateWorkspace(id, (current) => ({ ...current, ...stored }));
+
+  const { fullRun } = await workspaceView(record);
+
+  expect(fullRun?.state ?? null).toBe(state);
 });
 
 test("rename moves the branch and its worktree to the new name; a taken or invalid name and a landing workspace are refused", async () => {

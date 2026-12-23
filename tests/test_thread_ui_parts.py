@@ -10,7 +10,8 @@ from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads, tool_server
 from lib import engine
 from lib.thread_owners import ThreadOwners
-from tests.conftest import create_user, route_client
+from tests.conftest import create_user
+from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

@@ -7,12 +7,20 @@
   same workspace; only the opener's row (`is_opener`) releases it
 - Once-only across the production workers, both settled by one conditional UPDATE whose row count picks one winner:
   - the end notice: setting `ended_state` from NULL wins the thread's transcript notice and the preview's `forget`;
-    a failure in either resets the claim, so a later read retries
+    a failure in either resets the claim, so a later read retries. It also drops the workspace's follow-up
   - the conflict message: replacing `told_conflict` by a different conflict wins telling it; a sync without conflict
     clears it, so a resolved conflict that recurs is told again; a send the engine refuses untells it
+- A follow-up (contract workspace-follow-ups) is what the backend still does by itself after a click: at most one per
+  workspace (a unique index), on the row of the thread that clicked. This module stores it and moves its step by a
+  conditional UPDATE that one caller wins; `lib.workspace_follow_ups` decides and runs the steps
+  - `follow_up_lock` tells a step at work from one whose worker died: whoever is in a claimed step holds it. All locks
+    a process holds share one pooled connection, taken off the event loop, however many steps are at work
+  - `land` stores one with every Merge click, to watch the landing; the UI sees it only once a fix is due
 - The context file (deviation `contextFiles`) lives under `$XDG_STATE_HOME/gigachad-bot/thread-workspaces/`, outside
   the worktree, one per workspace; forks share it through their copied config record. It is removed only once the
   workspace ended (or never got a thread): the engine reads it at every turn of an open workspace's threads
+- After a landing the factory runs the full gates on the landed commit (`full_run`, contract workspace-full-run); a factory
+  release without them answers no `fullRun`, read as None
 - A bound workspace the factory no longer knows (`workspaces.get` answers `not_found`) counts as released, described
   by what the row kept from its opening
 - A factory refusal escapes as `lib.factory_cli.FactoryCallError`, except `not_found` on open (no registered
@@ -22,13 +30,18 @@
 from __future__ import annotations
 
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import cache
 import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
 
+from psycopg import OperationalError
+from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ValidationError
 
@@ -38,6 +51,10 @@ from lib.thread_ui_parts import ThreadUiParts, UiPart
 from lib.upstream import UpstreamContractError
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+    from contextlib import AbstractAsyncContextManager
+
+    from psycopg import Connection
     from psycopg_pool import ConnectionPool
 
     from lib.thread_configs import Deviations
@@ -47,11 +64,22 @@ log = logging.getLogger(__name__)
 
 WorkspaceState = Literal["open", "conflict", "landing", "reviewing", "landed", "released"]
 ENDED_STATES: frozenset[WorkspaceState] = frozenset({"landed", "released"})
+# The factory's job already runs: the state says so, whatever follow-up led to it.
+WORKING_STATES: frozenset[WorkspaceState] = frozenset({"landing", "reviewing"})
 # The factory refuses a sync while landing and after the end.
 SYNCABLE_STATES: frozenset[WorkspaceState] = frozenset({"open", "conflict", "reviewing"})
 UNREGISTERED_REPOSITORY = "not_found"
 UNKNOWN_WORKSPACE = "not_found"
 NOTICE_TOOL = "workspace"
+
+# The landing failures the thread's agent is asked to fix.
+FIXABLE_REASONS = frozenset({"gates", "conflict"})
+MAX_FIX_ATTEMPTS = 2
+
+# brief: `requested` -> `asking` (the message is being sent) -> `waiting` (for its turn) -> `starting` (the review)
+# fix: `starting` (the landing) -> `landing` (until it ends) -> `asking` -> `waiting` -> `starting` again
+FollowUpStep = Literal["requested", "asking", "waiting", "starting", "landing"]
+_LOCK_PREFIX = "workspace_follow_ups."
 
 
 class NoThreadWorkspace(Exception):
@@ -60,6 +88,13 @@ class NoThreadWorkspace(Exception):
 
 class WorkspaceEnded(Exception):
     """The thread's workspace landed or was released: no turn or `!` command starts in it; the message says why."""
+
+
+class FollowUpPending(Exception):
+    """The workspace has a pending follow-up: no review or landing starts until it is done."""
+
+    def __init__(self) -> None:
+        super().__init__("This workspace is still busy with the last Review or Merge. Wait until that has finished.")
 
 
 class WorkspaceConflict(BaseModel):
@@ -77,13 +112,62 @@ class WorkspaceLanding(BaseModel):
     reason: str | None
     detail: str | None
 
+    @property
+    def is_fixable(self) -> bool:
+        """The landing failed on something the agent can fix in the worktree."""
+        return self.reason in FIXABLE_REASONS
+
 
 class WorkspaceReview(BaseModel):
-    """The workspace's review: running, or done with its verdict and findings."""
+    """The workspace's review: running, or done with its verdict and findings; `has_brief`: the agent's brief went with it."""
 
     state: Literal["running", "done"]
     verdict: Literal["approve", "changes"] | None
     findings: list[str]
+    has_brief: bool
+
+
+class FollowUp(BaseModel):
+    """What the backend does next by itself: ask for the review's `brief`, or `fix` a failed landing (`attempt` 1 or 2)."""
+
+    kind: Literal["brief", "fix"]
+    attempt: int | None
+
+
+class PendingFollowUp(FollowUp):
+    """A follow-up as stored: how far it got, since when, and the engine turn it waits for.
+
+    A `fix` is stored from the Merge click on; its `attempt` is None until a landing failed.
+    """
+
+    step: FollowUpStep
+    requested_at: datetime
+    turn: str | None = None
+
+    @property
+    def next_attempt(self) -> int | None:
+        """The attempt a failed landing leads to; None once all are used up."""
+        attempt = (self.attempt or 0) + 1
+        return attempt if attempt <= MAX_FIX_ATTEMPTS else None
+
+
+class WorkspaceFixTask(BaseModel):
+    """The factory task that repairs the target after a failed full run."""
+
+    id: str
+    title: str
+
+
+class WorkspaceFullRun(BaseModel):
+    """The full gates on the landed commit.
+
+    - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
+    - `failing`: the failed gate's command or what broke
+    """
+
+    state: Literal["running", "passed", "failed", "error"]
+    failing: str | None
+    fix_task: WorkspaceFixTask | None
 
 
 class ThreadWorkspace(BaseModel):
@@ -100,6 +184,8 @@ class ThreadWorkspace(BaseModel):
     conflict: WorkspaceConflict | None
     last_land: WorkspaceLanding | None
     review: WorkspaceReview | None
+    follow_up: FollowUp | None
+    full_run: WorkspaceFullRun | None = None
 
     @property
     def is_ended(self) -> bool:
@@ -144,6 +230,7 @@ class _Binding:
             conflict=None,
             last_land=None,
             review=None,
+            follow_up=None,
         )
 
 
@@ -243,17 +330,56 @@ def conflict_message(conflict: WorkspaceConflict) -> str:
     )
 
 
-async def review(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace:
-    """Start the review of the thread's workspace; the workspace in state `reviewing`."""
+async def request_review(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace:
+    """Have the agent asked for its brief, after which the review starts by itself; `FollowUpPending` while one is.
+
+    Only an open workspace can be reviewed: for any other the factory is asked at once, so its refusal reaches the user.
+    """
     binding = await _require_binding(pool, thread_id)
-    view = await factory_cli.factory_call("workspaces.review", {"id": binding.workspace_id})
+    await _refuse_while_following_up(pool, binding)
+    workspace = await workspace_of(pool, thread_id)
+    if workspace is None:
+        raise NoThreadWorkspace(thread_id)
+    if workspace.state != "open":
+        return await review(pool, thread_id, brief=None)
+    follow_up = PendingFollowUp(kind="brief", attempt=None, step="requested", requested_at=datetime.now(UTC))
+    await asyncio.to_thread(_insert_follow_up, pool, thread_id, follow_up)
+    return await _reconciled(pool, thread_id, workspace)
+
+
+async def review(pool: ConnectionPool, thread_id: str, brief: str | None) -> ThreadWorkspace:
+    """Start the review of the thread's workspace with the agent's *brief*; the workspace in state `reviewing`."""
+    binding = await _require_binding(pool, thread_id)
+    params = {"id": binding.workspace_id}
+    if brief is not None:
+        params["brief"] = brief
+    view = await factory_cli.factory_call("workspaces.review", params)
     return await _reconciled(pool, thread_id, _thread_workspace(view))
 
 
 async def land(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace:
-    """Land the thread's workspace on its target; the workspace in state `landing`."""
+    """Land the thread's workspace for a Merge click and have the landing watched; `FollowUpPending` while one is.
+
+    The answer is the workspace in state `landing`.
+    """
+    await _require_binding(pool, thread_id)
+    follow_up = PendingFollowUp(kind="fix", attempt=None, step="starting", requested_at=datetime.now(UTC))
+    async with follow_up_lock(pool, thread_id) as is_locked:
+        if not is_locked:
+            raise FollowUpPending
+        await asyncio.to_thread(_insert_follow_up, pool, thread_id, follow_up)
+        try:
+            return await start_landing(pool, thread_id)
+        except Exception:
+            await end_follow_up(pool, thread_id)
+            raise
+
+
+async def start_landing(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace:
+    """Start the landing of a follow-up claimed in step `starting`, which then waits for its end."""
     binding = await _require_binding(pool, thread_id)
     view = await factory_cli.factory_call("workspaces.land", {"id": binding.workspace_id})
+    await move_follow_up(pool, thread_id, "starting", "landing")
     return await _reconciled(pool, thread_id, _thread_workspace(view))
 
 
@@ -289,6 +415,130 @@ async def release_opened(pool: ConnectionPool, thread_id: str) -> None:
     _context_file_of(binding.workspace_id).unlink(missing_ok=True)
 
 
+async def tell(pool: ConnectionPool, thread_id: str, text: str) -> None:
+    """Show *text* to the user as a workspace notice in the thread's transcript."""
+    notice = UiPart(call_id=str(uuid4()), tool=NOTICE_TOOL, tool_call_id=None, at=datetime.now(UTC), content=text)
+    await asyncio.to_thread(ThreadUiParts(pool).add, thread_id, notice)
+
+
+def pending_follow_ups(pool: ConnectionPool) -> dict[str, PendingFollowUp]:
+    """Every pending follow-up by the thread that clicked."""
+    with pool.connection() as connection:
+        rows = connection.execute("SELECT thread_id, follow_up FROM thread_workspaces WHERE follow_up IS NOT NULL").fetchall()
+    return {thread_id: PendingFollowUp.model_validate(follow_up) for thread_id, follow_up in rows}
+
+
+def follow_up_lock(pool: ConnectionPool, thread_id: str) -> AbstractAsyncContextManager[bool]:
+    """Hold the thread's follow-up against every other caller, gone with this process; False when another holds it."""
+    return _follow_up_locks(pool).hold(thread_id)
+
+
+class _FollowUpLocks:
+    """The follow-up locks this process holds: Postgres session locks on one pooled connection, returned once none is held.
+
+    - A session may take a lock it already has again, so `_holders` keeps the callers within this process apart
+    - One thread runs every acquire and release in order: a release also undoes an acquire whose caller was cancelled
+    - A broken connection frees every lock: its replacement takes those of the `_holders` again
+    """
+
+    def __init__(self, pool: ConnectionPool) -> None:
+        self._pool = pool
+        self._connection: Connection | None = None
+        self._holders: dict[str, object] = {}
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="follow-up-locks")
+
+    @asynccontextmanager
+    async def hold(self, thread_id: str) -> AsyncIterator[bool]:
+        holder = object()
+        try:
+            yield await asyncio.wrap_future(self._executor.submit(self._acquire, thread_id, holder))
+        finally:
+            await asyncio.shield(asyncio.wrap_future(self._executor.submit(self._release, thread_id, holder)))
+
+    def _acquire(self, thread_id: str, holder: object) -> bool:
+        if thread_id in self._holders:
+            return False
+        try:
+            is_locked = self._call_lock_function("pg_try_advisory_lock", thread_id)
+            if is_locked:
+                self._holders[thread_id] = holder
+            return is_locked
+        finally:
+            self._return_unused_connection()
+
+    def _release(self, thread_id: str, holder: object) -> None:
+        if self._holders.get(thread_id) is not holder:
+            return
+        del self._holders[thread_id]
+        try:
+            self._call_lock_function("pg_advisory_unlock", thread_id)
+        except OperationalError:
+            log.warning("The connection of the follow-up locks broke, which freed them", exc_info=True)
+        finally:
+            self._return_unused_connection()
+
+    def _call_lock_function(self, name: Literal["pg_try_advisory_lock", "pg_advisory_unlock"], thread_id: str) -> bool:
+        connection = self._usable_connection()
+        # Committed at once: the locks outlive the transaction, and the connection does not idle in one.
+        with connection.transaction():
+            query = f"SELECT {name}(hashtext(%s))"
+            (is_done,) = connection.execute(query, (f"{_LOCK_PREFIX}{thread_id}",)).fetchone()
+        return is_done
+
+    def _usable_connection(self) -> Connection:
+        if self._connection is not None and self._connection.closed:
+            self._return_connection(self._connection)
+        if self._connection is None:
+            self._connection = self._pool.getconn()
+            for thread_id in self._holders:
+                self._call_lock_function("pg_try_advisory_lock", thread_id)
+        return self._connection
+
+    def _return_unused_connection(self) -> None:
+        if self._connection is not None and not self._holders:
+            self._return_connection(self._connection)
+
+    def _return_connection(self, connection: Connection) -> None:
+        self._connection = None
+        self._pool.putconn(connection)
+
+
+@cache
+def _follow_up_locks(pool: ConnectionPool) -> _FollowUpLocks:
+    return _FollowUpLocks(pool)
+
+
+async def move_follow_up(
+    pool: ConnectionPool,
+    thread_id: str,
+    from_step: FollowUpStep,
+    to_step: FollowUpStep,
+    *,
+    turn: str | None = None,
+    attempt: int | None = None,
+) -> bool:
+    """Move the thread's follow-up on; only the one caller that gets True goes on.
+
+    *turn* (the one it now waits for) and *attempt* stay as stored when None.
+    """
+    changes: dict[str, str | int] = {"step": to_step}
+    if turn is not None:
+        changes["turn"] = turn
+    if attempt is not None:
+        changes["attempt"] = attempt
+    return await asyncio.to_thread(_update_follow_up, pool, thread_id, from_step, changes)
+
+
+async def end_follow_up(pool: ConnectionPool, thread_id: str) -> None:
+    """Nothing is pending on the thread's workspace any more."""
+    await asyncio.to_thread(_delete_follow_up, pool, thread_id)
+
+
+async def _refuse_while_following_up(pool: ConnectionPool, binding: _Binding) -> None:
+    if await asyncio.to_thread(_follow_up_of, pool, binding.workspace_id) is not None:
+        raise FollowUpPending
+
+
 async def _require_binding(pool: ConnectionPool, thread_id: str) -> _Binding:
     binding = await asyncio.to_thread(_binding_of, pool, thread_id)
     if binding is None:
@@ -297,20 +547,37 @@ async def _require_binding(pool: ConnectionPool, thread_id: str) -> _Binding:
 
 
 async def _reconciled(pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace) -> ThreadWorkspace:
-    """*workspace*, after the one reader that first sees it ended told the thread and forgot its preview and context."""
-    if not workspace.is_ended:
+    """*workspace* with its follow-up; the one reader that first sees it ended tells the thread and forgets its preview
+    and context."""
+    if workspace.state in WORKING_STATES:
         return workspace
-    is_first_to_see_end = await asyncio.to_thread(_claim_end, pool, thread_id, workspace.state)
+    if not workspace.is_ended:
+        follow_up = await asyncio.to_thread(_follow_up_of, pool, workspace.id)
+        return workspace.model_copy(update={"follow_up": _shown_follow_up(workspace, follow_up)})
+    is_first_to_see_end = await asyncio.to_thread(_claim_end, pool, thread_id, workspace)
     if not is_first_to_see_end:
         return workspace
     try:
         await asyncio.to_thread(workspace_preview.forget, workspace.id)
         _context_file_of(workspace.id).unlink(missing_ok=True)
-        await asyncio.to_thread(ThreadUiParts(pool).add, thread_id, _end_notice(workspace))
+        await tell(pool, thread_id, f"{_end_reason(workspace)} No further turns run in it.")
     except BaseException:
         await asyncio.to_thread(_unclaim_end, pool, thread_id)
         raise
     return workspace
+
+
+def _shown_follow_up(workspace: ThreadWorkspace, stored: PendingFollowUp | None) -> FollowUp | None:
+    """What the UI shows of the *stored* follow-up of a workspace that neither lands nor is reviewed."""
+    if stored is None:
+        return None
+    if stored.kind == "brief":
+        return FollowUp(kind="brief", attempt=None)
+    attempt = stored.attempt
+    if stored.step == "landing":  # the landing ended, its outcome is not acted on yet
+        has_fixable_failure = workspace.last_land is not None and workspace.last_land.is_fixable
+        attempt = stored.next_attempt if has_fixable_failure else None
+    return None if attempt is None else FollowUp(kind="fix", attempt=attempt)
 
 
 def _end_reason(workspace: ThreadWorkspace) -> str:
@@ -321,16 +588,12 @@ def _end_reason(workspace: ThreadWorkspace) -> str:
     return f"This session's workspace was released; its work stays on branch `{workspace.branch}`."
 
 
-def _end_notice(workspace: ThreadWorkspace) -> UiPart:
-    text = f"{_end_reason(workspace)} No further turns run in it."
-    return UiPart(call_id=str(uuid4()), tool=NOTICE_TOOL, tool_call_id=None, at=datetime.now(UTC), content=text)
-
-
 def _thread_workspace(view: dict[str, Any]) -> ThreadWorkspace:
-    """The factory's `WorkspaceView` (camelCase, contract factory-workspaces) as the backend's model."""
+    """The factory's `WorkspaceView` (camelCase, contract factory-workspaces) as the backend's model, without follow-up."""
     try:
         last_land = view["lastLand"]
         review_view = view["review"]
+        full_run = view.get("fullRun")
         return ThreadWorkspace(
             id=view["id"],
             title=view["title"],
@@ -351,6 +614,13 @@ def _thread_workspace(view: dict[str, Any]) -> ThreadWorkspace:
                 state=review_view["state"],
                 verdict=review_view.get("verdict"),
                 findings=review_view.get("findings", []),
+                has_brief=review_view.get("brief") is not None,
+            ),
+            follow_up=None,
+            full_run=None if full_run is None else WorkspaceFullRun(
+                state=full_run["state"],
+                failing=full_run["failing"],
+                fix_task=full_run["fixTask"],
             ),
         )
     except (KeyError, TypeError, ValidationError) as exc:
@@ -370,16 +640,22 @@ def _context_file_of(workspace_id: str) -> Path:
 
 
 def _write_context_file(workspace: ThreadWorkspace, preview: WorkspacePreview | None) -> Path:
-    """Write the one context line of the workspace's threads; its absolute path."""
-    line = (
+    """Write the context file of the workspace's threads; its absolute path."""
+    text = (
         f"This session works in its own git worktree on branch `{workspace.branch}`, "
         f"which lands on `{workspace.target}`; commit your work to that branch."
     )
     if preview is not None:
-        line += f" The worktree's running app answers at {preview.agent_url}."
+        text += f" The worktree's running app answers at {preview.agent_url}."
+    text += (
+        "\nStore a commit message the user agrees on in the chat with"
+        f" `factory workspaces.commitMessage '{{\"id\": \"{workspace.id}\", \"message\": \"<title>\\n\\n<body>\"}}'`"
+        " (title at most 72 characters, blank line before the optional body, no tabs);"
+        " without one it is written automatically."
+    )
     context_file = _context_file_of(workspace.id)
     context_file.parent.mkdir(parents=True, exist_ok=True)
-    context_file.write_text(line + "\n", encoding="utf-8")
+    context_file.write_text(text + "\n", encoding="utf-8")
     return context_file
 
 
@@ -416,12 +692,53 @@ def _binding_of(pool: ConnectionPool, thread_id: str) -> _Binding | None:
     return None if row is None else _Binding(*row)
 
 
-def _claim_end(pool: ConnectionPool, thread_id: str, ended_state: WorkspaceState) -> bool:
-    """Record that the thread learns its workspace ended; whether this call was the first to."""
+def _insert_follow_up(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
+    """Store the workspace's one follow-up; `FollowUpPending` when any of its threads already has one."""
+    try:
+        with pool.connection() as connection:
+            cursor = connection.execute(
+                "UPDATE thread_workspaces SET follow_up = %s WHERE thread_id = %s AND follow_up IS NULL",
+                (Jsonb(follow_up.model_dump(mode="json")), thread_id),
+            )
+    except UniqueViolation as exc:
+        raise FollowUpPending from exc
+    if cursor.rowcount != 1:
+        raise FollowUpPending
+
+
+def _follow_up_of(pool: ConnectionPool, workspace_id: str) -> PendingFollowUp | None:
+    with pool.connection() as connection:
+        row = connection.execute(
+            "SELECT follow_up FROM thread_workspaces WHERE workspace_id = %s AND follow_up IS NOT NULL", (workspace_id,)
+        ).fetchone()
+    return None if row is None else PendingFollowUp.model_validate(row[0])
+
+
+def _update_follow_up(
+    pool: ConnectionPool, thread_id: str, from_step: FollowUpStep, changes: dict[str, str | int]
+) -> bool:
+    with pool.connection() as connection:
+        cursor = connection.execute(
+            "UPDATE thread_workspaces SET follow_up = follow_up || %s WHERE thread_id = %s AND follow_up->>'step' = %s",
+            (Jsonb(changes), thread_id, from_step),
+        )
+    return cursor.rowcount == 1
+
+
+def _delete_follow_up(pool: ConnectionPool, thread_id: str) -> None:
+    with pool.connection() as connection:
+        connection.execute("UPDATE thread_workspaces SET follow_up = NULL WHERE thread_id = %s", (thread_id,))
+
+
+def _claim_end(pool: ConnectionPool, thread_id: str, ended: ThreadWorkspace) -> bool:
+    """Record that the thread learns its workspace ended, which has no follow-up then; whether this call was the first to."""
     with pool.connection() as connection:
         cursor = connection.execute(
             "UPDATE thread_workspaces SET ended_state = %s WHERE thread_id = %s AND ended_state IS NULL",
-            (ended_state, thread_id),
+            (ended.state, thread_id),
+        )
+        connection.execute(
+            "UPDATE thread_workspaces SET follow_up = NULL WHERE workspace_id = %s AND follow_up IS NOT NULL", (ended.id,)
         )
     return cursor.rowcount == 1
 

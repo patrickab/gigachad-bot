@@ -1,7 +1,8 @@
 // A thread's factory workspace and its preview (contract thread-workspaces) as one shared resource per thread.
 // - Every reader of a thread shares one read and one poll, however many hooks show it; mutations `set` their answer
-// - Polls only while watched (`watchThreadWorkspace`, counted per thread): fast while a landing, a review or the preview's
-//   start is under way, slow otherwise, never for a thread without a workspace or with an ended one (nothing changes there)
+// - Polls only while watched (`watchThreadWorkspace`, counted per thread): fast while a landing, a review, a follow-up or the
+//   preview's start is under way, slow otherwise, never for a thread without a workspace or with an ended one (nothing changes there),
+//   except a landed one whose full run is still running (contract workspace-full-run)
 // - Timers only, no DOM: the React binding (`features/threads/threadWorkspace.ts`) watches while the page is visible
 import type { ThreadWorkspaceState } from "@/lib/domain/threads"
 import { readThreadWorkspace } from "../api"
@@ -19,8 +20,11 @@ export function threadWorkspaceResource(threadId: string): Resource<ThreadWorksp
 /** The wait before the next read of `state`, null when nothing can change without the user acting. */
 function pollDelayMs(state: ThreadWorkspaceState | undefined): number | null {
   const workspace = state?.workspace
-  if (!workspace || workspace.state === "landed" || workspace.state === "released") return null
-  const isUnderWay = workspace.state === "landing" || workspace.state === "reviewing" || state?.preview?.state === "starting"
+  if (!workspace) return null
+  if (workspace.full_run?.state === "running") return SLOW_POLL_MS
+  if (workspace.state === "landed" || workspace.state === "released") return null
+  const isActionUnderWay = workspace.state === "landing" || workspace.state === "reviewing" || workspace.follow_up !== null
+  const isUnderWay = isActionUnderWay || state?.preview?.state === "starting"
   return isUnderWay ? FAST_POLL_MS : SLOW_POLL_MS
 }
 

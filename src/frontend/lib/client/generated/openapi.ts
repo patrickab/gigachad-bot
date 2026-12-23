@@ -4196,6 +4196,19 @@ export interface components {
             /** Tree */
             tree: components["schemas"]["FileTreeNode"][];
         };
+        /**
+         * FollowUp
+         * @description What the backend does next by itself: ask for the review's `brief`, or `fix` a failed landing (`attempt` 1 or 2).
+         */
+        FollowUp: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "brief" | "fix";
+            /** Attempt */
+            attempt: number | null;
+        };
         /** ForkBody */
         ForkBody: {
             /** Checkpointid */
@@ -5669,6 +5682,8 @@ export interface components {
             conflict: components["schemas"]["WorkspaceConflict"] | null;
             last_land: components["schemas"]["WorkspaceLanding"] | null;
             review: components["schemas"]["WorkspaceReview"] | null;
+            follow_up: components["schemas"]["FollowUp"] | null;
+            full_run?: components["schemas"]["WorkspaceFullRun"] | null;
         };
         /**
          * ThreadWorkspaceState
@@ -5962,6 +5977,33 @@ export interface components {
             target: string;
         };
         /**
+         * WorkspaceFixTask
+         * @description The factory task that repairs the target after a failed full run.
+         */
+        WorkspaceFixTask: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * WorkspaceFullRun
+         * @description The full gates on the landed commit.
+         *
+         *     - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
+         *     - `failing`: the failed gate's command or what broke
+         */
+        WorkspaceFullRun: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "passed" | "failed" | "error";
+            /** Failing */
+            failing: string | null;
+            fix_task: components["schemas"]["WorkspaceFixTask"] | null;
+        };
+        /**
          * WorkspaceLanding
          * @description The outcome of the workspace's last landing; `reason` and `detail` say why one failed.
          */
@@ -6002,7 +6044,7 @@ export interface components {
         };
         /**
          * WorkspaceReview
-         * @description The workspace's review: running, or done with its verdict and findings.
+         * @description The workspace's review: running, or done with its verdict and findings; `has_brief`: the agent's brief went with it.
          */
         WorkspaceReview: {
             /**
@@ -6014,6 +6056,8 @@ export interface components {
             verdict: ("approve" | "changes") | null;
             /** Findings */
             findings: string[];
+            /** Has Brief */
+            has_brief: boolean;
         };
         /** WorktreeEntry */
         WorktreeEntry: {

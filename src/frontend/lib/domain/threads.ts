@@ -334,7 +334,7 @@ export type OutgoingImage = Schemas["OutgoingImage"]
 /** A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). */
 export type ThreadWorkspaceState = Schemas["ThreadWorkspaceState"]
 
-/** The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has. */
+/** The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what the backend does next by itself (`follow_up`). */
 export type ThreadWorkspace = Schemas["ThreadWorkspace"]
 
 /** A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the whole window. */

@@ -7,7 +7,7 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes.decisions import router
 from lib import factory_cli
-from tests.conftest import request_identity, route_client
+from tests.support.routes import request_identity, route_client
 
 SESSION = "session-1"
 FACTORY_DECISIONS = [

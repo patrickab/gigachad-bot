@@ -11,6 +11,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { directoriesAbove } from "../analysis/languages/unit.ts";
 import { ignoredFilesAt, ignoredTrackedFiles, repositoryRoot, trackedFiles, trackedFilesAt } from "../git.ts";
 
 const IGNORE_FILE_NAME = ".repomapignore";
@@ -39,10 +40,7 @@ export interface ModuleTree {
 function foldersAbove(files: string[]): Set<string> {
   const folders = new Set<string>();
   for (const file of files) {
-    const segments = file.split("/").slice(0, -1);
-    for (let depth = 1; depth <= segments.length; depth++) {
-      folders.add(`${segments.slice(0, depth).join("/")}/`);
-    }
+    for (const directory of directoriesAbove(file).slice(1)) folders.add(`${directory}/`);
   }
   return folders;
 }

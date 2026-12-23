@@ -1,3 +1,5 @@
+"""Tests of the Neovim editor sockets: origin policy, clipboard, saving, pasted images, frames and virtual files."""
+
 import asyncio
 import contextlib
 import json
@@ -14,7 +16,8 @@ from backend.routes import neovim as neovim_route
 from backend.routes.deps import get_file_roots
 from lib import neovim_session
 from lib.neovim_session import ClipboardError, NeovimSession
-from tests.conftest import mounted_roots, request_identity, route_client
+from tests.support.file_roots import mounted_roots
+from tests.support.routes import request_identity, route_client
 
 requires_nvim = pytest.mark.skipif(shutil.which("nvim") is None, reason="nvim is not installed")
 
