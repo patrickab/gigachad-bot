@@ -11,7 +11,7 @@
 | Name                                                              | Description |
 | ----------------------------------------------------------------- | --- |
 | [`SecretRequestCard.tsx`](threads/SecretRequestCard.tsx.md)       | One open secret request of an agent thread, answered with a reference (contract thread-view, "Secret requests"). |
-| [`renderers.ts`](threads/renderers.ts.md)                         | The thread view's extension points for harness items (contract thread-view-docked): native React UI for a… |
+| [`renderers.ts`](threads/renderers.ts.md)                         | Registry of renderers for a thread's harness items and UI-only parts, read by the Pi transcript. |
 | [`threadLists.ts`](threads/threadLists.ts.md)                     | React bindings of the user's thread lists and the harness catalog (`@/lib/client`'s `state/threadLists.ts`). |
 | [`threadSessions.ts`](threads/threadSessions.ts.md)               | React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the rows of a filter, kept live while… |
 | [`threadUsage.ts`](threads/threadUsage.ts.md)                     | React bindings of the usage readouts (`@/lib/client`'s `state/threadUsage.ts`): a thread's token sums, every harness's… |

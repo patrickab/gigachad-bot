@@ -18,7 +18,7 @@
 | [`Workbench.tsx`](workbench/Workbench.tsx.md)                     | The desktop workbench frame for one file or LaTeX project: Neovim, the rendered pane the owner draws and the Pi chat… |
 | [`WorkbenchChat.tsx`](workbench/WorkbenchChat.tsx.md)             | A workbench's chat drawer: its thread (`useDocumentChat`, opened only while the drawer is open) and quotes into the… |
 | [`WorkbenchFrame.tsx`](workbench/WorkbenchFrame.tsx.md)           | ? |
-| [`WorkbenchSplit.tsx`](workbench/WorkbenchSplit.tsx.md)           | ? |
+| [`WorkbenchSplit.tsx`](workbench/WorkbenchSplit.tsx.md)           | The workbench's editor/render split: view choice, pane layout, page-edge resize handles and the view switch. |
 | [`pages.ts`](workbench/pages.ts.md)                               | The pages of the split view, the one source of their look. |
 | [`quote.ts`](workbench/quote.ts.md)                               | ? |
 | [`usePreparedWorkbench.ts`](workbench/usePreparedWorkbench.ts.md) | Prepares workbench files on disk, asking the backend once per item across double effects and remounts. |

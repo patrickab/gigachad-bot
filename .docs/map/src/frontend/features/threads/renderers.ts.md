@@ -1,6 +1,22 @@
 # `src/frontend/features/threads/renderers.ts`
 
-The thread view's extension points for harness items (contract thread-view-docked): native React UI for a…
+Registry of renderers for a thread's harness items and UI-only parts, read by the Pi transcript.
+
+The production registry behind `custom/<type>` Pi cards: ThreadTranscript calls renderHarnessItem and renderUiPart. Registrations are side effects of importing the registering module.
+
+Consumes:
+- ThreadItem from @/lib/client
+
+Provides:
+- registerItemRenderer / renderHarnessItem: ordered list, last matching registration wins, `harness` optional in the match
+- registerUiPartRenderer / renderUiPart: Map keyed by tool name
+- HarnessItem, UiPartItem, ItemMatch, ItemRenderer, UiPartRenderer types
+
+Invariants:
+- itemRenderers only grows: registering the same match twice keeps both and the later one wins
+
+Facts:
+- Writers: features/pi/renderers.ts (registerMessageRenderer, once per Pi custom type), features/pi/openFile.tsx, features/pi/ShellOutput.tsx (ui part); the only prod reader is features/pi/ThreadTranscript.tsx
 
 ## Directory
 

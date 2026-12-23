@@ -1,6 +1,17 @@
 # `src/frontend/features/pi/tools/DiffView.tsx`
 
-?
+One-line pass-through re-exporting the conversation feature's DiffView module under the old Pi path.
+
+Contains only `export * from "@/features/conversation/tools/DiffView"`. Its single importer is features/pi/FactoryTool.tsx (PairedResult).
+
+Consumes:
+- features/conversation/tools/DiffView
+
+Provides:
+- getResultDiff, PairedDiffResult, PairedResult (as re-exports; only PairedResult is imported)
+
+Invariants:
+- No logic of its own
 
 ## Directory
 

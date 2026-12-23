@@ -2,17 +2,17 @@
 
 Thread-feature hook that subscribes to a client Resource and loads it on mount, returning value and first-load error.
 
-A second hook named useResource, with a different signature from hooks/useResource.ts: it takes only the resource, loads unconditionally, and bypasses the startup-read banner and change-feed cursor wait that hooks/useResource.ts applies.
+useResource(resource) -> {value, error}: always loads on mount (no label, no enabled flag, no startup-read banner), aborts on unmount, keeps the error string of a failed load (not shown when aborted) and clears it on success. Has its own messageOf copy of the error-to-string conversion.
 
 Consumes:
 - Resource from @/lib/client
 
 Provides:
-- useResource(resource) returning { value, error }
+- useResource(resource): {value, error}
 
 Facts:
-- Used by features/threads/threadLists, threadSessions, threadUsage, threadWorkspace, features/pi/usePiSidebar and three mobile screens
-- Has its own local messageOf error formatter
+- Importers: threads/threadLists.ts, threadUsage.ts, threadWorkspace.ts, threadSessions.ts, pi/usePiSidebar.tsx, mobile/canvas/CanvasList.tsx, mobile/chat/ChatConversation.tsx, mobile/workbench/WorkbenchList.tsx
+- No test mocks it
 
 ## Directory
 

@@ -41,7 +41,7 @@
 | [`PopoverSelector.tsx`](ui/PopoverSelector.tsx.md)     | ? |
 | [`SaveAsModal.tsx`](ui/SaveAsModal.tsx.md)             | ? |
 | [`SelectionBubble.tsx`](ui/SelectionBubble.tsx.md)     | ? |
-| [`SidePanel.tsx`](ui/SidePanel.tsx.md)                 | Sidebar primitives: `SidePanel`, a floating card anchored to a window edge whose width eases open and closed and can be… |
+| [`SidePanel.tsx`](ui/SidePanel.tsx.md)                 | Sidebar primitives: the floating SidePanel card with an eased, draggable width, and the scrollbar-less SidePanelScroll. |
 | [`Skeleton.tsx`](ui/Skeleton.tsx.md)                   | ? |
 | [`StatusDot.tsx`](ui/StatusDot.tsx.md)                 | ? |
 | [`StyledSelect.tsx`](ui/StyledSelect.tsx.md)           | ? |

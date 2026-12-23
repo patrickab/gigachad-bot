@@ -30,13 +30,13 @@
 | [`palette.ts`](lib/palette.ts.md)                 | Fallback colors for `readToken` where no CSS custom property resolves (canvas fills, exports). |
 | [`pathTree.ts`](lib/pathTree.ts.md)               | Compressed path-prefix tree over path segments, for browsing flat filepaths as directories. Chains of directories with… |
 | [`paths.ts`](lib/paths.ts.md)                     | Return the last segment of a slash-separated path. |
-| [`pointer.ts`](lib/pointer.ts.md)                 | Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the… |
+| [`pointer.ts`](lib/pointer.ts.md)                 | Tracks one pointer drag on window until it lifts or is cancelled, with an early-cancel function. |
 | [`retryImport.ts`](lib/retryImport.ts.md)         | Lazy chunk loading that survives a rebuild: while the dev server recompiles (or a deploy swaps chunks) a chunk request… |
 | [`storage.ts`](lib/storage.ts.md)                 | Best-effort `localStorage` access: reads, writes and removals never throw (server render, blocked or full storage). |
 | [`store.ts`](lib/store.ts.md)                     | One value with listeners: `set` replaces it and calls every subscriber before it returns. |
 | [`themeTransition.ts`](lib/themeTransition.ts.md) | Color switches share one document, even when several workspace tabs are mounted. |
 | [`toolCalls.ts`](lib/toolCalls.ts.md)             | Reads tool-call records into the payload each renderer needs; the one place that knows tool names and their detail keys. |
-| [`utils.ts`](lib/utils.ts.md)                     | ? |
+| [`utils.ts`](lib/utils.ts.md)                     | Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-message and set toggling. |
 | [`workbenchLead.ts`](lib/workbenchLead.ts.md)     | The file lead of a workbench chat (contract workbench-chat): the lines that name a chat's file to its thread, when a… |
 
 ## Imports from

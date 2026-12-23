@@ -2,6 +2,18 @@
 
 The factory board: a repository's tasks as cards in state columns, with a resizable column gap.
 
+ColumnGap (onPointerDown, around lines 62-98) is a drag handle that copies SidePanel's resize handle: setPointerCapture on the element, pointermove plus lostpointercapture listeners on it, body cursor/user-select set and reset, an unmount cleanup through a stopDrag ref.
+
+Consumes:
+- lib/utils cn and errorMessage
+- ApiError for forceWouldAllow
+
+Provides:
+- FactoryBoard
+
+Facts:
+- Imports errorMessage from lib/utils for the delete-task refusal
+
 ## Directory
 
 - [`src/frontend/features/factory/`](../factory.md)

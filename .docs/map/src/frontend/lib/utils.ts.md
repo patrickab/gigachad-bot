@@ -1,6 +1,24 @@
 # `src/frontend/lib/utils.ts`
 
-?
+Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-message and set toggling.
+
+The one shared place for the app's tiny helpers. `errorMessage(cause, fallback)` is the shared unknown-error-to-text helper, imported by 51 files.
+
+Consumes:
+- clsx and tailwind-merge for `cn`
+
+Provides:
+- cn
+- errorMessage(cause, fallback): the Error's non-empty message, else the fallback
+- isTerminalKeyEvent, isEditableTarget, isModKey, isAltOnly
+- compactElapsed, toggled, isRecord, blobToDataUrl
+
+Invariants:
+- errorMessage returns the fallback for a non-Error and for an Error with an empty message
+
+Facts:
+- lib/client may not import it: eslint lets lib/client import only `@/lib/domain`, `@/lib/store`, `@/lib/paths` of the app
+- About 24 places under src/frontend still hand-roll `x instanceof Error ? x.message : String(x)`, which returns '' for an empty message instead of a fallback
 
 ## Directory
 

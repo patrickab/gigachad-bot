@@ -1,3 +1,7 @@
+// How often the app's chrome mounts, and which tabs a tab switch and a chat save re-render: counted on stubs of each piece.
+// - Trap: every backend read a tab makes on mount is stubbed in the `@/lib/client/api` mock. One left out reaches a running
+//   dev backend, and its answer re-renders every tab in the middle of a count
+// - Works with AppShell, TabManager, TabContent and the sidebar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useEffect } from "react"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
@@ -5,8 +9,6 @@ import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { useTab, type Tab } from "@/contexts/TabContext"
 import { useBranches } from "@/features/navigation/BranchContext"
 import type { Resource } from "@/lib/client"
-
-/** How often the chrome mounts, and which tabs a tab switch and a chat save re-render: counted on stubs of each piece. */
 
 const { renders, mounts, saved, branchMeta, promptLists } = vi.hoisted(() => ({
   /** Renders by piece; the surface's by tab id. */
@@ -79,8 +81,9 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchPromptList: promptLists,
   fetchPromptBlocks: async () => ({}),
   fetchPromptRaw: async () => ({ content: "old" }),
-  // The Pi session lists answer at once
+  // The Pi session lists and the harness catalog answer at once
   fetchThreads: async () => [],
+  fetchHarnesses: async () => [],
   fetchPiRepositories: async () => [],
 }))
 // Only the chat histories load, which a save reads again.

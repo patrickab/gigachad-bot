@@ -957,7 +957,7 @@
 │   │   │       ├── PopoverSelector.tsx           ?
 │   │   │       ├── SaveAsModal.tsx               ?
 │   │   │       ├── SelectionBubble.tsx           ?
-│   │   │       ├── SidePanel.tsx                 Sidebar primitives: `SidePanel`, a floating card anchored to a window edge whose width eases open and closed and can be…
+│   │   │       ├── SidePanel.tsx                 Sidebar primitives: the floating SidePanel card with an eased, draggable width, and the scrollbar-less SidePanelScroll.
 │   │   │       ├── Skeleton.tsx                  ?
 │   │   │       ├── StatusDot.tsx                 ?
 │   │   │       ├── StyledSelect.tsx              ?
@@ -1376,8 +1376,8 @@
 │   │   │   │   ├── sortedByValue.ts              Stable sort of rows by one sortable value with nulls last, shared by the factory sidebar's tables.
 │   │   │   │   ├── subagents.ts                  The subagent roster's data over a thread's items (contract thread-view, "Subagents"), folded into one row per child.
 │   │   │   │   ├── tools/                        ?
-│   │   │   │   │   ├── DiffView.tsx              ?
-│   │   │   │   │   └── format.ts                 ?
+│   │   │   │   │   ├── DiffView.tsx              One-line pass-through re-exporting the conversation feature's DiffView module under the old Pi path.
+│   │   │   │   │   └── format.ts                 One-line pass-through re-exporting the conversation feature's tool format helpers under the old Pi path.
 │   │   │   │   ├── types.ts                      Pi message, command, model and dialog shapes the thread UI reads, plus leftovers of the removed Pi RPC protocol.
 │   │   │   │   ├── useBrainstorm.ts              The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.…
 │   │   │   │   ├── useFastLaneTasks.ts           The fast-lane cards of a repo for the Plans tab: the core's `tasks.list` as the parsed tasks, provides…
@@ -1414,7 +1414,7 @@
 │   │   │   │   └── useSharedResource.ts          What a share link opens: undefined while loading, null for an unknown, rotated or revoked link.
 │   │   │   ├── threads/                          ?
 │   │   │   │   ├── SecretRequestCard.tsx         One open secret request of an agent thread, answered with a reference (contract thread-view, "Secret requests").
-│   │   │   │   ├── renderers.ts                  The thread view's extension points for harness items (contract thread-view-docked): native React UI for a…
+│   │   │   │   ├── renderers.ts                  Registry of renderers for a thread's harness items and UI-only parts, read by the Pi transcript.
 │   │   │   │   ├── threadLists.ts                React bindings of the user's thread lists and the harness catalog (`@/lib/client`'s `state/threadLists.ts`).
 │   │   │   │   ├── threadSessions.ts             React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the rows of a filter, kept live while…
 │   │   │   │   ├── threadUsage.ts                React bindings of the usage readouts (`@/lib/client`'s `state/threadUsage.ts`): a thread's token sums, every harness's…
@@ -1434,7 +1434,7 @@
 │   │   │       ├── Workbench.tsx                 The desktop workbench frame for one file or LaTeX project: Neovim, the rendered pane the owner draws and the Pi chat…
 │   │   │       ├── WorkbenchChat.tsx             A workbench's chat drawer: its thread (`useDocumentChat`, opened only while the drawer is open) and quotes into the…
 │   │   │       ├── WorkbenchFrame.tsx            ?
-│   │   │       ├── WorkbenchSplit.tsx            ?
+│   │   │       ├── WorkbenchSplit.tsx            The workbench's editor/render split: view choice, pane layout, page-edge resize handles and the view switch.
 │   │   │       ├── pages.ts                      The pages of the split view, the one source of their look.
 │   │   │       ├── quote.ts                      ?
 │   │   │       ├── usePreparedWorkbench.ts       Prepares workbench files on disk, asking the backend once per item across double effects and remounts.
@@ -1464,7 +1464,7 @@
 │   │   │   ├── usePolling.ts                     ?
 │   │   │   ├── useRequiredContext.ts             ?
 │   │   │   ├── useResetOnChange.ts               ?
-│   │   │   ├── useResource.ts                    React bindings for the data layer's shared resources and resource families, loading them as startup reads or quietly.
+│   │   │   ├── useResource.ts                    React bindings of the shared client resources and resource families, loading them as startup reads or quietly.
 │   │   │   ├── useRootFileDocument.ts            Load, edit, save and follow one file the backend serves, through a codec for its text.
 │   │   │   ├── useSelectionAction.ts             ?
 │   │   │   ├── useSpeechInput.ts                 Speech input: cuts the microphone stream at pauses and transcribes each segment once.
@@ -1578,7 +1578,7 @@
 │   │   │   │   ├── browser.ts                    The browser platform, and the Web API helpers the desktop platform shares with it.
 │   │   │   │   ├── desktop.ts                    The Tauri desktop platform, over the globals Tauri injects (no `@tauri-apps/*` package, contract desktop-app).
 │   │   │   │   └── index.ts                      The frontend's one platform seam: the browser or the Tauri desktop app, resolved once at module load.
-│   │   │   ├── pointer.ts                        Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the…
+│   │   │   ├── pointer.ts                        Tracks one pointer drag on window until it lifts or is cancelled, with an early-cancel function.
 │   │   │   ├── retryImport.ts                    Lazy chunk loading that survives a rebuild: while the dev server recompiles (or a deploy swaps chunks) a chunk request…
 │   │   │   ├── settings/                         ?
 │   │   │   │   ├── deviceSettings.ts             Per-device settings: the one registry of settings that belong to this browser (layout, open folders), kept in…
@@ -1587,7 +1587,7 @@
 │   │   │   ├── store.ts                          One value with listeners: `set` replaces it and calls every subscriber before it returns.
 │   │   │   ├── themeTransition.ts                Color switches share one document, even when several workspace tabs are mounted.
 │   │   │   ├── toolCalls.ts                      Reads tool-call records into the payload each renderer needs; the one place that knows tool names and their detail keys.
-│   │   │   ├── utils.ts                          ?
+│   │   │   ├── utils.ts                          Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-message and set toggling.
 │   │   │   └── workbenchLead.ts                  The file lead of a workbench chat (contract workbench-chat): the lines that name a chat's file to its thread, when a…
 │   │   ├── mathjax.d.ts                          ?
 │   │   ├── next-env.d.ts                         / <reference types="next" /> / <reference types="next/image-types/global" />
