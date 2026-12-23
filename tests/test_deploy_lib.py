@@ -74,3 +74,52 @@ def test_deploy_areas_refuses_an_unknown_kind():
     )
 
     assert done.returncode == 2
+
+
+def test_descendants_lists_the_whole_tree_children_first():
+    script = f"""
+source {REPOSITORY / "deploy/lib.sh"}
+bash -c 'bash -c "sleep 60 & wait" & wait' >/dev/null 2>&1 &
+root=$!
+until middle=$(pgrep -P "$root") && leaf=$(pgrep -P "$middle"); do sleep 0.05; done
+echo "$leaf $middle"
+echo $(descendants "$root")
+stop_tree 5 "$root"
+"""
+    done = subprocess.run(["bash", "-c", script], text=True, capture_output=True, timeout=30, check=True)
+    expected, listed = done.stdout.splitlines()
+
+    assert listed == expected
+
+
+def test_a_zombie_with_brackets_in_its_name_does_not_count_as_running(tmp_path):
+    odd = tmp_path / "a) R (b"
+    odd.symlink_to("/usr/bin/true")
+    script = f"""
+source {REPOSITORY / "deploy/lib.sh"}
+("$1" & exec sleep 20) >/dev/null 2>&1 &  # sleep never reaps the child it inherits
+parent=$!
+until zombie=$(ps -o pid=,stat= --ppid "$parent" | awk '$2 ~ /^Z/ {{ print $1 }}') && [[ -n "$zombie" ]]; do sleep 0.02; done
+running "$zombie" && echo running || echo ended
+running $$ && echo running || echo ended
+kill "$parent"
+"""
+    done = subprocess.run(["bash", "-c", script, "_", str(odd)], text=True, capture_output=True, timeout=30, check=True)
+
+    assert done.stdout.split() == ["ended", "running"]
+
+
+def test_a_service_asking_for_a_restart_starts_again_without_the_pause_of_a_failure(tmp_path):
+    # run-pi-host.sh ends with status 75 once a commit changed its sources.
+    runs = tmp_path / "runs"
+    script = f"""
+source <(sed -n '/^restart_on_failure() {{/,/^}}/p' {REPOSITORY / "run.sh"})
+sleep() {{ echo pause >> "$RUNS"; }}
+service() {{ echo run >> "$RUNS"; return "$(sed -n "$(grep -c run "$RUNS")p" <<< $'75\\n1\\n0')"; }}
+restart_on_failure service
+"""
+    subprocess.run(
+        ["bash", "-c", script], cwd=tmp_path, env={"PATH": "/usr/bin:/bin", "RUNS": str(runs)}, timeout=30, check=True
+    )
+
+    assert runs.read_text().split() == ["run", "run", "pause", "run"]

@@ -37,9 +37,6 @@ const nextConfig = {
   // The notebook editor is client-only (`features/notebook`), these are the build seams `@datalayer/jupyter-react` needs
   // (see its `examples/next-js/next.config.mjs`). `options.webpack` is Next's own webpack: a second copy breaks every module.
   transpilePackages: ["@jupyterlab/settingregistry", "@jupyterlite/settings"],
-  // Turbopack's on-disk dev cache (default on) goes stale under the constant edits of agents: `next dev` then panics on
-  // every hot update ("Cell ... no longer exists", EcmascriptMergedChunkVersion) and the page reloads without end.
-  experimental: { turbopackFileSystemCacheForDev: false },
   // `next dev` runs Turbopack, a build runs webpack (`package.json`): both blocks below describe the same seams.
   turbopack: {
     root: frontendDir,
@@ -91,7 +88,18 @@ const nextConfig = {
 // once, for the browser, not a second time for a server render.
 const devEntry = { "@/app/_components/AppEntry": "./app/_components/AppEntry.dev.tsx" };
 
+const devExperimental = {
+  // The React compiler inside Turbopack instead of in some 20 Node helper processes: a third of the memory and half the CPU
+  // of a cold start. Builds run webpack, which refuses the flag. A page that fails with a ReferenceError on a class name:
+  // vercel/next.js#100376.
+  turbopackRustReactCompiler: true,
+  // Turbopack's on-disk dev cache (default on) once went stale under the constant edits of agents: `next dev` panicked on
+  // every hot update ("Cell ... no longer exists", EcmascriptMergedChunkVersion) and the page reloaded without end. A cache
+  // is valid only for the folder and the NEXT_PUBLIC_* values it was made with.
+  turbopackFileSystemCacheForDev: false,
+};
+
 export default function config(phase) {
   if (phase !== PHASE_DEVELOPMENT_SERVER) return nextConfig;
-  return { ...nextConfig, turbopack: { ...nextConfig.turbopack, resolveAlias: { ...nextConfig.turbopack.resolveAlias, ...devEntry } } };
+  return { ...nextConfig, experimental: devExperimental, turbopack: { ...nextConfig.turbopack, resolveAlias: { ...nextConfig.turbopack.resolveAlias, ...devEntry } } };
 }

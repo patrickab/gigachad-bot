@@ -46,9 +46,9 @@ cleanup() {
     local tree launchers=()
     # Only what lives in this run's own cgroup: a factory runner is a descendant of this run but runs in a systemd
     # scope of its own, and must survive a restart of this stack.
-    local own
+    local own cgroup
     own=$(cat /proc/$$/cgroup 2>/dev/null)
-    mapfile -t tree < <(for pid in $(descendants $$); do [[ "$(cat "/proc/$pid/cgroup" 2>/dev/null)" == "$own" ]] && printf '%s\n' "$pid"; done)
+    mapfile -t tree < <(for pid in $(descendants $$); do cgroup=''; { read -r cgroup <"/proc/$pid/cgroup"; } 2>/dev/null || true; [[ "$cgroup" == "$own" ]] && printf '%s\n' "$pid"; done)
     for pid in "$backend_pid" "$frontend_pid" "${service_pids[@]}"; do
         [[ -n "$pid" ]] && launchers+=("$pid")
     done
@@ -60,7 +60,8 @@ cleanup() {
     printf 'Done.\n'
 }
 
-# Runs `command` again 5 s after each failure, until it exits 0 (e.g. it reuses an instance already on its port).
+# Runs `command` again 5 s after each failure, until it exits 0 (e.g. it reuses an instance already on its port);
+# at once after status 75, with which run-pi-host.sh asks for a restart.
 # For a service in the background: TERM is passed on to the running command and ends the loop.
 restart_on_failure() {
     local child='' status
@@ -71,6 +72,7 @@ restart_on_failure() {
         status=0
         wait "$child" || status=$?
         [[ "$status" -eq 0 ]] && return 0
+        [[ "$status" -eq 75 ]] && continue
         printf '%s ended with status %s, starting it again in 5 s\n' "$(basename -- "$1")" "$status" >&2
         # In the background: bash handles TERM only once a foreground command ended
         sleep 5 &

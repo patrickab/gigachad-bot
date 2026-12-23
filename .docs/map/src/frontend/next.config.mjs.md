@@ -22,11 +22,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/next.config.mjs:94-97` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/next.config.mjs:102-105` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/next.config.mjs:94-97` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/next.config.mjs:102-105` · function · ×0 files · ×0 uses
 
 ```js
 export default function config(phase)
