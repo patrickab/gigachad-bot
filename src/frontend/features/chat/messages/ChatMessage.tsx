@@ -16,8 +16,6 @@ interface ChatMessageProps {
   role: "user" | "assistant"
   content: string
   index: number
-  /** The question's delete, confirmed first. */
-  onDelete?: (index: number) => void
   /** The question's edit, confirmed first when later pairs go with it. */
   onEdit?: (index: number, text: string) => void
   /** Counts the pairs after the one at `index`, for the edit's confirmation. */
@@ -80,17 +78,17 @@ export function AssistantMessageContent({
             </motion.span>
             <span className="font-medium tracking-wide uppercase group-hover/reason:text-ink transition-colors">Reasoning</span>
           </summary>
-          <p className="mt-1 pl-4 border-l-2 border-divider/80 text-xs text-ink-subtle leading-relaxed whitespace-pre-wrap italic">
-            {thought}
-          </p>
+          <div className="mt-1 border-l-2 border-divider/80 pl-4 opacity-80">
+            <LaTeXMarkdown content={thought} streaming={isStreaming} compact />
+          </div>
         </details>
       )}
-      <LaTeXMarkdown content={cleanContent} streaming={isStreaming} compact={compact} />
+      <LaTeXMarkdown outline content={cleanContent} streaming={isStreaming} compact={compact} />
     </div>
   )
 }
 
-function ChatMessageInner({ role, content, index, onDelete, onEdit, laterTurnsOf, onBranch, toolRunning, isStreaming, attachments, onAttachmentClick, onCollapse }: ChatMessageProps) {
+function ChatMessageInner({ role, content, index, onEdit, laterTurnsOf, onBranch, toolRunning, isStreaming, attachments, onAttachmentClick, onCollapse }: ChatMessageProps) {
   const isUser = role === "user"
   const openAttachment = useCallback((attachment: Attachment) => onAttachmentClick?.(index, attachment), [onAttachmentClick, index])
   const body = (
@@ -119,7 +117,6 @@ function ChatMessageInner({ role, content, index, onDelete, onEdit, laterTurnsOf
       <TurnQuestion
         text={content}
         live={isStreaming}
-        onDelete={onDelete && (() => onDelete(index))}
         onEdit={onEdit && ((text) => onEdit(index, text))}
         laterTurns={laterTurnsOf && (() => laterTurnsOf(index))}
         onCollapse={onCollapse}

@@ -86,17 +86,6 @@ describe("thread turn actions", () => {
     vi.mocked(fetch).mockImplementation(threadBackendFetch)
   })
 
-  it("deletes a turn after naming the later turns it drops, keeping the workspace files", async () => {
-    await renderThread(["checkpoints"])
-
-    await pressAction("u1", "first", "Delete turn")
-    expect(screen.getByText("Its question and answer are deleted for good, with the 2 later turns.")).toBeTruthy()
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Delete" })) })
-
-    await waitFor(() => expect(bodiesOf("POST", "/threads/t1/remove-turn")).toEqual([{ turn: "turn-1", dryRun: false, restoreFiles: false }]))
-    expect(bodiesOf("POST", "/threads/t1/send")).toEqual([])
-  })
-
   it("edits the first turn in place after naming the later turns, restoring files, then sends the text and images", async () => {
     await renderThread(["checkpoints", "fileRestore"])
 
@@ -113,13 +102,12 @@ describe("thread turn actions", () => {
     expect(bodiesOf("POST", "/threads")).toEqual([])
   })
 
-  it("offers neither edit nor delete when the harness has no checkpoints", async () => {
+  it("offers no edit when the harness has no checkpoints", async () => {
     await renderThread([])
 
     await waitFor(() => expect(bodiesOf("GET", "/threads/t1/items")).toHaveLength(1))
-    const actions = questionActions("u2", "second")
-    expect(within(actions).getByRole("button", { name: "Copy message" })).toBeTruthy()
-    expect(within(actions).queryByRole("button", { name: "Edit message" })).toBeNull()
-    expect(within(actions).queryByRole("button", { name: "Delete turn" })).toBeNull()
+    fireEvent.click(await screen.findByRole("button", { name: "first" }))
+    expect(screen.getAllByRole("button", { name: "Collapse question and answer" }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole("button", { name: "Edit message" })).toBeNull()
   })
 })

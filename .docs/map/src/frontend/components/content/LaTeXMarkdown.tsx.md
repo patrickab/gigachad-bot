@@ -1,6 +1,6 @@
 # `src/frontend/components/content/LaTeXMarkdown.tsx`
 
-Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file links and optional checkbox toggling.
+The app's markdown component: Streamdown with KaTeX math, code, diagrams, copy-as-markdown and optional editing. Every…
 
 ## Directory
 
@@ -9,7 +9,18 @@ Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file link
 ## Imports
 
 - [`src/frontend/components/content/MissingFile.tsx`](MissingFile.tsx.md)
+- [`src/frontend/components/content/markdown/BlockLayer.tsx`](markdown/BlockLayer.tsx.md)
+- [`src/frontend/components/content/markdown/Outline.tsx`](markdown/Outline.tsx.md)
+- [`src/frontend/components/content/markdown/TableCellEditor.tsx`](markdown/TableCellEditor.tsx.md)
+- [`src/frontend/components/content/markdown/anchors.ts`](markdown/anchors.ts.md)
+- [`src/frontend/components/content/markdown/boxGlyphs.ts`](markdown/boxGlyphs.ts.md)
+- [`src/frontend/components/content/markdown/components.tsx`](markdown/components.tsx.md)
+- [`src/frontend/components/content/markdown/literalTags.ts`](markdown/literalTags.ts.md)
+- [`src/frontend/components/content/markdown/markdownTables.ts`](markdown/markdownTables.ts.md)
+- [`src/frontend/components/content/markdown/math.ts`](markdown/math.ts.md)
+- [`src/frontend/components/content/markdown/sourceBlocks.ts`](markdown/sourceBlocks.ts.md)
 - [`src/frontend/contexts/HostScaleContext.ts`](../../contexts/HostScaleContext.ts.md)
+- [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
 - [`src/frontend/hooks/useViewportReframe.ts`](../../hooks/useViewportReframe.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -36,6 +47,7 @@ Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file link
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../../features/editor/pdf/PdfAssistant.tsx.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
+- [`src/frontend/features/factory/ReviewStep.tsx`](../../features/factory/ReviewStep.tsx.md)
 - [`src/frontend/features/factory/TaskHandoff.tsx`](../../features/factory/TaskHandoff.tsx.md)
 - [`src/frontend/features/factory/TaskSession.tsx`](../../features/factory/TaskSession.tsx.md)
 - [`src/frontend/features/factory/TaskTimeline.tsx`](../../features/factory/TaskTimeline.tsx.md)
@@ -44,6 +56,8 @@ Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file link
 - [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../../features/mobile/files/MarkdownFileView.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../../features/mobile/thread/transcriptParts.tsx.md)
 - [`src/frontend/features/notebook/markdownRenderer.tsx`](../../features/notebook/markdownRenderer.tsx.md)
+- [`src/frontend/features/pi/BrainstormCards.tsx`](../../features/pi/BrainstormCards.tsx.md)
+- [`src/frontend/features/pi/BrainstormDocument.tsx`](../../features/pi/BrainstormDocument.tsx.md)
 - [`src/frontend/features/pi/BtwPanel.tsx`](../../features/pi/BtwPanel.tsx.md)
 - [`src/frontend/features/pi/DecideInbox.tsx`](../../features/pi/DecideInbox.tsx.md)
 - [`src/frontend/features/pi/FactoryCard.tsx`](../../features/pi/FactoryCard.tsx.md)
@@ -66,22 +80,22 @@ Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file link
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×33 | ×49 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:131` |
-| [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:78-82` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×36 | ×58 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:275` |
+| [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:93-97` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:131` · constant · ×33 files · ×49 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:275` · constant · ×36 files · ×58 uses
 
 ```tsx
 export const LaTeXMarkdown
 ```
 
-Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`.
+Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`.
 
 <a id="interface-FileLinks"></a>
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:78-82` · interface · ×10 files · ×18 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:93-97` · interface · ×10 files · ×18 uses
 
 ```tsx
 export interface FileLinks

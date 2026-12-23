@@ -22,7 +22,7 @@ import { isInside } from "@/lib/paths"
 
 // Reads call the client at load time, never at import, so tests mocking only part of the client can still import this module.
 
-/** The backend's config for this login: default models, host access, Neovim, LearnHarness, the animated background. */
+/** The backend's config for this login: default models, host access, Neovim, the animated background. */
 export const backendConfigResource = createResource((signal) => fetchBackendConfig(signal))
 
 export const modelsResource = createResource((signal) => fetchModels(signal))

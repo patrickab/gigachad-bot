@@ -23,7 +23,7 @@ File root routes under /api/fileroots (and the file viewer's text read), typed b
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:53-56` |
-| [`writeRootFile`](#interface-writeRootFile) | function | ×5 | ×5 |  | `src/frontend/lib/client/api/fileroots.ts:48-50` |
+| [`writeRootFile`](#interface-writeRootFile) | function | ×6 | ×6 |  | `src/frontend/lib/client/api/fileroots.ts:48-50` |
 | [`addFileRoot`](#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:24-26` |
 | [`fileRootTree`](#interface-fileRootTree) | function | ×2 | ×2 | Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. | `src/frontend/lib/client/api/fileroots.ts:20-22` |
 | [`browseDirectories`](#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/client/api/fileroots.ts:39-41` |
@@ -46,7 +46,7 @@ Read a file's text content (markdown / unknown-treated-as-text).
 
 <a id="interface-writeRootFile"></a>
 
-**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:48-50` · function · ×5 files · ×5 uses
+**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:48-50` · function · ×6 files · ×6 uses
 
 ```ts
 export async function writeRootFile(path: string, content: string): Promise<void>

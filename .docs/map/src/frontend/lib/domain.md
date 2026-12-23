@@ -29,7 +29,7 @@
 | [`pairs.ts`](domain/pairs.ts.md)                         | ? |
 | [`projects.ts`](domain/projects.ts.md)                   | Project wire types (aliases of the backend's schema, a few fields narrowed for the UI) and project lookups. |
 | [`threads.ts`](domain/threads.ts.md)                     | Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-api) and the thread socket's frames. |
-| [`types.ts`](domain/types.ts.md)                         | The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi, learn) and the shapes… |
+| [`types.ts`](domain/types.ts.md)                         | The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi) and the shapes the… |
 | [`usageReport.ts`](domain/usageReport.ts.md)             | Usage dashboard report, the shape `GET /api/threads/usage/report` returns (`src/lib/usage_report.py`). Adapted from… |
 | [`viewport.ts`](domain/viewport.ts.md)                   | ? |
 | [`workbench.ts`](domain/workbench.ts.md)                 | Decides which files open in the workbench: .tex/.bib/.sty/.cls are LaTeX, .md is Markdown, notes excluded. |
@@ -62,7 +62,6 @@
 - [`src/frontend/features/editor/pdf/`](../features/editor/pdf.md)
 - [`src/frontend/features/factory/`](../features/factory.md)
 - [`src/frontend/features/latex/`](../features/latex.md)
-- [`src/frontend/features/learn/`](../features/learn.md)
 - [`src/frontend/features/memory/`](../features/memory.md)
 - [`src/frontend/features/mobile/canvas/`](../features/mobile/canvas.md)
 - [`src/frontend/features/mobile/chat/`](../features/mobile/chat.md)
@@ -93,10 +92,9 @@
 | [`Point`](domain/edgeRouting.ts.md#interface-Point) | interface | ×14 | ×35 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×14 | ×78 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:279-302` |
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×12 | ×61 |  | `src/frontend/lib/domain/types.ts:166-173` |
-| [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×10 | ×24 |  | `src/frontend/lib/domain/types.ts:186` |
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | interface | ×9 | ×29 | A task as every client sees it (the core's `TaskView`). | `src/frontend/lib/domain/factory.ts:168-205` |
-| [`LearnView`](domain/types.ts.md#interface-LearnView) | type | ×9 | ×24 | What a learn tab shows in LearnHarness's shared frame. | `src/frontend/lib/domain/types.ts:213-217` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×9 | ×17 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:222` |
+| [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×9 | ×22 |  | `src/frontend/lib/domain/types.ts:186` |
 | [`ProjectDocument`](domain/projects.ts.md#interface-ProjectDocument) | type | ×9 | ×28 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12` |
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×9 | ×17 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:21` |
 | [`Json`](domain/threads.ts.md#interface-Json) | type | ×8 | ×16 |  | `src/frontend/lib/domain/threads.ts:29` |
@@ -110,7 +108,6 @@
 | [`CheckpointId`](domain/threads.ts.md#interface-CheckpointId) | type | ×6 | ×8 |  | `src/frontend/lib/domain/threads.ts:24` |
 | [`FactoryWave`](domain/factory.ts.md#interface-FactoryWave) | type | ×6 | ×12 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:330` |
 | [`Harness`](domain/threads.ts.md#interface-Harness) | type | ×6 | ×8 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:61` |
-| [`LearnSession`](domain/types.ts.md#interface-LearnSession) | type | ×6 | ×18 | A LearnHarness learn session and the project it is grouped under (`GET /api/learn/sessions`). | `src/frontend/lib/domain/types.ts:220` |
 | [`OutgoingImage`](domain/threads.ts.md#interface-OutgoingImage) | type | ×6 | ×7 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:332` |
 | [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×6 | ×50 |  | `src/frontend/lib/domain/threads.ts:22` |
 | [`ThreadImage`](domain/threads.ts.md#interface-ThreadImage) | interface | ×6 | ×9 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:231-234` |
@@ -405,12 +402,6 @@ The engine-neutral transcript item every agent view renders (contract thread-vie
 export type Message
 ```
 
-**`ModelsResponse`** · `src/frontend/lib/domain/types.ts:186` · type · ×10 files · ×24 uses
-
-```ts
-export type ModelsResponse
-```
-
 **`FactoryTask`** · `src/frontend/lib/domain/factory.ts:168-205` · interface · ×9 files · ×29 uses
 
 ```ts
@@ -419,14 +410,6 @@ export interface FactoryTask
 
 A task as every client sees it (the core's `TaskView`).
 
-**`LearnView`** · `src/frontend/lib/domain/types.ts:213-217` · type · ×9 files · ×24 uses
-
-```ts
-export type LearnView
-```
-
-What a learn tab shows in LearnHarness's shared frame.
-
 **`ModelRef`** · `src/frontend/lib/domain/threads.ts:222` · type · ×9 files · ×17 uses
 
 ```ts
@@ -434,6 +417,12 @@ export type ModelRef
 ```
 
 The model a thread runs: harness, model id and thinking level.
+
+**`ModelsResponse`** · `src/frontend/lib/domain/types.ts:186` · type · ×9 files · ×22 uses
+
+```ts
+export type ModelsResponse
+```
 
 **`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:12` · type · ×9 files · ×28 uses
 
@@ -538,14 +527,6 @@ export type Harness
 ```
 
 An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it cannot start threads now.
-
-**`LearnSession`** · `src/frontend/lib/domain/types.ts:220` · type · ×6 files · ×18 uses
-
-```ts
-export type LearnSession
-```
-
-A LearnHarness learn session and the project it is grouped under (`GET /api/learn/sessions`).
 
 **`OutgoingImage`** · `src/frontend/lib/domain/threads.ts:332` · type · ×6 files · ×7 uses
 

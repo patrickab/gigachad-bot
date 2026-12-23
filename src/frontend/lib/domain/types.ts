@@ -1,4 +1,4 @@
-// The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi, learn) and the shapes the
+// The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi) and the shapes the
 // backend's non-thread routes answer. Agent-thread wire shapes live in `./threads.ts`, not here.
 // - A shape the backend's schema declares is an alias of the generated type (narrowed only where noted); the rest (saved
 //   messages, tool-call records, SSE payloads) has no schema and stays hand-written
@@ -34,7 +34,7 @@ export interface Attachment {
 }
 
 /** The tools this build can actually offer the model. */
-export type ToolName = "web_search" | "deep_research" | "sandbox_plot" | "diagram" | "mindmap" | "latex_ocr" | "workspace_agent" | "start_learn_session"
+export type ToolName = "web_search" | "deep_research" | "sandbox_plot" | "diagram" | "mindmap" | "latex_ocr" | "workspace_agent"
 
 /** A name read back from a saved chat. Widened past `ToolName` so old chats still render,
  *  while only `ToolName` may be sent as an offered tool. */
@@ -209,12 +209,3 @@ export type PiView =
   | { threadId: string | null; repo: string; sessionId?: undefined }
   | { sessionId: string; repo: string; threadId?: undefined }
 
-/** What a learn tab shows in LearnHarness's shared frame. */
-export type LearnView =
-  | { kind: "home" }
-  /** A new session, teaching unless `sessionKind` says practice (LearnHarness's Practice entry). */
-  | { kind: "new"; sessionKind?: "teach" | "practice" }
-  | { kind: "session"; sessionId: string }
-
-/** A LearnHarness learn session and the project it is grouped under (`GET /api/learn/sessions`). */
-export type LearnSession = Schemas["LearnSessionEntry"]

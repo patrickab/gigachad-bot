@@ -30,7 +30,21 @@ const turndown = new TurndownService({
 turndown.use(gfm)
 // Keep the text as written, escaping would turn `snake_case` into `snake\_case`.
 turndown.escape = (text) => text
-turndown.remove(["button", "style", "script"])
+/** Interface around the text, which a native copy leaves out as well. */
+const NOT_CONTENT = "button, style, script, nav, svg, .sr-only, .select-none, [aria-hidden=true]"
+turndown.remove((node) => node.matches(NOT_CONTENT))
+turndown.addRule("taskBox", {
+  filter: (node) => node.matches("input[type=checkbox]"),
+  replacement: (_content, node) => ((node as HTMLInputElement).checked ? "[x]" : "[ ]"),
+})
+// A toggle cut off before its summary is plain content
+turndown.addRule("summary", { filter: "summary", replacement: (content) => `<summary>${content.trim()}</summary>\n\n` })
+turndown.addRule("details", {
+  filter: "details",
+  replacement: (content, node) => (node as HTMLElement).querySelector(":scope > summary")
+    ? `\n\n<details>\n${content.trim()}\n\n</details>\n\n`
+    : `\n\n${content}\n\n`,
+})
 turndown.addRule("katexDisplay", {
   filter: (node) => isElement(node) && node.classList.contains("katex-display"),
   replacement: (_content, node) => `\n\n$$\n${latexOf(node as HTMLElement)}\n$$\n\n`,
@@ -98,6 +112,32 @@ function cloneWithListContext(item: HTMLElement): Node {
   return listClone
 }
 
+const elementAt = (node: Node) => isElement(node) ? node : node.parentElement
+
+/** The range with a formula at either end taken whole: part of one has no LaTeX source. */
+function withWholeFormulas(range: Range): Range {
+  const whole = range.cloneRange()
+  const formulaAt = (node: Node) => elementAt(node)?.closest(".katex-display") ?? elementAt(node)?.closest(".katex")
+  const first = formulaAt(range.startContainer)
+  const last = formulaAt(range.endContainer)
+  if (first) whole.setStartBefore(first)
+  if (last) whole.setEndAfter(last)
+  return whole
+}
+
+function cloneSelected(range: Range): DocumentFragment {
+  const fragment = withWholeFormulas(range).cloneContents()
+  // Rows without their header are no markdown table
+  const header = elementAt(range.startContainer)?.closest("table")?.tHead
+  const cutTable = header && fragment.querySelector("table")
+  if (cutTable && !cutTable.tHead) cutTable.prepend(header.cloneNode(true))
+  // A closed toggle of the interface (reasoning, tool output) is not on screen, one in a text is part of its source
+  for (const details of fragment.querySelectorAll("details:not([open])")) {
+    if (fragment.querySelector("[data-markdown-root]") && !details.closest("[data-markdown-root]")) details.remove()
+  }
+  return fragment
+}
+
 /** Markdown for the current selection inside `root`, or null when nothing is selected. */
 export function selectionToMarkdown(selection: Selection, root: HTMLElement): string | null {
   if (selection.isCollapsed || selection.rangeCount === 0) return null
@@ -105,7 +145,24 @@ export function selectionToMarkdown(selection: Selection, root: HTMLElement): st
   const source = findSourceElement(range, normalizeWhitespace(selection.toString()), root)
 
   const wrapper = document.createElement("div")
-  if (!source) wrapper.append(range.cloneContents())
+  if (!source) wrapper.append(cloneSelected(range))
   else wrapper.append(source.tagName === "LI" ? cloneWithListContext(source) : source.cloneNode(true))
   return turndown.turndown(wrapper).trim() || null
+}
+
+/**
+ * Document-level `copy` handler for a selection no single text contains: across messages, or begun beside one.
+ * Leaves editors and selections without rendered markdown to the browser.
+ */
+export function copyAcrossTexts(event: ClipboardEvent): void {
+  if (event.defaultPrevented || !event.clipboardData) return
+  if (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable=true]")) return
+  const selection = window.getSelection()
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return
+  const range = selection.getRangeAt(0)
+  if (![...document.querySelectorAll("[data-markdown-root]")].some((root) => range.intersectsNode(root))) return
+  const markdown = selectionToMarkdown(selection, document.body)
+  if (!markdown) return
+  event.preventDefault()
+  event.clipboardData.setData("text/plain", markdown)
 }

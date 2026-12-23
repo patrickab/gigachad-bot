@@ -40,6 +40,6 @@ describe("createIncrementalHighlighter", () => {
     const lines = await highlighter.highlight("y = 1\nz = 2")
     expect(whole(lines)).toBe(markup(await highlightCode("y = 1\nz = 2", "python")))
     expect(lines?.preClass).toContain("shiki")
-    expect(lines?.preStyle["--shiki-dark"]).toMatch(/^#/)
+    expect(lines?.preStyle["--shiki-dark"]).toBe("var(--ink)")
   })
 })

@@ -1,5 +1,5 @@
 /**
- * The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory, learn).
+ * The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory).
  * - Provides the conversation bar's measured fit (`TopBarFitContext`) to the bar's controls and the chat column
  * - Provides the factory agent window's opener (`AgentWindowContext`) and mounts that one window (`AgentWindow`)
  * - Trap: a card bar (its controls cover the column) moves a conversation's surface below the bar; otherwise it runs under the bar
@@ -24,7 +24,6 @@ import type { useCanvasView } from "@/features/editor/canvas/useCanvasView"
 import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchitectureWindow"
 import { LazyAgentWindow, LazyFactorySurface } from "@/features/factory/LazyFactory"
 import { AgentWindowContext } from "@/features/pi/agentWindow"
-import { LazyLearnModelSelector, LazyLearnPlanButton, LazyLearnReasoningSelector, LazyLearnSurface } from "@/features/learn/LazyLearn"
 import { LazyLatexWorkbench } from "@/features/latex/LazyLatexWorkbench"
 import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/features/workbench/LazyWorkbench"
 import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
@@ -46,7 +45,7 @@ import { workbenchKindOf } from "@/lib/domain/workbench"
 import { isNotebookPath } from "@/lib/paths"
 import { platform } from "@/lib/platform"
 
-/** Model picker props shared by the chat, document, learn and Pi top bars. */
+/** Model picker props shared by the chat, document and Pi top bars. */
 export type ModelProps = Omit<ComponentProps<typeof ModelDropdown>, "selectedModel" | "onSelect" | "chatColumn">
 
 /** The parts of the tab's canvas view state that the canvas surface reads. */
@@ -352,25 +351,6 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
         right: <><TopBarPill><ThemeToggle /></TopBarPill>{filePanelToggle}</>,
         runsUnderTopBar: false,
         body: <LazyFactorySurface item={shown} />,
-      }
-      case "learn": {
-        const learnView = shown.learn ?? null
-        return {
-          left: learnView && <>
-            <TopBarPill>
-              <LazyLearnReasoningSelector view={learnView} />
-            </TopBarPill>
-            <TopBarTransparent>
-              <LazyLearnModelSelector view={learnView} {...modelProps} />
-            </TopBarTransparent>
-          </>,
-          right: <TopBarPill>
-            {learnView && <LazyLearnPlanButton view={learnView} />}
-            <ThemeToggle />
-          </TopBarPill>,
-          runsUnderTopBar: false,
-          body: learnView ? <LazyLearnSurface view={learnView} onViewChange={(learn) => setWorkspaceItem({ ...shown, learn })} /> : chatBody,
-        }
       }
     }
   }

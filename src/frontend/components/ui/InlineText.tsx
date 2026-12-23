@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react"
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
+import { handleListKey } from "@gigachad/chat-ui"
 import { cn } from "@/lib/utils"
 
 interface InlineTextProps {
@@ -7,6 +8,8 @@ interface InlineTextProps {
   label: string
   /** A textarea: Enter confirms, Shift+Enter inserts a newline. Otherwise a one-line input. */
   multiline?: boolean
+  /** Draws the value while it is not edited, e.g. as markdown. Links, buttons and toggles in it keep their own click. */
+  renderValue?: (value: string) => ReactNode
   /** Starts in the editor, focused (a rename, an add row). */
   startEditing?: boolean
   /** Shows a one-line "Reason" input under the editor; its text reaches `onSave`. */
@@ -23,7 +26,7 @@ const EDITOR_CLASS = "w-full resize-none bg-surface-elevated text-ink outline-no
 const FOCUS_CLASS = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
 /** Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. */
-export function InlineText({ value, label, multiline, startEditing, withReason, onSave, onDone, className }: InlineTextProps) {
+export function InlineText({ value, label, multiline, renderValue, startEditing, withReason, onSave, onDone, className }: InlineTextProps) {
   const [isEditing, setIsEditing] = useState(Boolean(startEditing))
   const [draft, setDraft] = useState(value)
   const [reason, setReason] = useState("")
@@ -63,7 +66,9 @@ export function InlineText({ value, label, multiline, startEditing, withReason, 
       return
     }
     const isNewline = multiline && event.shiftKey
-    if (event.key !== "Enter" || isNewline) return
+    if (event.key !== "Enter") return
+    // SAFETY: a multiline editor is a textarea
+    if (isNewline) return void handleListKey(event as KeyboardEvent<HTMLTextAreaElement>)
     event.preventDefault()
     void confirm()
   }
@@ -78,6 +83,19 @@ export function InlineText({ value, label, multiline, startEditing, withReason, 
 
   if (!isEditing) {
     const isEmpty = value === ""
+    if (renderValue && !isEmpty) {
+      const openFromText = (event: MouseEvent) => {
+        if ((event.target as Element).closest("a, button, summary, [role=button]:not([data-inline-text])") || window.getSelection()?.isCollapsed === false) return
+        open()
+      }
+      return <div role="button" data-inline-text tabIndex={0} aria-label={label} onClick={openFromText}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || event.target !== event.currentTarget) return
+          event.preventDefault()
+          open()
+        }}
+        className={cn(TEXT_CLASS, FOCUS_CLASS, "cursor-text text-ink-muted", className)}>{renderValue(value)}</div>
+    }
     return <span role="button" tabIndex={0} aria-label={label} onClick={open}
       onKeyDown={(event) => {
         if (event.key !== "Enter") return

@@ -39,6 +39,11 @@ export interface DocumentEditorProps {
   model?: string
 }
 
+/** Whether the preview shows the text itself: wiki links and images are resolved by the backend, so its text is not the source an edit could go into. */
+function isShownAsWritten(content: string): boolean {
+  return !/\[\[|!\[/.test(content)
+}
+
 function editorLanguage(path: string): string {
   if (path.endsWith(".tex")) return "latex"
   if (path.endsWith(".c4")) return "likec4"
@@ -96,6 +101,14 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
     if (content !== null && !saving) void save(content)
   }
 
+  /** An edit in the preview is an edit of the text. Neovim's buffer holds the text while it runs, so there it goes to disk and is merged like any change on disk. */
+  const handlePreviewEdit = (next: string) => {
+    handleTextChange(next)
+    if (!neovim.enabled) return
+    void save(next)
+    neovimSession.send({ type: "set_content", content: next, path })
+  }
+
   useEventListener("document", "keydown", (event) => {
     if (!isActive) return
     if (!neovim.enabled && isModKey(event) && (event.key === "s" || event.key === "Enter")) {
@@ -127,7 +140,9 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
     >
       {isPlot
         ? plotFigure ? <PlotElement figure={plotFigure} fill /> : <p className="text-xs text-danger">This plot file is not valid Plotly JSON.</p>
-        : <LaTeXMarkdown content={renderedContent ?? content} />}
+        : language === "markdown" && isShownAsWritten(content)
+          ? <LaTeXMarkdown outline content={content} onContentChange={handlePreviewEdit} />
+          : <LaTeXMarkdown outline content={renderedContent ?? content} />}
     </div>
   )
 

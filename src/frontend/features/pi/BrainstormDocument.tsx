@@ -10,6 +10,7 @@
 
 import { useId, type ReactNode } from "react"
 import { Check } from "lucide-react"
+import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PillTabs } from "@/components/ui/PillTabs"
 import type { BrainstormDecision, BrainstormPoint, BrainstormItem } from "@/lib/domain/brainstorm"
 import { cn } from "@/lib/utils"
@@ -89,10 +90,9 @@ function BuiltOnEntry({ line, actions }: { line: BuiltOnLine; actions: OverviewA
 function Note({ kind, text, detail, state }: { kind?: string; text?: string; detail?: string; state?: string }) {
   return (
     <div className="min-w-0">
-      <p className="whitespace-pre-wrap break-words">
-        <span className="text-ink-faint">{kind}: </span>{text}{state && <span className="text-ink-faint"> · {state}</span>}
-      </p>
-      {detail && <p className="whitespace-pre-wrap break-words pl-3 text-ink-faint">{detail}</p>}
+      <p className="text-ink-faint">{kind}{state && ` · ${state}`}</p>
+      {text && <LaTeXMarkdown content={text} compact />}
+      {detail && <div className="pl-3 opacity-80"><LaTeXMarkdown content={detail} compact /></div>}
     </div>
   )
 }

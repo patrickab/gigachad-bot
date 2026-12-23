@@ -98,10 +98,10 @@
 | [`GateData`](task/state.ts.md#interface-GateData) | type | ×2 | ×4 | A gate step of a round (`gates`), a merge (`merge_gates`) or an `after_merge` hook, as the session stores it. | `packages/agent-factory/src/task/state.ts:74` |
 | [`MergeResult`](task/merge.ts.md#interface-MergeResult) | type | ×2 | ×2 | How a merge ended. `merged`: the main branch is at the task's commit (`merge.ok`). `failed`: nothing was merged, the… | `packages/agent-factory/src/task/merge.ts:157-164` |
 | [`MergedTask`](task/merge.ts.md#interface-MergedTask) | type | ×2 | ×2 | A task as `mergeTask` takes it, also a wave or a plan landing: its agents play no part in a merge. | `packages/agent-factory/src/task/merge.ts:66` |
-| [`REVIEW_BROWSER_SESSION_VALUE`](task/review-browser.ts.md#interface-REVIEW_BROWSER_SESSION_VALUE) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:18` |
+| [`REVIEW_BROWSER_SESSION_VALUE`](task/review-browser.ts.md#interface-REVIEW_BROWSER_SESSION_VALUE) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:20` |
 | [`REVIEW_DIFF_ENV`](task/reviewer.ts.md#interface-REVIEW_DIFF_ENV) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/reviewer.ts:26` |
-| [`REVIEW_PREVIEW_URL_VALUE`](task/review-browser.ts.md#interface-REVIEW_PREVIEW_URL_VALUE) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:17` |
-| [`REVIEW_SCREENSHOTS_VALUE`](task/review-browser.ts.md#interface-REVIEW_SCREENSHOTS_VALUE) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:19` |
+| [`REVIEW_PREVIEW_URL_VALUE`](task/review-browser.ts.md#interface-REVIEW_PREVIEW_URL_VALUE) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:19` |
+| [`REVIEW_SCREENSHOTS_VALUE`](task/review-browser.ts.md#interface-REVIEW_SCREENSHOTS_VALUE) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:21` |
 | [`ReviewerRun`](task/reviewer.ts.md#interface-ReviewerRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:204-218` |
 | [`STUB_PREFIX`](task/reviewer.ts.md#interface-STUB_PREFIX) | constant | ×2 | ×2 | How an earlier review's tool result reaches the reviewer's model (`pi/reviewer-tool.ts`). | `packages/agent-factory/src/task/reviewer.ts:28` |
 | [`SessionSummary`](task/task-views.ts.md#interface-SessionSummary) | interface | ×2 | ×2 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:133-150` |
@@ -140,7 +140,7 @@
 | [`tasksIn`](task/task-views.ts.md#interface-tasksIn) | function | ×2 | ×2 | The tasks of `repo` (every repository's without), only those in the tag group `tag` when given. | `packages/agent-factory/src/task/task-views.ts:462-465` |
 | [`testFiles`](task/task-shape.ts.md#interface-testFiles) | function | ×2 | ×2 | The repository paths of the test files `task` names under `kinds`, each once; none for a text task or a `ui` test. | `packages/agent-factory/src/task/task-shape.ts:34-39` |
 | [`verdictEnding`](task/reviewer.ts.md#interface-verdictEnding) | function | ×2 | ×3 | How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool. | `packages/agent-factory/src/task/reviewer.ts:193-195` |
-| [`BROWSER_COMMANDS`](task/review-browser.ts.md#interface-BROWSER_COMMANDS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:51` |
+| [`BROWSER_COMMANDS`](task/review-browser.ts.md#interface-BROWSER_COMMANDS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:55` |
 | [`CHECKOUT_RESET_EXIT`](task/merge.ts.md#interface-CHECKOUT_RESET_EXIT) | constant | ×1 | ×1 | Exit code of `move-target.sh` when the checkout's uncommitted changes did not apply back: it was reset, nothing moved. | `packages/agent-factory/src/task/merge.ts:81` |
 | [`CommitAsk`](task/ops.ts.md#interface-CommitAsk) | type | ×1 | ×1 | The commit message ask of a passed round awaiting the coder's answer: the state it passed into, the tree that passed. | `packages/agent-factory/src/task/ops.ts:106` |
 | [`CommitMessage`](task/commitmsg.ts.md#interface-CommitMessage) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/commitmsg.ts:23-27` |
@@ -185,7 +185,7 @@
 | [`caseDigits`](task/core-test-kit.ts.md#interface-caseDigits) | constant | ×1 | ×2 | `n` as the last group of an id: 12 digits. | `packages/agent-factory/src/task/core-test-kit.ts:372` |
 | [`caseSerial`](task/core-test-kit.ts.md#interface-caseSerial) | constant | ×1 | ×5 | The running test's serial, 1 and up; 0 outside a `caseTests` body. | `packages/agent-factory/src/task/core-test-kit.ts:369` |
 | [`caseTests`](task/core-test-kit.ts.md#interface-caseTests) | function | ×1 | ×2 | A `test` whose body (after `setup`, when given) runs in a scope of its own. | `packages/agent-factory/src/task/core-test-kit.ts:375-386` |
-| [`closeReviewBrowser`](task/review-browser.ts.md#interface-closeReviewBrowser) | function | ×1 | ×1 | Closes the browser of `session`; agent-browser exits 0 also when none runs. | `packages/agent-factory/src/task/review-browser.ts:139-142` |
+| [`closeReviewBrowser`](task/review-browser.ts.md#interface-closeReviewBrowser) | function | ×1 | ×1 | Closes the browser of `session`; agent-browser exits 0 also when none runs. | `packages/agent-factory/src/task/review-browser.ts:144-147` |
 | [`closeSpan`](task/state.ts.md#interface-closeSpan) | function | ×1 | ×4 | Closes the open span at `at` and counts it for `key`. | `packages/agent-factory/src/task/state.ts:123-125` |
 | [`commitMessageFallback`](task/commitmsg.ts.md#interface-commitMessageFallback) | function | ×1 | ×2 | The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer. | `packages/agent-factory/src/task/commitmsg.ts:39-41` |
 | [`conflictMessage`](task/ops.ts.md#interface-conflictMessage) | function | ×1 | ×1 | The feedback message of a `conflict` round that opens a run. | `packages/agent-factory/src/task/ops.ts:119-121` |
@@ -222,7 +222,7 @@
 | [`resumeAnswered`](task/ops.ts.md#interface-resumeAnswered) | function | ×1 | ×1 | The message that answers the open question: the coder continues the same round. Unlike `startRun` it opens no round… | `packages/agent-factory/src/task/ops.ts:155-158` |
 | [`resumeTask`](task/ops.ts.md#interface-resumeTask) | function | ×1 | ×1 | A task the session went down under: a merge that landed is recorded, anything else ends `blocked`/`interrupted`. A… | `packages/agent-factory/src/task/ops.ts:475-488` |
 | [`routeMessage`](task/ops.ts.md#interface-routeMessage) | function | ×1 | ×1 | Routes a message to the task `current`; the one place that decides it for both coder hosts. `waveId` is asked only for… | `packages/agent-factory/src/task/ops.ts:214-225` |
-| [`runReviewBrowser`](task/review-browser.ts.md#interface-runReviewBrowser) | function | ×1 | ×1 | Runs one reviewer browser call on the preview; refused before agent-browser runs when it would leave it. | `packages/agent-factory/src/task/review-browser.ts:95-136` |
+| [`runReviewBrowser`](task/review-browser.ts.md#interface-runReviewBrowser) | function | ×1 | ×1 | Runs one reviewer browser call on the preview; refused before agent-browser runs when it would leave it. | `packages/agent-factory/src/task/review-browser.ts:99-141` |
 | [`runTaskVerb`](task/ops.ts.md#interface-runTaskVerb) | function | ×1 | ×1 | A `/factory` task verb (`args` without `/factory`): start, init, retry, cancel, reviewed. | `packages/agent-factory/src/task/ops.ts:363-375` |
 | [`sendCommand`](task/launch.ts.md#interface-sendCommand) | function | ×1 | ×1 | Starts `bun runner.ts` for `message` (`startRunner`), output appended to the task's log, with `env` (default… | `packages/agent-factory/src/task/launch.ts:279-292` |
 | [`sendToRestingTask`](task/task-steps.ts.md#interface-sendToRestingTask) | function | ×1 | ×1 | A command for a task at rest goes through a new runner; the last one must have ended first. | `packages/agent-factory/src/task/task-steps.ts:30-33` |
@@ -520,7 +520,7 @@ export type MergedTask
 
 A task as `mergeTask` takes it, also a wave or a plan landing: its agents play no part in a merge.
 
-**`REVIEW_BROWSER_SESSION_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:18` · constant · ×2 files · ×2 uses
+**`REVIEW_BROWSER_SESSION_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:20` · constant · ×2 files · ×2 uses
 
 ```ts
 export const REVIEW_BROWSER_SESSION_VALUE
@@ -532,13 +532,13 @@ export const REVIEW_BROWSER_SESSION_VALUE
 export const REVIEW_DIFF_ENV
 ```
 
-**`REVIEW_PREVIEW_URL_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:17` · constant · ×2 files · ×2 uses
+**`REVIEW_PREVIEW_URL_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:19` · constant · ×2 files · ×2 uses
 
 ```ts
 export const REVIEW_PREVIEW_URL_VALUE
 ```
 
-**`REVIEW_SCREENSHOTS_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:19` · constant · ×2 files · ×2 uses
+**`REVIEW_SCREENSHOTS_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:21` · constant · ×2 files · ×2 uses
 
 ```ts
 export const REVIEW_SCREENSHOTS_VALUE
@@ -842,7 +842,7 @@ export function verdictEnding(isThread: boolean): string
 
 How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool.
 
-**`BROWSER_COMMANDS`** · `packages/agent-factory/src/task/review-browser.ts:51` · constant · ×1 files · ×2 uses
+**`BROWSER_COMMANDS`** · `packages/agent-factory/src/task/review-browser.ts:55` · constant · ×1 files · ×2 uses
 
 ```ts
 export const BROWSER_COMMANDS
@@ -1176,7 +1176,7 @@ export function caseTests(setup?: () => void | Promise<void>): (name: string, bo
 
 A `test` whose body (after `setup`, when given) runs in a scope of its own.
 
-**`closeReviewBrowser`** · `packages/agent-factory/src/task/review-browser.ts:139-142` · function · ×1 files · ×1 uses
+**`closeReviewBrowser`** · `packages/agent-factory/src/task/review-browser.ts:144-147` · function · ×1 files · ×1 uses
 
 ```ts
 export async function closeReviewBrowser(exec: Exec, session: string): Promise<void>
@@ -1480,7 +1480,7 @@ export async function routeMessage(deps: OpsDeps, current: Snapshot, waveId: () 
 Routes a message to the task `current`; the one place that decides it for both coder hosts. `waveId` is asked only
 for a resting task. A resting task's run is checked (`openRun`) here, which throws what `openRun` throws.
 
-**`runReviewBrowser`** · `packages/agent-factory/src/task/review-browser.ts:95-136` · function · ×1 files · ×1 uses
+**`runReviewBrowser`** · `packages/agent-factory/src/task/review-browser.ts:99-141` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, exec: Exec, cwd: string): Promise<{ text: string; isError: boolean }>

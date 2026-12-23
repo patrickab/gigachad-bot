@@ -86,7 +86,7 @@ Use the Arch package; the universal installer may not recognize Omarchy.
 - Default groups (`dev`, `ocr`, `sandbox-plot`) come with every `uv sync` and `uv run`; production's `--no-dev` drops only `dev`, so `polars` stays.
 - `pyproject.toml` requires uv 0.13+ (`required-version`): an older uv refuses rather than rewriting `uv.lock`.
 - Development npm installs (`src/backend/install_deps.py`) run `npm ci` only when `package.json`, the lock or `.npmrc` changed since the last successful install (stamp: `node_modules/.gigachad-npm-inputs.sha256`). Production runs `npm ci` on every start.
-- `run.sh` installs the frontend once and exports `GIGACHAD_FRONTEND_DEPS_INSTALLED=1`, so `run-frontend.sh` skips it. A running install breaks the chat-ui pack (`tsc` from `src/frontend/node_modules`) and restarts the backend's reloader. Started separately: let `run-frontend.sh` finish its install before starting the sidecars.
+- `run.sh` installs the frontend once and exports `GIGACHAD_FRONTEND_DEPS_INSTALLED=1`, so `run-frontend.sh` skips it. A running install restarts the backend's reloader.
 - Keep the seven-day release cooldown (`exclude-newer`, `.npmrc`'s `min-release-age`) and disabled npm install scripts (`ignore-scripts`). Review required scripts before running them explicitly.
 - Cooldown and automated lock resolution do not replace security review. Review Dependabot diffs for all three locks.
 
@@ -179,7 +179,7 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 - Ordered after `gigachad-bot-pi-engine.service` (`Wants`, `After`), so the Pi engine's service answers before pi-host connects.
 - pi-host depends on harness-bridge and memory-store as `workspace:*` (`packages/`): their changes land and deploy as gigachad's own.
 - Runs whatever `pi` is installed (no pin, mise updates Pi): `run-pi-host.sh` installs the Pi SDK of `pi --version` at start, and `GET /health` answers `{ok, piVersion}`.
-- Development and production pi-hosts share the token file `~/.local/state/gigachad-bot/pi-host.token` (`PI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, models), like `$ENV` and `~/.secrets`. `src/lib/host_access.py` and the LearnHarness sandbox hide that path.
+- Development and production pi-hosts share the token file `~/.local/state/gigachad-bot/pi-host.token` (`PI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, models), like `$ENV` and `~/.secrets`. `src/lib/host_access.py` hides that path.
 
 Tool server (MCP server `gigachad` inside pi-host, `pi-host/src/tools/`: the tools role files list as `serverTools`):
 
@@ -244,13 +244,13 @@ A moved supervisor thread gets no factory notices:
   - Refuses (exit 1) unless `<commit>` is an ancestor of `<branch>` in `<repo dir>`; pushes only `<commit>:refs/heads/<branch>` to `origin`.
   - Production follows `master`: another branch is pushed and the deploy skipped.
   - Range = what production runs (prod HEAD) .. `origin/master` after a fetch, so earlier pushed commits go out too.
-  - Areas of a gigachad range, first match per path: learn (`learnharness-overlay/`, `run-learnharness.sh`, chat-ui shipped files) · nothing, push alone (other `src/frontend/`, `.docs/`, `tests/`, `factory/`, `factory.yaml`, top-level `*.md`) · pi-host (`pi-host/`) · backend (everything else). Factory kind: the factory update below.
-  - Any of backend/learn/pi-host first updates the production clone (rebase, `uv sync`, `npm ci` on changed lockfiles).
-- Production never installs dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `node_modules` (frontend, c4), `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. A commit whose lockfiles differ from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. pi-host still installs on start.
+  - Areas of a gigachad range, first match per path: nothing, push alone (`src/frontend/`, `.docs/`, `tests/`, `factory/`, `factory.yaml`, top-level `*.md`) · pi-host (`pi-host/`) · backend (everything else). Factory kind: the factory update below.
+  - Any of backend/pi-host first updates the production clone (rebase, `uv sync`, `npm ci` on changed lockfiles).
+- Production never installs dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `src/c4/node_modules`, `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. A commit whose lockfiles differ from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. pi-host still installs on start.
   - The `agent-venv` overlay holds no console scripts: the main venv's are added to it, shebang pointed at the overlay's python.
   - After the switch production checks `.venv/bin/uvicorn --version`; when one fails it installs its own (`uv sync --frozen`) and reports it, and fails the run before any restart when that fails too.
 - Every mode takes `~/.local/state/gigachad-bot/deploy.lock` (waits), except `restart-pi-host`.
-- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, learn mode, learn gate, pi-host, pi engine). The deferred job appends its lines.
+- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, pi-host, pi engine). The deferred job appends its lines.
 - The factory runs as a promoted release, not from a checkout. The running factory is `~/.pi/agent/factory/releases/current`, moved by `bun run promote` in `packages/agent-factory` (`rollback`, `release-status` beside it; `src/release.ts`). A landing that changes the package promotes it.
   - `~/.local/bin/factory` and `factory-mcp` point into `current`, and the backend runs the factory CLI per call (above), so a promotion reaches the next call without a restart.
   - One-time scripts are the promotion's: gigachad's own deploy runs none.
@@ -265,7 +265,6 @@ A moved supervisor thread gets no factory notices:
 | pi-host (completion gateway, usage, engine bridge) | `127.0.0.1:8300` (`run.sh`) | `127.0.0.1:8301`, same token file and `~/.pi/agent` |
 | pi-host's tool server (MCP) | `127.0.0.1:8320` | `127.0.0.1:8321` |
 | Pi engine | Socket in `~/.pi/agent/harness-bridge`, one service for both (the unit when installed) | Same |
-| LearnHarness / gate | `127.0.0.1:30181` / - | Same defaults, one instance per machine, gate `127.0.0.1:30182` (Serve `:8444`) |
 | Factory preview gate | `127.0.0.1:30185` | Same default, one instance per machine, behind Serve `:8445` |
 
 On failure, read the logs; do not expose another listener:
@@ -319,9 +318,18 @@ On a host still running omp-web, after the redeploy that removed it:
 
 Development: `run.sh` no longer starts omp-web. An instance an earlier `run.sh` started on `127.0.0.1:30177` ends with that run; its `ompweb host` daemon loop (started with `setsid`) runs until you stop it, once its omp sessions are idle: `pkill -f 'omp-web.js host'`.
 
-### Provision learn mode (LearnHarness)
+### Remove learn mode (LearnHarness)
 
-Units, environment, gate, backup and restore: `.docs/integration-learnharness.md`, "Production".
+Once per machine that ran it, after deploying a revision without it (`redeploy.sh` and the unit installer leave old units alone):
+
+```bash
+systemctl --user disable --now gigachad-bot-learnharness.service gigachad-bot-learnharness-gate.service gigachad-bot-learnharness-backup.timer
+rm ~/.config/systemd/user/gigachad-bot-learnharness*
+systemctl --user daemon-reload
+tailscale serve --https=8444 off
+sed -i '/^GIGACHAD_LEARNHARNESS_/d' ~/.config/gigachad-bot/env
+rm -rf ~/git/learnharness ~/.local/share/gigachad-bot/learnharness* ~/.local/share/gigachad-bot/backups/learnharness
+```
 
 ### Provision the agent factory
 
@@ -389,13 +397,13 @@ Once per production host, before service startup:
    ```
 
 - Serve publishes the backend only (`/api`, `/healthz`); the UI is the static export Vercel serves (section 3).
-- Frame gates get their own HTTPS ports with the same helper: LearnHarness `30182 8444`, factory previews `30185 8445`. Serve accepts any HTTPS port; only Funnel is limited to 443, 8443 and 10000.
+- The frame gate gets its own HTTPS port with the same helper: factory previews `30185 8445`. Serve accepts any HTTPS port; only Funnel is limited to 443, 8443 and 10000.
 
 ### Host access
 
 | Identity | Authority |
 | --- | --- |
-| Host-capable login | Host-user execution through OMP, Neovim, factory, and files outside mounts, excluding credential stores. Learn mode (LearnHarness) |
+| Host-capable login | Host-user execution through OMP, Neovim, factory, and files outside mounts, excluding credential stores |
 | Other login | Own mounted roots only |
 | Trusted ingress | Tailscale v1.92+ accepts `gigachad.local/cap/host` and forwards `Tailscale-App-Capabilities`, stripping client-supplied copies |
 | Backend / gate | Trust only private ingress to loopback (`src/backend/identity.py`) |
@@ -414,7 +422,7 @@ Once per production host, before service startup:
    ]
    ```
 
-2. Check `/api/config`: `learnharness_url` is set for granted logins, `null` otherwise.
+2. Check `/api/config`: `host_access` is `true` for granted logins, `false` otherwise.
 
 - Missing grants or unsupported Serve flags fail closed.
 
@@ -451,13 +459,13 @@ systemctl --user restart gigachad-bot.service
 
 1. Update the production worktree and install locked dependencies.
 2. Confirm nonsecret `$ENV` and separate `~/.secrets`. `GIGACHAD_BASE_DIR` unset; `MINERU_SERVER_URL` unset when using local OCR.
-3. Provision sandbox/pi-host/factory/learn mode services; pass sandbox doctor.
+3. Provision sandbox/pi-host/factory services; pass sandbox doctor.
 4. Start or restart the backend; verify loopback health.
 5. Publish private Serve ingress; verify from another permitted device.
 6. Deploy the frontend with the matching API base and authorized origin.
 7. Run the verification below before use.
 
-- Back up PostgreSQL and the shared Documents/PDF mirror before state-affecting updates. LearnHarness data has its own daily backup (`.docs/integration-learnharness.md`, "Backup and restore"); the launcher snapshots it before a ref bump.
+- Back up PostgreSQL and the shared Documents/PDF mirror before state-affecting updates.
 - Avoid destructive backup synchronization.
 - Code worktrees are not application-data backups.
 
@@ -514,12 +522,5 @@ Schema and sync after a code rollback:
 
 - Step 0013 only deleted superseded `changes` rows (replay output identical) and added an index; older code just stops pruning.
 - The sync stream tolerates frontend and backend from different revisions either way; an older backend replays from `since=0`.
-
-LearnHarness rollback (upstream keeps no backward compatibility for data a newer commit changed):
-
-1. Stop the LearnHarness unit.
-2. Move its home aside.
-3. Copy the matching `snapshots/<old-sha>-<utc>/` back into a new home (its `data/`, `auth.json` and credential files) and write `<old-sha>` to its `served-commit` — or restore a backup taken under that commit.
-4. Start it (`.docs/integration-learnharness.md`, "Backup and restore").
 
 Repeat health, CORS, SSE and persistence verification before resuming use.

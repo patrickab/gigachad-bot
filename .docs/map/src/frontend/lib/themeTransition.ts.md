@@ -10,14 +10,13 @@ Color switches share one document, even when several workspace tabs are mounted.
 
 - [`src/frontend/components/content/pdf/PdfZoomControls.tsx`](../components/content/pdf/PdfZoomControls.tsx.md)
 - [`src/frontend/features/settings/ThemeToggle.tsx`](../features/settings/ThemeToggle.tsx.md)
-- [`src/frontend/hooks/useFrameThemeName.ts`](../hooks/useFrameThemeName.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`switchColors`](#interface-switchColors) | function | ×2 | ×2 | Apply a color change through the theme bloom: the new palette reveals from the viewport center. | `src/frontend/lib/themeTransition.ts:29-35` |
-| [`afterColorReveal`](#interface-afterColorReveal) | function | ×1 | ×1 | Run `callback` once the running color switch shows its reveal, at once without one. Returns the cancel. | `src/frontend/lib/themeTransition.ts:10-21` |
+| [`afterColorReveal`](#interface-afterColorReveal) | function | ×0 | ×0 | Run `callback` once the running color switch shows its reveal, at once without one. Returns the cancel. | `src/frontend/lib/themeTransition.ts:10-21` |
 
 <a id="interface-switchColors"></a>
 
@@ -35,7 +34,7 @@ Apply a color change through the theme bloom: the new palette reveals from the v
 
 <a id="interface-afterColorReveal"></a>
 
-**`afterColorReveal`** · `src/frontend/lib/themeTransition.ts:10-21` · function · ×1 files · ×1 uses
+**`afterColorReveal`** · `src/frontend/lib/themeTransition.ts:10-21` · function · ×0 files · ×0 uses
 
 ```ts
 export function afterColorReveal(callback: () => void): () => void

@@ -114,7 +114,7 @@ function SessionPreview({ row, neighbours }: { row: SessionRow; neighbours: read
   const failure = failures.get(row.key)
   // An older version stays on screen while a newer one is read, so the reader's scroll stays
   const transcript = previews.get(row.key)?.transcript
-  return <div className="flex h-full w-full flex-col overflow-hidden">
+  return <div className="relative flex h-full w-full flex-col overflow-hidden">
     {failure && <PreviewControls><LoadFailure message={failure} onRetry={() => retry(row.key)} /></PreviewControls>}
     {transcript && <ThreadTranscript transcript={transcript} fileLinks={NO_FILE_LINKS} />}
   </div>

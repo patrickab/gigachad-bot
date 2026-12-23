@@ -43,8 +43,8 @@ Text document editor of a workspace file, and the `.c4` architecture source edit
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DocumentEditorProps`](#interface-DocumentEditorProps) | interface | ×2 | ×3 |  | `src/frontend/features/editor/TextDocumentEditor.tsx:31-40` |
-| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:55-166` |
-| [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:49-52` |
+| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:60-181` |
+| [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:54-57` |
 
 <a id="interface-DocumentEditorProps"></a>
 
@@ -56,7 +56,7 @@ export interface DocumentEditorProps
 
 <a id="interface-TextDocumentEditor"></a>
 
-**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:55-166` · function · ×2 files · ×2 uses
+**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:60-181` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model }: DocumentEditorProps)
@@ -66,7 +66,7 @@ Text document editor; `persistOverride` replaces the default document write.
 
 <a id="interface-ArchitectureSourceEditor"></a>
 
-**`ArchitectureSourceEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:49-52` · function · ×1 files · ×1 uses
+**`ArchitectureSourceEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:54-57` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureSourceEditor(props: DocumentEditorProps)

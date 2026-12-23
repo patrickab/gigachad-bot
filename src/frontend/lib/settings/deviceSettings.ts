@@ -82,7 +82,6 @@ export const DEVICE_SETTINGS = {
   /** Folders on disk opened in the sidebar's workspace tree, by absolute path. */
   diskFolders: ownedBy("expanded_disk_folders"),
   architectureTree: ownedBy("expanded_architecture_tree"),
-  learnTree: ownedBy("expanded_learn_tree"),
   /** The wiki's open folders, one key per docs folder. */
   wikiTree: (folder: string) => ownedBy(`expanded_wiki:${folder}`),
   factoryPlanGroups: ownedBy("factory-plans-groups"),
@@ -91,7 +90,6 @@ export const DEVICE_SETTINGS = {
   providerUsageOpen: flag("provider_usage_open", false),
 
   // Other
-  learnKindFilter: choice("learn_session_kind_filter", ["all", "teach", "practice"] as const, "all"),
   phoneOfferDismissed: flag("phone-offer-dismissed", false),
 } as const
 

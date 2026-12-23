@@ -34,7 +34,6 @@ Most routes declare pydantic response models (schemas.py and per-file models), s
 | [`histories.py`](routes/histories.py.md)               | Chat history routes: list, search, load, save, move, branch, merge and delete chats of the login. |
 | [`jupyter.py`](routes/jupyter.py.md)                   | Jupyter notebooks for logins with host access (`backend.identity.HOST_CAPABILITY`), kernels run as the host user. |
 | [`latex.py`](routes/latex.py.md)                       | LaTeX builds and tex projects (a folder holding a root `.tex` file), for logins with host access. |
-| [`learn.py`](routes/learn.py.md)                       | ? |
 | [`models.py`](routes/models.py.md)                     | Model catalog, model settings, provider usage and prompt routes. |
 | [`neovim.py`](routes/neovim.py.md)                     | Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
 | [`ocr.py`](routes/ocr.py.md)                           | ? |

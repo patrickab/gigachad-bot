@@ -2,7 +2,7 @@
 
 import { useCallback, useRef } from "react"
 import { isModKey } from "@/lib/utils"
-import { useHighlightedHtml } from "@gigachad/chat-ui"
+import { handleListKey, useHighlightedHtml } from "@gigachad/chat-ui"
 
 export const LINE_HEIGHT_PX = 12 * 1.625  // 0.75rem × 1.625
 export const PADDING_PX = 16              // 1rem — matches p-4
@@ -94,6 +94,7 @@ export function ConsoleEditor({
         onChange={(e) => onChange(e.target.value)}
         onScroll={syncScroll}
         onKeyDown={(e) => {
+          if (language === "markdown" && handleListKey(e)) return
           if (isModKey(e) && e.key === "i") {
             const ta = textareaRef.current
             if (ta && ta.selectionStart !== ta.selectionEnd && onInlineEdit) {

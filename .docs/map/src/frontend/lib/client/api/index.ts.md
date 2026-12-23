@@ -18,7 +18,6 @@ The HTTP API of the backend, one module per route family: an `export` in a domai
 - [`src/frontend/lib/client/api/git.ts`](git.ts.md)
 - [`src/frontend/lib/client/api/jupyter.ts`](jupyter.ts.md)
 - [`src/frontend/lib/client/api/latex.ts`](latex.ts.md)
-- [`src/frontend/lib/client/api/learn.ts`](learn.ts.md)
 - [`src/frontend/lib/client/api/memory.ts`](memory.ts.md)
 - [`src/frontend/lib/client/api/models.ts`](models.ts.md)
 - [`src/frontend/lib/client/api/pi.ts`](pi.ts.md)

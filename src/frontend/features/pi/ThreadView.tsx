@@ -8,7 +8,7 @@
 // - The composer: a listed `/command` runs as a harness command, `/compact` as Pi's (Alt+Enter while running: after the turn).
 //   Images go as base64 (`OutgoingImage`)
 // - Later parts plug into optional props, each absent until built: `onShell` (`!`/`!!`; absent: refused with a notice),
-//   `onSideQuestion` (/btw), `followUps` (held follow-ups), `turnActions` (fork, edit, delete), `search`, `contextBreakdown`,
+//   `onSideQuestion` (/btw), `followUps` (held follow-ups), `turnActions` (fork, edit), `search`, `contextBreakdown`,
 //   `composerRoster` (subagents), `aside` (factory and btw panels)
 // - A Pi `/files` pick arriving live opens in the tab's file panel (`openFile.tsx`)
 // - The composer shows the thread's live state on every harness: its status lines (`agent-proc` stays `PiComposer`'s inline
@@ -343,10 +343,9 @@ export function ThreadView({
   const [, setDraft] = useComposerDraft(piDraftKey(threadId))
   const reportingTurnActions = useMemo<ThreadTurnActions | undefined>(() => {
     if (!turnActions) return undefined
-    const { onFork, onEdit, onDelete } = turnActions
+    const { onFork, onEdit } = turnActions
     return {
       onFork: onFork && ((checkpointId) => void Promise.resolve(onFork(checkpointId)).catch(showError)),
-      onDelete: onDelete && ((prompt) => void Promise.resolve(onDelete(prompt)).catch(showError)),
       onEdit: onEdit && ((prompt, text) => void Promise.resolve(onEdit(prompt, text)).catch((reason) => {
         showError(reason)
         setDraft((current) => current || text)

@@ -32,7 +32,7 @@ export function TaskHandoff({ task, text, files, onShowChanges }: {
   return (
     <div className="h-full overflow-y-auto scrollbar-thin">
       <article aria-label="Coder handoff" className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-8">
-        <div className="text-sm text-ink"><LaTeXMarkdown content={text} /></div>
+        <div className="text-sm text-ink"><LaTeXMarkdown outline content={text} /></div>
         {files.length > 0 && (
           <section aria-label="Changed files" className="flex flex-col gap-1 text-xs">
             <div className="flex items-baseline gap-2 pb-1 text-ink-subtle">

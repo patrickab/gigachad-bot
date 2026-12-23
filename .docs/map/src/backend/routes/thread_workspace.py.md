@@ -11,11 +11,16 @@ Consumes:
 - deps.py's changes_thread and is_foreign_thread (contract own-threads)
 
 Provides:
-- GET /{id}/workspace, POST /{id}/workspace/review, /land, /preview/select
+- GET /{id}/workspace, GET .../diff, POST .../review, /land, /rename, /preview/select
 
 Invariants:
 - no t3-only or Pi-missing-capability behaviour
 - In a preview, review and land of a thread it did not create answer 409; preview/select answers its state like GET and starts nothing
+- review and land answer 409 while a follow-up is pending on the workspace, whichever of its threads clicked
+
+Facts:
+- review normally answers state open with follow_up kind brief; lib.workspace_follow_ups starts the factory's review later
+- land stores a fix follow-up with every Merge click; lib.workspace_follow_ups watches the landing and, after a gates or conflict failure, has the agent fix it and lands again
 
 ## Directory
 

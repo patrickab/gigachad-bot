@@ -7,6 +7,7 @@
 
 import { useCallback, useRef, useState } from "react"
 import { Factory } from "lucide-react"
+import { handleListKey } from "@gigachad/chat-ui"
 import { Dialog } from "@/components/ui/Dialog"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -112,9 +113,10 @@ export function NewTaskDialog({ repo, open, onClose }: {
           placeholder="Request"
           value={request}
           onChange={(event) => setRequest(event.target.value)}
+          onKeyDown={handleListKey}
           onPaste={pictures.onPaste}
           rows={6}
-          className={cn(FIELD_CLASS, "resize-none")}
+          className={cn(FIELD_CLASS, "field-sizing-content max-h-[50vh] min-h-36 resize-none")}
         />
         <ImageChips images={pictures.images} onRemove={pictures.remove} />
         <div className="grid grid-cols-2 gap-3">

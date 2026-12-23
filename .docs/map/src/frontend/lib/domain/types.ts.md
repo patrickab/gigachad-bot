@@ -1,6 +1,6 @@
 # `src/frontend/lib/domain/types.ts`
 
-The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi, learn) and the shapes…
+The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi) and the shapes the…
 
 ## Directory
 
@@ -45,16 +45,6 @@ The frontend's shared domain types: chat usage and messages, model catalogs, wor
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
 - [`src/frontend/features/editor/useEditorView.ts`](../../features/editor/useEditorView.ts.md)
 - [`src/frontend/features/factory/FactorySettingsDialog.tsx`](../../features/factory/FactorySettingsDialog.tsx.md)
-- [`src/frontend/features/learn/LearnModel.tsx`](../../features/learn/LearnModel.tsx.md)
-- [`src/frontend/features/learn/LearnPlanButton.tsx`](../../features/learn/LearnPlanButton.tsx.md)
-- [`src/frontend/features/learn/LearnProvider.tsx`](../../features/learn/LearnProvider.tsx.md)
-- [`src/frontend/features/learn/LearnSidebar.tsx`](../../features/learn/LearnSidebar.tsx.md)
-- [`src/frontend/features/learn/LearnSurface.tsx`](../../features/learn/LearnSurface.tsx.md)
-- [`src/frontend/features/learn/bridge.ts`](../../features/learn/bridge.ts.md)
-- [`src/frontend/features/learn/items.ts`](../../features/learn/items.ts.md)
-- [`src/frontend/features/learn/model.ts`](../../features/learn/model.ts.md)
-- [`src/frontend/features/learn/useLearnPanels.ts`](../../features/learn/useLearnPanels.ts.md)
-- [`src/frontend/features/learn/useLearnSessions.ts`](../../features/learn/useLearnSessions.ts.md)
 - [`src/frontend/features/mobile/chat/ChatConversation.tsx`](../../features/mobile/chat/ChatConversation.tsx.md)
 - [`src/frontend/features/mobile/chat/ChatModelPicker.tsx`](../../features/mobile/chat/ChatModelPicker.tsx.md)
 - [`src/frontend/features/mobile/chat/useChatSession.ts`](../../features/mobile/chat/useChatSession.ts.md)
@@ -72,7 +62,6 @@ The frontend's shared domain types: chat usage and messages, model catalogs, wor
 - [`src/frontend/lib/chatTurn.ts`](../chatTurn.ts.md)
 - [`src/frontend/lib/client/api/chat.ts`](../client/api/chat.ts.md)
 - [`src/frontend/lib/client/api/fileroots.ts`](../client/api/fileroots.ts.md)
-- [`src/frontend/lib/client/api/learn.ts`](../client/api/learn.ts.md)
 - [`src/frontend/lib/client/api/models.ts`](../client/api/models.ts.md)
 - [`src/frontend/lib/client/api/projects.ts`](../client/api/projects.ts.md)
 - [`src/frontend/lib/client/api/references.ts`](../client/api/references.ts.md)
@@ -91,12 +80,10 @@ The frontend's shared domain types: chat usage and messages, model catalogs, wor
 | --- | --- | --- | --- | --- | --- |
 | [`Attachment`](#interface-Attachment) | interface | ×23 | ×77 |  | `src/frontend/lib/domain/types.ts:19-34` |
 | [`Message`](#interface-Message) | type | ×14 | ×67 |  | `src/frontend/lib/domain/types.ts:166-173` |
-| [`ModelsResponse`](#interface-ModelsResponse) | type | ×10 | ×24 |  | `src/frontend/lib/domain/types.ts:186` |
-| [`LearnView`](#interface-LearnView) | type | ×9 | ×24 | What a learn tab shows in LearnHarness's shared frame. | `src/frontend/lib/domain/types.ts:213-217` |
+| [`ModelsResponse`](#interface-ModelsResponse) | type | ×9 | ×22 |  | `src/frontend/lib/domain/types.ts:186` |
 | [`Usage`](#interface-Usage) | type | ×9 | ×21 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:13-17` |
 | [`ToolCallRecord`](#interface-ToolCallRecord) | interface | ×7 | ×16 | A tool invocation the model made on its own, rendered as its own chat element. Unlike a QA pair it has no user turn: it… | `src/frontend/lib/domain/types.ts:132-143` |
 | [`ChatRequest`](#interface-ChatRequest) | type | ×6 | ×12 | The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional,… | `src/frontend/lib/domain/types.ts:182-184` |
-| [`LearnSession`](#interface-LearnSession) | type | ×6 | ×18 | A LearnHarness learn session and the project it is grouped under (`GET /api/learn/sessions`). | `src/frontend/lib/domain/types.ts:220` |
 | [`ModelProvider`](#interface-ModelProvider) | type | ×5 | ×12 |  | `src/frontend/lib/domain/types.ts:193` |
 | [`PlotFigure`](#interface-PlotFigure) | interface | ×5 | ×6 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:52-56` |
 | [`ModelDefaults`](#interface-ModelDefaults) | type | ×4 | ×10 |  | `src/frontend/lib/domain/types.ts:191` |
@@ -134,21 +121,11 @@ export type Message
 
 <a id="interface-ModelsResponse"></a>
 
-**`ModelsResponse`** · `src/frontend/lib/domain/types.ts:186` · type · ×10 files · ×24 uses
+**`ModelsResponse`** · `src/frontend/lib/domain/types.ts:186` · type · ×9 files · ×22 uses
 
 ```ts
 export type ModelsResponse
 ```
-
-<a id="interface-LearnView"></a>
-
-**`LearnView`** · `src/frontend/lib/domain/types.ts:213-217` · type · ×9 files · ×24 uses
-
-```ts
-export type LearnView
-```
-
-What a learn tab shows in LearnHarness's shared frame.
 
 <a id="interface-Usage"></a>
 
@@ -182,16 +159,6 @@ export type ChatRequest
 
 The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional, prior
 messages are role and content pairs, and only `ToolName`s may be offered; empty or absent `tools` means a tool-free completion.
-
-<a id="interface-LearnSession"></a>
-
-**`LearnSession`** · `src/frontend/lib/domain/types.ts:220` · type · ×6 files · ×18 uses
-
-```ts
-export type LearnSession
-```
-
-A LearnHarness learn session and the project it is grouped under (`GET /api/learn/sessions`).
 
 <a id="interface-ModelProvider"></a>
 

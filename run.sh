@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the development stack: the Pi engine, pi-host, the preview gate, backend, frontend and LearnHarness.
+# Starts the development stack: the Pi engine, pi-host, the preview gate, backend and frontend.
 #
 # - The Pi engine runs every thread: it is always started, a unit that fails to start ends the run
 # - Optional services opt out with GIGACHAD_<SERVICE>=0 and reuse an instance already on their port
@@ -74,8 +74,8 @@ git -C "$root_dir" config core.hooksPath .githooks
 sync_python_deps
 export GIGACHAD_DEPS_SYNCED=1
 
-# `npm ci` rewrites src/frontend/node_modules: finish it before anything packs chat-ui with its tsc and before the
-# backend's reloader starts watching. An unchanged install is kept, so this is instant on most starts.
+# `npm ci` rewrites src/frontend/node_modules: finish it before the backend's reloader starts
+# watching. An unchanged install is kept, so this is instant on most starts.
 printf 'Installing frontend deps\n'
 install_frontend_deps
 export GIGACHAD_FRONTEND_DEPS_INSTALLED=1
@@ -113,12 +113,5 @@ backend_pid=$!
 
 "$root_dir/run-frontend.sh" &
 frontend_pid=$!
-
-# Opt out with GIGACHAD_LEARNHARNESS=0. LearnHarness runs as a sandboxed systemd user unit: the TERM cleanup sends its
-# launcher stops the unit it started (a reused instance is left alone). Its models go through pi-host's gateway.
-if [[ "${GIGACHAD_LEARNHARNESS:-1}" != "0" ]]; then
-    "$root_dir/run-learnharness.sh" &
-    service_pids+=($!)
-fi
 
 wait -n "$backend_pid" "$frontend_pid"

@@ -1,4 +1,5 @@
 import type { GrammarState, HighlighterCore } from "shiki/core"
+import { SCHEME_THEME } from "./schemeTheme.ts"
 
 type Shiki = { highlighter: HighlighterCore; hastToHtml: typeof import("shiki/core").hastToHtml }
 
@@ -28,11 +29,11 @@ const LANG_ALIASES: Record<string, string> = {
 }
 
 const SHIKI_OPTIONS = {
-  themes: { dark: "andromeeda", light: "snazzy-light" },
+  themes: { dark: SCHEME_THEME, light: SCHEME_THEME },
   defaultColor: false,
 } as const
 
-/** Dual-theme HTML (CSS vars per scheme). Unknown languages fall back to plain text. Returns "" if highlighting fails. */
+/** HTML in the color scheme's syntax colors, for both schemes. Unknown languages fall back to plain text. Returns "" if highlighting fails. */
 export async function highlightCode(code: string, lang: string): Promise<string> {
   const resolved = LANG_ALIASES[lang] ?? lang
   const { highlighter: hl } = await getShiki()

@@ -37,7 +37,6 @@ Invariants:
 ## Imported by
 
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
-- [`src/frontend/features/learn/LearnModel.tsx`](../learn/LearnModel.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../pi/PiTopBar.tsx.md)
 
 ## Interfaces
@@ -45,7 +44,7 @@ Invariants:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`HarnessChoice`](#interface-HarnessChoice) | interface | ×3 | ×10 | An agent thread's harness and the harnesses it may switch to. | `src/frontend/features/settings/ModelDropdown.tsx:17-21` |
-| [`ModelDropdown`](#interface-ModelDropdown) | function | ×3 | ×7 |  | `src/frontend/features/settings/ModelDropdown.tsx:80-130` |
+| [`ModelDropdown`](#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:80-130` |
 
 <a id="interface-HarnessChoice"></a>
 
@@ -59,7 +58,7 @@ An agent thread's harness and the harnesses it may switch to.
 
 <a id="interface-ModelDropdown"></a>
 
-**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:80-130` · function · ×3 files · ×7 uses
+**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:80-130` · function · ×2 files · ×5 uses
 
 ```tsx
 export function ModelDropdown({ models, pickModels, loadError, selectedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", chatColumn, settingsView, harnessChoice }: ModelDropdownProps)

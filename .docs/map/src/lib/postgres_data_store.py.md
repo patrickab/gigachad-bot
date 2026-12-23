@@ -14,7 +14,6 @@ PostgreSQL implementation of the application DataStore contract.
 ## Imported by
 
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
-- [`src/lib/learnharness_config.py`](learnharness_config.py.md)
 - [`src/lib/references.py`](references.py.md)
 - [`src/lib/share_links.py`](share_links.py.md)
 
@@ -22,11 +21,11 @@ PostgreSQL implementation of the application DataStore contract.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PostgresDataStore`](#interface-PostgresDataStore) | class | ×4 | ×5 | A document store permanently scoped to one authenticated user. | `src/lib/postgres_data_store.py:27-304` |
+| [`PostgresDataStore`](#interface-PostgresDataStore) | class | ×3 | ×4 | A document store permanently scoped to one authenticated user. | `src/lib/postgres_data_store.py:27-304` |
 
 <a id="interface-PostgresDataStore"></a>
 
-**`PostgresDataStore`** · `src/lib/postgres_data_store.py:27-304` · class · ×4 files · ×5 uses
+**`PostgresDataStore`** · `src/lib/postgres_data_store.py:27-304` · class · ×3 files · ×4 uses
 
 ```python
 class PostgresDataStore

@@ -10,17 +10,16 @@ Saves a generated file (PDF, Markdown) to the user's device, in the browser and 
 
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/latex/DownloadPdfButton.tsx`](../features/latex/DownloadPdfButton.tsx.md)
-- [`src/frontend/features/learn/LearnSidebar.tsx`](../features/learn/LearnSidebar.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`saveBlob`](#interface-saveBlob) | function | ×3 | ×3 | Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored. | `src/frontend/lib/download.ts:8-15` |
+| [`saveBlob`](#interface-saveBlob) | function | ×2 | ×2 | Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored. | `src/frontend/lib/download.ts:8-15` |
 
 <a id="interface-saveBlob"></a>
 
-**`saveBlob`** · `src/frontend/lib/download.ts:8-15` · function · ×3 files · ×3 uses
+**`saveBlob`** · `src/frontend/lib/download.ts:8-15` · function · ×2 files · ×2 uses
 
 ```ts
 export function saveBlob(blob: Blob, fileName: string)

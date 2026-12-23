@@ -32,8 +32,8 @@ Attachment previews: icon, rendered (Markdown, editable task lists) and raw (ima
 | [`ContentChange`](#interface-ContentChange) | type | ×2 | ×3 | Store an edited attachment text. A rejection means the source could not be saved and the edit did not happen. | `src/frontend/features/chat/preview/AttachmentView.tsx:17` |
 | [`PDF_MIME`](#interface-PDF_MIME) | constant | ×2 | ×4 |  | `src/frontend/features/chat/preview/AttachmentView.tsx:14` |
 | [`renderableMarkdown`](#interface-renderableMarkdown) | function | ×2 | ×2 | Markdown to render: a PDF's extraction, a markdown file as itself, other text as a code block highlighted by extension. | `src/frontend/features/chat/preview/AttachmentView.tsx:25-29` |
-| [`RawAttachment`](#interface-RawAttachment) | function | ×1 | ×1 | Image, video or PDF as itself, nothing for other kinds. | `src/frontend/features/chat/preview/AttachmentView.tsx:56-72` |
-| [`RenderedAttachment`](#interface-RenderedAttachment) | function | ×1 | ×1 | Rendered markdown typeset with LaTeX, from `renderableMarkdown`. Task-list checkboxes call `onContentChange`. | `src/frontend/features/chat/preview/AttachmentView.tsx:41-53` |
+| [`RawAttachment`](#interface-RawAttachment) | function | ×1 | ×1 | Image, video or PDF as itself, nothing for other kinds. | `src/frontend/features/chat/preview/AttachmentView.tsx:58-74` |
+| [`RenderedAttachment`](#interface-RenderedAttachment) | function | ×1 | ×1 | Rendered markdown typeset with LaTeX, from `renderableMarkdown`. Edits call `onContentChange`; a text shown with… | `src/frontend/features/chat/preview/AttachmentView.tsx:41-55` |
 | [`isMarkdownAttachment`](#interface-isMarkdownAttachment) | function | ×1 | ×1 | Whether the attachment's own text is markdown, so rendering it may edit it (task-list checkboxes). | `src/frontend/features/chat/preview/AttachmentView.tsx:20-22` |
 
 <a id="interface-AttachmentIcon"></a>
@@ -76,7 +76,7 @@ Markdown to render: a PDF's extraction, a markdown file as itself, other text as
 
 <a id="interface-RawAttachment"></a>
 
-**`RawAttachment`** · `src/frontend/features/chat/preview/AttachmentView.tsx:56-72` · function · ×1 files · ×1 uses
+**`RawAttachment`** · `src/frontend/features/chat/preview/AttachmentView.tsx:58-74` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RawAttachment({ attachment }: { attachment: Attachment })
@@ -86,7 +86,7 @@ Image, video or PDF as itself, nothing for other kinds.
 
 <a id="interface-RenderedAttachment"></a>
 
-**`RenderedAttachment`** · `src/frontend/features/chat/preview/AttachmentView.tsx:41-53` · function · ×1 files · ×1 uses
+**`RenderedAttachment`** · `src/frontend/features/chat/preview/AttachmentView.tsx:41-55` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RenderedAttachment({ attachment, markdown, onContentChange }: {
@@ -96,7 +96,7 @@ export function RenderedAttachment({ attachment, markdown, onContentChange }: {
 })
 ```
 
-Rendered markdown typeset with LaTeX, from `renderableMarkdown`. Task-list checkboxes call `onContentChange`.
+Rendered markdown typeset with LaTeX, from `renderableMarkdown`. Edits call `onContentChange`; a text shown with rewritten image paths is read-only, or they would be saved into it.
 
 <a id="interface-isMarkdownAttachment"></a>
 

@@ -60,6 +60,7 @@
 - [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 - [`src/frontend/lib/settings/`](../lib/settings.md)
+- [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
 
 ## Imported by
 
@@ -82,7 +83,6 @@
 - [`src/frontend/features/factory/`](../features/factory.md)
 - [`src/frontend/features/latex/`](../features/latex.md)
 - [`src/frontend/features/latex/present/`](../features/latex/present.md)
-- [`src/frontend/features/learn/`](../features/learn.md)
 - [`src/frontend/features/memory/`](../features/memory.md)
 - [`src/frontend/features/mobile/`](../features/mobile.md)
 - [`src/frontend/features/mobile/canvas/`](../features/mobile/canvas.md)
@@ -104,7 +104,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×48 | ×150 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×47 | ×148 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×19 | ×21 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×14 | ×29 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×12 | ×15 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
@@ -112,16 +112,16 @@
 | [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×9 | ×16 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:23-69` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×8 | ×16 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×8 | ×11 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
-| [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×7 | ×35 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
-| [`PillTabs`](ui/PillTabs.tsx.md#interface-PillTabs) | function | ×7 | ×7 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
 | [`Collapse`](ui/Collapse.tsx.md#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
+| [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×27 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
 | [`MenuPopover`](ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×6 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape. | `src/frontend/components/ui/MenuPopover.tsx:84-125` |
+| [`PillTabs`](ui/PillTabs.tsx.md#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
 | [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×6 | ×7 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
 | [`Dialog`](ui/Dialog.tsx.md#interface-Dialog) | function | ×5 | ×10 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×5 | ×12 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
-| [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×5 | ×7 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
 | [`Disclosure`](ui/Disclosure.tsx.md#interface-Disclosure) | function | ×4 | ×16 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:46-81` |
 | [`ElevatedContainer`](ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×4 | ×14 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
+| [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
 | [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:428-437` |
 | [`InlineConfirm`](ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×4 | ×5 | One-line yes/no question: Enter answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:9-30` |
 | [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
@@ -137,8 +137,6 @@
 | [`SidePanel`](ui/SidePanel.tsx.md#interface-SidePanel) | function | ×3 | ×6 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:80-120` |
 | [`useColumnWidth`](ui/columnResize.tsx.md#interface-useColumnWidth) | function | ×3 | ×3 | The chat column width, shared by every chat and Pi session: the `[data-chat-column]` box, never narrower than its… | `src/frontend/components/ui/columnResize.tsx:65-67` |
 | [`useFileTree`](ui/file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Share persisted expansion across mounted tabs without activating their contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` |
-| [`useInlineRename`](ui/file-tree/useInlineRename.ts.md#interface-useInlineRename) | function | ×3 | ×3 | Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it. | `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` |
-| [`usePathTree`](ui/file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×3 | ×3 | Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. With… | `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` |
 | [`useProjectFilter`](ui/CommandPicker.tsx.md#interface-useProjectFilter) | function | ×3 | ×3 | Project filter of a picker: "All", then `projects` in the order given (most recently used first), then `extras` (views… | `src/frontend/components/ui/CommandPicker.tsx:383-406` |
 | [`ArchitectureIcon`](ui/ArchitectureIcon.tsx.md#interface-ArchitectureIcon) | function | ×2 | ×2 | Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons. | `src/frontend/components/ui/ArchitectureIcon.tsx:2-14` |
 | [`BARRIER_TOP`](ui/TopBarFit.tsx.md#interface-BARRIER_TOP) | constant | ×2 | ×2 | The barrier mode of the top bar: a surface below it starts here, as `top-*` and `pt-*`: the bar's bottom (3.5 + 2.5… | `src/frontend/components/ui/TopBarFit.tsx:45` |
@@ -174,7 +172,9 @@
 | [`surfaceClass`](ui/PillPopover.tsx.md#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:15` |
 | [`textStartPx`](ui/TreeGuides.tsx.md#interface-textStartPx) | constant | ×2 | ×7 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:40` |
 | [`useAltKeyPicker`](ui/CommandPicker.tsx.md#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while… | `src/frontend/components/ui/CommandPicker.tsx:412-425` |
+| [`useInlineRename`](ui/file-tree/useInlineRename.ts.md#interface-useInlineRename) | function | ×2 | ×2 | Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it. | `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` |
 | [`useMenuPopover`](ui/MenuPopover.tsx.md#interface-useMenuPopover) | function | ×2 | ×2 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape on the… | `src/frontend/components/ui/MenuPopover.tsx:21-31` |
+| [`usePathTree`](ui/file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×2 | ×2 | Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. With… | `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` |
 | [`BARRIER_PAD`](ui/TopBarFit.tsx.md#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/TopBarFit.tsx:46` |
 | [`COMPOSER_CARD_CLASS`](ui/Composer.tsx.md#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the… | `src/frontend/components/ui/Composer.tsx:19` |
 | [`CardMeta`](ui/ContainerCard.tsx.md#interface-CardMeta) | function | ×1 | ×1 | A container's meta line: its stage and spend on a quiet line under the title and the description toggle. | `src/frontend/components/ui/ContainerCard.tsx:9-25` |
@@ -185,7 +185,7 @@
 | [`ContentAreaProvider`](ui/ContentArea.tsx.md#interface-ContentAreaProvider) | function | ×1 | ×2 | Collect content areas, the regions overlays and floating controls center on. | `src/frontend/components/ui/ContentArea.tsx:24-32` |
 | [`DEFAULT_DRAG_KIND`](ui/file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:120` |
 | [`FileTreeCreateChoice`](ui/file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-30` |
-| [`InlineText`](ui/InlineText.tsx.md#interface-InlineText) | function | ×1 | ×3 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:26-117` |
+| [`InlineText`](ui/InlineText.tsx.md#interface-InlineText) | function | ×1 | ×3 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:29-135` |
 | [`ModalBackdrop`](ui/ModalBackdrop.tsx.md#interface-ModalBackdrop) | function | ×1 | ×2 | Full-screen fading overlay that centers its children over the content area and calls `onClose` when the backdrop itself… | `src/frontend/components/ui/ModalBackdrop.tsx:9-28` |
 | [`PAGE_CLASS`](ui/TopBarFit.tsx.md#interface-PAGE_CLASS) | constant | ×1 | ×1 | The look of a page (Neovim, the rendered file) on a barrier surface: rounded, raised, clipping what scrolls inside it. | `src/frontend/components/ui/TopBarFit.tsx:50` |
 | [`PAGE_GUTTER`](ui/TopBarFit.tsx.md#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TopBarFit.tsx:47` |
@@ -198,7 +198,7 @@
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
 | [`useContentAreaRef`](ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×48 files · ×150 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×47 files · ×148 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -263,13 +263,39 @@ Modal overlay with a panel centered over the content area. Backdrop click and Es
 export type StatusTone
 ```
 
-**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` · interface · ×7 files · ×35 uses
+**`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×6 files · ×12 uses
+
+```tsx
+export function Collapse({ open, children, ...props }: CollapseProps)
+```
+
+Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed.
+Content already open on mount appears at once. Plain show and hide under reduced motion. Other props go to the content's div.
+
+**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` · interface · ×6 files · ×27 uses
 
 ```tsx
 export interface FileTreeItem<T = unknown>
 ```
 
-**`PillTabs`** · `src/frontend/components/ui/PillTabs.tsx:50-116` · function · ×7 files · ×7 uses
+**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:84-125` · function · ×6 files · ×14 uses
+
+```tsx
+export function MenuPopover({ trigger, children, className }: {
+  trigger: (open: boolean, toggle: () => void) => ReactNode
+  children: (open: boolean, close: () => void) => ReactNode
+  className?: string
+})
+```
+
+A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape.
+
+- `trigger` renders the button, `children` the menu; both get the open state, so the menu decides how it appears (conditionally, or inside `AnimatePresence`)
+- The menu, the element after the trigger, fades and rises from the trigger on mount (`motion-popover` in globals.css): up from a `bottom-full` menu, down otherwise
+- On close the menu stays mounted for a short fade and sink back towards the trigger (`children` still gets `true` meanwhile), instantly under reduced motion
+- A downward menu without room below in its scroll container or the viewport opens upward instead
+
+**`PillTabs`** · `src/frontend/components/ui/PillTabs.tsx:50-116` · function · ×6 files · ×6 uses
 
 ```tsx
 export function PillTabs<T extends string>({ options, value, onChange, tabs, className, pillClassName, disabled, quiet = false }: {
@@ -294,32 +320,6 @@ A row of rounded pill buttons choosing one of `options`.
   - ArrowRight/ArrowLeft focus and select the next/previous enabled tab, wrapping at the ends; Home/End the first/last
 - Without it the pills are plain buttons
 - An option with `close` gets a close button right after its pill
-
-**`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×6 files · ×12 uses
-
-```tsx
-export function Collapse({ open, children, ...props }: CollapseProps)
-```
-
-Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed.
-Content already open on mount appears at once. Plain show and hide under reduced motion. Other props go to the content's div.
-
-**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:84-125` · function · ×6 files · ×14 uses
-
-```tsx
-export function MenuPopover({ trigger, children, className }: {
-  trigger: (open: boolean, toggle: () => void) => ReactNode
-  children: (open: boolean, close: () => void) => ReactNode
-  className?: string
-})
-```
-
-A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape.
-
-- `trigger` renders the button, `children` the menu; both get the open state, so the menu decides how it appears (conditionally, or inside `AnimatePresence`)
-- The menu, the element after the trigger, fades and rises from the trigger on mount (`motion-popover` in globals.css): up from a `bottom-full` menu, down otherwise
-- On close the menu stays mounted for a short fade and sink back towards the trigger (`children` still gets `true` meanwhile), instantly under reduced motion
-- A downward menu without room below in its scroll container or the viewport opens upward instead
 
 **`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:4-29` · function · ×6 files · ×7 uses
 
@@ -354,14 +354,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
 Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children.
 
-**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` · function · ×5 files · ×7 uses
-
-```tsx
-export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, labelAction }: FileTreeProps<T>)
-```
-
-Render every hierarchy level with the same indentation, disclosure, selection and action rules.
-
 **`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:46-81` · function · ×4 files · ×16 uses
 
 ```tsx
@@ -378,6 +370,14 @@ export function ElevatedContainer({ hoverLift = false, className, children, ref,
 ```
 
 A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level.
+
+**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` · function · ×4 files · ×6 uses
+
+```tsx
+export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, labelAction }: FileTreeProps<T>)
+```
+
+Render every hierarchy level with the same indentation, disclosure, selection and action rules.
 
 **`FloatingPicker`** · `src/frontend/components/ui/CommandPicker.tsx:428-437` · function · ×4 files · ×4 uses
 
@@ -569,25 +569,6 @@ export function useFileTree({ storageKey, defaultExpanded = [] }: { storageKey?:
 ```
 
 Share persisted expansion across mounted tabs without activating their contents.
-
-**`useInlineRename`** · `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` · function · ×3 files · ×3 uses
-
-```ts
-export function useInlineRename()
-```
-
-Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it.
-
-- `renameOf` gives a row's `FileTreeItem.rename`, `start` begins a rename from outside (F2, a menu)
-
-**`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` · function · ×3 files · ×3 uses
-
-```ts
-export function usePathTree(storageKey?: string): FileBranchController
-```
-
-Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
-With `storageKey` the open folders are kept in `localStorage` (a device setting, `lib/settings/deviceSettings.ts`).
 
 **`useProjectFilter`** · `src/frontend/components/ui/CommandPicker.tsx:383-406` · function · ×3 files · ×3 uses
 
@@ -925,6 +906,16 @@ export function useAltKeyPicker(key: string, enabled = true): { open: boolean; c
 Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while `enabled`.
 A tab sent to the background closes it, and so does another tab coming to the front of the app's chrome.
 
+**`useInlineRename`** · `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` · function · ×2 files · ×2 uses
+
+```ts
+export function useInlineRename()
+```
+
+Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it.
+
+- `renameOf` gives a row's `FileTreeItem.rename`, `start` begins a rename from outside (F2, a menu)
+
 **`useMenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:21-31` · function · ×2 files · ×2 uses
 
 ```tsx
@@ -932,6 +923,15 @@ export function useMenuPopover({ escape = true }: { escape?: boolean } = {}): Me
 ```
 
 Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape on the document.
+
+**`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` · function · ×2 files · ×2 uses
+
+```ts
+export function usePathTree(storageKey?: string): FileBranchController
+```
+
+Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
+With `storageKey` the open folders are kept in `localStorage` (a device setting, `lib/settings/deviceSettings.ts`).
 
 **`BARRIER_PAD`** · `src/frontend/components/ui/TopBarFit.tsx:46` · constant · ×1 files · ×2 uses
 
@@ -1042,10 +1042,10 @@ export interface FileTreeCreateChoice
 
 A second input of a create form, e.g. the branch a new worktree starts from.
 
-**`InlineText`** · `src/frontend/components/ui/InlineText.tsx:26-117` · function · ×1 files · ×3 uses
+**`InlineText`** · `src/frontend/components/ui/InlineText.tsx:29-135` · function · ×1 files · ×3 uses
 
 ```tsx
-export function InlineText({ value, label, multiline, startEditing, withReason, onSave, onDone, className }: InlineTextProps)
+export function InlineText({ value, label, multiline, renderValue, startEditing, withReason, onSave, onDone, className }: InlineTextProps)
 ```
 
 Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels.

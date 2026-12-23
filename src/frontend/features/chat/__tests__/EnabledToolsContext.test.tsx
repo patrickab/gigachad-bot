@@ -5,8 +5,6 @@ import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { EnabledToolsProvider, useEnabledTools } from "@/features/chat/EnabledToolsContext"
 import { TOOLS } from "@/features/chat/tools"
 
-const login = vi.hoisted(() => ({ hostAccess: false }))
-vi.mock("@/contexts/SettingsContext", () => ({ useHostAccess: () => login.hostAccess }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchUserSettings: vi.fn(async () => ({})),
@@ -19,7 +17,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  login.hostAccess = false
   vi.unstubAllGlobals()
 })
 
@@ -37,7 +34,7 @@ describe("useEnabledTools", () => {
   it("offers the default tools and toggles one without disturbing the others", () => {
     const { result } = renderTools()
 
-    expect(result.current.enabledTools).toEqual(TOOLS.filter((tool) => tool.defaultEnabled && !tool.hostOnly).map((tool) => tool.name))
+    expect(result.current.enabledTools).toEqual(TOOLS.filter((tool) => tool.defaultEnabled).map((tool) => tool.name))
     expect(result.current.enabledTools).not.toContain("workspace_agent")
 
     act(() => result.current.toggleTool("sandbox_plot"))
@@ -50,24 +47,13 @@ describe("useEnabledTools", () => {
     expect(result.current.enabledTools).toContain("workspace_agent")
   })
 
-  it("offers learn sessions to host logins only", () => {
-    const guest = renderTools()
-    expect(guest.result.current.enabledTools).not.toContain("start_learn_session")
-    guest.unmount()
-
-    login.hostAccess = true
-    const host = renderTools()
-    expect(host.result.current.enabledTools).toContain("start_learn_session")
-  })
-
   it("enables a new default tool in a list saved before it existed, once", () => {
-    login.hostAccess = true
-    const known = TOOLS.map((tool) => tool.name).filter((name) => name !== "start_learn_session")
+    const known = TOOLS.map((tool) => tool.name).filter((name) => name !== "sandbox_plot")
     localStorage.setItem("user-settings", JSON.stringify({ enabled_tools: { enabled: ["web_search"], known } }))
 
     const before = renderTools()
-    expect(before.result.current.enabledTools).toEqual(["web_search", "start_learn_session"])
-    act(() => before.result.current.toggleTool("start_learn_session"))
+    expect(before.result.current.enabledTools).toEqual(["web_search", "sandbox_plot"])
+    act(() => before.result.current.toggleTool("sandbox_plot"))
     expect(before.result.current.enabledTools).toEqual(["web_search"])
     before.unmount()
 

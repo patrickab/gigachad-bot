@@ -6,7 +6,7 @@ Lets a thread reach models of providers it holds no credentials for. Role thread
 
 Consumes:
 - `PI_GATEWAY_URL` (pi-host `/v1`) and `PI_GATEWAY_TOKEN` (gateway-only token); without either the extension does nothing
-- `GET <PI_GATEWAY_URL>/models` rows `{id: <provider>/<model>, owned_by: <provider>, name, context_window, max_tokens, input, reasoning}` (pi-host `src/gateway/models.ts` `modelsBody`)
+- `GET <PI_GATEWAY_URL>/models` rows: completion-bridge's `CompletionModel` (packages/completion-bridge/src/contract.ts)
 
 Provides:
 - Provider `gateway` with one model per gateway row, model id = the gateway id, so Pi's own slug is `gateway/<provider>/<model>` (e.g. `gateway/anthropic/claude-opus-5-5`)

@@ -8,6 +8,7 @@ One idea's or plan's document in the Brainstorm panel (contract brainstorm-docum
 
 ## Imports
 
+- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/PillTabs.tsx`](../../components/ui/PillTabs.tsx.md)
 - [`src/frontend/features/pi/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/brainstormDocument.ts`](brainstormDocument.ts.md)

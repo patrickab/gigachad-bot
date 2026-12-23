@@ -33,26 +33,26 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×20 | ×151 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
-| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×20 | ×149 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
-| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×15 | ×15 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
+| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×19 | ×148 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×19 | ×146 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
+| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×14 | ×14 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
 | [`fileForm`](http/request.ts.md#interface-fileForm) | function | ×6 | ×7 |  | `src/frontend/lib/client/http/request.ts:207-212` |
 | [`currentConnectionPool`](http/request.ts.md#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
 | [`leaveConnectionPool`](http/request.ts.md#interface-leaveConnectionPool) | function | ×3 | ×2 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/client/http/request.ts:60-62` |
-| [`requestVoid`](http/request.ts.md#interface-requestVoid) | function | ×3 | ×6 | Like `request` for endpoints whose response body is not read. | `src/frontend/lib/client/http/request.ts:183-185` |
 | [`SSEStreamResult`](http/sse.ts.md#interface-SSEStreamResult) | interface | ×2 | ×2 |  | `src/frontend/lib/client/http/sse.ts:7-10` |
 | [`getDeviceId`](http/deviceId.ts.md#interface-getDeviceId) | function | ×2 | ×2 | Per-install id sent as X-Device-Id so the sync feed skips this device's own writes. Undefined when storage keeps… | `src/frontend/lib/client/http/deviceId.ts:7-13` |
-| [`jsonInit`](http/request.ts.md#interface-jsonInit) | function | ×2 | ×3 | `body` as a JSON request; the transport gzips it when large. | `src/frontend/lib/client/http/request.ts:188-190` |
 | [`post`](http/request.ts.md#interface-post) | function | ×2 | ×2 | `retryOffline`: the POST is safe to repeat, so it waits out an unreachable backend like an idempotent request. | `src/frontend/lib/client/http/request.ts:203-205` |
+| [`requestVoid`](http/request.ts.md#interface-requestVoid) | function | ×2 | ×4 | Like `request` for endpoints whose response body is not read. | `src/frontend/lib/client/http/request.ts:183-185` |
 | [`sseStream`](http/request.ts.md#interface-sseStream) | function | ×2 | ×2 | POSTs `body` as JSON and streams the SSE response; a non-2xx rejects with ApiError. | `src/frontend/lib/client/http/request.ts:193-200` |
 | [`applyChatStreamEvent`](http/streaming.ts.md#interface-applyChatStreamEvent) | function | ×1 | ×2 | Mutates `msg` in place; the chat store publishes the copy. | `src/frontend/lib/client/http/streaming.ts:70-88` |
 | [`decodeChatStreamEvent`](http/streaming.ts.md#interface-decodeChatStreamEvent) | function | ×1 | ×1 | Malformed JSON throws: the stream loop's catch treats it as a failed turn, not a skipped event. | `src/frontend/lib/client/http/streaming.ts:17-36` |
 | [`deviceHeaders`](http/deviceId.ts.md#interface-deviceHeaders) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/deviceId.ts:15-18` |
+| [`jsonInit`](http/request.ts.md#interface-jsonInit) | function | ×1 | ×2 | `body` as a JSON request; the transport gzips it when large. | `src/frontend/lib/client/http/request.ts:188-190` |
 | [`request`](http/request.ts.md#interface-request) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/request.ts:178-180` |
 | [`settleRunningToolCalls`](http/streaming.ts.md#interface-settleRunningToolCalls) | function | ×1 | ×1 | Terminal sweep for tool records the turn never resolved (abort, transport failure, SSE error or stream end). Marked… | `src/frontend/lib/client/http/streaming.ts:93-111` |
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×151 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×19 files · ×148 uses
 
 ```ts
 export const apiClient
@@ -60,7 +60,7 @@ export const apiClient
 
 The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`.
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×20 files · ×149 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×19 files · ×146 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
@@ -68,7 +68,7 @@ export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
 
 The body of a 2xx answer; any other status rejects with ApiError.
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×15 files · ×15 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×14 files · ×14 uses
 
 ```ts
 export class ApiError extends Error
@@ -108,14 +108,6 @@ export function leaveConnectionPool(pool: number): void
 
 Send later requests over a fresh connection, once per stuck pool however many callers report it.
 
-**`requestVoid`** · `src/frontend/lib/client/http/request.ts:183-185` · function · ×3 files · ×6 uses
-
-```ts
-export async function requestVoid(path: string, init: ApiInit = {}): Promise<void>
-```
-
-Like `request` for endpoints whose response body is not read.
-
 **`SSEStreamResult`** · `src/frontend/lib/client/http/sse.ts:7-10` · interface · ×2 files · ×2 uses
 
 ```ts
@@ -130,14 +122,6 @@ export function getDeviceId(): string | undefined
 
 Per-install id sent as X-Device-Id so the sync feed skips this device's own writes. Undefined when storage keeps nothing (server render, blocked storage).
 
-**`jsonInit`** · `src/frontend/lib/client/http/request.ts:188-190` · function · ×2 files · ×3 uses
-
-```ts
-export async function jsonInit(method: string, body: unknown): Promise<RequestInit>
-```
-
-`body` as a JSON request; the transport gzips it when large.
-
 **`post`** · `src/frontend/lib/client/http/request.ts:203-205` · function · ×2 files · ×2 uses
 
 ```ts
@@ -145,6 +129,14 @@ export async function post<T>(path: string, body: unknown, options: { retryOffli
 ```
 
 `retryOffline`: the POST is safe to repeat, so it waits out an unreachable backend like an idempotent request.
+
+**`requestVoid`** · `src/frontend/lib/client/http/request.ts:183-185` · function · ×2 files · ×4 uses
+
+```ts
+export async function requestVoid(path: string, init: ApiInit = {}): Promise<void>
+```
+
+Like `request` for endpoints whose response body is not read.
 
 **`sseStream`** · `src/frontend/lib/client/http/request.ts:193-200` · function · ×2 files · ×2 uses
 
@@ -175,6 +167,14 @@ Malformed JSON throws: the stream loop's catch treats it as a failed turn, not a
 ```ts
 export function deviceHeaders(): Record<string, string>
 ```
+
+**`jsonInit`** · `src/frontend/lib/client/http/request.ts:188-190` · function · ×1 files · ×2 uses
+
+```ts
+export async function jsonInit(method: string, body: unknown): Promise<RequestInit>
+```
+
+`body` as a JSON request; the transport gzips it when large.
 
 **`request`** · `src/frontend/lib/client/http/request.ts:178-180` · function · ×1 files · ×1 uses
 

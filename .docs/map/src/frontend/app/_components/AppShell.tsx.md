@@ -19,7 +19,6 @@ The app's shell: the providers around the tabs, the tab manager with its chrome,
 - [`src/frontend/features/chat/EnabledToolsContext.tsx`](../../features/chat/EnabledToolsContext.tsx.md)
 - [`src/frontend/features/chat/composer/useComposerDraft.ts`](../../features/chat/composer/useComposerDraft.ts.md)
 - [`src/frontend/features/editor/ShellTerminal.tsx`](../../features/editor/ShellTerminal.tsx.md)
-- [`src/frontend/features/learn/LearnProvider.tsx`](../../features/learn/LearnProvider.tsx.md)
 - [`src/frontend/features/memory/MemoryViewer.tsx`](../../features/memory/MemoryViewer.tsx.md)
 - [`src/frontend/features/memory/MemoryViewerContext.tsx`](../../features/memory/MemoryViewerContext.tsx.md)
 - [`src/frontend/features/navigation/BranchContext.tsx`](../../features/navigation/BranchContext.tsx.md)
@@ -43,11 +42,11 @@ The app's shell: the providers around the tabs, the tab manager with its chrome,
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:40-194` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:39-191` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:40-194` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:39-191` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()

@@ -22,20 +22,19 @@ Invariants:
 
 - [`src/backend/routes/config.py`](../backend/routes/config.py.md)
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
-- [`src/lib/learnharness_config.py`](learnharness_config.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×3 | ×6 | One user's settings. | `src/lib/user_settings.py:72-92` |
+| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/user_settings.py:72-92` |
 | [`UserSettings`](#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-56` |
 | [`EnabledTools`](#interface-EnabledTools) | class | ×0 | ×0 | The chat tools enabled for new chats, and every tool known when they were saved, so a newly added default tool starts… | `src/lib/user_settings.py:31-35` |
 | [`LaunchModel`](#interface-LaunchModel) | class | ×0 | ×0 | The harness and model a new thread starts on, when it is not Pi. | `src/lib/user_settings.py:23-28` |
 
 <a id="interface-UserSettingsStore"></a>
 
-**`UserSettingsStore`** · `src/lib/user_settings.py:72-92` · class · ×3 files · ×6 uses
+**`UserSettingsStore`** · `src/lib/user_settings.py:72-92` · class · ×2 files · ×5 uses
 
 ```python
 class UserSettingsStore

@@ -24,6 +24,7 @@
 
 import { useState, type KeyboardEvent, type ReactNode } from "react"
 import { Archive, ArchiveRestore, Pencil, Trash2, X } from "lucide-react"
+import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { ElevatedContainer } from "@/components/ui/ElevatedContainer"
 import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
@@ -143,6 +144,8 @@ export function RecordRow({ entry, actions, extraButtons, className, children }:
   )
 }
 
+const markdownValue = (value: string) => <LaTeXMarkdown content={value} compact />
+
 function TextEditor({ entry, text, isLabelled, actions }: { entry: RecordEntry; text: TextField; isLabelled: boolean; actions: OverviewActions }) {
   const value = fieldOf(entry, text.field) ?? (text.isLines ? [] : "")
   const shown = text.isLines ? (value as string[]).join("\n") : (value as string)
@@ -150,7 +153,7 @@ function TextEditor({ entry, text, isLabelled, actions }: { entry: RecordEntry; 
   return (
     <div className="flex min-w-0 items-baseline gap-2">
       {isLabelled && <span className="w-20 shrink-0 text-ink-faint">{text.label}</span>}
-      <InlineText multiline withReason label={text.label} value={shown} onSave={save} className="min-w-0 flex-1" />
+      <InlineText multiline withReason label={text.label} value={shown} onSave={save} renderValue={markdownValue} className="min-w-0 flex-1" />
     </div>
   )
 }
@@ -179,7 +182,7 @@ export function LinesField({ entry, field, label, actions }: { entry: RecordEntr
       {lines.length === 0
         ? <span className="flex-1 text-ink-faint">None</span>
         : <ul className="min-w-0 flex-1 list-disc pl-4">
-          {lines.map((line, index) => <li key={index} className="whitespace-pre-wrap break-words">{line}</li>)}
+          {lines.map((line, index) => <li key={index} className="break-words"><LaTeXMarkdown content={line} compact /></li>)}
         </ul>}
       <div className={HOVER_ACTIONS_CLASS}>
         <TreeActionButton icon={Pencil} label={`Edit ${label}`} onClick={() => setIsEditing(true)} />

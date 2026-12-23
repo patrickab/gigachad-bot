@@ -1,6 +1,12 @@
 # `pi-host/src/gateway`
 
-?
+Serves model completions, the model list and provider quotas over HTTP, and holds the preview model pin.
+
+The backend, LearnHarness and threads' gateway provider reach models here. Package completion-bridge runs the completions; this folder adds the HTTP forms, chooses the package's adapters (Pi, and OMP for Anthropic) and pins every completion to one model in a review preview. The engine bridge reads the same pin.
+
+## Boundaries
+
+- Imports neither Pi's SDK nor anything of OMP: both stay behind package completion-bridge
 
 ## Parent
 
@@ -12,7 +18,7 @@
 | --------------------------------------------------------- | --- |
 | [`completions.ts`](gateway/completions.ts.md)             | `POST /v1/chat/completions`: OpenAI chat completions over pi-ai, stream and non-stream. |
 | [`extension.ts`](gateway/extension.ts.md)                 | Absolute path of the `gateway-provider` Pi extension that points a Pi child at this pi-host's `/v1`. |
-| [`index.ts`](gateway/index.ts.md)                         | OpenAI-compatible completion gateway (/v1/models, /v1/chat/completions) and /usage over Pi's model runtime. |
+| [`index.ts`](gateway/index.ts.md)                         | HTTP routes for model completions (/v1/models, /v1/chat/completions) and provider quota (/usage). |
 | [`models.ts`](gateway/models.ts.md)                       | Model listing and lookup for the completion gateway, limited to the allowed providers and the user's Vibe plan. |
 | [`omp.ts`](gateway/omp.ts.md)                             | OMP gateway: Anthropic chat completions through `omp auth-gateway`, the path that worked before the Pi migration. |
 | [`openai.ts`](gateway/openai.ts.md)                       | OpenAI chat-completions wire types the gateway accepts and the HTTP error it maps to a status. |

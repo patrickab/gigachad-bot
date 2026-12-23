@@ -8,16 +8,16 @@
 
 import { createContext, use, useCallback, useContext } from "react"
 import type { TabConfig } from "@/contexts/SettingsContext"
-import type { LearnView, PiView } from "@/lib/domain/types"
+import type { PiView } from "@/lib/domain/types"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { opensInWorkbench } from "@/lib/domain/workbench"
 
 /** Top-level workspace mode of a tab. */
-export type AppSurface = "chat" | "canvas" | "document" | "pi" | "workbench" | "factory" | "learn"
+export type AppSurface = "chat" | "canvas" | "document" | "pi" | "workbench" | "factory"
 
 export interface WorkspaceItem {
-  kind: "canvas" | "architecture" | "scratch" | "document" | "diff" | "pi" | "workbench" | "factory" | "learn"
-  /** A `scratch` item is the unsaved canvas, its path "". A `diff` item holds the mounted directory it compares against HEAD, a `pi` item its repo name, a `workbench` item its file, a `factory` item `<repo>` for its board or `<repo>/<task id>`, a `learn` item "". */
+  kind: "canvas" | "architecture" | "scratch" | "document" | "diff" | "pi" | "workbench" | "factory"
+  /** A `scratch` item is the unsaved canvas, its path "". A `diff` item holds the mounted directory it compares against HEAD, a `pi` item its repo name, a `workbench` item its file, a `factory` item `<repo>` for its board or `<repo>/<task id>`. */
   path: string
   projectSlug: string | null
   /** The path a `workbench` item was opened under, kept when the file is renamed so its editor session goes on. */
@@ -28,8 +28,6 @@ export interface WorkspaceItem {
   chat?: { sessionId: string }
   /** What a `pi` item shows: its repo and thread (or a legacy Pi session). */
   pi?: PiView
-  /** What a `learn` item shows in LearnHarness's frame. */
-  learn?: LearnView
 }
 
 /** Surface that shows `item`. */
@@ -37,7 +35,6 @@ function surfaceOf(item: WorkspaceItem): AppSurface {
   if (item.kind === "pi") return "pi"
   if (item.kind === "workbench") return "workbench"
   if (item.kind === "factory") return "factory"
-  if (item.kind === "learn") return "learn"
   return item.kind === "document" || item.kind === "diff" ? "document" : "canvas"
 }
 

@@ -54,7 +54,7 @@ describe("ChatContainer column", () => {
   })
 
   type Props = Partial<React.ComponentProps<typeof ChatContainer>> & { messages: Message[] }
-  const chat = (props: Props) => <ChatContainer chatId="c1" isStreaming={false} onSend={() => {}} onCancel={() => {}} onDeletePair={() => {}} {...props} />
+  const chat = (props: Props) => <ChatContainer chatId="c1" isStreaming={false} onSend={() => {}} onCancel={() => {}} {...props} />
   const scroller = () => document.querySelector("[data-chat-column]")!.parentElement!
   const isOpen = (question: string) => screen.getByText(question).closest(".gc-turn")?.getAttribute("data-expanded") === "true"
 

@@ -59,8 +59,6 @@ interface SettingsValue {
   tabDefaults: TabConfig
   ocrModel: string
   neovim: NeovimSetting
-  /** LearnHarness's address for the learn frame, null until the backend config loaded and for logins without host access. */
-  learnharnessUrl: string | null
   /** This login may use host-only features such as the factory. */
   hostAccess: boolean
 }
@@ -95,7 +93,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const tabDefaults = useMemo(() => ({ ...DEFAULT_TAB_CONFIG, selectedModel: defaultModel }), [defaultModel])
   const ocrModel = config?.vision_model ?? ""
   const neovimAvailable = platform.hasFeature("neovim") && (config?.neovim_available ?? false)
-  const learnharnessUrl = config?.learnharness_url ?? null
   const hostAccess = config?.host_access ?? false
   const [neovimPreferred, setNeovimPreferred] = useUserSetting("neovim")
   useEffect(() => { void loadUserSettings().catch(() => {}) }, [])
@@ -107,7 +104,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <SettingsContext.Provider value={{ tabDefaults, ocrModel, neovim, learnharnessUrl, hostAccess }}>
+    <SettingsContext.Provider value={{ tabDefaults, ocrModel, neovim, hostAccess }}>
       {children}
     </SettingsContext.Provider>
   )

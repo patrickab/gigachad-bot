@@ -10,9 +10,10 @@
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
+| [`markdown/`](content/markdown.md)                  | ? |
 | [`pdf/`](content/pdf.md)                            | ? |
 | [`AssistantChat.tsx`](content/AssistantChat.tsx.md) | A stateless-backend assistant chat: the whole history and system prompt go with every turn, one reply streams at a time. |
-| [`LaTeXMarkdown.tsx`](content/LaTeXMarkdown.tsx.md) | Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file links and optional checkbox toggling. |
+| [`LaTeXMarkdown.tsx`](content/LaTeXMarkdown.tsx.md) | The app's markdown component: Streamdown with KaTeX math, code, diagrams, copy-as-markdown and optional editing. Every… |
 | [`LazyPdfViewer.tsx`](content/LazyPdfViewer.tsx.md) | ? |
 | [`MissingFile.tsx`](content/MissingFile.tsx.md)     | The one look for a stored file whose bytes cannot be loaded, and media elements that fall back to it. |
 | [`PdfViewer.tsx`](content/PdfViewer.tsx.md)         | The scrolling PDF viewer: loads byte ranges, draws only pages near the viewport, swaps in a rebuilt document without a… |
@@ -52,8 +53,8 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×32 | ×48 | Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:131` |
-| [`FileLinks`](content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:78-82` |
+| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×35 | ×57 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:275` |
+| [`FileLinks`](content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:93-97` |
 | [`FileImage`](content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
 | [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×5 | ×6 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:58-193` |
 | [`LazyPdfViewer`](content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×4 | ×4 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
@@ -76,15 +77,15 @@
 | [`PdfViewer`](content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:75-462` |
 | [`readPageAspects`](content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:131` · constant · ×32 files · ×48 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:275` · constant · ×35 files · ×57 uses
 
 ```tsx
 export const LaTeXMarkdown
 ```
 
-Render markdown with KaTeX math, diagrams and optional checkbox toggling via `onContentChange`.
+Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`.
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:78-82` · interface · ×10 files · ×18 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:93-97` · interface · ×10 files · ×18 uses
 
 ```tsx
 export interface FileLinks

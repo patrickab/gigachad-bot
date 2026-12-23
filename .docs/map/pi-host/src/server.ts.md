@@ -8,6 +8,7 @@ Startup reads the installed Pi's version once for /health, starts the tool host 
 Consumes:
 - PI_HOST_BIND_HOST, PI_HOST_PORT (default 8300), PI_HOST_PI_BIN (default pi), full and gateway token files (auth.ts)
 - engine bridge with its default connection (the Pi engine with moved and frozen threads), serveTools with tokenStatePath and records, onSessionDeleted, websocket open/message/close; tool host (server, statePath), gateway, Memory window routes, browser stream route
+- completionBridge (gateway/completionBridge.ts), only to close it at shutdown
 - createBackendClient (tools/backend.ts) with the full token as the bridge's thread records
 - TOOL_SERVER_STATE_PATH, FACTORY_GRANTS_FILE and thread-config-versions.pi.json via configVersionStore: all kept in the same directory as tool-server.json
 - production browserSessions (tools/browserSessions.ts)
@@ -22,6 +23,7 @@ Invariants:
 - /browser/stream answers 404 unless startServer got browserSessions; main passes the real ones
 - Main closes a deleted thread's browser via onSessionDeleted; a close rejection is logged, never unhandled
 - Main exits 1 when `pi --version` or the tool server fails at start
+- SIGINT and SIGTERM close the tool host, the engine connection and the completion bridge (which stops the OMP services it started)
 - Config versions stay in thread-config-versions.pi.json (never thread-config-versions.json): versions recorded while the retired engine served a thread must not count as applied on Pi
 - Main derives the factory grant record's and the config version file's paths from the one tool state path, so each pi-host keeps its own
 

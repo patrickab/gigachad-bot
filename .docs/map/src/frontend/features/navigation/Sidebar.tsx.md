@@ -18,7 +18,6 @@ The app sidebar: projects, notes, documents, file roots and their actions.
 - [`src/frontend/contexts/ProjectContext.tsx`](../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../contexts/UndoDeleteContext.tsx.md)
-- [`src/frontend/features/learn/LearnSidebar.tsx`](../learn/LearnSidebar.tsx.md)
 - [`src/frontend/features/memory/MemoryViewerContext.tsx`](../memory/MemoryViewerContext.tsx.md)
 - [`src/frontend/features/navigation/ArchiveSelector.tsx`](ArchiveSelector.tsx.md)
 - [`src/frontend/features/navigation/BranchContext.tsx`](BranchContext.tsx.md)
@@ -43,11 +42,11 @@ The app sidebar: projects, notes, documents, file roots and their actions.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:52-187` |
+| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:51-175` |
 
 <a id="interface-Sidebar"></a>
 
-**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:52-187` · function · ×1 files · ×1 uses
+**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:51-175` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Sidebar(props: SidebarProps)

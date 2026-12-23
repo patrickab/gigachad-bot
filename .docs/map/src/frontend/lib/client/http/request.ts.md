@@ -26,7 +26,6 @@ The layer's one HTTP client: `openapi-fetch` typed by the backend's schema (`gen
 - [`src/frontend/lib/client/api/index.ts`](../api/index.ts.md)
 - [`src/frontend/lib/client/api/jupyter.ts`](../api/jupyter.ts.md)
 - [`src/frontend/lib/client/api/latex.ts`](../api/latex.ts.md)
-- [`src/frontend/lib/client/api/learn.ts`](../api/learn.ts.md)
 - [`src/frontend/lib/client/api/memory.ts`](../api/memory.ts.md)
 - [`src/frontend/lib/client/api/models.ts`](../api/models.ts.md)
 - [`src/frontend/lib/client/api/pi.ts`](../api/pi.ts.md)
@@ -43,23 +42,23 @@ The layer's one HTTP client: `openapi-fetch` typed by the backend's schema (`gen
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`dataOf`](#interface-dataOf) | function | ×21 | ×150 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
-| [`apiClient`](#interface-apiClient) | constant | ×20 | ×151 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
-| [`ApiError`](#interface-ApiError) | class | ×15 | ×15 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
+| [`dataOf`](#interface-dataOf) | function | ×20 | ×147 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
+| [`apiClient`](#interface-apiClient) | constant | ×19 | ×148 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`ApiError`](#interface-ApiError) | class | ×14 | ×14 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×7 |  | `src/frontend/lib/client/http/request.ts:207-212` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
 | [`leaveConnectionPool`](#interface-leaveConnectionPool) | function | ×3 | ×2 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/client/http/request.ts:60-62` |
-| [`requestVoid`](#interface-requestVoid) | function | ×3 | ×6 | Like `request` for endpoints whose response body is not read. | `src/frontend/lib/client/http/request.ts:183-185` |
-| [`jsonInit`](#interface-jsonInit) | function | ×2 | ×3 | `body` as a JSON request; the transport gzips it when large. | `src/frontend/lib/client/http/request.ts:188-190` |
 | [`post`](#interface-post) | function | ×2 | ×2 | `retryOffline`: the POST is safe to repeat, so it waits out an unreachable backend like an idempotent request. | `src/frontend/lib/client/http/request.ts:203-205` |
+| [`requestVoid`](#interface-requestVoid) | function | ×2 | ×4 | Like `request` for endpoints whose response body is not read. | `src/frontend/lib/client/http/request.ts:183-185` |
 | [`sseStream`](#interface-sseStream) | function | ×2 | ×2 | POSTs `body` as JSON and streams the SSE response; a non-2xx rejects with ApiError. | `src/frontend/lib/client/http/request.ts:193-200` |
 | [`ApiInit`](#interface-ApiInit) | type | ×1 | ×1 | `retryOffline` sends a POST again too when the backend was unreachable: only for one that is safe to repeat. | `src/frontend/lib/client/http/request.ts:74` |
+| [`jsonInit`](#interface-jsonInit) | function | ×1 | ×2 | `body` as a JSON request; the transport gzips it when large. | `src/frontend/lib/client/http/request.ts:188-190` |
 | [`request`](#interface-request) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/request.ts:178-180` |
 | [`sendUntyped`](#interface-sendUntyped) | function | ×1 | ×1 | Sends `init` as given (its body already serialized) to `url`: an absolute URL, or a root-relative backend path. | `src/frontend/lib/client/http/request.ts:168-173` |
 
 <a id="interface-dataOf"></a>
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×21 files · ×150 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×20 files · ×147 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
@@ -69,7 +68,7 @@ The body of a 2xx answer; any other status rejects with ApiError.
 
 <a id="interface-apiClient"></a>
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×151 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×19 files · ×148 uses
 
 ```ts
 export const apiClient
@@ -79,7 +78,7 @@ The layer's one HTTP client, typed by the backend's schema; read results through
 
 <a id="interface-ApiError"></a>
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×15 files · ×15 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×14 files · ×14 uses
 
 ```ts
 export class ApiError extends Error
@@ -114,26 +113,6 @@ export function leaveConnectionPool(pool: number): void
 
 Send later requests over a fresh connection, once per stuck pool however many callers report it.
 
-<a id="interface-requestVoid"></a>
-
-**`requestVoid`** · `src/frontend/lib/client/http/request.ts:183-185` · function · ×3 files · ×6 uses
-
-```ts
-export async function requestVoid(path: string, init: ApiInit = {}): Promise<void>
-```
-
-Like `request` for endpoints whose response body is not read.
-
-<a id="interface-jsonInit"></a>
-
-**`jsonInit`** · `src/frontend/lib/client/http/request.ts:188-190` · function · ×2 files · ×3 uses
-
-```ts
-export async function jsonInit(method: string, body: unknown): Promise<RequestInit>
-```
-
-`body` as a JSON request; the transport gzips it when large.
-
 <a id="interface-post"></a>
 
 **`post`** · `src/frontend/lib/client/http/request.ts:203-205` · function · ×2 files · ×2 uses
@@ -143,6 +122,16 @@ export async function post<T>(path: string, body: unknown, options: { retryOffli
 ```
 
 `retryOffline`: the POST is safe to repeat, so it waits out an unreachable backend like an idempotent request.
+
+<a id="interface-requestVoid"></a>
+
+**`requestVoid`** · `src/frontend/lib/client/http/request.ts:183-185` · function · ×2 files · ×4 uses
+
+```ts
+export async function requestVoid(path: string, init: ApiInit = {}): Promise<void>
+```
+
+Like `request` for endpoints whose response body is not read.
 
 <a id="interface-sseStream"></a>
 
@@ -163,6 +152,16 @@ export type ApiInit
 ```
 
 `retryOffline` sends a POST again too when the backend was unreachable: only for one that is safe to repeat.
+
+<a id="interface-jsonInit"></a>
+
+**`jsonInit`** · `src/frontend/lib/client/http/request.ts:188-190` · function · ×1 files · ×2 uses
+
+```ts
+export async function jsonInit(method: string, body: unknown): Promise<RequestInit>
+```
+
+`body` as a JSON request; the transport gzips it when large.
 
 <a id="interface-request"></a>
 

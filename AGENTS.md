@@ -35,7 +35,6 @@
 | `.docs/remote-inference.md` | Remote OCR and Ollama: SSH tunnels, environment |
 | `.docs/desktop.md` | The Linux desktop app (`src/desktop/`, Tauri): build, run, hand checks, WebKitGTK issues |
 | `.docs/agent-factory.md` | Factory tasks, `src/lib/factory*.py`, `src/frontend/features/factory/`, `factory.yaml` |
-| `.docs/integration-learnharness.md` | Learn mode (LearnHarness) |
 | `.docs/pi-migration.md` | pi-host's completion gateway, lasting Pi decisions, the Pi extensions gigachad relies on |
 | `templates/latex/AGENTS.md` | The LaTeX presentation template sets |
 

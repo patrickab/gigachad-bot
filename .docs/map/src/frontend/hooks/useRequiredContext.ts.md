@@ -13,7 +13,6 @@
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/features/chat/EnabledToolsContext.tsx`](../features/chat/EnabledToolsContext.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../features/editor/FilePanel.tsx.md)
-- [`src/frontend/features/learn/LearnProvider.tsx`](../features/learn/LearnProvider.tsx.md)
 - [`src/frontend/features/memory/MemoryViewerContext.tsx`](../features/memory/MemoryViewerContext.tsx.md)
 - [`src/frontend/features/navigation/BranchContext.tsx`](../features/navigation/BranchContext.tsx.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../features/navigation/SidebarContext.tsx.md)
@@ -22,11 +21,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useRequiredContext`](#interface-useRequiredContext) | function | ×9 | ×11 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
+| [`useRequiredContext`](#interface-useRequiredContext) | function | ×8 | ×9 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
 
 <a id="interface-useRequiredContext"></a>
 
-**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×9 files · ×11 uses
+**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×8 files · ×9 uses
 
 ```ts
 export function useRequiredContext<T>(context: Context<T | null>, message: string): T

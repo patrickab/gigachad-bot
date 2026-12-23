@@ -2,8 +2,7 @@
 import type { LanguageRegistration } from "shiki/core"
 export { createHighlighterCore, hastToHtml } from "shiki/core"
 export { createJavaScriptRegexEngine } from "shiki/engine/javascript"
-import andromeeda from "shiki/themes/andromeeda.mjs"
-import snazzyLight from "shiki/themes/snazzy-light.mjs"
+import { schemeTheme } from "./schemeTheme.ts"
 import javascript from "shiki/langs/javascript.mjs"
 import typescript from "shiki/langs/typescript.mjs"
 import python from "shiki/langs/python.mjs"
@@ -38,7 +37,7 @@ import diff from "shiki/langs/diff.mjs"
 // pinned to the LikeC4 version gigachad-bot's src/c4 parses with. The import attribute lets Node load it from the package.
 import likec4 from "./grammars/likec4.tmLanguage.json" with { type: "json" }
 
-export const themes = [andromeeda, snazzyLight]
+export const themes = [schemeTheme]
 
 export const langs = [
   javascript,

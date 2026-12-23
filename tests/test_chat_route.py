@@ -8,19 +8,17 @@ import pytest
 from backend.routes import chat as chat_route
 from config import MODEL_DEFAULT_KEYS, TEST_MODEL
 from lib import completions, toolcalling, tools
-from tests.conftest import request_identity, route_client
+from tests.conftest import route_client
 from tests.fakes import text_chunk, tool_chunk
 
 
-def _chat_client(monkeypatch: pytest.MonkeyPatch, *, has_host_access: bool = True) -> TestClient:
+def _chat_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setattr(chat_route, "_resolve_images", lambda *_, **__: None)
     return route_client(
         chat_route.router,
         overrides={
             chat_route.get_asset_store: None,
             chat_route.get_sandbox_service: None,
-            chat_route.get_project_store: None,
-            chat_route.get_request_identity: request_identity(has_host_access),
             chat_route.get_model_defaults: dict.fromkeys(MODEL_DEFAULT_KEYS, TEST_MODEL),
         },
     )
@@ -98,26 +96,6 @@ def test_a_model_the_gateway_does_not_serve_reaches_the_browser_as_an_error_even
 
     assert response.status_code == 200, response.text
     assert _sse_events(response.text) == [("error", "Model nope/x is not served by pi-host's gateway (unknown model nope/x).")]
-
-
-@pytest.mark.parametrize(("has_host_access", "offered"), [(True, ["web_search", "start_learn_session"]), (False, ["web_search"])])
-def test_learn_sessions_are_offered_to_host_logins_only(monkeypatch: pytest.MonkeyPatch, has_host_access, offered) -> None:
-    """A browser asking for a host tool without the host capability never gets it in front of the model."""
-    offers: list[list[str]] = []
-
-    def fake_stream(*_: Any, **kwargs: Any) -> Any:
-        offers.append([spec["function"]["name"] for spec in kwargs.get("tools") or []])
-        return iter([text_chunk("Hi")])
-
-    monkeypatch.setattr(completions, "stream", fake_stream)
-
-    response = _chat_client(monkeypatch, has_host_access=has_host_access).post(
-        "/api/chat",
-        json={"model": TEST_MODEL, "chat_id": "c1", "user_msg": "teach me", "tools": ["web_search", "start_learn_session"]},
-    )
-
-    assert response.status_code == 200, response.text
-    assert offers == [offered]
 
 
 @pytest.mark.parametrize("tools", [["memory"], ["web_search", "memory"]])

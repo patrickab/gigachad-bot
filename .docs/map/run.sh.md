@@ -1,6 +1,6 @@
 # `run.sh`
 
-Starts the development stack: the Pi engine, pi-host, the preview gate, backend, frontend and LearnHarness.
+Starts the development stack: the Pi engine, pi-host, the preview gate, backend and frontend.
 
 ## Directory
 

@@ -20,11 +20,11 @@ Reads tool-call records into the payload each renderer needs; the one place that
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toolPayload`](#interface-toolPayload) | function | ×3 | ×3 | The only place a tool name is read. Another citing tool joins the `sources` case. | `src/frontend/lib/toolCalls.ts:19-56` |
+| [`toolPayload`](#interface-toolPayload) | function | ×3 | ×3 | The only place a tool name is read. Another citing tool joins the `sources` case. | `src/frontend/lib/toolCalls.ts:18-44` |
 
 <a id="interface-toolPayload"></a>
 
-**`toolPayload`** · `src/frontend/lib/toolCalls.ts:19-56` · function · ×3 files · ×3 uses
+**`toolPayload`** · `src/frontend/lib/toolCalls.ts:18-44` · function · ×3 files · ×3 uses
 
 ```ts
 export function toolPayload(call: ToolCallRecord): ToolPayload

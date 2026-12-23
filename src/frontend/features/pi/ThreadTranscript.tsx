@@ -18,7 +18,7 @@
 // - Factory events render inside the tab's factory view: Alt+V switches cards and agent text (`interactive` views only, not a
 //   read-only session file), a decision jumps to its notice
 // - Jumps (a pruned call, a factory notice) open the folds over their turn and hold until the search reveals another hit
-// - Turn actions (`turnActions`) show on settled turns only: fork needs the checkpoint of the turn's last item, edit and delete a
+// - Turn actions (`turnActions`) show on settled turns only: fork needs the checkpoint of the turn's last item, edit a
 //   prompt; their confirmations count the turn cards after the turn, read when asked so a send leaves settled turns unrendered
 // - `reveal`, `scrollRef` and `header` pass to the column unchanged, for a search's jump, highlights and hit bar
 "use client"
@@ -76,8 +76,6 @@ export interface ThreadTurnActions {
   onFork?: (checkpointId: CheckpointId) => void
   /** Replace the turn's `prompt` by `text`, dropping the turn and every later one. */
   onEdit?: (prompt: UserItem, text: string) => void
-  /** Drop the turn `prompt` opened and every later one. */
-  onDelete?: (prompt: UserItem) => void
 }
 
 /** Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above the turns. */
@@ -273,7 +271,7 @@ function Fold({ icon: Icon, label, children }: { icon: LucideIcon; label: ReactN
 }
 
 const ReasoningFold = memo(function ReasoningFold({ text }: { text: string }) {
-  return <Fold icon={Brain} label="Thinking"><p className="mt-1 whitespace-pre-wrap pl-5 leading-5">{text}</p></Fold>
+  return <Fold icon={Brain} label="Thinking"><div className="mt-1 pl-5"><LaTeXMarkdown content={text} compact /></div></Fold>
 })
 
 /** The skill a prompt loaded, folded like "Thinking": its name, the skill file on expand. */
@@ -290,7 +288,7 @@ interface ItemContext {
 function renderItem(item: ThreadItem, { live, fileLinks, openFile }: ItemContext): ReactNode {
   switch (item.kind) {
     // The wrapper lets the turn's actions sit on the answer's last line (chat-ui turn.css matches a markdown root inside the content's last child)
-    case "assistant": return <div key={item.itemId} className="contents"><LaTeXMarkdown content={item.text} streaming={live} fileLinks={fileLinks} /></div>
+    case "assistant": return <div key={item.itemId} className="contents"><LaTeXMarkdown outline content={item.text} streaming={live} fileLinks={fileLinks} /></div>
     case "reasoning": return <ReasoningFold key={item.itemId} text={item.text} />
     case "toolCall": {
       const call = toolCallOf(item)
@@ -384,23 +382,22 @@ const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks
   openFile: (path: string, line?: number) => void
   onCollapse?: () => void
   turnActions?: ThreadTurnActions
-  /** Counts the turns after the one keyed `key`, what an edit or delete removes with it. */
+  /** Counts the turns after the one keyed `key`, what an edit removes with it. */
   laterTurnsOf: (key: string) => number
 }) {
   const items = streaming ? [...turn.items, streaming] : turn.items
   const { prompt, live } = turn
   const context = { live, fileLinks, openFile }
   const forkCheckpoint = live ? undefined : forkCheckpointOf(turn.items)
-  const { onFork, onEdit, onDelete } = turnActions ?? {}
+  const { onFork, onEdit } = turnActions ?? {}
   const fork = onFork && forkCheckpoint ? () => onFork(forkCheckpoint) : undefined
   const settledPrompt = live ? null : prompt
   const { skill, text: promptText } = splitSkill(prompt?.text ?? "")
   const edit = onEdit && settledPrompt ? (text: string) => onEdit(settledPrompt, skill ? `${skill.raw}\n\n${text}` : text) : undefined
-  const remove = onDelete && settledPrompt ? () => onDelete(settledPrompt) : undefined
   return (
     <>
       {prompt && (
-        <TurnQuestion text={promptText} live={live} onCollapse={onCollapse} onEdit={edit} onDelete={remove} laterTurns={() => laterTurnsOf(turn.key)} deleteDropsLaterTurns>
+        <TurnQuestion text={promptText} live={live} onCollapse={onCollapse} onEdit={edit} laterTurns={() => laterTurnsOf(turn.key)}>
           {skill && <SkillFold skill={skill} fileLinks={fileLinks} />}
           {(promptText || !skill) && <div className="contents"><LaTeXMarkdown content={promptText} fileLinks={fileLinks} /></div>}
           {prompt.contextLabels.length > 0 && <p className="my-1 text-xs text-ink-faint">{prompt.contextLabels.join(" · ")}</p>}

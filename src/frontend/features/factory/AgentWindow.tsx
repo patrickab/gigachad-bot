@@ -232,7 +232,7 @@ function Brief({ taskId, loadError }: { taskId: string; loadError: string | null
   return (
     <>
       {timeline.error && <ErrorText>{timeline.error}</ErrorText>}
-      <LaTeXMarkdown content={taskBrief(task, timeline.entries)} />
+      <LaTeXMarkdown outline content={taskBrief(task, timeline.entries)} />
     </>
   )
 }

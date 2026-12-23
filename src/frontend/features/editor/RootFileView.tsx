@@ -80,7 +80,7 @@ function TextFileView({ path, at, onPathChange, onClose, label }: RootFileViewPr
         <NeovimEditor terminal={editor.terminal} status={editor.status} onRestart={editor.restart} />
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-          <LaTeXMarkdown content={asMarkdown(path, editor.content)} />
+          <LaTeXMarkdown outline content={asMarkdown(path, editor.content)} />
         </div>
       )}
     </FilePanel>

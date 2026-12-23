@@ -76,6 +76,7 @@ export function TurnSurface({ children }: { children: ReactNode }) {
  * - `tail="text"`: the content may end in a paragraph, whose last line then also holds the actions
  * - `onCollapse`: makes the strip above the content and the chevron collapse the turn, the content stays selectable
  * - `icon` marks a question that is no typed prompt
+ * - A question's actions stand under the chevron, an answer's below its content
  */
 export function TurnRegion({ role, tail = "text", actions, onCollapse, icon, children }: {
   role: TurnRole
@@ -86,23 +87,30 @@ export function TurnRegion({ role, tail = "text", actions, onCollapse, icon, chi
   children: ReactNode
 }) {
   const actionCount = Children.toArray(actions).length
+  const isQuestion = role === "question"
   const actionSpace = actionCount * ACTION_SIZE_PX + Math.max(0, actionCount - 1) * ACTION_GAP_PX + ACTION_END_GUTTER_PX
+  const actionRow = actionCount > 0 && (
+    <div className="gc-turn-actions" role="group" aria-label={isQuestion ? "Question actions" : "Answer actions"}>
+      {actions}
+    </div>
+  )
   return (
     <div className="gc-turn-region" data-role={role}>
       {onCollapse && <span className="gc-turn-collapse-strip" aria-hidden="true" onClick={onCollapse} />}
       {icon && <span className="gc-turn-icon">{icon}</span>}
       <div className="gc-turn-body" data-tail={tail} style={{ "--gc-turn-actions-space": `${actionSpace}px` } as CSSProperties}>
         <div className="gc-turn-content">{children}</div>
-        {actionCount > 0 && (
-          <div className="gc-turn-actions" role="group" aria-label={role === "question" ? "Question actions" : "Answer actions"}>
-            {actions}
-          </div>
-        )}
+        {!isQuestion && actionRow}
       </div>
-      {onCollapse && (
-        <button type="button" className="gc-turn-collapse" aria-expanded onClick={onCollapse} aria-label="Collapse question and answer">
-          <ChevronDown size={16} aria-hidden="true" />
-        </button>
+      {(onCollapse || (isQuestion && actionRow)) && (
+        <div className="gc-turn-side">
+          {onCollapse && (
+            <button type="button" className="gc-turn-collapse" aria-expanded onClick={onCollapse} aria-label="Collapse question and answer">
+              <ChevronDown size={16} aria-hidden="true" />
+            </button>
+          )}
+          {isQuestion && actionRow}
+        </div>
       )}
     </div>
   )

@@ -19,22 +19,24 @@ The page's one WebSocket to the backend's factory change notices (`WS /api/facto
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`observeFactoryChanges`](#interface-observeFactoryChanges) | function | ×4 | ×4 | Run `listener` on every factory change notice and once on each reopen after a drop. Returns the unobserve. | `src/frontend/lib/client/streams/factoryChanges.ts:53-55` |
-| [`factoryChangesConnection`](#interface-factoryChangesConnection) | constant | ×0 | ×0 | The factory notice socket's connection state. | `src/frontend/lib/client/streams/factoryChanges.ts:50` |
+| [`observeFactoryChanges`](#interface-observeFactoryChanges) | function | ×4 | ×4 | Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the… | `src/frontend/lib/client/streams/factoryChanges.ts:97-104` |
+| [`factoryChangesConnection`](#interface-factoryChangesConnection) | constant | ×0 | ×0 | The factory notice socket's connection state. | `src/frontend/lib/client/streams/factoryChanges.ts:54` |
 
 <a id="interface-observeFactoryChanges"></a>
 
-**`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:53-55` · function · ×4 files · ×4 uses
+**`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:97-104` · function · ×4 files · ×4 uses
 
 ```ts
-export function observeFactoryChanges(listener: () => void): () => void
+export function observeFactoryChanges(listener: () => unknown): () => void
 ```
 
-Run `listener` on every factory change notice and once on each reopen after a drop. Returns the unobserve.
+Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the unobserve.
+
+A listener that reads must return its promise: the next run waits for it.
 
 <a id="interface-factoryChangesConnection"></a>
 
-**`factoryChangesConnection`** · `src/frontend/lib/client/streams/factoryChanges.ts:50` · constant · ×0 files · ×0 uses
+**`factoryChangesConnection`** · `src/frontend/lib/client/streams/factoryChanges.ts:54` · constant · ×0 files · ×0 uses
 
 ```ts
 export const factoryChangesConnection: ConnectionStateSource

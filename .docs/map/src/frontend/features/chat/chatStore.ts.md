@@ -29,8 +29,8 @@ A tab's chat state (messages, streaming flag, usage) and the one assistant reply
 | --- | --- | --- | --- | --- | --- |
 | [`ChatStore`](#interface-ChatStore) | interface | ×5 | ×5 |  | `src/frontend/features/chat/chatStore.ts:13-24` |
 | [`ChatStreamCompletion`](#interface-ChatStreamCompletion) | interface | ×1 | ×1 |  | `src/frontend/features/chat/chatStore.ts:11` |
-| [`createChatStore`](#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:38-101` |
-| [`withoutPairs`](#interface-withoutPairs) | function | ×1 | ×2 | `messages` without the pair whose question is `user` (`"pair"`), or without it and every later one (`"end"`); null when… | `src/frontend/features/chat/chatStore.ts:27-33` |
+| [`createChatStore`](#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:35-98` |
+| [`messagesBefore`](#interface-messagesBefore) | function | ×1 | ×2 | `messages` before the pair whose question is `user`; null when `user` is not there. | `src/frontend/features/chat/chatStore.ts:27-30` |
 | [`ChatState`](#interface-ChatState) | interface | ×0 | ×0 |  | `src/frontend/features/chat/chatStore.ts:10` |
 
 <a id="interface-ChatStore"></a>
@@ -51,7 +51,7 @@ export interface ChatStreamCompletion
 
 <a id="interface-createChatStore"></a>
 
-**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:38-101` · function · ×1 files · ×1 uses
+**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:35-98` · function · ×1 files · ×1 uses
 
 ```ts
 export function createChatStore(): ChatStore
@@ -59,15 +59,15 @@ export function createChatStore(): ChatStore
 
 A chat's messages and usage, and the one assistant reply streaming into them at a time.
 
-<a id="interface-withoutPairs"></a>
+<a id="interface-messagesBefore"></a>
 
-**`withoutPairs`** · `src/frontend/features/chat/chatStore.ts:27-33` · function · ×1 files · ×2 uses
+**`messagesBefore`** · `src/frontend/features/chat/chatStore.ts:27-30` · function · ×1 files · ×2 uses
 
 ```ts
-export function withoutPairs(messages: Message[], user: Message, through: "pair" | "end"): Message[] | null
+export function messagesBefore(messages: Message[], user: Message): Message[] | null
 ```
 
-`messages` without the pair whose question is `user` (`"pair"`), or without it and every later one (`"end"`); null when `user` is not there.
+`messages` before the pair whose question is `user`; null when `user` is not there.
 
 <a id="interface-ChatState"></a>
 

@@ -13,14 +13,14 @@ browser (features/pi, features/threads)
                                + threads store (moved and frozen threads)
             MCP tool server    tools roles list as serverTools
             /health            {ok, piVersion}
-normal chats, LearnHarness -> gateway
+normal chats -> gateway
 ```
 
 - pi-host runs no Pi session and no factory action: threads run in the Pi engine's own unit, the backend runs the factory CLI
 - Threads store (`~/.local/state/gigachad-bot/threads`, `pi-host/src/engine/threadsStore.ts`): read only by pi-host's engine, written by nothing at runtime
   - Moved thread: an old thread id kept as an alias of the Pi session that continues it
   - Frozen thread: an old thread of a harness the Pi engine does not serve, or without a Pi session; listed and readable, never run or changed
-- Pi credentials are host secrets: `src/lib/host_access.py` blocks `~/.pi/agent/auth.json` and the pi-host token; the LearnHarness unit hides both (`run-learnharness.sh`)
+- Pi credentials are host secrets: `src/lib/host_access.py` blocks `~/.pi/agent/auth.json` and the pi-host token
 - Old Pi and OMP session files stay where they are and are never imported: terminal Pi sessions the Pi engine lists become the owner's threads by adoption, factory ones are read as read-only transcripts
 
 ## Decisions

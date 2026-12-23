@@ -5,6 +5,7 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { formatDuration } from "@/features/conversation/tools/format"
 import { formatCost } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
@@ -73,7 +74,7 @@ export function ReviewStep({ review, open, action }: { review: ShownReview; open
                   <code className="min-w-0 flex-1 truncate font-mono text-ink-muted">{finding.line === null ? finding.file : `${finding.file}:${finding.line}`}</code>
                   <span className={cn("shrink-0", finding.severity === "minor" ? "text-ink-subtle" : "text-diff-removed")}>{finding.severity}</span>
                 </div>
-                <p className="whitespace-pre-wrap break-words text-ink-muted">{finding.text}</p>
+                <div className="break-words text-ink-muted"><LaTeXMarkdown content={finding.text} compact /></div>
               </li>
             ))}
           </ul>

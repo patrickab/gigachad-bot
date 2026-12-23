@@ -65,8 +65,6 @@ export interface ChatContainerProps {
   /** False refuses the message: the composer keeps it. */
   onSend: (text: string, attachments: Attachment[]) => void | boolean
   onCancel: () => void
-  /** Delete the pair whose question is at message `index`, confirmed by the user. */
-  onDeletePair: (index: number) => void
   /** Replace the pair whose question is at message `index`, and every later one, by the edited `text`. Unset -> no edit. */
   onEditPair?: (index: number, text: string) => void
   onBranch?: (qaIndex: number) => void
@@ -129,7 +127,6 @@ export function ChatContainer({
   isStreaming,
   onSend,
   onCancel,
-  onDeletePair,
   onEditPair,
   onBranch,
   reveal,
@@ -153,7 +150,7 @@ export function ChatContainer({
   const [wide, setWide] = useState(false)
 
   const pairs = useMemo(() => pairMessages(messages), [messages])
-  // Read when an edit is submitted: a count handed to each pair would change for every settled pair on each send and delete
+  // Read when an edit is submitted: a count handed to each pair would change for every settled pair on each send
   const pairsRef = useRef(pairs)
   useLayoutEffect(() => { pairsRef.current = pairs }, [pairs])
   const laterTurnsOf = useCallback((index: number) => pairsRef.current.filter((pair) => pair.globalIndex > index).length, [])
@@ -214,11 +211,7 @@ export function ChatContainer({
     return true
   }, [onSend, messages.length, chatId])
 
-  // An open preview of a removed message, or of one whose index moves, closes with it
-  const handleDelete = useCallback((index: number) => {
-    setPreviewTarget((target) => (target && target.messageIndex >= index ? null : target))
-    onDeletePair(index)
-  }, [onDeletePair])
+  // An open preview of a removed message closes with it
   const handleEdit = useMemo(() => onEditPair && ((index: number, text: string) => {
     setPreviewTarget((target) => (target && target.messageIndex >= index ? null : target))
     setFollowSeq((seq) => seq + 1)
@@ -236,7 +229,7 @@ export function ChatContainer({
     [attachmentActions, attachments, openPreview],
   )
 
-  // Settled pairs get equal props each streamed frame, send and delete of another pair, so the column skips them
+  // Settled pairs get equal props each streamed frame, send of another pair, so the column skips them
   const renderPreview = (turn: ChatTurn) => chatPairPreview({
     user: turn.pair.user,
     assistant: turn.pair.assistant,
@@ -253,7 +246,6 @@ export function ChatContainer({
       isStreaming={turn.live}
       onCollapse={collapse}
       onAttachmentClick={openPreview}
-      onDelete={handleDelete}
       onEdit={handleEdit}
       laterTurnsOf={laterTurnsOf}
       onBranch={onBranch}
@@ -264,7 +256,7 @@ export function ChatContainer({
   return (
     <div className="absolute inset-0 flex">
       <div ref={mountColumn} className="flex-1 min-w-0 flex flex-col relative">
-        {/* Another chat opens at its end again. No pair is edited or deleted while a reply streams */}
+        {/* Another chat opens at its end again. No pair is edited while a reply streams */}
         <TurnEditsPaused.Provider value={isStreaming}>
           <ConversationColumn
             key={chatId}

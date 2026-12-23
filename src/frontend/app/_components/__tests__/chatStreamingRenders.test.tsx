@@ -20,12 +20,12 @@ import { composerEditor, sendText } from "@/components/ui/__tests__/composerDriv
  * settings) are stubbed, with values as stable as the real ones.
  *
  * Props covered, every one `TabContent` hands `TabChat` (add a new one here and to `ChatOfTab` below):
- * chatId, historyFile, draftKey, onChatColumnChange, chat (messages, isStreaming, cancel), historyLoading, onDeletePair, onEditPair, extracting,
+ * chatId, historyFile, draftKey, onChatColumnChange, chat (messages, isStreaming, cancel), historyLoading, onEditPair, extracting,
  * onSend, onBranch, reveal, branchMessageIdx, chatInputRef, slug, attachmentActions
  * (onToggleActive, onRemove, onContentChange, onPreviewOpen), attachMenuItems, composerLeading, composerNotice.
  * What `ChatContainer` hands a pair from them: the pair's messages and indexes, isStreaming, onCollapse,
- * onAttachmentClick (its preview opener), onDelete, onEdit, laterTurnsOf, onBranch, the branch separator.
- * Edit and delete pause through `TurnEditsPaused` while a reply streams: no prop of a settled pair changes when a send starts or ends.
+ * onAttachmentClick (its preview opener), onEdit, laterTurnsOf, onBranch, the branch separator.
+ * Edit pauses through `TurnEditsPaused` while a reply streams: no prop of a settled pair changes when a send starts or ends.
  * Text is counted where it renders (`LaTeXMarkdown`, by content), a question's attachments where they render (`MessageAttachments`, by names).
  */
 
@@ -202,7 +202,6 @@ function ChatOfTab({ onTabChat }: { onTabChat: (tabChat: ReturnType<typeof useTa
       draftKey={`chat::${tab.tab.historyFile}`}
       onChatColumnChange={noop}
       historyLoading={historyLoading}
-      onDeletePair={turns.handleDeletePair}
       onEditPair={onEditPair}
       extracting={extracting}
       onSend={(text, attachments) => void turns.handleSend(text, attachments)}
@@ -256,7 +255,7 @@ describe("a tab's chat while a reply streams", () => {
     await waitFor(() => expect(tabChat.chat.get().isStreaming).toBe(false))
   })
 
-  it("re-renders no settled pair for a send from start to end, nor for the delete of a later pair", async () => {
+  it("re-renders no settled pair for a send from start to end", async () => {
     let tabChat!: ReturnType<typeof useTabChat>
     render(<TabContext.Provider value={tab}><ChatOfTab onTabChat={(current) => { tabChat = current }} /></TabContext.Provider>)
     fireEvent.click(await screen.findByRole("button", { name: "Question 0" }))
@@ -269,10 +268,6 @@ describe("a tab's chat while a reply streams", () => {
     act(() => stream.current!.push({ event: "token", data: "Reply" }))
     act(() => stream.current!.push({ event: "done", data: "" }))
     await waitFor(() => expect(tabChat.chat.get().isStreaming).toBe(false))
-    expect(watched.map((key) => renders.get(key) ?? 0)).toEqual(before)
-
-    act(() => tabChat.turns.handleDeletePair(4))
-    await waitFor(() => expect(tabChat.chat.get().messages.map((m) => m.content)).not.toContain("Question 2"))
     expect(watched.map((key) => renders.get(key) ?? 0)).toEqual(before)
   })
 

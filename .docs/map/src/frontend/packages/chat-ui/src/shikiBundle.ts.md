@@ -9,6 +9,7 @@ Shiki with every grammar and theme the code blocks use: one chunk `syntaxHighlig
 ## Imports
 
 - [`src/frontend/packages/chat-ui/src/grammars/likec4.tmLanguage.json`](grammars/likec4.tmLanguage.json.md)
+- [`src/frontend/packages/chat-ui/src/schemeTheme.ts`](schemeTheme.ts.md)
 
 ## Imported by
 
@@ -21,8 +22,8 @@ Shiki with every grammar and theme the code blocks use: one chunk `syntaxHighlig
 | [`createHighlighterCore`](#interface-createHighlighterCore) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:3` |
 | [`createJavaScriptRegexEngine`](#interface-createJavaScriptRegexEngine) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:4` |
 | [`hastToHtml`](#interface-hastToHtml) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:3` |
-| [`langs`](#interface-langs) | constant | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:43-75` |
-| [`themes`](#interface-themes) | constant | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:41` |
+| [`langs`](#interface-langs) | constant | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:42-74` |
+| [`themes`](#interface-themes) | constant | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:40` |
 
 <a id="interface-createHighlighterCore"></a>
 
@@ -38,7 +39,7 @@ Shiki with every grammar and theme the code blocks use: one chunk `syntaxHighlig
 
 <a id="interface-langs"></a>
 
-**`langs`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:43-75` · constant · ×0 files · ×0 uses
+**`langs`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:42-74` · constant · ×0 files · ×0 uses
 
 ```ts
 export const langs
@@ -46,7 +47,7 @@ export const langs
 
 <a id="interface-themes"></a>
 
-**`themes`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:41` · constant · ×0 files · ×0 uses
+**`themes`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:40` · constant · ×0 files · ×0 uses
 
 ```ts
 export const themes

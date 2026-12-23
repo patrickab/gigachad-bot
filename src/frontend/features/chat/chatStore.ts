@@ -23,13 +23,10 @@ export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe"> {
   cancel: () => void
 }
 
-/** `messages` without the pair whose question is `user` (`"pair"`), or without it and every later one (`"end"`); null when `user` is not there. */
-export function withoutPairs(messages: Message[], user: Message, through: "pair" | "end"): Message[] | null {
+/** `messages` before the pair whose question is `user`; null when `user` is not there. */
+export function messagesBefore(messages: Message[], user: Message): Message[] | null {
   const index = messages.indexOf(user)
-  if (index < 0) return null
-  // A pair whose answer is missing is the user message alone
-  const end = through === "end" ? messages.length : index + (messages[index + 1]?.role === "assistant" ? 2 : 1)
-  return [...messages.slice(0, index), ...messages.slice(end)]
+  return index < 0 ? null : messages.slice(0, index)
 }
 
 const NO_USAGE: Usage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
@@ -50,7 +47,7 @@ export function createChatStore(): ChatStore {
 
   const send = async (req: ChatRequest, placeholder: Message): Promise<ChatStreamCompletion | null> => {
     // A stream writes its answer only while that answer is still the chat's last message: a reset, another chat loaded
-    // or the pair deleted leave the list alone. `shown` is the copy of the accumulator last put into the list.
+    // or the pair removed leave the list alone. `shown` is the copy of the accumulator last put into the list.
     let shown = placeholder
     if (store.get().messages.at(-1) !== shown) return null
     const answer: Message = { role: "assistant", content: "" }

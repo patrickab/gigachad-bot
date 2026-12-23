@@ -92,35 +92,14 @@ describe("TurnQuestion editor", () => {
   })
 })
 
-describe("TurnQuestion delete", () => {
-  it("asks first and deletes on confirm", () => {
-    const onDelete = vi.fn()
-    render(<Question onDelete={onDelete} />)
-    fireEvent.click(screen.getByRole("button", { name: "Delete turn" }))
-    expect(onDelete).not.toHaveBeenCalled()
-    settleDialog()
-    fireEvent.keyDown(screen.getByRole("button", { name: "Delete" }), { key: "Enter" })
-    expect(onDelete).toHaveBeenCalledTimes(1)
-  })
+describe("TurnQuestion actions", () => {
+  it("offers edit alone, beside the chevron, and nothing on a read-only turn", () => {
+    const { rerender } = render(<Question onEdit={vi.fn()} onCollapse={vi.fn()} />)
+    const names = () => screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))
+    expect(names()).toEqual(["Collapse question and answer", "Edit message"])
+    expect(screen.getByRole("group", { name: "Question actions" }).previousElementSibling).toBe(screen.getByRole("button", { name: "Collapse question and answer" }))
 
-  it("names the later turns only when the delete drops them", () => {
-    const { unmount } = render(<Question onDelete={vi.fn()} laterTurns={() => 2} />)
-    fireEvent.click(screen.getByRole("button", { name: "Delete turn" }))
-    expect(screen.getByText("Its question and answer are deleted for good.")).toBeTruthy()
-    unmount()
-
-    render(<Question onDelete={vi.fn()} laterTurns={() => 2} deleteDropsLaterTurns />)
-    fireEvent.click(screen.getByRole("button", { name: "Delete turn" }))
-    expect(screen.getByText("Its question and answer are deleted for good, with the 2 later turns.")).toBeTruthy()
-  })
-
-  it("deletes nothing when cancelled", () => {
-    const onDelete = vi.fn()
-    render(<Question onDelete={onDelete} />)
-    fireEvent.click(screen.getByRole("button", { name: "Delete turn" }))
-    settleDialog()
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
-    fireEvent.keyDown(window, { key: "Escape" })
-    expect(onDelete).not.toHaveBeenCalled()
+    rerender(<Question onCollapse={vi.fn()} />)
+    expect(names()).toEqual(["Collapse question and answer"])
   })
 })

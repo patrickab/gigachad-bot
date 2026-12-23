@@ -40,7 +40,6 @@ from backend.routes import (
     histories,
     jupyter,
     latex,
-    learn,
     models,
     neovim,
     ocr,
@@ -215,7 +214,6 @@ for _router in (
     thread_workspace.router,
     # Internal: pi-host's bearer token instead of a Tailnet identity.
     tool_server.router,
-    learn.router,
     factory.router,
     factory_preview.router,
     decisions.router,

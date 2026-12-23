@@ -139,7 +139,7 @@ export function TaskView({ repo, taskId, onBack }: {
             <TaskSession transcript={session.transcript} />
           ) : pane === "brief" ? (
             <div className="h-full overflow-y-auto scrollbar-thin">
-              <article aria-label="Task brief" className="mx-auto max-w-3xl px-6 py-8 text-sm text-ink"><LaTeXMarkdown content={taskBrief(task, timeline.entries)} /></article>
+              <article aria-label="Task brief" className="mx-auto max-w-3xl px-6 py-8 text-sm text-ink"><LaTeXMarkdown outline content={taskBrief(task, timeline.entries)} /></article>
             </div>
           ) : pane === "handoff" && handoff !== undefined ? (
             <TaskHandoff task={task} text={handoff} files={diff.files ?? []} onShowChanges={() => setPane("changes")} />

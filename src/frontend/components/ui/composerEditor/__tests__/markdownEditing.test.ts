@@ -66,7 +66,7 @@ describe("list continuation", () => {
     ["  - nested|", "  - nested\n  - |"],
     ["   3. nested|", "   3. nested\n   4. |"],
     ["- one\n- |", "- one\n|"],
-    ["- one\n  2. |", "- one\n|"],
+    ["- one\n  2. |", "- one\n- |"],
     ["plain|", "plain\n|"],
     ["- one|two", "- one\n|two"],
     ["```\n- code|\n```", "```\n- code\n|\n```"],
