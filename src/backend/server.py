@@ -2,12 +2,9 @@
 # Traps: CORS allows CORS_ORIGINS plus the desktop app origin, but credentials and private-network access stay tied to an
 # exact CORS_ORIGINS list (never the `*` default); production refuses `*` at import. The session sweep
 # (lib.factory_sessions) runs in every configuration and adopts settled terminal sessions; so does the preview cleanup
-<<<<<<< f48ccdeb7e04e45b8169a1bb433ddd659c2b5585
-# (lib.preview_cleanup), which drops the live previews of ended workspaces, and the workspace follow-ups
-# (lib.workspace_follow_ups), which carry on what a click on Review or Merge started.
-=======
-# (lib.preview_cleanup), which drops the live previews of ended workspaces, except in a preview's own backend.
->>>>>>> 1d6ee304173f280fbc17afdbaf29352d29f110a2
+# (lib.preview_cleanup), which drops the live previews of ended workspaces, except in a preview's own backend. The
+# workspace follow-ups (lib.workspace_follow_ups) carry on what a click on Review or Merge started; a preview runs them
+# for its own threads only.
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -120,13 +117,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     usage_report.start(get_postgres_pool())
     engine.start_directory()
     factory_sessions.start(get_postgres_pool(), threads.announce_changed)
-<<<<<<< f48ccdeb7e04e45b8169a1bb433ddd659c2b5585
-    preview_cleanup.start()
-    workspace_follow_ups.start(get_postgres_pool(), is_foreign_thread)
-=======
     if not is_preview():
         preview_cleanup.start()
->>>>>>> 1d6ee304173f280fbc17afdbaf29352d29f110a2
+    workspace_follow_ups.start(get_postgres_pool(), is_foreign_thread)
     yield
     await workspace_follow_ups.stop()
     await preview_cleanup.stop()

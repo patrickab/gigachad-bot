@@ -20,15 +20,9 @@ import { join } from "node:path";
 import { defaultBranch } from "harness-bridge";
 import type { WorkspaceState, WorkspaceView } from "../answers.ts";
 import { git, snapshotTree } from "../base/git.ts";
-<<<<<<< f48ccdeb7e04e45b8169a1bb433ddd659c2b5585
 import { lockHeld, withLock } from "../base/lock.ts";
-import { runCommand } from "../base/run.ts";
-import { factoryHome, loadSettings, registeredRepos, repoDirName, resolveSettings } from "../base/settings.ts";
-=======
-import { withLock } from "../base/lock.ts";
 import { isSandboxCall, runCommand } from "../base/run.ts";
-import { factoryHome, loadSettings, registeredRepos, resolveSettings } from "../base/settings.ts";
->>>>>>> 1d6ee304173f280fbc17afdbaf29352d29f110a2
+import { factoryHome, loadSettings, registeredRepos, repoDirName, resolveSettings } from "../base/settings.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 import { pinSlot, unpinSlot, piSlotCap, type SlotOwner } from "../pool/pi-slots.ts";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
