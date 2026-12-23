@@ -18,6 +18,7 @@ A wave's tasks: when each may start (from the wave's fold and its tasks' states)
 
 ## Imported by
 
+- [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](wave-declare.ts.md)
@@ -32,10 +33,10 @@ A wave's tasks: when each may start (from the wave's fold and its tasks' states)
 | --- | --- | --- | --- | --- | --- |
 | [`TaskStates`](#interface-TaskStates) | type | ×5 | ×10 | Task states by wave task key; a key missing or null means no state is known yet. | `packages/agent-factory/src/wave/wave-tasks.ts:18` |
 | [`stackOf`](#interface-stackOf) | function | ×4 | ×4 | The stack of the task `key`: the tasks it reaches through `after`, transitively, that are not `done`, predecessors… | `packages/agent-factory/src/wave/wave-tasks.ts:51-67` |
+| [`validateTaskSpecs`](#interface-validateTaskSpecs) | function | ×3 | ×5 | Checks task specs a wave adds against the keys it has: an object each, unique key of `[A-Za-z0-9._-]+`, non-empty… | `packages/agent-factory/src/wave/wave-tasks.ts:139-167` |
 | [`waveTaskState`](#interface-waveTaskState) | function | ×3 | ×6 | A wave task's state: `pending` before it started (`cancelled` when dropped), `running` once started but before its… | `packages/agent-factory/src/wave/wave-tasks.ts:21-24` |
 | [`startsTasks`](#interface-startsTasks) | constant | ×2 | ×2 | Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the… | `packages/agent-factory/src/wave/wave-tasks.ts:27` |
 | [`stuckKeys`](#interface-stuckKeys) | function | ×2 | ×2 | The keys of the tasks that can never start while nothing else can move the wave: no task can start and no started task… | `packages/agent-factory/src/wave/wave-tasks.ts:110-119` |
-| [`validateTaskSpecs`](#interface-validateTaskSpecs) | function | ×2 | ×4 | Checks task specs a wave adds against the keys it has: an object each, unique key of `[A-Za-z0-9._-]+`, non-empty… | `packages/agent-factory/src/wave/wave-tasks.ts:139-167` |
 | [`allCancelled`](#interface-allCancelled) | function | ×1 | ×1 | The wave has tasks and every one of them is `cancelled`. | `packages/agent-factory/src/wave/wave-tasks.ts:128-130` |
 | [`checkFileOverlaps`](#interface-checkFileOverlaps) | function | ×1 | ×2 | Refuses tasks that may change the same file in parallel: two tasks of `tasks` (the whole wave) with overlapping `files`… | `packages/agent-factory/src/wave/wave-tasks.ts:185-199` |
 | [`checkTaskGraph`](#interface-checkTaskGraph) | function | ×1 | ×1 | Checks that the wave's tasks wait only for other tasks of the wave and not in a cycle; a cycle is named from the first… | `packages/agent-factory/src/wave/wave-tasks.ts:205-220` |
@@ -65,6 +66,18 @@ export function stackOf(fold: WaveFold, key: string, states: TaskStates): string
 
 The stack of the task `key`: the tasks it reaches through `after`, transitively, that are not `done`, predecessors
 first. The walk stops at a `done` task; a key no task has is part of the stack. A cycle (hand-edited log) ends the walk.
+
+<a id="interface-validateTaskSpecs"></a>
+
+**`validateTaskSpecs`** · `packages/agent-factory/src/wave/wave-tasks.ts:139-167` · function · ×3 files · ×5 uses
+
+```ts
+export function validateTaskSpecs(raw: unknown, existing: readonly { key: string; after?: readonly string[] }[] = []): WaveTaskEntry[]
+```
+
+Checks task specs a wave adds against the keys it has: an object each, unique key of `[A-Za-z0-9._-]+`, non-empty
+title, a body (`checkTaskBody`), `after` naming keys of the wave (existing or added), no cycle, `model` one of `WAVE_TIERS` when
+given (never a concrete model: the wave's settings name those). Gives each a new task id. Throws a `FactoryError` `invalid`.
 
 <a id="interface-waveTaskState"></a>
 
@@ -97,18 +110,6 @@ export function stuckKeys(fold: WaveFold, states: TaskStates): string[]
 The keys of the tasks that can never start while nothing else can move the wave: no task can start and no started
 task is active (every one rests). Empty otherwise. A `building` wave with such keys waits for the supervisor
 (`waves.cancel`, or `waves.add`, which drops them): it needs attention and its runner rests.
-
-<a id="interface-validateTaskSpecs"></a>
-
-**`validateTaskSpecs`** · `packages/agent-factory/src/wave/wave-tasks.ts:139-167` · function · ×2 files · ×4 uses
-
-```ts
-export function validateTaskSpecs(raw: unknown, existing: readonly { key: string; after?: readonly string[] }[] = []): WaveTaskEntry[]
-```
-
-Checks task specs a wave adds against the keys it has: an object each, unique key of `[A-Za-z0-9._-]+`, non-empty
-title, a body (`checkTaskBody`), `after` naming keys of the wave (existing or added), no cycle, `model` one of `WAVE_TIERS` when
-given (never a concrete model: the wave's settings name those). Gives each a new task id. Throws a `FactoryError` `invalid`.
 
 <a id="interface-allCancelled"></a>
 

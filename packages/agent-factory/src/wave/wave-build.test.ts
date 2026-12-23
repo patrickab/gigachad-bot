@@ -13,7 +13,7 @@ import { callFactoryTool } from "../actions/factory-tool.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { runWave } from "./wave-runner.ts";
 import { startQueuedWave } from "./wave-queue.ts";
-import { BRANCH, caseDir, commit, expectLandedAsOne, getWave, holding, sessionPath, setState, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
+import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, holding, sessionPath, setState, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import type { WaveView } from "../answers.ts";
 
@@ -159,6 +159,36 @@ describe("an orchestrator turn running in the background", () => {
     await running;
     const reviewing = (await timeline()).find((event) => event.kind === "stage" && event.stage === "reviewing");
     expect([(await getWave()).stage, (reviewing?.at ?? "") >= released]).toEqual(["merged", true]);
+  }, 40_000);
+});
+
+describe("task reviews running in the background", () => {
+  test("a look starts the review of each task due while another's runs, and never a second one of a task under review", async () => {
+    // a rests reviewing; b still runs.
+    await eachWave(["a", "b"]);
+    setState("b", "running");
+    // Every review holds until the gate opens.
+    const gate = join(caseDir, "review-gate");
+    process.env.FAKE_REVIEW_GATE = gate;
+    const taskReviewsStarted = () => noted<string>("reviewing").filter((key) => key !== "wave");
+    const look = async () => {
+      await pokeWave(WAVE());
+      await until(() => !existsSync(wavePokePath(WAVE())), 20_000);
+    };
+
+    const running = runWave(WAVE());
+    await until(() => taskReviewsStarted().includes("a"), 20_000);
+    setState("b", "reviewing");
+    await look();
+    await until(() => taskReviewsStarted().includes("b"), 20_000);
+    await look();
+    await look();
+    expect([taskReviewsStarted(), noted("reviewed")]).toEqual([["a", "b"], []]);
+
+    writeFileSync(gate, "");
+    await running;
+    const reviews = (await readWave(WAVE())).fold.taskReviews.map((review) => [review.key, review.round]).toSorted();
+    expect([taskReviewsStarted(), reviews]).toEqual([["a", "b"], [["a", 1], ["b", 1]]]);
   }, 40_000);
 });
 

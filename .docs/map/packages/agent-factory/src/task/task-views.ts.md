@@ -57,7 +57,7 @@ The task as clients see it (`TaskView`), read from the task's session file, and 
 | [`sessionSummary`](#interface-sessionSummary) | function | ×4 | ×4 | The summary of the session (none: empty), parsed again only when its file's size or mtime changed. A finished task's… | `packages/agent-factory/src/task/task-views.ts:222-248` |
 | [`refusal`](#interface-refusal) | function | ×3 | ×3 | Why the task refuses `action`, null when it takes it: the one check of each task action, which its handler throws and… | `packages/agent-factory/src/task/task-views.ts:367-396` |
 | [`taskLook`](#interface-taskLook) | function | ×3 | ×4 | The task as clients see it, its coder's own usage (no reviews, no scouts; null: unknown, its session file missing while… | `packages/agent-factory/src/task/task-views.ts:299-351` |
-| [`SessionSummary`](#interface-SessionSummary) | interface | ×2 | ×3 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:133-150` |
+| [`SessionSummary`](#interface-SessionSummary) | interface | ×2 | ×2 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:133-150` |
 | [`TaskActionName`](#interface-TaskActionName) | type | ×2 | ×1 |  | `packages/agent-factory/src/task/task-views.ts:115` |
 | [`TaskLook`](#interface-TaskLook) | type | ×2 | ×9 | What `taskLook` answers. | `packages/agent-factory/src/task/task-views.ts:292` |
 | [`TimelineEntry`](#interface-TimelineEntry) | interface | ×2 | ×3 | `coder`/`user` data is `{text}`; the others carry the `factory-*` entry's data unchanged. | `packages/agent-factory/src/task/task-views.ts:120-124` |
@@ -135,7 +135,7 @@ while no runner starts it), its wall time by state and its scouts.
 
 <a id="interface-SessionSummary"></a>
 
-**`SessionSummary`** · `packages/agent-factory/src/task/task-views.ts:133-150` · interface · ×2 files · ×3 uses
+**`SessionSummary`** · `packages/agent-factory/src/task/task-views.ts:133-150` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface SessionSummary

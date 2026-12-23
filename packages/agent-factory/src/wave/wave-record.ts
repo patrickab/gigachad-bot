@@ -105,8 +105,12 @@ export type OwnerNote = { section: OwnerNoteSection; text: string };
 
 /** One line after the declaration. */
 export type WaveEvent =
-  /** `by: "reviewer"`: the factory's fix task from the wave's fit findings (`reviewerFixEvents`), counted against `REVIEWER_FIX_CAP`; absent otherwise. */
-  | { at: string; kind: "tasks"; tasks: WaveTaskEntry[]; dropped?: string[]; by?: "reviewer" }
+  /**
+   * `by: "reviewer"`: the factory's fix task from the wave's fit findings (`reviewerFixEvents`), counted against
+   * `REVIEWER_FIX_CAP`. `by: "plan"`: a minors task fixing the plan's minor points `points` (their ids), `closing` the
+   * wave's closing one (contract minors-carry). Absent: the supervisor's or orchestrator's tasks.
+   */
+  | { at: string; kind: "tasks"; tasks: WaveTaskEntry[]; dropped?: string[]; by?: "reviewer" | "plan"; points?: string[]; closing?: true }
   | { at: string; kind: "task"; key: string; taskId: string; sessionId: string }
   | { at: string; kind: "stage"; stage: WaveStage; reason: WaveReason | null; detail?: string }
   /** A queued wave starts: its branch is on `base`, the target's tip or a stack commit on it (`startQueuedWave`), it builds. */
@@ -254,6 +258,8 @@ export interface WaveFold extends WaveDeclaration {
   taskReviews: WaveTaskReview[];
   /** How many fix tasks the factory added from the wave's fit findings (`reviewerFixEvents`). */
   fixes: number;
+  /** The minors tasks the plan added (`tasks` events `by: "plan"`), oldest first. */
+  minorsTasks: WaveMinorsTask[];
   /** The orchestrator's `orchestration_done` summary, null before a finished turn on the current goal. */
   orchestration: string | null;
   /**
@@ -275,6 +281,17 @@ export interface WaveFold extends WaveDeclaration {
   kept?: Kept;
 }
 
+/** A minors task of the wave: its key, the ids of the plan's points it was given, whether it is the wave's closing one. */
+export type WaveMinorsTask = { key: string; points: string[]; closing: boolean };
+
+/** How many tasks the wave was given: the factory's fix, conflict and minors tasks do not count. */
+export function givenTaskCount(fold: Pick<WaveFold, "tasks" | "fixes" | "conflicts" | "minorsTasks">): number {
+  return fold.tasks.length - fold.fixes - fold.conflicts.length - fold.minorsTasks.length;
+}
+
+/** Whether the wave has its closing minors task: from then on its review runs its gates only and it merges. */
+export const hasClosingMinorsTask = (fold: Pick<WaveFold, "minorsTasks">): boolean => fold.minorsTasks.some((task) => task.closing);
+
 /** An ended wave's fold with its kept record. */
 export type EndedFold = WaveFold & { kept: Kept };
 
@@ -288,7 +305,7 @@ export function initialFold(declaration: WaveDeclaration): WaveFold {
   const after = declaration.after ?? [];
   const queued = after.length > 0;
   const stage: WaveStage = queued ? "queued" : firstStage(declaration);
-  return { ...declaration, after: [...after], started: !queued, stage, reason: null, detail: null, tasks: [], reviews: [], gates: [], merge: null, points: null, updates: [], conflicts: [], taskReviews: [], fixes: 0, orchestration: null, reviewBegan: false, gatedCommit: null, spent: { since: declaration.createdAt, ms: {} }, timeouts: [] };
+  return { ...declaration, after: [...after], started: !queued, stage, reason: null, detail: null, tasks: [], reviews: [], gates: [], merge: null, points: null, updates: [], conflicts: [], taskReviews: [], fixes: 0, minorsTasks: [], orchestration: null, reviewBegan: false, gatedCommit: null, spent: { since: declaration.createdAt, ms: {} }, timeouts: [] };
 }
 
 /** The stage a wave starts in: `orchestrating` when declared with a goal. */
@@ -319,19 +336,23 @@ function waveGate(event: Extract<WaveEvent, { kind: "gate" }>): WaveGate {
 /** Applies one event to `fold` in place. */
 export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, event: WaveEvent): void {
   switch (event.kind) {
-    case "tasks":
+    case "tasks": {
       for (const key of event.dropped ?? []) {
         const task = fold.tasks.find((candidate) => candidate.key === key);
         if (task !== undefined && !task.started) task.dropped = true;
       }
+      const added: string[] = [];
       for (const spec of event.tasks) {
         // Validation keeps keys unique; a repeated key in a hand-edited log keeps its first declaration.
         if (fold.tasks.some((task) => task.key === spec.key)) continue;
         const { key, title, after, model, role, files, id, ...body } = spec;
         fold.tasks.push({ key, title, ...body, after: [...after], ...(model === undefined ? {} : { model }), ...(role === undefined ? {} : { role }), ...(files === undefined ? {} : { files }), started: false, sessionId: null, id });
+        added.push(key);
       }
       if (event.by === "reviewer") fold.fixes += event.tasks.length;
+      if (event.by === "plan") for (const key of added) fold.minorsTasks.push({ key, points: [...(event.points ?? [])], closing: event.closing === true });
       break;
+    }
     case "task": {
       const task = fold.tasks.find((candidate) => candidate.key === event.key);
       if (task) {

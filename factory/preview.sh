@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# The factory's review preview of a task (factory.yaml `review_preview`, contract review-preview).
+# The factory's review preview of a wave (factory.yaml `review_preview`, contract review-preview): the app the wave's
+# final review checks once, on the wave branch.
 #
 #   start  runs the checked-out commit's app (the `preview` section: pi-host, backend, frontend, plus its own preview
 #          gate) on free loopback ports, blocks until it serves and prints its URL as the last stdout line
 #   stop   frees what `start` took; exit 0 also when nothing runs
 #
-# - Run by the factory with cwd = the task's worktree at the reviewed commit and FACTORY_TASK_ID = the task's id
+# - Run by the factory with cwd = the reviewed checkout of the wave branch (in the reviewer's own slot folder) and
+#   FACTORY_TASK_ID = the wave's id (the variable keeps its name; the value is only a unique id for the checkout)
 # - The factory's environment has no gigachad configuration: the development database (the server the preview's
 #   throwaway database is made on) is set up from ~/.secrets as run-backend.sh does it
 # - The work is src/lib/factory_preview.py's, run with this commit's code and the main checkout's .venv (a worktree the
@@ -13,7 +15,7 @@
 set -euo pipefail
 
 if [[ $# -ne 1 || ! "$1" =~ ^(start|stop)$ ]]; then
-    printf 'usage: FACTORY_TASK_ID=<task id> %s start|stop\n' "${BASH_SOURCE[0]}" >&2
+    printf 'usage: FACTORY_TASK_ID=<wave id> %s start|stop\n' "${BASH_SOURCE[0]}" >&2
     exit 2
 fi
 : "${FACTORY_TASK_ID:?FACTORY_TASK_ID is required}"

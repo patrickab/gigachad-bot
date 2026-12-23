@@ -45,8 +45,8 @@ A plan's store: its memory store with its central branch and worktree, its speci
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WAVE_PLAN_STEPS`](#interface-WAVE_PLAN_STEPS) | constant | ×4 | ×6 | The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`. | `packages/agent-factory/src/plan/plan-store.ts:207-215` |
 | [`isPlanLanded`](#interface-isPlanLanded) | function | ×4 | ×5 | Whether the plan landed and no wave was declared since, which would reopen it; false for a store without a plan. | `packages/agent-factory/src/plan/plan-store.ts:238-243` |
+| [`WAVE_PLAN_STEPS`](#interface-WAVE_PLAN_STEPS) | constant | ×3 | ×5 | The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`. | `packages/agent-factory/src/plan/plan-store.ts:207-215` |
 | [`lastEndedWave`](#interface-lastEndedWave) | function | ×3 | ×5 | The wave whose final stage came last; undefined for no wave. | `packages/agent-factory/src/plan/plan-store.ts:231-235` |
 | [`planSpecifications`](#interface-planSpecifications) | function | ×3 | ×3 | The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan… | `packages/agent-factory/src/plan/plan-store.ts:63-68` |
 | [`wavesOfPlan`](#interface-wavesOfPlan) | function | ×3 | ×3 | The waves of the plan, oldest first. | `packages/agent-factory/src/plan/plan-store.ts:226-228` |
@@ -68,16 +68,6 @@ A plan's store: its memory store with its central branch and worktree, its speci
 | [`requireSpecifications`](#interface-requireSpecifications) | function | ×0 | ×0 | Throws `invalid` unless every id of `ids` is a specification of `plan`; `action` starts the error's text. | `packages/agent-factory/src/plan/plan-store.ts:125-129` |
 | [`syncPlanBranch`](#interface-syncPlanBranch) | function | ×0 | ×0 | Brings `plan.target`'s tip into the central branch: nothing when central holds it already, a fast-forward when central… | `packages/agent-factory/src/plan/plan-store.ts:168-172` |
 
-<a id="interface-WAVE_PLAN_STEPS"></a>
-
-**`WAVE_PLAN_STEPS`** · `packages/agent-factory/src/plan/plan-store.ts:207-215` · constant · ×4 files · ×6 uses
-
-```ts
-export const WAVE_PLAN_STEPS: WavePlanSteps
-```
-
-The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`.
-
 <a id="interface-isPlanLanded"></a>
 
 **`isPlanLanded`** · `packages/agent-factory/src/plan/plan-store.ts:238-243` · function · ×4 files · ×5 uses
@@ -87,6 +77,16 @@ export async function isPlanLanded(store: string): Promise<boolean>
 ```
 
 Whether the plan landed and no wave was declared since, which would reopen it; false for a store without a plan.
+
+<a id="interface-WAVE_PLAN_STEPS"></a>
+
+**`WAVE_PLAN_STEPS`** · `packages/agent-factory/src/plan/plan-store.ts:207-215` · constant · ×3 files · ×5 uses
+
+```ts
+export const WAVE_PLAN_STEPS: WavePlanSteps
+```
+
+The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`.
 
 <a id="interface-lastEndedWave"></a>
 

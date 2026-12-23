@@ -152,7 +152,7 @@ class PreviewState(BaseModel)
 
 What `state.json` keeps of a preview.
 
-- `task_id` is the state key: the task's id, `review-<task id>` for its review preview
+- `task_id` is the state key: a task's id for its UI preview, `review-<wave id>` for the wave's review preview
 - `ports` holds every process name and `extra_ports`, `processes` those started so far
 - `review_url` is the URL on the preview's own gate, when it runs one (review and live previews)
 

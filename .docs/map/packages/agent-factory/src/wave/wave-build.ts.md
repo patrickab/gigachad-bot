@@ -1,13 +1,14 @@
 # `packages/agent-factory/src/wave/wave-build.ts`
 
-The wave runner's look for orchestrating and building waves: starts tasks and picks the one orchestrator turn due.
+The wave runner's look for orchestrating and building waves: starts tasks, task reviews and the orchestrator turn due.
 
-Each look starts what may start and, when no `turn` background job runs, picks one orchestrator turn: a coder's open question first, then a ruling, the orchestrating turn, a relay. After a question turn it reads the task anew and escalates to the supervisor only a question still waiting and not passed on.
+Each look hands over verdicts, starts what may start, starts in the background the review of every task due whose review job does not run (reviews of different tasks run together), and, when no `turn` background job runs, picks one orchestrator turn: a coder's open question first, then a ruling, the orchestrating turn, a relay. After a question turn it reads the task anew and escalates to the supervisor only a question still waiting and not passed on.
 
 Consumes:
 - wave log and task views
 - orchestrator.ts turns
-- wave-process background jobs
+- review-each.ts dueReviews and handOverVerdicts
+- wave-process background jobs (`turn`, `reviewJob(taskId)`)
 
 Provides:
 - build(): one look of the wave runner
@@ -15,6 +16,7 @@ Provides:
 
 Invariants:
 - Only one `turn` job per wave runs at a time (isJobRunning('turn')): a coder's question waits for the running orchestrating, ruling or relay turn
+- At most one review job per task (isJobRunning(reviewJob(taskId))); a build step never starts a second review of a task whose review runs
 - isOpenQuestion (picker) = isWaitingOnQuestion (waiting_answer, no live runner, a question) and no orchestrator note on the task since its state entry
 - After a turn not cut short the task's state decides first: same question (same task id and `at`) still waiting -> one 'gave no answer' orchestrator note unless passed on; no longer waiting -> the coder's answer_wait span, also when it was passed on first
 - The factory never sends tasks.message for the orchestrator; build takes no factory tool
@@ -53,13 +55,13 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:51-88` |
-| [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:289` |
-| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:327-332` |
+| [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:52-89` |
+| [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:290` |
+| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:328-333` |
 
 <a id="interface-build"></a>
 
-**`build`** · `packages/agent-factory/src/wave/wave-build.ts:51-88` · function · ×1 files · ×1 uses
+**`build`** · `packages/agent-factory/src/wave/wave-build.ts:52-89` · function · ×1 files · ×1 uses
 
 ```ts
 export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf, recordClosing: RecordClosing): Promise<Next>
@@ -71,7 +73,7 @@ them, once); an orchestrating wave that awaits the supervisor's answer rests unt
 
 <a id="interface-findingLine"></a>
 
-**`findingLine`** · `packages/agent-factory/src/wave/wave-build.ts:289` · constant · ×1 files · ×1 uses
+**`findingLine`** · `packages/agent-factory/src/wave/wave-build.ts:290` · constant · ×1 files · ×1 uses
 
 ```ts
 export const findingLine
@@ -79,7 +81,7 @@ export const findingLine
 
 <a id="interface-rule"></a>
 
-**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:327-332` · function · ×1 files · ×1 uses
+**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:328-333` · function · ×1 files · ×1 uses
 
 ```ts
 export async function rule(fold: WaveFold, task: { id: string; key: string } | null, detail: string, recordClosing: RecordClosing): Promise<void>

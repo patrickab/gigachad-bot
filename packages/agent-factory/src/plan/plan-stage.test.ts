@@ -12,7 +12,7 @@ import { git } from "../task/core-test-kit.ts";
 import { isPlanLanded } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
-import { appendPoints, MINORS_TASK, type Point } from "./plan-points.ts";
+import { appendPoints, planPoints, type Point } from "./plan-points.ts";
 import { landFinishedPlan } from "./plan-stage.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
@@ -75,33 +75,15 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     await appendPoints(store, [minor(wave.declaration.id, "m1"), minor(wave.declaration.id, "m2")]);
     return { repo, store, waveId: wave.declaration.id };
   }
-  const minorsWaves = async (repo: string) => (await listWaves({ repo })).filter((wave) => wave.declaration.tag === "p/minors");
   const land = async (waveId: string) => landFinishedPlan((await readWave(waveId)).fold, callFactoryTool);
 
-  test("an ended plan with open minor points gets one minors wave and lands once it is final", async () => {
+  test("a finished plan with open minor points lands without declaring a minors wave, its points open", async () => {
     const { repo, store, waveId } = await endedPlan("minors");
     await land(waveId);
-    const [declared] = await minorsWaves(repo);
-    const [task] = declared.fold.tasks;
-    expect([declared.fold.tasks.length, task.key]).toEqual([1, MINORS_TASK]);
-    const taskText = JSON.stringify(task);
-    expect(taskText).toContain("[m1]");
-    expect(taskText).toContain("[m2]");
-    expect(await isPlanLanded(store)).toBe(false);
-    await land(waveId);
-    expect((await readPlanState(store))!.minorsWaves).toEqual([declared.declaration.id]);
-
-    await appendWaveEvent(declared.declaration.id, { kind: "stage", stage: "cancelled", reason: null });
-    await land(waveId);
     expect(await isPlanLanded(store)).toBe(true);
-    expect(await minorsWaves(repo)).toHaveLength(1);
-  });
-
-  test("with fixMinors off an ended plan lands without a minors wave", async () => {
-    const { repo, store, waveId } = await endedPlan("no-minors", FIX_MINORS_OFF);
-    await land(waveId);
-    expect(await isPlanLanded(store)).toBe(true);
-    expect(await minorsWaves(repo)).toEqual([]);
+    expect((await listWaves({ repo })).map((wave) => wave.declaration.id)).toEqual([waveId]);
+    expect((await readPlanState(store))!.minorsWaves).toEqual([]);
+    expect((await planPoints(store)).map((point) => [point.id, point.state])).toEqual([["m1", "open"], ["m2", "open"]]);
   });
 
   /** The plan `p` ended without open minor points. */

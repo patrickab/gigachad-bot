@@ -1,13 +1,17 @@
 /**
- * The running preview around one task review (contracts review-preview, review-ui-checks): when the task's change
- * touches a `review_preview.user_visible` path, `start` runs in the reviewer's slot folder before the review and
- * `stop` after it; the reviewer gets the browser values only while the preview is ready.
+ * The running preview around a wave's final review, its one UI check (contracts review-preview, review-ui-checks,
+ * review-scheduling): when the wave's change against its target touches a `review_preview.user_visible` path, `start`
+ * runs in the reviewer's slot folder at the wave branch's reviewed commit before the review and `stop` after it; the
+ * reviewer gets the browser values only while the preview is ready. Task reviews run none.
+ * - `start` and `stop` get `FACTORY_TASK_ID` = the wave's id: a repository's script may rely only on it being unique
+ *   to the reviewed checkout
  * - `stop` runs after every `start`, also a failed or timed-out one; the review's browser is closed before it
  * - `start` runs on the folder's packages refreshed first (`refreshSlotPackages`); a failed refresh fails the review
  * - Ready = `start` exited 0, its last non-empty stdout line is an http(s) URL, and one request to it answers < 500
  * - A UI review is never silently skipped: a preview that did not come up, or a verdict without a UI check, is
  *   recorded as `not_checked` checks (`recordedUiChecks`)
- * Used by the task review of `review-each.ts`; the browser values and their close are `task/review-browser.ts`'s.
+ * Used by the final review of `review-each.ts` and by `wave-review.ts`, which runs a final review when the check is
+ * due (`isUiCheckDue`); the browser values and their close are `task/review-browser.ts`'s.
  */
 import { mkdir } from "node:fs/promises";
 import type { UiCheck } from "../answers.ts";
@@ -23,12 +27,12 @@ const START_STDOUT_KEEP_CHARS = 64_000;
 const REASON_TAIL_CHARS = 1_000;
 const SERVER_ERROR_STATUS = 500;
 
-/** The task review a preview runs for. */
-export interface TaskPreviewRequest {
+/** The wave's final review a preview runs for. */
+export interface WavePreviewRequest {
   declaration: ReviewPreview | undefined;
-  /** The paths of the task's whole change against its base. */
+  /** The paths of the wave's whole change against its target. */
   changed: readonly string[];
-  taskId: string;
+  waveId: string;
   /** The reviewer's slot folder: cwd of `start` and `stop`. */
   folder: string;
   /** This review's agent-browser session. */
@@ -44,6 +48,11 @@ export type PreviewState = { isReady: true; url: string; values: Record<string, 
 export function isUserVisibleChange(userVisible: readonly string[], changed: readonly string[]): boolean {
   const globs = userVisible.map((pattern) => new Bun.Glob(pattern));
   return changed.some((path) => globs.some((glob) => glob.match(path)));
+}
+
+/** Whether the wave's UI check is due: `review_preview` declared and the wave's `changed` paths user-visible. */
+export function isUiCheckDue(declaration: ReviewPreview | undefined, changed: readonly string[]): declaration is ReviewPreview {
+  return declaration !== undefined && isUserVisibleChange(declaration.user_visible, changed);
 }
 
 const tailOf = (output: string): string => output.trim().slice(-REASON_TAIL_CHARS);
@@ -66,7 +75,7 @@ async function unservedReason(url: URL): Promise<string | null> {
   }
 }
 
-async function startPreview(exec: Exec, request: TaskPreviewRequest, declaration: ReviewPreview, env: Record<string, string>): Promise<PreviewState> {
+async function startPreview(exec: Exec, request: WavePreviewRequest, declaration: ReviewPreview, env: Record<string, string>): Promise<PreviewState> {
   await refreshSlotPackages(request.folder);
   const timeoutMs = declaration.ready_timeout_s * 1000;
   const result = await exec(declaration.start, { cwd: request.folder, env, timeoutMs, maxStdoutChars: START_STDOUT_KEEP_CHARS });
@@ -83,14 +92,13 @@ async function startPreview(exec: Exec, request: TaskPreviewRequest, declaration
 }
 
 /**
- * Runs `review` with the task's preview when its change is user-visible (null: no preview applies, today's review),
- * then closes the review's browser and stops the preview; a failing close or stop is logged, the verdict stays.
+ * Runs `review` with the wave's preview when its UI check is due (null: no preview applies), then closes the review's
+ * browser and stops the preview; a failing close or stop is logged, the verdict stays.
  */
-export async function withTaskPreview<T>(request: TaskPreviewRequest, deps: { exec: Exec; log: (text: string) => void }, review: (preview: PreviewState | null) => Promise<T>): Promise<T> {
+export async function withWavePreview<T>(request: WavePreviewRequest, deps: { exec: Exec; log: (text: string) => void }, review: (preview: PreviewState | null) => Promise<T>): Promise<T> {
   const { declaration } = request;
-  const isPreviewDue = declaration !== undefined && isUserVisibleChange(declaration.user_visible, request.changed);
-  if (!isPreviewDue) return review(null);
-  const env = { FACTORY_TASK_ID: request.taskId };
+  if (!isUiCheckDue(declaration, request.changed)) return review(null);
+  const env = { FACTORY_TASK_ID: request.waveId };
   try {
     const preview = await startPreview(deps.exec, request, declaration, env);
     deps.log(preview.isReady ? `review preview ready at ${preview.url}` : `review preview not ready: ${oneLine(preview.reason)}`);
@@ -102,17 +110,18 @@ export async function withTaskPreview<T>(request: TaskPreviewRequest, deps: { ex
   }
 }
 
-/** The reviewer's instruction line on the preview; none when no preview applies. */
-export function previewInstruction(preview: PreviewState | null): string[] {
+/** The reviewer's instruction lines on the preview and the wave's UI checks (`uiChecks`); none when no preview applies. */
+export function previewInstruction(preview: PreviewState | null, uiChecks: readonly string[]): string[] {
   if (preview === null) return [];
   if (!preview.isReady) {
-    return [`The change is user-visible but its preview did not come up, so the browser tool is refused and its UI checks are recorded as not checked: ${oneLine(preview.reason)}`];
+    return [`The wave's change is user-visible but its preview did not come up, so the browser tool is refused and its UI checks are recorded as not checked: ${oneLine(preview.reason)}`];
   }
-  return [`The change is user-visible and its preview runs at ${preview.url}: exercise the task's UI checks and its user-visible behaviour there with the browser tool, and list each check in ui_checks.`];
+  const checks = uiChecks.length === 0 ? ["No task of the wave names a ui test: check the change's user-visible behaviour."] : ["The wave's UI checks (in ui_checks under these names):", ...uiChecks.map((check) => `- ${check}`)];
+  return [`The wave's change is user-visible and the preview of the wave branch runs at ${preview.url}: run each UI check of the wave and exercise its user-visible behaviour there with the browser tool, and list each check in ui_checks.`, ...checks];
 }
 
 /**
- * The UI checks a task review records: the verdict's own without a preview; with one that did not come up, one
+ * The UI checks a final review records: the verdict's own without a preview; with one that did not come up, one
  * `not_checked` check per `ui` test (`uiProves`, else one on the change's user-visible behaviour) carrying the
  * reason; with a ready one whose verdict holds none, one `not_checked` check saying so. Absent: no UI review ran.
  */

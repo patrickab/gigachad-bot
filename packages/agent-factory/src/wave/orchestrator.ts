@@ -36,6 +36,9 @@
  *   recorded as an `orchestrated` event, as a ruling's is
  * - Each turn records what it works on (`OrchestratorTurn`, given by its caller) in its `orchestrator_launch`; views and
  *   stats read a turn's subject from there, never from its prompt
+ * - Every turn kind runs on the same tier (`orchestratorAgent`), so a session keeps its model while its goal stays: the
+ *   repo's `orchestrator` role tier when the goal names a file or directory of the map at the wave's base
+ *   (`goalNamesMapDirectory`, goalMap's rule), else `GOAL_WITHOUT_PATHS_TIER`: such a goal gives nothing to start from
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -45,14 +48,14 @@ import type { PiEvent } from "../pool/pi-slot-host.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { compose } from "../agents/context-launcher.ts";
-import { deliveredUses, goalMap, type MapContext } from "../agents/context-map.ts";
+import { deliveredUses, goalMap, goalNamesMapDirectory, type MapContext } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
 import { ls } from "../base/store.ts";
 import { planScouts, type PlanScout } from "../agents/scouts.ts";
 import { waveContractName } from "./contracts.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { ROLES } from "../agents/agent-roles.ts";
-import { type AgentLaunch, THINKING_LEVELS, type ThinkingLevel } from "../answers.ts";
+import { type AgentLaunch, THINKING_LEVELS, type ThinkingLevel, type Tier } from "../answers.ts";
 import { sessionSummary } from "../task/task-views.ts";
 import { tasksById } from "../task/tasks.ts";
 import { CONTRACT_DIR, contractNote, contractsByStability, readContract } from "./contracts.ts";
@@ -349,10 +352,14 @@ async function turnClosing(fold: WaveFold & { plan: string }, run: TurnRun, deps
   }
 }
 
-/** The launch of an orchestrator turn: the repo's `orchestrator` role tier now. */
-async function orchestratorAgent(repo: string, thinking: ThinkingLevel): Promise<AgentLaunch> {
-  const settings = resolveSettings([await loadSettings(repo)]);
-  const tier = roleTier(settings, "orchestrator");
+/** The tier of an orchestrator turn whose wave's goal names no file or directory of the map. */
+const GOAL_WITHOUT_PATHS_TIER: Tier = "huge";
+
+/** The launch of an orchestrator turn on the wave `fold`: the repo's `orchestrator` role tier now, or `GOAL_WITHOUT_PATHS_TIER`. */
+async function orchestratorAgent(fold: WaveFold, thinking: ThinkingLevel): Promise<AgentLaunch> {
+  const settings = resolveSettings([await loadSettings(fold.repo)]);
+  const isGoalNamingPaths = await goalNamesMapDirectory(fold.repo, fold.goal ?? "", fold.base);
+  const tier = isGoalNamingPaths ? roleTier(settings, "orchestrator") : GOAL_WITHOUT_PATHS_TIER;
   return { tier, model: settings.models[tier], thinking };
 }
 
@@ -379,8 +386,8 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const handoffNotes = handoffs.map(({ key, title, handoff }) => `### ${key}: ${title}\n\n${handoff}\n`);
     const handoffSection = handoffs.length === 0 ? [] : ["", HANDOFFS_HEADING, "", ...handoffNotes];
     const syncSection = syncMessages.length === 0 ? [] : ["", SYNCS_HEADING, "", ...syncMessages.map((message) => `${message}\n`)];
-    // DECISION GATE: Orchestrator tier, model and thinking: factory, the repo's `orchestrator` role tier at each turn and TURN_THINKING
-    const agent = await orchestratorAgent(fold.repo, TURN_THINKING[turn.kind](fold.thinking ?? DEFAULT_THINKING));
+    // DECISION GATE: Orchestrator tier, model and thinking: factory, by the wave's goal at each turn (orchestratorAgent) and TURN_THINKING
+    const agent = await orchestratorAgent(fold, TURN_THINKING[turn.kind](fold.thinking ?? DEFAULT_THINKING));
     await appendWaveEvent(fold.id, { kind: "orchestrator_launch", agent, turn: turn.subject });
     const tip = await git(runCommand, fold.repo, ["rev-parse", `refs/heads/${fold.branch}`]);
     const slotRequest = { repo: fold.repo, checkout: { commit: tip }, dependencies: waveSlotDependencies(fold), owner: { kind: "wave" as const, id: fold.id }, child: false, session: { dir, id: sessionId }, cancelled: deps.cancelled, saveDeadHolderWork: saveDeadTaskWork };

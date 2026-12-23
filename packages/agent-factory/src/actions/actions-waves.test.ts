@@ -101,9 +101,9 @@ describe("waves", () => {
     mkdirSync(join(caseDir, "stores"));
     Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     delete process.env.FAKE_ORCHESTRATION;
-    const repo = await registeredRepo();
+    const { repo, goal } = await repoWithGoalPath();
     const { plan: store } = await startPlanStore(repo);
-    const wave = await startWave(repo, [spec("a")], { goal: "GOAL-RETRIED", plan: store });
+    const wave = await startWave(repo, [spec("a")], { goal, plan: store });
     try {
       await until(async () => (await getWave(wave.id)).stage === "blocked", 60_000);
       const settings = resolveSettings([await loadSettings(repo)]);
@@ -125,9 +125,9 @@ describe("waves", () => {
     mkdirSync(join(caseDir, "stores"));
     Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     delete process.env.FAKE_ORCHESTRATION;
-    const repo = await registeredRepo();
+    const { repo, goal } = await repoWithGoalPath();
     const { plan: store } = await startPlanStore(repo);
-    const wave = await startWave(repo, [spec("a")], { goal: "GOAL-RETRIED", plan: store });
+    const wave = await startWave(repo, [spec("a")], { goal, plan: store });
     try {
       await until(async () => (await getWave(wave.id)).stage === "blocked", 60_000);
       const settings = resolveSettings([await loadSettings(repo)]);
@@ -814,6 +814,16 @@ describe("waiting on waves and the wave actions", () => {
   });
 
 });
+
+/** A registered repo whose map holds `src/app`, and a goal naming it: its orchestrator turns run on the repo's orchestrator role tier. */
+async function repoWithGoalPath(): Promise<{ repo: string; goal: string }> {
+  const repo = await registeredRepo();
+  mkdirSync(join(repo, "src", "app"), { recursive: true });
+  writeFileSync(join(repo, "src", "app", "main.ts"), "");
+  git(repo, "add", "-A");
+  git(repo, "commit", "--quiet", "-m", "src/app");
+  return { repo, goal: "GOAL-RETRIED in src/app/main.ts" };
+}
 
 /** The session file each orchestrator run of wave `id` switched its pi-slot's pi to, oldest first. */
 function orchestratorSessions(id: string): string[] {

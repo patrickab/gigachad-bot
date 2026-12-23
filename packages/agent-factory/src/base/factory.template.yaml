@@ -63,10 +63,11 @@ task_gates: []
 #   - [bash, -c, '[ -n "$FACTORY_CHANGED" ] || { echo "factory-tests: all FACTORY_CHANGED is unset"; exec npx vitest run; }; exec xargs -r -d "\n" -a "$FACTORY_CHANGED" npx vitest related --run']
 # merge_gates: once per wave before its review. Every check and the whole suite(s).
 merge_gates: []
-# review_preview: optional. The reviewer of a task whose change touches a user_visible path checks the change live in
-# the running app with a browser; when the preview does not come up, the UI checks are not_checked.
+# review_preview: optional. Once per wave whose change touches a user_visible path, its final review checks the wave
+# branch live in the running app with a browser (the ui tests of all its tasks); when the preview does not come up,
+# the UI checks are not_checked.
 # review_preview:
-#   start: [bash, factory/preview.sh, start]  # argv, run in the reviewer's checkout of the reviewed commit with FACTORY_TASK_ID set; exit 0 once the app serves, the URL as the last stdout line; the browser reaches only that origin; write only git-ignored paths
+#   start: [bash, factory/preview.sh, start]  # argv, run in the reviewer's checkout of the reviewed commit with FACTORY_TASK_ID set (the wave's id: unique to that checkout, use it only as such); exit 0 once the app serves, the URL as the last stdout line; the browser reaches only that origin; write only git-ignored paths
 #   stop: [bash, factory/preview.sh, stop]    # argv, runs after every start (also a failed one); idempotent, frees what start took (processes, ports, databases)
 #   user_visible: ["src/frontend/**"]          # repo-relative globs of the paths whose change the user sees
 #   ready_timeout_s: 300                      # optional: start is killed after this many seconds (default 300)
@@ -81,6 +82,6 @@ merge_gates: []
 #   roles: { coder: [small, big], reviewer: big, orchestrator: big, scout: small, architect: big }
 #   outputReportTokens: 25000    # a task's agent is told once to report after this many output tokens; 0: off
 #   outputStopTokens: 100000     # a round ends blocked after this many output tokens; 0: off
-#   fixMinors: true              # one fix wave for a plan's open minor findings once its waves ended
+#   fixMinors: true              # minors tasks for a plan's open minor findings: carried into its next wave, one closing task in its last wave
 #   preview: false               # for clients only
 #   workspaceIdleDays: 7         # days without a workspaces.* call naming a workspace before the factory releases it (open work committed to its branch), >= 1

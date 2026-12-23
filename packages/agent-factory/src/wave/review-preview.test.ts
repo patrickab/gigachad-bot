@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ReviewPreview } from "../base/config.ts";
 import { runCommand, type Exec } from "../base/run.ts";
-import { recordedUiChecks, withTaskPreview, type PreviewState, type TaskPreviewRequest } from "./review-preview.ts";
+import { isUiCheckDue, recordedUiChecks, withWavePreview, type PreviewState, type WavePreviewRequest } from "./review-preview.ts";
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-review-preview-test-")));
 const server = Bun.serve({ port: 0, fetch: () => new Response("preview") });
@@ -14,7 +14,7 @@ afterAll(() => {
 });
 
 let folderCount = 0;
-/** A slot folder with a start script of body `startBody` and a stop script that logs its task id. */
+/** A slot folder with a start script of body `startBody` and a stop script that log their `FACTORY_TASK_ID`. */
 function previewFolder(startBody: string, readyTimeoutSeconds = 60): { folder: string; declaration: ReviewPreview } {
   const folder = join(scratch, `repo-${++folderCount}`);
   mkdirSync(folder);
@@ -35,28 +35,40 @@ function execWithFakeBrowser(): { exec: Exec; closedSessions: string[] } {
   return { exec, closedSessions };
 }
 
-function request(folder: string, declaration: ReviewPreview, changed: string[]): TaskPreviewRequest {
-  return { declaration, changed, taskId: "task-full-id", folder, session: "review-task-full-id-2", screenshots: join(folder, "..", `shots-${folderCount}`) };
+function request(folder: string, declaration: ReviewPreview, changed: string[]): WavePreviewRequest {
+  return { declaration, changed, waveId: "wave-full-id", folder, session: "review-wave-full-id-2", screenshots: join(folder, "..", `shots-${folderCount}`) };
 }
 
 const log = () => undefined;
 const readLog = (folder: string, name: string) => readFileSync(join(folder, name), "utf8").trim();
 
-describe("withTaskPreview", () => {
+describe("isUiCheckDue", () => {
+  const declaration = { start: ["true"], stop: ["true"], user_visible: ["src/frontend/**"], ready_timeout_s: 60 };
+  const cases: [string, ReviewPreview | undefined, string[], boolean][] = [
+    ["a changed path matches user_visible", declaration, ["src/backend/api.ts", "src/frontend/list.tsx"], true],
+    ["no changed path matches", declaration, ["src/backend/api.ts"], false],
+    ["no review_preview declared", undefined, ["src/frontend/list.tsx"], false],
+  ];
+  for (const [name, given, changed, isDue] of cases) {
+    test(name, () => expect(isUiCheckDue(given, changed)).toBe(isDue));
+  }
+});
+
+describe("withWavePreview", () => {
   test("a change outside the user-visible globs runs no preview", async () => {
     const { folder, declaration } = previewFolder(`echo ${server.url.href}`);
     const { exec } = execWithFakeBrowser();
-    const preview = await withTaskPreview(request(folder, declaration, ["src/backend/api.ts"]), { exec, log }, async (state) => state);
+    const preview = await withWavePreview(request(folder, declaration, ["src/backend/api.ts"]), { exec, log }, async (state) => state);
     expect(preview).toBeNull();
     expect(existsSync(join(folder, "start.log"))).toBe(false);
     expect(existsSync(join(folder, "stop.log"))).toBe(false);
   });
 
-  test("a ready preview hands its URL; the browser closes and stop runs after the review with the same task id", async () => {
+  test("a ready preview hands its URL; the browser closes and stop runs after the review; both get the wave's id as FACTORY_TASK_ID", async () => {
     const { folder, declaration } = previewFolder(`echo "starting"\necho ${server.url.href}`);
     const { exec, closedSessions } = execWithFakeBrowser();
     let isStoppedDuringReview = true;
-    const preview = await withTaskPreview(request(folder, declaration, ["src/frontend/list.tsx"]), { exec, log }, async (state) => {
+    const preview = await withWavePreview(request(folder, declaration, ["src/frontend/list.tsx"]), { exec, log }, async (state) => {
       isStoppedDuringReview = existsSync(join(folder, "stop.log"));
       return state;
     });
@@ -64,9 +76,9 @@ describe("withTaskPreview", () => {
     expect(preview?.isReady && preview.url).toBe(server.url.href);
     expect(preview?.isReady && preview.values.FACTORY_REVIEW_PREVIEW_URL).toBe(server.url.href);
     expect(isStoppedDuringReview).toBe(false);
-    expect(closedSessions).toEqual(["review-task-full-id-2"]);
-    expect(readLog(folder, "start.log")).toBe("task-full-id");
-    expect(readLog(folder, "stop.log")).toBe("task-full-id");
+    expect(closedSessions).toEqual(["review-wave-full-id-2"]);
+    expect(readLog(folder, "start.log")).toBe("wave-full-id");
+    expect(readLog(folder, "stop.log")).toBe("wave-full-id");
   });
 
   const notReadyCases = [
@@ -77,9 +89,9 @@ describe("withTaskPreview", () => {
     test(`${name} still runs stop and records not_checked checks carrying its output tail`, async () => {
       const { folder, declaration } = previewFolder(startBody, readyTimeoutSeconds);
       const { exec } = execWithFakeBrowser();
-      const preview = await withTaskPreview(request(folder, declaration, ["src/frontend/list.tsx"]), { exec, log }, async (state) => state);
+      const preview = await withWavePreview(request(folder, declaration, ["src/frontend/list.tsx"]), { exec, log }, async (state) => state);
       expect(preview?.isReady).toBe(false);
-      expect(readLog(folder, "stop.log")).toBe("task-full-id");
+      expect(readLog(folder, "stop.log")).toBe("wave-full-id");
       const checks = recordedUiChecks(preview as PreviewState, ["the list shows every task"], []);
       expect(checks).toHaveLength(1);
       expect(checks?.[0]?.check).toBe("the list shows every task");

@@ -106,7 +106,7 @@ test("roleModel: defaults < stored < overrides per name; a coder's tier must be 
     ["coder", "big", "o/big"],
     ["reviewer", undefined, huge],
     ["scout", undefined, "o/big"],
-    ["orchestrator", undefined, huge],
+    ["orchestrator", undefined, "o/big"],
   ];
   for (const [role, tier, model] of cases) expect(roleModel(resolved, role, tier)).toBe(model);
   expect(() => roleModel(resolveSettings([{ roles: { coder: ["big"] } }]), "coder", "small")).toThrow(FactoryError);

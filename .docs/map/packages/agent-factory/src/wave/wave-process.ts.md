@@ -32,30 +32,31 @@ What the wave runner process's steps share: its `CommandRunner` and stop flag, t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`choice`](#interface-choice) | function | ×3 | ×27 |  | `packages/agent-factory/src/wave/wave-process.ts:54-56` |
-| [`log`](#interface-log) | function | ×3 | ×27 |  | `packages/agent-factory/src/wave/wave-process.ts:38-40` |
-| [`runner`](#interface-runner) | constant | ×3 | ×21 |  | `packages/agent-factory/src/wave/wave-process.ts:28` |
-| [`stopping`](#interface-stopping) | constant | ×3 | ×8 |  | `packages/agent-factory/src/wave/wave-process.ts:30` |
-| [`Chooser`](#interface-Chooser) | type | ×2 | ×5 | Chooses a stage change from the wave's fold read under its log lock. | `packages/agent-factory/src/wave/wave-process.ts:52` |
-| [`Next`](#interface-Next) | type | ×2 | ×5 | What one look at the wave asks for next: another look now, a wait for a poke, or the end (the wave rests). | `packages/agent-factory/src/wave/wave-process.ts:26` |
-| [`isJobRunning`](#interface-isJobRunning) | function | ×2 | ×4 | Whether a background job of `kind` runs; without `kind`, whether any does. | `packages/agent-factory/src/wave/wave-process.ts:148-150` |
-| [`moveStage`](#interface-moveStage) | function | ×2 | ×6 | The one stage change of the runner: a compare-and-append on `from` (`appendWaveEvents`), the change chosen under the… | `packages/agent-factory/src/wave/wave-process.ts:69-89` |
-| [`releaseReviewSlot`](#interface-releaseReviewSlot) | function | ×2 | ×3 | Releases the held review folder, its HEAD detached so the branch is free; idempotent. | `packages/agent-factory/src/wave/wave-process.ts:129-133` |
-| [`reviewEachDeps`](#interface-reviewEachDeps) | constant | ×2 | ×2 | The review queue's process-wide part (`review-each.ts`). | `packages/agent-factory/src/wave/wave-process.ts:179-183` |
-| [`FactoryToolCall`](#interface-FactoryToolCall) | type | ×1 | ×2 | The `factory` tool (`callFactoryTool`) called as the supervisor by the wave's modules (plan stage: `plans.finish`,… | `packages/agent-factory/src/wave/wave-process.ts:49` |
-| [`MARKER_POLL_MS`](#interface-MARKER_POLL_MS) | constant | ×1 | ×1 | How often the wait looks for the poke marker. | `packages/agent-factory/src/wave/wave-process.ts:23` |
-| [`StageChoice`](#interface-StageChoice) | type | ×1 | ×1 | A stage change: where to, why, and the events that go before its `stage` event. | `packages/agent-factory/src/wave/wave-process.ts:43` |
-| [`holdReviewSlot`](#interface-holdReviewSlot) | function | ×1 | ×2 | The review folder: the pi-slot this process holds for the wave, else one leased on the wave's branch. Null when the… | `packages/agent-factory/src/wave/wave-process.ts:119-126` |
-| [`runInBackground`](#interface-runInBackground) | function | ×1 | ×2 | Runs `job` in the background unless one of its `kind` runs or the runner stops. A job that answers true changed what… | `packages/agent-factory/src/wave/wave-process.ts:157-171` |
-| [`settleJobs`](#interface-settleJobs) | function | ×1 | ×1 | Waits for the running background jobs: a stopping runner ends only after them, no pi-slot lease outlives it. | `packages/agent-factory/src/wave/wave-process.ts:174-176` |
-| [`stopRunner`](#interface-stopRunner) | function | ×1 | ×1 | Stops the process's steps: the stop flag, the running agents' signal and the running commands. | `packages/agent-factory/src/wave/wave-process.ts:136-140` |
-| [`stopped`](#interface-stopped) | constant | ×1 | ×2 | Aborted when the runner stops: the launch of a task in progress is undone, no further one starts. | `packages/agent-factory/src/wave/wave-process.ts:33` |
-| [`targetConfig`](#interface-targetConfig) | function | ×1 | ×2 | The rules of the target's tip. | `packages/agent-factory/src/wave/wave-process.ts:109-112` |
-| [`landed`](#interface-landed) | constant | ×0 | ×0 | Whether `choose` lands the merge of the step at `fold`; `merge`'s choosers do not look at the fold they get. | `packages/agent-factory/src/wave/wave-process.ts:59` |
+| [`choice`](#interface-choice) | function | ×3 | ×29 |  | `packages/agent-factory/src/wave/wave-process.ts:55-57` |
+| [`log`](#interface-log) | function | ×3 | ×27 |  | `packages/agent-factory/src/wave/wave-process.ts:39-41` |
+| [`runner`](#interface-runner) | constant | ×3 | ×22 |  | `packages/agent-factory/src/wave/wave-process.ts:29` |
+| [`stopping`](#interface-stopping) | constant | ×3 | ×8 |  | `packages/agent-factory/src/wave/wave-process.ts:31` |
+| [`Chooser`](#interface-Chooser) | type | ×2 | ×6 | Chooses a stage change from the wave's fold read under its log lock. | `packages/agent-factory/src/wave/wave-process.ts:53` |
+| [`Next`](#interface-Next) | type | ×2 | ×5 | What one look at the wave asks for next: another look now, a wait for a poke, or the end (the wave rests). | `packages/agent-factory/src/wave/wave-process.ts:27` |
+| [`isJobRunning`](#interface-isJobRunning) | function | ×2 | ×4 | Whether the background job `kind` runs; without `kind`, whether any does. | `packages/agent-factory/src/wave/wave-process.ts:152-154` |
+| [`moveStage`](#interface-moveStage) | function | ×2 | ×6 | The one stage change of the runner: a compare-and-append on `from` (`appendWaveEvents`), the change chosen under the… | `packages/agent-factory/src/wave/wave-process.ts:70-90` |
+| [`releaseReviewSlot`](#interface-releaseReviewSlot) | function | ×2 | ×3 | Releases the held review folder, its HEAD detached so the branch is free; idempotent. | `packages/agent-factory/src/wave/wave-process.ts:130-134` |
+| [`reviewEachDeps`](#interface-reviewEachDeps) | constant | ×2 | ×2 | The review queue's process-wide part (`review-each.ts`). | `packages/agent-factory/src/wave/wave-process.ts:183-187` |
+| [`FactoryToolCall`](#interface-FactoryToolCall) | type | ×1 | ×2 | The `factory` tool (`callFactoryTool`) called as the supervisor by the wave's modules (plan stage: `plans.finish`,… | `packages/agent-factory/src/wave/wave-process.ts:50` |
+| [`MARKER_POLL_MS`](#interface-MARKER_POLL_MS) | constant | ×1 | ×1 | How often the wait looks for the poke marker. | `packages/agent-factory/src/wave/wave-process.ts:24` |
+| [`StageChoice`](#interface-StageChoice) | type | ×1 | ×1 | A stage change: where to, why, and the events that go before its `stage` event. | `packages/agent-factory/src/wave/wave-process.ts:44` |
+| [`holdReviewSlot`](#interface-holdReviewSlot) | function | ×1 | ×2 | The review folder: the pi-slot this process holds for the wave, else one leased on the wave's branch. Null when the… | `packages/agent-factory/src/wave/wave-process.ts:120-127` |
+| [`reviewJob`](#interface-reviewJob) | constant | ×1 | ×1 | The background job of the review of the task `taskId`. | `packages/agent-factory/src/wave/wave-process.ts:147` |
+| [`runInBackground`](#interface-runInBackground) | function | ×1 | ×2 | Runs `job` in the background unless the job `kind` runs or the runner stops. A job that answers true changed what the… | `packages/agent-factory/src/wave/wave-process.ts:161-175` |
+| [`settleJobs`](#interface-settleJobs) | function | ×1 | ×1 | Waits for the running background jobs: a stopping runner ends only after them, no pi-slot lease outlives it. | `packages/agent-factory/src/wave/wave-process.ts:178-180` |
+| [`stopRunner`](#interface-stopRunner) | function | ×1 | ×1 | Stops the process's steps: the stop flag, the running agents' signal and the running commands. | `packages/agent-factory/src/wave/wave-process.ts:137-141` |
+| [`stopped`](#interface-stopped) | constant | ×1 | ×2 | Aborted when the runner stops: the launch of a task in progress is undone, no further one starts. | `packages/agent-factory/src/wave/wave-process.ts:34` |
+| [`targetConfig`](#interface-targetConfig) | function | ×1 | ×2 | The rules of the target's tip. | `packages/agent-factory/src/wave/wave-process.ts:110-113` |
+| [`landed`](#interface-landed) | constant | ×0 | ×0 | Whether `choose` lands the merge of the step at `fold`; `merge`'s choosers do not look at the fold they get. | `packages/agent-factory/src/wave/wave-process.ts:60` |
 
 <a id="interface-choice"></a>
 
-**`choice`** · `packages/agent-factory/src/wave/wave-process.ts:54-56` · function · ×3 files · ×27 uses
+**`choice`** · `packages/agent-factory/src/wave/wave-process.ts:55-57` · function · ×3 files · ×29 uses
 
 ```ts
 export function choice(to: WaveStage, reason: WaveReason | null, detail: string | null = null, events: NewWaveEvent[] = []): Chooser
@@ -63,7 +64,7 @@ export function choice(to: WaveStage, reason: WaveReason | null, detail: string 
 
 <a id="interface-log"></a>
 
-**`log`** · `packages/agent-factory/src/wave/wave-process.ts:38-40` · function · ×3 files · ×27 uses
+**`log`** · `packages/agent-factory/src/wave/wave-process.ts:39-41` · function · ×3 files · ×27 uses
 
 ```ts
 export function log(id: string, text: string): void
@@ -71,7 +72,7 @@ export function log(id: string, text: string): void
 
 <a id="interface-runner"></a>
 
-**`runner`** · `packages/agent-factory/src/wave/wave-process.ts:28` · constant · ×3 files · ×21 uses
+**`runner`** · `packages/agent-factory/src/wave/wave-process.ts:29` · constant · ×3 files · ×22 uses
 
 ```ts
 export const runner
@@ -79,7 +80,7 @@ export const runner
 
 <a id="interface-stopping"></a>
 
-**`stopping`** · `packages/agent-factory/src/wave/wave-process.ts:30` · constant · ×3 files · ×8 uses
+**`stopping`** · `packages/agent-factory/src/wave/wave-process.ts:31` · constant · ×3 files · ×8 uses
 
 ```ts
 export let stopping
@@ -87,7 +88,7 @@ export let stopping
 
 <a id="interface-Chooser"></a>
 
-**`Chooser`** · `packages/agent-factory/src/wave/wave-process.ts:52` · type · ×2 files · ×5 uses
+**`Chooser`** · `packages/agent-factory/src/wave/wave-process.ts:53` · type · ×2 files · ×6 uses
 
 ```ts
 export type Chooser
@@ -97,7 +98,7 @@ Chooses a stage change from the wave's fold read under its log lock.
 
 <a id="interface-Next"></a>
 
-**`Next`** · `packages/agent-factory/src/wave/wave-process.ts:26` · type · ×2 files · ×5 uses
+**`Next`** · `packages/agent-factory/src/wave/wave-process.ts:27` · type · ×2 files · ×5 uses
 
 ```ts
 export type Next
@@ -107,17 +108,17 @@ What one look at the wave asks for next: another look now, a wait for a poke, or
 
 <a id="interface-isJobRunning"></a>
 
-**`isJobRunning`** · `packages/agent-factory/src/wave/wave-process.ts:148-150` · function · ×2 files · ×4 uses
+**`isJobRunning`** · `packages/agent-factory/src/wave/wave-process.ts:152-154` · function · ×2 files · ×4 uses
 
 ```ts
 export function isJobRunning(kind?: JobKind): boolean
 ```
 
-Whether a background job of `kind` runs; without `kind`, whether any does.
+Whether the background job `kind` runs; without `kind`, whether any does.
 
 <a id="interface-moveStage"></a>
 
-**`moveStage`** · `packages/agent-factory/src/wave/wave-process.ts:69-89` · function · ×2 files · ×6 uses
+**`moveStage`** · `packages/agent-factory/src/wave/wave-process.ts:70-90` · function · ×2 files · ×6 uses
 
 ```ts
 export async function moveStage(fold: WaveFold, from: WaveStage, choose: Chooser | null): Promise<StageChoice | null>
@@ -132,7 +133,7 @@ chooser, the wave left `from`, the runner stops). Its two rules:
 
 <a id="interface-releaseReviewSlot"></a>
 
-**`releaseReviewSlot`** · `packages/agent-factory/src/wave/wave-process.ts:129-133` · function · ×2 files · ×3 uses
+**`releaseReviewSlot`** · `packages/agent-factory/src/wave/wave-process.ts:130-134` · function · ×2 files · ×3 uses
 
 ```ts
 export async function releaseReviewSlot(): Promise<void>
@@ -142,7 +143,7 @@ Releases the held review folder, its HEAD detached so the branch is free; idempo
 
 <a id="interface-reviewEachDeps"></a>
 
-**`reviewEachDeps`** · `packages/agent-factory/src/wave/wave-process.ts:179-183` · constant · ×2 files · ×2 uses
+**`reviewEachDeps`** · `packages/agent-factory/src/wave/wave-process.ts:183-187` · constant · ×2 files · ×2 uses
 
 ```ts
 export const reviewEachDeps: Omit<ReviewEachDeps, "log" | "env">
@@ -152,7 +153,7 @@ The review queue's process-wide part (`review-each.ts`).
 
 <a id="interface-FactoryToolCall"></a>
 
-**`FactoryToolCall`** · `packages/agent-factory/src/wave/wave-process.ts:49` · type · ×1 files · ×2 uses
+**`FactoryToolCall`** · `packages/agent-factory/src/wave/wave-process.ts:50` · type · ×1 files · ×2 uses
 
 ```ts
 export type FactoryToolCall
@@ -163,7 +164,7 @@ The `factory` tool (`callFactoryTool`) called as the supervisor by the wave's mo
 
 <a id="interface-MARKER_POLL_MS"></a>
 
-**`MARKER_POLL_MS`** · `packages/agent-factory/src/wave/wave-process.ts:23` · constant · ×1 files · ×1 uses
+**`MARKER_POLL_MS`** · `packages/agent-factory/src/wave/wave-process.ts:24` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MARKER_POLL_MS
@@ -173,7 +174,7 @@ How often the wait looks for the poke marker.
 
 <a id="interface-StageChoice"></a>
 
-**`StageChoice`** · `packages/agent-factory/src/wave/wave-process.ts:43` · type · ×1 files · ×1 uses
+**`StageChoice`** · `packages/agent-factory/src/wave/wave-process.ts:44` · type · ×1 files · ×1 uses
 
 ```ts
 export type StageChoice
@@ -183,7 +184,7 @@ A stage change: where to, why, and the events that go before its `stage` event.
 
 <a id="interface-holdReviewSlot"></a>
 
-**`holdReviewSlot`** · `packages/agent-factory/src/wave/wave-process.ts:119-126` · function · ×1 files · ×2 uses
+**`holdReviewSlot`** · `packages/agent-factory/src/wave/wave-process.ts:120-127` · function · ×1 files · ×2 uses
 
 ```ts
 export async function holdReviewSlot(fold: WaveFold): Promise<PiSlot | null>
@@ -193,21 +194,31 @@ The review folder: the pi-slot this process holds for the wave, else one leased 
 runner stops while queued. A rebase a dead run left in progress is aborted. No agent runs in it. Its gates see the
 wave's cross-repository dependencies.
 
+<a id="interface-reviewJob"></a>
+
+**`reviewJob`** · `packages/agent-factory/src/wave/wave-process.ts:147` · constant · ×1 files · ×1 uses
+
+```ts
+export const reviewJob
+```
+
+The background job of the review of the task `taskId`.
+
 <a id="interface-runInBackground"></a>
 
-**`runInBackground`** · `packages/agent-factory/src/wave/wave-process.ts:157-171` · function · ×1 files · ×2 uses
+**`runInBackground`** · `packages/agent-factory/src/wave/wave-process.ts:161-175` · function · ×1 files · ×2 uses
 
 ```ts
 export function runInBackground(id: string, kind: JobKind, job: () => Promise<boolean>): void
 ```
 
-Runs `job` in the background unless one of its `kind` runs or the runner stops. A job that answers true changed what
+Runs `job` in the background unless the job `kind` runs or the runner stops. A job that answers true changed what
 the next look acts on: it pokes the wave, so the runner looks again at once. A job that throws is logged and pokes
 nothing: the next look after the poll picks it again, as a failed step would.
 
 <a id="interface-settleJobs"></a>
 
-**`settleJobs`** · `packages/agent-factory/src/wave/wave-process.ts:174-176` · function · ×1 files · ×1 uses
+**`settleJobs`** · `packages/agent-factory/src/wave/wave-process.ts:178-180` · function · ×1 files · ×1 uses
 
 ```ts
 export async function settleJobs(): Promise<void>
@@ -217,7 +228,7 @@ Waits for the running background jobs: a stopping runner ends only after them, n
 
 <a id="interface-stopRunner"></a>
 
-**`stopRunner`** · `packages/agent-factory/src/wave/wave-process.ts:136-140` · function · ×1 files · ×1 uses
+**`stopRunner`** · `packages/agent-factory/src/wave/wave-process.ts:137-141` · function · ×1 files · ×1 uses
 
 ```ts
 export function stopRunner(): void
@@ -227,7 +238,7 @@ Stops the process's steps: the stop flag, the running agents' signal and the run
 
 <a id="interface-stopped"></a>
 
-**`stopped`** · `packages/agent-factory/src/wave/wave-process.ts:33` · constant · ×1 files · ×2 uses
+**`stopped`** · `packages/agent-factory/src/wave/wave-process.ts:34` · constant · ×1 files · ×2 uses
 
 ```ts
 export const stopped
@@ -237,7 +248,7 @@ Aborted when the runner stops: the launch of a task in progress is undone, no fu
 
 <a id="interface-targetConfig"></a>
 
-**`targetConfig`** · `packages/agent-factory/src/wave/wave-process.ts:109-112` · function · ×1 files · ×2 uses
+**`targetConfig`** · `packages/agent-factory/src/wave/wave-process.ts:110-113` · function · ×1 files · ×2 uses
 
 ```ts
 export async function targetConfig(declaration: WaveDeclaration, root: string)
@@ -247,7 +258,7 @@ The rules of the target's tip.
 
 <a id="interface-landed"></a>
 
-**`landed`** · `packages/agent-factory/src/wave/wave-process.ts:59` · constant · ×0 files · ×0 uses
+**`landed`** · `packages/agent-factory/src/wave/wave-process.ts:60` · constant · ×0 files · ×0 uses
 
 ```ts
 export const landed

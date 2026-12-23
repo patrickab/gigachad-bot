@@ -14,7 +14,7 @@ import { writeStore } from "../base/store-test-kit.ts";
 import { lockFile, lockHeld } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { callAction } from "../core.ts";
-import type { State, ThinkingLevel } from "../answers.ts";
+import type { State, ThinkingLevel, Tier } from "../answers.ts";
 import type { NewWaveEvent, WaveEvent } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveSync, createWave, readWave } from "./wave-store.ts";
 import { fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
@@ -33,10 +33,19 @@ beforeEach(() => {
 const test = caseTests();
 const deps = { cancelled: () => false, signal: new AbortController().signal, log: () => {}, recordClosing: (handoff: unknown, ids: { wave: string; plan: string }) => recordOrchestration(handoff as OrchestrationDoneParams, ids) };
 
-/** A wave of the plan `plan` (default: its own) with goal `goal`, `events` in its log, declared `after` those waves; its worktree a fresh repo. */
-async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: string, after?: string[], thinking?: ThinkingLevel, tag = "plan/w1") {
+/**
+ * A wave of the plan `plan` (default: its own) with goal `goal`, `events` in its log, declared `after` those waves; its
+ * worktree a fresh repo whose base holds a file in each of `directories`.
+ */
+async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: string, after?: string[], thinking?: ThinkingLevel, tag = "plan/w1", directories: string[] = []) {
   const id = crypto.randomUUID();
   const repo = makeRepo(true, `repo-${id}`);
+  for (const directory of directories) {
+    mkdirSync(join(repo, directory), { recursive: true });
+    writeFileSync(join(repo, directory, "file.ts"), "");
+    git(repo, "add", "-A");
+    git(repo, "commit", "--quiet", "-m", directory);
+  }
   const base = git(repo, "rev-parse", "main");
   git(repo, "branch", "main-plan-w1");
   const store = plan ?? `plan-${id}`;
@@ -301,6 +310,31 @@ test("each kind of turn runs at the level its wave's level gives it", async () =
     expect(levels).toEqual(expected);
   }
 }, 60_000);
+test("a turn runs on the orchestrator role tier when the goal names a path of the map, else on huge, and records that tier and model", async () => {
+  const defaults = resolveSettings([]);
+  const cases: [string, Partial<Record<"orchestrator", Tier>>, Tier][] = [
+    ["Change src/app/main.ts", {}, roleTier(defaults, "orchestrator")],
+    ["Change src/app/", { orchestrator: "small" }, "small"],
+    ["Make it faster", {}, "huge"],
+    ["Make it faster, see docs/missing.md", { orchestrator: "small" }, "huge"],
+  ];
+  expect(roleTier(defaults, "orchestrator")).toBe("big");
+  const lastModel = () => noted<{ type: string; provider: string; modelId: string }>("rpc").findLast((command) => command.type === "set_model");
+  for (const [goal, roles, tier] of cases) {
+    const { id, repo } = await orchestrateableWave(goal, [], undefined, undefined, undefined, "plan/w1", ["src/app"]);
+    if (roles.orchestrator !== undefined) commitSettings(repo, { roles: { orchestrator: roles.orchestrator } });
+    const { fold } = await readWave(id);
+    const planned = { ...fold, plan: fold.plan as string };
+    await orchestrate(id, repo);
+    await answerQuestion(planned, { id: "task-1", key: "a", question: "Which?" }, deps);
+    await ruleOn(planned, null, "rejected", deps);
+    const model = defaults.models[tier];
+    const launches = (await readWave(id)).events.filter((event): event is Extract<WaveEvent, { kind: "orchestrator_launch" }> => event.kind === "orchestrator_launch");
+    expect(launches.map((launch) => [launch.agent?.tier, launch.agent?.model])).toEqual([[tier, model], [tier, model], [tier, model]]);
+    const launched = lastModel();
+    expect(`${launched?.provider}/${launched?.modelId}`).toBe(model);
+  }
+}, 60_000);
 test("orchestrationClosing answers the last successful orchestration_done, missing lists (an older closing's limits and owner_notes too) as []", () => {
   const done = (details: object, isError = false) => ({ type: "tool_execution_end", toolName: ORCHESTRATION_DONE_TOOL, isError, result: { details } });
   const full = { summary: "s1", deviations: ["d"], owner_changes: ["o"], breaking: ["b"], follow_ups: ["f"], limits: ["l"], owner_notes: [{ section: "limits" as const, text: "l" }] };
@@ -334,7 +368,8 @@ test("an orchestrating turn as a thread ends with its closing handoff, its decis
     const { fold } = await readWave(id);
     // A plan's store, as `plans` declares it: its contracts live under run/.
     writeStore(join(caseDir, "stores"), fold.plan as string, { memories: {}, docs: {}, dirs: ["run"] });
-    commitSettings(repo, { models: { [roleTier(resolveSettings([]), "orchestrator")]: FAKE_PI_MODEL_ID } });
+    // "GOAL" names no path of the map, so the turn runs on huge.
+    commitSettings(repo, { models: { huge: FAKE_PI_MODEL_ID } });
     const run = await orchestrate(id, repo);
 
     expect(run?.closing).toEqual({ summary: "THREAD-SUMMARY", deviations: ["INTERNAL-DEVIATION"], owner_changes: [], breaking: [], follow_ups: [], limits: ["OWNER-LIMIT"], owner_notes: [{ section: "limits", text: "OWNER-LIMIT" }] });

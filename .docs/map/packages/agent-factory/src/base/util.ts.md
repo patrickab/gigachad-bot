@@ -156,7 +156,7 @@ Small helpers every factory module shares: the error clients see, error text, re
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×82 | ×284 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×52 | ×123 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`errorText`](#interface-errorText) | function | ×53 | ×123 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`short`](#interface-short) | function | ×35 | ×158 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×24 | ×30 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×22 | ×46 |  | `packages/agent-factory/src/base/util.ts:14` |
@@ -166,8 +166,8 @@ Small helpers every factory module shares: the error clients see, error text, re
 | [`outputTail`](#interface-outputTail) | function | ×12 | ×21 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:62-64` |
 | [`isBusy`](#interface-isBusy) | re-export | ×10 | ×11 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`plural`](#interface-plural) | function | ×10 | ×40 |  | `packages/agent-factory/src/base/util.ts:82-84` |
-| [`NO_USAGE`](#interface-NO_USAGE) | constant | ×7 | ×10 |  | `packages/agent-factory/src/base/util.ts:115` |
-| [`addUsage`](#interface-addUsage) | function | ×7 | ×9 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:118` |
+| [`addUsage`](#interface-addUsage) | function | ×8 | ×10 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:118` |
+| [`NO_USAGE`](#interface-NO_USAGE) | constant | ×7 | ×11 |  | `packages/agent-factory/src/base/util.ts:115` |
 | [`dollars`](#interface-dollars) | function | ×6 | ×28 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:106-108` |
 | [`FactoryErrorCode`](#interface-FactoryErrorCode) | type | ×5 | ×4 |  | `packages/agent-factory/src/base/util.ts:26` |
 | [`byId`](#interface-byId) | function | ×5 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:141-150` |
@@ -198,7 +198,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×52 files · ×123 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×53 files · ×123 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -270,23 +270,23 @@ The trimmed end of a command's output, `"killed"` when it printed nothing.
 export function plural(count: number, word: string): string
 ```
 
-<a id="interface-NO_USAGE"></a>
-
-**`NO_USAGE`** · `packages/agent-factory/src/base/util.ts:115` · constant · ×7 files · ×10 uses
-
-```ts
-export const NO_USAGE: Usage
-```
-
 <a id="interface-addUsage"></a>
 
-**`addUsage`** · `packages/agent-factory/src/base/util.ts:118` · function · ×7 files · ×9 uses
+**`addUsage`** · `packages/agent-factory/src/base/util.ts:118` · function · ×8 files · ×10 uses
 
 ```ts
 export function addUsage(a: Usage, b: Usage | null): Usage
 ```
 
 `a` plus `b`, null when both are.
+
+<a id="interface-NO_USAGE"></a>
+
+**`NO_USAGE`** · `packages/agent-factory/src/base/util.ts:115` · constant · ×7 files · ×11 uses
+
+```ts
+export const NO_USAGE: Usage
+```
 
 <a id="interface-dollars"></a>
 

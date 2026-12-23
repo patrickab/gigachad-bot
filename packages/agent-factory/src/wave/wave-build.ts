@@ -1,8 +1,9 @@
 /**
  * The wave runner's stages orchestrating and building: one loop of looks (`build`) for both. Each look hands over the
  * recorded verdicts that may go out, starts the tasks that may start, and starts in the background (`wave-process.ts`)
- * the orchestrator turn and the task review due when none of its kind runs: a turn or a review never holds up a start
- * or a hand-over, and each pokes the wave when it ends.
+ * the orchestrator turn due when none runs and the review of each task due whose review does not run (`reviewJob`):
+ * reviews of different tasks run at the same time, a turn or a review never holds up a start or a hand-over, and each
+ * pokes the wave when it ends.
  * - The turn picked: a coder's open question, a ruling on a blocked task, the orchestrating turn (stage
  *   `orchestrating`, not while it awaits the supervisor's answer), a relay turn for anything untold (messages, contract
  *   changes, coders' handoffs: contract coder-handoffs, branch syncs with a message: contract target-sync); none when
@@ -23,7 +24,7 @@ import { afterLook } from "./wave-queue.ts";
 import { proofGate } from "./wave-proof-gate.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { undoConflictBranch } from "./wave-fixes.ts";
-import { handOverVerdicts, nextReview } from "./review-each.ts";
+import { dueReviews, handOverVerdicts } from "./review-each.ts";
 import type { Finding, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { awaitsOrchestratorAnswer, awaitsRuling, isRoundsBlock, openOrchestratorQuestionIndex, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
@@ -33,7 +34,7 @@ import { cancelTask } from "./wave-task-steps.ts";
 import type { TaskView } from "../task/task-views.ts";
 import { tasksById } from "../task/tasks.ts";
 import { allCancelled, readyForReview, stackOf, strandedKeys, stuckKeys, type TaskStates, waveTaskState } from "./wave-tasks.ts";
-import { type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, runInBackground } from "./wave-process.ts";
+import { type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, reviewJob, runInBackground } from "./wave-process.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 
@@ -71,9 +72,9 @@ export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf, reco
     const turn = await dueOrchestratorTurn(fold, states, views, planDocumentOf, recordClosing);
     if (turn !== null) runInBackground(id, "turn", turn);
   }
-  if (!isJobRunning("review")) {
-    const review = await nextReview(fold, states, reviewDeps);
-    if (review !== null) runInBackground(id, "review", review);
+  for (const review of await dueReviews(fold, states, reviewDeps)) {
+    const job = reviewJob(review.taskId);
+    if (!isJobRunning(job)) runInBackground(id, job, review.run);
   }
   if (handedOver || started || isStrandedCancelled) return "again";
   if (isJobRunning()) return "wait";

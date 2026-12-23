@@ -1,6 +1,8 @@
 # The factory's default model tiers and the tier each role runs on; a repository's settings resolve over them.
 # roles.coder: the tiers a task's `model` may name, the last one its default. mini is no role's tier: only supervisor
 # scouts and `tasks.start` tasks name it.
+# roles.orchestrator: the tier of a wave's orchestrator turns when its goal names a file or directory of the map;
+# a goal that names none runs its turns on huge, whatever this tier is.
 # agents: the agent configuration, all empty here. `<factoryHome>/agents.yaml`
 # sets the same keys at its top level, each replacing the value here whole.
 # Paths are absolute or "~/".
@@ -26,7 +28,7 @@ models:
 roles:
   coder: [small, big]
   reviewer: big
-  orchestrator: huge
+  orchestrator: big
   scout: small
   architect: big
 agents:

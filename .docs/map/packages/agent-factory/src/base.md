@@ -56,7 +56,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×78 | ×272 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](base/util.ts.md#interface-errorText) | function | ×46 | ×114 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`errorText`](base/util.ts.md#interface-errorText) | function | ×47 | ×114 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×44 | ×197 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:156` |
 | [`git`](base/git.ts.md#interface-git) | function | ×37 | ×166 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
 | [`short`](base/util.ts.md#interface-short) | function | ×35 | ×158 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
@@ -74,19 +74,19 @@
 | [`recordRunFact`](base/run-facts.ts.md#interface-recordRunFact) | function | ×11 | ×14 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:196-202` |
 | [`unlockFile`](base/lock.ts.md#interface-unlockFile) | re-export | ×11 | ×15 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`isBusy`](base/util.ts.md#interface-isBusy) | re-export | ×10 | ×11 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`loadTaskFiles`](base/config.ts.md#interface-loadTaskFiles) | function | ×10 | ×14 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:196-206` |
 | [`memoryStoreRoot`](base/store.ts.md#interface-memoryStoreRoot) | function | ×10 | ×14 | Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. | `packages/agent-factory/src/base/store.ts:19-21` |
 | [`outputTail`](base/util.ts.md#interface-outputTail) | function | ×10 | ×13 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:62-64` |
 | [`plural`](base/util.ts.md#interface-plural) | function | ×10 | ×40 |  | `packages/agent-factory/src/base/util.ts:82-84` |
 | [`withLock`](base/lock.ts.md#interface-withLock) | re-export | ×10 | ×11 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`Exec`](base/run.ts.md#interface-Exec) | type | ×9 | ×38 |  | `packages/agent-factory/src/base/run.ts:53` |
-| [`loadTaskFiles`](base/config.ts.md#interface-loadTaskFiles) | function | ×9 | ×13 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:196-206` |
+| [`addUsage`](base/util.ts.md#interface-addUsage) | function | ×8 | ×10 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:118` |
 | [`isAncestor`](base/git.ts.md#interface-isAncestor) | function | ×8 | ×11 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:157-161` |
 | [`nulList`](base/git.ts.md#interface-nulList) | function | ×8 | ×14 |  | `packages/agent-factory/src/base/git.ts:52-54` |
 | [`primaryCheckout`](base/git.ts.md#interface-primaryCheckout) | function | ×8 | ×13 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:94-97` |
 | [`CommandResult`](base/run.ts.md#interface-CommandResult) | interface | ×7 | ×17 |  | `packages/agent-factory/src/base/run.ts:37-51` |
 | [`JobKind`](base/job.ts.md#interface-JobKind) | interface | ×7 | ×7 | A kind of detached job; its own module (proofs, land hooks, scouts, architect) owns its paths and its record. | `packages/agent-factory/src/base/job.ts:16-31` |
-| [`NO_USAGE`](base/util.ts.md#interface-NO_USAGE) | constant | ×7 | ×10 |  | `packages/agent-factory/src/base/util.ts:115` |
-| [`addUsage`](base/util.ts.md#interface-addUsage) | function | ×7 | ×9 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:118` |
+| [`NO_USAGE`](base/util.ts.md#interface-NO_USAGE) | constant | ×7 | ×11 |  | `packages/agent-factory/src/base/util.ts:115` |
 | [`lockFile`](base/lock.ts.md#interface-lockFile) | re-export | ×7 | ×7 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`mergeTrees`](base/git.ts.md#interface-mergeTrees) | function | ×7 | ×10 | `git merge-tree --write-tree` of `theirs` onto `ours` from `base`: the tree and the conflicting paths. | `packages/agent-factory/src/base/git.ts:84-89` |
 | [`roleTier`](base/settings.ts.md#interface-roleTier) | function | ×7 | ×7 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:345-351` |
@@ -180,7 +180,7 @@
 | [`ModelSettings`](base/settings.ts.md#interface-ModelSettings) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/settings.ts:75` |
 | [`PlanSpecInputs`](base/run-facts.ts.md#interface-PlanSpecInputs) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/run-facts.ts:51-55` |
 | [`ResolvedSettings`](base/settings.ts.md#interface-ResolvedSettings) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/settings.ts:76` |
-| [`ReviewPreview`](base/config.ts.md#interface-ReviewPreview) | interface | ×1 | ×2 |  | `packages/agent-factory/src/base/config.ts:51-56` |
+| [`ReviewPreview`](base/config.ts.md#interface-ReviewPreview) | interface | ×1 | ×4 |  | `packages/agent-factory/src/base/config.ts:51-56` |
 | [`RuntimeSpan`](base/run-facts.ts.md#interface-RuntimeSpan) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/run-facts.ts:38` |
 | [`SpanKind`](base/run-facts.ts.md#interface-SpanKind) | type | ×1 | ×1 | agent: launch to exit; slot_wait: before a launch; review_wait: a round before its reviewer; answer_wait: on a… | `packages/agent-factory/src/base/run-facts.ts:24` |
 | [`StoreSeed`](base/store-test-kit.ts.md#interface-StoreSeed) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:10` |
@@ -229,7 +229,7 @@ export class FactoryError extends Error
 
 One sentence with a code (`core.ts` names them).
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×46 files · ×114 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×47 files · ×114 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -342,6 +342,14 @@ Appends one fact; never throws: a failed write is a tool failure of the factory 
 
 **`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×10 files · ×11 uses
 
+**`loadTaskFiles`** · `packages/agent-factory/src/base/config.ts:196-206` · function · ×10 files · ×14 uses
+
+```ts
+export async function loadTaskFiles(exec: Exec, root: string, base: string): Promise<TaskFiles>
+```
+
+`factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does not parse.
+
 **`memoryStoreRoot`** · `packages/agent-factory/src/base/store.ts:19-21` · function · ×10 files · ×14 uses
 
 ```ts
@@ -372,13 +380,13 @@ export function plural(count: number, word: string): string
 export type Exec
 ```
 
-**`loadTaskFiles`** · `packages/agent-factory/src/base/config.ts:196-206` · function · ×9 files · ×13 uses
+**`addUsage`** · `packages/agent-factory/src/base/util.ts:118` · function · ×8 files · ×10 uses
 
 ```ts
-export async function loadTaskFiles(exec: Exec, root: string, base: string): Promise<TaskFiles>
+export function addUsage(a: Usage, b: Usage | null): Usage
 ```
 
-`factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does not parse.
+`a` plus `b`, null when both are.
 
 **`isAncestor`** · `packages/agent-factory/src/base/git.ts:157-161` · function · ×8 files · ×11 uses
 
@@ -416,19 +424,11 @@ export interface JobKind<JobRecord>
 
 A kind of detached job; its own module (proofs, land hooks, scouts, architect) owns its paths and its record.
 
-**`NO_USAGE`** · `packages/agent-factory/src/base/util.ts:115` · constant · ×7 files · ×10 uses
+**`NO_USAGE`** · `packages/agent-factory/src/base/util.ts:115` · constant · ×7 files · ×11 uses
 
 ```ts
 export const NO_USAGE: Usage
 ```
-
-**`addUsage`** · `packages/agent-factory/src/base/util.ts:118` · function · ×7 files · ×9 uses
-
-```ts
-export function addUsage(a: Usage, b: Usage | null): Usage
-```
-
-`a` plus `b`, null when both are.
 
 **`lockFile`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×7 files · ×7 uses
 
@@ -1150,7 +1150,7 @@ export type PlanSpecInputs
 export type ResolvedSettings
 ```
 
-**`ReviewPreview`** · `packages/agent-factory/src/base/config.ts:51-56` · interface · ×1 files · ×2 uses
+**`ReviewPreview`** · `packages/agent-factory/src/base/config.ts:51-56` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface ReviewPreview

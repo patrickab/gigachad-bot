@@ -71,7 +71,7 @@ for (const [name, path] of [["factory home", factoryHome()], ["memory-store root
  *   `read <path>: <content>` (or `read <path>: missing`) to the report
  * - reviewer: notes `reviewing <key>`, waits until the file `$FAKE_REVIEW_GATE` exists when set,
  *   sleeps `$FAKE_REVIEW_SLEEP` ms, answers the next of the verdicts in `$FAKE_VERDICT_<key>` (`approve`, `reject`,
- *   `unchanged`: one major finding on x.txt claiming it unchanged;
+ *   `unchanged`: one major finding on x.txt claiming it unchanged; `minor`: an approval with one minor finding on x.txt:2;
  *   the last one repeats) and notes the call (`reviewed`) with its `FACTORY_BASE`; `$FAKE_REVIEW_WRITE`: it first
  *   writes that file, as a reviewer that edits
  * - orchestrator: as a reviewer, but with `$FAKE_ORCHESTRATION` it ends with that summary, no verdict; a JSON object
@@ -185,6 +185,7 @@ const playReviewer = async (prompt, values, role, session) => {
   const verdict = verdicts[Math.min(noted("reviewed").filter((call) => call.key === key).length, verdicts.length - 1)];
   const findings = verdict === "reject" ? [{ file: "x.txt", line: 1, severity: "major", text: "x is wrong" }, { file: "x.txt", line: null, severity: "minor", text: "style" }]
     : verdict === "unchanged" ? [{ file: "x.txt", line: null, severity: "major", text: "x.txt is unchanged", unchanged: true }]
+    : verdict === "minor" ? [{ file: "x.txt", line: 2, severity: "minor", text: "a minor nit" }]
     : [];
   note("reviewed", { key, prompt, role, diff: values.FACTORY_REVIEW_DIFF ? readFileSync(values.FACTORY_REVIEW_DIFF, "utf8") : null, base: values.FACTORY_BASE, start, end: Date.now() });
   emit({ type: "session", id: session.id });

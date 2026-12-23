@@ -4,13 +4,13 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { openBrainstorm } from "./brainstorm.ts";
 import { callAction } from "../core.ts";
-import { approvedPlanStore, expectError, makeRepo, startPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
+import { approvedPlanStore, commitSettings, expectError, makeRepo, startPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
 import { memoryStoreRoot } from "../base/store.ts";
-import { MINORS_TASK, pointId, planPoints, recordWavePoints, wavePoints, type Point } from "./plan-points.ts";
-import type { MinorFinding, WaveView } from "../answers.ts";
+import { pointId, planPoints, recordWavePoints, wavePoints, type Point } from "./plan-points.ts";
+import type { MinorFinding, WaveStage, WaveView } from "../answers.ts";
 import { wave, waveTask } from "../views/view-fixtures.ts";
-import type { WaveEvent } from "../wave/wave-record.ts";
-import { createWave } from "../wave/wave-store.ts";
+import type { WaveEvent, WaveTaskEntry } from "../wave/wave-record.ts";
+import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
 
 useCoreFixture();
 
@@ -62,6 +62,16 @@ describe("the plan's list", () => {
   let planId: string;
   let id: string;
 
+  /** Declares a wave of the store, building unless `stage` says otherwise; answers its id. */
+  async function storeWave(tag: string, createdAt: string, stage?: WaveStage): Promise<string> {
+    const waveId = crypto.randomUUID();
+    await createWave({ id: waveId, repo, tag, plan: store, title: "feat: w", request: "r", branch: `main-${tag.replace("/", "-")}`, target: "main", base: "abc", origin: null, createdAt, overrides: {} });
+    if (stage !== undefined) await appendWaveEvent(waveId, { kind: "stage", stage, reason: null });
+    return waveId;
+  }
+  const minorsTasks = async (waveId: string) => (await readWave(waveId)).fold.minorsTasks;
+  const minorsSpec = (key: string): WaveTaskEntry => ({ key, title: "fix: m", request: "m", after: [], id: crypto.randomUUID() });
+
   beforeEach(async () => {
     repo = makeRepo();
     const approved = await approvedPlanStore(repo);
@@ -69,7 +79,7 @@ describe("the plan's list", () => {
     planId = approved.planId;
     id = wave().id;
     await createWave({ id, repo, tag: "p/w1", plan: store, title: "feat: w", request: "r", branch: "main-p-w1", target: "main", base: "abc", origin: null, createdAt: AT, overrides: {} });
-    view = wave({ id, plan: store, tasks: [waveTask("a", "done")], minors: findings.slice(0, 2), notes: [{ kind: "risk", text: "r", task: "a" }] });
+    view = wave({ id, repo, plan: store, tasks: [waveTask("a", "done")], minors: findings.slice(0, 2), notes: [{ kind: "risk", text: "r", task: "a" }] });
   });
 
   test("recording a wave twice keeps each point once, as brainstorm records of the plan", async () => {
@@ -99,17 +109,63 @@ describe("the plan's list", () => {
     expect([report.points.open.map((point) => point.id), report.points.closed]).toEqual([[second.id], 1]);
   });
 
-  test("a merged minors wave closes the plan's earlier minor points but the one its task left", async () => {
-    const earlier = wave({ id, plan: store, tasks: [waveTask("a", "done")], minors: [...findings.slice(0, 2), { round: 1, file: "src/b.ts", line: 2, text: "third", task: "a" }] });
-    await recordWavePoints(earlier, []);
-    const [first, second, third] = await planPoints(store);
-    const minorsId = crypto.randomUUID();
-    await createWave({ id: minorsId, repo, tag: "p/minors", plan: store, title: "fix: m", request: "r", branch: "main-p-minors", target: "main", base: "abc", origin: null, createdAt: AT, overrides: {} });
-    const minorsWave = wave({ id: minorsId, plan: store, tasks: [waveTask(MINORS_TASK, "done")], notes: [{ kind: "left", text: "not valid", task: MINORS_TASK, point: second.id }] });
+  test("a merged wave carries its open minor points once, as one task of the store's first wave that has not begun its review", async () => {
+    await storeWave("p/reviewing", "2025-01-01T00:00:01.000Z", "reviewing");
+    const next = await storeWave("p/next", "2025-01-01T00:00:02.000Z");
+    const later = await storeWave("p/later", "2025-01-01T00:00:03.000Z", "queued");
+    await recordWavePoints(view, []);
+    await recordWavePoints(view, []);
 
-    expect(await recordWavePoints(minorsWave, [])).toEqual({ fixed: 2, left: 1, open: 0, planOpen: 1 });
+    const minorIds = wavePoints(view, []).filter((point) => point.kind === "minor").map((point) => point.id);
+    expect(await minorsTasks(next)).toEqual([{ key: `minors-${id.slice(0, 8)}`, points: minorIds, closing: false }]);
+    expect(await minorsTasks(later)).toEqual([]);
+    const [task] = (await readWave(next)).fold.tasks;
+    expect([task.title.startsWith("fix:"), task.model, minorIds.every((pointId) => JSON.stringify(task).includes(`[${pointId}]`))]).toEqual([true, "small", true]);
+  });
+
+  const noCarryCases: [string, () => Promise<string>][] = [
+    ["no wave of the store before its review", () => storeWave("p/merged", "2025-01-01T00:00:01.000Z", "merged")],
+    [
+      "fixMinors off",
+      async () => {
+        commitSettings(repo, { fixMinors: false });
+        return storeWave("p/next", "2025-01-01T00:00:01.000Z");
+      },
+    ],
+  ];
+  for (const [name, otherWave] of noCarryCases) {
+    test(`no carried task with ${name}: the points stay open`, async () => {
+      const other = await otherWave();
+      expect((await recordWavePoints(view, [])).planOpen).toBe(3);
+      expect(await minorsTasks(other)).toEqual([]);
+    });
+  }
+
+  test("a merged wave settles exactly the points its done minors tasks were given", async () => {
+    const earlier = wave({ id, repo, plan: store, tasks: [waveTask("a", "done")], minors: [...findings.slice(0, 2), { round: 1, file: "src/b.ts", line: 2, text: "third", task: "a" }] });
+    await recordWavePoints(earlier, []);
+    const [fixed, left, untouched] = await planPoints(store);
+    const mergedId = await storeWave("p/w2", "2025-01-01T00:00:01.000Z");
+    const carriedKey = `minors-${id.slice(0, 8)}`;
+    const closingKey = `minors-${mergedId.slice(0, 8)}`;
+    const merged = wave({
+      id: mergedId,
+      repo,
+      tag: "p/w2",
+      plan: store,
+      tasks: [waveTask(carriedKey, "done"), waveTask(closingKey, "done")],
+      minors: [{ round: 1, file: "src/d.ts", line: 4, text: "own", task: carriedKey }],
+      notes: [{ kind: "left", text: "not valid", task: carriedKey, point: left.id }],
+    });
+    const [own] = wavePoints(merged, []);
+    const events: WaveEvent[] = [
+      { at: AT, kind: "tasks", tasks: [minorsSpec(carriedKey)], by: "plan", points: [fixed.id, left.id] },
+      { at: AT, kind: "tasks", tasks: [minorsSpec(closingKey)], by: "plan", points: [own.id], closing: true },
+    ];
+
+    expect(await recordWavePoints(merged, events)).toEqual({ fixed: 2, left: 1, open: 0, planOpen: 2 });
     const settled = new Map((await planPoints(store)).map((point) => [point.id, [point.state, point.why]]));
-    expect([first, second, third].map((point) => settled.get(point.id))).toEqual([["closed", null], ["open", "not valid"], ["closed", null]]);
+    expect([fixed, left, untouched, own].map((point) => settled.get(point.id))).toEqual([["closed", null], ["open", "not valid"], ["open", null], ["closed", null]]);
   });
 });
 

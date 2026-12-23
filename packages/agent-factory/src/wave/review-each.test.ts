@@ -3,13 +3,14 @@
  * reviewer is the fake `pi` answering with `$FAKE_VERDICT_<key>`, and the task's Pi is the same fake playing the
  * `/factory reviewed` it is handed: approved, it merges; rejected, it changes a file and rests `reviewing` again.
  */
-import { describe, expect } from "bun:test";
+import { afterAll, describe, expect } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { git, noted, prompts, until } from "../task/core-test-kit.ts";
-import { handOverVerdicts, nextReview, type ReviewEachDeps } from "./review-each.ts";
+import { dueReviews, handOverVerdicts, reviewFit, type ReviewEachDeps } from "./review-each.ts";
+import { treeDiff } from "../base/git.ts";
 import { readDiffText } from "../task/reviewer.ts";
 import { lockTask, taskLockPath, tasksById } from "../task/tasks.ts";
 import { unlockFile } from "../base/lock.ts";
@@ -18,23 +19,25 @@ import { pokeWave, waveReviewsDir, appendWaveEvent, readWave } from "./wave-stor
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { reviewEachDeps } from "./wave-process.ts";
 import { runWave } from "./wave-runner.ts";
-import { branchFolder, caseDir, eachWave, sessionPath, setState, taskId, useWaveFixture, WAVE } from "./wave-test-kit.ts";
+import { BRANCH, branchFolder, caseDir, commit, eachWave, sessionPath, setState, taskId, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
 import { type TaskStates } from "./wave-tasks.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { loadSettings, resolveSettings } from "../base/settings.ts";
 import { readRunFacts } from "../base/run-facts.ts";
+import { agentSessionIds, readAgentRecords, sessionFile } from "../agents/agent-runs.ts";
+import { writeStore } from "../base/store-test-kit.ts";
 
 const test = useWaveFixture();
 
 type Call = { key: string; prompt: string; tools: string; diff: string | null; base: string; start: number; end: number };
 const taskCalls = () => noted<Call>("reviewed").filter((call) => call.key !== "wave");
 /** The verdicts handed to the tasks, in order. */
-const handed = () => prompts().map((prompt) => JSON.parse(prompt.slice("/factory reviewed ".length)) as { round: number; review: { approved: boolean; findings: { severity: string }[] } });
+const handed = () => prompts().map((prompt) => JSON.parse(prompt.slice("/factory reviewed ".length)) as { round: number; review: { approved: boolean; findings: { severity: string }[]; sessionFile: string | null } });
 const taskReviews = async () => (await readWave(WAVE())).fold.taskReviews;
-/** Runs the next due review to its end, as the runner's background job does; whether it recorded a verdict. */
+/** Runs the first due review to its end, as the runner's background job does; whether it recorded a verdict. */
 const reviewNext = async (fold: WaveFold, states: TaskStates, deps: ReviewEachDeps): Promise<boolean> => {
-  const review = await nextReview(fold, states, deps);
-  return review !== null && (await review());
+  const [review] = await dueReviews(fold, states, deps);
+  return review !== undefined && (await review.run());
 };
 
 describe("review per task", () => {
@@ -95,9 +98,32 @@ describe("review per task", () => {
     expect([first!.round, first!.review.findings.map((finding) => finding.severity), second!.review.approved]).toEqual([1, ["major", "minor"], true]);
     const two = readDiffText(taskCalls()[1]!.diff!);
     expect([two.includes("fix.txt"), two.includes("+a one")]).toEqual([true, false]);
-    expect((await taskReviews()).map((review) => [review.round, review.verdict])).toEqual([
-      [1, "rejected"],
-      [2, "approved"],
+    // Its second round resumed its own session: one reviewer session, named by the task.
+    expect((await taskReviews()).map((review) => [review.round, review.verdict, review.sessionId])).toEqual([
+      [1, "rejected", id],
+      [2, "approved", id],
+    ]);
+    expect(agentSessionIds(await readAgentRecords({ kind: "wave", id: WAVE() }), `reviewer:${WAVE()}`)).toEqual([id]);
+  });
+
+  test("the contracts section says unchanged only against the same task's previous review", async () => {
+    await eachWave(["a", "b"]);
+    const store = "team/plan";
+    writeStore(join(caseDir, "stores"), store, { memories: {}, docs: { "run/contract/core.md": "CORE-RULES" } });
+    process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
+    // Rejected: its second round is reviewed again, not approved over unreviewed.
+    process.env.FAKE_VERDICT_a = "reject";
+    const deps = { ...reviewEachDeps, delivered: new Map(), env: process.env, log: () => undefined };
+    const withContracts = async (): Promise<WaveFold> => ({ ...(await readWave(WAVE())).fold, plan: store, contracts: ["core"] });
+    expect(await reviewNext(await withContracts(), new Map([["a", "reviewing"]]), deps)).toBe(true);
+    expect(await reviewNext(await withContracts(), new Map([["b", "reviewing"]]), deps)).toBe(true);
+    setState("a", "reviewing", 2);
+    expect(await reviewNext(await withContracts(), new Map([["a", "reviewing"]]), deps)).toBe(true);
+    const sections = taskCalls().map((call) => [call.key, call.prompt.includes("CORE-RULES"), call.prompt.includes("Unchanged since your last review")]);
+    expect(sections).toEqual([
+      ["a", true, false],
+      ["b", true, false],
+      ["a", false, true],
     ]);
   });
 
@@ -129,33 +155,114 @@ describe("review per task", () => {
     expect(logged.some((line) => line.includes("edit.txt") && !line.includes(caseDir))).toBe(true);
   });
 
-  test("two tasks done at once are reviewed one after another", async () => {
+  test("two tasks done at once are reviewed at the same time, each in its own session named by its task id", async () => {
     await eachWave(["a", "b"]);
-    process.env.FAKE_REVIEW_SLEEP = "300";
-    expect(await runWave(WAVE())).toBe(0);
-    const [a, b] = taskCalls();
-    expect([a!.key, b!.key]).toEqual(["a", "b"]);
-    expect(b!.start).toBeGreaterThanOrEqual(a!.end);
-  });
+    // Each review holds until the gate opens: both under way at once proves the second started before the first ended.
+    const gate = join(caseDir, "review-gate");
+    process.env.FAKE_REVIEW_GATE = gate;
+    const running = runWave(WAVE());
+    await until(() => ["a", "b"].every((key) => noted<string>("reviewing").includes(key)), 20_000);
+    expect(taskCalls()).toEqual([]);
+    writeFileSync(gate, "");
+    expect(await running).toBe(0);
+    const sessions = (await taskReviews()).map((review) => [review.key, review.sessionId]).toSorted();
+    expect(sessions).toEqual([["a", taskId(1)], ["b", taskId(2)]]);
+    const reviewer = agentSessionIds(await readAgentRecords({ kind: "wave", id: WAVE() }), `reviewer:${WAVE()}`);
+    expect(reviewer.toSorted()).toEqual([taskId(1), taskId(2)]);
+    // Each verdict went out with the session file of its own review.
+    const reviewFiles = await Promise.all([taskId(1), taskId(2)].map((id) => sessionFile({ dir: waveReviewsDir(WAVE()), id })));
+    expect(reviewFiles.every((file) => file !== null)).toBe(true);
+    expect(handed().map((command) => command.review.sessionFile).toSorted()).toEqual(reviewFiles.toSorted());
+  }, 40_000);
 
   test("a restart mid-review reviews that round again on the resumed session; a recorded verdict not yet applied is only handed over", async () => {
     await eachWave(["a", "b"]);
-    // A runner died during a's review: its session holds the read diff, no event says so.
+    // A runner died during a's review: its session (named by a's task id) holds the read diff, no event says so.
     const dir = waveReviewsDir(WAVE());
     mkdirSync(dir, { recursive: true });
     const lines = [
-      { type: "session", version: 3, id: WAVE(), cwd: dir },
+      { type: "session", version: 3, id: taskId(1), cwd: dir },
       { type: "message", id: "u1", parentId: null, message: { role: "user", content: [{ type: "text", text: "Review task a" }] } },
       { type: "message", id: "a1", parentId: "u1", message: { role: "assistant", content: [{ type: "toolCall", id: "c1", name: "read_diff", arguments: {} }] } },
       { type: "message", id: "r1", parentId: "a1", message: { role: "toolResult", toolCallId: "c1", toolName: "read_diff", content: [{ type: "text", text: "EARLIER-DIFF" }] } },
     ];
-    writeFileSync(join(dir, `2026-01-01T00-00-00-000Z_${WAVE()}.jsonl`), lines.map((line) => JSON.stringify(line)).join("\n") + "\n");
+    writeFileSync(join(dir, `2026-01-01T00-00-00-000Z_${taskId(1)}.jsonl`), lines.map((line) => JSON.stringify(line)).join("\n") + "\n");
     // b's verdict was recorded, its hand-over never happened.
     const b = (await readWave(WAVE())).events.find((event) => event.kind === "task" && event.key === "b") as { taskId: string };
     await appendWaveEvent(WAVE(), { kind: "task_review", key: "b", taskId: b.taskId, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: WAVE(), agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 1 });
     expect(await runWave(WAVE())).toBe(0);
     expect(taskCalls().map((call) => call.key)).toEqual(["a"]);
     expect(handed()).toHaveLength(2);
+    expect((await taskReviews()).find((review) => review.key === "a")?.sessionId).toBe(taskId(1));
+  });
+});
+
+/** factory.yaml with `review_preview` on `userVisible`: `start` runs `startTail` after logging, both log `FACTORY_TASK_ID` to `previewLog()`. */
+function previewConfig(userVisible: string, startTail: string): string {
+  const start = `echo "start $FACTORY_TASK_ID" >> ${previewLog()}; ${startTail}`;
+  const stop = `echo "stop $FACTORY_TASK_ID" >> ${previewLog()}`;
+  return `gates:\n  - ["true"]\nreview_preview:\n  start: ["sh", "-c", ${JSON.stringify(start)}]\n  stop: ["sh", "-c", ${JSON.stringify(stop)}]\n  user_visible: ["${userVisible}"]\n`;
+}
+const previewLog = () => join(caseDir, "preview.log");
+const previewLines = () => (existsSync(previewLog()) ? readFileSync(previewLog(), "utf8").trim().split("\n") : []);
+
+/** A fake `agent-browser` (a CLI the factory does not own) first on PATH: the review's browser closes without it. */
+function fakeAgentBrowser(): void {
+  const bin = join(caseDir, "bin");
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(join(bin, "agent-browser"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  process.env.PATH = `${bin}:${process.env.PATH}`;
+}
+
+describe("the UI check is the final review's", () => {
+  const server = Bun.serve({ port: 0, fetch: () => new Response("preview") });
+  afterAll(() => server.stop(true));
+
+  test("a task review of a user-visible change starts no preview and records no UI checks", async () => {
+    const repo = await eachWave(["a"]);
+    fakeAgentBrowser();
+    const record = (await tasksById()).values().next().value!;
+    const work = branchFolder(record);
+    commit(work, "factory.yaml", previewConfig("a.txt", `echo ${server.url.href}`), "chore: declare the preview");
+    git(repo, "worktree", "remove", work);
+    const { fold } = await readWave(WAVE());
+    expect(await reviewNext(fold, new Map([["a", "reviewing"]]), { ...reviewEachDeps, env: process.env, log: () => undefined })).toBe(true);
+    expect([previewLines(), (await taskReviews()).map((review) => review.uiChecks)]).toEqual([[], [undefined]]);
+  });
+
+  /**
+   * The final review of a wave whose tasks a and b are done (b.txt user-visible), each with a `ui` test and a's
+   * earlier verdict with a minor finding; `startTail` ends the preview's start.
+   */
+  async function finalReview(startTail: string) {
+    const repo = await waveRepo(previewConfig("b.txt", startTail));
+    fakeAgentBrowser();
+    const a = (await tasksById()).get(taskId(1))!;
+    const nit = { file: "a.txt", line: 1, severity: "minor" as const, text: "EARLIER-NIT" };
+    await appendWaveEvent(WAVE(), { kind: "task_review", key: "a", taskId: a.id, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: a.id, agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [nit], usage: NO_USAGE, wallMs: 1 });
+    const { fold } = await readWave(WAVE());
+    const withUiTests = { ...fold, tasks: fold.tasks.map((task) => ({ ...task, tests: [{ kind: "ui" as const, file: `src/${task.key}.tsx`, proves: `${task.key} shows` }] })) } as WaveFold;
+    const root = join(caseDir, "review-root");
+    git(repo, "worktree", "add", "--quiet", "--detach", root, BRANCH);
+    const diff = await treeDiff(reviewEachDeps.exec, root, fold.base, git(root, "rev-parse", "HEAD^{tree}"));
+    const run = await reviewFit(withUiTests, { root, round: 1, diff, gates: [] }, { ...reviewEachDeps, env: process.env, log: () => undefined });
+    const prompt = noted<Call>("reviewed").find((call) => call.key === "wave")?.prompt ?? "";
+    return { run, prompt };
+  }
+  const uiTestNames = ["task a, src/a.tsx: a shows", "task b, src/b.tsx: b shows"];
+
+  test("the final review of a user-visible wave runs with the wave branch's preview and is given every task's ui test; its prompt holds the earlier verdicts as text", async () => {
+    const { run, prompt } = await finalReview(`echo ${server.url.href}`);
+    expect(previewLines()).toEqual([`start ${WAVE()}`, `stop ${WAVE()}`]);
+    expect([prompt.includes(server.url.href), ...uiTestNames.map((name) => prompt.includes(name))]).toEqual([true, true, true]);
+    expect([prompt.includes("Task a, round 1: approved"), prompt.includes("EARLIER-NIT"), prompt.includes("above")]).toEqual([true, true, false]);
+    expect(run?.uiChecks?.map((check) => check.result)).toEqual(["not_checked"]);
+  });
+
+  test("a final review whose preview did not come up records each ui test of the wave as not checked", async () => {
+    const { run } = await finalReview("echo port taken; exit 3");
+    expect(run?.uiChecks?.map((check) => [check.check, check.result])).toEqual(uiTestNames.map((name) => [name, "not_checked"]));
+    expect(run?.uiChecks?.every((check) => check.detail?.includes("port taken"))).toBe(true);
   });
 });
 

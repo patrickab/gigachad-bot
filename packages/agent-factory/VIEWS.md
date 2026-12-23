@@ -43,7 +43,7 @@ wave factory/w1  id 3f2a91c0  blocked   1/3 done  $18.40
   next: waves.add, waves.cancel
 ```
 
-A merged wave with a plan shows no findings but two rows: `minors` (the points the plan's minors wave fixed and left; 0 for every other wave) and `open points` (of the wave, in the plan).
+A merged wave with a plan shows no findings but two rows: `minors` (the points its minors tasks fixed and left; 0 for a wave without one) and `open points` (of the wave, in the plan).
 
 A wave blocked by a failed suite (`gates`) shows the suite's output tail.
 

@@ -1,10 +1,11 @@
 /**
  * The reviewer child: an agent that sees the diff through `read_diff` and answers only with its verdict, on Pi through
  * `submit_verdict`, on an engine thread as its typed handoff (the role file's schema, the same parameters). One launch per
- * review (`runReviewer`): a resume of the wave's Pi session, or a fresh thread revoked after its run. A Pi reviewer
+ * review (`runReviewer`): a resume of its Pi session (a wave's reviewer has one per reviewed task), or a fresh thread
+ * revoked after its run. A Pi reviewer
  * that ends without a verdict gets one follow-up message in the same session; a thread whose handoff misses the
  * schema already ended `failed`.
- * - A verdict may list the UI checks run in the preview; they never decide approval, and a failed check without a
+ * - A verdict may list the UI checks run in the preview (a wave's final review only); they never decide approval, and a failed check without a
  *   screenshot path makes the whole verdict malformed
  * - The reviewer has no time limit: it runs until it answers or is cancelled
  * - It has a shell but never edits: a worktree it changed is put back and its verdict is void (`failed`)
@@ -193,7 +194,7 @@ export function verdictEnding(isThread: boolean): string {
   return isThread ? "your verdict as your final answer: the findings object your output schema asks for" : VERDICT_TOOL;
 }
 
-/** When a reviewer last wrote a session file in `dir` (epoch ms), null before any. */
+/** When a reviewer last wrote any of its session files in `dir` (epoch ms), null before any. */
 export async function lastReviewerWrite(dir: string): Promise<number | null> {
   const names = (await readdir(dir).catch(() => [] as string[])).filter((name) => name.endsWith(".jsonl"));
   const times = await Promise.all(names.map((name) => stat(join(dir, name)).then((file) => file.mtimeMs, () => 0)));

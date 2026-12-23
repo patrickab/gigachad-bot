@@ -32,7 +32,7 @@ The repository's brainstorm: one store `<repo dir>/brainstorm` of seven Logs (id
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Brainstorm`](#interface-Brainstorm) | type | ×6 | ×16 |  | `packages/agent-factory/src/plan/brainstorm.ts:236-251` |
+| [`Brainstorm`](#interface-Brainstorm) | type | ×6 | ×15 |  | `packages/agent-factory/src/plan/brainstorm.ts:236-251` |
 | [`findBrainstorm`](#interface-findBrainstorm) | function | ×3 | ×3 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:310-312` |
 | [`openBrainstorm`](#interface-openBrainstorm) | function | ×3 | ×5 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:304-307` |
 | [`brainstormSession`](#interface-brainstormSession) | function | ×2 | ×4 | The brainstorm `origin` opened, null for an ordinary session. | `packages/agent-factory/src/plan/brainstorm.ts:339-347` |
@@ -52,7 +52,7 @@ The repository's brainstorm: one store `<repo dir>/brainstorm` of seven Logs (id
 
 <a id="interface-Brainstorm"></a>
 
-**`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:236-251` · type · ×6 files · ×16 uses
+**`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:236-251` · type · ×6 files · ×15 uses
 
 ```ts
 export type Brainstorm
