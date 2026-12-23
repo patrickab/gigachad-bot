@@ -41,8 +41,8 @@ Facts:
 - [`pi-host/src/engine/factoryGrants.ts`](engine/factoryGrants.ts.md)
 - [`pi-host/src/engine/index.ts`](engine/index.ts.md)
 - [`pi-host/src/engine/threadSetup.ts`](engine/threadSetup.ts.md)
+- [`pi-host/src/gateway/completionBridge.ts`](gateway/completionBridge.ts.md)
 - [`pi-host/src/gateway/index.ts`](gateway/index.ts.md)
-- [`pi-host/src/gateway/omp.ts`](gateway/omp.ts.md)
 - [`pi-host/src/memory/routes.ts`](memory/routes.ts.md)
 - [`pi-host/src/tools/backend.ts`](tools/backend.ts.md)
 - [`pi-host/src/tools/browserSessions.ts`](tools/browserSessions.ts.md)
@@ -54,15 +54,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `pi-host/src/server.ts:49` |
-| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `pi-host/src/server.ts:51-60` |
-| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `pi-host/src/server.ts:96-101` |
-| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `pi-host/src/server.ts:104-151` |
-| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `pi-host/src/server.ts:83-93` |
+| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `pi-host/src/server.ts:50` |
+| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `pi-host/src/server.ts:52-61` |
+| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `pi-host/src/server.ts:97-102` |
+| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `pi-host/src/server.ts:105-152` |
+| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `pi-host/src/server.ts:84-94` |
 
 <a id="interface-Health"></a>
 
-**`Health`** · `pi-host/src/server.ts:49` · type · ×0 files · ×0 uses
+**`Health`** · `pi-host/src/server.ts:50` · type · ×0 files · ×0 uses
 
 ```ts
 export type Health
@@ -72,7 +72,7 @@ What `GET /health` answers: redeploy.sh compares `piVersion` with the installed 
 
 <a id="interface-ServerOptions"></a>
 
-**`ServerOptions`** · `pi-host/src/server.ts:51-60` · type · ×0 files · ×0 uses
+**`ServerOptions`** · `pi-host/src/server.ts:52-61` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServerOptions
@@ -80,7 +80,7 @@ export type ServerOptions
 
 <a id="interface-piVersion"></a>
 
-**`piVersion`** · `pi-host/src/server.ts:96-101` · function · ×0 files · ×0 uses
+**`piVersion`** · `pi-host/src/server.ts:97-102` · function · ×0 files · ×0 uses
 
 ```ts
 export async function piVersion(piBin: string): Promise<string>
@@ -90,7 +90,7 @@ The version `piBin --version` reports (its last word).
 
 <a id="interface-startServer"></a>
 
-**`startServer`** · `pi-host/src/server.ts:104-151` · function · ×0 files · ×0 uses
+**`startServer`** · `pi-host/src/server.ts:105-152` · function · ×0 files · ×0 uses
 
 ```ts
 export function startServer({
@@ -108,7 +108,7 @@ Serve every route behind the Origin and bearer check (C3, C1).
 
 <a id="interface-watchEventLoop"></a>
 
-**`watchEventLoop`** · `pi-host/src/server.ts:83-93` · function · ×0 files · ×0 uses
+**`watchEventLoop`** · `pi-host/src/server.ts:84-94` · function · ×0 files · ×0 uses
 
 ```ts
 export function watchEventLoop(log: (message: string) => void = console.warn, clock: () => number = () => performance.now()): () => void

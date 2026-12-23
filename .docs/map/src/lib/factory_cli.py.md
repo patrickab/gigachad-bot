@@ -9,9 +9,15 @@ Consumes:
 
 Provides:
 - factory_call, factory_actions
+- factory_read: factory_call that shares one CLI run between equal calls of the list actions in SHARED_READS
 
 Invariants:
 - BACKEND_ONLY_ENV (database credentials, GIGACHAD_ENV, the session owner login and similar) is stripped from the CLI's environment, so a runner never reaches the backend's database
+- A shared read never answers from a run that started before the call: it joins the one run that starts next, so a caller sees the change it asks about
+- Only actions that change nothing belong in SHARED_READS
+
+State:
+- The running and the waiting shared read per action, params and origin, in process memory only while they last
 
 ## Directory
 
