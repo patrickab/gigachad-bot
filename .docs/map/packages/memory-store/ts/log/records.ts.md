@@ -13,10 +13,9 @@ Provides:
 - Item, Action, Change, LogView, Fold, Folded, Op, SchemaOp, RecordTool, RecordType types
 
 Invariants:
-- Appends run under the log's lock file, queued behind this process's other holders
+- Appends run under the log's lock file via withLock, which queues this process's other holders
 
 Facts:
-- Private LOCAL_QUEUES queue is one of three copies of the same per-process queue around withLock
 - RecordTool and SchemaOp types have no importer outside this file; Role, schema, Schema, StaleEdit, Fold, Action are imported by agent-factory
 
 ## Directory

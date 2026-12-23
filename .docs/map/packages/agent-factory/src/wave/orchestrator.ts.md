@@ -2,7 +2,7 @@
 
 Runs a wave's orchestrator turns (orchestrating, coder-question answer, ruling, relay) in one resumed Pi session.
 
-All turn kinds share one session and one turn lock, so a wave's turns run strictly one after another. A coder's question is answered by `answerQuestion`: from the typed handoff when the turn has one, else from the last assistant message.
+All turn kinds share one session and one turn lock, so a wave's turns run strictly one after another. On a coder's question (`answerQuestion`) the orchestrator answers with its own `tasks.message` or passes the question on with `ask_supervisor`; the factory reads no answer from the turn.
 
 Consumes:
 - wave log (untold messages, contract changes, handoffs, syncs)
@@ -14,11 +14,11 @@ Provides:
 
 Invariants:
 - orchestratorTurn takes `turn.lock` with an infinite wait: a question turn queues behind any running orchestrating, ruling or relay turn
-- On the engine the session is one thread per wave, resumed for every turn; an answer turn sends ANSWER_HANDOFF and its answer is the handoff's `answer` field
-- Without a handoff, answerQuestion answers lastAnswer(events), the last assistant message_end text; a turn ending on `orchestration_done` (terminate: true, pi/reviewer-tool.ts) leaves it empty, so the answer is "" and wave-build escalates to the supervisor
+- answerQuestion returns only whether the turn ran (false: cut short); nothing turns reply text or a handoff field into an answer (contract answer-turn)
+- On the engine an answer turn sends ANSWER_HANDOFF: an ending with one `done` field that is no closing and that nothing reads
 
 Facts:
-- The answer-turn prompt says the last message is the answer, but roles/orchestrator.role.md says a plan-changing turn ends with `orchestration_done`: they collide whenever the orchestrator adds a task while answering
+- The answer prompt names the task's key, says reply text reaches nobody, and allows orchestration_done only when the turn also changed the plan
 
 ## Directory
 

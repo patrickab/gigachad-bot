@@ -6,7 +6,7 @@ Every thread created through gigachad is registered here before its id reaches a
 
 Consumes:
 - tables agent_threads, thread_side_questions, thread_factory_sessions (read only), adopted_threads
-- created-threads file in $XDG_STATE_HOME/gigachad-bot
+- created-threads file in config.state_dir()
 
 Provides:
 - ThreadOwners: register, require, owned, listed, is_listed, register_side_question, side_questions, adopt, registered, forget

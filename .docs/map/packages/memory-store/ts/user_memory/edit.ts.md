@@ -6,8 +6,7 @@ Edits are grouped by topic, checked in call order against the state earlier edit
 
 Consumes:
 - topics.ts reads, paths and the fact record
-- store/paths.ts internals (LOCKS_DIR, isMemoryStore, resolveRoot, shown) and store/write.ts createMemoryStore, by relative path, not through the root entry
-- lock.ts withLock
+- memory-store core through ts/plugin-kit.ts: LOCKS_DIR, isMemoryStore, resolveRoot, shown, createMemoryStore, withLock (queues this process's writers)
 
 Provides:
 - editTopics
@@ -17,8 +16,7 @@ Invariants:
 - Topic moves are not crash-safe between renaming the log and the child folder
 
 Facts:
-- withWriterLock is a copy of the per-process queue in log/records.ts and store/write.ts
-- repo_map plugin reaches core only through ts/index.ts; this plugin imports core internals directly
+- Both plugins reach the core only through ts/plugin-kit.ts, enforced by plugin-kit.test.ts
 
 ## Directory
 

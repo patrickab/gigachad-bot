@@ -6,9 +6,13 @@ Keeps the ollama provider in Pi's models.json; pi-host's gateway reloads the fil
 
 Consumes:
 - $PI_CODING_AGENT_DIR or ~/.pi/agent
+- lib.atomic_write for the temporary-file-then-rename write
 
 Provides:
 - update, write_json, agent_dir
+
+Invariants:
+- write_json keeps an existing file's mode; a new file is created 0o600
 
 Facts:
 - Pi agent dir resolution is duplicated: here, pi-host roleDefinition.ts, tools/web.ts, gateway/runtime.ts

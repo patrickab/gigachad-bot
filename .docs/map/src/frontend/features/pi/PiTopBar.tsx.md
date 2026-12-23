@@ -2,23 +2,26 @@
 
 The Pi tab's top bar pills and composer readouts for model, thinking, context, cost and cache share, plus the panel bar.
 
-Production readouts are PiUsage (context and active agents), ThreadComposerUsage (thread cost via useThreadUsage) and PiPanelBar. The Pi-session-era PiSessionStats cost fields, PiComposerUsage, cacheHitRate and PiSessionControls survive only for tests.
+Readouts are PiUsage (context use and active agents in the top bar) and ThreadComposerUsage (a thread's cost and cached share from useThreadUsage, before the composer's dictation button); PiPanelBar is the same controls in a side panel's header.
 
 Consumes:
 - useThreadUsage from features/threads/threadUsage
 - ModelDropdown, ReasoningSelector, PillPopover
-- FactoryAgentRow formatKnown from lib/domain/factory
+- FactoryAgentRow, formatKnown from lib/domain/factory
+- ContextUsagePopover for the context breakdown
 
 Provides:
-- PiTopBar, PiPanelBar, PiTopBarPlaceContext hooks
+- PiTopBar, PiPanelBar, PiTopBarPlaceContext and its hooks
 - PiModelDropdown, PiThinkingSelector, useHarnessModelPicking
 - ThreadComposerUsage, PiUsage, formatSessionCost
-- PiComposerUsage, cacheHitRate, PiSessionControls (test-only)
+- PiUsageStats, PiPanelHeader, PiTopBarHeader, PiModelControls types
+
+Invariants:
+- ThreadComposerUsage shows the sub-cost in brackets only when subCost is a number; null or absent shows the thread's own cost alone
 
 Facts:
-- PiPanelHeader is declared twice (lines 94 and 435) and merged by TypeScript
-- PI_HARNESS and PopoverSelector are imported and never used (tsc --noUnusedLocals)
-- cacheHitRate duplicates cacheHitRateOf in lib/client/state/threadUsage.ts
+- formatSessionCost still accepts a null subCost (unknown mark), but no caller passes null
+- PiPanelHeader.sessionName is set only by tests; production never reads it
 
 ## Directory
 

@@ -2,7 +2,7 @@
 
 Pid lock files for one writer process at a time per path, Linux only (/proc).
 
-A lock file holds pid and process start time; a holder that no longer runs leaves a stale lock the next lockFile takes over. The lock is per process, so in-process callers sharing a path must queue themselves.
+A lock file holds pid and process start time; a holder that no longer runs leaves a stale lock the next lockFile takes over. Because the lock is per process, withLock also queues the callers of its own process per path, so no caller needs a queue of its own.
 
 Consumes:
 - /proc/<pid>/stat
@@ -12,11 +12,17 @@ Provides:
 - lockFile, unlockFile, lockHeld, procStart, withLock(path, busy, waitMs, act, signal?)
 
 Invariants:
-- withLock does not queue same-process callers: two in-process holders can race, since a waiter may take a lock for stale at the instant its holder replaces it
+- withLock runs this process's callers of one path one at a time in call order; different paths do not wait for each other
+- waitMs bounds only the wait on the lock file, counted from the caller's turn, not the time queued in-process
+- A caller whose act or lock wait rejects still ends its turn; the callers behind it run
+- An abort ends a wait (queue or lock file) with busy, never a running act; an aborted queued caller keeps the order of the callers behind it
+- The per-path queue entry is dropped once the last queued turn ends
+
+State:
+- Module-level map of lock path to the end of the last queued caller's turn
 
 Facts:
-- Three callers add the same per-process queue around withLock: log/records.ts Log.locked, store/write.ts withRootLock, user_memory/edit.ts withWriterLock
-- agent-factory calls withLock directly without a queue (agents/scout-runner.ts:103, base/dependency-checkouts.ts:65)
+- Log.locked (log/records.ts), withRootLock (store/write.ts), withWriterLock (user_memory/edit.ts) and agent-factory's callers call withLock directly
 
 ## Directory
 

@@ -2,9 +2,10 @@
 
 Sidebar primitives: the floating SidePanel card with an eased, draggable width, and the scrollbar-less SidePanelScroll.
 
-Holds two hand-written pointer-capture drags: the card's inner-edge resize handle (useSidePanel-style hook, `handlePointerDown`) and the scroll thumb (`onThumbPointerDown`). Both capture the pointer on the element and listen on it for pointermove and lostpointercapture.
+Every sidebar is a SidePanel with a SidePanelScroll. The inner-edge resize and the scroll thumb drag both run through lib/pointer capturePointerDrag, so they survive crossing iframes.
 
 Consumes:
+- lib/pointer capturePointerDrag
 - lib/utils cn
 - framer-motion
 
@@ -12,12 +13,9 @@ Provides:
 - SidePanel, SidePanelScroll, SIDEBAR_CARD_CLASS
 
 Invariants:
-- A resize drag cut short by unmount must reset body cursor and user-select (stopDrag ref cleanup)
-- The resize drag ends on lostpointercapture, which covers release and cancel alike
-
-Facts:
-- The resize handle logic is duplicated almost line for line in features/factory/FactoryBoard.tsx ColumnGap; features/workbench/WorkbenchSplit.tsx PageResizeHandles is a third, simpler copy
-- lib/pointer.ts trackPointer is not used here
+- The edge drag sets the col-resize page cursor and selection lock; an unmount mid-drag stops it through the stopDrag ref without reporting a width
+- The edge drag reports the clamped final width through onWidthChange once it ends (release, cancel or lost capture)
+- The scroll thumb drag sets no page cursor
 
 ## Directory
 

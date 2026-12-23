@@ -1,21 +1,25 @@
 # `src/frontend/lib/pointer.ts`
 
-Tracks one pointer drag on window until it lifts or is cancelled, with an early-cancel function.
+Pointer drag helpers: following the pointer on window, and capturing it on a drag handle.
 
-trackPointer(move | null, end(cancelled)) adds window listeners for pointermove, pointerup and pointercancel and removes them on the first end; the returned function ends the drag as a cancel. It does no pointer capture.
+trackPointer follows a drag on window without capture (architecture editor). capturePointerDrag captures the pointer on a resize handle so the drag survives crossing an iframe; the sidebar edge and scroll thumb, the factory board's column gap and the workbench page handles use it.
 
 Consumes:
-- window pointer events
+- window and element pointer events
+- document.body style for the optional page cursor
 
 Provides:
-- trackPointer(move, end): () => void
+- trackPointer(move, end(cancelled)): () => void, the returned function ends as a cancel and runs end
+- capturePointerDrag(handle, pointerId, { onMove, onEnd?, pageCursor? }): () => void, the returned function stops early without onEnd
 
 Invariants:
-- end runs once: later pointerup/cancel or early cancel are ignored after the first
+- capturePointerDrag ends once on the first of pointerup, pointercancel or lostpointercapture; a release followed by lost capture runs onEnd once
+- With pageCursor the body cursor and user-select lock are set at start and cleared on any end, including the early stop
+- trackPointer's end runs once
 
 Facts:
-- Importers: features/editor/architecture/ArchitectureEdge.tsx and features/editor/architecture/useSurfaceDrawing.ts only
-- SidePanel, FactoryBoard, WorkbenchSplit and columnResize hand-write their own drags instead
+- Callers call preventDefault and check the button themselves; capturePointerDrag only captures and listens
+- Tested in lib/__tests__/pointer.test.ts
 
 ## Directory
 

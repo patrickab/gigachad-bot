@@ -2,16 +2,13 @@
 
 Stable sort of rows by one sortable value with nulls last, shared by the factory sidebar's tables.
 
-Imports its SortDirection type from agentsTable.ts, the otherwise-dead model of the old agents table.
-
-Consumes:
-- SortDirection from ./agentsTable
-
 Provides:
 - sortedByValue
+- SortDirection type ('asc' | 'desc'), used by waveAnalytics.ts
 
 Invariants:
 - Null values sort last in both directions
+- The sort is stable and returns a new array
 
 ## Directory
 

@@ -1,15 +1,24 @@
 # `src/lib/repository_index.py`
 
-Host-wide list of folders where Pi sessions may start, stored in the repositories table.
+Scans the home folder for where Pi sessions may start and keeps the host-wide list in the repositories table.
 
-A disk-scan cache (sweep at backend start, add on demand); the Pi tab's repo picker supplies the thread's cwd from here. Not user-scoped and holds no settings.
+A disk-scan cache (sweep at backend start, add on demand); the Pi tab's repo picker supplies the thread's cwd from here. The scan walks `~/git`, `~/dev` and Git checkouts under `~` itself and never asks pi-host. Not user-scoped and holds no settings.
 
 Consumes:
-- pi_host.scan_repositories
+- The home folder on disk (REPOSITORIES_ROOT, DEV_ROOT, HOME; tests monkeypatch these here)
 - repositories table (db/schema/0018)
 
 Provides:
-- list_repositories, resolve(name), add(folder), sweep
+- Repository (name, path) and scan_repositories / repository_name: the disk scan and its naming
+- list_repositories, resolve(name), add(folder), sweep, sweep_quietly
+- use(store): swap the store in tests
+
+Invariants:
+- Requests read the stored list; only sweep walks the disk (a scan takes seconds)
+- A sweep keeps added folders that still exist
+
+Facts:
+- db/schema/0018_repositories.sql still names pi_host.scan_repositories: schema steps are checksum-protected
 
 ## Directory
 

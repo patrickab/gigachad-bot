@@ -7,8 +7,7 @@ Authenticated only by pi-host's bearer token. Secret names and values come from 
 Consumes:
 - pi-host bearer token
 - lib.secret_allow_list
-- lib.thread_secrets
-- lib.thread_configs through threads.py's Configs dependency
+- lib.thread_secrets, lib.thread_ui_parts, lib.thread_tool_status and lib.thread_configs through deps.py's Secrets, UiParts, ToolStatus and Configs dependencies
 
 Provides:
 - /api/internal/tools/secrets/names, /secrets/resolve, secret requests, ui parts, thread items

@@ -13,10 +13,9 @@ Provides:
 - createMemoryStore, applyMemoryOps and their op/result types
 
 Invariants:
-- One pid lock per root
+- One pid lock per root; in-process callers are queued by withLock
 
 Facts:
-- withRootLock is a copy of the per-process queue also in log/records.ts and user_memory/edit.ts
 - createMemoryStore is also called by user_memory and repo_map/store.ts prepareStoreForAppend
 
 ## Directory

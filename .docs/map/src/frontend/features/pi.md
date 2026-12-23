@@ -72,12 +72,12 @@
 | [`notifications.ts`](pi/notifications.ts.md)                         | System notifications for agent thread runs, started once by `AppShell` (port of omp-web's notification rules, MIT,… |
 | [`openFile.tsx`](pi/openFile.tsx.md)                                 | Pi's `/files` in a thread (`pi-extensions/files.ts`): its `open-file` custom message, a `custom/open-file` harness item… |
 | [`planTree.ts`](pi/planTree.ts.md)                                   | A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model). |
-| [`renderers.ts`](pi/renderers.ts.md)                                 | Registry for Pi custom-message renderers that also registers each as a thread item renderer. |
+| [`renderers.ts`](pi/renderers.ts.md)                                 | Registers Pi custom-message renderers as thread item renderers and re-exports the shared tool renderer registry. |
 | [`repoWiki.ts`](pi/repoWiki.ts.md)                                   | The human pages of a repository's `.docs` folder for the wiki view (./RepoWiki.tsx), read from the mounted file tree. |
 | [`searchFocus.ts`](pi/searchFocus.ts.md)                             | The search hit a thread transcript is showing: the session picker sets it, the transcript scrolls to and paints it,… |
 | [`sortedByValue.ts`](pi/sortedByValue.ts.md)                         | Stable sort of rows by one sortable value with nulls last, shared by the factory sidebar's tables. |
 | [`subagents.ts`](pi/subagents.ts.md)                                 | The subagent roster's data over a thread's items (contract thread-view, "Subagents"), folded into one row per child. |
-| [`types.ts`](pi/types.ts.md)                                         | Pi message, command, model and dialog shapes the thread UI reads, plus leftovers of the removed Pi RPC protocol. |
+| [`types.ts`](pi/types.ts.md)                                         | Pi shapes the Pi tab reads: custom messages, commands, models and extension dialogs, plus re-exported tool call types. |
 | [`useBrainstorm.ts`](pi/useBrainstorm.ts.md)                         | The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.… |
 | [`useFastLaneTasks.ts`](pi/useFastLaneTasks.ts.md)                   | The fast-lane cards of a repo for the Plans tab: the core's `tasks.list` as the parsed tasks, provides… |
 | [`usePiSidebar.tsx`](pi/usePiSidebar.tsx.md)                         | Resolves each Pi session to its checkout; builds the sidebar Sessions folders the pickers share. |

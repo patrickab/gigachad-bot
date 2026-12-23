@@ -1,14 +1,14 @@
 # `src/lib/pi_host.py`
 
-The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory, browser stream, repository scan.
+The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory calls and browser stream.
 
-The backend no longer talks to pi-host's session runtime; what remains is the plumbing the engine client reuses, the gateway URL and tokens, the Memory window's calls to pi-host's user memory routes, the socket to a thread's browser stream, and the disk scan for start folders.
+Holds only what talks to pi-host: the plumbing the engine client reuses, the gateway URL and tokens, the Memory window's calls to pi-host's user memory routes and the socket to a thread's browser stream. The disk scan for start folders lives in lib.repository_index.
 
 Consumes:
 - pi-host HTTP (via lib.upstream's pooled client)
 - pi-host's /memory/tree, /memory/topic, /memory/edit (contract user-memory-wiring)
 - pi-host's WebSocket /browser/stream?session=<thread id> (contract session-browser)
-- pi-host's bearer and gateway token files under XDG_STATE_HOME (or PI_HOST_TOKEN_FILE / PI_GATEWAY_TOKEN_FILE)
+- pi-host's bearer and gateway token files in config.state_dir() (or PI_HOST_TOKEN_FILE / PI_GATEWAY_TOKEN_FILE)
 
 Provides:
 - _send/_request: authenticated calls with logged failures and validated answers, reused by lib.engine
@@ -16,9 +16,8 @@ Provides:
 - ContractModel: camelCase pydantic base shared by engine and thread routes
 - base_url, gateway_url, token, gateway_token
 - put_secret_value: hands a thread's secret answered by value to pi-host (PUT /tools/secret-values/{requestId})
-- memory_tree, memory_topic, memory_edit with models TopicNode, TopicFact, Topic, EditApplied/EditFailed/EditResults (base MemoryModel) mirroring the user_memory plugin's types
-- open_browser_stream: opened websockets connection to a thread's browser stream with the full token, relayed by the threads route; PiHostUnavailable when it cannot be opened
-- scan_repositories and repository_name: where sessions may start, stored by lib.repository_index
+- memory_tree, memory_topic, memory_edit with models mirroring the user_memory plugin's types
+- open_browser_stream: websockets connection to a thread's browser stream with the full token; PiHostUnavailable when it cannot be opened
 
 Invariants:
 - Request bodies are never logged: a secret value travels only in put_secret_value's body
@@ -27,7 +26,7 @@ Invariants:
 
 Facts:
 - Factory actions are not here: lib.factory_cli runs the factory CLI
-- The memory models (MemoryModel, extra="allow") keep fields beyond the contract's types, so a field the plugin adds reaches the browser unchanged; other ContractModels ignore extras
+- The memory models (MemoryModel, extra="allow") keep fields beyond the contract's types; other ContractModels ignore extras
 - Tests swap the network via the module-level _transport; the browser stream is a real socket, so tests point GIGACHAD_PI_HOST_URL at a local fake server
 
 ## Directory

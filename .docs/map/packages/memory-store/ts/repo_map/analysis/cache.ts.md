@@ -2,7 +2,7 @@
 
 Content-keyed parse cache of tree-sitter extractions under the store's .repo-map-cache directory.
 
-Entries are sharded files with a per-shard and total cap; a cache directory of another format version is never read. The first open also removes the old single-file extractions.json.
+Entries are sharded files with a per-shard and total cap; a cache directory of another format version is never read.
 
 Consumes:
 - extract.ts extractions
@@ -16,9 +16,6 @@ Invariants:
 
 State:
 - <store>/.repo-map-cache/extractions-2/<shard>/ files
-
-Facts:
-- removeLegacyFileOnce deletes extractions.json; none exists under ~/.pi/memory_store on this machine
 
 ## Directory
 

@@ -8,7 +8,7 @@ Consumes:
 - lib.engine.create_thread, get_thread, list_threads
 - ThreadImports.by_path (existing imported_threads records) in _carried_over
 - lib.pi_session_files.find_session_file over INTERACTIVE_SESSION_ROOTS (live and archived Pi sessions)
-- lib.thread_configs, threads.py Configs dependency
+- lib.thread_configs, through deps.py's Configs dependency
 - SessionLinks (workbench/chats.json)
 
 Provides:

@@ -5,7 +5,7 @@ Resolves each Pi session to its checkout; builds the sidebar Sessions folders th
 The one place that maps a thread's `cwd` to a repository (`piSessionRepository`). It has worktree-aware handling, but only for worktrees under `<git home>/worktrees/<repo>/<branch>` (git home = the parent of the clone), matched by path, not by asking git.
 
 Consumes:
-- `GET /api/pi/repos` (PiRepository list: name, path), never worktrees
+- `GET /api/pi/repos` (PiRepository list: name, path), never worktrees, read through useResourceOnMount (reloads on every mount)
 - session rows (threads only) from `useSessionRows`
 
 Provides:
@@ -13,7 +13,7 @@ Provides:
 - piSessionRepository(session, repositories): deepest repository whose path or `<git home>/worktrees/<repo>` holds the cwd
 - piSessionWorktree: first folder under the worktree home, shown as a branch label
 - piSessionsInside, unmountedPiWorkspaces, usePiSidebar (directoryCode, unmountedWorkspaces)
-- PiStatusDot, PiSessionDot, PiSessionsDot, usePiThreadUnread
+- PiStatusDot, PiSessionsDot, usePiThreadUnread
 
 Invariants:
 - A cwd under neither a repository path nor its worktree home resolves to no repository: it has no Sessions folder (unmounted workspaces drop it) and its row falls back to its own cwd
