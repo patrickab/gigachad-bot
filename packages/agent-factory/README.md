@@ -1,14 +1,14 @@
 # agent-factory
 
-Background coding for agents. A **task** is one request in its own git worktree and branch: a coder agent (Pi) works in rounds, gates check them, a passed round lands on the target branch. A **wave** is a planned set of tasks on a branch of its own: each is reviewed in parallel, then how they fit, and the wave lands as a whole. Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension. State is plain files.
+Background coding for agents. A **task** is one request in its own git worktree and branch: a coder agent (Pi) works in rounds, gates check them, a passed round lands on the target branch. A **wave** is a planned set of tasks on a branch of its own: each is reviewed in parallel, then how they fit, and the wave lands as a whole. Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension.
 
 ## Concepts
 
 | Term | Meaning |
 |---|---|
-| **task** | One request, worktree and branch, driven by a detached runner; role `coder` (default) or `documenter`; outside a wave it merges when its agent ends, unreviewed |
+| **task** | Driven by a detached runner; role `coder` (default) or `documenter`; outside a wave it merges when its agent ends, unreviewed |
 | **round** | A coder turn; in a wave, then gates and the reviewer; a failed round returns to the coder, up to `maxRounds`; `outputStopTokens` blocks it |
-| **gates** | The `factory.yaml` commands that must pass on exactly the tree that lands |
+| **gates** | The `factory.yaml` commands a landing must pass |
 | **wave** | Tasks on the branch `<target>-<tag with / as ->`, started by `after`, reviewed and landed by the runner as one commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
 | **dependency** | A (repository, merged commit) a wave builds on, read-only at `.deps/<repo dir name>` |
@@ -18,7 +18,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **scout** | A read-only agent answering a concern from the map and code |
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous |
-| **workspace** | A task without a factory coder: a long-lived worktree an outside agent edits itself (below) |
+| **workspace** | A long-lived worktree an outside agent edits itself (below) |
 | **thread** | An agent run in the Pi engine: a read-only role child, or a coder or documenter |
 
 ## Invariants every step keeps
@@ -50,7 +50,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 A commit reaches every branch forked from it; each merges its source (target → plan central → wave branch → task worktree; a lone task or workspace its `mainBranch`). A task never merges the target directly, so its diff stays its own.
 
 - **Gate first**: a target commit syncs once its `targetGate` proof is green; central and wave tips merge ungated
-- **Turn boundaries**: a coder merges at turn ends, never mid-tool; uncommitted work is kept, conflicts leave markers
+- **Turn boundaries**: a coder merges at turn ends; uncommitted work is kept, conflicts leave markers
 - **Landing**: a `keepCommits` merge; uncommitted files in the main checkout make it wait
 
 ## Workspaces
@@ -58,7 +58,7 @@ A commit reaches every branch forked from it; each merges its source (target →
 An agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinned pi-slot, set up like a lone task: `WorkspaceView` in `src/answers.ts`.
 
 - `open {repo, title, owner?, target?}`: `owner` an opaque handle; `target` (of `targets {repo}`) the default branch, else landings stay local: no push, `after_land`, fix task
-- `sync`: called at the agent's turn boundary, never mid-tool or by the factory. Merges the target's green commits (open work kept); markers set state `conflict`, give the answer's `conflict` to the agent. A changed lockfile reinstalls
+- `sync`: the host calls it at the agent's turn boundary. Merges the target's green commits (open work kept); markers set state `conflict`, give the answer's `conflict` to the agent. A changed lockfile reinstalls
 - `land`: detached; `gates` repair the worktree; the stored `commitMessage`, else the `committer`'s (`scout` tier) from the diff; one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason`) keeps work and message, state `open`
 - Then `merge_gates` run on the commit (`fullRun`); a failure starts a fix task
 - `review {id, brief?}`: detached; judges the diff against `base`, not the UI; `brief` is the user's intent, never proof
@@ -92,10 +92,10 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `push` | push a landed target upstream (default `true`) |
 | `render_map` | a landing first commits the changed rendered map (default `true`) |
 | `review_preview`, `preview` | the app the final review checks live if the wave touches a `user_visible` path (`start`, `stop`: argv; `user_visible`: globs; `ready_timeout_s`, default 300); clients only |
-| `app_slots` | argv of the pool that runs the apps agents claim with the `app` tool (coder, reviewer, orchestrator), run in the main checkout; the apps are `preview.apps`, of which agents see name and `description` (`src/pool/app-claims.ts`) |
+| `app_slots` | argv of the pool running the `preview.apps` that coder, reviewer and orchestrator claim with the `app` tool, run in the main checkout; agents see name and `description` (`src/pool/app-claims.ts`) |
 | `settings` | repo settings (`maxRounds`, `models`, `roles`, ...) under start overrides |
 
-Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (passing then: `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither); every other gate run runs the whole suite.
+Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (passing then: `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither); other gate runs run the whole suite.
 
 ## Install
 
@@ -136,15 +136,15 @@ Role files `roles/<role>.role.md` hold a reading role's fixed prompt (shared by 
 
 The **tool server** (one per machine, on demand) serves a run's token only its granted tools, each call in a child `src/agent-call.ts`. Orchestrator and coder threads resume across turns; others end revoked.
 
-**Coder threads** (`engine.agents` true; the Pi path unchanged):
+**Coder threads** (`engine.agents` true):
 - `roles/coder.role.md` is the coder's and documenter's prompt, built-in and served tools (no `handoff`); `harnesses` in `agents.yaml` (tier → harness; Pi: `pi-bare` only)
 - The task runner steers the thread through harness-bridge run hooks: a write outside the worktree is denied, `outputStopTokens` stops the round, at a run end it syncs the target and runs the round's pipeline as on Pi
-- `ask` and `note` go to the task's outbox, drained at each run end; an ask rests the task until the answer arrives
-- `<dir>/thread.json` maps a task's session to its engine threads; views and cost read transcript and usage through harness-bridge (`src/agents/thread-transcript.ts`)
+- `ask` and `note` go to the task's outbox, drained at each run end; an ask rests the task until answered
+- `<dir>/thread.json` maps a task's session to its engine threads; views and cost read them through harness-bridge (`src/agents/thread-transcript.ts`)
 
-**Thread supervisor**: a gigachad thread can take the supervisor role over MCP, through CLI-only actions gigachad's pi-host calls as `factory <action> '<json>' --call`:
+**Thread supervisor**: a gigachad thread can supervise over MCP, through CLI-only actions its pi-host calls as `factory <action> '<json>' --call`:
 - `grants.issue {role: "supervisor", tools}` answers an unbound grant (`mcpServer` url and header); needs a reachable engine
-- `grants.bind {grant, session, engineSession?}` binds it once (`<home>/supervisors/<session>.json`; engine calls: `engineSession`); unbound grants live in the tool server's memory: after its restart issue anew
+- `grants.bind {grant, session, engineSession?}` binds it once (`<home>/supervisors/<session>.json`; engine calls: `engineSession`); a tool server restart loses unbound grants: issue anew
 - `grants.revoke {session}` drops the session's tokens and binding (`{grant}`: an unbound grant)
 - A second kit server (`supervisor-port`) serves `factory` and `brainstorm` as the Pi supervisor's; `brainstorm.open` comes first
 - Notices (`src/pi/thread-supervisors.ts`): one wake line of at most 500 characters
