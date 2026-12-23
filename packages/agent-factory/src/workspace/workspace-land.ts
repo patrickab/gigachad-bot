@@ -3,7 +3,8 @@
  * `workspace-land-runner.ts`; contract `workspaces`, section Land of `workspace-internals`).
  * - The merge is `mergeTask` as a task outside a wave merges: `gates` and `task_gates` with the task-gate env, the
  *   module map rendered, then the push and `hooks.after_land`; stale map notes never refuse it (no map tools outside)
- * - The committer writes the message from the diff in a slot of its own at a snapshot commit; its cost goes to `costs`
+ * - The message is the record's `commitMessage` as it is, a refusal keeps it for the next land; without one the
+ *   committer writes it from the diff in a slot of its own at a snapshot commit, its cost goes to `costs`
  * - A refusal leaves the work's files as they were (committed onto the branch) and the state `open` (`conflict` while
  *   the sync's markers stay: the sync's own marker check, before anything is committed); `lastLand` names the reason,
  *   its `detail` the way out
@@ -24,7 +25,7 @@ import { factoryHome, loadSettings, resolveSettings } from "../base/settings.ts"
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError, ifMissing, isBusy, short, writeAtomic } from "../base/util.ts";
 import { writeCommitMessage } from "../task/commit-writer.ts";
-import { commitMessageFallback, type CommitMessage } from "../task/commitmsg.ts";
+import { agreedCommitMessage, commitMessageFallback, type CommitMessage } from "../task/commitmsg.ts";
 import { pushLanded, startLandHook } from "../task/land-hook.ts";
 import { mergeTask, saveDeadTaskWork, type MergedTask, type MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
@@ -139,7 +140,7 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
   const marked = await conflictMarkerFiles(runCommand, root, "HEAD", tree);
   if (marked.length > 0) return endRefused(record.id, refusal("conflict", `conflict markers are left in ${marked.join(", ")}: resolve them, then land again`));
   const { config } = await loadTaskFiles(runCommand, root, base);
-  const message = await commitMessage(record, root, diff);
+  const message = record.commitMessage === undefined ? await writtenCommitMessage(record, root, diff) : agreedCommitMessage(record.commitMessage);
   const task: MergedTask = { title: record.title, request: "", settings: { branch: record.target, maxRounds: 1 }, branch: record.branch, mainBranch: record.target, baseSha: base };
   const log = (text: string) => console.error(`workspace ${short(record.id)}: ${text}`);
   const { result } = await mergeTask({
@@ -167,7 +168,7 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
 }
 
 /** The committer's message for `diff`, run at a snapshot commit of the worktree; the title's fallback when it gives none. */
-async function commitMessage(record: WorkspaceRecord, root: string, diff: TaskDiff): Promise<CommitMessage> {
+async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff: TaskDiff): Promise<CommitMessage> {
   const snapshot = await snapshotCommit(runCommand, root, "factory: the workspace's change for its commit message");
   const caller = workspaceCaller(record.id);
   const settings = resolveSettings([await loadSettings(record.repo)]);

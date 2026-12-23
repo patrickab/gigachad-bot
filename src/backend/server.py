@@ -2,7 +2,8 @@
 # Traps: CORS allows CORS_ORIGINS plus the desktop app origin, but credentials and private-network access stay tied to an
 # exact CORS_ORIGINS list (never the `*` default); production refuses `*` at import. The session sweep
 # (lib.factory_sessions) runs in every configuration and adopts settled terminal sessions; so does the preview cleanup
-# (lib.preview_cleanup), which drops the live previews of ended workspaces.
+# (lib.preview_cleanup), which drops the live previews of ended workspaces, and the workspace follow-ups
+# (lib.workspace_follow_ups), which carry on what a click on Review or Merge started.
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -54,6 +55,7 @@ from backend.routes import (
     tool_server,
     workbench,
 )
+from backend.routes.deps import is_foreign_thread
 from backend.routes.upstream import UPSTREAM_ERRORS
 from backend.sync import get_change_broker
 from config import CORS_ORIGINS, DESKTOP_APP_ORIGIN, is_cors_unsafe_for_production
@@ -66,6 +68,7 @@ from lib import (
     repository_index,
     upstream,
     usage_report,
+    workspace_follow_ups,
 )
 from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound
 from lib.c4_service import C4ServiceUnavailable
@@ -114,7 +117,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     engine.start_directory()
     factory_sessions.start(get_postgres_pool(), threads.announce_changed)
     preview_cleanup.start()
+    workspace_follow_ups.start(get_postgres_pool(), is_foreign_thread)
     yield
+    await workspace_follow_ups.stop()
     await preview_cleanup.stop()
     await factory_sessions.stop()
     await engine.stop_directory()

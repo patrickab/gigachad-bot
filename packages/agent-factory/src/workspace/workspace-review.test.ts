@@ -36,6 +36,10 @@ function worktreeState(path: string): string {
 async function reviewed(workspace: WorkspaceView): Promise<WorkspaceView> {
   const started = await callAction("workspaces.review", { id: workspace.id });
   expect(started).toMatchObject({ state: "reviewing", review: { state: "running" } });
+  return reviewEnded(workspace);
+}
+
+async function reviewEnded(workspace: WorkspaceView): Promise<WorkspaceView> {
   await until(async () => (await findWorkspace(workspace.id)).state !== "reviewing", REVIEW_TEST_TIMEOUT_MS);
   return callAction("workspaces.get", { id: workspace.id });
 }
@@ -56,6 +60,27 @@ test.each([
     expect(view.cost).toBeCloseTo(FAKE_REVIEW_COST);
     expect(worktreeState(workspace.path!)).toBe(before);
     expect(noted<{ diff: string }>("reviewed")[0].diff).toContain("new.txt");
+  },
+  REVIEW_TEST_TIMEOUT_MS,
+);
+
+const BRIEF = "Keep the typed name after a failed login.\n\nNo retry limit is deliberate.";
+
+test.each([
+  ["a brief", BRIEF, { brief: BRIEF }],
+  ["no brief", undefined, {}],
+  ["a blank brief", " \n", {}],
+])(
+  "a review with %s: the reviewer and the view, running and done, carry exactly the brief given",
+  async (_name, brief, kept) => {
+    const workspace = await workspaceWithOpenWork();
+
+    const started = await callAction("workspaces.review", { id: workspace.id, brief });
+    const ended = await reviewEnded(workspace);
+
+    expect(started.review).toStrictEqual({ state: "running", ...kept });
+    expect(ended.review).toStrictEqual({ state: "done", verdict: "approve", findings: [], ...kept });
+    expect(noted<{ prompt: string }>("reviewed")[0].prompt.includes(BRIEF)).toBe("brief" in kept);
   },
   REVIEW_TEST_TIMEOUT_MS,
 );

@@ -4156,6 +4156,19 @@ export interface components {
             /** Tree */
             tree: components["schemas"]["FileTreeNode"][];
         };
+        /**
+         * FollowUp
+         * @description What the backend does next by itself: ask for the review's `brief`, or `fix` a failed landing (`attempt` 1 or 2).
+         */
+        FollowUp: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "brief" | "fix";
+            /** Attempt */
+            attempt: number | null;
+        };
         /** ForkBody */
         ForkBody: {
             /** Checkpointid */
@@ -5629,6 +5642,7 @@ export interface components {
             conflict: components["schemas"]["WorkspaceConflict"] | null;
             last_land: components["schemas"]["WorkspaceLanding"] | null;
             review: components["schemas"]["WorkspaceReview"] | null;
+            follow_up: components["schemas"]["FollowUp"] | null;
         };
         /**
          * ThreadWorkspaceState
@@ -5950,7 +5964,7 @@ export interface components {
         };
         /**
          * WorkspaceReview
-         * @description The workspace's review: running, or done with its verdict and findings.
+         * @description The workspace's review: running, or done with its verdict and findings; `has_brief`: the agent's brief went with it.
          */
         WorkspaceReview: {
             /**
@@ -5962,6 +5976,8 @@ export interface components {
             verdict: ("approve" | "changes") | null;
             /** Findings */
             findings: string[];
+            /** Has Brief */
+            has_brief: boolean;
         };
         /** WorktreeEntry */
         WorktreeEntry: {

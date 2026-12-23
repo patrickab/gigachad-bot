@@ -6,7 +6,7 @@
 - Pi's `!` had no timeout, but an HTTP request cannot wait forever: after `SHELL_TIMEOUT_SECONDS` the command's whole
   process group is killed and its exit code is None; a cancelled request kills it too
 - A run becomes a UI-only part (`lib.thread_ui_parts`, tool `shell`); `!` marks it `contextPending`, and
-  `backend.routes.threads` prepends the pending parts to the thread's next send (`with_context`)
+  `lib.thread_sends` prepends the pending parts to the thread's next send (`with_context`)
 """
 
 from __future__ import annotations

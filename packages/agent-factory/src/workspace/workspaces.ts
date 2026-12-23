@@ -8,6 +8,8 @@
  * - Every release but the one after a landing first commits the worktree's open work onto the branch (a snapshot
  *   commit: also mid rebase nothing is lost), then unpins the slot; the branch goes only when the target holds it all
  * - A released record keeps `landed` when it landed; `listWorkspaces` leaves out both, they hold no worktree
+ * - `commitMessage` is what the user agreed to for the landing (`workspace-land.ts` commits it); it never changes while
+ *   the workspace lands
  * - Nothing here releases on its own: the namespace calls `releaseIdleWorkspaces` at open and list
  */
 import { mkdir, readdir, readFile } from "node:fs/promises";
@@ -21,6 +23,7 @@ import { runCommand } from "../base/run.ts";
 import { factoryHome, loadSettings, registeredRepos, resolveSettings } from "../base/settings.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 import { pinSlot, unpinSlot, piSlotCap, type SlotOwner } from "../pool/pi-slots.ts";
+import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 
@@ -37,6 +40,7 @@ export interface WorkspaceRecord {
   conflict: WorkspaceView["conflict"];
   lastLand: WorkspaceView["lastLand"];
   review: WorkspaceView["review"];
+  commitMessage?: WorkspaceView["commitMessage"];
   createdAt: string;
   lastActiveAt: string;
   /** What each agent the workspace caused cost, USD. */
@@ -197,6 +201,18 @@ export async function renameWorkspaceBranch(id: string, branch: string): Promise
     if (await localBranchExists(record.repo, branch)) throw new FactoryError("refused", `branch ${branch} exists already`);
     await git(runCommand, record.repo, ["branch", "-m", record.branch, branch]);
     return save({ ...record, branch });
+  });
+}
+
+/** Stores the message the workspace's landing commits, replacing an earlier one. Refused while it lands and once it ended. */
+export async function storeCommitMessage(id: string, message: string): Promise<WorkspaceRecord> {
+  const { id: exactId } = await findWorkspace(id);
+  const commitMessage = commitText(agreedCommitMessage(message));
+  return updateWorkspace(exactId, (record) => {
+    if (record.state === "landing" || isEnded(record)) {
+      throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: its commit message is set before it lands`);
+    }
+    return { ...record, commitMessage };
   });
 }
 

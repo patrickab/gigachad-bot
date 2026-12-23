@@ -468,6 +468,7 @@ thread-workspaces).
 - **What the thread gets**: its own worktree and branch from the factory, a live preview of that worktree, and a branch
   icon in the composer row whose popover holds the workspace's state, Diff, Review and Merge
   - Diff opens a panel with the branch's diff against its target; its line comments go to the thread as one review
+  - Fix findings, offered while a finished review has findings, sends them to the thread's agent as one message
   - Double-clicking the branch name renames the git branch (`workspaces.rename`, needs a factory release that has it)
   - A folder in no repository registered with the factory starts the thread in the folder as without `worktree`
   - Every other refusal of the factory (no free slot, an older release) fails the thread start, as does a preview that
@@ -477,6 +478,23 @@ thread-workspaces).
 - **Keeping up with the target**: a send that starts a turn on an idle thread first merges the target into the
   workspace; no sync while a turn runs
   - A conflict reaches the agent in that turn's prompt once; told again only when it comes back after being resolved
+- **What Review and Merge do by themselves** (`src/lib/workspace_follow_ups.py`): they work with no browser open and go
+  on after a backend restart
+  - **Review asks the agent for a brief first**: a message in the thread asks what the user wanted and which choices
+    were deliberate; the review starts by itself when that turn ended
+  - It starts without a brief when the agent cannot be asked, or its turn fails, is interrupted, says nothing or is
+    still running 10 minutes after the click
+  - A review the factory refuses to start is told in a transcript notice
+  - **A failed Merge goes to the agent**: when gates or a conflict stop the landing, the thread gets the failure text
+    unchanged; once that turn completed, the landing starts again, at most twice per Merge click
+  - It stops with a transcript notice when the merge still fails after both fixes, the fix turn fails or is interrupted,
+    the agent cannot be asked, or the merge cannot be started again
+  - A landing that finds nothing to land, a moved target or git trouble ends it without a notice (nothing the agent
+    could fix): only the workspace popover shows it
+  - Review and Merge are refused from a Merge click until its landing is settled, and while a brief is pending
+- **Agreed commit message**: the agent can store the message the user agreed to in the chat
+  (`workspaces.commitMessage`, its context file says how); the landing commits exactly that, without one the factory
+  writes it
 - **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for, or the
   factory's own release after the repo's `workspaceIdleDays` without activity
 - **An ended workspace's thread takes no further turns**: its folder is a factory slot other work may get; the thread
@@ -515,12 +533,12 @@ thread-workspaces).
   - An ended workspace's preview (processes, state directory, database) is dropped by the backend's periodic sweep
     (`src/lib/preview_cleanup.py`), also when nobody opens the thread; it drops nothing while the factory does not answer
 - **Needs a factory release with the `workspaces.*` actions**; an older one fails every affected thread start
-- **Switch: off for now** (owner's decision). No role or place file sets `worktree`, so no thread uses a workspace yet
-  - Where: at role level, `roles/coding.role.md` `worktree: true`, the supervisor role and every workbench role
-    `worktree: false`
+  - The brief and the agreed commit message need one whose `workspaces.review` takes `brief` and that has
+    `workspaces.commitMessage`: before it, a review with a brief does not start and a message cannot be stored
+- **Switch: on for coding threads**: `roles/coding.role.md` sets `worktree: true`, the supervisor role and every
+  workbench role `worktree: false`
   - Not in the project's `.agents/place.md`: a project place file beats a role and would move supervisor threads out of
     the main checkout
-  - When: only after a factory release with the `workspaces.*` actions is promoted and pi-host restarted
 
 ## New repo
 

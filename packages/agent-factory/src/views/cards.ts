@@ -339,9 +339,10 @@ export function scoutCard(scout: ScoutView, title: string, tone: CardTone = "qui
 
 /** The actions valid on a workspace in `state`. */
 function workspaceNext(state: WorkspaceState): string[] {
-  if (state === "open") return ["workspaces.sync", "workspaces.land", "workspaces.review", "workspaces.rename", "workspaces.release"];
-  if (state === "conflict") return ["resolve the markers, then workspaces.sync or workspaces.land", "workspaces.rename", "workspaces.release"];
-  if (state === "landing" || state === "reviewing") return ["tasks.wait {workspaces}", "workspaces.get"];
+  if (state === "open") return ["workspaces.sync", "workspaces.land", "workspaces.review", "workspaces.commitMessage", "workspaces.rename", "workspaces.release"];
+  if (state === "conflict") return ["resolve the markers, then workspaces.sync or workspaces.land", "workspaces.commitMessage", "workspaces.rename", "workspaces.release"];
+  if (state === "reviewing") return ["tasks.wait {workspaces}", "workspaces.get", "workspaces.commitMessage"];
+  if (state === "landing") return ["tasks.wait {workspaces}", "workspaces.get"];
   return ["workspaces.open for new work"];
 }
 
@@ -355,7 +356,7 @@ function workspaceReviewText(review: WorkspaceView["review"]): string | null {
   return review.state === "running" ? "running" : `${review.verdict}, ${plural(review.findings.length, "finding")}`;
 }
 
-/** A workspace: its branch and worktree, conflict, last land, review and idle expiry. */
+/** A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and idle expiry. */
 export function workspaceCard(workspace: WorkspaceView, title: string): FactoryCard {
   const behind = workspace.behind > 0 ? `, ${plural(workspace.behind, "commit")} behind` : "";
   const findings = workspace.review?.state === "done" ? workspace.review.findings : [];
@@ -371,7 +372,9 @@ export function workspaceCard(workspace: WorkspaceView, title: string): FactoryC
       ...row("conflict", workspace.conflict?.files.join(", ")),
       ...row("last land", lastLandText(workspace.lastLand)),
       ...row("review", workspaceReviewText(workspace.review)),
+      ...row("review brief", workspace.review?.brief),
       ...findings.flatMap((finding) => row("finding", finding)),
+      ...row("commit message", workspace.commitMessage),
       ...row("releases at", workspace.releasesAt),
       next(workspaceNext(workspace.state)),
     ],

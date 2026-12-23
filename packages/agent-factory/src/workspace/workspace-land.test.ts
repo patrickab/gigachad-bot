@@ -60,6 +60,29 @@ test(
   TEST_TIMEOUT_MS,
 );
 
+test(
+  "a stored message survives a refused landing and is exactly the landed commit's, no committer run",
+  async () => {
+    const message = "Add b, as agreed\n\nCloses\n#12 with prose.\n\n\n- and a bullet";
+    const repo = await registeredRepo();
+    commitOnMain(repo, "factory.yaml", 'gates: [["test", "-f", "fixed.txt"]]\n');
+    const workspace = await open(repo);
+    await callAction("workspaces.commitMessage", { id: workspace.id, message });
+    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+
+    const refused = await land(workspace);
+    expect(refused).toMatchObject({ state: "open", lastLand: { ok: false, reason: "gates" }, commitMessage: message });
+
+    commitOnMain(repo, "other.txt", "main moved\n");
+    writeFileSync(join(workspace.path!, "fixed.txt"), "fixed\n");
+    const landed = await land(workspace);
+
+    expect(landed).toMatchObject({ state: "landed", lastLand: { ok: true }, costs: [] });
+    expect(git(repo, "log", "-1", "--format=%B", "main")).toBe(message);
+  },
+  TEST_TIMEOUT_MS,
+);
+
 const refusals: [string, "empty" | "conflict" | "gates", (repo: string, path: string) => Record<string, string>, string | null][] = [
   ["no change", "empty", () => ({}), null],
   ["a change conflicting with the target", "conflict", (repo, path) => {

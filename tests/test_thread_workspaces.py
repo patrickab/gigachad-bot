@@ -468,6 +468,16 @@ def test_the_diff_of_a_thread_without_workspace_answers_409(client, folders, fak
     assert client.get(f"/api/threads/{thread_id}/workspace/diff").status_code == 409
 
 
+def test_the_context_file_names_the_commit_message_command_of_its_workspace_also_after_a_rename(client, folders, factory, pool):
+    command = f'factory workspaces.commitMessage \'{{"id": "{WORKSPACE_ID}", "message": '
+    thread_id = _start(client, folders)
+    assert command in _context_file(pool, thread_id).read_text()
+
+    client.post(f"/api/threads/{thread_id}/workspace/rename", json={"branch": "fix/the-form"})
+
+    assert command in _context_file(pool, thread_id).read_text()
+
+
 def test_a_rename_gives_every_thread_of_the_workspace_and_its_context_line_the_new_branch(client, folders, factory, pool):
     thread_id = _start(client, folders)
 

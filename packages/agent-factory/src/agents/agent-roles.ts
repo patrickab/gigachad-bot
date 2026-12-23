@@ -267,6 +267,7 @@ export const SUPERVISOR_TOOLS = {
     "workspaces.sync",
     "workspaces.land",
     "workspaces.review",
+    "workspaces.commitMessage",
     "workspaces.rename",
     "workspaces.release",
   ] as const,

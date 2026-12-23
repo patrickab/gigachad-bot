@@ -5,6 +5,7 @@
  *   until the runner ends: a resumed review judges the same state, the outside agent may go on editing meanwhile
  * - A kind of `src/base/job.ts` whose record is the workspace record: the job runs while the state is `reviewing`,
  *   and the runner leaves that state before it gives its lock up
+ * - The outside agent's brief lives in the record's `review`, so a resumed review and the ended one still carry it
  * - Its pid lock, log and reviewer session live under `<factory home>/workspace-reviews/<id>/`
  */
 import { mkdir } from "node:fs/promises";
@@ -14,7 +15,7 @@ import { readJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
-import { FactoryError, isBusy, short } from "../base/util.ts";
+import { FactoryError, isBusy, nonEmpty, short } from "../base/util.ts";
 import { findWorkspace, listWorkspaces, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
 /** The directory of a workspace's review job: its lock, log and the reviewer's session dir. */
@@ -37,10 +38,12 @@ export const reviewJob: JobKind<WorkspaceRecord> = {
   origin: () => null,
 };
 
-/** Puts the workspace in state `reviewing` with its review running at once and starts the review job. */
-export async function startReview(id: string, env: RunnerEnv): Promise<WorkspaceRecord> {
+/** Puts the workspace in state `reviewing` with its review running at once and starts the review job; a blank `brief` counts as none. */
+export async function startReview(id: string, brief: string | undefined, env: RunnerEnv): Promise<WorkspaceRecord> {
   const record = await findWorkspace(id);
   requireOpen(record);
+  const givenBrief = nonEmpty(brief);
+  const review: WorkspaceRecord["review"] = givenBrief === undefined ? { state: "running" } : { state: "running", brief: givenBrief };
   let reviewing = record;
   await mkdir(reviewDir(record.id), { recursive: true });
   await startJob(reviewJob, record.id, {
@@ -52,7 +55,7 @@ export async function startReview(id: string, env: RunnerEnv): Promise<Workspace
       try {
         reviewing = await updateWorkspace(record.id, (current) => {
           requireOpen(current);
-          return { ...current, state: "reviewing", review: { state: "running" } };
+          return { ...current, state: "reviewing", review };
         });
       } catch (error) {
         await dropReviewSnapshot(record.repo, record.id);

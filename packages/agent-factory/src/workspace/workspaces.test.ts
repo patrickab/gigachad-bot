@@ -104,6 +104,24 @@ test("list leaves released workspaces out and narrows by owner", async () => {
   expect(await listed({ owner: "thread-1" })).toEqual([mine.id]);
 });
 
+test("commitMessage replaces an earlier message, refuses an empty title as invalid, and is refused on a landing and an ended workspace", async () => {
+  const repo = await registeredRepo();
+  const workspace = await open(repo);
+  const store = (message: string) => callAction("workspaces.commitMessage", { id: workspace.id, message });
+  expect(workspace).not.toHaveProperty("commitMessage");
+
+  await store("First try");
+  expect((await store("Keep the name\n\nThe form cleared it.")).commitMessage).toBe("Keep the name\n\nThe form cleared it.");
+
+  await expect(store("\n\nonly a body")).rejects.toMatchObject({ code: "invalid" });
+  await updateWorkspace(workspace.id, (record) => ({ ...record, state: "landing" }));
+  await expect(store("Too late")).rejects.toMatchObject({ code: "refused" });
+  await updateWorkspace(workspace.id, (record) => ({ ...record, state: "open" }));
+  await callAction("workspaces.release", { id: workspace.id });
+  await expect(store("Too late")).rejects.toMatchObject({ code: "refused" });
+  expect((await findWorkspace(workspace.id)).commitMessage).toBe("Keep the name\n\nThe form cleared it.");
+});
+
 test("rename moves the branch and its worktree to the new name; a taken or invalid name and a landing workspace are refused", async () => {
   const repo = await registeredRepo();
   const workspace = await open(repo);

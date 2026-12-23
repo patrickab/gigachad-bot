@@ -19,10 +19,10 @@
   `threads_changed` announces them. `GET /{id}/side-questions` lists them for their panel; each stays readable by id
 - Workspace threads (`lib.thread_workspaces`, contract thread-workspaces): `POST /api/threads` resolves the place
   first and, when it sets `worktree`, starts the thread in a factory workspace's folder with its context file; a send
-  that starts a turn syncs the workspace and leads with a conflict not told yet; send, `!` and commands answer 409 in
-  an ended workspace; forks and side questions are bound to the parent's workspace; archive and delete of the opener
-  release it. Factory refusals answer as `routes.factory.factory_result` maps them. Threads without a workspace
-  make no factory call
+  that starts a turn syncs the workspace and leads with a conflict not told yet (`lib.thread_sends`); send, `!` and
+  commands answer 409 in an ended workspace; forks and side questions are bound to the parent's workspace; archive and
+  delete of the opener release it. Factory refusals answer as `routes.factory.factory_result` maps them. Threads
+  without a workspace make no factory call
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
 - Engine JSON (items, events, context usage) passes through unchanged; summaries are `lib.engine`'s camelCase models
@@ -58,8 +58,7 @@
   through `backend.routes.tool_server`
 - `/{id}/remove-turn` drops a turn and every later one; only a real removal (not `dryRun`) announces the thread
 - `/{id}/shell` (the Pi tab's `!`/`!!`, `lib.thread_shell`) runs a command in the thread's cwd and records it as a
-  UI part; `/{id}/send` takes the pending `!` parts once and prepends them to the text, marking them pending again
-  when the engine refuses the send
+  UI part; `/{id}/send` takes the pending `!` parts once and prepends them to the text (`lib.thread_sends`)
 - `WS /{id}/browser` (contract session-browser) relays text frames, close codes and reasons unchanged between the
   Browser panel and pi-host's `/browser/stream` of the thread; same gate as `/ws` (1008), a thread that is not the
   login's closes with 4404 before pi-host is contacted, pi-host unreachable closes with 1011. Close codes no peer may
@@ -117,6 +116,7 @@ from lib import (
     pi_session_files,
     repository_index,
     thread_imports,
+    thread_sends,
     thread_shell,
     thread_workspaces,
     usage_report,
@@ -131,7 +131,7 @@ from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
 from lib.thread_tool_status import NoticeLevel, StatusLine, ToolNotice
 from lib.thread_ui_parts import UiPart
-from lib.thread_workspaces import OpenedWorkspace, ThreadWorkspace, WorkspaceConflict, WorkspaceEnded
+from lib.thread_workspaces import OpenedWorkspace, ThreadWorkspace, WorkspaceEnded
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
 log = logging.getLogger(__name__)
@@ -151,8 +151,6 @@ THREAD_NOT_OWNED_CLOSE_CODE = 4404
 UNSENDABLE_CLOSE_CODES = frozenset({1005, 1006, 1015})
 # A close frame's reason holds at most 123 bytes.
 MAX_CLOSE_REASON_LENGTH = 123  # bytes
-# A send to a thread in these states starts a turn; one to a running or waiting thread steers or queues.
-TURN_STARTING_STATUSES: frozenset[engine.ThreadStatus] = frozenset({"idle", "failed"})
 
 Frame = dict[str, JsonValue]
 OwnedThread = Annotated[str, Depends(owned_thread)]
@@ -873,39 +871,12 @@ async def _running_workspace(pool: ConnectionPool, thread_id: str) -> ThreadWork
         return await factory_result(thread_workspaces.running_workspace_of(pool, thread_id))
 
 
-async def _conflict_to_tell(
-    pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace | None
-) -> WorkspaceConflict | None:
-    """Sync the workspace of a thread about to start a turn; the conflict its agent was not told yet.
-
-    No sync while the thread runs: a merge would change the folder under the running turn.
-    """
-    if workspace is None:
-        return None
-    summary = await engine.get_thread(thread_id)
-    if summary.status not in TURN_STARTING_STATUSES:
-        return None
-    return await factory_result(thread_workspaces.conflict_to_tell(pool, thread_id, workspace))
-
-
 @http_router.post("/{thread_id}/send", status_code=204, dependencies=[changes_thread])
-async def post_send(thread_id: EngineThread, body: SendBody, ui_parts: UiParts, pool: Pool) -> None:
+async def post_send(thread_id: EngineThread, body: SendBody, pool: Pool) -> None:
     """Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first."""
-    workspace = await _running_workspace(pool, thread_id)
-    conflict = await _conflict_to_tell(pool, thread_id, workspace)
     images = [engine.ImageRef(mime_type=image.mime_type, data=image.data) for image in body.images]
-    shell_context = await asyncio.to_thread(ui_parts.take_pending_context, thread_id)
-    text = thread_shell.with_context(shell_context, body.text)
-    if conflict is not None:
-        text = f"{thread_workspaces.conflict_message(conflict)}\n\n{text}"
-    try:
-        await engine.send(thread_id, text, images, body.mode)
-    except Exception:
-        taken_call_ids = [part.call_id for part in shell_context]
-        await asyncio.to_thread(ui_parts.restore_pending_context, thread_id, taken_call_ids)
-        if conflict is not None:
-            await thread_workspaces.untell_conflict(pool, thread_id, conflict)
-        raise
+    with http_errors((WorkspaceEnded, 409, None)):
+        await factory_result(thread_sends.send(pool, thread_id, body.text, images, body.mode))
 
 
 @http_router.post("/{thread_id}/shell", dependencies=[changes_thread])

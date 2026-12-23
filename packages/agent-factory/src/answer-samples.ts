@@ -1883,8 +1883,10 @@ export const ANSWER_SAMPLES: {
           "verdict": "changes",
           "findings": [
             "src/login.ts:12 major: the password is logged"
-          ]
+          ],
+          "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate."
         },
+        "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
         "createdAt": "2025-01-02T09:00:00.000Z",
         "lastActiveAt": "2025-01-02T10:20:00.000Z",
         "releasesAt": "2025-01-09T10:20:00.000Z",
@@ -1911,6 +1913,7 @@ export const ANSWER_SAMPLES: {
         "review": {
           "state": "running"
         },
+        "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
         "createdAt": "2025-01-02T09:00:00.000Z",
         "lastActiveAt": "2025-01-02T10:20:00.000Z",
         "releasesAt": "2025-01-09T10:20:00.000Z",
@@ -3380,8 +3383,10 @@ export const ANSWER_SAMPLES: {
       "verdict": "changes",
       "findings": [
         "src/login.ts:12 major: the password is logged"
-      ]
+      ],
+      "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate."
     },
+    "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
     "createdAt": "2025-01-02T09:00:00.000Z",
     "lastActiveAt": "2025-01-02T10:20:00.000Z",
     "releasesAt": "2025-01-09T10:20:00.000Z",
@@ -3412,8 +3417,10 @@ export const ANSWER_SAMPLES: {
           "verdict": "changes",
           "findings": [
             "src/login.ts:12 major: the password is logged"
-          ]
+          ],
+          "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate."
         },
+        "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
         "createdAt": "2025-01-02T09:00:00.000Z",
         "lastActiveAt": "2025-01-02T10:20:00.000Z",
         "releasesAt": "2025-01-09T10:20:00.000Z",
@@ -3440,6 +3447,7 @@ export const ANSWER_SAMPLES: {
         "review": {
           "state": "running"
         },
+        "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
         "createdAt": "2025-01-02T09:00:00.000Z",
         "lastActiveAt": "2025-01-02T10:20:00.000Z",
         "releasesAt": "2025-01-09T10:20:00.000Z",

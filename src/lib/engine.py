@@ -19,6 +19,7 @@
   is fetched once and kept current by the all-threads event stream; without it (tests, scripts) it asks per thread
 - `thread_usage` keeps each ended turn's usage in this process, so it asks the engine (`awaitTurn`) once per turn, a few at once; the
   last turn of a running thread is still open and is left out, since `awaitTurn` would wait for its end
+- `send` answers the id of the message's turn, `turn_outcome` how that turn ended: None while it is queued or runs
 """
 
 import asyncio
@@ -56,6 +57,8 @@ LIST_CONCURRENCY = 16
 # `awaitTurn`s one usage sum asks at once. The engine keeps the file parsed but builds the whole conversation per call
 # (about 20 ms for a 95 MB session file), so a long thread's turns all at once would starve the engine's other calls.
 USAGE_CONCURRENCY = 4
+# How long `turn_outcome` lets `awaitTurn` wait before it calls the turn still open; an ended turn answers at once.
+OPEN_TURN_WAIT_SECONDS = 2.0
 # The thread directory's fill reads `list` in pages; the engine asks its runs per listed thread, so a page stays bounded.
 DIRECTORY_RETRY_SECONDS = 2.0
 # pi-host's status per error code (contract engine-host-api); used for codes arriving on the event socket.
@@ -77,6 +80,8 @@ Item = dict[str, JsonValue]
 Event = dict[str, JsonValue]
 SendMode = Literal["prompt", "steer", "followUp"]
 ThreadStatus = Literal["idle", "running", "waiting", "failed"]
+# A send to a thread in these states starts a turn; one to a running or waiting thread steers or queues.
+TURN_STARTING_STATUSES: frozenset[ThreadStatus] = frozenset({"idle", "failed"})
 DELIVERY_BY_MODE: dict[SendMode, str] = {"prompt": "send", "steer": "steer", "followUp": "queue"}
 
 
@@ -316,10 +321,21 @@ class _TranscriptPage(ContractModel):
     next_cursor: Cursor | None
 
 
+TurnStatus = Literal["completed", "interrupted", "failed"]
+
+
+@dataclass(frozen=True)
+class TurnOutcome:
+    """How a turn ended and its last assistant text; None when it wrote none."""
+
+    status: TurnStatus
+    text: str | None
+
+
 class _TurnResult(ContractModel):
     """harness-bridge's `TurnResult`; only a completed turn carries `usage`."""
 
-    status: Literal["completed", "interrupted", "failed"]
+    status: TurnStatus
     usage: TokenUsage | None = None
 
 
@@ -728,8 +744,8 @@ async def delete_thread(thread_id: ThreadId) -> None:
     await _call("deleteSession", thread_id, timeout=HARNESS_TIMEOUT_SECONDS)
 
 
-async def send(thread_id: ThreadId, text: str, images: Iterable[ImageRef] = (), mode: SendMode = "prompt") -> None:
-    """Send a user message."""
+async def send(thread_id: ThreadId, text: str, images: Iterable[ImageRef] = (), mode: SendMode = "prompt") -> str:
+    """Send a user message; the id of the turn it is part of."""
     image_contents: list[JsonValue] = [
         {"type": "image", "mimeType": image.mime_type, "data": base64.b64encode(image.data).decode()} for image in images
     ]
@@ -737,7 +753,20 @@ async def send(thread_id: ThreadId, text: str, images: Iterable[ImageRef] = (), 
         "message": [{"type": "text", "text": text}, *image_contents],
         "delivery": DELIVERY_BY_MODE[mode],
     }
-    await _call("send", thread_id, turn_input, timeout=HARNESS_TIMEOUT_SECONDS)
+    return await _call_as(str, "send", thread_id, turn_input, timeout=HARNESS_TIMEOUT_SECONDS)
+
+
+async def turn_outcome(thread_id: ThreadId, turn_id: str) -> TurnOutcome | None:
+    """How the thread's turn ended, None while it is queued or runs; an unknown turn raises `ThreadNotFound`."""
+    try:
+        async with asyncio.timeout(OPEN_TURN_WAIT_SECONDS):
+            result = await _call_as(_TurnResult, "awaitTurn", turn_id)
+    except TimeoutError:
+        return None
+    transcript = await items(thread_id)
+    texts = [str(item["text"]).strip() for item in transcript if item["turn"] == turn_id and item["type"] == "assistant"]
+    written_texts = [text for text in texts if text]
+    return TurnOutcome(status=result.status, text=written_texts[-1] if written_texts else None)
 
 
 async def interrupt(thread_id: ThreadId) -> None:

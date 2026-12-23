@@ -816,7 +816,10 @@ export type WorkspaceView = {
   conflict: { files: string[]; target: string } | null;
   /** `failed`: any other refusal (a git operation in progress, the primary checkout's files collide); `detail` says what and the way out. */
   lastLand: { ok: true; commit: string } | { ok: false; reason: "conflict" | "gates" | "empty" | "moved" | "failed"; detail: string } | null;
-  review: { state: "running" } | { state: "done"; verdict: "approve" | "changes"; findings: string[] } | null;
+  /** `brief`: the user's intent as the outside agent wrote it for this review; absent when it gave none. */
+  review: { state: "running"; brief?: string } | { state: "done"; verdict: "approve" | "changes"; findings: string[]; brief?: string } | null;
+  /** The message the user agreed to, committed as it is by the landing; absent while none is stored. */
+  commitMessage?: string;
   createdAt: string;
   /** Moves on every `workspaces.*` call naming the workspace. */
   lastActiveAt: string;
