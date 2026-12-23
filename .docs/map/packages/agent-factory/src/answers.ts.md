@@ -161,9 +161,7 @@
 | [`MinorFinding`](#interface-MinorFinding) | interface | ×4 | ×5 | A minor finding as stored (`TaskView.minors`, `WaveView.minors`): never starts a round, kept with its review's round. | `packages/agent-factory/src/answers.ts:64-71` |
 | [`OrchestratorView`](#interface-OrchestratorView) | interface | ×4 | ×4 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `packages/agent-factory/src/answers.ts:685-702` |
 | [`PlanAnswer`](#interface-PlanAnswer) | type | ×4 | ×5 | The answer of `plans.get`. | `packages/agent-factory/src/answers.ts:343` |
-| [`THINKING_LEVELS`](#interface-THINKING_LEVELS) | constant | ×4 | ×5 | The thinking levels of a wave's orchestrator, lowest first. | `packages/agent-factory/src/answers.ts:140` |
 | [`TIERS`](#interface-TIERS) | constant | ×4 | ×7 | The model tiers a project names; `roles` say which role runs on which. | `packages/agent-factory/src/answers.ts:93` |
-| [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×4 | ×16 |  | `packages/agent-factory/src/answers.ts:141` |
 | [`WorkspacesListAnswer`](#interface-WorkspacesListAnswer) | type | ×4 | ×5 | The answer of `workspaces.list`: released workspaces excluded; `version` is `workspaces.get`'s. | `packages/agent-factory/src/answers.ts:850` |
 | [`AgentTable`](#interface-AgentTable) | interface | ×3 | ×5 |  | `packages/agent-factory/src/answers.ts:771-779` |
 | [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×3 | ×4 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs and its relation graph. | `packages/agent-factory/src/answers.ts:704` |
@@ -179,6 +177,8 @@
 | [`ProviderEventKind`](#interface-ProviderEventKind) | type | ×3 | ×5 |  | `packages/agent-factory/src/answers.ts:547` |
 | [`SessionFigures`](#interface-SessionFigures) | interface | ×3 | ×9 | What an agent's session files give, summed over its sessions. | `packages/agent-factory/src/answers.ts:389-410` |
 | [`SpecificationContracts`](#interface-SpecificationContracts) | type | ×3 | ×7 |  | `packages/agent-factory/src/answers.ts:293` |
+| [`THINKING_LEVELS`](#interface-THINKING_LEVELS) | constant | ×3 | ×3 | The thinking levels of a wave's orchestrator, lowest first. | `packages/agent-factory/src/answers.ts:140` |
+| [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×3 | ×4 |  | `packages/agent-factory/src/answers.ts:141` |
 | [`TreeRow`](#interface-TreeRow) | interface | ×3 | ×31 |  | `packages/agent-factory/src/answers.ts:721-754` |
 | [`WaveOverrides`](#interface-WaveOverrides) | type | ×3 | ×4 | The settings `waves.start` got, stored with the wave. Its tasks start with `models` and `maxRounds` from them, `branch`… | `packages/agent-factory/src/answers.ts:138` |
 | [`WaveReview`](#interface-WaveReview) | type | ×3 | ×5 |  | `packages/agent-factory/src/answers.ts:179-191` |
@@ -622,16 +622,6 @@ export type PlanAnswer
 
 The answer of `plans.get`.
 
-<a id="interface-THINKING_LEVELS"></a>
-
-**`THINKING_LEVELS`** · `packages/agent-factory/src/answers.ts:140` · constant · ×4 files · ×5 uses
-
-```ts
-export const THINKING_LEVELS
-```
-
-The thinking levels of a wave's orchestrator, lowest first.
-
 <a id="interface-TIERS"></a>
 
 **`TIERS`** · `packages/agent-factory/src/answers.ts:93` · constant · ×4 files · ×7 uses
@@ -641,14 +631,6 @@ export const TIERS
 ```
 
 The model tiers a project names; `roles` say which role runs on which.
-
-<a id="interface-ThinkingLevel"></a>
-
-**`ThinkingLevel`** · `packages/agent-factory/src/answers.ts:141` · type · ×4 files · ×16 uses
-
-```ts
-export type ThinkingLevel
-```
 
 <a id="interface-WorkspacesListAnswer"></a>
 
@@ -791,6 +773,24 @@ What an agent's session files give, summed over its sessions.
 
 ```ts
 export type SpecificationContracts
+```
+
+<a id="interface-THINKING_LEVELS"></a>
+
+**`THINKING_LEVELS`** · `packages/agent-factory/src/answers.ts:140` · constant · ×3 files · ×3 uses
+
+```ts
+export const THINKING_LEVELS
+```
+
+The thinking levels of a wave's orchestrator, lowest first.
+
+<a id="interface-ThinkingLevel"></a>
+
+**`ThinkingLevel`** · `packages/agent-factory/src/answers.ts:141` · type · ×3 files · ×4 uses
+
+```ts
+export type ThinkingLevel
 ```
 
 <a id="interface-TreeRow"></a>

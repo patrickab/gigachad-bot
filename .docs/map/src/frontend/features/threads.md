@@ -43,9 +43,9 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×14 | ×33 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:60-65` |
-| [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×5 | ×5 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:19-23` |
+| [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×6 | ×6 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:19-23` |
 | [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×5 | ×5 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:68-71` |
-| [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×3 | ×3 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:79-82` |
+| [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×4 | ×4 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:79-82` |
 | [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×3 | ×3 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:17-27` |
 | [`HarnessItem`](threads/renderers.ts.md#interface-HarnessItem) | type | ×2 | ×3 |  | `src/frontend/features/threads/renderers.ts:10` |
 | [`isEngineOutdated`](threads/useThreadFollowUps.ts.md#interface-isEngineOutdated) | function | ×2 | ×2 | Whether a send failed only because the engine must be replaced first: hold the message, it goes out afterwards. | `src/frontend/features/threads/useThreadFollowUps.ts:24-26` |
@@ -80,7 +80,7 @@ Hold `threadId` live while mounted and read what `select` picks of its state; re
 
 `select` must answer the same value for an unchanged state: a field of it, or a primitive derived from it, never a new object.
 
-**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:19-23` · function · ×5 files · ×5 uses
+**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:19-23` · function · ×6 files · ×6 uses
 
 ```ts
 export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void }
@@ -96,7 +96,7 @@ export function useThreadActions(threadId: string): ThreadActions
 
 The actions on `threadId`, stable for the thread.
 
-**`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:79-82` · function · ×3 files · ×3 uses
+**`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:79-82` · function · ×4 files · ×4 uses
 
 ```ts
 export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<string, SessionStatus>

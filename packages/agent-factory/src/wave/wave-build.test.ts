@@ -13,9 +13,11 @@ import { callFactoryTool } from "../actions/factory-tool.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { runWave } from "./wave-runner.ts";
 import { startQueuedWave } from "./wave-queue.ts";
-import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, holding, sessionPath, setState, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
+import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, folded, getWave, holding, sessionPath, setState, spec, states, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
 import { writeStore } from "../base/store-test-kit.ts";
-import type { WaveView } from "../answers.ts";
+import type { State, WaveView } from "../answers.ts";
+import { relayReason } from "./wave-build.ts";
+import type { UntoldItems } from "./orchestrator.ts";
 
 const test = useWaveFixture();
 
@@ -30,6 +32,49 @@ describe("the wave runner", () => {
     expect([(await getWave()).stage, (await getWave()).reviews]).toEqual(["cancelled", []]);
   });
 
+});
+
+describe("relayReason", () => {
+  const NOW = Date.parse("2026-01-01T01:00:00.000Z");
+  const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
+  const handoff = (key: string, minutes = 1) => ({ key, title: key, handoff: "h", at: minutesAgo(minutes) });
+  const NOTHING: UntoldItems = { messages: [], contractChanges: [], handoffs: [], syncMessages: [], isEmpty: true };
+  const untold = (items: Partial<UntoldItems>): UntoldItems => ({ ...NOTHING, isEmpty: false, ...items });
+  const sync = untold({ syncMessages: [{ at: minutesAgo(50), message: "s" }] });
+  const contract = { at: minutesAgo(1), kind: "contract" as const, name: "api", paths: [], changes: [], done: [] };
+
+  // a and b are at work; c waits for both.
+  const cases: [name: string, untold: UntoldItems, states: Record<string, State>, told: string[], reason: string | null][] = [
+    ["nothing untold", NOTHING, { a: "running", b: "running" }, [], null],
+    ["a handoff while another coder c waits for works: held", untold({ handoffs: [handoff("a")] }), { a: "reviewing", b: "running" }, [], null],
+    ["a sync alone: held however old", sync, { a: "running", b: "running" }, [], null],
+    ["the last handoff c waits for, its review still running", untold({ handoffs: [handoff("a"), handoff("b")] }), { a: "reviewing", b: "reviewing" }, [], "that c waits for"],
+    ["the same with a's handoff told before", untold({ handoffs: [handoff("b")] }), { a: "done", b: "reviewing" }, ["a"], "that c waits for"],
+    ["a held handoff at its limit", untold({ handoffs: [handoff("a", 10)] }), { a: "reviewing", b: "running" }, [], "long enough"],
+    ["the supervisor's message", untold({ messages: [{ at: minutesAgo(0), text: "m", question: null }] }), { a: "running", b: "running" }, [], "supervisor"],
+    ["a contract change", untold({ contractChanges: [contract] }), { a: "running", b: "running" }, [], "contract"],
+  ];
+  for (const [name, items, taskStates, told, reason] of cases) {
+    test(name, async () => {
+      const fold = await folded([spec("a"), spec("b"), spec("c", ["a", "b"])], ["a", "b"]);
+      const answer = relayReason(fold, states(taskStates), [{ at: "t", kind: "told", count: 0, handoffs: told }], items, NOW);
+      if (reason === null) expect(answer).toBeNull();
+      else expect(answer).toContain(reason);
+    });
+  }
+
+  test("c started after b passed its review without a handoff, a's still queued: due at once", async () => {
+    const fold = await folded([spec("a"), spec("b"), spec("c", ["a", "b"])], ["a", "b", "c"]);
+    const items = untold({ handoffs: [handoff("a")] });
+    expect(relayReason(fold, states({ a: "reviewing", b: "merging", c: "running" }), [], items, NOW)).toContain("c started before");
+    const unrelated = await folded([spec("a"), spec("b"), spec("c", ["b"])], ["a", "b", "c"]);
+    expect(relayReason(unrelated, states({ a: "reviewing", b: "merging", c: "running" }), [], items, NOW)).toBeNull();
+  });
+
+  test("the last coder at work handed off and nothing is pending: due, else the wave never reviews", async () => {
+    const fold = await folded([spec("a"), spec("b")], ["a", "b"]);
+    expect(relayReason(fold, states({ a: "done", b: "reviewing" }), [], untold({ handoffs: [handoff("a"), handoff("b")] }), NOW)).toBe("no coder is at work");
+  });
 });
 
 describe("a coder's handoff", () => {
@@ -51,7 +96,7 @@ describe("a coder's handoff", () => {
       for (const [key, text] of Object.entries(reports)) report(key, text);
       await runWave(WAVE());
       const taskKeys = (await getWave()).tasks.map((task) => task.key);
-      const relayPrompt = noted<{ prompt: string }>("reviewed").find((turn) => turn.prompt.includes("while it builds"))?.prompt;
+      const relayPrompt = noted<{ prompt: string }>("reviewed").find((turn) => turn.prompt.includes("you are woken because"))?.prompt;
       expect([await relayTurns(), (await getWave()).stage]).toEqual([1, "merged"]);
       expect(relayPrompt).toContain(told);
       expect((await toldHandoffs()).toSorted()).toEqual(taskKeys.toSorted());

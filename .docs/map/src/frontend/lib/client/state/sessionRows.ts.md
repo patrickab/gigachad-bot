@@ -45,13 +45,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionRow`](#interface-SessionRow) | interface | ×5 | ×32 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:26-34` |
-| [`SessionStatus`](#interface-SessionStatus) | interface | ×4 | ×10 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:42-49` |
+| [`SessionRow`](#interface-SessionRow) | interface | ×7 | ×35 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:26-34` |
+| [`SessionStatus`](#interface-SessionStatus) | interface | ×5 | ×11 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:42-49` |
+| [`archiveSessionRow`](#interface-archiveSessionRow) | function | ×2 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:269-273` |
 | [`deleteSessionRow`](#interface-deleteSessionRow) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:275-279` |
 | [`markThreadRead`](#interface-markThreadRead) | function | ×2 | ×2 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:154-159` |
 | [`IDLE_SESSION_STATUS`](#interface-IDLE_SESSION_STATUS) | constant | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:51` |
 | [`SessionNode`](#interface-SessionNode) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:36-39` |
-| [`archiveSessionRow`](#interface-archiveSessionRow) | function | ×1 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:269-273` |
 | [`currentReadMarks`](#interface-currentReadMarks) | function | ×1 | ×2 | Per thread id the `updatedAt` the user last read; the same object until the marks change. | `src/frontend/lib/client/state/sessionRows.ts:131-134` |
 | [`observeSessionThreads`](#interface-observeSessionThreads) | function | ×1 | ×1 | Call `listener` with every thread of the list of every session each time it is read; keeps the list live. Returns the… | `src/frontend/lib/client/state/sessionRows.ts:237-250` |
 | [`pinSessionRow`](#interface-pinSessionRow) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:264-267` |
@@ -71,7 +71,7 @@ Facts:
 
 <a id="interface-SessionRow"></a>
 
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:26-34` · interface · ×5 files · ×32 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:26-34` · interface · ×7 files · ×35 uses
 
 ```ts
 export interface SessionRow
@@ -81,13 +81,21 @@ One row of a session list: a thread.
 
 <a id="interface-SessionStatus"></a>
 
-**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:42-49` · interface · ×4 files · ×10 uses
+**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:42-49` · interface · ×5 files · ×11 uses
 
 ```ts
 export interface SessionStatus
 ```
 
 What a row's dot shows.
+
+<a id="interface-archiveSessionRow"></a>
+
+**`archiveSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:269-273` · function · ×2 files · ×3 uses
+
+```ts
+export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary>
+```
 
 <a id="interface-deleteSessionRow"></a>
 
@@ -121,14 +129,6 @@ export const IDLE_SESSION_STATUS: SessionStatus
 
 ```ts
 export interface SessionNode
-```
-
-<a id="interface-archiveSessionRow"></a>
-
-**`archiveSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:269-273` · function · ×1 files · ×2 uses
-
-```ts
-export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary>
 ```
 
 <a id="interface-currentReadMarks"></a>

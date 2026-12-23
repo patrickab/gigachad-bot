@@ -31,6 +31,7 @@ The app sidebar: projects, notes, documents, file roots and their actions.
 - [`src/frontend/features/navigation/useProjectActions.ts`](useProjectActions.ts.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](workspaceTree.ts.md)
+- [`src/frontend/features/pi/SessionInbox.tsx`](../pi/SessionInbox.tsx.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -44,11 +45,11 @@ The app sidebar: projects, notes, documents, file roots and their actions.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:56-185` |
+| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:57-187` |
 
 <a id="interface-Sidebar"></a>
 
-**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:56-185` · function · ×1 files · ×1 uses
+**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:57-187` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Sidebar(props: SidebarProps)

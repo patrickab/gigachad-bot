@@ -45,9 +45,9 @@ Framework-free stores the React layers bind to. Thread and session lists are key
 | [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×14 | ×34 |  | `src/frontend/lib/client/state/liveThread.ts:48-59` |
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×14 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×8 | ×9 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:80-87` |
-| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×5 | ×32 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:26-34` |
+| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×7 | ×35 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:26-34` |
+| [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×5 | ×11 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:42-49` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | constant | ×5 | ×5 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:79-87` |
-| [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×4 | ×10 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:42-49` |
 | [`announceFileChange`](state/fileEvents.ts.md#interface-announceFileChange) | function | ×3 | ×4 | Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk,… | `src/frontend/lib/client/state/fileEvents.ts:36-38` |
 | [`modelsResource`](state/resources.ts.md#interface-modelsResource) | constant | ×3 | ×4 |  | `src/frontend/lib/client/state/resources.ts:28` |
 | [`notesResource`](state/resources.ts.md#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:76` |
@@ -59,6 +59,7 @@ Framework-free stores the React layers bind to. Thread and session lists are key
 | [`watchDocumentLists`](state/resources.ts.md#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:178-238` |
 | [`announceFileRemoval`](state/fileEvents.ts.md#interface-announceFileRemoval) | function | ×2 | ×2 | Tell every `onFileRemoval` listener that this device deleted `path` (a file or a folder). Its own change events never… | `src/frontend/lib/client/state/fileEvents.ts:57-59` |
 | [`architectureResource`](state/resources.ts.md#interface-architectureResource) | constant | ×2 | ×6 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:102` |
+| [`archiveSessionRow`](state/sessionRows.ts.md#interface-archiveSessionRow) | function | ×2 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:269-273` |
 | [`deleteSessionRow`](state/sessionRows.ts.md#interface-deleteSessionRow) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:275-279` |
 | [`fileRootsEnabledResource`](state/resources.ts.md#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:43` |
 | [`markThreadRead`](state/sessionRows.ts.md#interface-markThreadRead) | function | ×2 | ×2 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:154-159` |
@@ -76,7 +77,6 @@ Framework-free stores the React layers bind to. Thread and session lists are key
 | [`allDocumentsResource`](state/resources.ts.md#interface-allDocumentsResource) | constant | ×1 | ×1 | Every document any project references, the document picker's global list. | `src/frontend/lib/client/state/resources.ts:90` |
 | [`announceFileClosed`](state/fileEvents.ts.md#interface-announceFileClosed) | function | ×1 | ×1 | Tell every `onFileClosed` listener that no tab shows the file at `path` any more. | `src/frontend/lib/client/state/fileEvents.ts:74-76` |
 | [`announceFileMove`](state/fileEvents.ts.md#interface-announceFileMove) | function | ×1 | ×1 | Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path. | `src/frontend/lib/client/state/fileEvents.ts:19-21` |
-| [`archiveSessionRow`](state/sessionRows.ts.md#interface-archiveSessionRow) | function | ×1 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:269-273` |
 | [`backendConfigResource`](state/resources.ts.md#interface-backendConfigResource) | constant | ×1 | ×1 | The backend's config for this login: default models, host access, Neovim, the animated background. | `src/frontend/lib/client/state/resources.ts:26` |
 | [`cacheHitRateOf`](state/threadUsage.ts.md#interface-cacheHitRateOf) | function | ×1 | ×1 | Share of the prompt tokens served from cache, null while there are none. | `src/frontend/lib/client/state/threadUsage.ts:14-17` |
 | [`createResource`](state/resource.ts.md#interface-createResource) | function | ×1 | ×1 | Share `read`'s result between every caller and subscriber. An answer `same` as the value keeps the value and notifies… | `src/frontend/lib/client/state/resource.ts:50-178` |
@@ -137,13 +137,21 @@ export function liveThread(threadId: string): LiveThread
 
 The thread's live state, shared by every view of it.
 
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:26-34` · interface · ×5 files · ×32 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:26-34` · interface · ×7 files · ×35 uses
 
 ```ts
 export interface SessionRow
 ```
 
 One row of a session list: a thread.
+
+**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:42-49` · interface · ×5 files · ×11 uses
+
+```ts
+export interface SessionStatus
+```
+
+What a row's dot shows.
 
 **`projectDocumentsResource`** · `src/frontend/lib/client/state/resources.ts:79-87` · constant · ×5 files · ×5 uses
 
@@ -152,14 +160,6 @@ export const projectDocumentsResource
 ```
 
 The files each project lists, by project slug, none for a project that no longer exists.
-
-**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:42-49` · interface · ×4 files · ×10 uses
-
-```ts
-export interface SessionStatus
-```
-
-What a row's dot shows.
 
 **`announceFileChange`** · `src/frontend/lib/client/state/fileEvents.ts:36-38` · function · ×3 files · ×4 uses
 
@@ -255,6 +255,12 @@ export const architectureResource
 ```
 
 A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives.
+
+**`archiveSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:269-273` · function · ×2 files · ×3 uses
+
+```ts
+export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary>
+```
 
 **`deleteSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:275-279` · function · ×2 files · ×2 uses
 
@@ -383,12 +389,6 @@ export function announceFileMove(move: FileMove): void
 ```
 
 Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path.
-
-**`archiveSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:269-273` · function · ×1 files · ×2 uses
-
-```ts
-export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary>
-```
 
 **`backendConfigResource`** · `src/frontend/lib/client/state/resources.ts:26` · constant · ×1 files · ×1 uses
 

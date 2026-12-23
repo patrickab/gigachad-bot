@@ -18,7 +18,7 @@ Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiRepository`](#interface-PiRepository) | type | ×4 | ×13 |  | `src/frontend/lib/client/api/pi.ts:8` |
+| [`PiRepository`](#interface-PiRepository) | type | ×5 | ×14 |  | `src/frontend/lib/client/api/pi.ts:8` |
 | [`PiFileScope`](#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/client/api/pi.ts:11` |
 | [`fetchPiFiles`](#interface-fetchPiFiles) | function | ×1 | ×1 | Up to 500 files of `scope`, unranked (the UI ranks them, K6), for `@` completion. | `src/frontend/lib/client/api/pi.ts:21-25` |
 | [`fetchPiPackages`](#interface-fetchPiPackages) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/pi.ts:38-40` |
@@ -28,7 +28,7 @@ Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi
 
 <a id="interface-PiRepository"></a>
 
-**`PiRepository`** · `src/frontend/lib/client/api/pi.ts:8` · type · ×4 files · ×13 uses
+**`PiRepository`** · `src/frontend/lib/client/api/pi.ts:8` · type · ×5 files · ×14 uses
 
 ```ts
 export type PiRepository

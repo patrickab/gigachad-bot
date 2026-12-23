@@ -85,7 +85,7 @@ Where a model, tier or thinking level is chosen or whether a stage runs is decid
 - Task models and settings: `src/task/launch.ts` (settings), `src/wave/wave-task-steps.ts` `startLoneTask` (tasks.start run)
 - Task tier and thinking level chosen by the supervisor per call: `src/actions/actions-tasks.ts` `tasks.start`; the level set in `src/pool/pi-slot-host-runner.ts`; tiers allowed per role: `src/base/settings.ts` `TASK_TIERS`, `taskCoderTier`
 - Wave models, rounds, review and thinking: `src/wave/wave-declare.ts` `declareWave`; default level: `src/wave/wave-record.ts` `DEFAULT_THINKING`
-- Orchestrator thinking and model: `src/wave/orchestrator.ts` `TURN_THINKING`, turn launch
+- Orchestrator thinking and model: `src/wave/orchestrator.ts` `orchestratorAgent`
 - Architect model and thinking: `src/plan/architect.ts` `architectTurnResult`
 - Reviewer and scout models: `src/wave/review-each.ts`, `src/agents/scouts.ts` `scoutAgent`
 - Committer (commit-message writer of a workspace's land): the `scout` role's tier, no setting of its own: `src/task/commit-writer.ts`; a workspace's reviewer runs on the `reviewer` tier: `src/workspace/workspace-review-runner.ts`

@@ -25,6 +25,15 @@ test("the handoff runs from the last labelled line to the end of the report, the
   for (const [texts, expected] of cases) expect([texts, handoffOf(...texts)]).toEqual([texts, expected]);
 });
 
+test("a handoff's time is its first report's, through later rounds; an emptied one starts anew", () => {
+  const at = (timestamp: string, text: string) => ({ ...assistant(text), timestamp });
+  const first = [at("t1", "Handoff: a"), at("t2", "Fixed.\nHandoff: b"), at("t3", "Fixed again.")];
+  const times = (entries: ReturnType<typeof at>[]) => [summarize(entries).handoff, summarize(entries).handoffAt];
+  expect(times(first)).toEqual(["b", "t1"]);
+  expect(times([...first, at("t4", "Handoff:")])).toEqual([null, null]);
+  expect(times([...first, at("t4", "Handoff:"), at("t5", "Handoff: c")])).toEqual(["c", "t5"]);
+});
+
 test("the answer to the commit message ask is not the report", () => {
   const entries = [
     assistant("Done.\nHandoff: REPORT"),

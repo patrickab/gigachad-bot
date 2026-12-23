@@ -43,6 +43,20 @@ export async function taskView(record: TaskRecord): Promise<TaskView> {
   return (await taskLook(record, await taskWave(record))).view;
 }
 
+/** A task in a listing: its view without the texts and histories that grow with its rounds; `tasks.get` answers those. */
+export type ListedTask = Omit<TaskView, "lastMessage" | "review" | "minors" | "notes" | "rounds">;
+
+/** The listed views of `records`, each wave read once however many of its tasks are listed. */
+export async function listedTasks(records: readonly TaskRecord[]): Promise<ListedTask[]> {
+  const waves = new Map<string | null, Promise<TaskWave>>();
+  return Promise.all(records.map(async (record) => {
+    const wave = waves.get(record.wave) ?? taskWave(record);
+    waves.set(record.wave, wave);
+    const { lastMessage: _message, review: _review, minors: _minors, notes: _notes, rounds: _rounds, ...listed } = (await taskLook(record, await wave)).view;
+    return listed;
+  }));
+}
+
 /** The wave actions whose allowance `WaveView.actions` lists. */
 type WaveActionName = "waves.add" | "waves.retry" | "waves.cancel" | "waves.remove";
 

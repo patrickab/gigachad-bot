@@ -37,7 +37,7 @@ import {
 import { FactoryError, nonEmpty, plural, short } from "../base/util.ts";
 import { findWave } from "../wave/wave-store.ts";
 import { updateTask } from "../wave/wave-update.ts";
-import { taskView } from "../wave/wave-views.ts";
+import { listedTasks, taskView } from "../wave/wave-views.ts";
 import { waitForTasks, watchedIds, watchedNothing, watchedTag, watchedWave, type WatchedWorkspaces } from "../wave/wave-wait.ts";
 import { findWorkspace, workspaceView } from "../workspace/workspaces.ts";
 import { resumeWorkspaceJob } from "../workspace/workspace-land.ts";
@@ -70,13 +70,13 @@ export const TASKS = namespace({
   actions: {
     "tasks.list": action({
       summary: "List the tasks, all or a repository's",
-      help: ["- repo: only that repository's tasks; tag: only tasks under that tag", "- Answers {tasks: TaskView[]}"].join("\n"),
+      help: ["- repo: only that repository's tasks; tag: only tasks under that tag", "- Answers {tasks: TaskView[] without lastMessage, review, minors, notes, rounds}: tasks.get answers those"].join("\n"),
       params: { repo: opt(str({ description: "Only its tasks" })), tag: opt(TAG_FILTER) },
       mutates: false,
       run: async (params, { cwd }) => {
         const tag = tagParam("tasks.list", params.tag);
         const repo = params.repo === undefined ? undefined : await primaryOf(params.repo, cwd);
-        return { tasks: await Promise.all((await tasksIn(repo, tag)).map((record) => taskView(record))) };
+        return { tasks: await listedTasks(await tasksIn(repo, tag)) };
       },
       // The finished ones as a count: a long history must not fill an agent's context.
       view: (result) => {
