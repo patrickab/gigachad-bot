@@ -24,7 +24,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useSettings: () => ({ ocrModel: "" }),
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
-vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {} }))
+vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {}, useRevealPanelTab: () => () => {} }))
 
 const PI: Harness = {
   id: "pi-bare", label: "Pi", capabilities: ["checkpoints"], available: true,

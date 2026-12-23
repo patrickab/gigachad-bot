@@ -79,6 +79,11 @@ export function useOpenFile(): (path: string, line?: number) => void {
   return useFilePanelContext().openFile
 }
 
+/** Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. */
+export function useRevealPanelTab(): (id: string) => void {
+  return useFilePanelContext().revealTab
+}
+
 /** Image and PDF show as such, every other file as text. */
 function isTextPath(path: string): boolean {
   const kind = kindOf(path)

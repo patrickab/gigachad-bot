@@ -447,6 +447,24 @@ export function shellRunOf(content: unknown): ShellRun | null {
   }
 }
 
+/** The tool whose UI-only parts are widgets: HTML pages the agent shows the user. */
+export const WIDGET_UI_PART_TOOL = "show_widget"
+
+/** One version of a widget; `widget` is its id in the thread, the newest version counts. */
+export interface ThreadWidget {
+  widget: string
+  title: string
+  html: string
+}
+
+/** The widget version a part's content holds, null for any other content. */
+export function widgetOf(content: unknown): ThreadWidget | null {
+  if (!isRecord(content)) return null
+  const { widget, title, html } = content
+  const isWidget = typeof widget === "string" && typeof title === "string" && typeof html === "string"
+  return isWidget ? { widget, title, html } : null
+}
+
 /** The tool name of the UI-only parts of the `terminal` tool, among them each ended background process's `processExit` part. */
 export const TERMINAL_UI_PART_TOOL = "terminal"
 

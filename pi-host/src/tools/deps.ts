@@ -25,6 +25,17 @@ export type ToolDeps = {
   /** Show the user an error notice in the session's open thread; it fades, never joins the transcript or model context. */
   notifyError(session: SessionId, text: string): Promise<void>;
   secrets: SecretStore;
+  widgets: WidgetStore;
+};
+
+/** One version of a page `show_widget` shows; `widget` is its id in the thread. */
+export type Widget = { widget: string; title: string; html: string };
+
+export type WidgetStore = {
+  /** Store a new version and show it in the thread; rejects for a session that is no gigachad thread. */
+  save(session: SessionId, widget: Widget): Promise<void>;
+  /** The newest version, undefined when the thread has no such widget. */
+  read(session: SessionId, widget: string): Promise<Widget | undefined>;
 };
 
 /** A UI-only part a tool publishes by itself, outside a call's result (so without a call id). */

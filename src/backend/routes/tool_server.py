@@ -150,6 +150,23 @@ async def post_ui_part(thread_id: str, body: UiOnlyPartBody, ui_parts: UiParts) 
         await asyncio.to_thread(ui_parts.add, thread_id, part)
 
 
+class WidgetView(ContractModel):
+    """One version of a page `show_widget` shows."""
+
+    widget: str
+    title: str
+    html: str
+
+
+@router.get("/threads/{thread_id}/widgets/{widget_id}")
+async def get_widget(thread_id: str, widget_id: str, ui_parts: UiParts) -> WidgetView:
+    """The widget's newest version, which an edit changes; 404 when the thread has no such widget."""
+    part = await asyncio.to_thread(ui_parts.widget, thread_id, widget_id)
+    if part is None:
+        raise HTTPException(status_code=404, detail="The thread has no such widget")
+    return WidgetView.model_validate(part.content)
+
+
 @router.post("/threads/{thread_id}/items", status_code=204)
 async def post_thread_item(thread_id: str, body: ThreadItemBody, tool_status: ToolStatus) -> None:
     """Set or clear a tool server's status line, or relay its notice; subscribed sockets hear of either."""

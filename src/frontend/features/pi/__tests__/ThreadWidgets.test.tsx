@@ -1,0 +1,98 @@
+// A thread's widgets (`ThreadWidgets.tsx`): the transcript row, the panel tab and which versions open by themselves.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import type { LiveThreadState } from "@/lib/client"
+import type { UiPart } from "@/lib/domain/threads"
+
+const live = vi.hoisted(() => {
+  let state: unknown
+  const listeners = new Set<() => void>()
+  return {
+    store: {
+      get: () => state,
+      subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } },
+    },
+    attach: () => () => {},
+    set: (next: unknown) => { state = next; listeners.forEach((listener) => listener()) },
+  }
+})
+vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<object>(), liveThread: () => live }))
+vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
+
+import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
+import { renderUiPart, type UiPartItem } from "@/features/threads/renderers"
+import { ThreadWidgets } from "../ThreadWidgets"
+
+const LATER = new Date(Date.now() + 60_000).toISOString()
+const EARLIER = new Date(Date.now() - 60_000).toISOString()
+
+function version(callId: string, at: string, html: string, title = "Costs"): UiPart {
+  return { callId, tool: "show_widget", toolCallId: null, at, content: { widget: "w1", title, html } }
+}
+
+const setParts = (uiParts: UiPart[]) => live.set({ isLoaded: true, thread: { uiParts } } as unknown as LiveThreadState)
+
+function renderThread(rows: UiPart[], isActive = true) {
+  return render(
+    <TabContext.Provider value={{ tab: { id: "tab-1" }, isActive } as TabContextValue}>
+      <FilePanelProvider>
+        <ThreadWidgets threadId="t1">
+          {rows.map((part) => <div key={part.callId}>{renderUiPart({ ...part, kind: "uiPart", itemId: part.callId } as UiPartItem, () => null)}</div>)}
+        </ThreadWidgets>
+        <FilePanelSlot />
+      </FilePanelProvider>
+    </TabContext.Provider>,
+  )
+}
+
+const frame = () => screen.queryByTitle("Costs") as HTMLIFrameElement | null
+
+beforeEach(() => vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} }))
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+it("opens a loaded widget only on a click, sandboxed, and closes it again", () => {
+  const part = version("v1", EARLIER, "<p>12</p>")
+  setParts([part])
+  renderThread([part])
+  expect(frame()).toBeNull()
+
+  fireEvent.click(screen.getByRole("button", { name: "Costs" }))
+  expect(frame()?.getAttribute("sandbox")).toBe("allow-scripts")
+  expect(frame()?.srcdoc).toContain("<p>12</p>")
+
+  fireEvent.click(screen.getByRole("button", { name: "Close Costs" }))
+  expect(frame()).toBeNull()
+})
+
+it("opens a version that arrives live and updates the open tab", () => {
+  setParts([])
+  renderThread([])
+  act(() => setParts([version("v1", LATER, "<p>12</p>")]))
+  expect(frame()?.srcdoc).toContain("<p>12</p>")
+
+  act(() => setParts([version("v1", LATER, "<p>12</p>"), version("v2", LATER, "<p>13</p>")]))
+  expect(frame()?.srcdoc).toContain("<p>13</p>")
+})
+
+it("opens nothing by itself for parts read late or while the tab is in the background", () => {
+  setParts([])
+  renderThread([])
+  act(() => setParts([version("v1", EARLIER, "<p>12</p>")]))
+  expect(frame()).toBeNull()
+  cleanup()
+
+  setParts([])
+  renderThread([], false)
+  act(() => setParts([version("v1", LATER, "<p>12</p>")]))
+  expect(frame()).toBeNull()
+})
+
+it("links the page in a browser tab of its own", () => {
+  const part = version("v1", EARLIER, "<p>12</p>")
+  setParts([part])
+  renderThread([part])
+
+  const link = screen.getByRole("link", { name: "Open Costs in a new browser tab" })
+  expect(link.getAttribute("href")).toMatch(/\/threads\/t1\/widgets\/w1\/page$/)
+})

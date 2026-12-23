@@ -7,6 +7,7 @@
   id), which `changes()` listens to; `backend.routes.threads` relays it to sockets as `ui_parts_changed`
 - A part whose content object holds `contextPending: true` (`lib.thread_shell`'s `!` runs) waits for the thread's
   next send: `take_pending_context` clears the mark in one UPDATE, so of several workers only one gets each part
+- A widget (`WIDGET_TOOL`) is one part per version, content `{widget, title, html}`; the newest one counts
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
 
 CHANNEL = "thread_ui_parts"
 PENDING_CONTEXT_KEY = "contextPending"
+WIDGET_TOOL = "show_widget"
 
 
 @dataclass(frozen=True)
@@ -70,6 +72,16 @@ class ThreadUiParts:
                 (thread_id,),
             ).fetchall()
         return [UiPart(*row) for row in rows]
+
+    def widget(self, thread_id: str, widget_id: str) -> UiPart | None:
+        """The newest version of a widget the thread's agent showed, None when it has none."""
+        with self._pool.connection() as connection:
+            row = connection.execute(
+                "SELECT call_id, tool, tool_call_id, at, content FROM thread_ui_parts"
+                " WHERE thread_id = %s AND tool = %s AND content @> %s ORDER BY at DESC, seq DESC LIMIT 1",
+                (thread_id, WIDGET_TOOL, Jsonb({"widget": widget_id})),
+            ).fetchone()
+        return UiPart(*row) if row else None
 
     def take_pending_context(self, thread_id: str) -> list[UiPart]:
         """Clear the thread's pending-context marks and answer those parts, oldest first; each part is taken once."""

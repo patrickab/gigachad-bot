@@ -51,6 +51,8 @@ interface HtmlFrameProps {
   title: string
   /** Height beyond which the document scrolls inside the frame. */
   maxHeightPx?: number
+  /** Take the height of the flex column it sits in instead of the document's. */
+  isFilling?: boolean
 }
 
 /** Put the CSP and the height reporter ahead of the document's own markup, after its doctype (keeps standards mode). */
@@ -67,7 +69,7 @@ function readReportedHeight(data: unknown): number | null {
   return isHeightMessage && isValidHeight ? (message.height as number) : null
 }
 
-export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX }: HtmlFrameProps) {
+export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, isFilling = false }: HtmlFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [contentHeightPx, setContentHeightPx] = useState(INITIAL_HEIGHT_PX)
   const frameDocument = useMemo(() => withFramePreamble(html), [html])
@@ -93,7 +95,7 @@ export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX }: 
       style={{
         display: "block",
         width: "100%",
-        height: Math.min(contentHeightPx, maxHeightPx),
+        ...(isFilling ? { flex: "1 1 0", minHeight: 0 } : { height: Math.min(contentHeightPx, maxHeightPx) }),
         border: 0,
         background: "transparent",
       }}

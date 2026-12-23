@@ -7,7 +7,7 @@
 // - `close()` must run after every test (e.g. in `afterEach`): it stops the server and aborts running calls
 import type { Engine, InjectedContext, Json, SessionId, TurnId } from "harness-bridge";
 import { createToolServer, type Tool, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
-import type { PublishedUiPart, SecretStore, ToolDeps } from "../../src/tools/deps";
+import type { PublishedUiPart, SecretStore, ToolDeps, WidgetStore } from "../../src/tools/deps";
 
 const SERVER_NAME = "gigachad";
 const PROTOCOL_VERSION = "2025-06-18";
@@ -75,7 +75,7 @@ export type FakeToolDeps = ToolDeps & {
   statuses: { session: SessionId; key: string; text: string | null }[];
 };
 
-export type ToolDepsOverrides = Partial<Omit<ToolDeps, "secrets">> & { secrets?: Partial<SecretStore> };
+export type ToolDepsOverrides = Partial<Omit<ToolDeps, "secrets" | "widgets">> & { secrets?: Partial<SecretStore>; widgets?: Partial<WidgetStore> };
 
 /**
  * A `ToolDeps` that records wakes, injections, published UI-only parts, status lines and error notices; every part a
@@ -88,7 +88,7 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
   const publishedUiParts: FakeToolDeps["publishedUiParts"] = [];
   const errorNotices: FakeToolDeps["errorNotices"] = [];
   const statuses: FakeToolDeps["statuses"] = [];
-  const { secrets: secretOverrides, ...depsOverrides } = overrides;
+  const { secrets: secretOverrides, widgets: widgetOverrides, ...depsOverrides } = overrides;
   return {
     wakes,
     injections,
@@ -118,6 +118,11 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
       allowedNames: async () => notFaked("secrets.allowedNames"),
       resolve: async () => notFaked("secrets.resolve"),
       ...secretOverrides,
+    },
+    widgets: {
+      save: async () => notFaked("widgets.save"),
+      read: async () => notFaked("widgets.read"),
+      ...widgetOverrides,
     },
   };
 }

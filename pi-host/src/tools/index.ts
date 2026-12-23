@@ -7,5 +7,6 @@ import { memoryTools } from "./memory.ts";
 import { processTools } from "./process.ts";
 import { secretTools } from "./secrets.ts";
 import { webTools } from "./web.ts";
+import { widgetTools } from "./widget.ts";
 
-export const TOOL_FACTORIES: readonly ToolFactory[] = [processTools, webTools, intercomTools, secretTools, browserTools, memoryTools];
+export const TOOL_FACTORIES: readonly ToolFactory[] = [processTools, webTools, intercomTools, secretTools, browserTools, memoryTools, widgetTools];

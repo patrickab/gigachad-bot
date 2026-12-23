@@ -171,7 +171,7 @@ export function BrowserPanel({ browser, onShownChange }: BrowserProps) {
 /** The browser as a tab of the file panel. */
 export function BrowserTab(props: BrowserProps) {
   return (
-    <PinnedPanel id="browser" label="Browser" icon={Globe} order={BROWSER_TAB_ORDER}>
+    <PinnedPanel id="browser" label="Agent" icon={Globe} order={BROWSER_TAB_ORDER}>
       <BrowserPanel {...props} />
     </PinnedPanel>
   )

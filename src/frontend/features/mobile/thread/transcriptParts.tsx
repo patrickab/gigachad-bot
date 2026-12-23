@@ -16,7 +16,7 @@ import { ArrowDownToLine, ChevronRight, Loader2, TerminalSquare } from "lucide-r
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { Json, NestedToolCall, ThreadImage, ThreadItem } from "@/lib/client"
 import {
-  codemodeScriptOf, injectedContextLabel, nestedCallDepths, nestedCallState, piCustomText, SHELL_UI_PART_TOOL, shellRunOf, type NestedCallState,
+  codemodeScriptOf, injectedContextLabel, nestedCallDepths, nestedCallState, piCustomText, SHELL_UI_PART_TOOL, shellRunOf, WIDGET_UI_PART_TOOL, widgetOf, type NestedCallState,
 } from "@/lib/domain/threads"
 import { cn, isRecord } from "@/lib/utils"
 import { threadHref } from "../routes"
@@ -204,6 +204,8 @@ function UiPartView({ part }: { part: UiPartItem }) {
       </div>
     )
   }
+  const widget = part.tool === WIDGET_UI_PART_TOOL ? widgetOf(content) : null
+  if (widget) return <p className="text-xs text-ink-muted">Widget: {widget.title}</p>
   const text = typeof content === "string" ? content : JSON.stringify(content, null, 2)
   return <pre className={PRE_CLASS}>{text}</pre>
 }

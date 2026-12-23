@@ -46,7 +46,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useSettings: () => stable.settings,
   useNeovimSetting: () => stable.neovim,
 }))
-vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {} }))
+vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {}, useRevealPanelTab: () => () => {} }))
 
 // The top bar and the composer, counted and profiled around the real components. Pi's top bar renders into the bar's slots through portals
 vi.mock("../PiTopBar", async (importOriginal) => {

@@ -79,7 +79,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, WebSocket
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.routing import APIRoute
 from psycopg_pool import ConnectionPool
 from pydantic import Base64Bytes, JsonValue, SecretStr, TypeAdapter, ValidationError, model_validator
@@ -313,6 +313,16 @@ class SecretRequestView(ContractModel):
 
 class SecretRequestsAnswer(ContractModel):
     requests: list[SecretRequestView]
+
+
+# The same limits the panel's frame sets (`features/conversation/tools/HtmlFrame.tsx`).
+WIDGET_PAGE_HEADERS = {
+    "Content-Security-Policy": "sandbox allow-scripts; default-src https: data: blob: 'unsafe-inline' 'unsafe-eval';"
+    " connect-src 'none'; form-action 'none'",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store",
+}
 
 
 class UiPartView(ContractModel):
@@ -1057,6 +1067,15 @@ async def get_ui_parts(thread_id: OwnedThread, ui_parts: UiParts) -> UiPartsAnsw
     """The thread's UI-only parts, oldest first."""
     parts = await asyncio.to_thread(ui_parts.parts, thread_id)
     return UiPartsAnswer(parts=[UiPartView.of(part) for part in parts])
+
+
+@http_router.get("/{thread_id}/widgets/{widget_id}/page", response_class=HTMLResponse)
+async def get_widget_page(thread_id: OwnedThread, widget_id: str, ui_parts: UiParts) -> HTMLResponse:
+    """A widget's newest version as a page of its own; the sandbox gives it an opaque origin, so it reaches nothing of the app."""
+    part = await asyncio.to_thread(ui_parts.widget, thread_id, widget_id)
+    if part is None or not isinstance(part.content, dict):
+        raise HTTPException(status_code=404, detail="Widget not found")
+    return HTMLResponse(str(part.content.get("html", "")), headers=WIDGET_PAGE_HEADERS)
 
 
 @http_router.get("/{thread_id}/checkpoints")

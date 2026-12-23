@@ -35,6 +35,8 @@ import { toolsStateDir } from "./process.ts";
 export const TOOL_SERVER_NAME = "gigachad";
 /** The bound-token state file `startToolHost` uses by default. */
 export const TOOL_SERVER_STATE_PATH = `${toolsStateDir}/tool-server.json`;
+/** The tool name widgets are stored under (`lib.thread_ui_parts` `WIDGET_TOOL`). */
+const WIDGET_TOOL = "show_widget";
 const DEFAULT_TOOLS_PORT = 8320;
 const SUPERVISOR_ROLE = "supervisor";
 const SECRET_NAME = /^[A-Z_][A-Z0-9_]*$/;
@@ -103,6 +105,13 @@ export async function startToolHost({
         item: { type: "notice", origin: { kind: "toolServer", server: TOOL_SERVER_NAME }, level: "error", text },
       }),
     secrets: secretStore(backend, secretValues, rolesDirectory),
+    widgets: {
+      save: (session, widget) =>
+        backend.publishUiPart(session, {
+          session, role: "", tool: WIDGET_TOOL, callId: `${WIDGET_TOOL}-${crypto.randomUUID()}`, at: new Date().toISOString(), content: widget,
+        }),
+      read: (session, widget) => backend.widget(session, widget),
+    },
   };
   const tools: Tool[] = factories.flatMap((factory) => factory(deps));
   const fixedTokens = fixedToken ? [{ token: fixedToken, role: SUPERVISOR_ROLE, tools: tools.map((tool) => tool.name) }] : [];
