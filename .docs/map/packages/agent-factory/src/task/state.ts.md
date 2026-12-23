@@ -43,7 +43,6 @@ Factory task state, without Pi, git or I/O.
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/views/task-detail.ts`](../views/task-detail.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
-- [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-cancel.ts`](../wave/wave-cancel.ts.md)
 - [`packages/agent-factory/src/wave/wave-fixes.ts`](../wave/wave-fixes.ts.md)
@@ -61,10 +60,10 @@ Factory task state, without Pi, git or I/O.
 | --- | --- | --- | --- | --- | --- |
 | [`isFinal`](#interface-isFinal) | constant | ×13 | ×16 |  | `packages/agent-factory/src/task/state.ts:30` |
 | [`rebuild`](#interface-rebuild) | function | ×7 | ×9 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:299-307` |
-| [`messageText`](#interface-messageText) | function | ×6 | ×8 | The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines. | `packages/agent-factory/src/task/state.ts:315-319` |
 | [`GateData`](#interface-GateData) | type | ×5 | ×10 | A gate step of a round (`gates`), a merge (`merge_gates`) or an `after_merge` hook, as the session stores it. | `packages/agent-factory/src/task/state.ts:74` |
 | [`Snapshot`](#interface-Snapshot) | interface | ×5 | ×24 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:136-184` |
 | [`isResting`](#interface-isResting) | constant | ×5 | ×13 |  | `packages/agent-factory/src/task/state.ts:28` |
+| [`messageText`](#interface-messageText) | function | ×5 | ×6 | The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines. | `packages/agent-factory/src/task/state.ts:315-319` |
 | [`Spent`](#interface-Spent) | type | ×4 | ×5 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:120` |
 | [`Task`](#interface-Task) | interface | ×4 | ×8 |  | `packages/agent-factory/src/task/state.ts:57-66` |
 | [`TaskAgents`](#interface-TaskAgents) | interface | ×4 | ×4 | A task's launches, written once by `launchTask`: they do not change between rounds. | `packages/agent-factory/src/task/state.ts:36-38` |
@@ -134,16 +133,6 @@ export function rebuild(entries: Iterable<{ type?: unknown }>): Snapshot | undef
 
 The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries are skipped.
 
-<a id="interface-messageText"></a>
-
-**`messageText`** · `packages/agent-factory/src/task/state.ts:315-319` · function · ×6 files · ×8 uses
-
-```ts
-export function messageText(message: { content?: unknown }): string
-```
-
-The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines.
-
 <a id="interface-GateData"></a>
 
 **`GateData`** · `packages/agent-factory/src/task/state.ts:74` · type · ×5 files · ×10 uses
@@ -171,6 +160,16 @@ What the extension knows about its task: rebuilt from the session's entries, upd
 ```ts
 export const isResting
 ```
+
+<a id="interface-messageText"></a>
+
+**`messageText`** · `packages/agent-factory/src/task/state.ts:315-319` · function · ×5 files · ×6 uses
+
+```ts
+export function messageText(message: { content?: unknown }): string
+```
+
+The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines.
 
 <a id="interface-Spent"></a>
 

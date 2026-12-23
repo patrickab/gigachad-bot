@@ -30,14 +30,14 @@ A wave's orchestrator session as a look reads it (`readWaveOrchestrator`): its t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveOrchestrator`](#interface-WaveOrchestrator) | type | ×3 | ×6 | A wave's orchestrator session as read once per look: its turns, its summary, its running turn's subject, the questions… | `packages/agent-factory/src/wave/orchestrator-session.ts:55` |
-| [`isWavesAddCall`](#interface-isWavesAddCall) | constant | ×3 | ×3 | An orchestrator's `factory` call adding tasks to its wave (`waves.add`). | `packages/agent-factory/src/wave/orchestrator-session.ts:24` |
-| [`turnsTime`](#interface-turnsTime) | function | ×2 | ×2 |  | `packages/agent-factory/src/wave/orchestrator-session.ts:75-77` |
-| [`readWaveOrchestrator`](#interface-readWaveOrchestrator) | function | ×1 | ×1 | The orchestrator of `wave`, null before its first turn; `events`: the wave's log, `waveRecords`: its agent records. | `packages/agent-factory/src/wave/orchestrator-session.ts:58-73` |
+| [`WaveOrchestrator`](#interface-WaveOrchestrator) | type | ×3 | ×6 | A wave's orchestrator session as read once per look: its turns, its summary, its running turn's subject, the questions… | `packages/agent-factory/src/wave/orchestrator-session.ts:87` |
+| [`isWavesAddCall`](#interface-isWavesAddCall) | constant | ×3 | ×3 | An orchestrator's `factory` call adding tasks to its wave (`waves.add`). | `packages/agent-factory/src/wave/orchestrator-session.ts:26` |
+| [`turnsTime`](#interface-turnsTime) | function | ×2 | ×2 |  | `packages/agent-factory/src/wave/orchestrator-session.ts:110-112` |
+| [`readWaveOrchestrator`](#interface-readWaveOrchestrator) | function | ×1 | ×1 | The orchestrator of `wave`, null before its first turn; `events`: the wave's log, `waveRecords`: its agent records. | `packages/agent-factory/src/wave/orchestrator-session.ts:90-108` |
 
 <a id="interface-WaveOrchestrator"></a>
 
-**`WaveOrchestrator`** · `packages/agent-factory/src/wave/orchestrator-session.ts:55` · type · ×3 files · ×6 uses
+**`WaveOrchestrator`** · `packages/agent-factory/src/wave/orchestrator-session.ts:87` · type · ×3 files · ×6 uses
 
 ```ts
 export type WaveOrchestrator
@@ -48,7 +48,7 @@ turns answered, its last recorded launch. Subjects come from the turns recorded 
 
 <a id="interface-isWavesAddCall"></a>
 
-**`isWavesAddCall`** · `packages/agent-factory/src/wave/orchestrator-session.ts:24` · constant · ×3 files · ×3 uses
+**`isWavesAddCall`** · `packages/agent-factory/src/wave/orchestrator-session.ts:26` · constant · ×3 files · ×3 uses
 
 ```ts
 export const isWavesAddCall
@@ -58,7 +58,7 @@ An orchestrator's `factory` call adding tasks to its wave (`waves.add`).
 
 <a id="interface-turnsTime"></a>
 
-**`turnsTime`** · `packages/agent-factory/src/wave/orchestrator-session.ts:75-77` · function · ×2 files · ×2 uses
+**`turnsTime`** · `packages/agent-factory/src/wave/orchestrator-session.ts:110-112` · function · ×2 files · ×2 uses
 
 ```ts
 export function turnsTime(turns: SessionTurn[]): number
@@ -66,7 +66,7 @@ export function turnsTime(turns: SessionTurn[]): number
 
 <a id="interface-readWaveOrchestrator"></a>
 
-**`readWaveOrchestrator`** · `packages/agent-factory/src/wave/orchestrator-session.ts:58-73` · function · ×1 files · ×1 uses
+**`readWaveOrchestrator`** · `packages/agent-factory/src/wave/orchestrator-session.ts:90-108` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readWaveOrchestrator(wave: WaveDeclaration, events: WaveEvent[], waveRecords: readonly AgentRecord[]): Promise<WaveOrchestrator | null>

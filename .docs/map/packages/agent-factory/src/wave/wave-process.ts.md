@@ -37,12 +37,12 @@ What the wave runner process's steps share: its `CommandRunner` and stop flag, t
 | [`runner`](#interface-runner) | constant | ×3 | ×21 |  | `packages/agent-factory/src/wave/wave-process.ts:28` |
 | [`stopping`](#interface-stopping) | constant | ×3 | ×8 |  | `packages/agent-factory/src/wave/wave-process.ts:30` |
 | [`Chooser`](#interface-Chooser) | type | ×2 | ×5 | Chooses a stage change from the wave's fold read under its log lock. | `packages/agent-factory/src/wave/wave-process.ts:52` |
-| [`FactoryToolCall`](#interface-FactoryToolCall) | type | ×2 | ×5 | The `factory` tool (`callFactoryTool`) called as the supervisor, or as the wave's orchestrator on its own `wave`: the… | `packages/agent-factory/src/wave/wave-process.ts:49` |
 | [`Next`](#interface-Next) | type | ×2 | ×5 | What one look at the wave asks for next: another look now, a wait for a poke, or the end (the wave rests). | `packages/agent-factory/src/wave/wave-process.ts:26` |
 | [`isJobRunning`](#interface-isJobRunning) | function | ×2 | ×4 | Whether a background job of `kind` runs; without `kind`, whether any does. | `packages/agent-factory/src/wave/wave-process.ts:148-150` |
 | [`moveStage`](#interface-moveStage) | function | ×2 | ×6 | The one stage change of the runner: a compare-and-append on `from` (`appendWaveEvents`), the change chosen under the… | `packages/agent-factory/src/wave/wave-process.ts:69-89` |
 | [`releaseReviewSlot`](#interface-releaseReviewSlot) | function | ×2 | ×3 | Releases the held review folder, its HEAD detached so the branch is free; idempotent. | `packages/agent-factory/src/wave/wave-process.ts:129-133` |
 | [`reviewEachDeps`](#interface-reviewEachDeps) | constant | ×2 | ×2 | The review queue's process-wide part (`review-each.ts`). | `packages/agent-factory/src/wave/wave-process.ts:179-183` |
+| [`FactoryToolCall`](#interface-FactoryToolCall) | type | ×1 | ×2 | The `factory` tool (`callFactoryTool`) called as the supervisor by the wave's modules (plan stage: `plans.finish`,… | `packages/agent-factory/src/wave/wave-process.ts:49` |
 | [`MARKER_POLL_MS`](#interface-MARKER_POLL_MS) | constant | ×1 | ×1 | How often the wait looks for the poke marker. | `packages/agent-factory/src/wave/wave-process.ts:23` |
 | [`StageChoice`](#interface-StageChoice) | type | ×1 | ×1 | A stage change: where to, why, and the events that go before its `stage` event. | `packages/agent-factory/src/wave/wave-process.ts:43` |
 | [`holdReviewSlot`](#interface-holdReviewSlot) | function | ×1 | ×2 | The review folder: the pi-slot this process holds for the wave, else one leased on the wave's branch. Null when the… | `packages/agent-factory/src/wave/wave-process.ts:119-126` |
@@ -94,17 +94,6 @@ export type Chooser
 ```
 
 Chooses a stage change from the wave's fold read under its log lock.
-
-<a id="interface-FactoryToolCall"></a>
-
-**`FactoryToolCall`** · `packages/agent-factory/src/wave/wave-process.ts:49` · type · ×2 files · ×5 uses
-
-```ts
-export type FactoryToolCall
-```
-
-The `factory` tool (`callFactoryTool`) called as the supervisor, or as the wave's orchestrator on its own `wave`: the
-runner entry hands it to its stages, actions/ lies above wave.
 
 <a id="interface-Next"></a>
 
@@ -160,6 +149,17 @@ export const reviewEachDeps: Omit<ReviewEachDeps, "log" | "env">
 ```
 
 The review queue's process-wide part (`review-each.ts`).
+
+<a id="interface-FactoryToolCall"></a>
+
+**`FactoryToolCall`** · `packages/agent-factory/src/wave/wave-process.ts:49` · type · ×1 files · ×2 uses
+
+```ts
+export type FactoryToolCall
+```
+
+The `factory` tool (`callFactoryTool`) called as the supervisor by the wave's modules (plan stage: `plans.finish`,
+`plans.get`): the runner entry hands it to them, actions/ lies above wave.
 
 <a id="interface-MARKER_POLL_MS"></a>
 
