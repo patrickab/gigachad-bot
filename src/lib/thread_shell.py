@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from lib.factory_cli import _cli_environment
-from lib.thread_ui_parts import PENDING_CONTEXT_KEY, UiPart
+from lib.thread_ui_parts import PENDING_CONTEXT_KEY, WIDGET_ERROR_TOOL, UiPart
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -113,7 +113,7 @@ def shell_part(command: str, run: ShellRun, is_context: bool) -> UiPart:
 
 
 def with_context(parts: list[UiPart], text: str) -> str:
-    """*text* after the parts' runs, each as Pi gives a `!` run to the model."""
+    """*text* after the pending parts: `!` runs as Pi gives them to the model, and script errors of widgets."""
     blocks = [_context_block(part) for part in parts]
     return "\n\n".join([*blocks, text])
 
@@ -121,4 +121,6 @@ def with_context(parts: list[UiPart], text: str) -> str:
 def _context_block(part: UiPart) -> str:
     if not isinstance(part.content, dict):
         raise TypeError(f"A pending-context part holds an object, got {part.content!r} ({part.tool})")
+    if part.tool == WIDGET_ERROR_TOOL:
+        return f"Script error in widget {part.content['widget']} (\"{part.content['title']}\"):\n```\n{part.content['message']}\n```"
     return f"Ran `{part.content['command']}`\n```\n{part.content['output']}\n```"

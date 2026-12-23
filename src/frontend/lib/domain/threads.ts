@@ -449,6 +449,20 @@ export function shellRunOf(content: unknown): ShellRun | null {
 
 /** The tool whose UI-only parts are widgets: HTML pages the agent shows the user. */
 export const WIDGET_UI_PART_TOOL = "show_widget"
+export const WIDGET_ERROR_UI_PART_TOOL = "widget_error"
+
+/** A script error of a widget; pending until the thread's next message takes it to the agent. */
+export interface ThreadWidgetError {
+  title: string
+  message: string
+  isPending: boolean
+}
+
+export function widgetErrorOf(content: unknown): ThreadWidgetError | null {
+  if (!isRecord(content)) return null
+  const { title, message, contextPending } = content
+  return typeof title === "string" && typeof message === "string" ? { title, message, isPending: contextPending === true } : null
+}
 
 /** One version of a widget; `widget` is its id in the thread, the newest version counts. */
 export interface ThreadWidget {

@@ -344,6 +344,10 @@ class ShellBody(ContractModel):
     context: bool
 
 
+class WidgetErrorBody(ContractModel):
+    message: str
+
+
 class ShellAnswer(ContractModel):
     output: str
     exit_code: int | None
@@ -1047,6 +1051,12 @@ async def get_widget_page(thread_id: OwnedThread, widget_id: str, ui_parts: UiPa
     if part is None or not isinstance(part.content, dict):
         raise HTTPException(status_code=404, detail="Widget not found")
     return HTMLResponse(str(part.content.get("html", "")), headers=WIDGET_PAGE_HEADERS)
+
+
+@http_router.post("/{thread_id}/widgets/{widget_id}/errors", status_code=204)
+async def post_widget_error(thread_id: OwnedThread, widget_id: str, body: WidgetErrorBody, ui_parts: UiParts) -> None:
+    """A script error of the shown widget; the agent gets it with the thread's next send, each one once per version."""
+    await asyncio.to_thread(ui_parts.add_widget_error, thread_id, widget_id, body.message)
 
 
 @http_router.get("/{thread_id}/checkpoints")

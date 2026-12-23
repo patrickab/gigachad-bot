@@ -16,7 +16,8 @@ const live = vi.hoisted(() => {
     set: (next: unknown) => { state = next; listeners.forEach((listener) => listener()) },
   }
 })
-vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<object>(), liveThread: () => live }))
+const reportWidgetError = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<object>(), liveThread: () => live, reportWidgetError }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
@@ -95,4 +96,16 @@ it("links the page in a browser tab of its own", () => {
 
   const link = screen.getByRole("link", { name: "Open Costs in a new browser tab" })
   expect(link.getAttribute("href")).toMatch(/\/threads\/t1\/widgets\/w1\/page$/)
+})
+
+it("reports a script error of the open widget, from its own frame only", () => {
+  setParts([])
+  renderThread([])
+  act(() => setParts([version("v1", LATER, "<script>x()</script>")]))
+
+  const data = { type: "gigachad:html-frame-error", message: "x is not defined (line 1)" }
+  window.dispatchEvent(new MessageEvent("message", { data, source: window }))
+  expect(reportWidgetError).not.toHaveBeenCalled()
+  window.dispatchEvent(new MessageEvent("message", { data, source: frame()?.contentWindow }))
+  expect(reportWidgetError).toHaveBeenCalledExactlyOnceWith("t1", "w1", "x is not defined (line 1)")
 })

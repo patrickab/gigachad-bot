@@ -8,8 +8,9 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads, tool_server
-from lib import engine
+from lib import engine, thread_shell
 from lib.thread_owners import ThreadOwners
+from lib.thread_ui_parts import ThreadUiParts
 from tests.conftest import create_user
 from tests.support.routes import route_client
 
@@ -165,3 +166,32 @@ def test_a_posted_part_reaches_the_sockets_subscribed_to_the_thread_as_ui_parts_
         _post_part("mine", OLDER_PART)
 
         assert socket.receive_json() == {"type": "ui_parts_changed", "threadId": "mine"}
+
+
+def test_a_widgets_script_error_goes_to_the_agent_once_per_version(pool, alice):
+    _post_part("mine", _widget_part("v1", 1, "<p>old</p>"))
+    client = _client(alice)
+    ui_parts = ThreadUiParts(pool)
+    report = {"message": "x is not defined"}
+
+    assert client.post("/api/threads/mine/widgets/w1/errors", json=report).status_code == 204
+    client.post("/api/threads/mine/widgets/w1/errors", json=report)
+    message = thread_shell.with_context(ui_parts.take_pending_context("mine"), "go on")
+
+    assert message.count("x is not defined") == 1
+    assert message.startswith('Script error in widget w1 ("Costs")')
+    assert message.endswith("go on")
+    client.post("/api/threads/mine/widgets/w1/errors", json=report)
+    assert ui_parts.take_pending_context("mine") == []
+
+    _post_part("mine", _widget_part("v2", 2, "<p>new</p>"))
+    for number in range(5):
+        client.post("/api/threads/mine/widgets/w1/errors", json={"message": f"error {number}"})
+    assert len(ui_parts.take_pending_context("mine")) == 3
+
+
+def test_another_users_widget_takes_no_error(pool, alice, bob):
+    _post_part("theirs", _widget_part("v1", 1, "<p>private</p>"))
+
+    assert _client(alice).post("/api/threads/theirs/widgets/w1/errors", json={"message": "x"}).status_code == 404
+    assert ThreadUiParts(pool).take_pending_context("theirs") == []

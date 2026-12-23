@@ -277,3 +277,9 @@ export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Prom
   const path = { thread_id: threadId }
   return dataOf(apiClient.GET("/api/threads/{thread_id}/usage", { params: { path }, signal })) as Promise<ThreadUsage>
 }
+
+/** Hand a script error of a shown widget to the thread's agent, with the next message. */
+export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void> {
+  const path = { thread_id: threadId, widget_id: widget }
+  await dataOf(apiClient.POST("/api/threads/{thread_id}/widgets/{widget_id}/errors", { params: { path }, body: { message } }))
+}

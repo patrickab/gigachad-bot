@@ -2,20 +2,21 @@
 // - A version is a UI-only part `{widget, title, html}`; a tab always shows the newest one, so an edit updates an open tab
 // - A new version opens and comes to the front by itself only when it arrives live in the thread the user is looking at;
 //   loaded ones and those of a background tab wait for a click on their row
+// - A script error of an open widget goes to the backend, which hands it to the agent with the next message; its row says so
 // - Untrusted pages: framed by `HtmlFrame`, and as a browser tab of their own served in a sandbox (`threadWidgetPageUrl`)
 // - `PiTab.tsx` wraps its thread in `ThreadWidgets`; a transcript outside it shows the rows without the button.
 //   Importing this module registers the row
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react"
-import { ExternalLink, PanelsTopLeft } from "lucide-react"
+import { ExternalLink, PanelsTopLeft, TriangleAlert } from "lucide-react"
 import { useTabActive } from "@/contexts/TabContext"
 import { HtmlFrame } from "@/features/conversation/tools/HtmlFrame"
 import { PinnedPanel, useRevealPanelTab } from "@/features/editor/FilePanel"
 import { registerUiPartRenderer } from "@/features/threads/renderers"
 import { useThreadSelector } from "@/features/threads/useThread"
-import { liveThread, threadWidgetPageUrl, type LiveThreadState } from "@/lib/client"
-import { WIDGET_UI_PART_TOOL, widgetOf, type ThreadWidget, type UiPart } from "@/lib/domain/threads"
+import { liveThread, reportWidgetError, threadWidgetPageUrl, type LiveThreadState } from "@/lib/client"
+import { WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, widgetErrorOf, widgetOf, type ThreadWidget, type UiPart } from "@/lib/domain/threads"
 
 /** The panel's pinned tabs after the preview (3). */
 const WIDGET_TAB_ORDER = 4
@@ -70,6 +71,8 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
     setOpenIds((ids) => (ids.includes(widget) ? ids : [...ids, widget]))
     revealTab(tabId(widget))
   }, [revealTab])
+  // Losing a report only costs the agent the hint, the user sees the broken page either way
+  const reportError = (widget: string, message: string) => void reportWidgetError(threadId, widget, message).catch(() => {})
   const close = (widget: string) => setOpenIds((ids) => ids.filter((id) => id !== widget))
   useArrivingWidgets(threadId, (widget) => {
     if (isActive && document.visibilityState === "visible") open(widget)
@@ -83,7 +86,7 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
         const widget = widgets.get(id)
         return widget && (
           <PinnedPanel key={id} id={tabId(id)} label={widget.title} icon={PanelsTopLeft} order={WIDGET_TAB_ORDER} onClose={() => close(id)}>
-            <HtmlFrame html={widget.html} title={widget.title} isFilling />
+            <HtmlFrame html={widget.html} title={widget.title} isFilling onScriptError={(message) => reportError(id, message)} />
           </PinnedPanel>
         )
       })}
@@ -122,4 +125,17 @@ function WidgetRow({ widget }: { widget: ThreadWidget }) {
 registerUiPartRenderer(WIDGET_UI_PART_TOOL, (part, next) => {
   const widget = widgetOf(part.content)
   return widget ? <WidgetRow widget={widget} /> : next()
+})
+
+registerUiPartRenderer(WIDGET_ERROR_UI_PART_TOOL, (part, next) => {
+  const error = widgetErrorOf(part.content)
+  if (!error) return next()
+  return (
+    <p className="my-1 flex items-center gap-1.5 px-1 text-xs text-ink-muted">
+      <TriangleAlert size={12} aria-hidden="true" className="shrink-0" />
+      <span className="min-w-0 truncate" title={error.message}>
+        Script error in {error.title}: {error.message}{error.isPending && " (sent with your next message)"}
+      </span>
+    </p>
+  )
 })
