@@ -56,7 +56,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callAction`](actions/namespaces.ts.md#interface-callAction) | function | ×5 | ×8 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/namespaces.ts:131` |
+| [`callAction`](actions/namespaces.ts.md#interface-callAction) | function | ×5 | ×8 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/namespaces.ts:129` |
 | [`ActionResult`](actions/namespaces.ts.md#interface-ActionResult) | type | ×3 | ×3 | What the action `N` answers. | `packages/agent-factory/src/actions/namespaces.ts:72` |
 | [`callFactoryTool`](actions/factory-tool.ts.md#interface-callFactoryTool) | function | ×3 | ×4 | Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent is… | `packages/agent-factory/src/actions/factory-tool.ts:90-102` |
 | [`ACTIONS`](actions/namespaces.ts.md#interface-ACTIONS) | constant | ×2 | ×6 | Every namespace's actions, in the namespaces' order. Two namespaces naming one action fail on load. | `packages/agent-factory/src/actions/namespaces.ts:75-83` |
@@ -71,7 +71,7 @@
 | [`hasView`](actions/factory-tool.ts.md#interface-hasView) | function | ×1 | ×1 | Whether an agent may call `name`: it has a view. | `packages/agent-factory/src/actions/factory-tool.ts:38-40` |
 | [`offeredActions`](actions/factory-tool.ts.md#interface-offeredActions) | function | ×1 | ×1 | The actions the `factory` tool offers `role`: its callable ones, the supervisor's but the repair actions. | `packages/agent-factory/src/actions/factory-tool.ts:52-55` |
 
-**`callAction`** · `packages/agent-factory/src/actions/namespaces.ts:131` · function · ×5 files · ×8 uses
+**`callAction`** · `packages/agent-factory/src/actions/namespaces.ts:129` · function · ×5 files · ×8 uses
 
 ```ts
 export async function callAction<N extends ActionName>(name: N, params?: unknown, options?: CallOptions): Promise<ActionResult<N>>

@@ -8,7 +8,7 @@ Renders the module map text and picks the paths of a narrow map; pure, no I/O.
 
 ## Imports
 
-- [`packages/memory-store/ts/index.ts`](../../index.ts.md)
+- [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/render.ts`](../notes/render.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](../notes/types.ts.md)
 - [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)

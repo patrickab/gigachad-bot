@@ -8,7 +8,7 @@ The one line format of every text the user_memory plugin answers agents (contrac
 
 ## Imports
 
-- [`packages/memory-store/ts/render/tree.ts`](../render/tree.ts.md)
+- [`packages/memory-store/ts/plugin-kit.ts`](../plugin-kit.ts.md)
 - [`packages/memory-store/ts/user_memory/topics.ts`](topics.ts.md)
 
 ## Imported by

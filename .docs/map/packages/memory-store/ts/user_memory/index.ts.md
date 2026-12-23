@@ -8,7 +8,7 @@ Library entry of the user_memory plugin, published as `memory-store/user-memory`
 
 ## Imports
 
-- [`packages/memory-store/ts/render/sync.ts`](../render/sync.ts.md)
+- [`packages/memory-store/ts/plugin-kit.ts`](../plugin-kit.ts.md)
 - [`packages/memory-store/ts/user_memory/edit.ts`](edit.ts.md)
 - [`packages/memory-store/ts/user_memory/pages.ts`](pages.ts.md)
 - [`packages/memory-store/ts/user_memory/prompt.ts`](prompt.ts.md)

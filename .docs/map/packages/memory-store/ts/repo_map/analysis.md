@@ -40,7 +40,7 @@
 | [`languageOf`](analysis/index.ts.md#interface-languageOf) | function | ×4 | ×4 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:22-24` |
 | [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | re-export | ×2 | ×9 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
 | [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | interface | ×2 | ×9 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:88-101` |
-| [`CACHE_DIRECTORY`](analysis/cache.ts.md#interface-CACHE_DIRECTORY) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:43` |
+| [`CACHE_DIRECTORY`](analysis/cache.ts.md#interface-CACHE_DIRECTORY) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:42` |
 | [`LanguageId`](analysis/types.ts.md#interface-LanguageId) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
 | [`LanguageId`](analysis/types.ts.md#interface-LanguageId) | type | ×1 | ×1 | Id of a language unit, e.g. "typescript", "tsx", "javascript", "jsx", "python", "rust". | `packages/memory-store/ts/repo_map/analysis/types.ts:10` |
 | [`NameUse`](analysis/types.ts.md#interface-NameUse) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
@@ -67,7 +67,7 @@ Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](analysis/type
 export interface FileAnalysis
 ```
 
-**`CACHE_DIRECTORY`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:43` · constant · ×1 files · ×1 uses
+**`CACHE_DIRECTORY`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:42` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CACHE_DIRECTORY

@@ -13,8 +13,6 @@ Renders a nested-bullet tree of nodes with one-line descriptors (contract tree-r
 ## Imported by
 
 - [`packages/memory-store/ts/index.ts`](../index.ts.md)
-- [`packages/memory-store/ts/user_memory/lines.ts`](../user_memory/lines.ts.md)
-- [`packages/memory-store/ts/user_memory/pages.ts`](../user_memory/pages.ts.md)
 
 ## Interfaces
 

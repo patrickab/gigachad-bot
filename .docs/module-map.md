@@ -146,9 +146,7 @@
 │   │   │   └── scout.role.md                     ?
 │   │   ├── scripts/                              ?
 │   │   │   ├── answer-samples.ts                 Writes `src/answer-samples.ts`, the published sample answers of `agent-factory/answer-samples`, from `answerSamples`…
-│   │   │   ├── backfill-wave-tables.ts           One-time backfill of `Kept.table` (contract agent-table): `bun scripts/backfill-wave-tables.ts`, run once by the…
 │   │   │   ├── changed-tests.ts                  The test gate (`task_gates`, `merge_gates`): runs the test files repo-map says the change can affect (contract…
-│   │   │   ├── migrate-repo-settings.ts          One-time move of the per-repository settings out of the core store (contract factory-yaml-settings): `bun…
 │   │   │   ├── tool-sizes.ts                     Prints a markdown report of the size of every tool the factory registers, per agent role and for the supervisor.
 │   │   │   └── waves-list-sample.ts              Prints one real `waves.list {origin}` full view as JSON on stdout (contract waves-list-answer, the published sample):…
 │   │   ├── src/                                  ?
@@ -510,7 +508,6 @@
 │       │   │   └── tsconfig.json.md              ?
 │       │   └── module-map.md                     ?
 │       ├── .gitignore                            ?
-│       ├── DECISIONS.md                          ?
 │       ├── README.md                             ?
 │       ├── apps/                                 ?
 │       │   └── repo-map-explorer/                ?
@@ -545,6 +542,7 @@
 │       │   ├── log/                              ?
 │       │   │   ├── index.ts                      Log surface: the log primitive (records).
 │       │   │   └── records.ts                    The append-only log primitive: typed records, Log class with folds, schemas for audiences, and the tool-facing Role.
+│       │   ├── plugin-kit.ts                     The core surface memory-store's plugins (`ts/user_memory/`, `ts/repo_map/`) import, and the only one.
 │       │   ├── render/                           ?
 │       │   │   ├── sync.ts                       Make a folder hold exactly a set of rendered pages (contract markdown-sync): the one page sync of the user_memory…
 │       │   │   └── tree.ts                       Renders a nested-bullet tree of nodes with one-line descriptors (contract tree-render); pure, no I/O.

@@ -24,7 +24,7 @@ Facts:
 
 ## Imports
 
-- [`packages/memory-store/ts/index.ts`](../../index.ts.md)
+- [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/store.ts`](../store.ts.md)
 - [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)

@@ -25,7 +25,6 @@ A wave's table (contract agent-table): one row per agent of its look with its se
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/backfill-wave-tables.ts`](../../scripts/backfill-wave-tables.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/wave/wave-kept.ts`](wave-kept.ts.md)
@@ -34,12 +33,12 @@ A wave's table (contract agent-table): one row per agent of its look with its se
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`computeWaveTable`](#interface-computeWaveTable) | function | ×3 | ×3 | The table of the wave as `look` shows it, computed now. | `packages/agent-factory/src/wave/wave-table.ts:52-81` |
+| [`computeWaveTable`](#interface-computeWaveTable) | function | ×2 | ×2 | The table of the wave as `look` shows it, computed now. | `packages/agent-factory/src/wave/wave-table.ts:52-81` |
 | [`waveTable`](#interface-waveTable) | function | ×1 | ×1 | The wave `waveId`'s table: its kept one once final, else computed now. | `packages/agent-factory/src/wave/wave-table.ts:35-38` |
 
 <a id="interface-computeWaveTable"></a>
 
-**`computeWaveTable`** · `packages/agent-factory/src/wave/wave-table.ts:52-81` · function · ×3 files · ×3 uses
+**`computeWaveTable`** · `packages/agent-factory/src/wave/wave-table.ts:52-81` · function · ×2 files · ×2 uses
 
 ```ts
 export async function computeWaveTable(look: WaveLook): Promise<WaveTable>

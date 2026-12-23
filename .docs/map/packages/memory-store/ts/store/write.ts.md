@@ -32,21 +32,20 @@ Facts:
 ## Imported by
 
 - [`packages/memory-store/ts/store/index.ts`](index.ts.md)
-- [`packages/memory-store/ts/user_memory/edit.ts`](../user_memory/edit.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createMemoryStore`](#interface-createMemoryStore) | function | ×4 | ×3 | Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones. | `packages/memory-store/ts/store/write.ts:98-113` |
+| [`createMemoryStore`](#interface-createMemoryStore) | function | ×4 | ×3 | Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones. | `packages/memory-store/ts/store/write.ts:87-102` |
 | [`MemoryOpResult`](#interface-MemoryOpResult) | type | ×2 | ×1 |  | `packages/memory-store/ts/store/write.ts:41-43` |
-| [`applyMemoryOps`](#interface-applyMemoryOps) | function | ×2 | ×1 | One result per op, in the order of `ops`; `ops` is unvalidated input. | `packages/memory-store/ts/store/write.ts:281-289` |
+| [`applyMemoryOps`](#interface-applyMemoryOps) | function | ×2 | ×1 | One result per op, in the order of `ops`; `ops` is unvalidated input. | `packages/memory-store/ts/store/write.ts:270-278` |
 | [`CreatedMemoryStore`](#interface-CreatedMemoryStore) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/write.ts:32` |
 | [`MemoryOp`](#interface-MemoryOp) | type | ×1 | ×0 |  | `packages/memory-store/ts/store/write.ts:34-39` |
 
 <a id="interface-createMemoryStore"></a>
 
-**`createMemoryStore`** · `packages/memory-store/ts/store/write.ts:98-113` · function · ×4 files · ×3 uses
+**`createMemoryStore`** · `packages/memory-store/ts/store/write.ts:87-102` · function · ×4 files · ×3 uses
 
 ```ts
 export async function createMemoryStore(
@@ -70,7 +69,7 @@ export type MemoryOpResult
 
 <a id="interface-applyMemoryOps"></a>
 
-**`applyMemoryOps`** · `packages/memory-store/ts/store/write.ts:281-289` · function · ×2 files · ×1 uses
+**`applyMemoryOps`** · `packages/memory-store/ts/store/write.ts:270-278` · function · ×2 files · ×1 uses
 
 ```ts
 export async function applyMemoryOps(

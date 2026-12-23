@@ -27,7 +27,6 @@ The wave as clients see it: its look (`lookWave`), its tasks' views (`taskView`,
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/backfill-wave-tables.ts`](../../scripts/backfill-wave-tables.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
@@ -59,7 +58,7 @@ The wave as clients see it: its look (`lookWave`), its tasks' views (`taskView`,
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lookWave`](#interface-lookWave) | function | ×18 | ×27 | The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and runs.… | `packages/agent-factory/src/wave/wave-views.ts:156-216` |
+| [`lookWave`](#interface-lookWave) | function | ×17 | ×26 | The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and runs.… | `packages/agent-factory/src/wave/wave-views.ts:156-216` |
 | [`waveTaskViews`](#interface-waveTaskViews) | function | ×10 | ×13 | The looks of the wave's started tasks by key (`taskLook`), with their views and wall time by state as maps of their… | `packages/agent-factory/src/wave/wave-views.ts:57-81` |
 | [`taskView`](#interface-taskView) | function | ×9 | ×20 |  | `packages/agent-factory/src/wave/wave-views.ts:42-44` |
 | [`WaveLook`](#interface-WaveLook) | type | ×6 | ×8 | A wave's view and the log it was folded from (a notice keys on it), its agents, when it left the queue and when it… | `packages/agent-factory/src/wave/wave-views.ts:120` |
@@ -78,7 +77,7 @@ The wave as clients see it: its look (`lookWave`), its tasks' views (`taskView`,
 
 <a id="interface-lookWave"></a>
 
-**`lookWave`** · `packages/agent-factory/src/wave/wave-views.ts:156-216` · function · ×18 files · ×27 uses
+**`lookWave`** · `packages/agent-factory/src/wave/wave-views.ts:156-216` · function · ×17 files · ×26 uses
 
 ```ts
 export async function lookWave(id: string, all?: readonly WaveFile[], read: ListingReads = {}): Promise<WaveLook>

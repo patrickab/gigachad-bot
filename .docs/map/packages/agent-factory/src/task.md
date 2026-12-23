@@ -67,30 +67,30 @@
 | --- | --- | --- | --- | --- | --- |
 | [`TaskView`](task/task-views.ts.md#interface-TaskView) | interface | ×16 | ×47 | A task as every client sees it. `running`: a live runner holds the task. | `packages/agent-factory/src/task/task-views.ts:29-105` |
 | [`TaskRecord`](task/tasks.ts.md#interface-TaskRecord) | interface | ×14 | ×41 |  | `packages/agent-factory/src/task/tasks.ts:14-50` |
-| [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | re-export | ×13 | ×29 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:42` |
+| [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | re-export | ×13 | ×29 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:41` |
 | [`tasksById`](task/tasks.ts.md#interface-tasksById) | function | ×11 | ×12 | Every task record by its id. | `packages/agent-factory/src/task/tasks.ts:124-126` |
 | [`isFinal`](task/state.ts.md#interface-isFinal) | constant | ×10 | ×11 |  | `packages/agent-factory/src/task/state.ts:30` |
 | [`listTasks`](task/tasks.ts.md#interface-listTasks) | function | ×9 | ×11 | Every task, oldest first; only those of `repo` when given. Files that are no valid task record are skipped. | `packages/agent-factory/src/task/tasks.ts:113-121` |
 | [`saveDeadTaskWork`](task/merge.ts.md#interface-saveDeadTaskWork) | function | ×8 | ×8 | Commits a dead task holder's work on its branch (contract task-branch) before the pool resets or removes its folder. A… | `packages/agent-factory/src/task/merge.ts:202-217` |
-| [`messageTask`](task/launch.ts.md#interface-messageTask) | function | ×5 | ×5 | A message for the task's coder. A live runner holds the task: one line in its inbox, which it sends to Pi as a… | `packages/agent-factory/src/task/launch.ts:320-378` |
+| [`messageTask`](task/launch.ts.md#interface-messageTask) | function | ×5 | ×5 | A message for the task's coder. A live runner holds the task: one line in its inbox, which it sends to Pi as a… | `packages/agent-factory/src/task/launch.ts:316-374` |
 | [`readScouts`](task/task-views.ts.md#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:254-264` |
 | [`readTask`](task/tasks.ts.md#interface-readTask) | function | ×5 | ×8 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:100-110` |
-| [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×4 | ×4 |  | `packages/agent-factory/src/task/launch.ts:44-47` |
+| [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×4 | ×4 |  | `packages/agent-factory/src/task/launch.ts:43-46` |
 | [`requireConventionalTitle`](task/commitmsg.ts.md#interface-requireConventionalTitle) | function | ×4 | ×4 | Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal. | `packages/agent-factory/src/task/commitmsg.ts:34-36` |
-| [`requireTarget`](task/launch.ts.md#interface-requireTarget) | function | ×4 | ×4 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:50-55` |
+| [`requireTarget`](task/launch.ts.md#interface-requireTarget) | function | ×4 | ×4 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:49-54` |
 | [`sessionSummary`](task/task-views.ts.md#interface-sessionSummary) | function | ×4 | ×4 | The summary of the session (none: empty), parsed again only when its file's size or mtime changed. A finished task's… | `packages/agent-factory/src/task/task-views.ts:222-248` |
 | [`taskMarkdown`](task/task-shape.ts.md#interface-taskMarkdown) | function | ×4 | ×6 | The task's text as markdown: what its coder, its reviewer and every view read. | `packages/agent-factory/src/task/task-shape.ts:106-116` |
 | [`GateStep`](task/gates.ts.md#interface-GateStep) | interface | ×3 | ×8 |  | `packages/agent-factory/src/task/gates.ts:29-41` |
 | [`OUTPUT_LIMIT_REASON`](task/output-limits.ts.md#interface-OUTPUT_LIMIT_REASON) | constant | ×3 | ×3 | The reason a task rests `blocked` with after its stop. | `packages/agent-factory/src/task/output-limits.ts:17` |
 | [`Spent`](task/state.ts.md#interface-Spent) | type | ×3 | ×4 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:120` |
 | [`TASK_SESSION_ENV`](task/session-inbox.ts.md#interface-TASK_SESSION_ENV) | constant | ×3 | ×3 | Set to `1` in the environment of the Pi a runner starts: that Pi holds a task's session (`tool.ts` reads it). | `packages/agent-factory/src/task/session-inbox.ts:14` |
-| [`deleteTask`](task/launch.ts.md#interface-deleteTask) | function | ×3 | ×3 | Removes the task's own branch (through git), its record, its runner log, its lock and its inbox. The session file stays. | `packages/agent-factory/src/task/launch.ts:422-429` |
-| [`liveRunners`](task/launch.ts.md#interface-liveRunners) | function | ×3 | ×3 | The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id; as a list. | `packages/agent-factory/src/task/launch.ts:386-389` |
+| [`deleteTask`](task/launch.ts.md#interface-deleteTask) | function | ×3 | ×3 | Removes the task's own branch (through git), its record, its runner log, its lock and its inbox. The session file stays. | `packages/agent-factory/src/task/launch.ts:418-425` |
+| [`liveRunners`](task/launch.ts.md#interface-liveRunners) | function | ×3 | ×3 | The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id; as a list. | `packages/agent-factory/src/task/launch.ts:382-385` |
 | [`mergeTask`](task/merge.ts.md#interface-mergeTask) | function | ×3 | ×3 |  | `packages/agent-factory/src/task/merge.ts:650-657` |
 | [`messageText`](task/state.ts.md#interface-messageText) | function | ×3 | ×3 | The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines. | `packages/agent-factory/src/task/state.ts:315-319` |
 | [`refusal`](task/task-views.ts.md#interface-refusal) | function | ×3 | ×3 | Why the task refuses `action`, null when it takes it: the one check of each task action, which its handler throws and… | `packages/agent-factory/src/task/task-views.ts:367-396` |
 | [`selectionText`](task/gates.ts.md#interface-selectionText) | function | ×3 | ×3 | A selection for reading: `12/103` or `all: &lt;reason>`. | `packages/agent-factory/src/task/gates.ts:68-70` |
-| [`stopRunners`](task/launch.ts.md#interface-stopRunners) | function | ×3 | ×3 | Ends the task's runners (SIGTERM: the runner aborts its run and frees its pi-slot). | `packages/agent-factory/src/task/launch.ts:392-394` |
+| [`stopRunners`](task/launch.ts.md#interface-stopRunners) | function | ×3 | ×3 | Ends the task's runners (SIGTERM: the runner aborts its run and frees its pi-slot). | `packages/agent-factory/src/task/launch.ts:388-390` |
 | [`taskLook`](task/task-views.ts.md#interface-taskLook) | function | ×3 | ×4 | The task as clients see it, its coder's own usage (no reviews, no scouts; null: unknown, its session file missing while… | `packages/agent-factory/src/task/task-views.ts:299-351` |
 | [`writeTask`](task/tasks.ts.md#interface-writeTask) | function | ×3 | ×7 |  | `packages/agent-factory/src/task/tasks.ts:95-97` |
 | [`CONFLICT_TASKS`](task/state.ts.md#interface-CONFLICT_TASKS) | constant | ×2 | ×2 | How many conflict rounds in a row a task gets, and conflict tasks (`conflict-&lt;n>`) a wave; the next conflict blocks it. | `packages/agent-factory/src/task/state.ts:369` |
@@ -112,11 +112,13 @@
 | [`TimelineEntry`](task/task-views.ts.md#interface-TimelineEntry) | interface | ×2 | ×3 | `coder`/`user` data is `{text}`; the others carry the `factory-*` entry's data unchanged. | `packages/agent-factory/src/task/task-views.ts:120-124` |
 | [`approvedFrom`](task/state.ts.md#interface-approvedFrom) | function | ×2 | ×2 | `approved` is never the reviewer's own claim: it follows from the severities. Only a blocker or major finding rejects. | `packages/agent-factory/src/task/state.ts:379-381` |
 | [`checkTaskBody`](task/task-shape.ts.md#interface-checkTaskBody) | function | ×2 | ×2 | The body of `raw` checked and normalised; `where` starts every error (e.g. "tasks[0]"). | `packages/agent-factory/src/task/task-shape.ts:77-94` |
+| [`decideAsk`](task/tool-outbox.ts.md#interface-decideAsk) | function | ×2 | ×2 | Checks a coder's ask against its task's state: only a running task's coder asks, a structured ask must be valid. | `packages/agent-factory/src/task/tool-outbox.ts:50-59` |
+| [`decideNote`](task/tool-outbox.ts.md#interface-decideNote) | function | ×2 | ×2 | Checks a coder's note against its task's state (`snapshot`) and record (`task`, used by a handover only). | `packages/agent-factory/src/task/tool-outbox.ts:33-47` |
 | [`droppedWork`](task/task-steps.ts.md#interface-droppedWork) | function | ×2 | ×3 | What removing the task would drop; refused (detail `force`) without `force` when that is anything. `landed`: its… | `packages/agent-factory/src/task/task-steps.ts:44-53` |
 | [`failingTests`](task/gates.ts.md#interface-failingTests) | function | ×2 | ×2 | The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:133-144` |
 | [`git`](task/core-test-kit.ts.md#interface-git) | function | ×2 | ×19 |  | `packages/agent-factory/src/task/core-test-kit.ts:516-518` |
-| [`isResting`](task/state.ts.md#interface-isResting) | constant | ×2 | ×4 |  | `packages/agent-factory/src/task/state.ts:28` |
-| [`launchTask`](task/launch.ts.md#interface-launchTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/launch.ts:181-255` |
+| [`isResting`](task/state.ts.md#interface-isResting) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/state.ts:28` |
+| [`launchTask`](task/launch.ts.md#interface-launchTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/launch.ts:177-251` |
 | [`moveBranch`](task/merge.ts.md#interface-moveBranch) | function | ×2 | ×2 | Moves `branch` to `commit` under the merge lock (`MOVE_TARGET_SCRIPT`); exit `TARGET_MOVED_EXIT` when the branch moved… | `packages/agent-factory/src/task/merge.ts:633-648` |
 | [`needsAttention`](task/task-views.ts.md#interface-needsAttention) | function | ×2 | ×2 | It rests and waits for someone: every resting state but `done`. | `packages/agent-factory/src/task/task-views.ts:407-409` |
 | [`passed`](task/state.ts.md#interface-passed) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/state.ts:374-376` |
@@ -128,7 +130,7 @@
 | [`scoutLastFacts`](task/task-views.ts.md#interface-scoutLastFacts) | function | ×2 | ×2 | The end of each scout that ended, by agent handle. | `packages/agent-factory/src/task/task-views.ts:267-269` |
 | [`sessionEntries`](task/session-inbox.ts.md#interface-sessionEntries) | function | ×2 | ×3 | The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line… | `packages/agent-factory/src/task/session-inbox.ts:21-26` |
 | [`sessionTask`](task/tasks.ts.md#interface-sessionTask) | function | ×2 | ×4 | The record of the task whose Pi session is `sessionId`. | `packages/agent-factory/src/task/tasks.ts:129-131` |
-| [`stackCommit`](task/launch.ts.md#interface-stackCommit) | function | ×2 | ×2 | One commit on the tip of `branch` holding every reviewed change (`base` commit -> `tree`) merged in, in order, each by… | `packages/agent-factory/src/task/launch.ts:125-134` |
+| [`stackCommit`](task/launch.ts.md#interface-stackCommit) | function | ×2 | ×2 | One commit on the tip of `branch` holding every reviewed change (`base` commit -> `tree`) merged in, in order, each by… | `packages/agent-factory/src/task/launch.ts:121-130` |
 | [`startLandHook`](task/land-hook.ts.md#interface-startLandHook) | function | ×2 | ×2 | Starts the detached runner of `hook` in its repository with `env` plus `landHookEnv`, once per landing. Nothing to run… | `packages/agent-factory/src/task/land-hook.ts:114-125` |
 | [`stopPiSlotHosts`](task/core-test-kit.ts.md#interface-stopPiSlotHosts) | function | ×2 | ×2 | Stops the host of every pi-slot of the test's home: a host keeps the environment of the case that started it. | `packages/agent-factory/src/task/core-test-kit.ts:450-458` |
 | [`tagInGroup`](task/tasks.ts.md#interface-tagInGroup) | function | ×2 | ×2 | Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`. | `packages/agent-factory/src/task/tasks.ts:64-66` |
@@ -139,23 +141,23 @@
 | [`verdictEnding`](task/reviewer.ts.md#interface-verdictEnding) | function | ×2 | ×3 | How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool. | `packages/agent-factory/src/task/reviewer.ts:192-194` |
 | [`BROWSER_COMMANDS`](task/review-browser.ts.md#interface-BROWSER_COMMANDS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:51` |
 | [`CHECKOUT_RESET_EXIT`](task/merge.ts.md#interface-CHECKOUT_RESET_EXIT) | constant | ×1 | ×1 | Exit code of `move-target.sh` when the checkout's uncommitted changes did not apply back: it was reset, nothing moved. | `packages/agent-factory/src/task/merge.ts:81` |
-| [`CommitAsk`](task/ops.ts.md#interface-CommitAsk) | type | ×1 | ×1 | The commit message ask of a passed round awaiting the coder's answer: the state it passed into, the tree that passed. | `packages/agent-factory/src/task/ops.ts:105` |
+| [`CommitAsk`](task/ops.ts.md#interface-CommitAsk) | type | ×1 | ×1 | The commit message ask of a passed round awaiting the coder's answer: the state it passed into, the tree that passed. | `packages/agent-factory/src/task/ops.ts:106` |
 | [`CommitMessage`](task/commitmsg.ts.md#interface-CommitMessage) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/commitmsg.ts:23-27` |
 | [`ContractRef`](task/task-shape.ts.md#interface-ContractRef) | type | ×1 | ×2 | What the task builds against: a contract of the plan, or one fact of it. | `packages/agent-factory/src/task/task-shape.ts:19` |
 | [`ContractStamp`](task/tasks.ts.md#interface-ContractStamp) | type | ×1 | ×4 | A contract as a task saw it: the hash of the whole and of each fact (by its path in the store). | `packages/agent-factory/src/task/tasks.ts:53` |
-| [`DONE_REFUSAL`](task/launch.ts.md#interface-DONE_REFUSAL) | constant | ×1 | ×1 | A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did. | `packages/agent-factory/src/task/launch.ts:305` |
+| [`DONE_REFUSAL`](task/launch.ts.md#interface-DONE_REFUSAL) | constant | ×1 | ×1 | A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did. | `packages/agent-factory/src/task/launch.ts:301` |
 | [`GIT_ENV`](task/core-test-kit.ts.md#interface-GIT_ENV) | constant | ×1 | ×1 | The git identity and config every fixture runs git with. | `packages/agent-factory/src/task/core-test-kit.ts:388-395` |
 | [`LandHookEnd`](task/land-hook.ts.md#interface-LandHookEnd) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/land-hook.ts:48-55` |
-| [`LaunchInput`](task/launch.ts.md#interface-LaunchInput) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/launch.ts:136-179` |
+| [`LaunchInput`](task/launch.ts.md#interface-LaunchInput) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/launch.ts:132-175` |
 | [`MERGE_ATTEMPTS`](task/merge.ts.md#interface-MERGE_ATTEMPTS) | constant | ×1 | ×1 | How often a merge rebases again after the main branch moved during its merge gates. | `packages/agent-factory/src/task/merge.ts:83` |
 | [`MergeIntentData`](task/state.ts.md#interface-MergeIntentData) | interface | ×1 | ×3 | Written right before the step of a merge that cannot be undone, so a session that dies during it can tell on resume… | `packages/agent-factory/src/task/state.ts:97-100` |
+| [`MessageRoute`](task/ops.ts.md#interface-MessageRoute) | type | ×1 | ×2 | What a message to the task does, by its state; the host applies it in its own way: | `packages/agent-factory/src/task/ops.ts:202-208` |
 | [`OUTPUT_STOP_REFUSAL`](task/output-limits.ts.md#interface-OUTPUT_STOP_REFUSAL) | constant | ×1 | ×1 | Why a tool call after the stop is refused. | `packages/agent-factory/src/task/output-limits.ts:19` |
-| [`OpResult`](task/ops.ts.md#interface-OpResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/task/ops.ts:57` |
-| [`OpsDeps`](task/ops.ts.md#interface-OpsDeps) | interface | ×1 | ×2 | The session state and the Pi capabilities the operations use. | `packages/agent-factory/src/task/ops.ts:78-102` |
+| [`OpResult`](task/ops.ts.md#interface-OpResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/task/ops.ts:58` |
+| [`OpsDeps`](task/ops.ts.md#interface-OpsDeps) | interface | ×1 | ×2 | The session state and the Pi capabilities the operations use. | `packages/agent-factory/src/task/ops.ts:79-103` |
 | [`ReviewData`](task/state.ts.md#interface-ReviewData) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:80-91` |
 | [`ReviewStatus`](task/state.ts.md#interface-ReviewStatus) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:33` |
-| [`RunOpening`](task/ops.ts.md#interface-RunOpening) | type | ×1 | ×1 | What a run opens with: `conflict`, the feedback of a rebase that conflicts (the run opens with a `conflict` round), or… | `packages/agent-factory/src/task/ops.ts:60` |
-| [`STATUS_KEY`](task/ops.ts.md#interface-STATUS_KEY) | constant | ×1 | ×1 | Shows what the pipeline does: set while a round, a review or a merge runs. | `packages/agent-factory/src/task/ops.ts:53` |
+| [`STATUS_KEY`](task/ops.ts.md#interface-STATUS_KEY) | constant | ×1 | ×1 | Shows what the pipeline does: set while a round, a review or a merge runs. | `packages/agent-factory/src/task/ops.ts:54` |
 | [`SYNC_MESSAGE_TYPE`](task/worktree-sync.ts.md#interface-SYNC_MESSAGE_TYPE) | constant | ×1 | ×1 | Custom type of the message that tells the coder of a sync of its worktree. | `packages/agent-factory/src/task/worktree-sync.ts:28` |
 | [`ScoutRead`](task/task-views.ts.md#interface-ScoutRead) | type | ×1 | ×4 | A scout's view, its own usage (contract runs: null once it began running without a session file), the tokens its… | `packages/agent-factory/src/task/task-views.ts:251` |
 | [`SessionEntry`](task/output-limits.ts.md#interface-SessionEntry) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/output-limits.ts:25` |
@@ -164,8 +166,8 @@
 | [`StateData`](task/state.ts.md#interface-StateData) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:110-114` |
 | [`TARGET_MOVED_EXIT`](task/merge.ts.md#interface-TARGET_MOVED_EXIT) | constant | ×1 | ×1 | Exit code of `move-target.sh` when the branch moved past the base of the commit it was to move to: read again and retry. | `packages/agent-factory/src/task/merge.ts:79` |
 | [`TASK_ENTRY`](task/core-test-kit.ts.md#interface-TASK_ENTRY) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/core-test-kit.ts:632` |
-| [`TASK_ID_VALUE`](task/launch.ts.md#interface-TASK_ID_VALUE) | constant | ×1 | ×1 | The thread record value naming a coder thread's task id: its tools find their task by `readTask(value)`. | `packages/agent-factory/src/task/launch.ts:33` |
-| [`TASK_WAVE_ENV`](task/launch.ts.md#interface-TASK_WAVE_ENV) | constant | ×1 | ×1 | The env var naming a wave task's wave to its runner, which pokes that wave when it ends with the task at rest. | `packages/agent-factory/src/task/launch.ts:31` |
+| [`TASK_ID_VALUE`](task/launch.ts.md#interface-TASK_ID_VALUE) | constant | ×1 | ×1 | The thread record value naming a coder thread's task id: its tools find their task by `readTask(value)`. | `packages/agent-factory/src/task/launch.ts:32` |
+| [`TASK_WAVE_ENV`](task/launch.ts.md#interface-TASK_WAVE_ENV) | constant | ×1 | ×1 | The env var naming a wave task's wave to its runner, which pokes that wave when it ends with the task at rest. | `packages/agent-factory/src/task/launch.ts:30` |
 | [`Task`](task/state.ts.md#interface-Task) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:57-66` |
 | [`TaskAgents`](task/state.ts.md#interface-TaskAgents) | interface | ×1 | ×1 | A task's launches, written once by `launchTask`: they do not change between rounds. | `packages/agent-factory/src/task/state.ts:36-38` |
 | [`TaskBody`](task/task-shape.ts.md#interface-TaskBody) | type | ×1 | ×2 |  | `packages/agent-factory/src/task/task-shape.ts:28` |
@@ -174,9 +176,9 @@
 | [`TextBody`](task/task-shape.ts.md#interface-TextBody) | type | ×1 | ×1 | A task as one text: the supervisor's, the reviewer's fix, the factory's own (conflict, minors). | `packages/agent-factory/src/task/task-shape.ts:21` |
 | [`TimelineKind`](task/task-views.ts.md#interface-TimelineKind) | type | ×1 | ×0 |  | `packages/agent-factory/src/task/task-views.ts:117` |
 | [`WorktreeSync`](task/worktree-sync.ts.md#interface-WorktreeSync) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/worktree-sync.ts:39-46` |
-| [`appendOutbox`](task/tool-outbox.ts.md#interface-appendOutbox) | function | ×1 | ×3 |  | `packages/agent-factory/src/task/tool-outbox.ts:21-24` |
+| [`appendOutbox`](task/tool-outbox.ts.md#interface-appendOutbox) | function | ×1 | ×2 |  | `packages/agent-factory/src/task/tool-outbox.ts:63-66` |
 | [`applyEntry`](task/state.ts.md#interface-applyEntry) | function | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:293-296` |
-| [`askSupervisor`](task/ops.ts.md#interface-askSupervisor) | function | ×1 | ×1 | The coder's question to the supervisor (`factory_ask_supervisor`): the task rests in `waiting_answer` until the next… | `packages/agent-factory/src/task/ops.ts:145-148` |
+| [`askSupervisor`](task/ops.ts.md#interface-askSupervisor) | function | ×1 | ×1 | The coder's question to the supervisor (`factory_ask_supervisor`): the task rests in `waiting_answer` until the next… | `packages/agent-factory/src/task/ops.ts:146-149` |
 | [`boundarySync`](task/worktree-sync.ts.md#interface-boundarySync) | function | ×1 | ×1 | Merges the mainBranch's tip into the worktree `cwd` of a running coder's `task`; the text the coder must read of it,… | `packages/agent-factory/src/task/worktree-sync.ts:74-81` |
 | [`callsTool`](task/output-limits.ts.md#interface-callsTool) | function | ×1 | ×1 | Whether the entry is an assistant message calling one of `tools`. | `packages/agent-factory/src/task/output-limits.ts:40-43` |
 | [`caseDigits`](task/core-test-kit.ts.md#interface-caseDigits) | constant | ×1 | ×2 | `n` as the last group of an id: 12 digits. | `packages/agent-factory/src/task/core-test-kit.ts:371` |
@@ -185,13 +187,12 @@
 | [`closeReviewBrowser`](task/review-browser.ts.md#interface-closeReviewBrowser) | function | ×1 | ×1 | Closes the browser of `session`; agent-browser exits 0 also when none runs. | `packages/agent-factory/src/task/review-browser.ts:139-142` |
 | [`closeSpan`](task/state.ts.md#interface-closeSpan) | function | ×1 | ×4 | Closes the open span at `at` and counts it for `key`. | `packages/agent-factory/src/task/state.ts:123-125` |
 | [`commitMessageFallback`](task/commitmsg.ts.md#interface-commitMessageFallback) | function | ×1 | ×2 | The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer. | `packages/agent-factory/src/task/commitmsg.ts:39-41` |
-| [`conflictMessage`](task/ops.ts.md#interface-conflictMessage) | function | ×1 | ×1 | The feedback message of a `conflict` round that opens a run. | `packages/agent-factory/src/task/ops.ts:118-120` |
-| [`createWorktree`](task/launch.ts.md#interface-createWorktree) | function | ×1 | ×1 | The new worktree's path. A failure removes what the attempt left (a worktree on `name`, the branch `name`). | `packages/agent-factory/src/task/launch.ts:89-106` |
+| [`conflictMessage`](task/ops.ts.md#interface-conflictMessage) | function | ×1 | ×1 | The feedback message of a `conflict` round that opens a run. | `packages/agent-factory/src/task/ops.ts:119-121` |
+| [`createWorktree`](task/launch.ts.md#interface-createWorktree) | function | ×1 | ×1 | The new worktree's path. A failure removes what the attempt left (a worktree on `name`, the branch `name`). | `packages/agent-factory/src/task/launch.ts:85-102` |
 | [`dueTelling`](task/output-limits.ts.md#interface-dueTelling) | function | ×1 | ×1 | The telling due now under the task's settings, null when none; a limit absent or 0 never fires. | `packages/agent-factory/src/task/output-limits.ts:74-82` |
-| [`endRound`](task/ops.ts.md#interface-endRound) | function | ×1 | ×1 | The steps of the round a coder run ended, not aborted: `stopReason` blocks it as it is (an agent error, the output… | `packages/agent-factory/src/task/ops.ts:283-308` |
-| [`endState`](task/ops.ts.md#interface-endState) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/ops.ts:128-130` |
+| [`endRound`](task/ops.ts.md#interface-endRound) | function | ×1 | ×1 | The steps of the round a coder run ended, not aborted: `stopReason` blocks it as it is (an agent error, the output… | `packages/agent-factory/src/task/ops.ts:317-342` |
 | [`endedLandHooksOf`](task/land-hook.ts.md#interface-endedLandHooksOf) | function | ×1 | ×1 | The ended hooks `origin` declared. | `packages/agent-factory/src/task/land-hook.ts:166-177` |
-| [`finishMerge`](task/ops.ts.md#interface-finishMerge) | function | ×1 | ×1 | The merge of a task in `merging`, with the entries it ends in. Started without being awaited, from `agent_settled`… | `packages/agent-factory/src/task/ops.ts:348-368` |
+| [`finishMerge`](task/ops.ts.md#interface-finishMerge) | function | ×1 | ×1 | The merge of a task in `merging`, with the entries it ends in. Started without being awaited, from `agent_settled`… | `packages/agent-factory/src/task/ops.ts:382-402` |
 | [`followUpMessages`](task/state.ts.md#interface-followUpMessages) | function | ×1 | ×1 | The user's messages to the task of a session branch after its request, in order: the user `message` entries after the… | `packages/agent-factory/src/task/state.ts:331-350` |
 | [`gatesSection`](task/reviewer.ts.md#interface-gatesSection) | function | ×1 | ×2 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:287-292` |
 | [`innerReruns`](task/gates.ts.md#interface-innerReruns) | function | ×1 | ×1 | What the output's last line, its trailer (`rerunsTrailer`), says the step reran: `flaky` (passed then), `failing`… | `packages/agent-factory/src/task/gates.ts:110-124` |
@@ -205,34 +206,33 @@
 | [`lockTask`](task/tasks.ts.md#interface-lockTask) | function | ×1 | ×1 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:141-143` |
 | [`mergeCommit`](task/merge.ts.md#interface-mergeCommit) | function | ×1 | ×1 | The commit merging `theirs` into `ours` (first parent `ours`), built without a worktree; null with the conflicting… | `packages/agent-factory/src/task/merge.ts:249-254` |
 | [`minorFindings`](task/state.ts.md#interface-minorFindings) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:76-78` |
-| [`newTaskSession`](task/ops.ts.md#interface-newTaskSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/ops.ts:113-115` |
-| [`openRun`](task/ops.ts.md#interface-openRun) | function | ×1 | ×1 | The checks before a run opens on a task at rest: a rebase in progress (the coder's) is left as it is and gets a… | `packages/agent-factory/src/task/ops.ts:171-191` |
+| [`newTaskSession`](task/ops.ts.md#interface-newTaskSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/ops.ts:114-116` |
 | [`outputSpan`](task/output-limits.ts.md#interface-outputSpan) | function | ×1 | ×1 | The output tokens after the last entry `opensSpan` holds for, and whether a `toldType` message came after it. | `packages/agent-factory/src/task/output-limits.ts:48-56` |
 | [`parseVerdict`](task/reviewer.ts.md#interface-parseVerdict) | function | ×1 | ×1 | A verdict in `submit_verdict`'s parameters (a thread's handoff has the same), or a string that says what is wrong with… | `packages/agent-factory/src/task/reviewer.ts:152-159` |
 | [`pushPlanBranch`](task/land-hook.ts.md#interface-pushPlanBranch) | function | ×1 | ×1 | Pushes `commit` as `refs/heads/&lt;branch>` to the remote of `target`'s upstream; answers the pushed ref… | `packages/agent-factory/src/task/land-hook.ts:157-163` |
 | [`readDiffText`](task/reviewer.ts.md#interface-readDiffText) | function | ×1 | ×1 | `read_diff`'s text of the diff file `json` (`{paths, patch}`): all of it, or only `paths` when given. | `packages/agent-factory/src/task/reviewer.ts:90-101` |
 | [`readFactoryStates`](task/session-inbox.ts.md#interface-readFactoryStates) | function | ×1 | ×2 | The `factory-state` entries of the session file so far: how many, and the data of the last one. | `packages/agent-factory/src/task/session-inbox.ts:29-32` |
 | [`rebaseWorktree`](task/merge.ts.md#interface-rebaseWorktree) | function | ×1 | ×1 | Rebases the branch of `root` onto `mainBranch`. A conflicting rebase is aborted with `cleanup` and its conflicting… | `packages/agent-factory/src/task/merge.ts:224-246` |
-| [`record`](task/ops.ts.md#interface-record) | function | ×1 | ×2 | Appends an entry and keeps the snapshot in step with it. | `packages/agent-factory/src/task/ops.ts:123-126` |
-| [`refusesDone`](task/launch.ts.md#interface-refusesDone) | constant | ×1 | ×1 | The one rule for a message to a done task, sent by an action or typed into its session: refused in a wave, else it runs… | `packages/agent-factory/src/task/launch.ts:307` |
+| [`record`](task/ops.ts.md#interface-record) | function | ×1 | ×1 | Appends an entry and keeps the snapshot in step with it. | `packages/agent-factory/src/task/ops.ts:124-127` |
 | [`rejectingLines`](task/state.ts.md#interface-rejectingLines) | function | ×1 | ×1 | The blocker and major findings, one line each. | `packages/agent-factory/src/task/state.ts:446-451` |
-| [`requireRunnerStarted`](task/launch.ts.md#interface-requireRunnerStarted) | function | ×1 | ×2 | After a command that starts the task's runner: waits until the session has more than `statesBefore` `factory-state`… | `packages/agent-factory/src/task/launch.ts:262-275` |
+| [`requireRunnerStarted`](task/launch.ts.md#interface-requireRunnerStarted) | function | ×1 | ×2 | After a command that starts the task's runner: waits until the session has more than `statesBefore` `factory-state`… | `packages/agent-factory/src/task/launch.ts:258-271` |
 | [`rerunsTrailer`](task/gates.ts.md#interface-rerunsTrailer) | function | ×1 | ×1 | The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran… | `packages/agent-factory/src/task/gates.ts:102-104` |
 | [`restoreEnv`](task/core-test-kit.ts.md#interface-restoreEnv) | function | ×1 | ×1 | Sets the environment back to `saved`: a variable set since is removed. | `packages/agent-factory/src/task/core-test-kit.ts:511-514` |
 | [`rests`](task/task-views.ts.md#interface-rests) | function | ×1 | ×1 | No runner lives and nothing moves the task on by itself: its state is a resting one, or it is interrupted. A task… | `packages/agent-factory/src/task/task-views.ts:402-404` |
-| [`resumeAnswered`](task/ops.ts.md#interface-resumeAnswered) | function | ×1 | ×1 | The message that answers the open question: the coder continues the same round. Unlike `startRun` it opens no round… | `packages/agent-factory/src/task/ops.ts:154-157` |
-| [`resumeTask`](task/ops.ts.md#interface-resumeTask) | function | ×1 | ×1 | A task the session went down under: a merge that landed is recorded, anything else ends `blocked`/`interrupted`. A… | `packages/agent-factory/src/task/ops.ts:441-454` |
+| [`resumeAnswered`](task/ops.ts.md#interface-resumeAnswered) | function | ×1 | ×1 | The message that answers the open question: the coder continues the same round. Unlike `startRun` it opens no round… | `packages/agent-factory/src/task/ops.ts:155-158` |
+| [`resumeTask`](task/ops.ts.md#interface-resumeTask) | function | ×1 | ×1 | A task the session went down under: a merge that landed is recorded, anything else ends `blocked`/`interrupted`. A… | `packages/agent-factory/src/task/ops.ts:475-488` |
+| [`routeMessage`](task/ops.ts.md#interface-routeMessage) | function | ×1 | ×1 | Routes a message to the task `current`; the one place that decides it for both coder hosts. `waveId` is asked only for… | `packages/agent-factory/src/task/ops.ts:214-225` |
 | [`runReviewBrowser`](task/review-browser.ts.md#interface-runReviewBrowser) | function | ×1 | ×1 | Runs one reviewer browser call on the preview; refused before agent-browser runs when it would leave it. | `packages/agent-factory/src/task/review-browser.ts:95-136` |
-| [`runTaskVerb`](task/ops.ts.md#interface-runTaskVerb) | function | ×1 | ×1 | A `/factory` task verb (`args` without `/factory`): start, init, retry, cancel, reviewed. | `packages/agent-factory/src/task/ops.ts:329-341` |
-| [`sendCommand`](task/launch.ts.md#interface-sendCommand) | function | ×1 | ×1 | Starts `bun runner.ts` for `message` (`startRunner`), output appended to the task's log, with `env` (default… | `packages/agent-factory/src/task/launch.ts:283-296` |
+| [`runTaskVerb`](task/ops.ts.md#interface-runTaskVerb) | function | ×1 | ×1 | A `/factory` task verb (`args` without `/factory`): start, init, retry, cancel, reviewed. | `packages/agent-factory/src/task/ops.ts:363-375` |
+| [`sendCommand`](task/launch.ts.md#interface-sendCommand) | function | ×1 | ×1 | Starts `bun runner.ts` for `message` (`startRunner`), output appended to the task's log, with `env` (default… | `packages/agent-factory/src/task/launch.ts:279-292` |
 | [`sendToRestingTask`](task/task-steps.ts.md#interface-sendToRestingTask) | function | ×1 | ×1 | A command for a task at rest goes through a new runner; the last one must have ended first. | `packages/agent-factory/src/task/task-steps.ts:30-33` |
-| [`settleRun`](task/ops.ts.md#interface-settleRun) | function | ×1 | ×1 | Rests the task after its coder run ended for good: `ended` is the state the run's round steps left (undefined: none ran… | `packages/agent-factory/src/task/ops.ts:315-326` |
+| [`settleRun`](task/ops.ts.md#interface-settleRun) | function | ×1 | ×1 | Rests the task after its coder run ended for good: `ended` is the state the run's round steps left (undefined: none ran… | `packages/agent-factory/src/task/ops.ts:349-360` |
 | [`squashSubjects`](task/merge.ts.md#interface-squashSubjects) | function | ×1 | ×1 | The subjects a squash lists: `onto..head` oldest first, without merges and stack commits (a conflict task's replaced… | `packages/agent-factory/src/task/merge.ts:331-334` |
-| [`startRun`](task/ops.ts.md#interface-startRun) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/ops.ts:136-142` |
+| [`startRun`](task/ops.ts.md#interface-startRun) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/ops.ts:137-143` |
 | [`summarize`](task/task-views.ts.md#interface-summarize) | function | ×1 | ×1 | The plugin's reducer (`rebuild`), and what no custom entry holds: usage, the coder's last message and the handoff of… | `packages/agent-factory/src/task/task-views.ts:171-203` |
 | [`syncWorktree`](task/worktree-sync.ts.md#interface-syncWorktree) | function | ×1 | ×1 | Merges `commit` into the worktree `root` of `task`; null when HEAD holds it already, conflicts with it or a git… | `packages/agent-factory/src/task/worktree-sync.ts:49-68` |
 | [`taskDiff`](task/task-steps.ts.md#interface-taskDiff) | function | ×1 | ×1 | `tasks.diff`: the patch of the task's branch against where it branched off its target, and its files' counts. | `packages/agent-factory/src/task/task-steps.ts:14-23` |
-| [`taskFiles`](task/ops.ts.md#interface-taskFiles) | function | ×1 | ×1 | The rules of the current run, read once per run from the task's base. | `packages/agent-factory/src/task/ops.ts:160-164` |
+| [`taskFiles`](task/ops.ts.md#interface-taskFiles) | function | ×1 | ×1 | The rules of the current run, read once per run from the task's base. | `packages/agent-factory/src/task/ops.ts:161-165` |
 | [`taskLockPath`](task/tasks.ts.md#interface-taskLockPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:91-93` |
 | [`taskLogPath`](task/tasks.ts.md#interface-taskLogPath) | function | ×1 | ×1 | Where the detached runner of a task writes its stdout and stderr. | `packages/agent-factory/src/task/tasks.ts:87-89` |
 | [`taskSpan`](task/task-views.ts.md#interface-taskSpan) | function | ×1 | ×1 | From its launch to its last state entry while it rests (done, cancelled or blocked, not interrupted), else open. | `packages/agent-factory/src/task/task-views.ts:280-283` |
@@ -240,7 +240,7 @@
 | [`tellingDraft`](task/output-limits.ts.md#interface-tellingDraft) | function | ×1 | ×1 | The message that tells the agent, a user-role `custom_message` draft. | `packages/agent-factory/src/task/output-limits.ts:85-91` |
 | [`until`](task/core-test-kit.ts.md#interface-until) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:543-549` |
 | [`worktreeRefusal`](task/worktree-sync.ts.md#interface-worktreeRefusal) | function | ×1 | ×1 | Why the call of `tool` writing `paths` must not run: one lies outside the worktree `cwd`; null when it may. | `packages/agent-factory/src/task/worktree-sync.ts:119-124` |
-| [`worktreeSection`](task/ops.ts.md#interface-worktreeSection) | function | ×1 | ×1 | The task's worktree section of the coder's context: where its work goes. | `packages/agent-factory/src/task/ops.ts:108-111` |
+| [`worktreeSection`](task/ops.ts.md#interface-worktreeSection) | function | ×1 | ×1 | The task's worktree section of the coder's context: where its work goes. | `packages/agent-factory/src/task/ops.ts:109-112` |
 | [`writeCommitMessage`](task/commit-writer.ts.md#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:50-73` |
 | [`writeFakePi`](task/core-test-kit.ts.md#interface-writeFakePi) | function | ×1 | ×1 | Writes the fake `pi` into `bin` (put it first on PATH). | `packages/agent-factory/src/task/core-test-kit.ts:345-349` |
 
@@ -258,7 +258,7 @@ A task as every client sees it. `running`: a live runner holds the task.
 export interface TaskRecord
 ```
 
-**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:42` · re-export · ×13 files · ×29 uses
+**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:41` · re-export · ×13 files · ×29 uses
 
 Defined in [`packages/agent-factory/src/base/spawn.ts`](base/spawn.ts.md#interface-RunnerEnv)
 
@@ -293,7 +293,7 @@ export async function saveDeadTaskWork(slot: PiSlot, deadHolder: SlotOwner): Pro
 Commits a dead task holder's work on its branch (contract task-branch) before the pool resets or removes its folder.
 A missing task, session or entry, or a checkout not ready, is logged and the changes stay uncommitted.
 
-**`messageTask`** · `packages/agent-factory/src/task/launch.ts:320-378` · function · ×5 files · ×5 uses
+**`messageTask`** · `packages/agent-factory/src/task/launch.ts:316-374` · function · ×5 files · ×5 uses
 
 ```ts
 export async function messageTask(record: TaskRecord, text: string, env?: RunnerEnv): Promise<void>
@@ -325,7 +325,7 @@ export async function readTask(id: string): Promise<TaskRecord>
 
 The record in `<id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid.
 
-**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:44-47` · function · ×4 files · ×4 uses
+**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:43-46` · function · ×4 files · ×4 uses
 
 ```ts
 export async function localBranchExists(repo: string, branch: string): Promise<boolean>
@@ -339,7 +339,7 @@ export function requireConventionalTitle(what: string, title: string): void
 
 Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal.
 
-**`requireTarget`** · `packages/agent-factory/src/task/launch.ts:50-55` · function · ×4 files · ×4 uses
+**`requireTarget`** · `packages/agent-factory/src/task/launch.ts:49-54` · function · ×4 files · ×4 uses
 
 ```ts
 export async function requireTarget(repo: string, branch: string): Promise<void>
@@ -396,7 +396,7 @@ export const TASK_SESSION_ENV
 
 Set to `1` in the environment of the Pi a runner starts: that Pi holds a task's session (`tool.ts` reads it).
 
-**`deleteTask`** · `packages/agent-factory/src/task/launch.ts:422-429` · function · ×3 files · ×3 uses
+**`deleteTask`** · `packages/agent-factory/src/task/launch.ts:418-425` · function · ×3 files · ×3 uses
 
 ```ts
 export async function deleteTask(record: TaskRecord): Promise<void>
@@ -405,7 +405,7 @@ export async function deleteTask(record: TaskRecord): Promise<void>
 Removes the task's own branch (through git), its record,
 its runner log, its lock and its inbox. The session file stays.
 
-**`liveRunners`** · `packages/agent-factory/src/task/launch.ts:386-389` · function · ×3 files · ×3 uses
+**`liveRunners`** · `packages/agent-factory/src/task/launch.ts:382-385` · function · ×3 files · ×3 uses
 
 ```ts
 export async function liveRunners(record: Pick<TaskRecord, "id" | "sessionId">): Promise<number[]>
@@ -448,7 +448,7 @@ export function selectionText(selection: TestSelection): string
 
 A selection for reading: `12/103` or `all: <reason>`.
 
-**`stopRunners`** · `packages/agent-factory/src/task/launch.ts:392-394` · function · ×3 files · ×3 uses
+**`stopRunners`** · `packages/agent-factory/src/task/launch.ts:388-390` · function · ×3 files · ×3 uses
 
 ```ts
 export function stopRunners(record: Pick<TaskRecord, "id" | "sessionId">): Promise<void>
@@ -620,6 +620,22 @@ export function checkTaskBody(raw: Record<string, unknown>, where: string): Task
 
 The body of `raw` checked and normalised; `where` starts every error (e.g. "tasks[0]").
 
+**`decideAsk`** · `packages/agent-factory/src/task/tool-outbox.ts:50-59` · function · ×2 files · ×2 uses
+
+```ts
+export function decideAsk(params: AskParams, snapshot: Snapshot | undefined): AskOutcome
+```
+
+Checks a coder's ask against its task's state: only a running task's coder asks, a structured ask must be valid.
+
+**`decideNote`** · `packages/agent-factory/src/task/tool-outbox.ts:33-47` · function · ×2 files · ×2 uses
+
+```ts
+export function decideNote({ kind, text, task: receiver, point }: NoteData, snapshot: Snapshot | undefined, task: Pick<TaskRecord, "id" | "wave"> | undefined): NoteOutcome
+```
+
+Checks a coder's note against its task's state (`snapshot`) and record (`task`, used by a handover only).
+
 **`droppedWork`** · `packages/agent-factory/src/task/task-steps.ts:44-53` · function · ×2 files · ×3 uses
 
 ```ts
@@ -643,13 +659,13 @@ The failing test names in a run's output, at most `MAX_NAMES`, in order and with
 export function git(cwd: string, ...args: string[]): string
 ```
 
-**`isResting`** · `packages/agent-factory/src/task/state.ts:28` · constant · ×2 files · ×4 uses
+**`isResting`** · `packages/agent-factory/src/task/state.ts:28` · constant · ×2 files · ×2 uses
 
 ```ts
 export const isResting
 ```
 
-**`launchTask`** · `packages/agent-factory/src/task/launch.ts:181-255` · function · ×2 files · ×2 uses
+**`launchTask`** · `packages/agent-factory/src/task/launch.ts:177-251` · function · ×2 files · ×2 uses
 
 ```ts
 export async function launchTask(input: LaunchInput): Promise<TaskRecord>
@@ -746,7 +762,7 @@ export async function sessionTask(sessionId: string): Promise<TaskRecord | undef
 
 The record of the task whose Pi session is `sessionId`.
 
-**`stackCommit`** · `packages/agent-factory/src/task/launch.ts:125-134` · function · ×2 files · ×2 uses
+**`stackCommit`** · `packages/agent-factory/src/task/launch.ts:121-130` · function · ×2 files · ×2 uses
 
 ```ts
 export async function stackCommit(exec: Exec, repo: string, branch: string, changes: readonly { base: string; tree: string }[]): Promise<string | null>
@@ -834,7 +850,7 @@ export const CHECKOUT_RESET_EXIT
 
 Exit code of `move-target.sh` when the checkout's uncommitted changes did not apply back: it was reset, nothing moved.
 
-**`CommitAsk`** · `packages/agent-factory/src/task/ops.ts:105` · type · ×1 files · ×1 uses
+**`CommitAsk`** · `packages/agent-factory/src/task/ops.ts:106` · type · ×1 files · ×1 uses
 
 ```ts
 export type CommitAsk
@@ -864,7 +880,7 @@ export type ContractStamp
 
 A contract as a task saw it: the hash of the whole and of each fact (by its path in the store).
 
-**`DONE_REFUSAL`** · `packages/agent-factory/src/task/launch.ts:305` · constant · ×1 files · ×1 uses
+**`DONE_REFUSAL`** · `packages/agent-factory/src/task/launch.ts:301` · constant · ×1 files · ×1 uses
 
 ```ts
 export const DONE_REFUSAL
@@ -886,7 +902,7 @@ The git identity and config every fixture runs git with.
 export interface LandHookEnd extends LandHook
 ```
 
-**`LaunchInput`** · `packages/agent-factory/src/task/launch.ts:136-179` · interface · ×1 files · ×1 uses
+**`LaunchInput`** · `packages/agent-factory/src/task/launch.ts:132-175` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LaunchInput
@@ -909,6 +925,19 @@ export interface MergeIntentData
 Written right before the step of a merge that cannot be undone, so a session that dies during it can tell on resume
 whether the merge landed: `commit` is the commit the main branch moves to, `before` where it was.
 
+**`MessageRoute`** · `packages/agent-factory/src/task/ops.ts:202-208` · type · ×1 files · ×2 uses
+
+```ts
+export type MessageRoute
+```
+
+What a message to the task does, by its state; the host applies it in its own way:
+- `merging`, `done`: refused (a done task of a wave, `refusesDone`)
+- `answer`: the answer to the open question, `resumeAnswered` continues its round
+- `into_round`: the task is not resting, the message goes into its running round
+- `opens`: a resting task, `startRun` opens a run with `opening`
+- `blocked`: the opening failed, the task already ended `blocked` with `reason`
+
 **`OUTPUT_STOP_REFUSAL`** · `packages/agent-factory/src/task/output-limits.ts:19` · constant · ×1 files · ×1 uses
 
 ```ts
@@ -917,13 +946,13 @@ export const OUTPUT_STOP_REFUSAL
 
 Why a tool call after the stop is refused.
 
-**`OpResult`** · `packages/agent-factory/src/task/ops.ts:57` · type · ×1 files · ×2 uses
+**`OpResult`** · `packages/agent-factory/src/task/ops.ts:58` · type · ×1 files · ×2 uses
 
 ```ts
 export type OpResult
 ```
 
-**`OpsDeps`** · `packages/agent-factory/src/task/ops.ts:78-102` · interface · ×1 files · ×2 uses
+**`OpsDeps`** · `packages/agent-factory/src/task/ops.ts:79-103` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface OpsDeps
@@ -943,15 +972,7 @@ export interface ReviewData
 export type ReviewStatus
 ```
 
-**`RunOpening`** · `packages/agent-factory/src/task/ops.ts:60` · type · ×1 files · ×1 uses
-
-```ts
-export type RunOpening
-```
-
-What a run opens with: `conflict`, the feedback of a rebase that conflicts (the run opens with a `conflict` round), or `failed`, why none opens.
-
-**`STATUS_KEY`** · `packages/agent-factory/src/task/ops.ts:53` · constant · ×1 files · ×1 uses
+**`STATUS_KEY`** · `packages/agent-factory/src/task/ops.ts:54` · constant · ×1 files · ×1 uses
 
 ```ts
 export const STATUS_KEY
@@ -1015,7 +1036,7 @@ Exit code of `move-target.sh` when the branch moved past the base of the commit 
 export const TASK_ENTRY
 ```
 
-**`TASK_ID_VALUE`** · `packages/agent-factory/src/task/launch.ts:33` · constant · ×1 files · ×1 uses
+**`TASK_ID_VALUE`** · `packages/agent-factory/src/task/launch.ts:32` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TASK_ID_VALUE
@@ -1023,7 +1044,7 @@ export const TASK_ID_VALUE
 
 The thread record value naming a coder thread's task id: its tools find their task by `readTask(value)`.
 
-**`TASK_WAVE_ENV`** · `packages/agent-factory/src/task/launch.ts:31` · constant · ×1 files · ×1 uses
+**`TASK_WAVE_ENV`** · `packages/agent-factory/src/task/launch.ts:30` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TASK_WAVE_ENV
@@ -1088,7 +1109,7 @@ export type TimelineKind
 export interface WorktreeSync
 ```
 
-**`appendOutbox`** · `packages/agent-factory/src/task/tool-outbox.ts:21-24` · function · ×1 files · ×3 uses
+**`appendOutbox`** · `packages/agent-factory/src/task/tool-outbox.ts:63-66` · function · ×1 files · ×2 uses
 
 ```ts
 export async function appendOutbox(session: AgentSession, line: OutboxLine): Promise<void>
@@ -1100,7 +1121,7 @@ export async function appendOutbox(session: AgentSession, line: OutboxLine): Pro
 export function applyEntry<K extends EntryType>(snapshot: Snapshot | undefined, customType: K, data: EntryData[K], at = new Date().toISOString()): Snapshot | undefined
 ```
 
-**`askSupervisor`** · `packages/agent-factory/src/task/ops.ts:145-148` · function · ×1 files · ×1 uses
+**`askSupervisor`** · `packages/agent-factory/src/task/ops.ts:146-149` · function · ×1 files · ×1 uses
 
 ```ts
 export function askSupervisor(deps: OpsDeps, current: Snapshot, text: string, ask?: DecisionAsk): void
@@ -1173,7 +1194,7 @@ export function commitMessageFallback(taskTitle: string): CommitMessage
 
 The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer.
 
-**`conflictMessage`** · `packages/agent-factory/src/task/ops.ts:118-120` · function · ×1 files · ×1 uses
+**`conflictMessage`** · `packages/agent-factory/src/task/ops.ts:119-121` · function · ×1 files · ×1 uses
 
 ```ts
 export function conflictMessage(round: number, content: string): CoderMessage
@@ -1181,7 +1202,7 @@ export function conflictMessage(round: number, content: string): CoderMessage
 
 The feedback message of a `conflict` round that opens a run.
 
-**`createWorktree`** · `packages/agent-factory/src/task/launch.ts:89-106` · function · ×1 files · ×1 uses
+**`createWorktree`** · `packages/agent-factory/src/task/launch.ts:85-102` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createWorktree(exec: Exec, repo: string, name: string, base: string): Promise<string>
@@ -1197,7 +1218,7 @@ export function dueTelling(entries: readonly SessionEntry[], settings: Settings)
 
 The telling due now under the task's settings, null when none; a limit absent or 0 never fires.
 
-**`endRound`** · `packages/agent-factory/src/task/ops.ts:283-308` · function · ×1 files · ×1 uses
+**`endRound`** · `packages/agent-factory/src/task/ops.ts:317-342` · function · ×1 files · ×1 uses
 
 ```ts
 export async function endRound(deps: OpsDeps, current: Snapshot, run: { stopReason: string | null; answer: string }, asked: CommitAsk | undefined): Promise<{ result: RoundResult; commitAsk?: CommitAsk }>
@@ -1207,12 +1228,6 @@ The steps of the round a coder run ended, not aborted: `stopReason` blocks it as
 limit); else the answer `answer` (the run's last text) to the open commit message ask `asked`, unless the coder
 changed files with it, else the round's pipeline. Answers its entries and, for a passed round, its commit message ask.
 
-**`endState`** · `packages/agent-factory/src/task/ops.ts:128-130` · function · ×1 files · ×1 uses
-
-```ts
-export function endState(deps: OpsDeps, current: Snapshot, state: State, reason: string): void
-```
-
 **`endedLandHooksOf`** · `packages/agent-factory/src/task/land-hook.ts:166-177` · function · ×1 files · ×1 uses
 
 ```ts
@@ -1221,7 +1236,7 @@ export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]>
 
 The ended hooks `origin` declared.
 
-**`finishMerge`** · `packages/agent-factory/src/task/ops.ts:348-368` · function · ×1 files · ×1 uses
+**`finishMerge`** · `packages/agent-factory/src/task/ops.ts:382-402` · function · ×1 files · ×1 uses
 
 ```ts
 export async function finishMerge(deps: OpsDeps, current: Snapshot): Promise<void>
@@ -1329,21 +1344,11 @@ The commit merging `theirs` into `ours` (first parent `ours`), built without a w
 export function minorFindings(round: number, findings: readonly Finding[]): MinorFinding[]
 ```
 
-**`newTaskSession`** · `packages/agent-factory/src/task/ops.ts:113-115` · function · ×1 files · ×1 uses
+**`newTaskSession`** · `packages/agent-factory/src/task/ops.ts:114-116` · function · ×1 files · ×1 uses
 
 ```ts
 export function newTaskSession(): TaskSession
 ```
-
-**`openRun`** · `packages/agent-factory/src/task/ops.ts:171-191` · function · ×1 files · ×1 uses
-
-```ts
-export async function openRun(deps: OpsDeps, current: Snapshot): Promise<RunOpening>
-```
-
-The checks before a run opens on a task at rest: a rebase in progress (the coder's) is left as it is and gets a
-`conflict` round, else the worktree is committed and rebased onto the target branch, a conflicting rebase aborted
-into a `conflict` round, any other failure of it returned as `failed`.
 
 **`outputSpan`** · `packages/agent-factory/src/task/output-limits.ts:48-56` · function · ×1 files · ×1 uses
 
@@ -1396,21 +1401,13 @@ Rebases the branch of `root` onto `mainBranch`. A conflicting rebase is aborted 
 files returned, else null. Any other failure throws. `--autostash` carries what is not committed (protected paths)
 over the rebase; when it does not apply back, the branch is reset to its commit before with them restored, and throws.
 
-**`record`** · `packages/agent-factory/src/task/ops.ts:123-126` · function · ×1 files · ×2 uses
+**`record`** · `packages/agent-factory/src/task/ops.ts:124-127` · function · ×1 files · ×1 uses
 
 ```ts
 export function record<K extends EntryType>(deps: OpsDeps, customType: K, data: EntryData[K]): void
 ```
 
 Appends an entry and keeps the snapshot in step with it.
-
-**`refusesDone`** · `packages/agent-factory/src/task/launch.ts:307` · constant · ×1 files · ×1 uses
-
-```ts
-export const refusesDone
-```
-
-The one rule for a message to a done task, sent by an action or typed into its session: refused in a wave, else it runs again.
 
 **`rejectingLines`** · `packages/agent-factory/src/task/state.ts:446-451` · function · ×1 files · ×1 uses
 
@@ -1420,7 +1417,7 @@ export function rejectingLines(findings: readonly Finding[]): string
 
 The blocker and major findings, one line each.
 
-**`requireRunnerStarted`** · `packages/agent-factory/src/task/launch.ts:262-275` · function · ×1 files · ×2 uses
+**`requireRunnerStarted`** · `packages/agent-factory/src/task/launch.ts:258-271` · function · ×1 files · ×2 uses
 
 ```ts
 export async function requireRunnerStarted(record: TaskRecord, statesBefore: number, signal?: AbortSignal): Promise<void>
@@ -1455,7 +1452,7 @@ export function rests(view: TaskView): boolean
 No runner lives and nothing moves the task on by itself: its state is a resting one, or it is interrupted. A task
 waiting for the factory (`isFactoryTurn`: its wave's reviewer) does not rest.
 
-**`resumeAnswered`** · `packages/agent-factory/src/task/ops.ts:154-157` · function · ×1 files · ×1 uses
+**`resumeAnswered`** · `packages/agent-factory/src/task/ops.ts:155-158` · function · ×1 files · ×1 uses
 
 ```ts
 export function resumeAnswered(deps: OpsDeps, current: Snapshot): void
@@ -1464,7 +1461,7 @@ export function resumeAnswered(deps: OpsDeps, current: Snapshot): void
 The message that answers the open question: the coder continues the same round. Unlike `startRun` it opens no round
 (the run's budget stays spent) and `openRun` does not come first, so the worktree is neither squashed nor rebased.
 
-**`resumeTask`** · `packages/agent-factory/src/task/ops.ts:441-454` · function · ×1 files · ×1 uses
+**`resumeTask`** · `packages/agent-factory/src/task/ops.ts:475-488` · function · ×1 files · ×1 uses
 
 ```ts
 export async function resumeTask(deps: OpsDeps, current: Snapshot): Promise<void>
@@ -1474,6 +1471,15 @@ A task the session went down under: a merge that landed is recorded, anything el
 rebase a dead merge leaves in progress is aborted. When whether the merge landed cannot be told (git or factory.yaml
 fails), the task ends `blocked` with an `infra:` reason instead: reading it as not landed would retry a landed merge.
 
+**`routeMessage`** · `packages/agent-factory/src/task/ops.ts:214-225` · function · ×1 files · ×1 uses
+
+```ts
+export async function routeMessage(deps: OpsDeps, current: Snapshot, waveId: () => Promise<string | null>): Promise<MessageRoute>
+```
+
+Routes a message to the task `current`; the one place that decides it for both coder hosts. `waveId` is asked only
+for a resting task. A resting task's run is checked (`openRun`) here, which throws what `openRun` throws.
+
 **`runReviewBrowser`** · `packages/agent-factory/src/task/review-browser.ts:95-136` · function · ×1 files · ×1 uses
 
 ```ts
@@ -1482,7 +1488,7 @@ export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, ex
 
 Runs one reviewer browser call on the preview; refused before agent-browser runs when it would leave it.
 
-**`runTaskVerb`** · `packages/agent-factory/src/task/ops.ts:329-341` · function · ×1 files · ×1 uses
+**`runTaskVerb`** · `packages/agent-factory/src/task/ops.ts:363-375` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runTaskVerb(deps: OpsDeps, args: string): Promise<OpResult>
@@ -1490,7 +1496,7 @@ export async function runTaskVerb(deps: OpsDeps, args: string): Promise<OpResult
 
 A `/factory` task verb (`args` without `/factory`): start, init, retry, cancel, reviewed.
 
-**`sendCommand`** · `packages/agent-factory/src/task/launch.ts:283-296` · function · ×1 files · ×1 uses
+**`sendCommand`** · `packages/agent-factory/src/task/launch.ts:279-292` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sendCommand(record: TaskRecord, message: string, env: RunnerEnv = process.env): Promise<void>
@@ -1509,7 +1515,7 @@ export async function sendToRestingTask(record: TaskRecord, message: string, env
 
 A command for a task at rest goes through a new runner; the last one must have ended first.
 
-**`settleRun`** · `packages/agent-factory/src/task/ops.ts:315-326` · function · ×1 files · ×1 uses
+**`settleRun`** · `packages/agent-factory/src/task/ops.ts:349-360` · function · ×1 files · ×1 uses
 
 ```ts
 export function settleRun(deps: OpsDeps, current: Snapshot, ended: State | undefined, aborted: boolean): boolean
@@ -1527,7 +1533,7 @@ export async function squashSubjects(exec: Exec, root: string, onto: string, hea
 
 The subjects a squash lists: `onto..head` oldest first, without merges and stack commits (a conflict task's replaced head sits on one).
 
-**`startRun`** · `packages/agent-factory/src/task/ops.ts:136-142` · function · ×1 files · ×1 uses
+**`startRun`** · `packages/agent-factory/src/task/ops.ts:137-143` · function · ×1 files · ×1 uses
 
 ```ts
 export function startRun(deps: OpsDeps, current: Snapshot, trigger: Trigger, { conflict }: RunOpening): void
@@ -1558,7 +1564,7 @@ export async function taskDiff(record: TaskRecord): Promise<{ diff: string; file
 
 `tasks.diff`: the patch of the task's branch against where it branched off its target, and its files' counts.
 
-**`taskFiles`** · `packages/agent-factory/src/task/ops.ts:160-164` · function · ×1 files · ×1 uses
+**`taskFiles`** · `packages/agent-factory/src/task/ops.ts:161-165` · function · ×1 files · ×1 uses
 
 ```ts
 export function taskFiles(deps: OpsDeps, task: Task): Promise<TaskFiles>
@@ -1616,7 +1622,7 @@ export function worktreeRefusal(tool: string, paths: readonly string[], cwd: str
 
 Why the call of `tool` writing `paths` must not run: one lies outside the worktree `cwd`; null when it may.
 
-**`worktreeSection`** · `packages/agent-factory/src/task/ops.ts:108-111` · function · ×1 files · ×1 uses
+**`worktreeSection`** · `packages/agent-factory/src/task/ops.ts:109-112` · function · ×1 files · ×1 uses
 
 ```ts
 export async function worktreeSection(cwd: string): Promise<string>

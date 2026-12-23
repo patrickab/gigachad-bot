@@ -24,12 +24,8 @@ Facts:
 
 ## Imports
 
-- [`packages/memory-store/ts/lock.ts`](../lock.ts.md)
-- [`packages/memory-store/ts/log/records.ts`](../log/records.ts.md)
-- [`packages/memory-store/ts/store/paths.ts`](../store/paths.ts.md)
-- [`packages/memory-store/ts/store/write.ts`](../store/write.ts.md)
+- [`packages/memory-store/ts/plugin-kit.ts`](../plugin-kit.ts.md)
 - [`packages/memory-store/ts/user_memory/topics.ts`](topics.ts.md)
-- [`packages/memory-store/ts/util.ts`](../util.ts.md)
 
 ## Imported by
 
@@ -40,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`editTopics`](#interface-editTopics) | function | ×2 | ×2 | Applies `edits` in order, all-or-nothing per topic; one result per edit, in order. Rejects only with `busy` (lock not… | `packages/memory-store/ts/user_memory/edit.ts:81-91` |
+| [`editTopics`](#interface-editTopics) | function | ×2 | ×2 | Applies `edits` in order, all-or-nothing per topic; one result per edit, in order. Rejects only with `busy` (lock not… | `packages/memory-store/ts/user_memory/edit.ts:87-97` |
 
 <a id="interface-editTopics"></a>
 
-**`editTopics`** · `packages/memory-store/ts/user_memory/edit.ts:81-91` · function · ×2 files · ×2 uses
+**`editTopics`** · `packages/memory-store/ts/user_memory/edit.ts:87-97` · function · ×2 files · ×2 uses
 
 ```ts
 export async function editTopics(edits: TopicEdit[], options: UserMemoryOptions & { actor: string }): Promise<EditResult[]>

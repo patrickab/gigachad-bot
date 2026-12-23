@@ -13,8 +13,6 @@ Make a folder hold exactly a set of rendered pages (contract markdown-sync): the
 ## Imported by
 
 - [`packages/memory-store/ts/index.ts`](../index.ts.md)
-- [`packages/memory-store/ts/user_memory/index.ts`](../user_memory/index.ts.md)
-- [`packages/memory-store/ts/user_memory/pages.ts`](../user_memory/pages.ts.md)
 
 ## Interfaces
 

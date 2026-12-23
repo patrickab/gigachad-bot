@@ -67,9 +67,9 @@
 | [`AgentCaller`](agents/agent-runs.ts.md#interface-AgentCaller) | type | ×5 | ×8 | `id`: the task's, the wave's, the session's, the plan's store or the workspace's (null for a caller without one: the… | `packages/agent-factory/src/agents/agent-runs.ts:22` |
 | [`composedPrompt`](agents/role-child.ts.md#interface-composedPrompt) | constant | ×5 | ×5 |  | `packages/agent-factory/src/agents/role-child.ts:222` |
 | [`readAgentRecords`](agents/agent-runs.ts.md#interface-readAgentRecords) | function | ×5 | ×7 | The caller's records in file order; none without a log. | `packages/agent-factory/src/agents/agent-runs.ts:41-43` |
-| [`recordMapUse`](agents/map-use.ts.md#interface-recordMapUse) | function | ×5 | ×8 | Append `uses` to `plan`'s log, one append per role; nothing without a plan or its store folder. | `packages/agent-factory/src/agents/map-use.ts:54-63` |
+| [`recordMapUse`](agents/map-use.ts.md#interface-recordMapUse) | function | ×5 | ×8 | Append `uses` to `plan`'s log, one append per role; nothing without a plan or its store folder. | `packages/agent-factory/src/agents/map-use.ts:50-59` |
 | [`withRoleSlot`](agents/role-child.ts.md#interface-withRoleSlot) | function | ×5 | ×5 | Runs `run` in a pi-slot leased for it, released whatever `run` does; null when cancelled while queued. `run` gets the… | `packages/agent-factory/src/agents/role-child.ts:173-187` |
-| [`MapReport`](agents/map-use.ts.md#interface-MapReport) | type | ×4 | ×8 | The plan's use of the repository map (contract plans-report). | `packages/agent-factory/src/agents/map-use.ts:80-88` |
+| [`MapReport`](agents/map-use.ts.md#interface-MapReport) | type | ×4 | ×8 | The plan's use of the repository map (contract plans-report). | `packages/agent-factory/src/agents/map-use.ts:76-84` |
 | [`ToolRole`](agents/agent-roles.ts.md#interface-ToolRole) | type | ×4 | ×10 | A role that sees tools: an agent role, or the user's own pi. | `packages/agent-factory/src/agents/agent-roles.ts:222` |
 | [`agentSessions`](agents/agent-runs.ts.md#interface-agentSessions) | function | ×4 | ×4 | The distinct sessions the records of `handle` name, in order of their first launch. | `packages/agent-factory/src/agents/agent-runs.ts:56-58` |
 | [`callUsage`](agents/metrics.ts.md#interface-callUsage) | function | ×4 | ×4 | The usage of the model call `entry` holds, null for any other entry. | `packages/agent-factory/src/agents/metrics.ts:31-33` |
@@ -119,9 +119,9 @@
 | [`FlowState`](agents/wave-flow.ts.md#interface-FlowState) | type | ×1 | ×3 |  | `packages/agent-factory/src/agents/wave-flow.ts:13` |
 | [`FlowTask`](agents/wave-flow.ts.md#interface-FlowTask) | interface | ×1 | ×2 |  | `packages/agent-factory/src/agents/wave-flow.ts:14-19` |
 | [`MapContext`](agents/context-map.ts.md#interface-MapContext) | type | ×1 | ×2 | The map parts of a launch context and the overviews they hold. | `packages/agent-factory/src/agents/context-map.ts:39` |
-| [`MapUse`](agents/map-use.ts.md#interface-MapUse) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:32-35` |
-| [`MapUseEntry`](agents/map-use.ts.md#interface-MapUseEntry) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:36` |
-| [`NoteOutcome`](agents/map-use.ts.md#interface-NoteOutcome) | type | ×1 | ×2 |  | `packages/agent-factory/src/agents/map-use.ts:30` |
+| [`MapUse`](agents/map-use.ts.md#interface-MapUse) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:28-31` |
+| [`MapUseEntry`](agents/map-use.ts.md#interface-MapUseEntry) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:32` |
+| [`NoteOutcome`](agents/map-use.ts.md#interface-NoteOutcome) | type | ×1 | ×2 |  | `packages/agent-factory/src/agents/map-use.ts:26` |
 | [`PlanScout`](agents/scouts.ts.md#interface-PlanScout) | type | ×1 | ×1 | A scout started for a plan, whoever started it. | `packages/agent-factory/src/agents/scouts.ts:333` |
 | [`PlanTasks`](agents/metrics.ts.md#interface-PlanTasks) | type | ×1 | ×1 | A plan as `perTask` reads it: its done tasks, its whole cost (dollars) and its duration (ms). | `packages/agent-factory/src/agents/metrics.ts:127` |
 | [`RATE_LIMIT_RETRIES`](agents/role-child.ts.md#interface-RATE_LIMIT_RETRIES) | constant | ×1 | ×2 | Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all. | `packages/agent-factory/src/agents/role-child.ts:60` |
@@ -145,7 +145,7 @@
 | [`byType`](agents/metrics.ts.md#interface-byType) | function | ×1 | ×1 | The runs by type, in the order of each type's first run. | `packages/agent-factory/src/agents/metrics.ts:88-96` |
 | [`callerKey`](agents/agent-runs.ts.md#interface-callerKey) | function | ×1 | ×1 | The caller's file and directory name: `&lt;kind>-&lt;id URI-encoded>` (`none` for a caller without id). | `packages/agent-factory/src/agents/agent-runs.ts:27-29` |
 | [`contextPart`](agents/agent-contexts.ts.md#interface-contextPart) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/agent-contexts.ts:18-20` |
-| [`directoryOverviewState`](agents/map-use.ts.md#interface-directoryOverviewState) | function | ×1 | ×1 | A map view's `DirectoryState` as this log records it. | `packages/agent-factory/src/agents/map-use.ts:26-28` |
+| [`directoryOverviewState`](agents/map-use.ts.md#interface-directoryOverviewState) | function | ×1 | ×1 | A map view's `DirectoryState` as this log records it. | `packages/agent-factory/src/agents/map-use.ts:22-24` |
 | [`directoryPath`](agents/scouts.ts.md#interface-directoryPath) | function | ×1 | ×2 | `path` as repo-map's DirectoryPath: no leading `./`, no trailing `/`; `.` is the root (""). | `packages/agent-factory/src/agents/scouts.ts:39-42` |
 | [`doneTasks`](agents/metrics.ts.md#interface-doneTasks) | function | ×1 | ×2 | The done ones of `tasks`, summed. | `packages/agent-factory/src/agents/metrics.ts:116-119` |
 | [`extensionArgs`](agents/agent-roles.ts.md#interface-extensionArgs) | function | ×1 | ×1 | The pi argv part every factory pi gets: only the factory's extensions, no context files, skills, prompts or themes. | `packages/agent-factory/src/agents/agent-roles.ts:308-311` |
@@ -161,8 +161,8 @@
 | [`planScouts`](agents/scouts.ts.md#interface-planScouts) | function | ×1 | ×1 | Every scout of `plan` (its store), oldest first. | `packages/agent-factory/src/agents/scouts.ts:336-348` |
 | [`rateLimitWaitMs`](agents/role-child.ts.md#interface-rateLimitWaitMs) | constant | ×1 | ×1 | The wait before the rerun after the `retry`-th rate limit (0 first); `FACTORY_RATE_LIMIT_WAIT_MS` sets the first. | `packages/agent-factory/src/agents/role-child.ts:127` |
 | [`readAgentContexts`](agents/agent-contexts.ts.md#interface-readAgentContexts) | function | ×1 | ×1 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:45-62` |
-| [`readMapReport`](agents/map-use.ts.md#interface-readMapReport) | function | ×1 | ×1 | The map report last written for `store`; null before any. | `packages/agent-factory/src/agents/map-use.ts:93-96` |
-| [`readMapUse`](agents/map-use.ts.md#interface-readMapUse) | function | ×1 | ×1 | The uses of `plan`, oldest first. | `packages/agent-factory/src/agents/map-use.ts:66-77` |
+| [`readMapReport`](agents/map-use.ts.md#interface-readMapReport) | function | ×1 | ×1 | The map report last written for `store`; null before any. | `packages/agent-factory/src/agents/map-use.ts:89-92` |
+| [`readMapUse`](agents/map-use.ts.md#interface-readMapUse) | function | ×1 | ×1 | The uses of `plan`, oldest first. | `packages/agent-factory/src/agents/map-use.ts:62-73` |
 | [`readScout`](agents/scouts.ts.md#interface-readScout) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:233-237` |
 | [`recordScoutState`](agents/scouts.ts.md#interface-recordScoutState) | function | ×1 | ×2 | Sets the scout's state unless it is final already; a stale read is read again. | `packages/agent-factory/src/agents/scouts.ts:200-220` |
 | [`recordSessionThread`](agents/agent-runs.ts.md#interface-recordSessionThread) | function | ×1 | ×1 | Appends `thread` to the session's threads unless it is already the last; null drops its entry. | `packages/agent-factory/src/agents/agent-runs.ts:102-107` |
@@ -188,7 +188,7 @@
 | [`waitUnlessCancelled`](agents/role-child.ts.md#interface-waitUnlessCancelled) | function | ×1 | ×1 | Sleeps `ms`, ending within a second once `cancelled()`; answers whether it slept to the end. | `packages/agent-factory/src/agents/role-child.ts:130-137` |
 | [`waveFlow`](agents/wave-flow.ts.md#interface-waveFlow) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/wave-flow.ts:30-39` |
 | [`waveTime`](agents/metrics.ts.md#interface-waveTime) | function | ×1 | ×1 | Where the wave's wall time went. `tasks`: each started task's time by state (`spentUntil`). The wave's `reviewing` and… | `packages/agent-factory/src/agents/metrics.ts:152-167` |
-| [`writeMapReport`](agents/map-use.ts.md#interface-writeMapReport) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:98-100` |
+| [`writeMapReport`](agents/map-use.ts.md#interface-writeMapReport) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:94-96` |
 | [`writeScoutDeclaration`](agents/scouts.ts.md#interface-writeScoutDeclaration) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:172-179` |
 | [`writtenLog`](agents/scouts.ts.md#interface-writtenLog) | function | ×1 | ×2 | The log of the scout's map writes, one item per accepted overview or note and per confirmed note path. | `packages/agent-factory/src/agents/scouts.ts:256-258` |
 
@@ -289,7 +289,7 @@ export async function readAgentRecords(caller: AgentCaller): Promise<AgentRecord
 
 The caller's records in file order; none without a log.
 
-**`recordMapUse`** · `packages/agent-factory/src/agents/map-use.ts:54-63` · function · ×5 files · ×8 uses
+**`recordMapUse`** · `packages/agent-factory/src/agents/map-use.ts:50-59` · function · ×5 files · ×8 uses
 
 ```ts
 export async function recordMapUse(plan: string | null, uses: readonly MapUse[]): Promise<void>
@@ -306,7 +306,7 @@ export async function withRoleSlot<T>(request: RoleSlotRequest, run: (slot: PiSl
 Runs `run` in a pi-slot leased for it, released whatever `run` does; null when cancelled while queued.
 `run` gets the folder its prompts name and read: the request's session folder, else the slot's.
 
-**`MapReport`** · `packages/agent-factory/src/agents/map-use.ts:80-88` · type · ×4 files · ×8 uses
+**`MapReport`** · `packages/agent-factory/src/agents/map-use.ts:76-84` · type · ×4 files · ×8 uses
 
 ```ts
 export type MapReport
@@ -694,19 +694,19 @@ export type MapContext
 
 The map parts of a launch context and the overviews they hold.
 
-**`MapUse`** · `packages/agent-factory/src/agents/map-use.ts:32-35` · type · ×1 files · ×1 uses
+**`MapUse`** · `packages/agent-factory/src/agents/map-use.ts:28-31` · type · ×1 files · ×1 uses
 
 ```ts
 export type MapUse
 ```
 
-**`MapUseEntry`** · `packages/agent-factory/src/agents/map-use.ts:36` · type · ×1 files · ×1 uses
+**`MapUseEntry`** · `packages/agent-factory/src/agents/map-use.ts:32` · type · ×1 files · ×1 uses
 
 ```ts
 export type MapUseEntry
 ```
 
-**`NoteOutcome`** · `packages/agent-factory/src/agents/map-use.ts:30` · type · ×1 files · ×2 uses
+**`NoteOutcome`** · `packages/agent-factory/src/agents/map-use.ts:26` · type · ×1 files · ×2 uses
 
 ```ts
 export type NoteOutcome
@@ -896,7 +896,7 @@ The caller's file and directory name: `<kind>-<id URI-encoded>` (`none` for a ca
 export function contextPart(name: string, source: string, stable: boolean, text: string): ContextPartRecord
 ```
 
-**`directoryOverviewState`** · `packages/agent-factory/src/agents/map-use.ts:26-28` · function · ×1 files · ×1 uses
+**`directoryOverviewState`** · `packages/agent-factory/src/agents/map-use.ts:22-24` · function · ×1 files · ×1 uses
 
 ```ts
 export function directoryOverviewState(state: DirectoryState): OverviewState
@@ -1027,7 +1027,7 @@ export async function readAgentContexts(session: AgentSession): Promise<AgentCon
 
 The session's launches in file order; lines before any launch are skipped.
 
-**`readMapReport`** · `packages/agent-factory/src/agents/map-use.ts:93-96` · function · ×1 files · ×1 uses
+**`readMapReport`** · `packages/agent-factory/src/agents/map-use.ts:89-92` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readMapReport(store: string): Promise<MapReport | null>
@@ -1035,7 +1035,7 @@ export async function readMapReport(store: string): Promise<MapReport | null>
 
 The map report last written for `store`; null before any.
 
-**`readMapUse`** · `packages/agent-factory/src/agents/map-use.ts:66-77` · function · ×1 files · ×1 uses
+**`readMapUse`** · `packages/agent-factory/src/agents/map-use.ts:62-73` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readMapUse(plan: string): Promise<MapUseEntry[]>
@@ -1237,7 +1237,7 @@ export function waveTime(wave: WaveSpans, tasks: readonly Partial<Record<State |
 Where the wave's wall time went. `tasks`: each started task's time by state (`spentUntil`). The wave's
 `reviewing` and `merging` time not spent in its gates or reviews is its rebase and landing (`merge`); `queued` counts nowhere.
 
-**`writeMapReport`** · `packages/agent-factory/src/agents/map-use.ts:98-100` · function · ×1 files · ×1 uses
+**`writeMapReport`** · `packages/agent-factory/src/agents/map-use.ts:94-96` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeMapReport(store: string, report: MapReport): Promise<void>

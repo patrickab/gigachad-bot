@@ -56,7 +56,7 @@ The gate proof: `merge_gates` of a branch's `factory.yaml` run on its tip in a w
 | [`ProofState`](#interface-ProofState) | type | ×0 | ×0 |  | `packages/agent-factory/src/wave/gates-prove.ts:33` |
 | [`ProofStep`](#interface-ProofStep) | interface | ×0 | ×0 |  | `packages/agent-factory/src/wave/gates-prove.ts:46-52` |
 | [`failingLogPath`](#interface-failingLogPath) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/gates-prove.ts:73` |
-| [`runProof`](#interface-runProof) | function | ×0 | ×0 | Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end. A runner… | `packages/agent-factory/src/wave/gates-prove.ts:251-310` |
+| [`runProof`](#interface-runProof) | function | ×0 | ×0 | Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end. A runner… | `packages/agent-factory/src/wave/gates-prove.ts:243-302` |
 | [`startProof`](#interface-startProof) | function | ×0 | ×0 | Starts a proof of `branch`'s tip `commit` in `repo` whose worktree links `dependencies` (null: none); its runner pokes… | `packages/agent-factory/src/wave/gates-prove.ts:171-186` |
 
 <a id="interface-ProofView"></a>
@@ -207,7 +207,7 @@ export const failingLogPath
 
 <a id="interface-runProof"></a>
 
-**`runProof`** · `packages/agent-factory/src/wave/gates-prove.ts:251-310` · function · ×0 files · ×0 uses
+**`runProof`** · `packages/agent-factory/src/wave/gates-prove.ts:243-302` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runProof(id: string): Promise<void>

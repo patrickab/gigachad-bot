@@ -30,30 +30,28 @@ Facts:
 ## Imported by
 
 - [`packages/memory-store/ts/log/index.ts`](index.ts.md)
-- [`packages/memory-store/ts/user_memory/edit.ts`](../user_memory/edit.ts.md)
-- [`packages/memory-store/ts/user_memory/topics.ts`](../user_memory/topics.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Log`](#interface-Log) | class | ×4 | ×9 |  | `packages/memory-store/ts/log/records.ts:275-604` |
+| [`Log`](#interface-Log) | class | ×4 | ×9 |  | `packages/memory-store/ts/log/records.ts:273-593` |
 | [`Action`](#interface-Action) | type | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:141` |
 | [`Item`](#interface-Item) | type | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:105` |
 | [`record`](#interface-record) | function | ×3 | ×4 |  | `packages/memory-store/ts/log/records.ts:116-131` |
 | [`text`](#interface-text) | constant | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:72` |
 | [`line`](#interface-line) | constant | ×2 | ×7 |  | `packages/memory-store/ts/log/records.ts:71` |
-| [`Change`](#interface-Change) | type | ×1 | ×1 | One change `appendWith`'s decide asks for. | `packages/memory-store/ts/log/records.ts:607-612` |
+| [`Change`](#interface-Change) | type | ×1 | ×1 | One change `appendWith`'s decide asks for. | `packages/memory-store/ts/log/records.ts:596-601` |
 | [`Field`](#interface-Field) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:35-46` |
 | [`json`](#interface-json) | function | ×1 | ×1 | Any JSON value, stored as itself; `T` is the caller's claim and is not checked. No default: a missing value is refused. | `packages/memory-store/ts/log/records.ts:85` |
 | [`lines`](#interface-lines) | constant | ×1 | ×5 | A list of one-line strings. | `packages/memory-store/ts/log/records.ts:75-76` |
 | [`Fold`](#interface-Fold) | type | ×0 | ×0 | A consumer's reduction of a log's actions into one state, kept in `&lt;base>.fold` beside the log. | `packages/memory-store/ts/log/records.ts:144-150` |
 | [`Folded`](#interface-Folded) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:151` |
-| [`LogView`](#interface-LogView) | type | ×0 | ×0 | The log as `appendWith`'s decide sees it under the lock. | `packages/memory-store/ts/log/records.ts:615-622` |
+| [`LogView`](#interface-LogView) | type | ×0 | ×0 | The log as `appendWith`'s decide sees it under the lock. | `packages/memory-store/ts/log/records.ts:604-611` |
 | [`Op`](#interface-Op) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:140` |
 | [`RecordTool`](#interface-RecordTool) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:250-256` |
 | [`RecordType`](#interface-RecordType) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:107-113` |
-| [`Role`](#interface-Role) | class | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:696-757` |
+| [`Role`](#interface-Role) | class | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:685-746` |
 | [`Schema`](#interface-Schema) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:154-159` |
 | [`SchemaOp`](#interface-SchemaOp) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:152` |
 | [`StaleEdit`](#interface-StaleEdit) | class | ×0 | ×0 | An edit refused because the item changed after its `based_on_seq`; `actions` are the item's lines since. | `packages/memory-store/ts/log/records.ts:242-248` |
@@ -65,7 +63,7 @@ Facts:
 
 <a id="interface-Log"></a>
 
-**`Log`** · `packages/memory-store/ts/log/records.ts:275-604` · class · ×4 files · ×9 uses
+**`Log`** · `packages/memory-store/ts/log/records.ts:273-593` · class · ×4 files · ×9 uses
 
 ```ts
 export class Log<F extends Fields = Fields, S = unknown>
@@ -113,7 +111,7 @@ export const line
 
 <a id="interface-Change"></a>
 
-**`Change`** · `packages/memory-store/ts/log/records.ts:607-612` · type · ×1 files · ×1 uses
+**`Change`** · `packages/memory-store/ts/log/records.ts:596-601` · type · ×1 files · ×1 uses
 
 ```ts
 export type Change<F extends Fields = Fields>
@@ -169,7 +167,7 @@ export type Folded<S>
 
 <a id="interface-LogView"></a>
 
-**`LogView`** · `packages/memory-store/ts/log/records.ts:615-622` · type · ×0 files · ×0 uses
+**`LogView`** · `packages/memory-store/ts/log/records.ts:604-611` · type · ×0 files · ×0 uses
 
 ```ts
 export type LogView<F extends Fields = Fields, S = unknown>
@@ -203,7 +201,7 @@ export type RecordType<F extends Fields = Fields>
 
 <a id="interface-Role"></a>
 
-**`Role`** · `packages/memory-store/ts/log/records.ts:696-757` · class · ×0 files · ×0 uses
+**`Role`** · `packages/memory-store/ts/log/records.ts:685-746` · class · ×0 files · ×0 uses
 
 ```ts
 export class Role
