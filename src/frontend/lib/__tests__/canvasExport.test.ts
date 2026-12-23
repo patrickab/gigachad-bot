@@ -31,4 +31,24 @@ describe("canvas export", () => {
 
     expect(getStroke).toHaveBeenCalledTimes(0)
   })
+
+  it("draws the strokes and the other images when one image answers 404", async () => {
+    const context = { drawImage: vi.fn(), fill: vi.fn() }
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(new Proxy(context, {
+      get: (target, key) => target[key as keyof typeof context] ?? (() => {}),
+    }) as never)
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes("gone.png") ? new Response("{}", { status: 404 }) : new Response("bytes")))
+    const present = { width: 40, height: 20 }
+    vi.stubGlobal("createImageBitmap", vi.fn(async () => present))
+
+    await renderCanvasToJpeg(
+      [{ id: "s", color: "#000", width: 2, points: [[0, 0, 0.5], [5, 5, 0.5]] }],
+      20,
+      [{ url: "http://backend/gone.png", x: 0, y: 0, width: 40 }, { url: "http://backend/present.png", x: 50, y: 0, width: 40 }],
+    )
+
+    expect(context.drawImage.mock.calls.map(([image]) => image)).toEqual([present])
+    expect(context.fill).toHaveBeenCalledTimes(1)
+  })
 })

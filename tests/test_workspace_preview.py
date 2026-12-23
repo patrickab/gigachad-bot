@@ -3,11 +3,15 @@
 - A workspace is a scratch folder with a `factory.yaml`, its processes `python -m http.server` or a shell line
 - State goes to a scratch `XDG_STATE_HOME`, ports come from a few free ones instead of 8100-8199, and whatever a test
   leaves running is forgotten after it
-- The database test needs the test database (`POSTGRES_TEST_DATABASE_URL`), without one it skips
+- The database tests need the test server (`POSTGRES_TEST_DATABASE_URL`), without one they skip. A copy is made by the
+  real tools from a small source database; one that must take its time waits in a `pg_dump` of the test's on `PATH`
 """
 
+from collections.abc import Callable, Iterator
 import os
 from pathlib import Path
+import pwd
+import shutil
 import signal
 import socket
 import sys
@@ -16,6 +20,8 @@ from typing import Any
 from uuid import uuid4
 
 import psycopg
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
 import pytest
 import yaml
 
@@ -47,9 +53,86 @@ def previews(tmp_path, monkeypatch) -> Path:
     monkeypatch.setattr(factory_preview, "PREVIEW_PORTS", range(first, first + 12))
     root = tmp_path / "state" / "gigachad-bot" / "factory-previews"
     yield root
+    _stop_all(root)
+
+
+def _stop_all(root: Path) -> None:
     for directory in root.iterdir() if root.exists() else []:
         if directory.is_dir():
             factory_preview.stop_preview(directory.name)
+
+
+def _execute(url: str, statement: str, name: str) -> None:
+    with psycopg.connect(url, autocommit=True) as connection:
+        connection.execute(sql.SQL(statement).format(sql.Identifier(name)))
+
+
+def _run(url: str, statement: str) -> None:
+    with psycopg.connect(url) as connection:
+        connection.execute(statement)
+
+
+def _ids(url: str, table: str) -> list[int]:
+    with psycopg.connect(url) as connection:
+        rows = connection.execute(sql.SQL("SELECT id FROM {} ORDER BY id").format(sql.Identifier(table)))
+        return [row_id for (row_id,) in rows]
+
+
+@pytest.fixture
+def source_url(database_url, monkeypatch, previews) -> Iterator[str]:
+    """The development database of the test's previews: a row in `item` and one in `file`."""
+    name = f"gigachad_live_source_{uuid4().hex[:12]}"
+    _execute(database_url, "CREATE DATABASE {}", name)
+    url = make_conninfo(database_url, dbname=name)
+    _run(url, "CREATE TABLE item (id int); CREATE TABLE file (id int); INSERT INTO item VALUES (1); INSERT INTO file VALUES (1)")
+    monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", url)
+    yield url
+    _stop_all(previews)  # their databases are dropped through this one
+    _execute(database_url, "DROP DATABASE IF EXISTS {} WITH (FORCE)", name)
+
+
+@pytest.fixture
+def workspace_id() -> str:
+    """Preview databases are server-wide: a suite running beside this one must not get the same name."""
+    return f"ws{uuid4().hex[:12]}"
+
+
+@pytest.fixture
+def let_copies_finish(tmp_path, monkeypatch) -> Callable[[], None]:
+    """Holds every copy in its dump until called."""
+    released = tmp_path / "released"
+    executable = tmp_path / "bin" / "pg_dump"
+    executable.parent.mkdir()
+    executable.write_text(
+        f'#!/bin/sh\nwhile [ ! -e {released} ]; do sleep 0.05; done\nexec {shutil.which("pg_dump")} "$@"\n'
+    )
+    executable.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{executable.parent}{os.pathsep}{os.environ['PATH']}")
+    return released.touch
+
+
+def _copy_url(source_url: str, workspace_id: str) -> str:
+    return make_conninfo(source_url, dbname=f"gigachad_preview_live-{workspace_id}")
+
+
+def _has_database(server_url: str, workspace_id: str) -> bool:
+    name = f"gigachad_preview_live-{workspace_id}"
+    with psycopg.connect(server_url) as connection:
+        return connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone() is not None
+
+
+def _copying_pid(source_url: str, workspace_id: str) -> int:
+    """The copying process of the workspace's preview, once its database exists."""
+    deadline = time.monotonic() + 15
+    while not _has_database(source_url, workspace_id):
+        assert time.monotonic() < deadline, f"no copy began: {status(workspace_id)}"
+        time.sleep(0.05)
+    [pid] = _pids(workspace_id)
+    return pid
+
+
+def _copy_section(line: str = SERVER, **live: Any) -> dict[str, Any]:
+    return _section(line, database=True, live={"database": "copy", **live})
 
 
 def _section(line: str, **section: Any) -> dict[str, Any]:
@@ -211,6 +294,156 @@ def test_forget_drops_the_previews_database_which_a_stop_keeps(tmp_path, monkeyp
     forget(workspace_id)
 
     assert not exists()
+
+
+def test_a_copy_preview_serves_with_the_sources_rows_but_those_of_a_left_out_table(tmp_path, source_url, workspace_id):
+    worktree = _workspace(tmp_path, "copy", _copy_section(without_rows=["file"]))
+
+    assert select(workspace_id, tmp_path / "repo", worktree).state == "starting"
+
+    _wait_for(workspace_id, "ready")
+    copy_url = _copy_url(source_url, workspace_id)
+    assert (_ids(copy_url, "item"), _ids(copy_url, "file")) == ([1], [])
+
+
+def test_a_stop_drops_the_copy_and_the_next_selection_copies_the_source_as_it_is_then(
+    tmp_path, monkeypatch, source_url, workspace_id,
+):
+    monkeypatch.setattr(workspace_preview, "WARM_PREVIEWS_PER_REPOSITORY", 1)
+    worktree = _workspace(tmp_path, "copy", _copy_section())
+    first = select(workspace_id, tmp_path / "repo", worktree)
+    _wait_for(workspace_id, "ready")
+    ports = _state(workspace_id).ports
+
+    select("ws-next", tmp_path / "repo", _workspace(tmp_path, "next", _section("exec sleep 30")))
+
+    assert status(workspace_id).state == "stopped"
+    assert not _has_database(source_url, workspace_id)
+
+    _run(source_url, "INSERT INTO item VALUES (2)")
+    select(workspace_id, tmp_path / "repo", worktree)
+
+    assert _wait_for(workspace_id, "ready").agent_url == first.agent_url
+    assert _state(workspace_id).ports == ports
+    assert _ids(_copy_url(source_url, workspace_id), "item") == [1, 2]
+
+
+def test_a_crash_restart_keeps_the_copy_with_the_rows_written_in_the_preview(tmp_path, source_url, workspace_id):
+    select(workspace_id, tmp_path / "repo", _workspace(tmp_path, "copy", _copy_section()))
+    _wait_for(workspace_id, "ready")
+    copy_url = _copy_url(source_url, workspace_id)
+    _run(copy_url, "INSERT INTO item VALUES (7)")
+    [pid] = _pids(workspace_id)
+
+    os.killpg(pid, signal.SIGKILL)
+    assert still_running([pid], 5) == []
+
+    assert status(workspace_id).state in ("starting", "ready")
+    _wait_for(workspace_id, "ready")
+    assert _pids(workspace_id) != [pid]
+    assert _ids(copy_url, "item") == [1, 7]
+
+
+def test_a_failed_copy_reads_failed_with_its_error_and_leaves_no_database(tmp_path, source_url, workspace_id):
+    worktree = _workspace(tmp_path, "copy", _copy_section(without_rows=["no_such_table"]))
+    first = select(workspace_id, tmp_path / "repo", worktree)
+
+    failed = _wait_for(workspace_id, "failed")
+
+    assert "no_such_table" in failed.error
+    assert failed.agent_url == first.agent_url
+    assert not _has_database(source_url, workspace_id)
+
+
+def test_a_copy_whose_process_was_killed_reads_failed_leaves_nothing_and_can_be_selected_again(
+    tmp_path, source_url, workspace_id, let_copies_finish,
+):
+    worktree = _workspace(tmp_path, "copy", _copy_section())
+    select(workspace_id, tmp_path / "repo", worktree)
+    pid = _copying_pid(source_url, workspace_id)
+
+    os.kill(pid, signal.SIGKILL)  # only the process itself: its `pg_dump` and `pg_restore` run on
+    assert still_running([pid], 5) == []
+
+    failed = status(workspace_id)
+    assert (failed.state, failed.url) == ("failed", None)
+    assert failed.error
+    assert pid not in factory_preview._running_groups()
+    assert not _has_database(source_url, workspace_id)
+
+    let_copies_finish()
+    assert select(workspace_id, tmp_path / "repo", worktree).state == "starting"
+    assert _wait_for(workspace_id, "ready").error is None
+
+
+def test_forget_during_a_copy_leaves_neither_process_nor_database(
+    tmp_path, source_url, workspace_id, let_copies_finish,
+):
+    select(workspace_id, tmp_path / "repo", _workspace(tmp_path, "copy", _copy_section()))
+    pid = _copying_pid(source_url, workspace_id)
+
+    forget(workspace_id)
+
+    assert status(workspace_id) is None
+    assert pid not in factory_preview._running_groups()
+    assert not _has_database(source_url, workspace_id)
+
+
+def test_the_warm_set_ends_a_running_copy(tmp_path, monkeypatch, source_url, workspace_id, let_copies_finish):
+    monkeypatch.setattr(workspace_preview, "WARM_PREVIEWS_PER_REPOSITORY", 1)
+    select(workspace_id, tmp_path / "repo", _workspace(tmp_path, "copy", _copy_section()))
+    pid = _copying_pid(source_url, workspace_id)
+
+    select("ws-next", tmp_path / "repo", _workspace(tmp_path, "next", _section("exec sleep 30")))
+
+    assert status(workspace_id).state == "stopped"
+    assert pid not in factory_preview._running_groups()
+    assert not _has_database(source_url, workspace_id)
+
+
+def test_a_repeated_selection_keeps_the_running_copy_however_long_it_takes(
+    tmp_path, source_url, workspace_id, let_copies_finish,
+):
+    worktree = _workspace(tmp_path, "copy", _copy_section())
+    select(workspace_id, tmp_path / "repo", worktree)
+    pid = _copying_pid(source_url, workspace_id)
+    state = _state(workspace_id)
+    state.started_at -= 2 * state.ready_timeout_s
+    workspace_preview._write_state(state)
+    _run(source_url, "INSERT INTO item VALUES (2)")
+
+    assert select(workspace_id, tmp_path / "repo", worktree).state == "starting"
+    assert _pids(workspace_id) == [pid]
+    assert _state(workspace_id).selected_at > state.selected_at
+
+    let_copies_finish()
+    _wait_for(workspace_id, "ready")
+    assert _ids(_copy_url(source_url, workspace_id), "item") == [1, 2]
+
+
+def test_the_live_env_overrides_the_sections_and_user_is_the_login_name(tmp_path):
+    line = f'echo "$KEPT $REPLACED [$EMPTIED] $LOGIN" > environment; {SERVER}'
+    env = {"KEPT": "kept", "REPLACED": "section", "EMPTIED": "section"}
+    live = {"env": {"REPLACED": "live", "EMPTIED": "", "LOGIN": "{user}"}}
+    worktree = _workspace(tmp_path, "env", _section(line, env=env, live=live))
+
+    select("ws-env", tmp_path / "repo", worktree)
+    _wait_for("ws-env", "ready")
+
+    login = pwd.getpwuid(os.getuid()).pw_name
+    assert (worktree / "environment").read_text() == f"kept live [] {login}\n"
+
+
+@pytest.mark.parametrize(
+    "section",
+    [{"live": {"database": "copy"}}, {"database": True, "live": {"without_rows": ["file"]}}],
+    ids=["copy without a database", "left-out tables without a copy"],
+)
+def test_an_inconsistent_live_database_is_refused(tmp_path, section):
+    worktree = _workspace(tmp_path, "invalid", _section("exec sleep 30", **section))
+
+    with pytest.raises(factory_preview.PreviewError, match="is invalid"):
+        select("ws-invalid", tmp_path / "repo", worktree)
 
 
 @pytest.mark.parametrize(("section", "app"), [({"app": True}, True), ({"app": False}, False), ({}, False)])

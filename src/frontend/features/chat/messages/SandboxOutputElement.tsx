@@ -1,12 +1,15 @@
 // Renders one sandbox output of a chat tool run: Plotly figures, images, tables, text and asset download links.
 // - Malformed figure JSON falls back to the other renderings instead of failing
+// - An image whose bytes are gone shows the shared missing state (`MissingFile`)
 "use client"
 
 import { memo, type ReactNode } from "react"
 import { Download, FileText } from "lucide-react"
 import { sandboxAssetUrl } from "@/lib/client"
 import type { PlotFigure, SandboxOutputRecord } from "@/lib/domain/types"
+import { FileImage } from "@/components/content/MissingFile"
 import { PlotElement } from "@/components/content/PlotElement"
+import { baseName } from "@/lib/paths"
 
 /** Vendor MIME type, since Plotly registers none. */
 const PLOTLY_MEDIA_TYPE = "application/vnd.plotly.v1+json"
@@ -49,9 +52,7 @@ function SandboxOutputElementInner({ output }: SandboxOutputElementProps) {
   const image = mediaTypes.find((t) => t.startsWith("image/"))
   if (image) {
     const ref = output.mime_bundle[image]
-    // Sandbox assets are served by the backend at runtime, so next/image optimization does not apply.
-    // eslint-disable-next-line @next/next/no-img-element -- dynamic backend asset URL
-    return <img src={sandboxAssetUrl(ref.asset_path)} alt={output.title ?? "Sandbox output"} className="max-w-full rounded-lg" />
+    return <FileImage src={sandboxAssetUrl(ref.asset_path)} name={output.title ?? baseName(ref.asset_path)} alt={output.title ?? "Sandbox output"} className="max-w-full rounded-lg" />
   }
 
   if (mediaTypes.includes("application/pdf")) {

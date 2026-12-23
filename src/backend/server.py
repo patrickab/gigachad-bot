@@ -1,7 +1,8 @@
 # FastAPI app assembly: middleware, routers and lifespan of the backend. Works with config and backend.websocket_origin.
 # Traps: CORS allows CORS_ORIGINS plus the desktop app origin, but credentials and private-network access stay tied to an
 # exact CORS_ORIGINS list (never the `*` default); production refuses `*` at import. The session sweep
-# (lib.factory_sessions) runs in every configuration and adopts settled terminal sessions.
+# (lib.factory_sessions) runs in every configuration and adopts settled terminal sessions; so does the preview cleanup
+# (lib.preview_cleanup), which drops the live previews of ended workspaces.
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -57,7 +58,16 @@ from backend.routes import (
 from backend.routes.upstream import UPSTREAM_ERRORS
 from backend.sync import get_change_broker
 from config import CORS_ORIGINS, DESKTOP_APP_ORIGIN, is_cors_unsafe_for_production
-from lib import engine, factory_sessions, jupyter_service, ollama_models, repository_index, upstream, usage_report
+from lib import (
+    engine,
+    factory_sessions,
+    jupyter_service,
+    ollama_models,
+    preview_cleanup,
+    repository_index,
+    upstream,
+    usage_report,
+)
 from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound
 from lib.c4_service import C4ServiceUnavailable
 from lib.data_store import StorageConflictError
@@ -104,7 +114,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     usage_report.start(get_postgres_pool())
     engine.start_directory()
     factory_sessions.start(get_postgres_pool(), threads.announce_changed)
+    preview_cleanup.start()
     yield
+    await preview_cleanup.stop()
     await factory_sessions.stop()
     await engine.stop_directory()
     await usage_report.stop()

@@ -486,6 +486,23 @@ thread-workspaces).
   - `preview.app`: the repo offers the preview as the whole window ("open as app")
   - `preview.live.setup`: replaces `setup` for a live preview
   - `preview.live.argv`: per process name (an existing process or `review_gate`), the argv that replaces it in live mode
+  - `preview.live.env`: entries that override `preview.env` in live mode; `{user}` is the login name the backend runs under
+  - `preview.live.database: copy` (needs `preview.database: true`; default `empty`): the preview works on a copy of the
+    development database, in which the tables of `preview.live.without_rows` and all that reference them are empty
+    - Source and server: the database `GIGACHAD_PREVIEW_DATABASE_URL` names (unset: the backend's own); it is only read
+    - Every start makes a fresh copy; only the restart after a crash keeps it and what was written to it
+    - A stop, a failed copy or setup, or the workspace's end drops it; a preview that never became ready keeps it until
+      it is selected again or stopped
+    - Each copy takes the source's size without the left-out tables on this host's disk; it is refused unless 2 GiB
+      stay free beside it
+    - The copy runs beside the app: the preview reads `starting` meanwhile, and `failed` with the error when it breaks off
+    - The copying process logs to `database-copy.log` in `$XDG_STATE_HOME/gigachad-bot/factory-previews/live-<workspace id>/`
+  - gigachad copies without `assets`, which takes `share_links` along: share links are gone and old uploaded files show
+    as missing
+  - gigachad's live preview also runs unpinned models, signs in as the backend's OS user and, through
+    `GIGACHAD_OWN_THREADS_FILE`, changes only threads it created; the owner's other threads are read-only there
+  - **Only the database is a copy** (and the preview's data directory its own): mounted files and factory actions are
+    real
   - A cold start builds the frontend from scratch: the main checkout's `.next` cannot be reused across worktrees (why:
     the comment at `factory.yaml` `preview.live`)
   - Pitfall: live pi-host needs the absolute `{worktree_path}/pi-host` as `--cwd`; `bun --watch` re-applies a relative
@@ -493,6 +510,8 @@ thread-workspaces).
   - Warm set: per repository the two most recently selected previews run; selecting a third stops the least recently
     selected one; previews of different repositories never stop each other
   - A stopped preview keeps its address, which the agent was told at thread start
+  - An ended workspace's preview (processes, state directory, database) is dropped by the backend's periodic sweep
+    (`src/lib/preview_cleanup.py`), also when nobody opens the thread; it drops nothing while the factory does not answer
 - **Needs a factory release with the `workspaces.*` actions**; an older one fails every affected thread start
 - **Switch: off for now** (owner's decision). No role or place file sets `worktree`, so no thread uses a workspace yet
   - Where: at role level, `roles/coding.role.md` `worktree: true`, the supervisor role and every workbench role

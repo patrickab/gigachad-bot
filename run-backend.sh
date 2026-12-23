@@ -95,6 +95,16 @@ interrupt() {
 trap cleanup EXIT
 trap interrupt INT TERM
 
+# Prints the development database's URL, its password included when POSTGRES_PASSWORD_DEV is set.
+# A subshell: postgres_profile must not move the running profile's pg_host and pg_port.
+development_database_url() (
+    postgres_profile development
+    password="${!password_var:-}"
+    # In the environment, not argv, which every user of the host can read.
+    encoded_password="$(PASSWORD="$password" python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["PASSWORD"], safe=""))')"
+    printf 'postgresql://%s%s@%s:%s/gigachad' "$(whoami)" "${encoded_password:+:$encoded_password}" "$pg_host" "$pg_port"
+)
+
 cd "$root_dir"
 load_secrets
 source "$root_dir/deploy/load-env.sh"
@@ -110,6 +120,15 @@ export POSTGRES_USER="$(whoami)"
 export POSTGRES_HOST="$pg_host"
 export POSTGRES_PORT="$pg_port"
 export GIGACHAD_DATABASE_URL="postgresql://${POSTGRES_USER}@${pg_host}:${pg_port}/gigachad"
+
+# Previews never touch production's PostgreSQL: their databases are made on the development server.
+if [[ "$profile" == production ]]; then
+    if [[ -z "${POSTGRES_PASSWORD_DEV:-}" ]]; then
+        printf 'warning: POSTGRES_PASSWORD_DEV is not set, previews with a database will fail to connect\n' >&2
+    fi
+    GIGACHAD_PREVIEW_DATABASE_URL="$(development_database_url)"
+    export GIGACHAD_PREVIEW_DATABASE_URL
+fi
 
 # Production sits behind Tailscale Serve, which injects the requesting login.
 # Development binds loopback only, so headerless requests are trusted as the

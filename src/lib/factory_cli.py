@@ -42,6 +42,7 @@ FACTORY_CALL_TIMEOUT_SECONDS = 900.0
 # the backend's database (production's, from the production unit) and believe it is the backend.
 BACKEND_ONLY_ENV = frozenset({
     "GIGACHAD_DATABASE_URL",
+    "GIGACHAD_PREVIEW_DATABASE_URL",
     "POSTGRES_PASSWORD",
     "PGPASSWORD",
     "POSTGRES_USER",

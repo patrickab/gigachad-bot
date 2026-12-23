@@ -21,6 +21,7 @@ import {
   askDialog,
   FAKE_PI_COMMANDS,
   FAKE_PI_MODEL,
+  FAKE_PI_SECOND_MODEL,
   fakePiNativeCommand,
   fakePiPrompt,
   foldContext,
@@ -117,6 +118,16 @@ test("a created session is listed before it ran", async () => {
   expect(items).toEqual([session]);
   expect(session).toMatchObject({ harness: PI_BARE, model: MODEL, workspace, status: "idle", harnessSessionId: session.id });
   expect((await engine.transcript(session.id)).items).toEqual([]);
+});
+
+test("a session created on a non-default model and level runs its first turn on them", async () => {
+  const model = `${FAKE_PI_SECOND_MODEL.provider}/${FAKE_PI_SECOND_MODEL.id}` as ModelId;
+  const created = await engine.createSession({ agent: AGENT, harness: PI_BARE, model, thinking: "high", workspace });
+
+  const turn = await engine.send(created.id, { message: [{ type: "text", text: fakePiPrompt("hello", reply(FINAL_ANSWER)) }] });
+  expect((await engine.awaitTurn(turn)).status).toBe("completed");
+
+  expect(await engine.getSession(created.id)).toMatchObject({ model, thinking: "high" });
 });
 
 test("one turn runs end to end, live and stored alike", async () => {

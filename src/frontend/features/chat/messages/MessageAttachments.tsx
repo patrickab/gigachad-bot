@@ -1,8 +1,11 @@
+// The attachments of a sent chat message: image tiles and file chips, each with a hover preview.
+// - An image whose bytes are gone shows the shared missing state (`MissingFile`) in its tile, which stays clickable
 "use client"
 
-import { memo, useState } from "react"
+import { memo } from "react"
 import { Image as ImageIcon, File } from "lucide-react"
 import { mediaSource } from "@/lib/client"
+import { MissingFile, useLoadFailure } from "@/components/content/MissingFile"
 import { cn } from "@/lib/utils"
 import { isImageAttachment } from "@/features/chat/attachments"
 import type { Attachment } from "@/lib/domain/types"
@@ -15,18 +18,22 @@ interface MessageAttachmentsProps {
   onClick: (attachment: Attachment) => void
 }
 
-/** Image preview filling its tile, an icon when the upload is gone or unreadable. */
+const TILE_FONT_PX = 10
+
+/** Image preview filling its tile, an icon while the attachment has no URL. */
 function ImageThumbnail({ attachment }: { attachment: Attachment }) {
-  const [failed, setFailed] = useState(false)
-  if (failed || !attachment.url) return <ImageIcon className="h-4 w-4 text-ink-faint" />
+  const source = attachment.thumbUrl ?? mediaSource(attachment.url)
+  const { hasFailed, onError } = useLoadFailure(source)
+  if (hasFailed) return <MissingFile name={attachment.name} fontSize={TILE_FONT_PX} />
+  if (!attachment.url) return <ImageIcon className="h-4 w-4 text-ink-faint" />
   return (
     // eslint-disable-next-line @next/next/no-img-element -- attachment URLs are blob/data/backend URLs, not optimizable by next/image
     <img
-      src={attachment.thumbUrl ?? mediaSource(attachment.url)}
+      src={source}
       alt={attachment.name}
       loading="lazy"
       draggable={false}
-      onError={() => setFailed(true)}
+      onError={onError}
       className="h-full w-full object-cover"
     />
   )

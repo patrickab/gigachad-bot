@@ -1,4 +1,5 @@
-# Backend settings read from the environment: storage roots, CORS origins, production checks, the session sweep.
+# Backend settings read from the environment: storage roots, CORS origins, production checks, the session sweep,
+# a preview's own threads.
 # Invariants: CORS_ORIGINS is the owner's list only. The desktop origin tauri://localhost is always trusted, unlisted: no web
 # page can send that Origin, so only the desktop app can, and access to the host stays Tailscale-only.
 
@@ -36,6 +37,12 @@ def is_development() -> bool:
 def session_owner_login() -> str | None:
     """The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty."""
     return os.environ.get("GIGACHAD_SESSION_OWNER_LOGIN") or None
+
+
+def own_threads_file() -> Path | None:
+    """The JSON list of the threads a preview may change, written by pi-host; None when threads are not restricted."""
+    path = os.environ.get("GIGACHAD_OWN_THREADS_FILE")
+    return Path(path) if path else None
 
 
 # Origin of the desktop app's pages (Tauri on Linux). Safe to trust in every configuration: no web page can send this `Origin`,

@@ -1,3 +1,6 @@
+// The scrolling PDF viewer: loads byte ranges, draws only pages near the viewport, swaps in a rebuilt document without a flash.
+// - Works with the `pdf/` modules (layout, page window, zoom, text) and is only imported through `LazyPdfViewer`
+// - A document that does not load shows `PdfLoadFailure`
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
@@ -5,6 +8,7 @@ import { Document } from "react-pdf"
 import "react-pdf/dist/esm/Page/AnnotationLayer.css"
 import "react-pdf/dist/esm/Page/TextLayer.css"
 import { useEventListener } from "@/hooks/useEventListener"
+import { PdfLoadFailure } from "./pdf/PdfLoadFailure"
 import { PdfPageSlot } from "./pdf/PdfPageSlot"
 import { PdfZoomControls } from "./pdf/PdfZoomControls"
 import { useDevicePixelRatio } from "./pdf/pdfCanvas"
@@ -103,6 +107,8 @@ export function PdfViewer({
   const [incoming, setIncoming] = useState<PdfLayout | null>(null)
   // Incoming pages that finished drawing
   const [incomingDrawn, setIncomingDrawn] = useState<ReadonlySet<number>>(() => new Set())
+  // The last failed load's error, only a document that failed shows it
+  const [loadError, setLoadError] = useState<Error | null>(null)
   // The last layout that swapped in, its callbacks fire after the commit
   const [swapped, setSwapped] = useState<PdfLayout | null>(null)
   // The document each layer loaded last, so a superseded load never lays out
@@ -413,7 +419,11 @@ export function PdfViewer({
               <Document
                 file={layerUrl}
                 onLoadSuccess={(pdf) => loadDocument(layerUrl, incomingLayer, pdf)}
-                onLoadError={incomingLayer ? () => showFailedLoad(layerUrl) : undefined}
+                onLoadError={(error) => {
+                  setLoadError(error)
+                  if (incomingLayer) showFailedLoad(layerUrl)
+                }}
+                error={<PdfLoadFailure url={layerUrl} error={loadError} />}
                 onItemClick={goToPage}
                 externalLinkTarget="_blank"
                 externalLinkRel="noopener noreferrer"

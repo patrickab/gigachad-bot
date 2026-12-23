@@ -15,6 +15,8 @@ from websockets.sync.server import ServerConnection, serve
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
+from backend.routes.deps import FOREIGN_THREAD
+from backend.websocket_origin import POLICY_VIOLATION
 from lib import pi_host
 from lib.thread_owners import ThreadOwners
 from tests.conftest import create_user
@@ -107,8 +109,33 @@ def test_a_thread_that_is_not_the_logins_closes_with_4404_without_contacting_pi_
     assert opened == []
 
 
-def test_an_owned_threads_frames_pass_both_ways_unchanged(pool, client, fake_pi_host):
+def test_a_previews_socket_of_a_foreign_thread_closes_with_1008_without_contacting_pi_host(
+    pool, client, monkeypatch, tmp_path
+):
     alice = _owner(pool, "alice-thread")
+    own_threads = tmp_path / "own-threads.json"
+    own_threads.write_text("[]")
+    monkeypatch.setenv("GIGACHAD_OWN_THREADS_FILE", str(own_threads))
+    opened: list[str] = []
+
+    async def record_open(thread_id: str):
+        opened.append(thread_id)
+        raise AssertionError("pi-host was contacted")
+
+    monkeypatch.setattr(pi_host, "open_browser_stream", record_open)
+    with _connect(client, alice, "alice-thread") as socket, pytest.raises(WebSocketDisconnect) as closed:
+        socket.receive_text()
+    assert (closed.value.code, closed.value.reason) == (POLICY_VIOLATION, FOREIGN_THREAD)
+    assert opened == []
+
+
+@pytest.mark.parametrize("is_preview", [False, True], ids=["no switch", "preview's own thread"])
+def test_an_owned_threads_frames_pass_both_ways_unchanged(pool, client, fake_pi_host, monkeypatch, tmp_path, is_preview):
+    alice = _owner(pool, "alice-thread")
+    if is_preview:
+        own_threads = tmp_path / "own-threads.json"
+        own_threads.write_text(json.dumps(["alice-thread"]))
+        monkeypatch.setenv("GIGACHAD_OWN_THREADS_FILE", str(own_threads))
     with _connect(client, alice, "alice-thread") as socket:
         assert socket.receive_text() == FRAME
         socket.send_text(ACK)

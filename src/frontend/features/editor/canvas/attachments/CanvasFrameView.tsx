@@ -1,8 +1,11 @@
 // A page or image frame on the canvas: pointer-transparent content with drag band, resize corner and delete button.
+// - An image that does not load shows the shared missing state (`MissingFile`), the frame can still be moved and deleted
 "use client"
 
+import { frameFontSize, MissingFile, useLoadFailure } from "@/components/content/MissingFile"
 import { fileViewerRawUrl } from "@/lib/client"
 import type { CanvasFrame } from "@/lib/domain/canvasDocument"
+import { baseName } from "@/lib/paths"
 
 interface CanvasFrameViewProps {
   frame: CanvasFrame
@@ -26,6 +29,7 @@ export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove
   const gripW = 26 * u          // grip handle pill
   const delC = { x: f.x + w - 11 * u, y: f.y + 11 * u } // delete center (inside top-right)
   const arm = 2.75 * u
+  const image = useLoadFailure(f.path)
   return (
     <g className="group/frame">
       {/* content — clipped to rounded corners, pointer-transparent so you can draw over it */}
@@ -35,11 +39,16 @@ export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove
       <g clipPath={`url(#frame-clip-${f.id})`} style={{ pointerEvents: "none" }}>
         {f.kind === "page" ? (
           <rect x={f.x} y={f.y} width={w} height={h} fill="var(--surface-elevated)" />
+        ) : image.hasFailed ? (
+          <foreignObject x={f.x} y={f.y} width={w} height={h}>
+            <MissingFile name={baseName(f.path!)} fontSize={frameFontSize(w)} className="flex h-full w-full bg-surface-elevated" />
+          </foreignObject>
         ) : (
           <image
             href={fileViewerRawUrl(f.path!)}
             x={f.x} y={f.y} width={w} height={h}
             preserveAspectRatio="none"
+            onError={image.onError}
             onLoad={(e) => {
               const img = e.currentTarget as unknown as SVGImageElement & { naturalWidth?: number; naturalHeight?: number }
               if (img.naturalWidth && img.naturalHeight) onAspect(img.naturalHeight / img.naturalWidth)

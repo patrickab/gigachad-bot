@@ -32,9 +32,14 @@
  * it (contract factory-pi-engine), revoked by grant when the call fails. A successful `deleteSession` revokes by session only a thread this process bound a factory grant to.
  *
  * Preview model pin (contract preview-model-pin): while `GIGACHAD_PREVIEW_MODEL` is set (`../gateway/previewModel.ts`),
- * every `createSession`, every `setModel` naming a model and every model the turn-start
- * refresh applies reach the engine with the pinned model, whatever the place or caller asks; harness and thinking
- * stay as they would be.
+ * every `createSession`, every `setModel` naming a model or a thinking level and every model
+ * the turn-start refresh applies reach the engine with the pinned model, whatever the place or caller asks; the harness stays as it
+ * would be. A thinking level the pinned model lacks becomes its nearest one (`threadSetup.ts`,
+ * `runnableThinking`).
+ *
+ * Own threads (contract own-threads): while `GIGACHAD_OWN_THREADS_FILE` is set, every engine call, through
+ * `POST /engine/call` and `connection` alike, passes `ownThreads.ts`'s guard first: a change to a thread this pi-host did
+ * not create is refused `conflict` before the refresh and the engine.
  *
  * Turn-start refresh: once `serveTools` also named the tool server's token state file and the backend's thread
  * records, every `send`, `runCommand` and `commands` (each may start the thread's agent process; `commands` lists them
@@ -52,15 +57,16 @@
  * `onSessionDeleted` set (`server.ts` hands it the browser sessions' `close`), after the tokens were revoked.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
-import { EngineError, type AgentDefinition, type Engine, type ErrorCode, type SessionId, type SessionSummary } from "harness-bridge";
+import { EngineError, type AgentDefinition, type Engine, type ErrorCode, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 import type { ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
 import { createFactoryGrants, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
+import { createOwnThreadsGuard } from "./ownThreads.ts";
 import { PiThreadsEngine } from "./piThreads.ts";
 import { grantedAgent, parseDeviations, placeSetup, resolveThreadPlace, ROLES_DIRECTORY, type PlaceOptions } from "./roleDefinition.ts";
-import { configVersionStore, createThreadSetup, type ConfigVersions, type ThreadRecords, type ThreadSetup } from "./threadSetup.ts";
+import { configVersionStore, createThreadSetup, runnableThinking, type ConfigVersions, type ThreadRecords, type ThreadSetup } from "./threadSetup.ts";
 import { openThreadsStore } from "./threadsStore.ts";
 
 /** Engine methods that may start a thread's agent process, which loads the thread's current definition. */
@@ -145,8 +151,9 @@ async function connectPiThreads(): Promise<Engine> {
 /**
  * A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read
  * from `rolesDirectory`; `globalPlaceFile` is the global place file (undefined: harness-bridge's default, null: none);
- * `pinnedModel` replaces the model of every thread start and model change; `factoryGrants` holds agent-factory's
- * grants; `configVersions` each thread's last applied config version (default: in memory).
+ * `pinnedModel` replaces the model of every thread start and model change, with a thinking level it has;
+ * `factoryGrants` holds agent-factory's grants; `configVersions` each thread's last applied config version
+ * (default: in memory); `ownThreadsFile` lists the only threads that may be changed (unset or empty: every thread may).
  */
 export interface EngineBridgeOptions {
   connect?: () => Promise<Engine>;
@@ -155,6 +162,7 @@ export interface EngineBridgeOptions {
   pinnedModel?: string;
   factoryGrants?: FactoryGrants;
   configVersions?: ConfigVersions;
+  ownThreadsFile?: string;
 }
 
 export function createEngineBridge({
@@ -164,7 +172,9 @@ export function createEngineBridge({
   pinnedModel = PREVIEW_MODEL,
   factoryGrants = createFactoryGrants(),
   configVersions = configVersionStore(),
+  ownThreadsFile = process.env.GIGACHAD_OWN_THREADS_FILE,
 }: EngineBridgeOptions = {}): EngineBridge {
+  const ownThreadsGuard = ownThreadsFile ? createOwnThreadsGuard(ownThreadsFile) : undefined;
   const placeOptions: PlaceOptions = { rolesDirectory, globalPlaceFile };
   let connection: Promise<Engine> | undefined;
   let toolServer: ToolServer | undefined;
@@ -200,16 +210,21 @@ export function createEngineBridge({
     return new Response(encodeJson({ result: result ?? null }), { headers: { "content-type": "application/json" } });
   }
 
-  /** `input` with its model replaced by the pinned one, unchanged without a pin. */
-  function withPinnedModel(input: Record<string, unknown>): Record<string, unknown> {
-    return pinnedModel === undefined ? input : { ...input, model: pinnedModel };
+  /** `input` on the pinned model, with a thinking level that model has; unchanged without a pin. */
+  async function withPinnedModel(input: Record<string, unknown>): Promise<Record<string, unknown>> {
+    if (pinnedModel === undefined) return input;
+    const { thinking: requestedThinking, ...unchanged } = input;
+    const thinking = await runnableThinking(await engine(), pinnedModel, requestedThinking as ThinkingLevel | undefined);
+    return { ...unchanged, model: pinnedModel, ...(thinking === undefined ? {} : { thinking }) };
   }
 
-  /** A `setModel` naming a model names the pinned one instead; a thinking-only change passes as it is. */
-  function pinnedArguments(method: string, args: unknown[]): unknown[] {
+  /** A `setModel` naming a model or a level asks for the pinned model and a level it has; other calls pass unchanged. */
+  async function pinnedArguments(method: string, args: unknown[]): Promise<unknown[]> {
     const change = args[1];
-    const isModelChange = method === "setModel" && isRecord(change) && change.model !== undefined;
-    return isModelChange ? [args[0], withPinnedModel(change), ...args.slice(2)] : args;
+    const isModelOrThinkingChange =
+      method === "setModel" && isRecord(change) && (change.model !== undefined || change.thinking !== undefined);
+    if (!isModelOrThinkingChange) return args;
+    return [args[0], await withPinnedModel(change), ...args.slice(2)];
   }
 
   /** Refresh the setup of the thread a process-starting call names; any other call, and a frozen thread, passes at once. */
@@ -220,10 +235,18 @@ export function createEngineBridge({
     await threadSetup.refresh(connected, session as SessionId);
   }
 
+  /** Call an engine method for `/engine/call` or `connection`: behind the own-threads guard, after the turn-start refresh. */
+  async function reachEngine(method: string, args: unknown[]): Promise<unknown> {
+    const run = async () => {
+      const connected = await engine();
+      await refreshedBeforeStart(connected, method, args);
+      return invoke(connected, method, args);
+    };
+    return ownThreadsGuard ? ownThreadsGuard({ method, args, engine, run }) : run();
+  }
+
   async function callEngine(method: string, args: unknown[]): Promise<unknown> {
-    const connected = await engine();
-    await refreshedBeforeStart(connected, method, args);
-    const result = await invoke(connected, method, decodeArguments(method, pinnedArguments(method, args)));
+    const result = await reachEngine(method, decodeArguments(method, await pinnedArguments(method, args)));
     if (method === "deleteSession") {
       await toolServer?.revoke(args[0] as SessionId);
       await factoryGrants.revokeSession(args[0] as SessionId);
@@ -244,7 +267,7 @@ export function createEngineBridge({
     if (!isRecord(input)) throw new EngineError("invalid_input", "createSession expects an object");
     const { role, deviations, ...request } = input;
     const start = (sessionInput: Record<string, unknown>) => async () =>
-      invoke(await engine(), "createSession", [withPinnedModel(sessionInput), ...args.slice(1)]);
+      reachEngine("createSession", [await withPinnedModel(sessionInput), ...args.slice(1)]);
     if (role === null) return start(emptyDefinitionInput(request))();
 
     const chosenField = MODEL_FIELDS.find((field) => request[field] !== undefined);
@@ -306,9 +329,7 @@ export function createEngineBridge({
       if (!isServed) return undefined;
       return async (...args: unknown[]) => {
         try {
-          const connected = await engine();
-          await refreshedBeforeStart(connected, method, args);
-          return await invoke(connected, method, args);
+          return await reachEngine(method, args);
         } catch (error) {
           noteFailure(error);
           throw error;

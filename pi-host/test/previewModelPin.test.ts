@@ -68,7 +68,8 @@ function bridgeRecording(calls: Call[], pinnedModel: string | undefined) {
     calls.push({ method, args });
     return { id: "session-1", model: "whatever" };
   };
-  const engine = { createSession: record("createSession"), setModel: record("setModel"), close: async () => undefined };
+  const harnesses = async () => [{ id: "pi-bare", models: [{ id: PINNED, thinkingLevels: ["low", "high"] }] }];
+  const engine = { harnesses, createSession: record("createSession"), setModel: record("setModel"), close: async () => undefined };
   const rolesDirectory = mkdtempSync(join(tmpdir(), "preview-pin-roles-"));
   temporaryFolders.push(rolesDirectory);
   writeFileSync(join(rolesDirectory, "worker.role.md"), `---\nname: worker\ndefaults:\n  harness: pi-bare\n  model: ${REQUESTED}\n---\n`);
@@ -107,10 +108,10 @@ describe("engine bridge", () => {
     expect(calls.map(({ args }) => (args[0] as { model: string }).model)).toEqual([expected]);
   });
 
-  test("a thinking-only change stays without a model", async () => {
+  test("a thinking-only change goes out with the pinned model", async () => {
     const calls: Call[] = [];
     await engineCall(bridgeRecording(calls, PINNED), "setModel", ["session-1", { thinking: "low" }]);
-    expect(calls).toEqual([{ method: "setModel", args: ["session-1", { thinking: "low" }] }]);
+    expect(calls).toEqual([{ method: "setModel", args: ["session-1", { model: PINNED, thinking: "low" }] }]);
   });
 });
 

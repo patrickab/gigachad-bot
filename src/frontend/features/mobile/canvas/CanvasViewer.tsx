@@ -1,6 +1,7 @@
 // The phone's read-only canvas (`/m/canvas`): the whole document full screen, panned with one finger, zoomed with two.
 // - Draws strokes and highlights, page and image frames, text notes, and each attachment window as a tile with its kind and name;
 //   a document, PDF or architecture tile opens its file view, a nested canvas with a file opens that canvas
+// - An image frame that does not load shows the shared missing state (`MissingFile`)
 // - The camera is one CSS transform over a memoised content layer, so a pan frame re-renders no content
 // - A pan takes pointer capture only once the finger has moved, so a tap still reaches a tile; a click right after a pan
 //   is swallowed so a pan ending on a tile does not open it
@@ -11,11 +12,13 @@ import Link from "next/link"
 import { memo, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { FileText, FileType, Network, Shapes, type LucideIcon } from "lucide-react"
 import { fileViewerRawUrl } from "@/lib/client"
-import type { AttachmentKind, CanvasAttachment, CanvasDocument, CanvasFrame, CanvasText } from "@/lib/domain/canvasDocument"
+import { FALLBACK_ASPECT, type AttachmentKind, type CanvasAttachment, type CanvasDocument, type CanvasFrame, type CanvasText } from "@/lib/domain/canvasDocument"
 import { attachmentName, attachmentTraits } from "@/lib/domain/canvasAttachments"
 import { inkColor, splitHighlights, strokePath, type StrokeData } from "@/lib/drawing"
+import { baseName } from "@/lib/paths"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { frameFontSize, MissingFile, useLoadFailure } from "@/components/content/MissingFile"
 import { canvasHref, fileHref, type MobileFileKind } from "../routes"
 import { attachmentHeight, contentBounds, fitCamera, pinchCamera, type Camera } from "./canvasGeometry"
 
@@ -138,9 +141,17 @@ const CanvasContent = memo(function CanvasContent({ document }: { document: Canv
 
 function FrameView({ frame }: { frame: CanvasFrame }) {
   const position = { left: frame.x, top: frame.y, width: frame.width }
+  const image = useLoadFailure(frame.path)
+  if (frame.path && image.hasFailed) {
+    return (
+      <div className="pointer-events-none absolute overflow-hidden rounded-md border border-divider bg-surface-elevated" style={{ ...position, height: frame.width * FALLBACK_ASPECT }}>
+        <MissingFile name={baseName(frame.path)} fontSize={frameFontSize(frame.width)} className="flex h-full" />
+      </div>
+    )
+  }
   if (frame.kind === "image" && frame.path) {
     // eslint-disable-next-line @next/next/no-img-element -- dynamic backend file URL, not optimizable by next/image
-    return <img src={fileViewerRawUrl(frame.path)} alt="" draggable={false} className="pointer-events-none absolute max-w-none rounded-md" style={position} />
+    return <img src={fileViewerRawUrl(frame.path)} alt="" draggable={false} onError={image.onError} className="pointer-events-none absolute max-w-none rounded-md" style={position} />
   }
   return <div className="pointer-events-none absolute aspect-[794/1123] rounded-md border border-divider bg-surface-elevated" style={position} />
 }

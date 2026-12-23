@@ -7,6 +7,7 @@ import type { Attachment } from "@/lib/domain/types"
 import { mediaSource, rewriteImages } from "@/lib/client"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { LazyPdfPages } from "@/components/content/LazyPdfViewer"
+import { FileImage, FileVideo } from "@/components/content/MissingFile"
 import { PDF_MIME, renderableMarkdown } from "./AttachmentView"
 
 const SHOW_DELAY_MS = 300
@@ -79,11 +80,10 @@ function HoverCard({ attachment, text, bottom, left, width, reservedHeight, onMo
 function CardBody({ attachment, text, width, onPageAspect }: { attachment: Attachment; text?: string; width: number; onPageAspect: (ratio: number) => void }) {
   if (text !== undefined) return <pre className="whitespace-pre-wrap break-words px-1 font-mono text-[11px] text-ink">{text}</pre>
   if (attachment.mime.startsWith("image/")) {
-    // eslint-disable-next-line @next/next/no-img-element -- attachment URLs are blob/data/backend URLs, not optimizable by next/image
-    return <img src={mediaSource(attachment.url)} alt="" onLoad={(event) => onPageAspect(event.currentTarget.naturalHeight / event.currentTarget.naturalWidth)} className="w-full rounded object-contain" />
+    return <FileImage src={mediaSource(attachment.url)} name={attachment.name} missingClassName="flex w-full py-6" alt="" onLoad={(event) => onPageAspect(event.currentTarget.naturalHeight / event.currentTarget.naturalWidth)} className="w-full rounded object-contain" />
   }
   if (attachment.mime.startsWith("video/")) {
-    return <video src={mediaSource(attachment.url)} muted autoPlay loop playsInline onLoadedMetadata={(event) => onPageAspect(event.currentTarget.videoHeight / event.currentTarget.videoWidth)} className="w-full rounded" />
+    return <FileVideo src={mediaSource(attachment.url)} name={attachment.name} missingClassName="flex w-full py-6" muted autoPlay loop playsInline onLoadedMetadata={(event) => onPageAspect(event.currentTarget.videoHeight / event.currentTarget.videoWidth)} className="w-full rounded" />
   }
   if (attachment.mime === PDF_MIME) return <LazyPdfPages url={mediaSource(attachment.url)} width={width} onFirstPageAspect={onPageAspect} />
   const markdown = renderableMarkdown(attachment)

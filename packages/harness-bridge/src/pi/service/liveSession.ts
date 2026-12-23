@@ -4,6 +4,8 @@
 //   (`piExtension.ts`) loaded; its conversation is read from the file's active branch once, then fed live. A rewind
 //   record (`REWIND_RECORD_TYPE`) moved Pi's leaf: the conversation is read from the file's active branch anew, so
 //   nothing of an abandoned turn stays in it (contract `pi-session-tree`)
+// - Trap: Pi restores a file's model and thinking level only when its branch holds a message, else it takes its
+//   defaults, so the recorded ones of a branch without one go into the launch
 // - A session gated by `beforeTool` (its stored tool gate, `toolHooks.ts`) starts with the tool hook extension too and
 //   keeps the gate as `toolGate`; the gate is read at every start, so a gated session's every process is gated
 // - A turn: the turn marker command, then the prompt, its images inline as Pi takes them (contract `pi-engine-seams`,
@@ -48,7 +50,7 @@ import { open, readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
-import type { AgentDefinition, SessionId, TranscriptItem, TurnId, TurnResult } from "harness-bridge";
+import type { AgentDefinition, ModelId, SessionId, ThinkingLevel, TranscriptItem, TurnId, TurnResult } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
 import { NEWLINE } from "../files";
@@ -186,6 +188,7 @@ export class LiveSession {
       piCommand: api.piCommand,
       extensions: [PI_EXTENSION],
       toolGate,
+      ...selectionPiWouldDrop(branch),
     });
     const piProcess = PiProcess.start(launch);
     const conversation = readConversation(session.id, branch);
@@ -551,6 +554,23 @@ function entriesOfLines(lines: Buffer): PiEntry[] {
         return [];
       }
     });
+}
+
+/** The recorded model and thinking level of a branch without messages; `{}` when Pi restores them itself. */
+function selectionPiWouldDrop(branch: PiEntry[]): { model?: ModelId; thinking?: ThinkingLevel } {
+  // Left to Pi where it can restore: it falls back for a model it no longer offers, `--model` does not.
+  const isRestoredByPi = branch.some((entry) => entry.type === "message" || entry.type === "custom_message");
+  if (isRestoredByPi) return {};
+  const modelChange = branch.findLast((entry) => entry.type === "model_change") as
+    | { provider: string; modelId: string }
+    | undefined;
+  const thinkingChange = branch.findLast((entry) => entry.type === "thinking_level_change") as
+    | { thinkingLevel: ThinkingLevel }
+    | undefined;
+  return {
+    model: modelChange && (`${modelChange.provider}/${modelChange.modelId}` as ModelId),
+    thinking: thinkingChange?.thinkingLevel,
+  };
 }
 
 function isRewindRecord(entry: PiEntry): boolean {

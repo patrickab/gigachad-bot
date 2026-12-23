@@ -8,7 +8,8 @@
  *   know its gigachad grant's token and tools; the place resolver (`roleDefinition.ts`); agent-factory's grants and
  *   their recorded MCP entries (`factoryGrants.ts`); `Engine.setAgent`, the only way a definition reaches the engine
  * - Provides: `createThreadSetup`, whose `refresh` the engine bridge (`index.ts`) awaits before such a call;
- *   `configVersionStore`, the config version each thread last applied, which the bridge also sets at thread start
+ *   `configVersionStore`, the config version each thread last applied, which the bridge also sets at thread start;
+ *   `runnableThinking`, the one rule for the thinking level under the preview model pin, here and in the bridge
  *
  * Invariants:
  * - pi-host never reads a definition back from the engine: the thread's grants are the last gigachad token bound to
@@ -23,14 +24,14 @@
  *   which case a fresh grant is bound before `setAgent` and revoked when it fails; old tokens stay valid, so a running
  *   agent process keeps its tools. Factory grants are looked up and bound with the thread's Pi session id (its
  *   summary's `harnessSessionId`, contract factory-pi-engine), so a moved thread's grant recorded without it is renewed. `setModel` only when model or thinking differ (the preview pin replaces the
- *   resolved model). The version is stored after both
+ *   resolved model, `runnableThinking` the level it lacks). The version is stored after both
  * - `refresh` never rejects: a failure stores no version, is logged in full and gives the thread one notice until a
  *   refresh succeeds; the caller goes on with the thread's previous definition. Refreshes of one thread run one after
  *   another
  * - `setAgent` applies from the thread's next agent process start, so a running process is not disturbed
  * - Versions persist in their state file (a `jsonFileRecord` of `../json.ts`); without one they live in memory
  */
-import type { Engine, McpServer, ModelId, ResolvedPlace, SessionId, SessionSummary } from "harness-bridge";
+import type { Engine, McpServer, ModelId, ResolvedPlace, SessionId, SessionSummary, ThinkingLevel } from "harness-bridge";
 import type { ToolServer } from "harness-bridge/tools";
 import { isRecord, jsonFileRecord, readIfPresent } from "../json.ts";
 import type { FactoryGrants, ThreadGrant } from "./factoryGrants.ts";
@@ -38,6 +39,7 @@ import { parseDeviations, placeSetup, resolveThreadPlace, type Deviations, type 
 
 const SETUP_NOTICE = "This thread's setup could not be refreshed: it runs with its previous setup.";
 const BEARER_PREFIX = "Bearer ";
+const THINKING_LEVELS_ASCENDING: readonly ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 /** The backend's thread records (contract thread-config, internal routes). */
 export type ThreadRecords = {
@@ -199,10 +201,33 @@ async function applyDefinition(
 /** Switch the thread to `place`'s model and thinking where they differ from its own. */
 async function applyModel(engine: Engine, summary: SessionSummary, place: ResolvedPlace, pinnedModel: string | undefined): Promise<void> {
   const model = (pinnedModel as ModelId | undefined) ?? place.model;
+  const thinking = await runnableThinking(engine, pinnedModel, place.thinking);
   const isModelChanged = model !== summary.model;
-  const isThinkingChanged = place.thinking !== undefined && place.thinking !== summary.thinking;
+  const isThinkingChanged = thinking !== undefined && thinking !== summary.thinking;
   if (!isModelChanged && !isThinkingChanged) return;
-  await engine.setModel(summary.id, { model, ...(place.thinking === undefined ? {} : { thinking: place.thinking }) });
+  await engine.setModel(summary.id, { model, ...(thinking === undefined ? {} : { thinking }) });
+}
+
+/**
+ * The thinking level to ask of the engine in place of `thinking` while `pinnedModel` is set.
+ *
+ * - A level the pinned model lacks becomes its nearest one, the lower of two equally near; undefined when it has none
+ * - Without a pin, or for a model or level the engine does not know, `thinking` stays: the engine judges it
+ */
+export async function runnableThinking(
+  engine: Engine,
+  pinnedModel: string | undefined,
+  thinking: ThinkingLevel | undefined,
+): Promise<ThinkingLevel | undefined> {
+  if (pinnedModel === undefined || thinking === undefined || !THINKING_LEVELS_ASCENDING.includes(thinking)) return thinking;
+  const models = (await engine.harnesses()).flatMap((harness) => harness.models);
+  const model = models.find((candidate) => candidate.id === pinnedModel);
+  if (model === undefined) return thinking;
+
+  const requestedRank = THINKING_LEVELS_ASCENDING.indexOf(thinking);
+  const distance = (level: ThinkingLevel) => Math.abs(THINKING_LEVELS_ASCENDING.indexOf(level) - requestedRank);
+  const supportedLevels = THINKING_LEVELS_ASCENDING.filter((level) => model.thinkingLevels.includes(level));
+  return supportedLevels.sort((left, right) => distance(left) - distance(right))[0];
 }
 
 /** Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. */
