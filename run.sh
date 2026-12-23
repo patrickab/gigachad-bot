@@ -3,7 +3,8 @@
 #
 # - The Pi engine runs every thread: it is always started, a unit that fails to start ends the run
 # - Optional services opt out with GIGACHAD_<SERVICE>=0 and reuse an instance already on their port
-# - A crashed pi-host is started again by this run (production's has its own systemd unit)
+# - pi-host is started again by this run whenever it ends, also after a landing changed its sources
+#   (PI_HOST_FOLLOW_COMMITS); production's has its own systemd unit
 # - Only the backend or the frontend ending ends the run; cleanup then stops this run's own cgroup, so factory
 #   runners (own systemd scopes) and the engines' systemd units survive a restart of the stack
 # - Frees ports an earlier killed run left behind, syncs Python and frontend deps once before any service starts
@@ -117,7 +118,7 @@ fi
 # Opt out with GIGACHAD_PI_HOST=0. Serves the completion gateway the backend's chats and model list use, the engine
 # bridge and the tool server, reusing an instance already on its port. Started before the backend so its first requests find it.
 if [[ "${GIGACHAD_PI_HOST:-1}" != "0" ]]; then
-    restart_on_failure "$root_dir/run-pi-host.sh" &
+    PI_HOST_FOLLOW_COMMITS=1 restart_on_failure "$root_dir/run-pi-host.sh" &
     service_pids+=($!)
 fi
 

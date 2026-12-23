@@ -140,6 +140,8 @@ THREAD_NOT_FOUND = "Thread not found"
 READ_ONLY_THREAD = "read-only imported thread"
 NOT_IMPORTED = "Thread was not imported"
 CURSOR_EXPIRED = "cursor_expired"
+# The refusal of a send the browser holds and repeats (`features/threads/useThreadFollowUps.ts`).
+ENGINE_OUTDATED = "engine_outdated"
 INVALID_INPUT = "invalid_input"
 # Engine events after which the thread's summary differs: lists re-read it.
 SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted"})
@@ -889,8 +891,24 @@ async def _running_workspace(pool: ConnectionPool, thread_id: str) -> ThreadWork
 async def post_send(thread_id: EngineThread, body: SendBody, pool: Pool) -> None:
     """Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first."""
     images = [engine.ImageRef(mime_type=image.mime_type, data=image.data) for image in body.images]
-    with http_errors((WorkspaceEnded, 409, None)):
-        await factory_result(thread_sends.send(pool, thread_id, body.text, images, body.mode))
+    try:
+        with http_errors((WorkspaceEnded, 409, None)):
+            await factory_result(thread_sends.send(pool, thread_id, body.text, images, body.mode))
+    except engine.EngineOutdated as exc:
+        detail = {"code": ENGINE_OUTDATED, "message": await _engine_update_message()}
+        raise HTTPException(status_code=503, detail=detail) from exc
+
+
+async def _engine_update_message() -> str:
+    """What the engine's replacement waits for: it happens once no session of any user runs a turn."""
+    try:
+        running = sum(session.status == "running" for session in await engine.list_sessions())
+    except (UpstreamUnavailable, UpstreamContractError, UpstreamRequestFailed):
+        running = 0  # the count is a hint: without it the send is still refused as one to repeat
+    if running == 0:
+        return "The engine must be updated before this session can go on"
+    sessions = "1 session is" if running == 1 else f"{running} sessions are"
+    return f"The engine must be updated before this session can go on, and {sessions} still running"
 
 
 @http_router.post("/{thread_id}/shell", dependencies=[changes_thread])

@@ -205,6 +205,7 @@ Facts:
 - [`src/frontend/features/settings/useModelSettings.tsx`](../features/settings/useModelSettings.tsx.md)
 - [`src/frontend/features/sharing/ShareButton.tsx`](../features/sharing/ShareButton.tsx.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../features/threads/SecretRequestCard.tsx.md)
+- [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
 - [`src/frontend/features/threads/useThreadSecrets.ts`](../features/threads/useThreadSecrets.ts.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../features/workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../features/workbench/FileChat.tsx.md)
@@ -230,7 +231,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`cn`](#interface-cn) | function | ×105 | ×281 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](#interface-errorMessage) | function | ×51 | ×74 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
-| [`describeError`](#interface-describeError) | function | ×27 | ×36 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
+| [`describeError`](#interface-describeError) | function | ×28 | ×37 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×66 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:28-32` |
@@ -260,7 +261,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-describeError"></a>
 
-**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×27 files · ×36 uses
+**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×28 files · ×37 uses
 
 ```ts
 export function describeError(error: unknown): string

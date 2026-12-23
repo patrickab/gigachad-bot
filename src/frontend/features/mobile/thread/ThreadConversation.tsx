@@ -12,7 +12,7 @@ import { useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
-import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
+import { isEngineOutdated, useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import type { ConnectionState, LiveThreadState, ModelRef } from "@/lib/client"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
 import { ThreadModelPicker } from "./ThreadModelPicker"
@@ -64,13 +64,18 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
 
   const send = async (text: string, mode: ComposerSendMode) => {
     const outgoing = beforeSend ? beforeSend(text) : text
-    if (mode === "followUp") followUps.hold(outgoing, [])
-    else await actions.send(outgoing, [], mode)
+    if (mode === "followUp" || followUps.waiting !== null) followUps.hold(outgoing, [])
+    else {
+      await actions.send(outgoing, [], mode).catch((reason: unknown) => {
+        if (!isEngineOutdated(reason)) throw reason
+        followUps.hold(outgoing, [])
+      })
+    }
     onSent?.()
   }
 
   const interrupt = async () => {
-    await actions.interrupt()
+    if (isRunning) await actions.interrupt()
     return followUps.takeBack()
   }
 
@@ -91,6 +96,8 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
         disabled={!isLoaded}
         canSendWhileRunning
         queued={followUps.texts}
+        waiting={followUps.waiting}
+        isSendingQueued={followUps.isSending}
         onSend={send}
         onInterrupt={interrupt}
         controls={<ThreadModelPicker current={model} onChange={changeModel} />}

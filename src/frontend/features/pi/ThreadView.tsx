@@ -38,6 +38,7 @@ import { sendModeOf, withLead } from "@/lib/workbenchLead"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
+import { isEngineOutdated } from "@/features/threads/useThreadFollowUps"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
 import { isBtwCommand } from "./btw"
 import type { ContextBreakdown } from "./contextUsage"
@@ -55,6 +56,10 @@ export type ThreadHeaderProps = PiTopBarHeader & { summary: ThreadSummary | null
 export interface ThreadFollowUps {
   /** The held texts, oldest first. */
   texts: string[]
+  /** Why the oldest did not go out and whether it is repeated; null when no send failed. */
+  waiting: string | null
+  /** A send is in flight: `takeBack` cannot return its text. */
+  isSending: boolean
   hold: (text: string, images: OutgoingImage[]) => void
   /** Hand every held text back and forget it: an interrupt puts them into the composer. */
   takeBack: () => string[]
@@ -367,9 +372,14 @@ export function ThreadView({
     if (commandCall) return actions.command(commandCall.name, commandCall.args)
     const isLeadOwed = lead !== sentLead.current
     const ledText = withLead(text, isLeadOwed ? lead : undefined)
-    const isHeld = followUps !== undefined && isRunning && mode === "followUp"
+    const isHeld = followUps !== undefined && ((isRunning && mode === "followUp") || followUps.waiting !== null)
     if (isHeld) followUps.hold(ledText, images)
-    else await actions.send(ledText, images, sendModeOf(mode, isRunning))
+    else {
+      await actions.send(ledText, images, sendModeOf(mode, isRunning)).catch((reason: unknown) => {
+        if (!followUps || !isEngineOutdated(reason)) throw reason
+        followUps.hold(ledText, images)
+      })
+    }
     if (ledText !== text) {
       sentLead.current = lead ?? null
       onLeadSent?.()
@@ -417,7 +427,14 @@ export function ThreadView({
 
   const connectionNotice: Notice | null = connection === "offline" ? { id: "closed", text: OFFLINE_NOTICE, tone: "error" } : null
   const readNotice: Notice | null = error ? { id: "read", text: error, tone: "error" } : null
-  const viewNotices = [connectionNotice, readNotice, notice].filter((shown): shown is Notice => shown !== null)
+  const takeBackHeld = () => {
+    const texts = followUps?.takeBack() ?? []
+    setDraft((current) => [...texts, current].filter(Boolean).join("\n\n"))
+  }
+  const waitingNotice: Notice | null = followUps?.waiting
+    ? { id: "waiting", text: followUps.waiting, tone: "info", action: { label: "Take back", run: takeBackHeld, disabled: followUps.isSending } }
+    : null
+  const viewNotices = [connectionNotice, readNotice, waitingNotice, notice].filter((shown): shown is Notice => shown !== null)
   const runNoticeCommand = (name: string, args: string) => void actions.command(name, args).catch(showError)
   const notices = [...viewNotices, ...liveNotices.map((live) => composerNotice(live, runNoticeCommand))]
   const secretCards = secrets.requests.map((request) => (

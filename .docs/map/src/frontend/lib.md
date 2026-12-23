@@ -103,7 +103,7 @@
 | [`cn`](lib/utils.ts.md#interface-cn) | function | ×105 | ×281 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×50 | ×73 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×32 | ×45 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
-| [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×27 | ×36 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
+| [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×28 | ×37 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×20 | ×73 |  | `src/frontend/lib/domain/types.ts:19-34` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | function | ×18 | ×34 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×18 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
@@ -115,14 +115,14 @@
 | [`isRecord`](lib/utils.ts.md#interface-isRecord) | function | ×13 | ×54 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
 | [`DEVICE_SETTINGS`](lib/settings/deviceSettings.ts.md#interface-DEVICE_SETTINGS) | constant | ×12 | ×18 |  | `src/frontend/lib/settings/deviceSettings.ts:64-94` |
 | [`StrokeData`](lib/drawing.ts.md#interface-StrokeData) | interface | ×11 | ×29 |  | `src/frontend/lib/drawing.ts:6-16` |
+| [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | class | ×10 | ×13 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
+| [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | re-export | ×10 | ×13 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | re-export | ×10 | ×49 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:27` |
 | [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | type | ×10 | ×49 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:279-302` |
 | [`ThreadSummary`](lib/domain/threads.ts.md#interface-ThreadSummary) | type | ×10 | ×17 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:316` |
 | [`fileViewerRawUrl`](lib/client/urls.ts.md#interface-fileViewerRawUrl) | re-export | ×10 | ×13 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`fileViewerRawUrl`](lib/client/urls.ts.md#interface-fileViewerRawUrl) | function | ×10 | ×13 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
 | [`useUserSetting`](lib/settings/userSettings.ts.md#interface-useUserSetting) | function | ×10 | ×14 | One setting's value for the user and its setter; re-renders when it changes. | `src/frontend/lib/settings/userSettings.ts:161-164` |
-| [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | class | ×9 | ×10 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
-| [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | re-export | ×9 | ×10 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`FactoryTask`](lib/domain/factory.ts.md#interface-FactoryTask) | interface | ×9 | ×29 | A task as every client sees it (the core's `TaskView`). | `src/frontend/lib/domain/factory.ts:168-205` |
 | [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:53-56` |
 | [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×9 | ×14 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
@@ -388,6 +388,8 @@
 | [`fetchLegacySessionItems`](lib/client/api/threads.ts.md#interface-fetchLegacySessionItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchRootDiffFiles`](lib/client/api/git.ts.md#interface-fetchRootDiffFiles) | function | ×2 | ×2 | Files of the git working tree at a mounted root that differ from HEAD. | `src/frontend/lib/client/api/git.ts:34-38` |
 | [`fetchRootDiffFiles`](lib/client/api/git.ts.md#interface-fetchRootDiffFiles) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
+| [`fetchThreadItems`](lib/client/api/threads.ts.md#interface-fetchThreadItems) | function | ×2 | ×2 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:75-79` |
+| [`fetchThreadItems`](lib/client/api/threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`filePreviewOf`](lib/domain/threads.ts.md#interface-filePreviewOf) | function | ×2 | ×4 |  | `src/frontend/lib/domain/threads.ts:460-464` |
 | [`fileRootsEnabledResource`](lib/client/state/resources.ts.md#interface-fileRootsEnabledResource) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:24` |
 | [`fileRootsEnabledResource`](lib/client/state/resources.ts.md#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:43` |
@@ -775,8 +777,6 @@
 | [`fetchThreadContextBreakdown`](lib/client/api/threads.ts.md#interface-fetchThreadContextBreakdown) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadDefaults`](lib/client/api/threads.ts.md#interface-fetchThreadDefaults) | function | ×1 | ×1 | The harness, model and thinking a new coding thread in `cwd` starts on when created without a model. | `src/frontend/lib/client/api/threads.ts:53-55` |
 | [`fetchThreadDefaults`](lib/client/api/threads.ts.md#interface-fetchThreadDefaults) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`fetchThreadItems`](lib/client/api/threads.ts.md#interface-fetchThreadItems) | function | ×1 | ×1 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:75-79` |
-| [`fetchThreadItems`](lib/client/api/threads.ts.md#interface-fetchThreadItems) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadSecrets`](lib/client/api/threads.ts.md#interface-fetchThreadSecrets) | function | ×1 | ×1 | The thread's open secret requests, oldest first. | `src/frontend/lib/client/api/threads.ts:249-253` |
 | [`fetchThreadSecrets`](lib/client/api/threads.ts.md#interface-fetchThreadSecrets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchUsageReport`](lib/client/api/threads.ts.md#interface-fetchUsageReport) | function | ×1 | ×1 | The usage dashboard's report; `refresh` makes the backend read changed session files first instead of serving its last… | `src/frontend/lib/client/api/threads.ts:234-241` |
@@ -1091,7 +1091,7 @@ export function baseName(path: string): string
 
 Return the last segment of a slash-separated path.
 
-**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×27 files · ×36 uses
+**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×28 files · ×37 uses
 
 ```ts
 export function describeError(error: unknown): string
@@ -1174,6 +1174,19 @@ export const DEVICE_SETTINGS
 export interface StrokeData
 ```
 
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×10 files · ×13 uses
+
+```ts
+export class ApiError extends Error
+```
+
+Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and
+`detail` of a `{detail: {code, message, detail?}}` body (the factory core's refusals).
+
+**`ApiError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×10 files · ×13 uses
+
+Defined in [`src/frontend/lib/client/http/request.ts`](lib/client/http/request.ts.md#interface-ApiError)
+
 **`ThreadItem`** · `src/frontend/lib/client/index.ts:27` · re-export · ×10 files · ×49 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadItem)
@@ -1216,19 +1229,6 @@ export function useUserSetting<K extends UserSettingName>(name: K): [UserSetting
 ```
 
 One setting's value for the user and its setter; re-renders when it changes.
-
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×9 files · ×10 uses
-
-```ts
-export class ApiError extends Error
-```
-
-Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and
-`detail` of a `{detail: {code, message, detail?}}` body (the factory core's refusals).
-
-**`ApiError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×9 files · ×10 uses
-
-Defined in [`src/frontend/lib/client/http/request.ts`](lib/client/http/request.ts.md#interface-ApiError)
 
 **`FactoryTask`** · `src/frontend/lib/domain/factory.ts:168-205` · interface · ×9 files · ×29 uses
 
@@ -3057,6 +3057,18 @@ Files of the git working tree at a mounted root that differ from HEAD.
 **`fetchRootDiffFiles`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/git.ts`](lib/client/api/git.ts.md#interface-fetchRootDiffFiles)
+
+**`fetchThreadItems`** · `src/frontend/lib/client/api/threads.ts:75-79` · function · ×2 files · ×2 uses
+
+```ts
+export async function fetchThreadItems(threadId: ThreadId, signal?: AbortSignal): Promise<TranscriptItem[]>
+```
+
+The whole persisted transcript, oldest first.
+
+**`fetchThreadItems`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](lib/client/api/threads.ts.md#interface-fetchThreadItems)
 
 **`filePreviewOf`** · `src/frontend/lib/domain/threads.ts:460-464` · function · ×2 files · ×4 uses
 
@@ -5585,18 +5597,6 @@ The harness, model and thinking a new coding thread in `cwd` starts on when crea
 **`fetchThreadDefaults`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](lib/client/api/threads.ts.md#interface-fetchThreadDefaults)
-
-**`fetchThreadItems`** · `src/frontend/lib/client/api/threads.ts:75-79` · function · ×1 files · ×1 uses
-
-```ts
-export async function fetchThreadItems(threadId: ThreadId, signal?: AbortSignal): Promise<TranscriptItem[]>
-```
-
-The whole persisted transcript, oldest first.
-
-**`fetchThreadItems`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](lib/client/api/threads.ts.md#interface-fetchThreadItems)
 
 **`fetchThreadSecrets`** · `src/frontend/lib/client/api/threads.ts:249-253` · function · ×1 files · ×1 uses
 

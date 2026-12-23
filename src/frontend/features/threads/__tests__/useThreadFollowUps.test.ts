@@ -47,11 +47,22 @@ function runningSummary(threadId: string): ThreadSummary {
   }
 }
 
+/** How `/send` fails: engine still to be replaced, pi-host away, pi-host's answer lost after the message arrived, refused for good. */
+type SendFailure = "outdated" | "unreachable" | "answer lost" | "refused"
+let sendFailure: SendFailure | null = null
+
+/** The user messages `/items` answers, per thread; null: the read fails. */
+let userTexts: Record<string, string[]> | null = {}
+
 /** The bodies posted to `/send`, per thread. */
 const sent: { threadId: string; text: string; mode: string }[] = []
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
+}
+
+function refusal(status: number, detail: unknown): Response {
+  return new Response(JSON.stringify({ detail }), { status, headers: { "Content-Type": "application/json" } })
 }
 
 async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
@@ -61,7 +72,12 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     case "":
       return jsonResponse(runningSummary(threadId))
     case "/items":
-      return jsonResponse({ items: [] })
+      if (userTexts === null) return refusal(503, "pi-host is not reachable")
+      return jsonResponse({
+        items: (userTexts[threadId] ?? []).map((text, index) => (
+          { id: `u${index}`, turn: `t${index}`, at, type: "user", content: [{ type: "text", text }] }
+        )),
+      })
     case "/checkpoints":
       return jsonResponse([])
     case "/ui-parts":
@@ -72,6 +88,10 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
       return jsonResponse({ lines: [] })
     case "/send": {
       const { text, mode } = JSON.parse(String(init?.body))
+      if (sendFailure === "outdated") return refusal(503, { code: "engine_outdated", message: "The engine must be updated first" })
+      if (sendFailure === "refused") return refusal(409, "The workspace ended")
+      if (sendFailure === "answer lost") userTexts = { [threadId]: [`A note first\n\n${text}`] }
+      if (sendFailure !== null) return refusal(503, "pi-host is not reachable")
       sent.push({ threadId, text, mode })
       return new Response(null, { status: 204 })
     }
@@ -118,6 +138,9 @@ beforeAll(() => {
 afterEach(() => {
   unmounts.splice(0).forEach((unmount) => unmount())
   sent.length = 0
+  sendFailure = null
+  userTexts = {}
+  vi.useRealTimers()
 })
 
 describe("useThreadFollowUps", () => {
@@ -164,6 +187,68 @@ describe("useThreadFollowUps", () => {
     endTurn("again", "t2")
     await settle()
     expect(textsSentTo("again")).toEqual(["A", "C"])
+  })
+
+  /** A follow-up "go on" whose first send, at the turn's end, fails with `failure`; timers are fake from then on. */
+  async function mountFailed(threadId: string, failure: SendFailure) {
+    const followUps = mountFollowUps(threadId)
+    act(() => followUps.current.hold("go on", []))
+    socket()
+    await settle()
+    vi.useFakeTimers()
+    sendFailure = failure
+    endTurn(threadId, "t1")
+    await pass(20)
+    return followUps
+  }
+
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+
+  it("repeats a send the outdated engine refused until it goes out, also when pi-host is away meanwhile", async () => {
+    const followUps = await mountFailed("outdated", "outdated")
+    const outdated = "The engine must be updated first. Your message is sent again automatically."
+    expect(followUps.current).toMatchObject({ texts: ["go on"], waiting: outdated })
+
+    sendFailure = "unreachable"
+    userTexts = null
+    await pass(10_000)
+    const unreachable = "pi-host is not reachable. Your message is sent again automatically."
+    expect(followUps.current).toMatchObject({ texts: ["go on"], waiting: unreachable, isSending: false })
+
+    sendFailure = null
+    await pass(10_000)
+    expect(textsSentTo("outdated")).toEqual([]) // not before the thread's items can be read
+    expect(followUps.current.texts).toEqual(["go on"])
+
+    userTexts = {}
+    await pass(10_000)
+    expect(textsSentTo("outdated")).toEqual(["go on"])
+    expect(followUps.current).toMatchObject({ texts: [], waiting: null })
+  })
+
+  it("does not repeat a send that arrived although its answer was lost", async () => {
+    const followUps = await mountFailed("lost", "answer lost")
+    expect(followUps.current.texts).toEqual(["go on"])
+
+    sendFailure = null
+    await pass(20_000)
+    expect(textsSentTo("lost")).toEqual([])
+    expect(followUps.current).toMatchObject({ texts: [], waiting: null })
+  })
+
+  it("keeps a text refused for good, with the reason, until it is taken back", async () => {
+    const followUps = await mountFailed("refused", "refused")
+    sendFailure = null
+    await pass(30_000)
+    expect(textsSentTo("refused")).toEqual([])
+    expect(followUps.current).toMatchObject({ texts: ["go on"], waiting: "The workspace ended. Your message was not sent." })
+
+    let takenBack: string[] = []
+    act(() => {
+      takenBack = followUps.current.takeBack()
+    })
+    expect(takenBack).toEqual(["go on"])
+    expect(followUps.current).toMatchObject({ texts: [], waiting: null })
   })
 
   it("hands back the unsent texts on takeBack and sends none of them afterwards", async () => {

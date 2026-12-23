@@ -222,7 +222,7 @@ test("a service lacking a group's method is used while busy and replaced once id
   await newer.call("test.setBusy", { busy: false });
   const onceIdle = await newer.call<number>(TEST_GROUP_METHOD);
 
-  expect(whileBusy.code).toBe("unavailable");
+  expect(whileBusy.code).toBe("outdated");
   expect(builtWhileBusy).toEqual({ items: [], nextCursor: null });
   expect(serviceWhileBusy).toBe(older.service.pid);
   expect(onceIdle).toBe(0);

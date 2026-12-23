@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { composerEditor, draftText, sendText as sendComposerText } from "@/components/ui/__tests__/composerDriver"
 import { registerItemRenderer } from "@/features/threads/renderers"
-import type { LiveNotice, PendingMessage, ThreadItem, Transcript } from "@/lib/client"
+import { ApiError, type LiveNotice, type PendingMessage, type ThreadItem, type Transcript } from "@/lib/client"
 import { ThreadView } from "../ThreadView"
 
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
@@ -173,11 +173,29 @@ describe("ThreadView", () => {
         { id: "p1", delivery: "queue", text: "then write tests", at: "2025-01-01T00:00:00Z" },
         { id: "p2", delivery: "steer", text: "use vitest", at: "2025-01-01T00:00:01Z" },
       ] satisfies PendingMessage[]
-      const followUps = { texts: ["held follow-up"], hold: () => {}, takeBack: () => [] }
+      const followUps = { texts: ["held follow-up"], waiting: null, isSending: false, hold: () => {}, takeBack: () => [] }
       render(<ThreadView threadId="t1" cwd="/work/pdf" followUps={followUps} />)
 
       const queued = screen.getAllByText(/^(Steer|Follow-up)$/).map((label) => label.parentElement?.textContent)
       expect(queued).toEqual(["Steer use vitest", "Follow-up held follow-up", "Follow-up then write tests"])
+    })
+
+    it("holds a message the outdated engine refused, and takes it back into the draft", async () => {
+      const hold = vi.fn()
+      const followUps = { texts: [], waiting: null, isSending: false, hold, takeBack: () => ["go on"] }
+      fake.send.mockRejectedValueOnce(new ApiError("The engine must be updated first", 503, "engine_outdated"))
+      const { rerender } = render(<ThreadView threadId="t1" cwd="/work/pdf" followUps={followUps} />)
+
+      sendText("go on")
+      await waitFor(() => expect(hold).toHaveBeenCalledWith("go on", []))
+
+      const waiting = { ...followUps, texts: ["go on"], waiting: "The engine must be updated first" }
+      rerender(<ThreadView threadId="t1" cwd="/work/pdf" followUps={{ ...waiting, isSending: true }} />)
+      expect(screen.getByText("The engine must be updated first")).toBeTruthy()
+      expect((screen.getByRole("button", { name: "Take back" }) as HTMLButtonElement).disabled).toBe(true)
+      rerender(<ThreadView threadId="t1" cwd="/work/pdf" followUps={waiting} />)
+      fireEvent.click(screen.getByRole("button", { name: "Take back" }))
+      await waitFor(() => expect(draftText(composerEditor())).toBe("go on"))
     })
 
     it("shows live notices, a command action running the harness command", async () => {

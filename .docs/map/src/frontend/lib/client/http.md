@@ -34,7 +34,7 @@
 | --- | --- | --- | --- | --- | --- |
 | [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×20 | ×152 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
 | [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×20 | ×150 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
-| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×14 | ×14 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
+| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×15 | ×17 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
 | [`fileForm`](http/request.ts.md#interface-fileForm) | function | ×6 | ×7 |  | `src/frontend/lib/client/http/request.ts:207-212` |
 | [`currentConnectionPool`](http/request.ts.md#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
@@ -67,7 +67,7 @@ export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
 
 The body of a 2xx answer; any other status rejects with ApiError.
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×14 files · ×14 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×15 files · ×17 uses
 
 ```ts
 export class ApiError extends Error

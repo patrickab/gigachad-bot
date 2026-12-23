@@ -660,7 +660,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - The model list is asked of a Pi that loads the user's own extensions, while a session with a setup runs without them: a model one of those extensions adds is listed and accepted, but can fail when such a session's Pi starts with it
 
 **After an update of harness-bridge**
-- A client meeting the older running service replaces it only once it runs no turn; until then the operations the old service lacks reject `unavailable`, and `harnesses()` may answer that service's older capabilities
+- A client meeting the older running service replaces it only once it runs no turn; until then the operations the old service lacks reject `outdated`, and `harnesses()` may answer that service's older capabilities
 
 **Streaming**
 - A streaming message grows in steps: at most one `item.updated` per 250 ms (a new item shows at once; the final items always)

@@ -9,7 +9,7 @@
 //   included: `servedMethods` of `service/sessionMethods.ts`). A client meeting an older service asks it to stop and
 //   starts its own; a busy service refuses and is used as it is. `ServiceClient` asks again at every call of a method
 //   that service lacks: once it is idle the call goes to the new service (the old connection's open iterations end
-//   `unavailable`, to be resumed from their cursor), until then the call rejects `unavailable`.
+//   `unavailable`, to be resumed from their cursor), until then the call rejects `outdated`.
 //   A service serving another agent dir is refused `invalid_input`
 // - `events` without a cursor subscribes at the call, not at the first `next()`: "from now" is the call's now. Such a
 //   subscription stays open on the service until it is iterated and ended or the connection closes
@@ -74,7 +74,7 @@ export class ServiceClient {
 
   /**
    * Calls a method of the service, first reconnecting a connection the service closed (it stopped or was replaced by
-   * another client). One an older busy service lacks rejects `unavailable`.
+   * another client). One an older busy service lacks rejects `outdated`.
    */
   async call<Output>(method: string, input: unknown = null): Promise<Output> {
     const isMethodMissing = !this.connection.service.methods.includes(method);
@@ -214,11 +214,11 @@ export class ServiceConnection {
     return !this.socket.destroyed && !this.socket.readableEnded && !this.socket.writableEnded;
   }
 
-  /** Calls a method of the service; rejects `unavailable` for one the running service lacks. */
+  /** Calls a method of the service; rejects `outdated` for one the running service lacks. */
   call<Output>(method: string, input: unknown = null): Promise<Output> {
     if (!this.service.methods.includes(method)) {
       const reason = `The running Pi service (protocol ${this.service.protocolVersion}) has no method ${method}`;
-      return Promise.reject(new EngineError("unavailable", `${reason}; it is replaced once it runs no turn`));
+      return Promise.reject(new EngineError("outdated", `${reason}; it is replaced once it runs no turn`));
     }
     return this.request<Output>(method, input);
   }

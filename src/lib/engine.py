@@ -7,7 +7,8 @@
 - Maps harness-bridge shapes to the client's: `SessionSummary` -> `ThreadSummary` (`waiting` while a dialog is pending),
   send modes prompt/steer/followUp -> deliveries send/steer/queue; transcript items and events pass through as JSON
 - Errors map by the error body's `code`, never by status: `not_found` -> `ThreadNotFound`, `unsupported` ->
-  `CapabilityUnsupported`, `unavailable` and connection failures -> `EngineUnavailable`, others -> `EngineRejected`
+  `CapabilityUnsupported`, `unavailable` and connection failures -> `EngineUnavailable`, `outdated` -> its subclass
+  `EngineOutdated`, others -> `EngineRejected`
 - Never checks thread ownership: callers do (contract thread-ownership)
 - `create_thread` sends the thread's role and deviations (contract thread-config), never a top-level harness, model or
   thinking: pi-host resolves them from the places, `{}` starting the thread on the defaults
@@ -69,6 +70,7 @@ ERROR_STATUS = {
     "unsupported": 409,
     "cursor_expired": 410,
     "unavailable": 503,
+    "outdated": 503,
     "unauthorized": 502,
 }
 UNKNOWN_ERROR_STATUS = 502
@@ -87,6 +89,10 @@ DELIVERY_BY_MODE: dict[SendMode, str] = {"prompt": "send", "steer": "steer", "fo
 
 class EngineUnavailable(UpstreamUnavailable):
     """The engine, or pi-host in front of it, does not answer."""
+
+
+class EngineOutdated(EngineUnavailable):
+    """The running engine is an older version lacking the operation; it is replaced once no session runs a turn."""
 
 
 class EngineBadResponse(UpstreamContractError):
@@ -348,6 +354,8 @@ def _error(code: object, message: str, capability: object = None, status: int | 
     status = status or ERROR_STATUS.get(str(code), UNKNOWN_ERROR_STATUS)
     if code == "not_found":
         return ThreadNotFound(message)
+    if code == "outdated":
+        return EngineOutdated(message)
     if code == "unavailable":
         return EngineUnavailable(message)
     if code == "unsupported":
@@ -847,6 +855,18 @@ async def move_thread(thread_id: ThreadId, folder: Path) -> ThreadSummary:
     """Have the idle thread's next turns run in *folder*, its history kept; the old folder may be gone already."""
     session = await _call_as(_Session, "moveSession", thread_id, str(folder), timeout=HARNESS_TIMEOUT_SECONDS)
     return await _thread_summary(session)
+
+
+async def require_move(thread_id: ThreadId) -> None:
+    """Raise `EngineOutdated` when the running engine cannot move threads yet; changes nothing.
+
+    An engine that can refuses the empty folder `invalid_input` before it touches the thread.
+    """
+    try:
+        await _call("moveSession", thread_id, "")
+    except EngineRejected as exc:
+        if exc.code != "invalid_input":
+            raise
 
 
 async def rewind(thread_id: ThreadId, checkpoint_id: str, restore_files: bool) -> None:

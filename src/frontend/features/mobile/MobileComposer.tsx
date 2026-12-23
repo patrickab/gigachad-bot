@@ -33,13 +33,17 @@ export interface MobileComposerProps {
   canSendWhileRunning?: boolean
   /** Messages held for after the run, oldest first, listed above the field. */
   queued?: readonly string[]
+  /** Why the oldest queued message did not go out, with a button that takes them all back into the draft. */
+  waiting?: string | null
+  /** While a queued message is being sent, none can be taken back. */
+  isSendingQueued?: boolean
   /** Controls at the start of the action row, e.g. a model picker. */
   controls?: ReactNode
   placeholder?: string
 }
 
 export function MobileComposer({
-  isRunning, disabled = false, onSend, onInterrupt, canSendWhileRunning = false, queued = [], controls, placeholder = "Message",
+  isRunning, disabled = false, onSend, onInterrupt, canSendWhileRunning = false, queued = [], waiting = null, isSendingQueued = false, controls, placeholder = "Message",
 }: MobileComposerProps) {
   const [draft, setDraft] = useState("")
   const [queueMode, setQueueMode] = useState<QueueMode>("steer")
@@ -82,6 +86,12 @@ export function MobileComposer({
             <li key={`${index}:${text}`} className="truncate rounded-md bg-hover px-2 py-1 text-xs text-ink-subtle">{text}</li>
           ))}
         </ul>
+      )}
+      {waiting && (
+        <p role="status" className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+          {waiting}
+          <button type="button" className="shrink-0 underline disabled:opacity-50" disabled={isSendingQueued} onClick={() => void interrupt()}>Take back</button>
+        </p>
       )}
       {isRunning && canSendWhileRunning && (
         <div role="radiogroup" aria-label="While running" className="flex gap-1">

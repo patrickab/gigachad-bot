@@ -303,7 +303,7 @@ describe("Pi service core", () => {
     const onceIdle = await newer.call("test.newer");
     const alsoWaitingAnswers = [await alsoWaiting.call("test.newer"), await alsoWaiting.call("test.echo", "echo")];
 
-    expect(whileBusy.code).toBe("unavailable");
+    expect(whileBusy.code).toBe("outdated");
     expect(serviceWhileBusy).toBe(older.service.pid);
     expect(onceIdle).toBe("answered by the newer service");
     expect(alsoWaitingAnswers).toEqual(["answered by the newer service", "echo"]);

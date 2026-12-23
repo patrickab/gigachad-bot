@@ -102,6 +102,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   unsupported: 409,
   cursor_expired: 410,
   unavailable: 503,
+  outdated: 503,
   // pi-host's own engine token is wrong: a server fault, not the caller's.
   unauthorized: 502,
 };
