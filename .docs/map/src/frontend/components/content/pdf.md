@@ -10,8 +10,9 @@
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
+| [`PdfLoadFailure.tsx`](pdf/PdfLoadFailure.tsx.md)   | What the PDF views show for a document that did not load: the missing state for a 404, else a plain error. |
 | [`PdfPageSlot.tsx`](pdf/PdfPageSlot.tsx.md)         | ? |
-| [`PdfPages.tsx`](pdf/PdfPages.tsx.md)               | ? |
+| [`PdfPages.tsx`](pdf/PdfPages.tsx.md)               | Every page of a PDF stacked at a fixed width, for small read-only previews; a PDF that does not load says so. |
 | [`PdfZoomControls.tsx`](pdf/PdfZoomControls.tsx.md) | ? |
 | [`pdfCanvas.ts`](pdf/pdfCanvas.ts.md)               | ? |
 | [`pdfLayout.ts`](pdf/pdfLayout.ts.md)               | ? |
@@ -23,6 +24,7 @@
 
 ## Imports from
 
+- [`src/frontend/components/content/`](../content.md)
 - [`src/frontend/components/ui/`](../ui.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
@@ -45,6 +47,7 @@
 | [`PAGE_GAP`](pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
 | [`PAGE_SIDE_GAP`](pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×2 | ×2 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`readPageAspects`](pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×2 | ×2 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
+| [`PdfLoadFailure`](pdf/PdfLoadFailure.tsx.md#interface-PdfLoadFailure) | function | ×1 | ×1 | `error` is what react-pdf's `onLoadError` got for `url`. | `src/frontend/components/content/pdf/PdfLoadFailure.tsx:12-17` |
 | [`PdfPageSlot`](pdf/PdfPageSlot.tsx.md#interface-PdfPageSlot) | constant | ×1 | ×1 | One page's box at its final size, its live canvas exists only while `mounted`. | `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-200` |
 | [`PdfZoomControls`](pdf/PdfZoomControls.tsx.md#interface-PdfZoomControls) | function | ×1 | ×1 | Zoom out / preset menu / zoom in, plus the light-paper toggle, CONTROLS_PADDING px inside the page's top-right corner. | `src/frontend/components/content/pdf/PdfZoomControls.tsx:21-107` |
 | [`clickedWord`](pdf/pdfText.ts.md#interface-clickedWord) | function | ×1 | ×1 | The word at the spot `x`, `y` (PDF points from the top-left corner of *pdfPage*), `selected` or else the page's word… | `src/frontend/components/content/pdf/pdfText.ts:114-143` |
@@ -99,6 +102,14 @@ export async function readPageAspects(pdf: PdfDocument, fallback: number): Promi
 ```
 
 Every page's height / width, `fallback` for pages that fail to load.
+
+**`PdfLoadFailure`** · `src/frontend/components/content/pdf/PdfLoadFailure.tsx:12-17` · function · ×1 files · ×1 uses
+
+```tsx
+export function PdfLoadFailure({ url, error }: { url: string; error: Error | null })
+```
+
+`error` is what react-pdf's `onLoadError` got for `url`.
 
 **`PdfPageSlot`** · `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-200` · constant · ×1 files · ×1 uses
 

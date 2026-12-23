@@ -4,8 +4,8 @@
 // - `--version` prints a semver
 // - The file is `--session <path>` (a missing or empty one is new), else Pi's default under `--agent-dir` /
 //   `PI_CODING_AGENT_DIR` / `~/.pi/agent`; written lazily at the first user or assistant message, then one line per
-//   entry with Pi's key order; `--no-session` writes nothing. A new session first records `model_change` and
-//   `thinking_level_change`, as Pi does. `appendNativePiExchange` appends an exchange as a terminal Pi would
+//   entry with Pi's key order; `--no-session` writes nothing. A start on a session without messages restores
+//   neither model nor level from the file and records `model_change` and `thinking_level_change`, as Pi does. `appendNativePiExchange` appends an exchange as a terminal Pi would
 // - Every finished message is an entry (`message`, or `custom_message` for a custom one), appended after the
 //   extensions' `message_end` handlers ran and its `message_end` was emitted; the conversation is the active branch,
 //   `revealConversation` answers its user / assistant texts before the run
@@ -1720,8 +1720,9 @@ class NativeFakePi {
   constructor(private readonly argv: string[]) {
     this.session = NativeSession.open(argv);
     const branch = this.session.branch();
-    this.model = startModelOf(argv, branch);
-    const recordedLevel = branch.findLast((entry) => entry.type === "thinking_level_change")?.thinkingLevel;
+    const restoredEntries = hasMessages(branch) ? branch : [];
+    this.model = startModelOf(argv, restoredEntries);
+    const recordedLevel = restoredEntries.findLast((entry) => entry.type === "thinking_level_change")?.thinkingLevel;
     this.thinkingLevel = valuesOf(argv, "--thinking").at(-1) ?? String(recordedLevel ?? FAKE_PI_START_THINKING_LEVEL);
     this.registeredTools = registeredToolsOf(argv);
     this.activeTools = this.registeredOnly(startToolsOf(argv, branch));
@@ -1742,12 +1743,14 @@ class NativeFakePi {
     input.on("close", () => process.exit(0));
   }
 
-  /** As Pi at startup: a new session records its model and thinking level, a loaded one a missing level. */
+  /** As Pi at startup: a session without messages records its model and thinking level, another a missing level. */
   private recordStartSelection(): void {
     const hasThinkingEntry = this.session.entries.some((entry) => entry.type === "thinking_level_change");
-    const isExistingSession = this.session.entries.length > 0;
+    const isExistingSession = hasMessages(this.session.branch());
     if (!isExistingSession) this.session.append("model_change", { provider: this.model.provider, modelId: this.model.id });
-    if (!hasThinkingEntry) this.session.append("thinking_level_change", { thinkingLevel: this.thinkingLevel });
+    if (!isExistingSession || !hasThinkingEntry) {
+      this.session.append("thinking_level_change", { thinkingLevel: this.thinkingLevel });
+    }
   }
 
   private async handle(request: PiRecord, reply: Reply): Promise<void> {
@@ -2108,6 +2111,11 @@ function replyTo(request: PiRecord): Reply {
     answer: (data) => emitRecord(data === undefined ? response : { ...response, data }),
     refuse: (error) => emitRecord({ ...response, success: false, error }),
   };
+}
+
+/** Pi restores a session's model and thinking level only when its branch holds a message. */
+function hasMessages(branch: SessionEntry[]): boolean {
+  return branch.some((entry) => entry.type === "message" || entry.type === "custom_message");
 }
 
 /** The model a launch starts on: `--model` (`<provider>/<id>`, or an id with `--provider`), else the branch's. */

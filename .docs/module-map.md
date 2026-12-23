@@ -432,6 +432,7 @@
 │   │   │   │   │   ├── search.ts                 Operation group of `search` (capability `search`): finds the sessions whose conversation holds a query, newest session…
 │   │   │   │   │   ├── server.ts                 The Pi service: one long-lived process per `stateDir` that answers its clients over a unix socket and owns the durable…
 │   │   │   │   │   ├── sessionDeletion.ts        Operation group of `deleteSession` (capability `delete`): the one operation of the Pi engine that removes a session…
+│   │   │   │   │   ├── sessionFiles.ts           The service's one cache of parsed session files: every read path that needs a stored session's entries reads here.
 │   │   │   │   │   ├── sessionMethods.ts         The service module of the Pi engine's sessions and the registry of its operation groups.
 │   │   │   │   │   ├── sessions.ts               The Pi service's sessions: what the session methods (`sessionMethods.ts`) answer, and the state every session operation…
 │   │   │   │   │   ├── setAgent.ts               Operation group of `setAgent`: replacing a session's stored setup (contract `engine-setup-and-injection`). No…
@@ -705,6 +706,7 @@
 │   │   ├── engine/                               Serves the Pi engine, with moved and frozen threads, to the backend and turns a thread's place into its setup.
 │   │   │   ├── factoryGrants.ts                  Issues, binds and revokes threads' grants on agent-factory's tool server via the factory CLI, recording bound grants.
 │   │   │   ├── index.ts                          Serves harness-bridge's Engine (by default the Pi engine with moved and frozen threads) over HTTP and an event socket.
+│   │   │   ├── ownThreads.ts                     Own threads (contract own-threads): a preview's pi-host shares the machine's Pi engine, so its thread ids are the…
 │   │   │   ├── piService.ts                      Keeper of the Pi engine service: run by run-pi-engine.sh as the main process of gigachad-bot-pi-engine.service (or of…
 │   │   │   ├── piThreads.ts                      The Engine pi-host serves: the Pi engine plus the threads store's moved threads (old ids) and frozen read-only threads.
 │   │   │   ├── roleDefinition.ts                 Resolves a role thread's place through harness-bridge and completes its agent definition and tool grants.
@@ -911,11 +913,13 @@
 │   │   │   │   ├── AssistantChat.tsx             A stateless-backend assistant chat: the whole history and system prompt go with every turn, one reply streams at a time.
 │   │   │   │   ├── LaTeXMarkdown.tsx             Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file links and optional checkbox toggling.
 │   │   │   │   ├── LazyPdfViewer.tsx             ?
-│   │   │   │   ├── PdfViewer.tsx                 ?
+│   │   │   │   ├── MissingFile.tsx               The one look for a stored file whose bytes cannot be loaded, and media elements that fall back to it.
+│   │   │   │   ├── PdfViewer.tsx                 The scrolling PDF viewer: loads byte ranges, draws only pages near the viewport, swaps in a rebuilt document without a…
 │   │   │   │   ├── PlotElement.tsx               ?
 │   │   │   │   ├── pdf/                          ?
+│   │   │   │   │   ├── PdfLoadFailure.tsx        What the PDF views show for a document that did not load: the missing state for a 404, else a plain error.
 │   │   │   │   │   ├── PdfPageSlot.tsx           ?
-│   │   │   │   │   ├── PdfPages.tsx              ?
+│   │   │   │   │   ├── PdfPages.tsx              Every page of a PDF stacked at a fixed width, for small read-only previews; a PDF that does not load says so.
 │   │   │   │   │   ├── PdfZoomControls.tsx       ?
 │   │   │   │   │   ├── pdfCanvas.ts              ?
 │   │   │   │   │   ├── pdfLayout.ts              ?
@@ -930,7 +934,7 @@
 │   │   │       ├── ArchitectureIcon.tsx          Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons.
 │   │   │       ├── BoardColumn.tsx               ?
 │   │   │       ├── Collapse.tsx                  ?
-│   │   │       ├── CommandPicker.tsx             ?
+│   │   │       ├── CommandPicker.tsx             The list-and-preview picker behind every finder of the app, with its project filter and Alt+key open state.
 │   │   │       ├── Composer.tsx                  The composer card and its parts: the draft editor (`ComposerEditor`) over an action row with dictation and send/stop.…
 │   │   │       ├── ComposerEditor.tsx            The draft editor of every composer: one CodeMirror 6 editor in markdown mode, controlled by its owner's draft string.
 │   │   │       ├── ConnectionStatus.tsx          The data layer's aggregate connection state as an ambient indicator, hidden while it is `open`.
@@ -1011,12 +1015,12 @@
 │   │   │   │   │   └── useDraftAttachments.ts    The composer's draft attachments: uploads in flight, intake of files and references, removal and preview.
 │   │   │   │   ├── messages/                     ?
 │   │   │   │   │   ├── ChatMessage.tsx           ?
-│   │   │   │   │   ├── MessageAttachments.tsx    ?
+│   │   │   │   │   ├── MessageAttachments.tsx    The attachments of a sent chat message: image tiles and file chips, each with a hover preview.
 │   │   │   │   │   └── SandboxOutputElement.tsx  Renders one sandbox output of a chat tool run: Plotly figures, images, tables, text and asset download links.
 │   │   │   │   ├── preview/                      ?
 │   │   │   │   │   ├── AttachmentHoverCard.tsx   Hover card previewing an attachment above its chip or history entry, sized against the composer and viewport.
-│   │   │   │   │   ├── AttachmentPreview.tsx     ?
-│   │   │   │   │   ├── AttachmentView.tsx        Attachment previews: icon, rendered (Markdown, editable task lists) and raw (images, PDFs, text) views.
+│   │   │   │   │   ├── AttachmentPreview.tsx     The full preview of a chat attachment: an image in a floating window, anything else in the tab's file panel.
+│   │   │   │   │   ├── AttachmentView.tsx        Attachment previews: icon, rendered (Markdown, editable task lists) and raw (images, videos, PDFs) views.
 │   │   │   │   │   └── NeovimAttachment.tsx      ?
 │   │   │   │   ├── tokenPacer.ts                 Jitter buffer for streamed text: chunks go in as they arrive, `emit` gets them at a steady pace.
 │   │   │   │   ├── toolRenderers.tsx             Renders a tool call's card in a chat message, choosing the renderer by the family `toolPayload` returns.
@@ -1656,6 +1660,7 @@
 │       ├── clock.py                              Shared timestamp helpers.
 │       ├── completions.py                        Chat completions through pi-host's OpenAI-compatible gateway, the one path every backend model call takes.
 │       ├── data_store.py                         Backend-neutral storage for application-owned data.
+│       ├── database_copy.py                      Copies a PostgreSQL database under a new name on its own server.
 │       ├── db_schema.py                          Apply checksum-protected PostgreSQL schema steps.
 │       ├── decision_asks.py                      Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api).
 │       ├── disk_files.py                         Writes of file-root files that tell the user's other devices.
@@ -1706,6 +1711,7 @@
 │       ├── pi_session_files.py                   Read-only parser and lister of Pi and OMP session files: headers, facts, branch transcripts and images.
 │       ├── postgres_data_store.py                PostgreSQL implementation of the application DataStore contract.
 │       ├── postgres_pool.py                      The process-wide PostgreSQL connection pool.
+│       ├── preview_cleanup.py                    Live previews of ended workspaces disappear without anyone opening their thread: a background sweep forgets them.
 │       ├── process_owner.py                      Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them.
 │       ├── project_rename.py                     Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk…
 │       ├── project_store.py                      The project catalog: slug-named projects with kanban cards, chat tabs, files and an optional linked folder.

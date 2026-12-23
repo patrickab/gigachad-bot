@@ -17,7 +17,7 @@ Apply checksum-protected PostgreSQL schema steps.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`database_url`](#interface-database_url) | function | ×4 | ×7 | Return an explicit URL or the required runtime configuration value. | `src/lib/db_schema.py:40-47` |
+| [`database_url`](#interface-database_url) | function | ×4 | ×5 | Return an explicit URL or the required runtime configuration value. | `src/lib/db_schema.py:40-47` |
 | [`upgrade`](#interface-upgrade) | function | ×1 | ×1 | Apply each unapplied step in a single transaction. | `src/lib/db_schema.py:85-104` |
 | [`APPLIED_TABLE`](#interface-APPLIED_TABLE) | constant | ×0 | ×0 |  | `src/lib/db_schema.py:21` |
 | [`LOCK_KEY`](#interface-LOCK_KEY) | constant | ×0 | ×0 |  | `src/lib/db_schema.py:20` |
@@ -29,7 +29,7 @@ Apply checksum-protected PostgreSQL schema steps.
 
 <a id="interface-database_url"></a>
 
-**`database_url`** · `src/lib/db_schema.py:40-47` · function · ×4 files · ×7 uses
+**`database_url`** · `src/lib/db_schema.py:40-47` · function · ×4 files · ×5 uses
 
 ```python
 def database_url(explicit_url: str | None = None) -> str

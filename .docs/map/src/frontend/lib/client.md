@@ -87,18 +87,18 @@
 | [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:53-56` |
 | [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×9 | ×14 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×14 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
-| [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×16 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
+| [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×14 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
 | [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | re-export | ×7 | ×8 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:21` |
 | [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | function | ×7 | ×8 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:80-87` |
-| [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×6 | ×12 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:26` |
+| [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×6 | ×10 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:26` |
 | [`fetchBytes`](client/http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
 | [`fetchBytes`](client/http/bytes.ts.md#interface-fetchBytes) | re-export | ×6 | ×6 | from src/frontend/lib/client/http/bytes.ts | `src/frontend/lib/client/index.ts:7` |
 | [`ChatListing`](client/api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:87` |
 | [`ChatListing`](client/api/chat.ts.md#interface-ChatListing) | re-export | ×5 | ×16 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`Json`](domain/threads.ts.md#interface-Json) | re-export | ×5 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | re-export | ×5 | ×13 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
-| [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×5 | ×35 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:24` |
-| [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×5 | ×35 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:26-34` |
+| [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×5 | ×32 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:24` |
+| [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×5 | ×32 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:26-34` |
 | [`configureClient`](client/setup.ts.md#interface-configureClient) | function | ×5 | ×6 | Install the platform every request and stream of the layer uses; call once, before the first request. | `src/frontend/lib/client/setup.ts:39-41` |
 | [`projectDocumentsResource`](client/state/resources.ts.md#interface-projectDocumentsResource) | re-export | ×5 | ×5 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:23` |
 | [`projectDocumentsResource`](client/state/resources.ts.md#interface-projectDocumentsResource) | constant | ×5 | ×5 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:76-84` |
@@ -745,7 +745,7 @@ Defined in [`src/frontend/lib/client/api/fileroots.ts`](client/api/fileroots.ts.
 
 Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-ThreadSummary)
 
-**`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:17-24` · interface · ×8 files · ×16 uses
+**`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:17-24` · interface · ×8 files · ×14 uses
 
 ```ts
 export interface Transcript
@@ -763,7 +763,7 @@ export function liveThread(threadId: string): LiveThread
 
 The thread's live state, shared by every view of it.
 
-**`Transcript`** · `src/frontend/lib/client/index.ts:26` · re-export · ×6 files · ×12 uses
+**`Transcript`** · `src/frontend/lib/client/index.ts:26` · re-export · ×6 files · ×10 uses
 
 Defined in [`src/frontend/lib/client/state/threadTypes.ts`](client/state/threadTypes.ts.md#interface-Transcript)
 
@@ -802,11 +802,11 @@ Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface
 
 Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-ModelRef)
 
-**`SessionRow`** · `src/frontend/lib/client/index.ts:24` · re-export · ×5 files · ×35 uses
+**`SessionRow`** · `src/frontend/lib/client/index.ts:24` · re-export · ×5 files · ×32 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](client/state/sessionRows.ts.md#interface-SessionRow)
 
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:26-34` · interface · ×5 files · ×35 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:26-34` · interface · ×5 files · ×32 uses
 
 ```ts
 export interface SessionRow
@@ -3286,7 +3286,7 @@ Defined in [`src/frontend/lib/client/state/sessionRows.ts`](client/state/session
 **`readSessionTranscript`** · `src/frontend/lib/client/state/sessionRows.ts:282-289` · function · ×1 files · ×1 uses
 
 ```ts
-export async function readSessionTranscript(row: SessionRow): Promise<Transcript>
+export async function readSessionTranscript(row: SessionRow, signal?: AbortSignal): Promise<Transcript>
 ```
 
 The whole transcript of `row`'s thread, an imported one's history before it.

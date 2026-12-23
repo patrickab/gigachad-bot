@@ -1,4 +1,4 @@
-"""The backend's lifespan starts the session sweep and stops it on shutdown."""
+"""The backend's lifespan starts the session sweep and the preview cleanup and stops them on shutdown."""
 
 from __future__ import annotations
 
@@ -34,9 +34,12 @@ ASYNC_DEPENDENCIES = {
 }
 
 
+SWEEPS = ("factory_sessions", "preview_cleanup")
+
+
 @pytest.fixture
-def sweep_calls(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    """Replace everything the lifespan starts or stops; return the fake session sweep."""
+def sweep_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, MagicMock]:
+    """Replace everything the lifespan starts or stops; return the fake sweeps by module name."""
     for owner, names in SYNC_DEPENDENCIES.items():
         for name in names:
             monkeypatch.setattr(owner, name, MagicMock())
@@ -46,14 +49,17 @@ def sweep_calls(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     monkeypatch.setattr(server, "reap_orphans", MagicMock(return_value=[]))
     monkeypatch.setattr(server, "stop_owned", MagicMock(return_value=[]))
     monkeypatch.setattr(server, "get_change_broker", MagicMock(return_value=AsyncMock()))
-    sweep = MagicMock(start=MagicMock(), stop=AsyncMock())
-    monkeypatch.setattr(server, "factory_sessions", sweep)
-    return sweep
+    sweeps = {name: MagicMock(start=MagicMock(), stop=AsyncMock()) for name in SWEEPS}
+    for name, sweep in sweeps.items():
+        monkeypatch.setattr(server, name, sweep)
+    return sweeps
 
 
-def test_the_session_sweep_starts_and_stops_with_the_backend(sweep_calls: MagicMock) -> None:
+@pytest.mark.parametrize("name", SWEEPS)
+def test_a_sweep_starts_and_stops_with_the_backend(sweep_calls: dict[str, MagicMock], name: str) -> None:
+    sweep = sweep_calls[name]
     with TestClient(server.app):
-        pass
+        sweep.start.assert_called_once()
+        assert sweep.stop.await_count == 0
 
-    sweep_calls.start.assert_called_once()
-    assert sweep_calls.stop.await_count == 1
+    assert sweep.stop.await_count == 1

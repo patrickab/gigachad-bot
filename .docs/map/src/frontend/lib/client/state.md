@@ -43,9 +43,9 @@ Framework-free stores the React layers bind to. Thread and session lists are key
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×13 | ×32 |  | `src/frontend/lib/client/state/liveThread.ts:48-59` |
-| [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×16 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
+| [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×14 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×7 | ×8 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:80-87` |
-| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×5 | ×35 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:26-34` |
+| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×5 | ×32 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:26-34` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | constant | ×5 | ×5 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:76-84` |
 | [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×4 | ×10 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:42-49` |
 | [`announceFileChange`](state/fileEvents.ts.md#interface-announceFileChange) | function | ×3 | ×4 | Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk,… | `src/frontend/lib/client/state/fileEvents.ts:36-38` |
@@ -122,7 +122,7 @@ Framework-free stores the React layers bind to. Thread and session lists are key
 export interface LiveThreadState
 ```
 
-**`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:17-24` · interface · ×8 files · ×16 uses
+**`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:17-24` · interface · ×8 files · ×14 uses
 
 ```ts
 export interface Transcript
@@ -136,7 +136,7 @@ export function liveThread(threadId: string): LiveThread
 
 The thread's live state, shared by every view of it.
 
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:26-34` · interface · ×5 files · ×35 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:26-34` · interface · ×5 files · ×32 uses
 
 ```ts
 export interface SessionRow
@@ -529,7 +529,7 @@ export const providerUsageResource: Resource<ProviderUsageState>
 **`readSessionTranscript`** · `src/frontend/lib/client/state/sessionRows.ts:282-289` · function · ×1 files · ×1 uses
 
 ```ts
-export async function readSessionTranscript(row: SessionRow): Promise<Transcript>
+export async function readSessionTranscript(row: SessionRow, signal?: AbortSignal): Promise<Transcript>
 ```
 
 The whole transcript of `row`'s thread, an imported one's history before it.

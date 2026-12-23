@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/messages/MessageAttachments.tsx`
 
-?
+The attachments of a sent chat message: image tiles and file chips, each with a hover preview.
 
 ## Directory
 
@@ -8,6 +8,7 @@
 
 ## Imports
 
+- [`src/frontend/components/content/MissingFile.tsx`](../../../components/content/MissingFile.tsx.md)
 - [`src/frontend/features/chat/attachments.ts`](../attachments.ts.md)
 - [`src/frontend/features/chat/preview/AttachmentHoverCard.tsx`](../preview/AttachmentHoverCard.tsx.md)
 - [`src/frontend/features/chat/preview/AttachmentView.tsx`](../preview/AttachmentView.tsx.md)
@@ -26,11 +27,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MessageAttachments`](#interface-MessageAttachments) | constant | ×3 | ×3 |  | `src/frontend/features/chat/messages/MessageAttachments.tsx:83` |
+| [`MessageAttachments`](#interface-MessageAttachments) | constant | ×3 | ×3 |  | `src/frontend/features/chat/messages/MessageAttachments.tsx:90` |
 
 <a id="interface-MessageAttachments"></a>
 
-**`MessageAttachments`** · `src/frontend/features/chat/messages/MessageAttachments.tsx:83` · constant · ×3 files · ×3 uses
+**`MessageAttachments`** · `src/frontend/features/chat/messages/MessageAttachments.tsx:90` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const MessageAttachments

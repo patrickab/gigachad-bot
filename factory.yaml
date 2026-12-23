@@ -115,6 +115,18 @@ preview:
       pi_host: [bun, --cwd, "{worktree_path}/pi-host", --watch, src/server.ts]
       # Watch only the Python packages, like run-backend.sh: src/ also holds node_modules and .next build output.
       backend: ["{repo_path}/.venv/bin/python3", -m, uvicorn, src.backend.server:app, --host, 127.0.0.1, --port, "{port.backend}", --reload, --reload-dir, src/backend, --reload-dir, src/lib, --timeout-graceful-shutdown, "3"]
+    # The owner's data: a copy of the development database without uploaded files (and all that references them, in
+    # gigachad the share links), which are too big to copy.
+    database: copy
+    without_rows: [assets]
+    env:
+      # Real models, not the review preview's pinned one. It must stay a quoted empty string: a bare name is YAML null,
+      # which makes the whole `preview` section invalid.
+      GIGACHAD_PREVIEW_MODEL: ""
+      # The login the dev app signs in, so the copied data is this user's.
+      GIGACHAD_DEV_USER: "{user}"
+      # A preview changes only the threads it created (contract own-threads): the copy holds the real threads' ids.
+      GIGACHAD_OWN_THREADS_FILE: "{data_dir}/own-threads.json"
 # The factory's review preview (contract review-preview): a review of a change to what users see runs the reviewed
 # commit's app through factory/preview.sh, so the reviewer checks it in a browser.
 review_preview:

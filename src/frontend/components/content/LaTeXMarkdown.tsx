@@ -1,5 +1,6 @@
 // Markdown renderer with KaTeX math, Mermaid and markmap diagrams, local file links and optional checkbox toggling.
 // - Root-relative image paths the backend emits resolve against the backend (`apiRoot`), not the frontend's origin
+// - An image that does not load shows the shared missing state (`MissingFile`), named by its alt text or file
 "use client"
 
 import { CodeBlock, MarkdownRenderer, MarkmapDiagram, MermaidDiagram, type CodeBlockProps, type CodeRenderers, type MarkdownComponents, type MarkmapViewport } from "@gigachad/chat-ui"
@@ -7,9 +8,11 @@ import { memo, useContext, useMemo, useRef, type CSSProperties, type RefObject }
 import { HostScaleContext } from "@/contexts/HostScaleContext"
 import { useThemeName } from "@/hooks/useThemeName"
 import { useViewportReframe } from "@/hooks/useViewportReframe"
+import { FileImage } from "@/components/content/MissingFile"
 import { apiRoot, fileViewerRawUrl } from "@/lib/client"
 import { offsetToCamera } from "@/lib/domain/viewport"
 import { remarkInlineCodeFileLinks, resolveLocalFileHref } from "@/lib/fileLinks"
+import { baseName } from "@/lib/paths"
 import "katex/dist/katex.min.css"
 import "@gigachad/chat-ui/markdown.css"
 import "@gigachad/chat-ui/code.css"
@@ -56,10 +59,16 @@ function imageUrl(src: unknown, imageDirectory: string | undefined): unknown {
   return src
 }
 
+/** What a missing image is called: its alt text, else its file name. */
+function imageName(src: unknown, alt: string | undefined): string {
+  if (alt) return alt
+  const isFileUrl = typeof src === "string" && !src.startsWith("data:")
+  return isFileUrl ? baseName(src) : "Image"
+}
+
 function imageComponent(imageDirectory: string | undefined): MarkdownComponents["img"] {
   return function Image({ src, alt, ...props }) {
-    // eslint-disable-next-line @next/next/no-img-element -- backend/blob URLs resolved at runtime, next/image can't optimize them
-    return <img alt={alt ?? ""} src={imageUrl(src, imageDirectory) as typeof src} {...props} />
+    return <FileImage alt={alt ?? ""} src={imageUrl(src, imageDirectory) as string | undefined} name={imageName(src, alt)} {...props} />
   }
 }
 

@@ -1,3 +1,4 @@
+// Tests of `hooks/useResource` against a resource whose loads each test settles itself.
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import { useResource, useResourceOnMount } from "@/hooks/useResource"
@@ -34,7 +35,7 @@ describe("useResourceOnMount", () => {
   it("loads on mount even when the resource already holds a value", () => {
     const { resource, loads } = deferredResource("held")
     const { result } = renderHook(() => useResourceOnMount(resource))
-    expect(result.current).toEqual({ value: "held", error: null })
+    expect(result.current).toEqual({ value: "held", error: null, retry: expect.any(Function) })
     expect(loads).toHaveLength(1)
   })
 
@@ -42,12 +43,23 @@ describe("useResourceOnMount", () => {
     const { resource, loads } = deferredResource<string>(undefined)
     const { result, rerender } = renderHook(({ source }) => useResourceOnMount(source), { initialProps: { source: resource } })
     await act(async () => { loads[0].reject(new Error("gone")) })
-    expect(result.current).toEqual({ value: undefined, error: "gone" })
+    expect(result.current).toEqual({ value: undefined, error: "gone", retry: expect.any(Function) })
 
     const retried = { ...resource }
     rerender({ source: retried })
     await act(async () => { loads[1].resolve("fresh") })
-    expect(result.current).toEqual({ value: "fresh", error: null })
+    expect(result.current).toEqual({ value: "fresh", error: null, retry: expect.any(Function) })
+  })
+
+  it("loads again on retry after a failure and clears the error", async () => {
+    const { resource, loads } = deferredResource<string>(undefined)
+    const { result } = renderHook(() => useResourceOnMount(resource))
+    await act(async () => { loads[0].reject(new Error("gone")) })
+
+    act(() => result.current.retry())
+    expect(loads).toHaveLength(2)
+    await act(async () => { loads[1].resolve("fresh") })
+    expect(result.current.error).toBeNull()
   })
 
   it("aborts the load of a replaced resource and sets nothing from its late failure", async () => {

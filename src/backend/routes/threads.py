@@ -1,6 +1,9 @@
 """`/api/threads`: the browser's agent-thread routes and socket over `lib.engine` (contract threads-http-api).
 
-- Every HTTP route needs host access; a thread id in the path passes `owned_thread` (foreign or unknown: 404)
+- Every HTTP route needs host access; a thread id in the path passes `owned_thread` (another user's or unknown: 404)
+- Routes that change a thread also list `changes_thread`: a preview answers 409 for a thread it did not create, before
+  any other effect (contract own-threads). The browser socket closes for such a thread before reaching pi-host:
+  agent-browser's sessions are machine-wide and named from the thread id, so it would steer the real thread's browser
 - `GET /api/threads` mounts the git repository of every listed thread (the primary checkout, a worktree's main clone)
   as a file root with a linked project, once per repository, so the file tree shows where threads work
 - `list_user_threads` is also `/api/pi/repos`' source for ordering repositories by recency
@@ -89,10 +92,12 @@ from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from backend.routes import deps
 from backend.routes.deps import (
+    FOREIGN_THREAD,
     Configs,
     Secrets,
     ToolStatus,
     UiParts,
+    changes_thread,
     get_file_roots,
     get_pool,
     get_project_store,
@@ -101,6 +106,7 @@ from backend.routes.deps import (
     get_thread_secrets,
     get_thread_tool_status,
     get_thread_ui_parts,
+    is_foreign_thread,
     owned_thread,
 )
 from backend.routes.factory import factory_result
@@ -882,7 +888,7 @@ async def _conflict_to_tell(
     return await factory_result(thread_workspaces.conflict_to_tell(pool, thread_id, workspace))
 
 
-@http_router.post("/{thread_id}/send", status_code=204)
+@http_router.post("/{thread_id}/send", status_code=204, dependencies=[changes_thread])
 async def post_send(thread_id: EngineThread, body: SendBody, ui_parts: UiParts, pool: Pool) -> None:
     """Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first."""
     workspace = await _running_workspace(pool, thread_id)
@@ -902,7 +908,7 @@ async def post_send(thread_id: EngineThread, body: SendBody, ui_parts: UiParts, 
         raise
 
 
-@http_router.post("/{thread_id}/shell")
+@http_router.post("/{thread_id}/shell", dependencies=[changes_thread])
 async def post_shell(thread_id: EngineThread, body: ShellBody, ui_parts: UiParts, pool: Pool) -> ShellAnswer:
     """Run the command in the thread's folder and record it; with `context` its output goes with the next send."""
     await _running_workspace(pool, thread_id)
@@ -913,12 +919,12 @@ async def post_shell(thread_id: EngineThread, body: ShellBody, ui_parts: UiParts
     return ShellAnswer(output=run.output, exit_code=run.exit_code, truncated=run.is_truncated)
 
 
-@http_router.post("/{thread_id}/interrupt", status_code=204)
+@http_router.post("/{thread_id}/interrupt", status_code=204, dependencies=[changes_thread])
 async def post_interrupt(thread_id: EngineThread) -> None:
     await engine.interrupt(thread_id)
 
 
-@http_router.put("/{thread_id}/model", status_code=204)
+@http_router.put("/{thread_id}/model", status_code=204, dependencies=[changes_thread])
 async def put_model(thread_id: EngineThread, body: ModelBody, configs: Configs, announce: AnnounceChanged) -> None:
     """Switch the model, then pin it in the record; a switch the engine refuses (another harness) changes no record."""
     await engine.set_model(thread_id, body.model)
@@ -937,13 +943,13 @@ async def get_configuration(thread_id: OwnedThread, configs: Configs) -> ThreadC
     return ThreadConfiguration(role=config.role, deviations=config.deviations, **resolution.model_dump(exclude_unset=True))
 
 
-@http_router.put("/{thread_id}/pin", status_code=204)
+@http_router.put("/{thread_id}/pin", status_code=204, dependencies=[changes_thread])
 async def put_pin(thread_id: EngineThread, body: PinBody, announce: AnnounceChanged) -> None:
     await engine.set_pinned(thread_id, body.pinned)
     announce(thread_id)
 
 
-@http_router.post("/{thread_id}/archive", status_code=204)
+@http_router.post("/{thread_id}/archive", status_code=204, dependencies=[changes_thread])
 async def post_archive(
     thread_id: OwnedThread, body: ArchiveBody, imports: Imports, pool: Pool, announce: AnnounceChanged
 ) -> None:
@@ -961,7 +967,7 @@ async def post_archive(
     announce(thread_id)
 
 
-@http_router.delete("/{thread_id}", status_code=204)
+@http_router.delete("/{thread_id}", status_code=204, dependencies=[changes_thread])
 async def delete_thread(
     thread_id: OwnedThread, owners: Owners, imports: Imports, pool: Pool, announce: AnnounceChanged
 ) -> None:
@@ -982,13 +988,13 @@ async def get_commands(thread_id: EngineThread) -> list[engine.HarnessCommand]:
     return await engine.commands(thread_id)
 
 
-@http_router.post("/{thread_id}/command", status_code=204)
+@http_router.post("/{thread_id}/command", status_code=204, dependencies=[changes_thread])
 async def post_command(thread_id: EngineThread, body: CommandBody, pool: Pool) -> None:
     await _running_workspace(pool, thread_id)
     await engine.command(thread_id, body.name, body.args)
 
 
-@http_router.post("/{thread_id}/dialogs/{dialog_id}", status_code=204)
+@http_router.post("/{thread_id}/dialogs/{dialog_id}", status_code=204, dependencies=[changes_thread])
 async def post_dialog_answer(thread_id: EngineThread, dialog_id: str, body: DialogAnswerBody) -> None:
     await engine.answer_dialog(thread_id, dialog_id, body.answer)
 
@@ -1009,7 +1015,7 @@ async def get_pending(thread_id: EngineThread) -> list[engine.PendingMessage]:
     return await engine.pending_messages(thread_id)
 
 
-@http_router.post("/{thread_id}/remove-turn")
+@http_router.post("/{thread_id}/remove-turn", dependencies=[changes_thread])
 async def post_remove_turn(thread_id: EngineThread, body: RemoveTurnBody, announce: AnnounceChanged) -> RemoveTurnAnswer:
     """Remove the turn and every later one; a dry run only answers which, and announces nothing."""
     dropped_turns = await engine.remove_turn(thread_id, body.turn, body.dry_run, body.restore_files)
@@ -1065,7 +1071,7 @@ async def get_thread_usage(thread_id: OwnedThread) -> engine.TokenUsage:
     return await engine.thread_usage(thread_id)
 
 
-@http_router.post("/{thread_id}/fork")
+@http_router.post("/{thread_id}/fork", dependencies=[changes_thread])
 async def post_fork(
     thread_id: OwnedThread, body: ForkBody, owners: Owners, configs: Configs, pool: Pool, announce: AnnounceChanged
 ) -> engine.ThreadSummary:
@@ -1092,7 +1098,7 @@ async def _latest_checkpoint(thread_id: str) -> engine.Checkpoint | None:
     return checkpoints[-1] if checkpoints else None
 
 
-@http_router.post("/{thread_id}/side-questions")
+@http_router.post("/{thread_id}/side-questions", dependencies=[changes_thread])
 async def post_side_question(
     thread_id: EngineThread, owners: Owners, configs: Configs, pool: Pool
 ) -> engine.ThreadSummary:
@@ -1124,7 +1130,7 @@ async def get_side_questions(thread_id: OwnedThread, owners: Owners) -> list[eng
     return await _summaries(side_question_ids, {})
 
 
-@http_router.post("/{thread_id}/rewind", status_code=204)
+@http_router.post("/{thread_id}/rewind", status_code=204, dependencies=[changes_thread])
 async def post_rewind(thread_id: OwnedThread, body: RewindBody, announce: AnnounceChanged) -> None:
     """Return the thread to the checkpoint; its status and update time change."""
     await engine.rewind(thread_id, body.checkpoint_id, body.restore_files)
@@ -1225,6 +1231,9 @@ async def thread_browser_socket(
         await asyncio.to_thread(get_thread_owners(identity).require, thread_id)
     except ThreadNotOwned:
         await websocket.close(code=THREAD_NOT_OWNED_CLOSE_CODE, reason=THREAD_NOT_FOUND)
+        return
+    if await asyncio.to_thread(is_foreign_thread, thread_id):
+        await websocket.close(code=POLICY_VIOLATION, reason=FOREIGN_THREAD)
         return
     try:
         upstream = await pi_host.open_browser_stream(thread_id)

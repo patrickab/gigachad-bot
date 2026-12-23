@@ -11,8 +11,8 @@
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
 | [`AttachmentHoverCard.tsx`](preview/AttachmentHoverCard.tsx.md) | Hover card previewing an attachment above its chip or history entry, sized against the composer and viewport. |
-| [`AttachmentPreview.tsx`](preview/AttachmentPreview.tsx.md)     | ? |
-| [`AttachmentView.tsx`](preview/AttachmentView.tsx.md)           | Attachment previews: icon, rendered (Markdown, editable task lists) and raw (images, PDFs, text) views. |
+| [`AttachmentPreview.tsx`](preview/AttachmentPreview.tsx.md)     | The full preview of a chat attachment: an image in a floating window, anything else in the tab's file panel. |
+| [`AttachmentView.tsx`](preview/AttachmentView.tsx.md)           | Attachment previews: icon, rendered (Markdown, editable task lists) and raw (images, videos, PDFs) views. |
 | [`NeovimAttachment.tsx`](preview/NeovimAttachment.tsx.md)       | ? |
 
 ## Imports from
@@ -38,11 +38,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachmentPreview`](preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:88-96` |
+| [`AttachmentPreview`](preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:90-98` |
 | [`useAttachmentHoverCard`](preview/AttachmentHoverCard.tsx.md#interface-useAttachmentHoverCard) | function | ×3 | ×3 | Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short… | `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:100-146` |
-| [`AttachmentIcon`](preview/AttachmentView.tsx.md#interface-AttachmentIcon) | function | ×2 | ×2 | Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless… | `src/frontend/features/chat/preview/AttachmentView.tsx:30-36` |
+| [`AttachmentIcon`](preview/AttachmentView.tsx.md#interface-AttachmentIcon) | function | ×2 | ×2 | Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless… | `src/frontend/features/chat/preview/AttachmentView.tsx:32-38` |
 
-**`AttachmentPreview`** · `src/frontend/features/chat/preview/AttachmentPreview.tsx:88-96` · function · ×3 files · ×3 uses
+**`AttachmentPreview`** · `src/frontend/features/chat/preview/AttachmentPreview.tsx:90-98` · function · ×3 files · ×3 uses
 
 ```tsx
 export function AttachmentPreview({ attachment, onClose, onContentChange }: {
@@ -69,7 +69,7 @@ Peek at an attachment: hovering or focusing the anchor shows a scrollable previe
 - The card stays open while the pointer is on it, so it can be scrolled
 - Spread `anchorProps` on the element that opens the full preview, render `card` anywhere
 
-**`AttachmentIcon`** · `src/frontend/features/chat/preview/AttachmentView.tsx:30-36` · function · ×2 files · ×2 uses
+**`AttachmentIcon`** · `src/frontend/features/chat/preview/AttachmentView.tsx:32-38` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AttachmentIcon({ mime, generic, size, genericMuted = true }: { mime: string; generic: LucideIcon; size: string; genericMuted?: boolean })

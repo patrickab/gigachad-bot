@@ -3,9 +3,9 @@
 - A preview runs in `<state dir>/<task id>/checkout`, a plain-file export of the task's code taken at start (a restart
   refreshes it). Nothing runs in or writes to the task's worktree, which the factory may hand to another task
 - Consumes the `preview` section of that checkout's `factory.yaml` (the factory core owns the rest of the file),
-  `GIGACHAD_DATABASE_URL` (the server a preview's throwaway database is made on; `PGPASSWORD` is written into the
-  preview's `{database_url}`, its processes do not inherit it) and `GIGACHAD_PREVIEW_URL`, where the browser reaches
-  the preview gate (default 127.0.0.1:30185)
+  `GIGACHAD_PREVIEW_DATABASE_URL` (the development database, on whose server every preview's database is made; unset:
+  `GIGACHAD_DATABASE_URL`, with `PGPASSWORD` written into the preview's `{database_url}` as its processes do not
+  inherit it) and `GIGACHAD_PREVIEW_URL`, where the browser reaches the preview gate (default 127.0.0.1:30185)
 - Provides `start_preview`, `get_preview` and `stop_preview`: the processes of one task on loopback ports
   `PREVIEW_PORTS`, each in its own process group and session, with an empty database and a data directory of their own.
   They get PATH, HOME, USER and LANG plus the config's `env`, nothing else of the backend's environment
@@ -15,8 +15,8 @@
   State key `review-<wave id>`, so it never meets a task's UI preview. A start blocks until it serves and leaves
   nothing behind when it fails
 - Placeholders in `argv`, `ready_url`, `env` and `url`: `{port.<process name or extra port>}`, `{repo_path}` (the
-  task's primary repository checkout, for its shared packages), `{database_url}` (with `database: true`), `{data_dir}`
-  and, in a workspace's live preview only, `{worktree_path}`
+  task's primary repository checkout, for its shared packages), `{database_url}` (with `database: true`), `{data_dir}`,
+  `{user}` (the login name the backend runs under) and, in a workspace's live preview only, `{worktree_path}`
 - `lib.workspace_preview` runs live previews of factory workspaces on this module's internals (section, ports,
   database, processes, state, lock): its state keys start with `live-` and share the state root, lock and port range
 - The section's optional `setup` commands run one after the other in the checkout before the processes start (the
@@ -38,6 +38,7 @@ import fcntl
 import http.client
 import os
 from pathlib import Path
+import pwd
 import re
 import shutil
 import signal
@@ -66,6 +67,7 @@ from lib.upstream import upstream_url
 CONFIG_NAME = "factory.yaml"
 PREVIEW_PORTS = range(8100, 8200)
 DEFAULT_PREVIEW_URL = "http://127.0.0.1:30185"
+PREVIEW_DATABASE_VARIABLE = "GIGACHAD_PREVIEW_DATABASE_URL"
 LOOPBACK = "127.0.0.1"
 INHERITED_ENVIRONMENT = ("PATH", "HOME", "USER", "LANG")
 READY_REQUEST_TIMEOUT_SECONDS = 2.0
@@ -82,7 +84,7 @@ REVIEW_KEY_PREFIX = "review-"
 REVIEW_TEARDOWN_SECONDS = 15
 REVIEW_POLL_SECONDS = 0.5
 _TASK_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
-_PLACEHOLDER = re.compile(r"\{(port\.[^{}\s]+|repo_path|worktree_path|database_url|data_dir)\}")
+_PLACEHOLDER = re.compile(r"\{(port\.[^{}\s]+|repo_path|worktree_path|database_url|data_dir|user)\}")
 # Readiness requests go straight to loopback, whatever proxy the backend's environment names.
 _DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 # The preview processes this worker started, kept only to reap them when they end: their state is on disk.
@@ -126,11 +128,16 @@ class PreviewProcess(ConfigModel):
 class LivePreview(ConfigModel):
     """What a workspace's live preview runs instead, in the worktree itself so edits reload.
 
-    `setup` replaces the section's `setup`, `argv` the argv of the processes it names.
+    - `setup` replaces the section's `setup`, `argv` the argv of the processes it names, `env` the entries it names
+    - `database: copy` starts it on a copy of the development database, in which the tables `without_rows` names are
+      empty (`lib.database_copy`)
     """
 
     setup: list[Argv] | None = None
     argv: dict[PortName, Argv] = Field(default_factory=dict)
+    env: dict[str, str] = Field(default_factory=dict)
+    database: Literal["empty", "copy"] = "empty"
+    without_rows: list[str] = []
 
 
 class PreviewConfig(ConfigModel):
@@ -164,8 +171,17 @@ class PreviewConfig(ConfigModel):
             raise ValueError(f"live.argv names no preview process: {', '.join(unknown)}")
         return self
 
+    @model_validator(mode="after")
+    def _live_database_is_consistent(self) -> "PreviewConfig":
+        is_copy = self.live.database == "copy"
+        if is_copy and not self.database:
+            raise ValueError("live.database: copy needs database: true")
+        if self.live.without_rows and not is_copy:
+            raise ValueError("live.without_rows needs live.database: copy")
+        return self
+
     def live_variant(self) -> "PreviewConfig":
-        """This section as a workspace's live preview runs it: `live`'s setup and argv in place of those they replace."""
+        """This section as a workspace's live preview runs it: `live`'s setup, argv and env in place of those they replace."""
 
         def live_process(process: PreviewProcess) -> PreviewProcess:
             argv = self.live.argv.get(process.name)
@@ -175,6 +191,7 @@ class PreviewConfig(ConfigModel):
             "setup": self.setup if self.live.setup is None else self.live.setup,
             "processes": [live_process(process) for process in self.processes],
             "review_gate": self.review_gate and live_process(self.review_gate),
+            "env": {**self.env, **self.live.env},
         })
 
 
@@ -306,6 +323,8 @@ def _launch(task: FactoryTaskRef, key: str, is_review: bool) -> PreviewState:
     paths = {"repo_path": task.repo}
     try:
         state = _new_state(key, config, paths, with_review_gate=is_review)
+        if state.database is not None:
+            _create_empty_database(state.database)
     except Exception:
         shutil.rmtree(directory, ignore_errors=True)  # only the export so far
         raise
@@ -323,8 +342,8 @@ def _preview_processes(config: PreviewConfig, with_review_gate: bool) -> list[Pr
 
 
 def _new_state(key: str, config: PreviewConfig, paths: dict[str, str], with_review_gate: bool) -> PreviewState:
-    """The record of a preview under *key* that runs nothing yet: its ports taken, its URLs filled, an empty database
-    made. Hold the lock; the state is not written yet.
+    """The record of a preview under *key* that runs nothing yet: its ports taken, its URLs filled, its database
+    named but not made. Hold the lock; the state is not written yet.
 
     *paths* are the path placeholders (`repo_path`, `worktree_path`) and their values.
     """
@@ -338,14 +357,20 @@ def _new_state(key: str, config: PreviewConfig, paths: dict[str, str], with_revi
     state.url = _filled(config.url, _placeholder_values(state, paths))
     if with_review_gate and config.review_gate:
         state.review_url = _moved_onto(state.url, f"http://{LOOPBACK}:{ports[config.review_gate.name]}")
-    if database is not None:
-        # Replaces a crashed start's database.
-        _admin(database, "created", "DROP DATABASE IF EXISTS {} WITH (FORCE)", "CREATE DATABASE {}")
     return state
 
 
+def _create_empty_database(database: str) -> None:
+    """Make *database*, replacing one a crashed start left."""
+    _admin(database, "created", "DROP DATABASE IF EXISTS {} WITH (FORCE)", "CREATE DATABASE {}")
+
+
+def _drop_database(database: str) -> None:
+    _admin(database, "dropped", "DROP DATABASE IF EXISTS {} WITH (FORCE)")
+
+
 def _placeholder_values(state: PreviewState, paths: dict[str, str]) -> dict[str, str]:
-    values = {**paths, "data_dir": state.data_dir}
+    values = {**paths, "data_dir": state.data_dir, "user": pwd.getpwuid(os.geteuid()).pw_name}
     values.update({f"port.{name}": str(port) for name, port in state.ports.items()})
     if state.database is not None:
         values["database_url"] = _preview_database_url(state.database)
@@ -418,13 +443,25 @@ def _exported_config(task: FactoryTaskRef, checkout: Path, is_review: bool) -> P
         raise
 
 
+def preview_server_url() -> str:
+    """The development database: its server holds every preview's database. The backend's own database when
+    `GIGACHAD_PREVIEW_DATABASE_URL` is unset."""
+    return os.environ.get(PREVIEW_DATABASE_VARIABLE) or database_url()
+
+
 def _preview_database_url(database: str) -> str:
-    """The backend's own connection with *database* as its name. Its libpq password (`PGPASSWORD`, as the development
-    launchers set it) is written in, because the preview's processes do not inherit the backend's environment."""
+    """The preview server's connection with *database* as its name.
+
+    On the backend's own server its libpq password (`PGPASSWORD`, as the development launchers set it) is written in,
+    because the preview's processes do not inherit the backend's environment. Another server never gets that password.
+    """
+    server_url = preview_server_url()
     password = os.environ.get("PGPASSWORD")
-    has_own_password = "password" in conninfo_to_dict(database_url())
-    inherited_password = {"password": password} if password and not has_own_password else {}
-    return make_conninfo(database_url(), dbname=database, **inherited_password)
+    is_backends_server = not os.environ.get(PREVIEW_DATABASE_VARIABLE)
+    has_own_password = "password" in conninfo_to_dict(server_url)
+    needs_backends_password = is_backends_server and not has_own_password
+    inherited_password = {"password": password} if password and needs_backends_password else {}
+    return make_conninfo(server_url, dbname=database, **inherited_password)
 
 
 def _run_setup(commands: list[list[str]], checkout: Path, environment: dict[str, str], log: Path) -> None:
@@ -556,9 +593,11 @@ def _is_bindable(port: int) -> bool:
 
 
 def _admin(name: str, verb: str, *statements: LiteralString) -> None:
-    """Run *statements*, each naming database *name*, beside the backend's own database; *verb* says what failed."""
+    """Run *statements*, each naming database *name*, on the previews' server; *verb* says what failed."""
     try:
-        with psycopg.connect(database_url(), autocommit=True, connect_timeout=DATABASE_CONNECT_TIMEOUT_SECONDS) as connection:
+        with psycopg.connect(
+            preview_server_url(), autocommit=True, connect_timeout=DATABASE_CONNECT_TIMEOUT_SECONDS,
+        ) as connection:
             for statement in statements:
                 connection.execute(sql.SQL(statement).format(sql.Identifier(name)))
     except psycopg.Error as exc:
@@ -658,7 +697,7 @@ def _tear_down(state: PreviewState) -> None:
     """End the processes of *state*, drop its database, then remove its directory and with it the state."""
     _end_processes(state)
     if state.database is not None:
-        _admin(state.database, "dropped", "DROP DATABASE IF EXISTS {} WITH (FORCE)")
+        _drop_database(state.database)
     shutil.rmtree(_task_directory(state.task_id), ignore_errors=True)
 
 

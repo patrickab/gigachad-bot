@@ -2,7 +2,8 @@
  * Turn-start refresh (`threadSetup.ts`) through the engine bridge's `send`, for a thread with a backend record: a fake
  * engine recording each `setAgent`, a fake tool server, factory CLI and record store, role files, token state and
  * factory grant record in a temp folder, no global place file. The definition must reach the engine through
- * `setAgent` alone, its grants taken from what pi-host holds. Versions, adoption and models: `test/threadConfig.test.ts`.
+ * `setAgent` alone, its grants taken from what pi-host holds; under a model pin the level is one that model has.
+ * Versions, adoption and models: `test/threadConfig.test.ts`.
  */
 import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -26,15 +27,15 @@ afterEach(() => {
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
 });
 
-type RoleOptions = { extensions?: string[]; gigachadTools?: string[]; factoryTools?: string[] };
+type RoleOptions = { extensions?: string[]; gigachadTools?: string[]; factoryTools?: string[]; thinking?: string };
 
-function roleFile({ extensions = ["/extensions/one.ts"], gigachadTools = ["terminal"], factoryTools }: RoleOptions = {}): string {
+function roleFile({ extensions = ["/extensions/one.ts"], gigachadTools = ["terminal"], factoryTools, thinking }: RoleOptions = {}): string {
   const factoryLine = factoryTools ? `\n  factory: [${factoryTools.join(", ")}]` : "";
   return `---
 name: worker
 defaults:
   harness: pi-bare
-  model: m
+  model: m${thinking ? `\n  thinking: ${thinking}` : ""}
 tools: [read, browser]
 serverTools:
   gigachad: [${gigachadTools.join(", ")}]${factoryLine}
@@ -63,6 +64,8 @@ type WorldOptions = {
   factoryRecord?: unknown[];
   /** The Pi session serving the thread; default the thread's own id. */
   piSession?: string;
+  /** The preview model pin and the thinking levels the engine lists for it; default no pin. */
+  pin?: { model: string; thinkingLevels: string[] };
 };
 
 /** A temp world: roles, workspace, token state, factory record and fakes, wired into a bridge. */
@@ -112,16 +115,23 @@ function world(options: WorldOptions = {}) {
   const engineCalls: string[] = [];
   const agents: AgentDefinition[] = [];
   let setAgentFailure: EngineError | undefined;
+  const modelChanges: { model?: string; thinking?: string }[] = [];
+  const current: { model: string; thinking: string | null } = { model: "m", thinking: null };
   const engine = {
     getSession: async (id: string) => (
       engineCalls.push("getSession"),
-      { id, harnessSessionId: options.piSession ?? id, harness: HARNESS, model: "m", thinking: null, status: "idle", workspace }
+      { id, harnessSessionId: options.piSession ?? id, harness: HARNESS, ...current, status: "idle", workspace }
     ),
     send: async () => (engineCalls.push("send"), "turn-1"),
     setAgent: async (_id: SessionId, agent: AgentDefinition) => {
       engineCalls.push("setAgent");
       if (setAgentFailure) throw setAgentFailure;
       agents.push(agent);
+    },
+    harnesses: async () => [{ id: HARNESS, models: options.pin ? [{ id: options.pin.model, thinkingLevels: options.pin.thinkingLevels }] : [] }],
+    setModel: async (_id: SessionId, change: { model?: string; thinking?: string }) => {
+      modelChanges.push(change);
+      Object.assign(current, change);
     },
   } as unknown as Engine;
   const record: ThreadConfig = { role: "worker", deviations: {} };
@@ -131,7 +141,7 @@ function world(options: WorldOptions = {}) {
   };
   const places = { rolesDirectory, globalPlaceFile: null };
   const configVersions = configVersionStore();
-  const bridge = createEngineBridge({ connect: async () => engine, ...places, factoryGrants, configVersions });
+  const bridge = createEngineBridge({ connect: async () => engine, ...places, factoryGrants, configVersions, pinnedModel: options.pin?.model });
   bridge.serveTools(toolServer, { tokenStatePath, records });
 
   async function resolvedPlace() {
@@ -163,7 +173,7 @@ function world(options: WorldOptions = {}) {
 
   return {
     writeRole, resolvedAgent, markApplied, bindFactoryGrant, send, failSetAgent,
-    agents, issues, binds, revokes, notices, factoryCalls, factoryBinds, engineCalls,
+    agents, modelChanges, issues, binds, revokes, notices, factoryCalls, factoryBinds, engineCalls,
   };
 }
 
@@ -231,6 +241,19 @@ test("a moved thread's factory grant recorded without its Pi session is replaced
 
   expect(thread.factoryBinds).toEqual([{ grant: "grant-1", session: THREAD, engineSession: piSession }]);
   expect(thread.agents).toEqual([await thread.resolvedAgent([gigachadEntry(OLD_TOKEN), factoryEntry("factory-1")])]);
+});
+
+test("under a model pin a changed version applies the pinned model's nearest level, and no model change when that is the thread's", async () => {
+  const pin = { model: "mistral/nano", thinkingLevels: ["off", "high"] };
+  const thread = world({ role: roleFile({ thinking: "medium" }), pin });
+
+  await thread.send();
+  thread.writeRole(roleFile({ thinking: "xhigh" }));
+  await thread.send();
+
+  expect(thread.modelChanges).toEqual([{ model: pin.model, thinking: "high" }]);
+  expect(thread.agents).toHaveLength(2);
+  expect(thread.notices).toEqual([]);
 });
 
 test("a thread without record or bound token is left untouched", async () => {

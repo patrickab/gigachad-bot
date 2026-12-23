@@ -1,3 +1,5 @@
+// The full preview of a chat attachment: an image in a floating window, anything else in the tab's file panel.
+// - What each view draws lives in `AttachmentView`; an image whose bytes are gone shows `MissingFile` in its window
 "use client"
 
 import { useState } from "react"
@@ -5,6 +7,7 @@ import dynamic from "next/dynamic"
 import { X } from "lucide-react"
 import type { Attachment } from "@/lib/domain/types"
 import { mediaSource } from "@/lib/client"
+import { FileImage } from "@/components/content/MissingFile"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { useNeovimSetting, type NeovimSetting } from "@/contexts/SettingsContext"
 import { FilePanel } from "@/features/editor/FilePanel"
@@ -72,8 +75,7 @@ function ImageWindow({ attachment, onClose }: { attachment: Attachment; onClose:
       <button type="button" aria-label="Close image" onClick={onClose} className="absolute right-2 top-2 rounded-md bg-paper/80 p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
         <X className="h-3.5 w-3.5" />
       </button>
-      {/* eslint-disable-next-line @next/next/no-img-element -- attachment URLs are blob/data/backend URLs, not optimizable by next/image */}
-      <img src={mediaSource(attachment.url)} alt={attachment.name} className="block max-h-[90vh] max-w-[90vw] object-contain" />
+      <FileImage src={mediaSource(attachment.url)} name={attachment.name} missingClassName="px-16 py-10" className="block max-h-[90vh] max-w-[90vw] object-contain" />
     </FloatingWindow>
   )
 }

@@ -4,52 +4,71 @@
   `factory.yaml` in its live variant (`PreviewConfig.live_variant`), plus its `review_gate` when it has one
 - `{repo_path}` is the primary checkout, `{worktree_path}` the workspace's folder; one throwaway database per preview
 - State lives beside the task previews' under key `live-<workspace id>`, with the same lock and port range. A preview
-  keeps its ports, database and `agent_url` from its first selection until `forget`, also while stopped
+  keeps its ports, `agent_url` and an empty-made database from its first selection until `forget`, also while stopped
+- With `database: copy` (contract live-preview-database) every start but a crash's restart works on a fresh copy of the
+  development database (`lib.database_copy`), and a stop or a failed copy or setup drops it (a preview that never
+  became ready keeps it until the next select or stop). The copy runs outside the lock in a process of its
+  own, this module run as `python -m`, which then starts the preview's processes: so `select` does not wait, and
+  the start needs no one to ask for the status. While it works it is the state's process `COPY_PROCESS`: whatever ends
+  the preview ends it too, and a state whose copying process is gone reads `failed`
 - Warm set: per repository the `WARM_PREVIEWS_PER_REPOSITORY` most recently selected previews run; a selection stops
   the least recently selected others of its repository only
 - After a preview was ready only a process that ended counts as a crash: one that runs but does not answer is
   reloading and reads `starting`. A crash restarts the preview on the next `status` or `select`, keeping its error;
   a preview that failed before it was ready stays `failed` until `select`
-- `select` raises `PreviewError` when a first selection gets no ports or database or the section is invalid; a failed
-  setup or process leaves the preview `failed` instead
+- `select` raises `PreviewError` when a first selection gets no ports or empty database or the section is invalid; a
+  failed copy, setup or process leaves the preview `failed` instead
 - All three may block on subprocesses, the database and HTTP: callers run them with `asyncio.to_thread`
 """
 
+import os
 from pathlib import Path
+import signal
+import sys
 import time
 from typing import Literal
 
 from pydantic import BaseModel
 
+from lib.database_copy import DatabaseCopyError, copy_database
 from lib.factory_preview import (
     _TASK_ID,
     PreviewConfig,
     PreviewError,
     PreviewNotConfigured,
     PreviewState,
+    ProcessState,
     _allocate_ports,
     _boot_id,
+    _create_empty_database,
+    _drop_database,
     _end_processes,
     _ended_error,
     _ended_process,
     _filled,
     _locked,
+    _log_tail,
     _new_state,
     _placeholder_values,
     _preview_config,
     _preview_processes,
     _reap,
+    _spawn,
     _start_processes,
     _state_root,
     _status,
     _task_directory,
     _write_state,
+    preview_server_url,
     stop_preview,
     through_gate,
 )
 
 KEY_PREFIX = "live-"
 WARM_PREVIEWS_PER_REPOSITORY = 2
+# No process of a section can have this name: a `PortName` holds no dash.
+COPY_PROCESS = "database-copy"
+SOURCE_ROOT = Path(__file__).resolve().parents[1]
 
 
 class WorkspacePreview(BaseModel):
@@ -70,9 +89,10 @@ class LiveState(PreviewState):
     """What `state.json` keeps of a workspace's preview besides a task preview's fields.
 
     - `selected_at` orders the warm set of `repo`
-    - `is_stopped`: runs nothing (stopped by the warm set, or never started); ports, database and `agent_url` stay
+    - `is_stopped`: runs nothing (stopped by the warm set, or never started); ports, `agent_url` and an empty-made database stay
     - `is_failed`: its last start failed; `error` says why
     - `was_ready`: every process answered since the last start, so a process that ends now crashed
+    - `is_database_copied`: the last fresh start made `database` as a copy, which a stop or a failed copy or setup drops
     """
 
     repo: str
@@ -83,6 +103,7 @@ class LiveState(PreviewState):
     is_stopped: bool = False
     is_failed: bool = False
     was_ready: bool = False
+    is_database_copied: bool = False
     error: str | None = None
 
 
@@ -102,8 +123,7 @@ def select(workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview | 
         state.selected_at = time.time()
         _make_room_for(state)
         if _needs_start(state):
-            crash = _crash_error(state)
-            _start(state, error=crash)
+            _start(state, crash=_crash_error(state))
         else:
             _write_state(state)
     return status(workspace_id)
@@ -116,12 +136,16 @@ def status(workspace_id: str) -> WorkspacePreview | None:
     state = _read(key)
     if state is not None and _crash_error(state) is not None:
         state = _restarted_after_crash(key)
+    if state is not None and _is_copy_interrupted(state):
+        state = _failed_after_interrupted_copy(key)
     if state is None:
         return None
     if state.is_stopped:
         return _answer(state, "stopped", url=None)
     if state.is_failed:
         return _answer(state, "failed", url=None)
+    if _copy_process(state) is not None:
+        return _answer(state, "starting", url=through_gate(state.url))
     preview = _status(state)
     if preview.state == "ready" and not state.was_ready:
         _mark_ready(key, state.started_at)
@@ -170,9 +194,12 @@ def _paths(state: LiveState) -> dict[str, str]:
 
 
 def _new_live_state(key: str, config: PreviewConfig, repo: Path, worktree: Path) -> LiveState:
-    """A preview that holds its ports, database and agent address and runs nothing yet. Hold the lock."""
+    """A preview that holds its ports, agent address and empty database and runs nothing yet; a copy is made by its
+    start. Hold the lock."""
     paths = {"repo_path": str(repo.resolve()), "worktree_path": str(worktree)}
     state = _new_state(key, config, paths, with_review_gate=True)
+    if state.database is not None and config.live.database == "empty":
+        _create_empty_database(state.database)
     return LiveState(
         **state.model_dump(), repo=paths["repo_path"], worktree=paths["worktree_path"], selected_at=time.time(),
         agent_url=state.review_url or state.url, app=config.app, is_stopped=True,
@@ -195,12 +222,30 @@ def _stop(state: LiveState) -> None:
     state.processes = []
     state.is_stopped = True
     _write_state(state)
+    _drop_copy(state)
+
+
+def _drop_copy(state: LiveState) -> None:
+    """Drop the database of *state* when it is a copy.
+
+    A failure is added to the preview's error instead of raised: it must not keep another workspace from being
+    selected, and the next start or `forget` drops the database as well.
+    """
+    if not state.is_database_copied:
+        return
+    try:
+        _drop_database(state.database)
+    except PreviewError as exc:
+        state.error = f"{state.error}\n{exc}" if state.error else str(exc)
+        _write_state(state)
 
 
 def _needs_start(state: LiveState) -> bool:
     """Whether a selection (re)starts *state*: it runs nothing, crashed, or failed before it was ready."""
     if state.is_stopped or state.is_failed or _ended_process(state) is not None:
         return True
+    if _copy_process(state) is not None:
+        return False
     return not state.was_ready and _status(state).state == "failed"
 
 
@@ -219,7 +264,28 @@ def _restarted_after_crash(key: str) -> LiveState | None:
         state = _read(key)
         crash = None if state is None else _crash_error(state)
         if state is not None and crash is not None:
-            _start(state, error=crash)
+            _start(state, crash=crash)
+    return state
+
+
+def _copy_process(state: LiveState) -> ProcessState | None:
+    """The process that copies the database of *state* and then starts the preview, None once it is done."""
+    return next((process for process in state.processes if process.name == COPY_PROCESS), None)
+
+
+def _is_copy_interrupted(state: LiveState) -> bool:
+    """Whether the copying process ended (a kill, a reboot) without recording how its work went."""
+    return _copy_process(state) is not None and _ended_process(state) is not None
+
+
+def _failed_after_interrupted_copy(key: str) -> LiveState | None:
+    """The preview failed after its copying process died, unless it finished or was started again meanwhile."""
+    with _locked():
+        _reap()
+        state = _read(key)
+        if state is not None and _is_copy_interrupted(state):
+            log_tail = _log_tail(_copy_process(state).log)
+            _fail(state, f"The copy of the database was interrupted, select the preview again{log_tail}")
     return state
 
 
@@ -233,10 +299,12 @@ def _mark_ready(key: str, started_at: float) -> None:
             _write_state(state)
 
 
-def _start(state: LiveState, error: str | None) -> None:
-    """(Re)start *state*'s processes in its worktree on its own ports; a failure leaves it `failed` with the reason.
+def _start(state: LiveState, crash: str | None) -> None:
+    """(Re)start *state* in its worktree on its own ports; a failure leaves it `failed` with the reason.
 
-    Re-reads the worktree's section, so an edited `factory.yaml` applies. Hold the lock.
+    - *crash* is the error of the crash this start recovers from: it is kept, and so is the database
+    - Any other start of a preview on a copied database only starts the copying process, which does the rest
+    - Hold the lock
     """
     _end_processes(state)
     Path(state.data_dir).mkdir(parents=True, exist_ok=True)  # a first start that fails still records its state
@@ -244,20 +312,101 @@ def _start(state: LiveState, error: str | None) -> None:
     state.boot_id = _boot_id()
     state.started_at = time.time()
     state.is_stopped = state.is_failed = state.was_ready = False
-    state.error = error
+    state.error = crash
+    is_fresh_start = crash is None
     try:
-        config = _preview_config(Path(state.worktree)).live_variant()
-        _keep_ports(state, config)
-        state.url = _filled(config.url, _placeholder_values(state, _paths(state)))
-        state.ready_timeout_s = config.ready_timeout_s
-        state.app = config.app
+        config = _applied_section(state)
+        if is_fresh_start and config.live.database == "copy":
+            _start_copy(state, config.live.without_rows)
+            return
+        if is_fresh_start and state.is_database_copied:
+            # The section no longer asks for a copy, and the last one was dropped.
+            _create_empty_database(state.database)
+            state.is_database_copied = False
         _start_processes(state, config, Path(state.worktree), _paths(state), with_review_gate=True)
     except (PreviewError, PreviewNotConfigured) as exc:
-        _end_processes(state)
-        state.processes = []
-        state.is_failed = True
-        state.error = str(exc)
+        _fail(state, str(exc))
+
+
+def _applied_section(state: LiveState) -> PreviewConfig:
+    """The worktree's section as it is now, its ports, URL and flags taken over into *state*. Hold the lock."""
+    config = _preview_config(Path(state.worktree)).live_variant()
+    _keep_ports(state, config)
+    state.url = _filled(config.url, _placeholder_values(state, _paths(state)))
+    state.ready_timeout_s = config.ready_timeout_s
+    state.app = config.app
+    return config
+
+
+def _fail(state: LiveState, error: str) -> None:
+    """End what runs of *state*, record it as `failed` with *error* and drop its copied database. Hold the lock."""
+    _leave_processes(state)
+    _end_processes(state)
+    state.processes = []
+    state.is_failed = True
+    state.error = error
+    _write_state(state)
+    _drop_copy(state)
+
+
+def _start_copy(state: LiveState, without_rows: list[str]) -> None:
+    """Start the process that copies the database and then runs the preview (`_run_on_copy`), recorded in *state*."""
+    state.database = f"gigachad_preview_{state.task_id}"
+    state.is_database_copied = True
+    argv = [sys.executable, "-m", "lib.workspace_preview", state.task_id, *without_rows]
+    # The whole environment: the copy may need the backend's `PGPASSWORD`, the preview's processes get their own.
+    environment = {**os.environ, "PYTHONPATH": str(SOURCE_ROOT)}
+    directory = _task_directory(state.task_id)
+    log = directory / f"{COPY_PROCESS}.log"
+    state.processes = [_spawn(COPY_PROCESS, argv, "", directory, environment, log)]
+    _write_state(state)
+
+
+def _run_on_copy(key: str, without_rows: list[str]) -> None:
+    """In the copying process: make the preview's database a fresh copy, then start the preview's processes on it."""
+    with _locked():  # held by the start that spawned this process until it is recorded
+        state = _read(key)
+        if state is None or not _is_copied_here(state):
+            return
+    failure = _copy_failure(state.database, without_rows)
+    with _locked():
+        state = _read(key)
+        if state is None or not _is_copied_here(state):
+            return
+        if failure is not None:
+            _fail(state, failure)
+            return
+        state.started_at = time.time()  # `ready_timeout_s` counts from here
+        try:
+            config = _applied_section(state)
+            _start_processes(state, config, Path(state.worktree), _paths(state), with_review_gate=True)
+        except (PreviewError, PreviewNotConfigured) as exc:
+            _fail(state, str(exc))
+            return
+        _leave_processes(state)
         _write_state(state)
+
+
+def _is_copied_here(state: LiveState) -> bool:
+    """Whether this process is the one *state* waits for: a stop or a newer start would have replaced it."""
+    copy_process = _copy_process(state)
+    return copy_process is not None and copy_process.pid == os.getpid()
+
+
+def _leave_processes(state: LiveState) -> None:
+    """Take this process off *state*'s: the copying process must neither end itself nor count once it is done."""
+    state.processes = [process for process in state.processes if process.pid != os.getpid()]
+
+
+def _copy_failure(database: str, without_rows: list[str]) -> str | None:
+    """Copy the development database to *database*; the error's text when that fails."""
+    try:
+        # First, so the disk space of an earlier copy is free again when the new one is measured against it.
+        _drop_database(database)
+        copy_database(preview_server_url(), database, without_rows)
+    except (PreviewError, DatabaseCopyError) as exc:
+        return str(exc)
+    return None
 
 
 def _keep_ports(state: LiveState, config: PreviewConfig) -> None:
@@ -275,3 +424,13 @@ def _answer(
     return WorkspacePreview(
         state=preview_state, url=url, agent_url=state.agent_url, error=error or state.error, app=state.app,
     )
+
+
+if __name__ == "__main__":
+    # As an interrupt a stop's SIGTERM also cancels a running `CREATE DATABASE`, which the server would else finish
+    # after the stop dropped the database.
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    try:
+        _run_on_copy(sys.argv[1], sys.argv[2:])
+    except KeyboardInterrupt:
+        sys.exit("The copying process was told to end")

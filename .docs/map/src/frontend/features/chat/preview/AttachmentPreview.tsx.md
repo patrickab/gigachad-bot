@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/preview/AttachmentPreview.tsx`
 
-?
+The full preview of a chat attachment: an image in a floating window, anything else in the tab's file panel.
 
 ## Directory
 
@@ -8,6 +8,7 @@
 
 ## Imports
 
+- [`src/frontend/components/content/MissingFile.tsx`](../../../components/content/MissingFile.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../../../components/ui/ViewSwitch.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../../contexts/SettingsContext.tsx.md)
@@ -28,11 +29,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachmentPreview`](#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:88-96` |
+| [`AttachmentPreview`](#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:90-98` |
 
 <a id="interface-AttachmentPreview"></a>
 
-**`AttachmentPreview`** · `src/frontend/features/chat/preview/AttachmentPreview.tsx:88-96` · function · ×3 files · ×3 uses
+**`AttachmentPreview`** · `src/frontend/features/chat/preview/AttachmentPreview.tsx:90-98` · function · ×3 files · ×3 uses
 
 ```tsx
 export function AttachmentPreview({ attachment, onClose, onContentChange }: {

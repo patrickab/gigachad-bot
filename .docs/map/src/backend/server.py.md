@@ -73,6 +73,7 @@ Invariants:
 - [`src/lib/mineru.py`](../lib/mineru.py.md)
 - [`src/lib/ollama_models.py`](../lib/ollama_models.py.md)
 - [`src/lib/postgres_pool.py`](../lib/postgres_pool.py.md)
+- [`src/lib/preview_cleanup.py`](../lib/preview_cleanup.py.md)
 - [`src/lib/process_owner.py`](../lib/process_owner.py.md)
 - [`src/lib/repository_index.py`](../lib/repository_index.py.md)
 - [`src/lib/upstream.py`](../lib/upstream.py.md)
@@ -82,16 +83,16 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:79` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:121` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:149-150` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:90-118` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:69` |
-| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:82-86` |
+| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:89` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:133` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:161-162` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:100-130` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:79` |
+| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:92-96` |
 
 <a id="interface-DEFAULT_EXECUTOR_WORKERS"></a>
 
-**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:79` · constant · ×0 files · ×0 uses
+**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:89` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_EXECUTOR_WORKERS
@@ -99,7 +100,7 @@ DEFAULT_EXECUTOR_WORKERS
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:121` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:133` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -107,7 +108,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:149-150` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:161-162` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -115,7 +116,7 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:90-118` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:100-130` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]
@@ -123,7 +124,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/server.py:69` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/server.py:79` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -131,7 +132,7 @@ log
 
 <a id="interface-widen_default_executor"></a>
 
-**`widen_default_executor`** · `src/backend/server.py:82-86` · function · ×0 files · ×0 uses
+**`widen_default_executor`** · `src/backend/server.py:92-96` · function · ×0 files · ×0 uses
 
 ```python
 def widen_default_executor() -> None

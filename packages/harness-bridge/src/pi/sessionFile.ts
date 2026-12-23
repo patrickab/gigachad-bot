@@ -116,16 +116,15 @@ export type PiSessionFile = { header: PiSessionHeader; entries: PiEntry[] };
 
 /** The header and the entries of a session file, in file order. */
 export function parseSessionFile(content: string | Uint8Array): PiSessionFile {
-  const text = typeof content === "string" ? content : new TextDecoder().decode(content);
-  const lines = text.split("\n");
+  const lines = linesOf(content);
   const header = parsedJson(lines[0] ?? "");
   if (!isHeader(header)) throw new EngineError("invalid_input", "The session file has no valid Pi session header");
-  const entries: PiEntry[] = [];
-  for (let index = 1; index < lines.length; index++) {
-    const entry = parsedJson(lines[index]!);
-    if (isEntry(entry)) entries.push(entry);
-  }
-  return { header, entries };
+  return { header, entries: entriesOf(lines) };
+}
+
+/** The entries on the lines of a part of a session file, in file order. */
+export function parseEntries(content: string | Uint8Array): PiEntry[] {
+  return entriesOf(linesOf(content));
 }
 
 /** The entries from the root to the leaf (the last entry), following `parentId`; `[]` for no entries. */
@@ -145,6 +144,15 @@ export function activeBranch(entries: readonly PiEntry[]): PiEntry[] {
 export function customMessageOf(entry: PiCustomMessageEntry): PiCustomMessage {
   const { customType, content, display, details } = entry;
   return { role: "custom", customType, content, display, details, timestamp: Date.parse(entry.timestamp) };
+}
+
+function linesOf(content: string | Uint8Array): string[] {
+  const text = typeof content === "string" ? content : new TextDecoder().decode(content);
+  return text.split("\n");
+}
+
+function entriesOf(lines: readonly string[]): PiEntry[] {
+  return lines.map(parsedJson).filter(isEntry);
 }
 
 function isHeader(value: unknown): value is PiSessionHeader {

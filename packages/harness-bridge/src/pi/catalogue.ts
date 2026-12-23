@@ -26,11 +26,20 @@
 // - Never writes below the sessions directory; knows no process and no socket (`status` and marks are the service's,
 //   marks read through `marks.ts`)
 // - Trap: two files with one header id are one session: the file first in path order wins
-import { open, readdir, readFile, stat } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { EngineError, type ModelId, type SessionId, type ThinkingLevel } from "../contract";
-import { NEWLINE, writeFileByRename } from "./files";
+import {
+  fileStats,
+  hasGrown,
+  isMissingPathError,
+  isUnchanged,
+  NEWLINE,
+  readBytes,
+  writeFileByRename,
+  type FileStats,
+} from "./files";
 import { splitOutputRequest } from "./structuredOutput";
 import { TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "./transcriptItems";
 import { isInside } from "./service/paths";
@@ -80,11 +89,8 @@ type ScanState = {
   isLinked: boolean;
 };
 
-type FileRecord = {
+type FileRecord = FileStats & {
   path: string;
-  inode: string;
-  size: number;
-  modifiedNanoseconds: string;
   /** Bytes up to the end of the last complete line scanned. */
   scannedBytes: number;
   /** `null`: no Pi session (yet). */
@@ -92,8 +98,6 @@ type FileRecord = {
 };
 
 type PersistedIndex = { version: number; sessionsDirectory: string; records: FileRecord[] };
-
-type FileStats = { inode: string; size: number; modifiedNanoseconds: string };
 
 const INDEX_VERSION = 5;
 const INDEX_FILE_NAME = "catalogue-index.json";
@@ -383,30 +387,9 @@ function entryOf(record: FileRecord, scan: ScanState, parent: SessionId | undefi
   };
 }
 
-function isUnchanged(record: FileRecord, stats: FileStats): boolean {
-  return (
-    record.inode === stats.inode && record.size === stats.size && record.modifiedNanoseconds === stats.modifiedNanoseconds
-  );
-}
-
 /** Whether `stats` show `record`'s session file with lines appended since. */
 function isAppendedTo(record: FileRecord, stats: FileStats): record is FileRecord & { scan: ScanState } {
-  return record.scan !== null && record.inode === stats.inode && stats.size > record.size;
-}
-
-async function fileStats(path: string): Promise<FileStats | null> {
-  try {
-    const stats = await stat(path, { bigint: true });
-    if (!stats.isFile()) return null;
-    return { inode: stats.ino.toString(), size: Number(stats.size), modifiedNanoseconds: stats.mtimeNs.toString() };
-  } catch (error) {
-    if (isMissingFileError(error)) return null;
-    throw error;
-  }
-}
-
-function isMissingFileError(error: unknown): boolean {
-  return isPlainObject(error) && (error.code === "ENOENT" || error.code === "ENOTDIR");
+  return record.scan !== null && hasGrown(record, stats);
 }
 
 async function sessionFilePaths(sessionsDirectory: string): Promise<string[]> {
@@ -416,7 +399,7 @@ async function sessionFilePaths(sessionsDirectory: string): Promise<string[]> {
       .filter((dirent) => dirent.isFile() && dirent.name.endsWith(SESSION_FILE_EXTENSION))
       .map((dirent) => join(dirent.parentPath, dirent.name));
   } catch (error) {
-    if (isMissingFileError(error)) return [];
+    if (isMissingPathError(error)) return [];
     throw error;
   }
 }
@@ -434,7 +417,7 @@ async function loadIndex(indexPath: string, sessionsDirectory: string): Promise<
   try {
     text = await readFile(indexPath, "utf8");
   } catch (error) {
-    if (isMissingFileError(error)) return new Map();
+    if (isMissingPathError(error)) return new Map();
     throw error;
   }
   const index = parseObject(text) as Partial<PersistedIndex> | null;
@@ -599,18 +582,12 @@ export class SessionCatalogue {
     return { path, ...stats, scannedBytes, scan: state };
   }
 
-  /** Bytes `[start, end)` of `path`; fewer when the file is shorter by now. */
+  /** `readBytes` of the file helpers, counted in `reads`. */
   private async readBytes(path: string, start: number, end: number): Promise<Uint8Array> {
-    const handle = await open(path, "r");
-    try {
-      const buffer = new Uint8Array(end - start);
-      const { bytesRead } = await handle.read(buffer, 0, buffer.length, start);
-      this.reads.files += 1;
-      this.reads.bytes += bytesRead;
-      return buffer.subarray(0, bytesRead);
-    } finally {
-      await handle.close();
-    }
+    const bytes = await readBytes(path, start, end);
+    this.reads.files += 1;
+    this.reads.bytes += bytes.length;
+    return bytes;
   }
 
   private async persist(): Promise<void> {

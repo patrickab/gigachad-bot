@@ -21,13 +21,11 @@
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `CHECKPOINT_METHODS`. Ids are `../ids.ts`'s.
 // The rewound conversation reaches a running Pi process's kept one through `liveSession.ts` (it reads the file anew
 // at the rewind record) and the session summary through `catalogue.ts` (it follows the active branch).
-import { readFile } from "node:fs/promises";
-
 import { EngineError, type Checkpoint, type CheckpointId, type SessionId, type TurnId } from "harness-bridge";
 
 import { decodeCheckpointId, decodeTurnId, encodeCheckpointId } from "../ids";
 import { REWIND_COMMAND, REWIND_RECORD_TYPE, type RewindCommandInput } from "../piExtension";
-import { activeBranch, parseSessionFile, type PiEntry } from "../sessionFile";
+import { activeBranch, type PiEntry } from "../sessionFile";
 import { readConversation, TURN_MARKER_TYPE } from "../transcriptItems";
 import { isPlainObject } from "../../values";
 import type { Sessions } from "./sessions";
@@ -136,7 +134,7 @@ async function rewindBranch(sessions: Sessions, id: SessionId, keptLengthOf: Kep
     await live.request({ type: "prompt", message: `/${REWIND_COMMAND} ${JSON.stringify(command)}` });
     // Pi emits the record's `entry_appended` before it answers the command: taken once the events before now are.
     await live.inEventOrder(async () => {});
-    await requireLeafMoved(live.file, command.request, move.leafId);
+    await requireLeafMoved(sessions, live.file, command.request, move.leafId);
   });
   await sessions.announceSession(id);
 }
@@ -161,8 +159,8 @@ function isLeftAtParent(entry: PiEntry): boolean {
 }
 
 /** Rejects unless the file's leaf is the rewind record of `request`, appended right after `leafId`. */
-async function requireLeafMoved(file: string, request: string, leafId: string | null): Promise<void> {
-  const { entries } = parseSessionFile(await readFile(file));
+async function requireLeafMoved(sessions: Sessions, file: string, request: string, leafId: string | null): Promise<void> {
+  const { entries } = await sessions.sessionFiles.read(file);
   const leaf = entries.at(-1);
   const isRewindRecord =
     leaf?.type === "custom" &&
@@ -241,6 +239,6 @@ function turnKeyStartedBy(entry: PiEntry): string {
 
 async function activeBranchOf(sessions: Sessions, id: SessionId): Promise<PiEntry[]> {
   const session = await sessions.sessionOnDisk(id);
-  const { entries } = parseSessionFile(await readFile(session.file));
+  const { entries } = await sessions.sessionFiles.read(session.file);
   return activeBranch(entries);
 }

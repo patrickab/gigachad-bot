@@ -279,11 +279,11 @@ export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary> 
 }
 
 /** The whole transcript of `row`'s thread, an imported one's history before it. */
-export async function readSessionTranscript(row: SessionRow): Promise<Transcript> {
+export async function readSessionTranscript(row: SessionRow, signal?: AbortSignal): Promise<Transcript> {
   const { threadId, imported, status } = row.thread
   const [items, history] = await Promise.all([
-    fetchThreadItems(threadId),
-    imported ? fetchThreadHistory(threadId).then((read) => read.items) : [],
+    fetchThreadItems(threadId, signal),
+    imported ? fetchThreadHistory(threadId, signal).then((read) => read.items) : [],
   ])
   return loadThreadState(threadId, items, status, [], history).transcript
 }

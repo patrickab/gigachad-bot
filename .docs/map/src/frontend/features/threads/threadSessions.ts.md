@@ -37,7 +37,7 @@ React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`)
 **`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:19-23` · function · ×5 files · ×5 uses
 
 ```ts
-export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null }
+export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void }
 ```
 
 The rows of `filter`, newest first, kept live.

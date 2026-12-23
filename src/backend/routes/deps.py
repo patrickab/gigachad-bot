@@ -2,21 +2,27 @@
 
 - Each store is built per request from the request identity's user (`backend.identity`)
 - `owned_thread` guards every agent-thread route: host access (403), then ownership via `lib.thread_owners` (404)
+- `changes_thread` guards every route that changes a thread or its workspace (contract own-threads): in a preview a
+  foreign thread, one the preview did not create, answers 409 before any effect. pi-host refuses too, but only once
+  the route has already reached the real factory workspace. A new changing route must list it
 """
 
 from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 import hashlib
+import logging
 from pathlib import Path
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends
+from fastapi import Depends, HTTPException
 from psycopg_pool import ConnectionPool
+from pydantic import TypeAdapter
 
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
+from config import own_threads_file
 from lib import document_service, pi_models
 from lib.agent_sandbox_adapter import AgentSandboxRunnerAdapter, SandboxRunner
 from lib.architecture_workspace import ArchitectureStore
@@ -47,7 +53,15 @@ from lib.thread_tool_status import ThreadToolStatus
 from lib.thread_ui_parts import ThreadUiParts
 from lib.user_settings import UserSettingsStore
 
+log = logging.getLogger(__name__)
+
 ExtractionPublisher = Callable[[str, str, str], None]
+
+# The same text as pi-host's refusal.
+FOREIGN_THREAD = (
+    "This thread belongs to the running app: a preview can read it but not change it. Start a new thread to try something."
+)
+_OWN_THREAD_IDS = TypeAdapter(list[str])
 
 
 def get_pool() -> ConnectionPool:
@@ -100,10 +114,32 @@ def owned_thread(
     _host_access: None = host_access_only("agent threads"),
     owners: ThreadOwners = Depends(get_thread_owners),
 ) -> str:
-    """The path's thread id once the request's user owns it; foreign and unknown threads answer the same 404."""
+    """The path's thread id once the request's user owns it; another user's and unknown threads answer the same 404."""
     with http_errors((ThreadNotOwned, 404, "Thread not found")):
         owners.require(thread_id)
     return thread_id
+
+
+def is_foreign_thread(thread_id: str) -> bool:
+    """Whether this process is a preview that did not create the thread; an unreadable list makes every thread foreign."""
+    own_threads = own_threads_file()
+    if own_threads is None:
+        return False
+    try:
+        return thread_id not in _OWN_THREAD_IDS.validate_json(own_threads.read_bytes())
+    except FileNotFoundError:
+        return True
+    except (OSError, ValueError):
+        log.exception("The own-threads file %s is unreadable: refusing changes to thread %s", own_threads, thread_id)
+        return True
+
+
+def refuse_foreign_thread(thread_id: Annotated[str, Depends(owned_thread)]) -> None:
+    if is_foreign_thread(thread_id):
+        raise HTTPException(status_code=409, detail=FOREIGN_THREAD)
+
+
+changes_thread = Depends(refuse_foreign_thread)
 
 
 def get_user_settings(identity: RequestIdentity = Depends(get_request_identity)) -> UserSettingsStore:

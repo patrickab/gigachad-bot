@@ -1,0 +1,245 @@
+"""A preview changes only the threads it created (contract own-threads), over a recording engine, factory and preview."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from backend.identity import RequestIdentity, get_request_identity
+from backend.routes import thread_workspace, threads
+from lib import engine, factory_cli, thread_shell, workspace_preview
+from lib.thread_configs import Deviations, ThreadConfig, ThreadConfigs
+from lib.thread_owners import ThreadOwners
+from lib.workspace_preview import WorkspacePreview
+from tests.conftest import create_user, route_client
+
+pytestmark = pytest.mark.usefixtures("clean_database")
+
+OWN = "own"
+FOREIGN = "foreign"
+REFUSAL = (
+    "This thread belongs to the running app: a preview can read it but not change it. Start a new thread to try something."
+)
+CHANGING_ROUTES = [
+    ("POST", "/send", {"text": "go"}),
+    ("POST", "/shell", {"command": "true", "context": True}),
+    ("POST", "/interrupt", None),
+    ("PUT", "/model", {"model": {"harness": "pi", "model": "opus"}}),
+    ("PUT", "/pin", {"pinned": True}),
+    ("POST", "/archive", {"archived": True}),
+    ("DELETE", "", None),
+    ("POST", "/command", {"name": "compact"}),
+    ("POST", "/dialogs/d1", {"answer": True}),
+    ("POST", "/remove-turn", {"turn": "t1"}),
+    ("POST", "/fork", {"checkpointId": "cp-1"}),
+    ("POST", "/side-questions", None),
+    ("POST", "/rewind", {"checkpointId": "cp-1", "restoreFiles": True}),
+    ("POST", "/workspace/review", None),
+    ("POST", "/workspace/land", None),
+]
+READS = ["", "/items", "/configuration", "/pending", "/checkpoints", "/ui-parts", "/side-questions", "/workspace"]
+CHANGED_TABLES = ("agent_threads", "thread_configs", "thread_workspaces", "thread_ui_parts")
+
+
+def _summary(thread_id: str, cwd: Path) -> engine.ThreadSummary:
+    return engine.ThreadSummary(
+        thread_id=thread_id,
+        title=None,
+        cwd=str(cwd),
+        harness="pi",
+        model=engine.ModelRef(harness="pi", model="sonnet"),
+        created_at="2026-11-19T10:00:00Z",
+        updated_at="2026-11-19T10:00:00Z",
+        status="idle",
+        archived=False,
+        pinned=False,
+    )
+
+
+@pytest.fixture
+def effects(monkeypatch, tmp_path: Path) -> list[str]:
+    """The name of every engine, factory, shell and preview-start call, in order."""
+    calls: list[str] = []
+
+    def fake_engine(name: str, answer: Any = None) -> None:
+        async def call(*_args: Any, **_kwargs: Any) -> Any:
+            calls.append(name)
+            return answer
+
+        monkeypatch.setattr(engine, name, call)
+
+    for name in ("send", "interrupt", "set_model", "set_pinned", "set_archived", "delete_thread", "command", "answer_dialog"):
+        fake_engine(name)
+    fake_engine("rewind")
+    fake_engine("remove_turn", ["t1"])
+    fake_engine("fork", _summary("forked", tmp_path))
+    fake_engine("checkpoints", [engine.Checkpoint(id="cp-1", turn="t1", at="2026-11-19T10:06:00Z")])
+    fake_engine("get_thread", _summary(FOREIGN, tmp_path))
+    fake_engine("items", [])
+    fake_engine("pending_messages", [])
+    fake_engine("list_threads", [])
+    resolution = {"harness": "pi", "model": "sonnet", "thinking": None, "serverTools": {}}
+    fake_engine("resolve", engine.Resolution.model_validate(resolution | {"provenance": [], "layers": [], "version": "v"}))
+
+    async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
+        calls.append(action)
+        if action == "workspaces.sync":
+            return {"merged": 0, "base": "abc", "conflict": None, "reinstalled": []}
+        return {
+            "id": params["id"],
+            "repo": str(tmp_path),
+            "title": "work",
+            "owner": None,
+            "branch": "ws/work",
+            "target": "master",
+            "path": str(tmp_path),
+            "state": "open",
+            "base": "abc",
+            "behind": 0,
+            "conflict": None,
+            "lastLand": None,
+            "review": None,
+            "createdAt": "2026-11-19T10:00:00Z",
+            "lastActiveAt": "2026-11-19T10:00:00Z",
+            "releasesAt": None,
+            "cost": 0,
+        }
+
+    monkeypatch.setattr(factory_cli, "factory_call", factory_call)
+
+    run_shell = thread_shell.run_shell
+
+    async def recorded_shell(command: str, cwd: Path) -> Any:
+        calls.append("shell")
+        return await run_shell(command, cwd)
+
+    monkeypatch.setattr(thread_shell, "run_shell", recorded_shell)
+
+    def preview_status(_workspace_id: str) -> WorkspacePreview:
+        return WorkspacePreview(state="stopped", url=None, agent_url="http://127.0.0.1:8150", error=None, app=False)
+
+    def select_preview(*_args: Any) -> WorkspacePreview:
+        calls.append("preview.select")
+        return WorkspacePreview(state="starting", url=None, agent_url="http://127.0.0.1:8150", error=None, app=False)
+
+    monkeypatch.setattr(workspace_preview, "status", preview_status)
+    monkeypatch.setattr(workspace_preview, "select", select_preview)
+    monkeypatch.setattr(workspace_preview, "forget", lambda _workspace_id: calls.append("preview.forget"))
+    return calls
+
+
+@pytest.fixture
+def pool(postgres_pool, monkeypatch):
+    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
+    return postgres_pool
+
+
+@pytest.fixture
+def client(pool, effects, tmp_path: Path):
+    """The user's own and foreign thread, each the opener of a factory workspace."""
+    user_id = create_user(pool)
+    for thread_id in (OWN, FOREIGN):
+        ThreadOwners(pool, user_id).register(thread_id)
+        ThreadConfigs(pool).create(thread_id, ThreadConfig(role=engine.CODING_ROLE, deviations=Deviations()))
+        with pool.connection() as connection:
+            connection.execute(
+                "INSERT INTO thread_workspaces (thread_id, workspace_id, is_opener, title, repo, branch, target)"
+                " VALUES (%s, %s, true, 'work', %s, 'ws/work', 'master')",
+                (thread_id, f"ws-{thread_id}", str(tmp_path)),
+            )
+    identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
+    return route_client(threads.router, thread_workspace.router, overrides={get_request_identity: identity})
+
+
+@pytest.fixture
+def own_threads_file(monkeypatch, tmp_path: Path) -> Path:
+    """The switch, set to a file that lists only the own thread."""
+    path = tmp_path / "own-threads.json"
+    path.write_text(json.dumps([OWN]))
+    monkeypatch.setenv("GIGACHAD_OWN_THREADS_FILE", str(path))
+    return path
+
+
+def _database_rows(pool) -> dict[str, list[Any]]:
+    with pool.connection() as connection:
+        return {
+            table: connection.execute(f"SELECT row_to_json(t)::text FROM {table} t ORDER BY 1").fetchall()
+            for table in CHANGED_TABLES
+        }
+
+
+@pytest.mark.parametrize(("method", "path", "body"), CHANGING_ROUTES)
+def test_a_foreign_thread_is_refused_before_any_effect(client, pool, effects, own_threads_file, method, path, body):
+    rows_before = _database_rows(pool)
+
+    response = client.request(method, f"/api/threads/{FOREIGN}{path}", json=body)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == REFUSAL
+    assert effects == []
+    assert _database_rows(pool) == rows_before
+
+
+@pytest.mark.parametrize(("method", "path", "body"), CHANGING_ROUTES)
+def test_an_own_thread_can_be_changed(client, effects, own_threads_file, method, path, body):
+    response = client.request(method, f"/api/threads/{OWN}{path}", json=body)
+
+    assert response.is_success, response.text
+    assert effects
+
+
+def test_selecting_the_preview_of_a_foreign_thread_answers_its_state_and_starts_nothing(client, effects, own_threads_file):
+    state = client.get(f"/api/threads/{FOREIGN}/workspace").json()
+
+    response = client.post(f"/api/threads/{FOREIGN}/workspace/preview/select")
+
+    assert response.status_code == 200
+    assert response.json() == state
+    assert state["preview"]["state"] == "stopped"
+    assert "preview.select" not in effects
+
+
+def test_selecting_the_preview_of_an_own_thread_starts_it(client, own_threads_file):
+    response = client.post(f"/api/threads/{OWN}/workspace/preview/select")
+
+    assert response.json()["preview"]["state"] == "starting"
+
+
+@pytest.mark.parametrize("content", [b"[", b'{"own": true}', b"[1]", b"\xff", None], ids=repr)
+def test_a_missing_or_malformed_file_refuses_every_thread(client, effects, own_threads_file, content):
+    own_threads_file.unlink()
+    if content is not None:
+        own_threads_file.write_bytes(content)
+
+    response = client.post(f"/api/threads/{OWN}/send", json={"text": "go"})
+
+    assert response.status_code == 409
+    assert effects == []
+
+
+def test_an_unreadable_file_refuses_every_thread(client, effects, own_threads_file):
+    own_threads_file.unlink()
+    own_threads_file.mkdir()
+
+    response = client.post(f"/api/threads/{OWN}/send", json={"text": "go"})
+
+    assert response.status_code == 409
+    assert effects == []
+
+
+@pytest.mark.parametrize("path", READS)
+def test_a_foreign_thread_can_be_read(client, own_threads_file, path):
+    assert client.get(f"/api/threads/{FOREIGN}{path}").status_code == 200
+
+
+@pytest.mark.parametrize("switch", [None, ""])
+def test_without_the_switch_every_thread_can_be_sent_to(client, effects, monkeypatch, switch):
+    monkeypatch.delenv("GIGACHAD_OWN_THREADS_FILE", raising=False)
+    if switch is not None:
+        monkeypatch.setenv("GIGACHAD_OWN_THREADS_FILE", switch)
+
+    response = client.post(f"/api/threads/{FOREIGN}/send", json={"text": "go"})
+
+    assert response.status_code == 204
+    assert "send" in effects

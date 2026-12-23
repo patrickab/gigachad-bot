@@ -13,15 +13,15 @@
 //   `session.updated`
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `MODEL_SWITCH_METHODS`. Builds on
 // `sessions.ts` (live sessions, the session on disk, announcements) and `models.ts` (Pi's models).
-import { appendFile, readFile } from "node:fs/promises";
+import { appendFile } from "node:fs/promises";
 
 import { EngineError, type Model, type ModelId, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
-import { parseSessionFile } from "../sessionFile";
 import type { LiveSession } from "./liveSession";
 import type { ModelList } from "./models";
 import type { OperationGroup } from "./sessionMethods";
+import type { Sessions } from "./sessions";
 
 /** The service method of the `Engine` operation of the same name; input `{ id, model?, thinking? }`. */
 export const MODEL_SWITCH_METHODS = {
@@ -49,7 +49,7 @@ const modelSwitch: OperationGroup = {
         await service.withSessionWriter(session, async () => {
           const startedMeanwhile = sessions.liveSessionOf(input.id);
           if (startedMeanwhile !== undefined) return applyThroughPi(startedMeanwhile, change);
-          await appendToSessionFile(session.file, change, session.thinking);
+          await appendToSessionFile(sessions, session, change);
         });
       }
       return sessions.announceSession(input.id);
@@ -86,12 +86,12 @@ async function applyThroughPi(live: LiveSession, change: ModelChange): Promise<v
 }
 
 /** Appends the change's entries after the file's leaf, chained by `parentId` as Pi appends them. */
-async function appendToSessionFile(file: string, change: ModelChange, currentThinking: ThinkingLevel | null): Promise<void> {
-  const { entries } = parseSessionFile(await readFile(file));
+async function appendToSessionFile(sessions: Sessions, session: CatalogueEntry, change: ModelChange): Promise<void> {
+  const { entries } = await sessions.sessionFiles.read(session.file);
   const usedEntryIds = new Set(entries.map((entry) => entry.id));
   const payloads: Record<string, unknown>[] = [];
   if (change.model !== undefined) payloads.push({ type: "model_change", ...providerAndModelId(change.model.id) });
-  if (isThinkingChanged(change, currentThinking)) {
+  if (isThinkingChanged(change, session.thinking)) {
     payloads.push({ type: "thinking_level_change", thinkingLevel: change.thinking });
   }
   let parentId = entries.at(-1)?.id ?? null;
@@ -101,7 +101,7 @@ async function appendToSessionFile(file: string, change: ModelChange, currentThi
     lines.push(`${JSON.stringify({ type, id, parentId, timestamp: new Date().toISOString(), ...fields })}\n`);
     parentId = id;
   }
-  await appendFile(file, lines.join(""));
+  await appendFile(session.file, lines.join(""));
 }
 
 function isThinkingChanged(change: ModelChange, currentThinking: ThinkingLevel | null): change is { thinking: ThinkingLevel } {

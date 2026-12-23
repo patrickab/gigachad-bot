@@ -9,7 +9,7 @@
 // A first read with a label runs as a startup read, so a failure reaches the shared banner with its retry and 15 second bound.
 // A null label reads quietly: a failure leaves the value unloaded until `revalidateStale` (a tab switch) or `enabled` turning on reads it again.
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { useStartupRead } from "@/contexts/StartupReadContext"
 import { syncCursorReady, retryWhenStale, type Resource, type ResourceFamily } from "@/lib/client"
 import { describeError } from "@/lib/utils"
@@ -47,19 +47,26 @@ export function useResource<T>(label: string | null, resource: Resource<T>, enab
   return useResourceState(label, resource, enabled).value
 }
 
-/** `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds. */
-export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null } {
+/** `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again. */
+export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void } {
   const value = useSyncExternalStore(resource.subscribe, resource.get, resource.get)
   const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
+    // A later read of another consumer delivers a value too
+    const unsubscribe = resource.subscribe(() => setError(null))
     resource.load(controller.signal).then(
       () => { if (!controller.signal.aborted) setError(null) },
       (cause: unknown) => { if (!controller.signal.aborted) setError(describeError(cause)) },
     )
-    return () => controller.abort()
-  }, [resource])
-  return { value, error }
+    return () => {
+      unsubscribe()
+      controller.abort()
+    }
+  }, [resource, attempt])
+  const retry = useCallback(() => setAttempt((current) => current + 1), [])
+  return { value, error, retry }
 }
 
 /** The members of `family` under `keys` as one store whose snapshot changes only when a member's value does. */

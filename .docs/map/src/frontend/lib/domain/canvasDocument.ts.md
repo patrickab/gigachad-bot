@@ -70,8 +70,8 @@ Invariants:
 | [`CanvasDocument`](#interface-CanvasDocument) | interface | ×18 | ×47 |  | `src/frontend/lib/domain/canvasDocument.ts:77-84` |
 | [`CanvasAttachment`](#interface-CanvasAttachment) | type | ×6 | ×10 |  | `src/frontend/lib/domain/canvasDocument.ts:60` |
 | [`CanvasFrame`](#interface-CanvasFrame) | interface | ×5 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:19-26` |
+| [`FALLBACK_ASPECT`](#interface-FALLBACK_ASPECT) | constant | ×5 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`emptyCanvasDoc`](#interface-emptyCanvasDoc) | function | ×5 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:149-151` |
-| [`FALLBACK_ASPECT`](#interface-FALLBACK_ASPECT) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`canvasEntityId`](#interface-canvasEntityId) | function | ×4 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:153-155` |
 | [`parseCanvasDoc`](#interface-parseCanvasDoc) | function | ×4 | ×4 | Parse and migrate a saved canvas, returning an empty document for invalid JSON or unknown versions. | `src/frontend/lib/domain/canvasDocument.ts:216-222` |
 | [`A4_ASPECT`](#interface-A4_ASPECT) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:8` |
@@ -124,20 +124,20 @@ export type CanvasAttachment
 export interface CanvasFrame
 ```
 
+<a id="interface-FALLBACK_ASPECT"></a>
+
+**`FALLBACK_ASPECT`** · `src/frontend/lib/domain/canvasDocument.ts:9` · constant · ×5 files · ×6 uses
+
+```ts
+export const FALLBACK_ASPECT
+```
+
 <a id="interface-emptyCanvasDoc"></a>
 
 **`emptyCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:149-151` · function · ×5 files · ×6 uses
 
 ```ts
 export function emptyCanvasDoc(): CanvasDocument
-```
-
-<a id="interface-FALLBACK_ASPECT"></a>
-
-**`FALLBACK_ASPECT`** · `src/frontend/lib/domain/canvasDocument.ts:9` · constant · ×4 files · ×5 uses
-
-```ts
-export const FALLBACK_ASPECT
 ```
 
 <a id="interface-canvasEntityId"></a>

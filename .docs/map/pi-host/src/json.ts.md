@@ -10,6 +10,7 @@ JSON value checks and the file handling of pi-host's small state files, shared b
 
 - [`pi-host/src/engine/factoryGrants.ts`](engine/factoryGrants.ts.md)
 - [`pi-host/src/engine/index.ts`](engine/index.ts.md)
+- [`pi-host/src/engine/ownThreads.ts`](engine/ownThreads.ts.md)
 - [`pi-host/src/engine/roleDefinition.ts`](engine/roleDefinition.ts.md)
 - [`pi-host/src/engine/threadSetup.ts`](engine/threadSetup.ts.md)
 - [`pi-host/src/engine/threadsStore.ts`](engine/threadsStore.ts.md)
@@ -26,11 +27,11 @@ JSON value checks and the file handling of pi-host's small state files, shared b
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`isRecord`](#interface-isRecord) | function | ×7 | ×26 | True for a plain JSON object (not null, not an array). | `pi-host/src/json.ts:23-25` |
-| [`readIfPresent`](#interface-readIfPresent) | function | ×5 | ×13 | The file's text (or its bytes with `"bytes"`), undefined when it does not exist; any other failure throws. | `pi-host/src/json.ts:33` |
+| [`readIfPresent`](#interface-readIfPresent) | function | ×6 | ×14 | The file's text (or its bytes with `"bytes"`), undefined when it does not exist; any other failure throws. | `pi-host/src/json.ts:33` |
 | [`asRecord`](#interface-asRecord) | function | ×2 | ×13 | `value` when it is a plain JSON object, else an empty one. | `pi-host/src/json.ts:28-30` |
 | [`jsonFileRecord`](#interface-jsonFileRecord) | function | ×2 | ×2 | A value kept in the JSON file `path`, read on first use and written after each change; in memory without `path`. | `pi-host/src/json.ts:69-85` |
+| [`writeAtomically`](#interface-writeAtomically) | function | ×2 | ×5 | Write `content` to `path` whole (directory created, temporary file, then rename), with `mode` when given. | `pi-host/src/json.ts:45-50` |
 | [`JsonFileRecord`](#interface-JsonFileRecord) | type | ×1 | ×1 |  | `pi-host/src/json.ts:61-66` |
-| [`writeAtomically`](#interface-writeAtomically) | function | ×1 | ×4 | Write `content` to `path` whole (directory created, temporary file, then rename), with `mode` when given. | `pi-host/src/json.ts:45-50` |
 | [`JsonFileFormat`](#interface-JsonFileFormat) | type | ×0 | ×0 | How a `jsonFileRecord` holds its value in memory and in its file. | `pi-host/src/json.ts:53-59` |
 
 <a id="interface-isRecord"></a>
@@ -45,7 +46,7 @@ True for a plain JSON object (not null, not an array).
 
 <a id="interface-readIfPresent"></a>
 
-**`readIfPresent`** · `pi-host/src/json.ts:33` · function · ×5 files · ×13 uses
+**`readIfPresent`** · `pi-host/src/json.ts:33` · function · ×6 files · ×14 uses
 
 ```ts
 export async function readIfPresent(path: string): Promise<string | undefined>
@@ -73,6 +74,16 @@ export function jsonFileRecord<T>(path: string | undefined, format: JsonFileForm
 
 A value kept in the JSON file `path`, read on first use and written after each change; in memory without `path`.
 
+<a id="interface-writeAtomically"></a>
+
+**`writeAtomically`** · `pi-host/src/json.ts:45-50` · function · ×2 files · ×5 uses
+
+```ts
+export async function writeAtomically(path: string, content: string | Uint8Array, mode?: number): Promise<void>
+```
+
+Write `content` to `path` whole (directory created, temporary file, then rename), with `mode` when given.
+
 <a id="interface-JsonFileRecord"></a>
 
 **`JsonFileRecord`** · `pi-host/src/json.ts:61-66` · type · ×1 files · ×1 uses
@@ -80,16 +91,6 @@ A value kept in the JSON file `path`, read on first use and written after each c
 ```ts
 export type JsonFileRecord<T>
 ```
-
-<a id="interface-writeAtomically"></a>
-
-**`writeAtomically`** · `pi-host/src/json.ts:45-50` · function · ×1 files · ×4 uses
-
-```ts
-export async function writeAtomically(path: string, content: string | Uint8Array, mode?: number): Promise<void>
-```
-
-Write `content` to `path` whole (directory created, temporary file, then rename), with `mode` when given.
 
 <a id="interface-JsonFileFormat"></a>
 

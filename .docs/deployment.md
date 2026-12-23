@@ -346,7 +346,7 @@ Factory CLI:
 | Concern | Contract |
 | --- | --- |
 | Previews | `gigachad-bot-preview-gate.service` runs `run-preview-gate.sh --prod` on loopback `:30185`. Serve `:8445` points at it; `GIGACHAD_PREVIEW_URL` names that address for the backend. Preview processes stay on loopback ports 8100–8199 |
-| Preview database | Each preview gets a throwaway database on the server of `GIGACHAD_DATABASE_URL`: the backend's PostgreSQL role needs `CREATEDB`. The role `scripts/setup-postgres.sh` creates (the image's `POSTGRES_USER`) is a superuser and has it |
+| Preview database | Each preview gets a throwaway database on the development server, never production's: `run-backend.sh --prod` sets `GIGACHAD_PREVIEW_DATABASE_URL` to it from `POSTGRES_PASSWORD_DEV`. Without that password, or with the development PostgreSQL down, a preview with a database fails to connect. The role needs `CREATEDB`. The role `scripts/setup-postgres.sh` creates (the image's `POSTGRES_USER`) is a superuser and has it. A live preview can copy the development database instead, which takes disk on this host ([Agent factory](agent-factory.md), Live preview). First production deploy of this: stop running previews before it, as afterwards previews are dropped on the development server and the `gigachad_preview_*` databases of still running ones would stay on production's server |
 | Worktrees | `agent-worktree` must be on the backend's `PATH` |
 
 Once per production host, before service startup:

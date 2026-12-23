@@ -28,7 +28,7 @@
 //   writer is lost
 // - A session's `LiveSession` (Pi process, kept conversation, active turn) lives while its process does; the
 //   transcript and turn results are read from it while a turn runs, from the file otherwise (so another writer's
-//   entries show at once)
+//   entries show at once), through `sessionFiles`, the cache of parsed files every group reads stored entries from
 // - Hooks for operation groups: `runTurn` (a turn with a key the group chose), `cancelTurnStart`, `runningTurnOf`,
 //   `onTurnStarting` (called synchronously as a turn is handed to its Pi process),
 //   `liveSessionOf` (the running Pi process, if any), `liveSessionStarted` (starting one, under the writer lock),
@@ -45,7 +45,7 @@
 //   `onSessionDeleted` listeners, so each group forgets what it keeps in memory for the session. The file goes
 //   first, so a crash midway leaves unused state behind, never a session without its setup
 // Idle close and crash recovery of the Pi processes are `lifecycle.ts`'s, built on these hooks.
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 
 import {
@@ -69,11 +69,12 @@ import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
 import { sessionLaunchPaths, type ToolGate } from "../launch";
 import { readMarks } from "../marks";
-import { activeBranch, parseSessionFile } from "../sessionFile";
+import { activeBranch } from "../sessionFile";
 import { readConversation, TURN_LEFT_WITHOUT_END, transcriptPage, type Conversation } from "../transcriptItems";
 import { LiveSession, type TurnPrompt } from "./liveSession";
 import type { ModelList } from "./models";
 import type { ServiceApi } from "./server";
+import { SessionFileCache } from "./sessionFiles";
 import { writeToolGate } from "./toolHooks";
 import { pageOf } from "../../values";
 
@@ -111,6 +112,8 @@ type RunningTurnState = RunningTurn & {
 };
 
 export class Sessions {
+  /** The parsed session files: how every operation group reads a stored session's entries. */
+  readonly sessionFiles = new SessionFileCache();
   private readonly runningTurns = new Map<SessionId, RunningTurnState>();
   private readonly liveSessions = new Map<SessionId, LiveSession>();
   private readonly turnEndedListeners: ((id: SessionId) => void)[] = [];
@@ -382,7 +385,7 @@ export class Sessions {
     const live = this.liveSessionOf(id);
     if (live !== undefined) return live;
     const session = await this.catalogue.get(id);
-    const started = await LiveSession.start(this.api, session, await this.setupOf(id));
+    const started = await LiveSession.start(this.api, this.sessionFiles, session, await this.setupOf(id));
     this.liveSessions.set(id, started);
     for (const listener of this.liveSessionListeners) listener(started);
     return started;
@@ -393,7 +396,7 @@ export class Sessions {
     const live = this.liveSessionOf(id);
     if (live !== undefined && this.runningTurns.has(id)) return live.conversation;
     const session = await this.catalogue.get(id);
-    const { entries } = parseSessionFile(await readFile(session.file));
+    const { entries } = await this.sessionFiles.read(session.file);
     return readConversation(id, activeBranch(entries));
   }
 
@@ -435,6 +438,7 @@ export class Sessions {
       await live.inEventOrder(async () => {});
     }
     await rm(session.file, { force: true });
+    this.sessionFiles.forget(session.file);
     await this.sessionFileRemoved(session.file);
     await this.removeSetup(session.id);
     this.noticesBySession.delete(session.id);

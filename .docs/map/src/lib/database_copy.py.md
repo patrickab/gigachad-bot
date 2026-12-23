@@ -1,0 +1,101 @@
+# `src/lib/database_copy.py`
+
+Copies a PostgreSQL database under a new name on its own server.
+
+## Directory
+
+- [`src/lib/`](../lib.md)
+
+## Imports
+
+- [`src/config.py`](../config.py.md)
+
+## Imported by
+
+- [`src/lib/workspace_preview.py`](workspace_preview.py.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`DatabaseCopyError`](#interface-DatabaseCopyError) | class | ×1 | ×1 | A database could not be copied. The message is fit for the user. | `src/lib/database_copy.py:60-61` |
+| [`copy_database`](#interface-copy_database) | function | ×1 | ×1 | Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name. | `src/lib/database_copy.py:64-85` |
+| [`CONNECT_TIMEOUT_SECONDS`](#interface-CONNECT_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/database_copy.py:27` |
+| [`COPIED_SIZE`](#interface-COPIED_SIZE) | constant | ×0 | ×0 |  | `src/lib/database_copy.py:53-57` |
+| [`ERROR_TAIL_BYTES`](#interface-ERROR_TAIL_BYTES) | constant | ×0 | ×0 |  | `src/lib/database_copy.py:30` |
+| [`NAMED_TABLE`](#interface-NAMED_TABLE) | constant | ×0 | ×0 |  | `src/lib/database_copy.py:32-37` |
+| [`RESERVE_BYTES`](#interface-RESERVE_BYTES) | constant | ×0 | ×0 |  | `src/lib/database_copy.py:29` |
+| [`WITH_DEPENDENT_TABLES`](#interface-WITH_DEPENDENT_TABLES) | constant | ×0 | ×0 |  | `src/lib/database_copy.py:39-52` |
+
+<a id="interface-DatabaseCopyError"></a>
+
+**`DatabaseCopyError`** · `src/lib/database_copy.py:60-61` · class · ×1 files · ×1 uses
+
+```python
+class DatabaseCopyError(RuntimeError)
+```
+
+A database could not be copied. The message is fit for the user.
+
+<a id="interface-copy_database"></a>
+
+**`copy_database`** · `src/lib/database_copy.py:64-85` · function · ×1 files · ×1 uses
+
+```python
+def copy_database(source_url: str, name: str, without_rows: Sequence[str] = ()) -> None
+```
+
+Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name.
+
+- *without_rows* names tables (`table` or `schema.table`) that stay empty in the copy, with every table that
+  references one of them by foreign key, directly or through others
+- Blocks until done. `DatabaseCopyError` leaves no database *name*, except when the copy is refused before
+  anything is created (unknown table, too little free space, no connection): an earlier one then stays
+
+<a id="interface-CONNECT_TIMEOUT_SECONDS"></a>
+
+**`CONNECT_TIMEOUT_SECONDS`** · `src/lib/database_copy.py:27` · constant · ×0 files · ×0 uses
+
+```python
+CONNECT_TIMEOUT_SECONDS
+```
+
+<a id="interface-COPIED_SIZE"></a>
+
+**`COPIED_SIZE`** · `src/lib/database_copy.py:53-57` · constant · ×0 files · ×0 uses
+
+```python
+COPIED_SIZE
+```
+
+<a id="interface-ERROR_TAIL_BYTES"></a>
+
+**`ERROR_TAIL_BYTES`** · `src/lib/database_copy.py:30` · constant · ×0 files · ×0 uses
+
+```python
+ERROR_TAIL_BYTES
+```
+
+<a id="interface-NAMED_TABLE"></a>
+
+**`NAMED_TABLE`** · `src/lib/database_copy.py:32-37` · constant · ×0 files · ×0 uses
+
+```python
+NAMED_TABLE
+```
+
+<a id="interface-RESERVE_BYTES"></a>
+
+**`RESERVE_BYTES`** · `src/lib/database_copy.py:29` · constant · ×0 files · ×0 uses
+
+```python
+RESERVE_BYTES
+```
+
+<a id="interface-WITH_DEPENDENT_TABLES"></a>
+
+**`WITH_DEPENDENT_TABLES`** · `src/lib/database_copy.py:39-52` · constant · ×0 files · ×0 uses
+
+```python
+WITH_DEPENDENT_TABLES
+```

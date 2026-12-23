@@ -1,14 +1,16 @@
 /**
  * The engine bridge's routes (contract engine-host-api) over a fake `Engine` in place of the Pi engine, served by a
  * bare `Bun.serve` wired like `server.ts`: calls, error statuses, role threads (contract thread-config: places resolved
- * from role and global place files in temp folders, no project), the events socket and images.
+ * from role and global place files in temp folders, no project), the thinking level under a preview model pin, own
+ * threads (contract own-threads), the events socket and images.
  */
 import { afterEach, expect, test } from "bun:test";
 import type { Server } from "bun";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { EngineError, type Engine, type EngineEvent, type ErrorCode, type HarnessId, type SessionId } from "harness-bridge";
+import type { ToolServer } from "harness-bridge/tools";
 import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./index.ts";
 
 /** An event stream the test feeds; `isEnded` turns true once the bridge ends the iteration. */
@@ -285,6 +287,48 @@ test("a role thread starts on its place's harness, model and thinking; deviation
   ]);
 });
 
+const PINNED_MODEL = "mistral/nano";
+
+/** A bridge pinned to `pinnedModel`, which the engine lists with `thinkingLevels`; role `<level>` asks for that level. */
+function startPinnedBridge(pinnedModel: string | undefined, thinkingLevels: readonly string[]) {
+  server?.stop(true);
+  const calls: Call[] = [];
+  const models = [{ id: "m", thinkingLevels: ["medium"] }, { id: PINNED_MODEL, thinkingLevels }];
+  const engine = fakeEngine(calls, new FakeEventStream(), {
+    harnesses: async () => [{ id: "pi-bare", models }],
+    setModel: async (...args) => void calls.push({ method: "setModel", args }),
+  });
+  const roleOf = (level: string) =>
+    CODING_ROLE.replace("name: coding", `name: ${level}`).replace("  model: m\n", `  model: m\n  thinking: ${level}\n`);
+  const levels = ["low", "medium", "max"];
+  const rolesDirectory = rolesFolder(Object.fromEntries(levels.map((level) => [`${level}.role.md`, roleOf(level)])));
+  const address = serve(createEngineBridge({ connect: async () => engine, rolesDirectory, globalPlaceFile: null, pinnedModel }));
+
+  /** The model and thinking level the engine gets for `method` with `args`. */
+  return async function reachedWith(method: string, args: unknown[]) {
+    const response = await fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args }) });
+    expect(response.status).toBe(200);
+    const { model, thinking } = calls.at(-1)!.args[method === "setModel" ? 1 : 0] as Record<string, unknown>;
+    return { model, thinking };
+  };
+}
+
+test.each([
+  { label: "a missing level becomes the nearest", pinnedModel: PINNED_MODEL, levels: ["off", "high"], asked: "medium", reached: "high" },
+  { label: "the lower of two equally near is taken", pinnedModel: PINNED_MODEL, levels: ["low", "high"], asked: "medium", reached: "low" },
+  { label: "a level above all becomes the highest", pinnedModel: PINNED_MODEL, levels: ["off", "high"], asked: "max", reached: "high" },
+  { label: "a supported level passes", pinnedModel: PINNED_MODEL, levels: ["off", "low"], asked: "low", reached: "low" },
+  { label: "a model without levels gets none", pinnedModel: PINNED_MODEL, levels: [], asked: "medium", reached: undefined },
+  { label: "without a pin the level passes", pinnedModel: undefined, levels: ["off"], asked: "max", reached: "max" },
+])("thinking under a model pin: $label", async ({ pinnedModel, levels, asked, reached }) => {
+  const reachedWith = startPinnedBridge(pinnedModel, levels);
+  const onModel = { model: pinnedModel ?? "m", thinking: reached };
+
+  expect(await reachedWith("createSession", [{ role: asked, workspace: temporaryFolder() }])).toEqual(onModel);
+  expect(await reachedWith("setModel", ["session-1", { model: "m", thinking: asked }])).toEqual(onModel);
+  expect(await reachedWith("setModel", ["session-1", { thinking: asked }])).toEqual({ model: pinnedModel, thinking: reached });
+});
+
 test("a role without defaults or role null without a harness fails invalid_input naming what is missing", async () => {
   const roles = rolesFolder({ "plain.role.md": "---\nname: plain\ntools: [read]\n---\n" });
   const { calls, call } = startBridge(undefined, roles);
@@ -354,6 +398,147 @@ test("the connection passes setAgent and injectContext to the engine; /engine/ca
     { method: "injectContext", args: ["session-1", context] },
   ]);
   expect(refused.map((response) => response.status)).toEqual([400, 400]);
+});
+
+const THREAD_READS = [
+  "getSession", "transcript", "checkpoints", "contextUsage", "contextBreakdown", "pendingDialogs", "pendingMessages",
+];
+const THREADLESS_READS = ["harnesses", "usage", "list", "search", "awaitTurn"];
+const THREAD_CHANGES = [
+  "send", "interrupt", "archive", "pin", "rewind", "setModel", "runCommand", "removeTurn", "fork", "deleteSession",
+];
+const CONNECTION_ONLY_CHANGES = ["setAgent", "injectContext"];
+
+/**
+ * A bridge changing only the threads `ownThreadsFile` lists (undefined: any). `reached` names each engine method and
+ * turn-start refresh (`refresh`) with its first argument; every thread `<id>` has the pending dialog `dialog-<id>`.
+ */
+function startOwnThreadsBridge(ownThreadsFile: string | undefined) {
+  server?.stop(true);
+  const reached: string[] = [];
+  const answering = (method: string, answer: (thread: unknown) => unknown = () => null) => ({
+    [method]: async (thread: unknown) => {
+      reached.push(`${method} ${typeof thread === "string" ? thread : ""}`.trim());
+      return answer(thread);
+    },
+  });
+  const methods = [...THREAD_READS, ...THREADLESS_READS, ...THREAD_CHANGES, ...CONNECTION_ONLY_CHANGES, "answerDialog"];
+  const engine = fakeEngine([], new FakeEventStream(), {
+    ...Object.assign({}, ...methods.map((method) => answering(method))),
+    ...answering("createSession", () => ({ id: "created" })),
+    ...answering("fork", () => ({ id: "forked" })),
+    ...answering("commands", () => [{ name: "compact" }]),
+    ...answering("pendingDialogs", (thread) => [{ requestId: `dialog-${thread}` }]),
+  });
+  const bridge = createEngineBridge({ connect: async () => engine, ownThreadsFile });
+  const toolServer = { revoke: async () => undefined, notice: () => undefined } as unknown as ToolServer;
+  const threadConfig = async (thread: string) => void reached.push(`refresh ${thread}`);
+  const records = { threadConfig, createThreadConfig: async () => true };
+  bridge.serveTools(toolServer, { tokenStatePath: join(temporaryFolder(), "none.json"), records });
+  const address = serve(bridge);
+  const call = (method: string, ...args: unknown[]) =>
+    fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args }) });
+  const connection = bridge.connection as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
+  return { reached, call, connection };
+}
+
+const NEW_THREAD = { role: null, harness: "pi-bare", model: "m", workspace: "/w" };
+const FOREIGN_THREAD_REFUSAL = {
+  code: "conflict",
+  message: "This thread belongs to the running app: a preview can read it but not change it. Start a new thread to try something.",
+};
+
+test("own threads: a change to a foreign thread is refused before the engine and the refresh, by call and by connection", async () => {
+  const ownThreadsFile = join(temporaryFolder(), "own.json");
+  const { reached, call, connection } = startOwnThreadsBridge(ownThreadsFile);
+
+  for (const method of THREAD_CHANGES) {
+    const response = await call(method, "foreign", {});
+    expect([method, response.status, await response.json()]).toEqual([method, 409, { error: FOREIGN_THREAD_REFUSAL }]);
+  }
+  for (const method of [...THREAD_CHANGES, ...CONNECTION_ONLY_CHANGES]) {
+    await expect(connection[method]!("foreign", {})).rejects.toMatchObject(FOREIGN_THREAD_REFUSAL);
+  }
+  expect(await (await call("commands", "foreign")).json()).toEqual({ result: [] });
+  expect(await connection.commands!("foreign")).toEqual([]);
+
+  expect(reached).toEqual([]);
+});
+
+test("own threads: reads of a foreign thread pass, by call and by connection", async () => {
+  const { reached, call, connection } = startOwnThreadsBridge(join(temporaryFolder(), "own.json"));
+  const reads = [...THREAD_READS, ...THREADLESS_READS];
+
+  for (const method of reads) {
+    expect([method, (await call(method, "foreign")).status]).toEqual([method, 200]);
+    await connection[method]!("foreign");
+  }
+  expect(await connection.image!("image-1")).toEqual(new Uint8Array([1, 2, 3]));
+
+  expect(reached).toEqual(reads.flatMap((method) => [`${method} foreign`, `${method} foreign`]));
+});
+
+test("own threads: created and forked threads accept changes, also on a new bridge over the same file, until deleted", async () => {
+  const ownThreadsFile = join(temporaryFolder(), "state", "own.json");
+  const first = startOwnThreadsBridge(ownThreadsFile);
+  expect((await first.call("createSession", NEW_THREAD)).status).toBe(200);
+  expect(JSON.parse(readFileSync(ownThreadsFile, "utf8"))).toEqual(["created"]);
+  expect((await first.call("fork", "created")).status).toBe(200);
+
+  const second = startOwnThreadsBridge(ownThreadsFile);
+  for (const thread of ["created", "forked"]) {
+    expect((await second.call("send", thread, { message: [] })).status).toBe(200);
+    await second.connection.setAgent!(thread, {});
+  }
+  expect(second.reached).toEqual([
+    "refresh created", "send created", "setAgent created", "refresh forked", "send forked", "setAgent forked",
+  ]);
+  expect(await (await second.call("commands", "created")).json()).toEqual({ result: [{ name: "compact" }] });
+
+  expect((await second.call("deleteSession", "created")).status).toBe(200);
+  await second.connection.deleteSession!("forked");
+  expect(JSON.parse(readFileSync(ownThreadsFile, "utf8"))).toEqual([]);
+  expect((await second.call("send", "created", { message: [] })).status).toBe(409);
+});
+
+test("own threads: a dialog is answered only while it is pending on an own thread", async () => {
+  const ownThreadsFile = join(temporaryFolder(), "own.json");
+  writeFileSync(ownThreadsFile, JSON.stringify(["own"]));
+  const { reached, call } = startOwnThreadsBridge(ownThreadsFile);
+
+  const foreign = await call("answerDialog", "dialog-foreign", { confirmed: true });
+  const own = await call("answerDialog", "dialog-own", { confirmed: true });
+
+  expect([foreign.status, own.status]).toEqual([409, 200]);
+  expect(reached.filter((entry) => entry.startsWith("answerDialog"))).toEqual(["answerDialog dialog-own"]);
+});
+
+test("own threads: a malformed file refuses every change, a new thread included", async () => {
+  const ownThreadsFile = join(temporaryFolder(), "own.json");
+  for (const content of ["", "not json", '{"own": true}', '["own", 7]']) {
+    writeFileSync(ownThreadsFile, content);
+    const { reached, call } = startOwnThreadsBridge(ownThreadsFile);
+    const responses = [
+      await call("send", "own", { message: [] }),
+      await call("commands", "own"),
+      await call("createSession", NEW_THREAD),
+    ];
+    expect([content, ...responses.map((response) => response.status)]).toEqual([content, 409, 409, 409]);
+    expect(reached).toEqual([]);
+    expect(readFileSync(ownThreadsFile, "utf8")).toBe(content);
+  }
+});
+
+test("without the own-threads switch every call reaches the engine", async () => {
+  for (const unset of [undefined, ""]) {
+    const { reached, call, connection } = startOwnThreadsBridge(unset);
+    const methods = [...THREAD_READS, ...THREADLESS_READS, ...THREAD_CHANGES, "commands", "answerDialog"];
+    for (const method of methods) expect([method, (await call(method, "any", {})).status]).toEqual([method, 200]);
+    for (const method of CONNECTION_ONLY_CHANGES) await connection[method]!("any", {});
+
+    const engineCalls = reached.filter((entry) => !entry.startsWith("refresh"));
+    expect(engineCalls).toEqual([...methods, ...CONNECTION_ONLY_CHANGES].map((method) => `${method} any`));
+  }
 });
 
 test("the engine reconnects after it failed unavailable", async () => {

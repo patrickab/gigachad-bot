@@ -23,7 +23,7 @@ The engine-neutral thread model every agent view renders (contract thread-view):
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Transcript`](#interface-Transcript) | interface | ×9 | ×17 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
+| [`Transcript`](#interface-Transcript) | interface | ×9 | ×15 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
 | [`ThreadState`](#interface-ThreadState) | interface | ×2 | ×18 | The transcript plus the call bookkeeping that merges tool calls with their results. | `src/frontend/lib/client/state/threadTypes.ts:27-48` |
 | [`ThreadSummary`](../../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×2 | ×15 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
 | [`CheckpointId`](../../domain/threads.ts.md#interface-CheckpointId) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
@@ -63,7 +63,7 @@ The engine-neutral thread model every agent view renders (contract thread-view):
 
 <a id="interface-Transcript"></a>
 
-**`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:17-24` · interface · ×9 files · ×17 uses
+**`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:17-24` · interface · ×9 files · ×15 uses
 
 ```ts
 export interface Transcript

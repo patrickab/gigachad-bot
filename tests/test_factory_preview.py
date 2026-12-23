@@ -398,6 +398,37 @@ def test_a_preview_database_url_carries_the_backends_password(monkeypatch, serve
     assert connection == {"user": "dev", "password": password, "host": "db", "port": "5432", "dbname": "gigachad_preview_x"}
 
 
+@pytest.mark.parametrize(
+    ("server_url", "password"),
+    [("postgresql://dev@development:5432/app", {}), ("postgresql://dev:own@development:5432/app", {"password": "own"})],
+)
+def test_a_preview_database_url_names_the_preview_server_without_the_backends_password(monkeypatch, server_url, password):
+    monkeypatch.setenv("GIGACHAD_DATABASE_URL", "postgresql://prod@production:5433/app")
+    monkeypatch.setenv("PGPASSWORD", "of-production")
+    monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", server_url)
+
+    connection = conninfo_to_dict(factory_preview._preview_database_url("gigachad_preview_x"))
+
+    assert connection == {"user": "dev", "host": "development", "port": "5432", "dbname": "gigachad_preview_x", **password}
+
+
+def test_a_previews_database_is_made_and_dropped_on_the_preview_server(tmp_path, monkeypatch, database_url):
+    monkeypatch.setenv("GIGACHAD_DATABASE_URL", "postgresql://prod@127.0.0.1:1/unreachable")
+    monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", database_url)
+    task = _task(tmp_path, _shell("exec sleep 30", database=True), f"server{uuid4().hex[:8]}")
+
+    def exists() -> bool:
+        with psycopg.connect(database_url) as connection:
+            query = "SELECT 1 FROM pg_database WHERE datname = %s"
+            return connection.execute(query, (f"gigachad_preview_{task.id}",)).fetchone() is not None
+
+    start_preview(task)
+    assert exists()
+
+    stop_preview(task.id)
+    assert not exists()
+
+
 REVIEW_TASK_ID = "4b5c6d7e-8f90-4a1b-9c2d-3e4f5a6b7c8d"
 GATE_SERVER = [sys.executable, "-m", "http.server", "{port.gate}", "--bind", "127.0.0.1"]
 GATE = {"name": "gate", "argv": GATE_SERVER, "ready_url": "http://127.0.0.1:{port.gate}/"}
