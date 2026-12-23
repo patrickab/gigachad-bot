@@ -36,9 +36,9 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ConnectionState`](streams/connection.ts.md#interface-ConnectionState) | type | ×5 | ×7 |  | `src/frontend/lib/client/streams/connection.ts:11` |
-| [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:111-117` |
+| [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:108-114` |
 | [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×4 | ×4 | Run `listener` on every factory change notice and once on each reopen after a drop. Returns the unobserve. | `src/frontend/lib/client/streams/factoryChanges.ts:53-55` |
-| [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×4 | ×6 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:120-130` |
+| [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×4 | ×6 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:117-127` |
 | [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×3 | ×3 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:217-227` |
 | [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as pi-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:14-22` |
 | [`subscribeToCanvasMutationBatches`](streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:32-53` |
@@ -60,7 +60,7 @@
 export type ConnectionState
 ```
 
-**`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:111-117` · function · ×5 files · ×5 uses
+**`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:108-114` · function · ×5 files · ×5 uses
 
 ```ts
 export function syncCursorReady(): Promise<void>
@@ -79,7 +79,7 @@ export function observeFactoryChanges(listener: () => void): () => void
 
 Run `listener` on every factory change notice and once on each reopen after a drop. Returns the unobserve.
 
-**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:120-130` · function · ×4 files · ×6 uses
+**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:117-127` · function · ×4 files · ×6 uses
 
 ```ts
 export function subscribeToChanges(listener: Listener, { ownDevice = false }: { ownDevice?: boolean } = {}): () => void

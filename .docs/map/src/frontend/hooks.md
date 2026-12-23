@@ -80,6 +80,7 @@
 - [`src/frontend/features/learn/`](features/learn.md)
 - [`src/frontend/features/memory/`](features/memory.md)
 - [`src/frontend/features/mobile/canvas/`](features/mobile/canvas.md)
+- [`src/frontend/features/mobile/chat/`](features/mobile/chat.md)
 - [`src/frontend/features/mobile/files/`](features/mobile/files.md)
 - [`src/frontend/features/mobile/sessions/`](features/mobile/sessions.md)
 - [`src/frontend/features/mobile/workbench/`](features/mobile/workbench.md)
@@ -89,6 +90,7 @@
 - [`src/frontend/features/projects/`](features/projects.md)
 - [`src/frontend/features/settings/`](features/settings.md)
 - [`src/frontend/features/sharing/`](features/sharing.md)
+- [`src/frontend/features/threads/`](features/threads.md)
 - [`src/frontend/features/workbench/`](features/workbench.md)
 - [`src/frontend/lib/settings/`](lib/settings.md)
 
@@ -100,12 +102,13 @@
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×34 | ×36 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×19 | ×20 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×15 | ×16 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
-| [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×14 | ×16 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:43-45` |
+| [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×14 | ×16 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×11 | ×14 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×9 | ×9 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×9 | ×11 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
+| [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×8 | ×13 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds. | `src/frontend/hooks/useResource.ts:51-63` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×6 | ×7 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×6 | ×6 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:32-60` |
 | [`useModeLabel`](hooks/useModeLabel.ts.md#interface-useModeLabel) | function | ×5 | ×5 | Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true. | `src/frontend/hooks/useModeLabel.ts:6-9` |
@@ -118,7 +121,7 @@
 | [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:50-125` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×3 | ×3 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:16-34` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
-| [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×3 | ×3 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:70-76` |
+| [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×3 | ×3 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:88-94` |
 | [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×3 | ×3 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:53-160` |
 | [`useSelectionAction`](hooks/useSelectionAction.ts.md#interface-useSelectionAction) | function | ×3 | ×3 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:14-52` |
 | [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×3 | ×5 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
@@ -128,7 +131,7 @@
 | [`DocumentChat`](hooks/useDocumentChat.ts.md#interface-DocumentChat) | interface | ×2 | ×3 | What `DocumentChat` and the chat's owner share about one file's chat thread. | `src/frontend/hooks/useDocumentChat.ts:24-39` |
 | [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:13-16` |
 | [`useLatexBuild`](hooks/useLatexBuild.ts.md#interface-useLatexBuild) | function | ×2 | ×2 | Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes. | `src/frontend/hooks/useLatexBuild.ts:47-74` |
-| [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:36-40` |
+| [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
 | [`useUndoRedoKeys`](hooks/useUndoRedoKeys.ts.md#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled`. `skipEditable` leaves presses inside text… | `src/frontend/hooks/useUndoRedoKeys.ts:7-21` |
 | [`LatexBuildState`](hooks/useLatexBuild.ts.md#interface-LatexBuildState) | interface | ×1 | ×2 |  | `src/frontend/hooks/useLatexBuild.ts:20-27` |
 | [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×1 | ×1 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:19` |
@@ -185,7 +188,7 @@ export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Prom
 
 Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function `fallback` builds the message from the call's arguments.
 
-**`useResource`** · `src/frontend/hooks/useResource.ts:43-45` · function · ×14 files · ×16 uses
+**`useResource`** · `src/frontend/hooks/useResource.ts:46-48` · function · ×14 files · ×16 uses
 
 ```ts
 export function useResource<T>(label: string | null, resource: Resource<T>, enabled = true): T | undefined
@@ -236,6 +239,14 @@ Run `load` each time `active` turns true (or `load` changes while active) and ha
 - A result arriving after `active` turned false, `load` changed or the component unmounted is dropped
 - Pass a stable `load` (a module function or a `useCallback` over its inputs); `onValue` and `onError` may be inline
 - Without `onError` a failure is ignored
+
+**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-63` · function · ×8 files · ×13 uses
+
+```ts
+export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null }
+```
+
+`resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds.
 
 **`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-33` · function · ×6 files · ×7 uses
 
@@ -359,7 +370,7 @@ Only the latest of a series of requests may act: `run(request, onResult, onFailu
 - `onResult` gets the answer, `onFailure` the failure of the latest request, neither runs for an overtaken one
 - `run` resolves whether `onResult` ran. Without `onFailure` it rejects with the request's failure, overtaken or not
 
-**`useResourceFamily`** · `src/frontend/hooks/useResource.ts:70-76` · function · ×3 files · ×3 uses
+**`useResourceFamily`** · `src/frontend/hooks/useResource.ts:88-94` · function · ×3 files · ×3 uses
 
 ```ts
 export function useResourceFamily<T>(label: string | null, family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>>
@@ -467,7 +478,7 @@ Build the project's `root` `.tex` on demand, and again whenever a file in its `f
 - Another `root` starts clean: the old PDF is gone and an answer of an old build is dropped
 - A change of any file in the `folder` (an open buffer, a `.bib`, an image, an edit of the agent, a shell or another device) triggers a build, build output does not
 
-**`useResourceState`** · `src/frontend/hooks/useResource.ts:36-40` · function · ×2 files · ×2 uses
+**`useResourceState`** · `src/frontend/hooks/useResource.ts:39-43` · function · ×2 files · ×2 uses
 
 ```ts
 export function useResourceState<T>(label: string | null, resource: Resource<T>, enabled = true): { value: T | undefined; error: string | null }

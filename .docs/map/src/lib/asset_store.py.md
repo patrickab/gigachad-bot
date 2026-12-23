@@ -8,6 +8,7 @@ PostgreSQL storage for binary application state (uploads, PDFs, drawings).
 
 ## Imports
 
+- [`src/lib/atomic_write.py`](atomic_write.py.md)
 - [`src/lib/changes.py`](changes.py.md)
 - [`src/lib/data_store.py`](data_store.py.md)
 - [`src/lib/mime.py`](mime.py.md)
@@ -35,13 +36,13 @@ PostgreSQL storage for binary application state (uploads, PDFs, drawings).
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssetStore`](#interface-AssetStore) | class | ×15 | ×53 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:47-189` |
-| [`Asset`](#interface-Asset) | class | ×5 | ×10 |  | `src/lib/asset_store.py:36-44` |
-| [`ASSET_KINDS`](#interface-ASSET_KINDS) | constant | ×0 | ×0 |  | `src/lib/asset_store.py:23` |
+| [`AssetStore`](#interface-AssetStore) | class | ×15 | ×53 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
+| [`Asset`](#interface-Asset) | class | ×5 | ×10 |  | `src/lib/asset_store.py:40-48` |
+| [`ASSET_KINDS`](#interface-ASSET_KINDS) | constant | ×0 | ×0 |  | `src/lib/asset_store.py:27` |
 
 <a id="interface-AssetStore"></a>
 
-**`AssetStore`** · `src/lib/asset_store.py:47-189` · class · ×15 files · ×53 uses
+**`AssetStore`** · `src/lib/asset_store.py:51-186` · class · ×15 files · ×53 uses
 
 ```python
 class AssetStore
@@ -51,7 +52,7 @@ A binary asset store permanently scoped to one authenticated user.
 
 <a id="interface-Asset"></a>
 
-**`Asset`** · `src/lib/asset_store.py:36-44` · class · ×5 files · ×10 uses
+**`Asset`** · `src/lib/asset_store.py:40-48` · class · ×5 files · ×10 uses
 
 ```python
 class Asset
@@ -59,7 +60,7 @@ class Asset
 
 <a id="interface-ASSET_KINDS"></a>
 
-**`ASSET_KINDS`** · `src/lib/asset_store.py:23` · constant · ×0 files · ×0 uses
+**`ASSET_KINDS`** · `src/lib/asset_store.py:27` · constant · ×0 files · ×0 uses
 
 ```python
 ASSET_KINDS

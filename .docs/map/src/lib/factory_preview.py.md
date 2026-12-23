@@ -8,6 +8,8 @@ On-demand previews of a factory task's code, and where the browser reaches them.
 
 ## Imports
 
+- [`src/config.py`](../config.py.md)
+- [`src/lib/atomic_write.py`](atomic_write.py.md)
 - [`src/lib/db_schema.py`](db_schema.py.md)
 - [`src/lib/factory_task_code.py`](factory_task_code.py.md)
 - [`src/lib/git.py`](git.py.md)
@@ -25,60 +27,60 @@ On-demand previews of a factory task's code, and where the browser reaches them.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewError`](#interface-PreviewError) | class | ×3 | ×4 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/factory_preview.py:90-91` |
-| [`PreviewNotConfigured`](#interface-PreviewNotConfigured) | class | ×2 | ×3 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/factory_preview.py:94-95` |
-| [`stop_preview`](#interface-stop_preview) | function | ×2 | ×2 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/factory_preview.py:392-401` |
-| [`PREVIEW_PORTS`](#interface-PREVIEW_PORTS) | constant | ×1 | ×1 |  | `src/lib/factory_preview.py:65` |
-| [`Preview`](#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/factory_preview.py:108-113` |
-| [`PreviewConfig`](#interface-PreviewConfig) | class | ×1 | ×2 | The `preview` section of `factory.yaml`. | `src/lib/factory_preview.py:134-176` |
-| [`PreviewState`](#interface-PreviewState) | class | ×1 | ×1 | What `state.json` keeps of a preview. | `src/lib/factory_preview.py:190-208` |
-| [`_TASK_ID`](#interface-_TASK_ID) | constant | ×1 | ×1 |  | `src/lib/factory_preview.py:82` |
-| [`_allocate_ports`](#interface-_allocate_ports) | function | ×1 | ×1 | A free port of `PREVIEW_PORTS` per name: one no recorded preview holds and nothing listens on. | `src/lib/factory_preview.py:534-546` |
-| [`_boot_id`](#interface-_boot_id) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:589-590` |
-| [`_end_processes`](#interface-_end_processes) | function | ×1 | ×3 | End the process groups of *state*: SIGTERM, then SIGKILL to what is left. | `src/lib/factory_preview.py:649-655` |
-| [`_ended_error`](#interface-_ended_error) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:693-694` |
-| [`_ended_process`](#interface-_ended_process) | function | ×1 | ×2 | The first recorded process of *state* that no longer runs. | `src/lib/factory_preview.py:688-690` |
-| [`_filled`](#interface-_filled) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:525-531` |
-| [`_locked`](#interface-_locked) | function | ×1 | ×3 | Hold the previews' lock: one start or stop at a time over all workers, so no two take the same port. | `src/lib/factory_preview.py:493-499` |
-| [`_new_state`](#interface-_new_state) | function | ×1 | ×1 | The record of a preview under *key* that runs nothing yet: its ports taken, its URLs filled, an empty database made.… | `src/lib/factory_preview.py:323-342` |
-| [`_placeholder_values`](#interface-_placeholder_values) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:345-350` |
-| [`_preview_config`](#interface-_preview_config) | function | ×1 | ×2 | The `preview` section of the workspace's `factory.yaml`, placeholders as written. | `src/lib/factory_preview.py:445-454` |
-| [`_preview_processes`](#interface-_preview_processes) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:318-320` |
-| [`_reap`](#interface-_reap) | function | ×1 | ×3 | Collect the ended processes this worker started, so they do not stay behind as zombies. | `src/lib/factory_preview.py:582-586` |
-| [`_start_processes`](#interface-_start_processes) | function | ×1 | ×1 | Run *config*'s setup in *workdir*, then start its processes there, each recorded in *state* as it starts. | `src/lib/factory_preview.py:353-377` |
-| [`_state_root`](#interface-_state_root) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:483-485` |
-| [`_status`](#interface-_status) | function | ×1 | ×2 |  | `src/lib/factory_preview.py:697-712` |
-| [`_task_directory`](#interface-_task_directory) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:488-489` |
-| [`_write_state`](#interface-_write_state) | function | ×1 | ×4 | Replace the task's `state.json` in one step: a reader never sees half a file. | `src/lib/factory_preview.py:517-522` |
-| [`get_preview`](#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/factory_preview.py:380-389` |
-| [`start_preview`](#interface-start_preview) | function | ×1 | ×1 | Start the preview of *task* in a fresh export of its code and answer `starting` at once, `get_preview` tells when it… | `src/lib/factory_preview.py:228-244` |
-| [`through_gate`](#interface-through_gate) | function | ×1 | ×1 | Move a preview's loopback URL onto the preview gate, keeping path and query. Any other URL stays as it is. | `src/lib/factory_preview.py:216-218` |
-| [`Argv`](#interface-Argv) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:104` |
-| [`CONFIG_NAME`](#interface-CONFIG_NAME) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:64` |
-| [`ConfigModel`](#interface-ConfigModel) | class | ×0 | ×0 | A part of `factory.yaml`. Keys this module does not know are ignored. | `src/lib/factory_preview.py:98-101` |
-| [`DATABASE_CONNECT_TIMEOUT_SECONDS`](#interface-DATABASE_CONNECT_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:76` |
-| [`DEFAULT_PREVIEW_URL`](#interface-DEFAULT_PREVIEW_URL) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:66` |
-| [`INHERITED_ENVIRONMENT`](#interface-INHERITED_ENVIRONMENT) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:68` |
-| [`KILL_WAIT_SECONDS`](#interface-KILL_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:72` |
-| [`LOG_TAIL_BYTES`](#interface-LOG_TAIL_BYTES) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:73` |
-| [`LOOPBACK`](#interface-LOOPBACK) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:67` |
-| [`LivePreview`](#interface-LivePreview) | class | ×0 | ×0 | What a workspace's live preview runs instead, in the worktree itself so edits reload. | `src/lib/factory_preview.py:124-131` |
-| [`PortName`](#interface-PortName) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:105` |
-| [`PreviewProcess`](#interface-PreviewProcess) | class | ×0 | ×0 | One process of a preview. Its `name` picks its port (`{port.&lt;name>}`), `ready_url` answers once it serves. | `src/lib/factory_preview.py:116-121` |
-| [`ProcessState`](#interface-ProcessState) | class | ×0 | ×0 | A started process. `pid` is also its process group and session, `start_ticks` tells it from a later process with the… | `src/lib/factory_preview.py:179-187` |
-| [`READY_REQUEST_TIMEOUT_SECONDS`](#interface-READY_REQUEST_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:69` |
-| [`REVIEW_KEY_PREFIX`](#interface-REVIEW_KEY_PREFIX) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:77` |
-| [`REVIEW_POLL_SECONDS`](#interface-REVIEW_POLL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:81` |
-| [`REVIEW_TEARDOWN_SECONDS`](#interface-REVIEW_TEARDOWN_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:80` |
-| [`SETUP_TIMEOUT_SECONDS`](#interface-SETUP_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:74` |
-| [`TERMINATE_WAIT_SECONDS`](#interface-TERMINATE_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:71` |
-| [`preview_gate_url`](#interface-preview_gate_url) | function | ×0 | ×0 | Base URL the browser reaches the preview gate at. | `src/lib/factory_preview.py:211-213` |
-| [`start_review_preview`](#interface-start_review_preview) | function | ×0 | ×0 | Start the review preview of the commit *worktree* has checked out, block until it serves, answer its URL. | `src/lib/factory_preview.py:247-272` |
-| [`stop_review_preview`](#interface-stop_review_preview) | function | ×0 | ×0 | End the review preview of *task_id* like `stop_preview`; nothing to stop is fine. | `src/lib/factory_preview.py:275-277` |
+| [`PreviewError`](#interface-PreviewError) | class | ×3 | ×4 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/factory_preview.py:92-93` |
+| [`PreviewNotConfigured`](#interface-PreviewNotConfigured) | class | ×2 | ×3 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/factory_preview.py:96-97` |
+| [`stop_preview`](#interface-stop_preview) | function | ×2 | ×2 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/factory_preview.py:394-403` |
+| [`PREVIEW_PORTS`](#interface-PREVIEW_PORTS) | constant | ×1 | ×1 |  | `src/lib/factory_preview.py:67` |
+| [`Preview`](#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/factory_preview.py:110-115` |
+| [`PreviewConfig`](#interface-PreviewConfig) | class | ×1 | ×2 | The `preview` section of `factory.yaml`. | `src/lib/factory_preview.py:136-178` |
+| [`PreviewState`](#interface-PreviewState) | class | ×1 | ×1 | What `state.json` keeps of a preview. | `src/lib/factory_preview.py:192-210` |
+| [`_TASK_ID`](#interface-_TASK_ID) | constant | ×1 | ×1 |  | `src/lib/factory_preview.py:84` |
+| [`_allocate_ports`](#interface-_allocate_ports) | function | ×1 | ×1 | A free port of `PREVIEW_PORTS` per name: one no recorded preview holds and nothing listens on. | `src/lib/factory_preview.py:533-545` |
+| [`_boot_id`](#interface-_boot_id) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:588-589` |
+| [`_end_processes`](#interface-_end_processes) | function | ×1 | ×3 | End the process groups of *state*: SIGTERM, then SIGKILL to what is left. | `src/lib/factory_preview.py:648-654` |
+| [`_ended_error`](#interface-_ended_error) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:692-693` |
+| [`_ended_process`](#interface-_ended_process) | function | ×1 | ×2 | The first recorded process of *state* that no longer runs. | `src/lib/factory_preview.py:687-689` |
+| [`_filled`](#interface-_filled) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:524-530` |
+| [`_locked`](#interface-_locked) | function | ×1 | ×3 | Hold the previews' lock: one start or stop at a time over all workers, so no two take the same port. | `src/lib/factory_preview.py:494-500` |
+| [`_new_state`](#interface-_new_state) | function | ×1 | ×1 | The record of a preview under *key* that runs nothing yet: its ports taken, its URLs filled, an empty database made.… | `src/lib/factory_preview.py:325-344` |
+| [`_placeholder_values`](#interface-_placeholder_values) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:347-352` |
+| [`_preview_config`](#interface-_preview_config) | function | ×1 | ×2 | The `preview` section of the workspace's `factory.yaml`, placeholders as written. | `src/lib/factory_preview.py:447-456` |
+| [`_preview_processes`](#interface-_preview_processes) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:320-322` |
+| [`_reap`](#interface-_reap) | function | ×1 | ×3 | Collect the ended processes this worker started, so they do not stay behind as zombies. | `src/lib/factory_preview.py:581-585` |
+| [`_start_processes`](#interface-_start_processes) | function | ×1 | ×1 | Run *config*'s setup in *workdir*, then start its processes there, each recorded in *state* as it starts. | `src/lib/factory_preview.py:355-379` |
+| [`_state_root`](#interface-_state_root) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:485-486` |
+| [`_status`](#interface-_status) | function | ×1 | ×2 |  | `src/lib/factory_preview.py:696-711` |
+| [`_task_directory`](#interface-_task_directory) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:489-490` |
+| [`_write_state`](#interface-_write_state) | function | ×1 | ×4 | Replace the task's `state.json` in one step: a reader never sees half a file. | `src/lib/factory_preview.py:518-521` |
+| [`get_preview`](#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/factory_preview.py:382-391` |
+| [`start_preview`](#interface-start_preview) | function | ×1 | ×1 | Start the preview of *task* in a fresh export of its code and answer `starting` at once, `get_preview` tells when it… | `src/lib/factory_preview.py:230-246` |
+| [`through_gate`](#interface-through_gate) | function | ×1 | ×1 | Move a preview's loopback URL onto the preview gate, keeping path and query. Any other URL stays as it is. | `src/lib/factory_preview.py:218-220` |
+| [`Argv`](#interface-Argv) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:106` |
+| [`CONFIG_NAME`](#interface-CONFIG_NAME) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:66` |
+| [`ConfigModel`](#interface-ConfigModel) | class | ×0 | ×0 | A part of `factory.yaml`. Keys this module does not know are ignored. | `src/lib/factory_preview.py:100-103` |
+| [`DATABASE_CONNECT_TIMEOUT_SECONDS`](#interface-DATABASE_CONNECT_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:78` |
+| [`DEFAULT_PREVIEW_URL`](#interface-DEFAULT_PREVIEW_URL) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:68` |
+| [`INHERITED_ENVIRONMENT`](#interface-INHERITED_ENVIRONMENT) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:70` |
+| [`KILL_WAIT_SECONDS`](#interface-KILL_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:74` |
+| [`LOG_TAIL_BYTES`](#interface-LOG_TAIL_BYTES) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:75` |
+| [`LOOPBACK`](#interface-LOOPBACK) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:69` |
+| [`LivePreview`](#interface-LivePreview) | class | ×0 | ×0 | What a workspace's live preview runs instead, in the worktree itself so edits reload. | `src/lib/factory_preview.py:126-133` |
+| [`PortName`](#interface-PortName) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:107` |
+| [`PreviewProcess`](#interface-PreviewProcess) | class | ×0 | ×0 | One process of a preview. Its `name` picks its port (`{port.&lt;name>}`), `ready_url` answers once it serves. | `src/lib/factory_preview.py:118-123` |
+| [`ProcessState`](#interface-ProcessState) | class | ×0 | ×0 | A started process. `pid` is also its process group and session, `start_ticks` tells it from a later process with the… | `src/lib/factory_preview.py:181-189` |
+| [`READY_REQUEST_TIMEOUT_SECONDS`](#interface-READY_REQUEST_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:71` |
+| [`REVIEW_KEY_PREFIX`](#interface-REVIEW_KEY_PREFIX) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:79` |
+| [`REVIEW_POLL_SECONDS`](#interface-REVIEW_POLL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:83` |
+| [`REVIEW_TEARDOWN_SECONDS`](#interface-REVIEW_TEARDOWN_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:82` |
+| [`SETUP_TIMEOUT_SECONDS`](#interface-SETUP_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:76` |
+| [`TERMINATE_WAIT_SECONDS`](#interface-TERMINATE_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_preview.py:73` |
+| [`preview_gate_url`](#interface-preview_gate_url) | function | ×0 | ×0 | Base URL the browser reaches the preview gate at. | `src/lib/factory_preview.py:213-215` |
+| [`start_review_preview`](#interface-start_review_preview) | function | ×0 | ×0 | Start the review preview of the commit *worktree* has checked out, block until it serves, answer its URL. | `src/lib/factory_preview.py:249-274` |
+| [`stop_review_preview`](#interface-stop_review_preview) | function | ×0 | ×0 | End the review preview of *task_id* like `stop_preview`; nothing to stop is fine. | `src/lib/factory_preview.py:277-279` |
 
 <a id="interface-PreviewError"></a>
 
-**`PreviewError`** · `src/lib/factory_preview.py:90-91` · class · ×3 files · ×4 uses
+**`PreviewError`** · `src/lib/factory_preview.py:92-93` · class · ×3 files · ×4 uses
 
 ```python
 class PreviewError(RuntimeError)
@@ -88,7 +90,7 @@ A preview could not be started or stopped, or `factory.yaml` is invalid. The mes
 
 <a id="interface-PreviewNotConfigured"></a>
 
-**`PreviewNotConfigured`** · `src/lib/factory_preview.py:94-95` · class · ×2 files · ×3 uses
+**`PreviewNotConfigured`** · `src/lib/factory_preview.py:96-97` · class · ×2 files · ×3 uses
 
 ```python
 class PreviewNotConfigured(LookupError)
@@ -98,7 +100,7 @@ The workspace's `factory.yaml` has no `preview` section.
 
 <a id="interface-stop_preview"></a>
 
-**`stop_preview`** · `src/lib/factory_preview.py:392-401` · function · ×2 files · ×2 uses
+**`stop_preview`** · `src/lib/factory_preview.py:394-403` · function · ×2 files · ×2 uses
 
 ```python
 def stop_preview(task_id: str) -> None
@@ -110,7 +112,7 @@ Nothing to stop is fine. `PreviewError` when the database cannot be dropped: the
 
 <a id="interface-PREVIEW_PORTS"></a>
 
-**`PREVIEW_PORTS`** · `src/lib/factory_preview.py:65` · constant · ×1 files · ×1 uses
+**`PREVIEW_PORTS`** · `src/lib/factory_preview.py:67` · constant · ×1 files · ×1 uses
 
 ```python
 PREVIEW_PORTS
@@ -118,7 +120,7 @@ PREVIEW_PORTS
 
 <a id="interface-Preview"></a>
 
-**`Preview`** · `src/lib/factory_preview.py:108-113` · class · ×1 files · ×4 uses
+**`Preview`** · `src/lib/factory_preview.py:110-115` · class · ×1 files · ×4 uses
 
 ```python
 class Preview(BaseModel)
@@ -128,7 +130,7 @@ A task's preview as the browser sees it. `url` is on the preview gate, `error` e
 
 <a id="interface-PreviewConfig"></a>
 
-**`PreviewConfig`** · `src/lib/factory_preview.py:134-176` · class · ×1 files · ×2 uses
+**`PreviewConfig`** · `src/lib/factory_preview.py:136-178` · class · ×1 files · ×2 uses
 
 ```python
 class PreviewConfig(ConfigModel)
@@ -142,7 +144,7 @@ The `preview` section of `factory.yaml`.
 
 <a id="interface-PreviewState"></a>
 
-**`PreviewState`** · `src/lib/factory_preview.py:190-208` · class · ×1 files · ×1 uses
+**`PreviewState`** · `src/lib/factory_preview.py:192-210` · class · ×1 files · ×1 uses
 
 ```python
 class PreviewState(BaseModel)
@@ -156,7 +158,7 @@ What `state.json` keeps of a preview.
 
 <a id="interface-_TASK_ID"></a>
 
-**`_TASK_ID`** · `src/lib/factory_preview.py:82` · constant · ×1 files · ×1 uses
+**`_TASK_ID`** · `src/lib/factory_preview.py:84` · constant · ×1 files · ×1 uses
 
 ```python
 _TASK_ID
@@ -164,7 +166,7 @@ _TASK_ID
 
 <a id="interface-_allocate_ports"></a>
 
-**`_allocate_ports`** · `src/lib/factory_preview.py:534-546` · function · ×1 files · ×1 uses
+**`_allocate_ports`** · `src/lib/factory_preview.py:533-545` · function · ×1 files · ×1 uses
 
 ```python
 def _allocate_ports(names: list[str]) -> dict[str, int]
@@ -174,7 +176,7 @@ A free port of `PREVIEW_PORTS` per name: one no recorded preview holds and nothi
 
 <a id="interface-_boot_id"></a>
 
-**`_boot_id`** · `src/lib/factory_preview.py:589-590` · function · ×1 files · ×1 uses
+**`_boot_id`** · `src/lib/factory_preview.py:588-589` · function · ×1 files · ×1 uses
 
 ```python
 def _boot_id() -> str
@@ -182,7 +184,7 @@ def _boot_id() -> str
 
 <a id="interface-_end_processes"></a>
 
-**`_end_processes`** · `src/lib/factory_preview.py:649-655` · function · ×1 files · ×3 uses
+**`_end_processes`** · `src/lib/factory_preview.py:648-654` · function · ×1 files · ×3 uses
 
 ```python
 def _end_processes(state: PreviewState) -> None
@@ -192,7 +194,7 @@ End the process groups of *state*: SIGTERM, then SIGKILL to what is left.
 
 <a id="interface-_ended_error"></a>
 
-**`_ended_error`** · `src/lib/factory_preview.py:693-694` · function · ×1 files · ×1 uses
+**`_ended_error`** · `src/lib/factory_preview.py:692-693` · function · ×1 files · ×1 uses
 
 ```python
 def _ended_error(process: ProcessState) -> str
@@ -200,7 +202,7 @@ def _ended_error(process: ProcessState) -> str
 
 <a id="interface-_ended_process"></a>
 
-**`_ended_process`** · `src/lib/factory_preview.py:688-690` · function · ×1 files · ×2 uses
+**`_ended_process`** · `src/lib/factory_preview.py:687-689` · function · ×1 files · ×2 uses
 
 ```python
 def _ended_process(state: PreviewState) -> ProcessState | None
@@ -210,7 +212,7 @@ The first recorded process of *state* that no longer runs.
 
 <a id="interface-_filled"></a>
 
-**`_filled`** · `src/lib/factory_preview.py:525-531` · function · ×1 files · ×1 uses
+**`_filled`** · `src/lib/factory_preview.py:524-530` · function · ×1 files · ×1 uses
 
 ```python
 def _filled(template: str, values: dict[str, str]) -> str
@@ -218,7 +220,7 @@ def _filled(template: str, values: dict[str, str]) -> str
 
 <a id="interface-_locked"></a>
 
-**`_locked`** · `src/lib/factory_preview.py:493-499` · function · ×1 files · ×3 uses
+**`_locked`** · `src/lib/factory_preview.py:494-500` · function · ×1 files · ×3 uses
 
 ```python
 def _locked() -> Iterator[None]
@@ -228,7 +230,7 @@ Hold the previews' lock: one start or stop at a time over all workers, so no two
 
 <a id="interface-_new_state"></a>
 
-**`_new_state`** · `src/lib/factory_preview.py:323-342` · function · ×1 files · ×1 uses
+**`_new_state`** · `src/lib/factory_preview.py:325-344` · function · ×1 files · ×1 uses
 
 ```python
 def _new_state(key: str, config: PreviewConfig, paths: dict[str, str], with_review_gate: bool) -> PreviewState
@@ -241,7 +243,7 @@ made. Hold the lock; the state is not written yet.
 
 <a id="interface-_placeholder_values"></a>
 
-**`_placeholder_values`** · `src/lib/factory_preview.py:345-350` · function · ×1 files · ×1 uses
+**`_placeholder_values`** · `src/lib/factory_preview.py:347-352` · function · ×1 files · ×1 uses
 
 ```python
 def _placeholder_values(state: PreviewState, paths: dict[str, str]) -> dict[str, str]
@@ -249,7 +251,7 @@ def _placeholder_values(state: PreviewState, paths: dict[str, str]) -> dict[str,
 
 <a id="interface-_preview_config"></a>
 
-**`_preview_config`** · `src/lib/factory_preview.py:445-454` · function · ×1 files · ×2 uses
+**`_preview_config`** · `src/lib/factory_preview.py:447-456` · function · ×1 files · ×2 uses
 
 ```python
 def _preview_config(workspace: Path) -> PreviewConfig
@@ -259,7 +261,7 @@ The `preview` section of the workspace's `factory.yaml`, placeholders as written
 
 <a id="interface-_preview_processes"></a>
 
-**`_preview_processes`** · `src/lib/factory_preview.py:318-320` · function · ×1 files · ×1 uses
+**`_preview_processes`** · `src/lib/factory_preview.py:320-322` · function · ×1 files · ×1 uses
 
 ```python
 def _preview_processes(config: PreviewConfig, with_review_gate: bool) -> list[PreviewProcess]
@@ -267,7 +269,7 @@ def _preview_processes(config: PreviewConfig, with_review_gate: bool) -> list[Pr
 
 <a id="interface-_reap"></a>
 
-**`_reap`** · `src/lib/factory_preview.py:582-586` · function · ×1 files · ×3 uses
+**`_reap`** · `src/lib/factory_preview.py:581-585` · function · ×1 files · ×3 uses
 
 ```python
 def _reap() -> None
@@ -277,7 +279,7 @@ Collect the ended processes this worker started, so they do not stay behind as z
 
 <a id="interface-_start_processes"></a>
 
-**`_start_processes`** · `src/lib/factory_preview.py:353-377` · function · ×1 files · ×1 uses
+**`_start_processes`** · `src/lib/factory_preview.py:355-379` · function · ×1 files · ×1 uses
 
 ```python
 def _start_processes(
@@ -291,7 +293,7 @@ Run *config*'s setup in *workdir*, then start its processes there, each recorded
 
 <a id="interface-_state_root"></a>
 
-**`_state_root`** · `src/lib/factory_preview.py:483-485` · function · ×1 files · ×1 uses
+**`_state_root`** · `src/lib/factory_preview.py:485-486` · function · ×1 files · ×1 uses
 
 ```python
 def _state_root() -> Path
@@ -299,7 +301,7 @@ def _state_root() -> Path
 
 <a id="interface-_status"></a>
 
-**`_status`** · `src/lib/factory_preview.py:697-712` · function · ×1 files · ×2 uses
+**`_status`** · `src/lib/factory_preview.py:696-711` · function · ×1 files · ×2 uses
 
 ```python
 def _status(state: PreviewState) -> Preview
@@ -307,7 +309,7 @@ def _status(state: PreviewState) -> Preview
 
 <a id="interface-_task_directory"></a>
 
-**`_task_directory`** · `src/lib/factory_preview.py:488-489` · function · ×1 files · ×1 uses
+**`_task_directory`** · `src/lib/factory_preview.py:489-490` · function · ×1 files · ×1 uses
 
 ```python
 def _task_directory(task_id: str) -> Path
@@ -315,7 +317,7 @@ def _task_directory(task_id: str) -> Path
 
 <a id="interface-_write_state"></a>
 
-**`_write_state`** · `src/lib/factory_preview.py:517-522` · function · ×1 files · ×4 uses
+**`_write_state`** · `src/lib/factory_preview.py:518-521` · function · ×1 files · ×4 uses
 
 ```python
 def _write_state(state: PreviewState) -> None
@@ -325,7 +327,7 @@ Replace the task's `state.json` in one step: a reader never sees half a file.
 
 <a id="interface-get_preview"></a>
 
-**`get_preview`** · `src/lib/factory_preview.py:380-389` · function · ×1 files · ×1 uses
+**`get_preview`** · `src/lib/factory_preview.py:382-391` · function · ×1 files · ×1 uses
 
 ```python
 def get_preview(task_id: str) -> Preview | None
@@ -339,7 +341,7 @@ or started again.
 
 <a id="interface-start_preview"></a>
 
-**`start_preview`** · `src/lib/factory_preview.py:228-244` · function · ×1 files · ×1 uses
+**`start_preview`** · `src/lib/factory_preview.py:230-246` · function · ×1 files · ×1 uses
 
 ```python
 def start_preview(task: FactoryTaskRef) -> Preview
@@ -353,7 +355,7 @@ setup command or a process fails.
 
 <a id="interface-through_gate"></a>
 
-**`through_gate`** · `src/lib/factory_preview.py:216-218` · function · ×1 files · ×1 uses
+**`through_gate`** · `src/lib/factory_preview.py:218-220` · function · ×1 files · ×1 uses
 
 ```python
 def through_gate(url: str) -> str
@@ -363,7 +365,7 @@ Move a preview's loopback URL onto the preview gate, keeping path and query. Any
 
 <a id="interface-Argv"></a>
 
-**`Argv`** · `src/lib/factory_preview.py:104` · constant · ×0 files · ×0 uses
+**`Argv`** · `src/lib/factory_preview.py:106` · constant · ×0 files · ×0 uses
 
 ```python
 Argv
@@ -371,7 +373,7 @@ Argv
 
 <a id="interface-CONFIG_NAME"></a>
 
-**`CONFIG_NAME`** · `src/lib/factory_preview.py:64` · constant · ×0 files · ×0 uses
+**`CONFIG_NAME`** · `src/lib/factory_preview.py:66` · constant · ×0 files · ×0 uses
 
 ```python
 CONFIG_NAME
@@ -379,7 +381,7 @@ CONFIG_NAME
 
 <a id="interface-ConfigModel"></a>
 
-**`ConfigModel`** · `src/lib/factory_preview.py:98-101` · class · ×0 files · ×0 uses
+**`ConfigModel`** · `src/lib/factory_preview.py:100-103` · class · ×0 files · ×0 uses
 
 ```python
 class ConfigModel(BaseModel)
@@ -389,7 +391,7 @@ A part of `factory.yaml`. Keys this module does not know are ignored.
 
 <a id="interface-DATABASE_CONNECT_TIMEOUT_SECONDS"></a>
 
-**`DATABASE_CONNECT_TIMEOUT_SECONDS`** · `src/lib/factory_preview.py:76` · constant · ×0 files · ×0 uses
+**`DATABASE_CONNECT_TIMEOUT_SECONDS`** · `src/lib/factory_preview.py:78` · constant · ×0 files · ×0 uses
 
 ```python
 DATABASE_CONNECT_TIMEOUT_SECONDS
@@ -397,7 +399,7 @@ DATABASE_CONNECT_TIMEOUT_SECONDS
 
 <a id="interface-DEFAULT_PREVIEW_URL"></a>
 
-**`DEFAULT_PREVIEW_URL`** · `src/lib/factory_preview.py:66` · constant · ×0 files · ×0 uses
+**`DEFAULT_PREVIEW_URL`** · `src/lib/factory_preview.py:68` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_PREVIEW_URL
@@ -405,7 +407,7 @@ DEFAULT_PREVIEW_URL
 
 <a id="interface-INHERITED_ENVIRONMENT"></a>
 
-**`INHERITED_ENVIRONMENT`** · `src/lib/factory_preview.py:68` · constant · ×0 files · ×0 uses
+**`INHERITED_ENVIRONMENT`** · `src/lib/factory_preview.py:70` · constant · ×0 files · ×0 uses
 
 ```python
 INHERITED_ENVIRONMENT
@@ -413,7 +415,7 @@ INHERITED_ENVIRONMENT
 
 <a id="interface-KILL_WAIT_SECONDS"></a>
 
-**`KILL_WAIT_SECONDS`** · `src/lib/factory_preview.py:72` · constant · ×0 files · ×0 uses
+**`KILL_WAIT_SECONDS`** · `src/lib/factory_preview.py:74` · constant · ×0 files · ×0 uses
 
 ```python
 KILL_WAIT_SECONDS
@@ -421,7 +423,7 @@ KILL_WAIT_SECONDS
 
 <a id="interface-LOG_TAIL_BYTES"></a>
 
-**`LOG_TAIL_BYTES`** · `src/lib/factory_preview.py:73` · constant · ×0 files · ×0 uses
+**`LOG_TAIL_BYTES`** · `src/lib/factory_preview.py:75` · constant · ×0 files · ×0 uses
 
 ```python
 LOG_TAIL_BYTES
@@ -429,7 +431,7 @@ LOG_TAIL_BYTES
 
 <a id="interface-LOOPBACK"></a>
 
-**`LOOPBACK`** · `src/lib/factory_preview.py:67` · constant · ×0 files · ×0 uses
+**`LOOPBACK`** · `src/lib/factory_preview.py:69` · constant · ×0 files · ×0 uses
 
 ```python
 LOOPBACK
@@ -437,7 +439,7 @@ LOOPBACK
 
 <a id="interface-LivePreview"></a>
 
-**`LivePreview`** · `src/lib/factory_preview.py:124-131` · class · ×0 files · ×0 uses
+**`LivePreview`** · `src/lib/factory_preview.py:126-133` · class · ×0 files · ×0 uses
 
 ```python
 class LivePreview(ConfigModel)
@@ -449,7 +451,7 @@ What a workspace's live preview runs instead, in the worktree itself so edits re
 
 <a id="interface-PortName"></a>
 
-**`PortName`** · `src/lib/factory_preview.py:105` · constant · ×0 files · ×0 uses
+**`PortName`** · `src/lib/factory_preview.py:107` · constant · ×0 files · ×0 uses
 
 ```python
 PortName
@@ -457,7 +459,7 @@ PortName
 
 <a id="interface-PreviewProcess"></a>
 
-**`PreviewProcess`** · `src/lib/factory_preview.py:116-121` · class · ×0 files · ×0 uses
+**`PreviewProcess`** · `src/lib/factory_preview.py:118-123` · class · ×0 files · ×0 uses
 
 ```python
 class PreviewProcess(ConfigModel)
@@ -467,7 +469,7 @@ One process of a preview. Its `name` picks its port (`{port.<name>}`), `ready_ur
 
 <a id="interface-ProcessState"></a>
 
-**`ProcessState`** · `src/lib/factory_preview.py:179-187` · class · ×0 files · ×0 uses
+**`ProcessState`** · `src/lib/factory_preview.py:181-189` · class · ×0 files · ×0 uses
 
 ```python
 class ProcessState(BaseModel)
@@ -478,7 +480,7 @@ with the same pid.
 
 <a id="interface-READY_REQUEST_TIMEOUT_SECONDS"></a>
 
-**`READY_REQUEST_TIMEOUT_SECONDS`** · `src/lib/factory_preview.py:69` · constant · ×0 files · ×0 uses
+**`READY_REQUEST_TIMEOUT_SECONDS`** · `src/lib/factory_preview.py:71` · constant · ×0 files · ×0 uses
 
 ```python
 READY_REQUEST_TIMEOUT_SECONDS
@@ -486,7 +488,7 @@ READY_REQUEST_TIMEOUT_SECONDS
 
 <a id="interface-REVIEW_KEY_PREFIX"></a>
 
-**`REVIEW_KEY_PREFIX`** · `src/lib/factory_preview.py:77` · constant · ×0 files · ×0 uses
+**`REVIEW_KEY_PREFIX`** · `src/lib/factory_preview.py:79` · constant · ×0 files · ×0 uses
 
 ```python
 REVIEW_KEY_PREFIX
@@ -494,7 +496,7 @@ REVIEW_KEY_PREFIX
 
 <a id="interface-REVIEW_POLL_SECONDS"></a>
 
-**`REVIEW_POLL_SECONDS`** · `src/lib/factory_preview.py:81` · constant · ×0 files · ×0 uses
+**`REVIEW_POLL_SECONDS`** · `src/lib/factory_preview.py:83` · constant · ×0 files · ×0 uses
 
 ```python
 REVIEW_POLL_SECONDS
@@ -502,7 +504,7 @@ REVIEW_POLL_SECONDS
 
 <a id="interface-REVIEW_TEARDOWN_SECONDS"></a>
 
-**`REVIEW_TEARDOWN_SECONDS`** · `src/lib/factory_preview.py:80` · constant · ×0 files · ×0 uses
+**`REVIEW_TEARDOWN_SECONDS`** · `src/lib/factory_preview.py:82` · constant · ×0 files · ×0 uses
 
 ```python
 REVIEW_TEARDOWN_SECONDS
@@ -510,7 +512,7 @@ REVIEW_TEARDOWN_SECONDS
 
 <a id="interface-SETUP_TIMEOUT_SECONDS"></a>
 
-**`SETUP_TIMEOUT_SECONDS`** · `src/lib/factory_preview.py:74` · constant · ×0 files · ×0 uses
+**`SETUP_TIMEOUT_SECONDS`** · `src/lib/factory_preview.py:76` · constant · ×0 files · ×0 uses
 
 ```python
 SETUP_TIMEOUT_SECONDS
@@ -518,7 +520,7 @@ SETUP_TIMEOUT_SECONDS
 
 <a id="interface-TERMINATE_WAIT_SECONDS"></a>
 
-**`TERMINATE_WAIT_SECONDS`** · `src/lib/factory_preview.py:71` · constant · ×0 files · ×0 uses
+**`TERMINATE_WAIT_SECONDS`** · `src/lib/factory_preview.py:73` · constant · ×0 files · ×0 uses
 
 ```python
 TERMINATE_WAIT_SECONDS
@@ -526,7 +528,7 @@ TERMINATE_WAIT_SECONDS
 
 <a id="interface-preview_gate_url"></a>
 
-**`preview_gate_url`** · `src/lib/factory_preview.py:211-213` · function · ×0 files · ×0 uses
+**`preview_gate_url`** · `src/lib/factory_preview.py:213-215` · function · ×0 files · ×0 uses
 
 ```python
 def preview_gate_url() -> str
@@ -536,7 +538,7 @@ Base URL the browser reaches the preview gate at.
 
 <a id="interface-start_review_preview"></a>
 
-**`start_review_preview`** · `src/lib/factory_preview.py:247-272` · function · ×0 files · ×0 uses
+**`start_review_preview`** · `src/lib/factory_preview.py:249-274` · function · ×0 files · ×0 uses
 
 ```python
 def start_review_preview(task_id: str, worktree: Path) -> str
@@ -552,7 +554,7 @@ Start the review preview of the commit *worktree* has checked out, block until i
 
 <a id="interface-stop_review_preview"></a>
 
-**`stop_review_preview`** · `src/lib/factory_preview.py:275-277` · function · ×0 files · ×0 uses
+**`stop_review_preview`** · `src/lib/factory_preview.py:277-279` · function · ×0 files · ×0 uses
 
 ```python
 def stop_review_preview(task_id: str) -> None

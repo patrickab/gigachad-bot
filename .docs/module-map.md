@@ -82,7 +82,7 @@
 │   ├── gigachad-bot-pi-host.service              systemd user unit running production pi-host on port 8301.
 │   ├── gigachad-bot-preview-gate.service         ?
 │   ├── gigachad-bot.service                      ?
-│   ├── install-systemd-service.sh                Install the user services from a production worktree. It never starts them, retired ones it stops and removes.
+│   ├── install-systemd-service.sh                Install the user services from a production worktree. It never starts them.
 │   ├── lib.sh                                    Shared helpers for the launcher scripts. Source it, do not run it.
 │   ├── load-env.sh                               Sourced by launchers to load the gigachad env file into the shell without overriding inherited variables.
 │   ├── run-production-learnharness.sh            Production learn mode, picked by the argument:
@@ -722,7 +722,7 @@
 │   │   │   ├── response.ts                       pi-ai results -> OpenAI chat-completion bodies and SSE chunks.
 │   │   │   ├── runtime.ts                        Pi's model runtime for the gateway and /usage: Pi's registry, `auth.json` and token refresh.
 │   │   │   └── usage.ts                          `GET /usage`: the subscription quota of every configured provider, cached process-wide for 60 s.
-│   │   ├── json.ts                               True for a plain JSON object (not null, not an array).
+│   │   ├── json.ts                               JSON value checks and the file handling of pi-host's small state files, shared by every pi-host module.
 │   │   ├── memory/                               ?
 │   │   │   └── routes.ts                         The Memory window's routes (contract user-memory-wiring, "pi-host Memory routes"): a thin translation of HTTP to…
 │   │   ├── server.ts                             pi-host's Bun HTTP+WS server entry: auth, then the gateway, engine, memory, tool server and browser stream routes.
@@ -759,7 +759,6 @@
 ├── run-preview-gate.sh                           Serves the factory preview gate on 127.0.0.1:30185, the one address a browser reaches every factory preview through…
 ├── run.sh                                        Starts the development stack: the Pi engine, pi-host, the preview gate, backend, frontend and LearnHarness.
 ├── scripts/                                      ?
-│   ├── check.sh                                  Moved to factory/gates.sh. Kept for factory tasks started before the move: their `factory.yaml` still names this path.
 │   ├── dev-db-from-prod.sh                       Replace the dev database with a copy of production's, so the dev stack can try anything on real data. Reads production…
 │   ├── setup-postgres.sh                         Bootstrap only the development database, never the application servers.
 │   └── sync-factory-answers.sh                   Copies the installed factory release's answer types into src/frontend/lib/factory-answers/, which the frontend imports…
@@ -1163,7 +1162,7 @@
 │   │   │   │   ├── LazyFactory.ts                The factory's client-only entry points for the app shell: the factory surface (board, task view) and the floating agent…
 │   │   │   │   ├── NewTaskDialog.tsx             The dialog that starts a lone factory task: title, request, images and a big model override.
 │   │   │   │   ├── PreviewPane.tsx               A factory task's preview: started on demand, polled until ready and shown in a frame.
-│   │   │   │   ├── ReviewStep.tsx                ?
+│   │   │   │   ├── ReviewStep.tsx                One review as a timeline row (a task's round or a wave), plus the row class strings and verdict the timelines share.
 │   │   │   │   ├── TaskDiff.tsx                  A factory task's diff: its changed files in a sidebar card beside per-file diff sections with review comments. Works…
 │   │   │   │   ├── TaskHandoff.tsx               ?
 │   │   │   │   ├── TaskSession.tsx               A factory agent's session, read-only, drawn by the thread view's transcript (`features/pi/ThreadTranscript`), so there…
@@ -1342,7 +1341,7 @@
 │   │   │   │   ├── PreviewAppView.tsx            A thread workspace's preview opened as the app (contract thread-workspaces): the preview fills the whole window above…
 │   │   │   │   ├── PrunedContext.tsx             Pruned context: tool calls a harness took out of what the model sees, from the neutral `contextPruned` thread items (a…
 │   │   │   │   ├── RepoWiki.tsx                  The wiki view of a repository's `.docs` (./repoWiki): opened from the repo label in a Pi composer (./PiTopBar), shown…
-│   │   │   │   ├── ShellNotices.tsx              ?
+│   │   │   │   ├── ShellNotices.tsx              Renders pi-interactive-shell's background-session notices in the transcript and tells which ones stay out of it.
 │   │   │   │   ├── ShellOutput.tsx               A thread's `!`/`!!` run in the transcript (contract pi-tab-threads, "Shell commands"), as the Pi tab showed Pi's `!`…
 │   │   │   │   ├── SubagentMessages.tsx          Renderers of the subagent extension's custom messages (`intercom_message`, `subagent-notify`) as folded cards.…
 │   │   │   │   ├── SubagentRoster.tsx            The subagent roster above the Pi composer and its roster state (rows, dismissals, the clearing a new run does).
@@ -1353,7 +1352,6 @@
 │   │   │   │   ├── VideoPreview.tsx              ?
 │   │   │   │   ├── WaveAnalytics.tsx             The Factory sidebar's Analytics tab: the factory's `insights` answer for all waves or one.
 │   │   │   │   ├── agentWindow.ts                Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orchestrator:<waveId>`, ...).
-│   │   │   │   ├── agentsTable.ts                Model of the old agents table (columns, cell text, sort, hidden/ordered stored view); only SortDirection is still used.
 │   │   │   │   ├── brainstormDocument.ts         The Brainstorm panel's documents (contract brainstorm-document): one idea's or plan's page, derived from the sections…
 │   │   │   │   ├── brainstormOverview.ts         The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the…
 │   │   │   │   ├── btw.ts                        The `/btw` side questions of an agent thread shown by `BtwPanel` (`useThreadSideQuestion`).
@@ -1373,9 +1371,6 @@
 │   │   │   │   ├── searchFocus.ts                The search hit a thread transcript is showing: the session picker sets it, the transcript scrolls to and paints it,…
 │   │   │   │   ├── sortedByValue.ts              Stable sort of rows by one sortable value with nulls last, shared by the factory sidebar's tables.
 │   │   │   │   ├── subagents.ts                  The subagent roster's data over a thread's items (contract thread-view, "Subagents"), folded into one row per child.
-│   │   │   │   ├── tools/                        ?
-│   │   │   │   │   ├── DiffView.tsx              One-line pass-through re-exporting the conversation feature's DiffView module under the old Pi path.
-│   │   │   │   │   └── format.ts                 One-line pass-through re-exporting the conversation feature's tool format helpers under the old Pi path.
 │   │   │   │   ├── types.ts                      Pi shapes the Pi tab reads: custom messages, commands, models and extension dialogs, plus re-exported tool call types.
 │   │   │   │   ├── useBrainstorm.ts              The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.…
 │   │   │   │   ├── useFastLaneTasks.ts           The fast-lane cards of a repo for the Plans tab: the core's `tasks.list` as the parsed tasks, provides…
@@ -1415,9 +1410,8 @@
 │   │   │   │   ├── renderers.ts                  Registry of renderers for a thread's harness items and UI-only parts, read by the Pi transcript.
 │   │   │   │   ├── threadLists.ts                React bindings of the user's thread lists and the harness catalog (`@/lib/client`'s `state/threadLists.ts`).
 │   │   │   │   ├── threadSessions.ts             React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the rows of a filter, kept live while…
-│   │   │   │   ├── threadUsage.ts                React bindings of the usage readouts (`@/lib/client`'s `state/threadUsage.ts`): a thread's token sums, every harness's…
+│   │   │   │   ├── threadUsage.ts                React binding of a thread's usage readout (`@/lib/client`'s `state/threadUsage.ts`): its token and cost sums.
 │   │   │   │   ├── threadWorkspace.ts            React binding of a thread's workspace and preview (`@/lib/client`'s `state/threadWorkspace.ts`, contract…
-│   │   │   │   ├── useResource.ts                Thread-feature hook that subscribes to a client Resource and loads it on mount, returning value and first-load error.
 │   │   │   │   ├── useThread.ts                  A view's hold on one agent thread: its live summary and transcript (`@/lib/client`'s `state/liveThread.ts`) plus the…
 │   │   │   │   ├── useThreadFollowUps.ts         Follow-ups held while an agent thread runs (contract pi-tab-threads, "Queued (follow-up) messages"): the browser holds…
 │   │   │   │   ├── useThreadReviewTarget.ts      Offers the user's threads working in a diff's folder as targets to send a review to, newest created first.
@@ -1521,7 +1515,7 @@
 │   │   │   │   │   ├── sessionRows.ts            Builds the rows of every Pi session list from the user's threads, with read marks and live list resources.
 │   │   │   │   │   ├── threadLists.ts            Shared resource of the user's thread summaries by filter, plus thread creation and forking that re-read it.
 │   │   │   │   │   ├── threadTypes.ts            The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from…
-│   │   │   │   │   ├── threadUsage.ts            Usage readouts (contract thread-view "Usage") as shared resources: a thread's token sums and every harness's quota…
+│   │   │   │   │   ├── threadUsage.ts            Usage readout (contract thread-view "Usage") as a shared resource: a thread's token sums.
 │   │   │   │   │   ├── threadWorkspace.ts        A thread's factory workspace and its preview (contract thread-workspaces) as one shared resource per thread.
 │   │   │   │   │   └── transcript.ts             Pure mapping of the engine's transcript items and events onto `ThreadItem`s (contract thread-view, "Mapping engine…
 │   │   │   │   ├── streams/                      ?
@@ -1649,6 +1643,7 @@
 │       ├── architecture_workspace.py             Storage for LikeC4 architecture workspaces.
 │       ├── asset_store.py                        PostgreSQL storage for binary application state (uploads, PDFs, drawings).
 │       ├── async_utils.py                        Bridges from blocking code to asyncio.
+│       ├── atomic_write.py                       Replace a file in one rename, so a reader sees the old content or the whole new one, never half a file.
 │       ├── attachment_materialize.py             Shared attach/parse core for the documents/files/file_roots routes.
 │       ├── attachments.py                        Chat attachments: uploads with their parsed-markdown sidecars, and mounted files attached as live references.
 │       ├── c4_service.py                         Client for the loopback LikeC4 service in ``src/c4`` (parsing, layout, surgical edits).

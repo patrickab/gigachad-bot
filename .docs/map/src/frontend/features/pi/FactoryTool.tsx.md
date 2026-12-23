@@ -9,13 +9,13 @@ A `factory` tool call in a Pi transcript: its verb and params, then its result a
 ## Imports
 
 - [`src/frontend/components/ui/Disclosure.tsx`](../../components/ui/Disclosure.tsx.md)
+- [`src/frontend/features/conversation/tools/DiffView.tsx`](../conversation/tools/DiffView.tsx.md)
+- [`src/frontend/features/conversation/tools/format.ts`](../conversation/tools/format.ts.md)
 - [`src/frontend/features/conversation/tools/tools.css`](../conversation/tools/tools.css.md)
 - [`src/frontend/features/pi/FactoryCard.tsx`](FactoryCard.tsx.md)
 - [`src/frontend/features/pi/factoryCard.ts`](factoryCard.ts.md)
 - [`src/frontend/features/pi/factoryView.tsx`](factoryView.tsx.md)
 - [`src/frontend/features/pi/renderers.ts`](renderers.ts.md)
-- [`src/frontend/features/pi/tools/DiffView.tsx`](tools/DiffView.tsx.md)
-- [`src/frontend/features/pi/tools/format.ts`](tools/format.ts.md)
 - [`src/frontend/features/pi/types.ts`](types.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 

@@ -16,6 +16,7 @@ Transactional authority for collaborative ``.canvas`` mutation batches.
 
 - [`src/backend/routes/canvases.py`](../backend/routes/canvases.py.md)
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
+- [`src/backend/routes/schemas.py`](../backend/routes/schemas.py.md)
 - [`src/backend/routes/share_links.py`](../backend/routes/share_links.py.md)
 - [`src/lib/share_links.py`](share_links.py.md)
 

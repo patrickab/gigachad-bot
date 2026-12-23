@@ -116,7 +116,7 @@
 | [`addDocument`](api/documents.ts.md#interface-addDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:33-35` |
 | [`addProjectCard`](api/projects.ts.md#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:41-44` |
 | [`addRootFilesToProject`](api/documents.ts.md#interface-addRootFilesToProject) | function | ×1 | ×1 | Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders… | `src/frontend/lib/client/api/documents.ts:17-19` |
-| [`answerAsk`](api/decisions.ts.md#interface-answerAsk) | function | ×1 | ×1 | Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered. | `src/frontend/lib/client/api/decisions.ts:23-26` |
+| [`answerAsk`](api/decisions.ts.md#interface-answerAsk) | function | ×1 | ×1 | Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered. | `src/frontend/lib/client/api/decisions.ts:15-18` |
 | [`answerThreadDialog`](api/threads.ts.md#interface-answerThreadDialog) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:161-163` |
 | [`answerThreadSecret`](api/threads.ts.md#interface-answerThreadSecret) | function | ×1 | ×1 | Answer with a `bw://` or `op://` reference (resolved by the backend), else with the literal value; a refused answer… | `src/frontend/lib/client/api/threads.ts:258-262` |
 | [`archiveThread`](api/threads.ts.md#interface-archiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
@@ -149,8 +149,6 @@
 | [`fetchBackendConfig`](api/system.ts.md#interface-fetchBackendConfig) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:13-15` |
 | [`fetchBranchMeta`](api/chat.ts.md#interface-fetchBranchMeta) | function | ×1 | ×1 | An unreadable chat's entry is `{}`: callers read every field optionally. | `src/frontend/lib/client/api/chat.ts:45-48` |
 | [`fetchBranchMeta`](api/chat.ts.md#interface-fetchBranchMeta) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:5` |
-| [`fetchHarnessUsage`](api/threads.ts.md#interface-fetchHarnessUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
-| [`fetchHarnessUsage`](api/threads.ts.md#interface-fetchHarnessUsage) | function | ×1 | ×1 | Quota meters per harness that reports them. | `src/frontend/lib/client/api/threads.ts:282-284` |
 | [`fetchHarnesses`](api/threads.ts.md#interface-fetchHarnesses) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
 | [`fetchHarnesses`](api/threads.ts.md#interface-fetchHarnesses) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:48-50` |
 | [`fetchKernelSpecs`](api/jupyter.ts.md#interface-fetchKernelSpecs) | function | ×1 | ×1 | The kernel environments for the notebook at absolute `path`, and the one it opens with. | `src/frontend/lib/client/api/jupyter.ts:7-9` |
@@ -212,10 +210,10 @@
 | [`listAllDocuments`](api/documents.ts.md#interface-listAllDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`listChatHistories`](api/chat.ts.md#interface-listChatHistories) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:40-42` |
 | [`listChatHistories`](api/chat.ts.md#interface-listChatHistories) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:5` |
-| [`listDecided`](api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/client/api/decisions.ts:29-33` |
+| [`listDecided`](api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/client/api/decisions.ts:21-25` |
 | [`listNotes`](api/documents.ts.md#interface-listNotes) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:29-31` |
 | [`listNotes`](api/documents.ts.md#interface-listNotes) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
-| [`listOpenAsks`](api/decisions.ts.md#interface-listOpenAsks) | function | ×1 | ×1 | The open asks, oldest first. | `src/frontend/lib/client/api/decisions.ts:13-16` |
+| [`listOpenAsks`](api/decisions.ts.md#interface-listOpenAsks) | function | ×1 | ×1 | The open asks, oldest first. | `src/frontend/lib/client/api/decisions.ts:9-12` |
 | [`listProjectDocuments`](api/documents.ts.md#interface-listProjectDocuments) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:21-23` |
 | [`listProjectDocuments`](api/documents.ts.md#interface-listProjectDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`listProjects`](api/projects.ts.md#interface-listProjects) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/api/index.ts:13` |
@@ -236,7 +234,7 @@
 | [`openDefaultWorktree`](api/git.ts.md#interface-openDefaultWorktree) | function | ×1 | ×1 | Open the inferred default branch without pulling or switching the main checkout. | `src/frontend/lib/client/api/git.ts:16-18` |
 | [`openPdfAnnotations`](api/canvases.ts.md#interface-openPdfAnnotations) | function | ×1 | ×1 | Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use. | `src/frontend/lib/client/api/canvases.ts:10-13` |
 | [`openWorkbenchChat`](api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:79-89` |
-| [`overruleDecided`](api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Stores the overrule, then delivers it to the decider. 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:40-42` |
+| [`overruleDecided`](api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Stores the overrule, then delivers it to the decider. 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:28-30` |
 | [`parseFiles`](api/uploads.ts.md#interface-parseFiles) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/uploads.ts:95-99` |
 | [`pastePiVideo`](api/pi.ts.md#interface-pastePiVideo) | function | ×1 | ×1 | Store `video` in `.pi/pastes/` of `scope`'s folder, resolves to its path relative to that folder (what follows `@`). | `src/frontend/lib/client/api/pi.ts:28-33` |
 | [`pinThread`](api/threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:16` |
@@ -739,7 +737,7 @@ export async function addRootFilesToProject(slug: string, paths: string[]): Prom
 
 Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders expand to their valid files.
 
-**`answerAsk`** · `src/frontend/lib/client/api/decisions.ts:23-26` · function · ×1 files · ×1 uses
+**`answerAsk`** · `src/frontend/lib/client/api/decisions.ts:15-18` · function · ×1 files · ×1 uses
 
 ```ts
 export async function answerAsk(askId: string, choice: AskAnswerChoice): Promise<Ask>
@@ -969,18 +967,6 @@ An unreadable chat's entry is `{}`: callers read every field optionally.
 **`fetchBranchMeta`** · `src/frontend/lib/client/api/index.ts:5` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/chat.ts`](api/chat.ts.md#interface-fetchBranchMeta)
-
-**`fetchHarnessUsage`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchHarnessUsage)
-
-**`fetchHarnessUsage`** · `src/frontend/lib/client/api/threads.ts:282-284` · function · ×1 files · ×1 uses
-
-```ts
-export function fetchHarnessUsage(signal?: AbortSignal): Promise<HarnessUsage[]>
-```
-
-Quota meters per harness that reports them.
 
 **`fetchHarnesses`** · `src/frontend/lib/client/api/index.ts:16` · re-export · ×1 files · ×1 uses
 
@@ -1373,7 +1359,7 @@ export async function listChatHistories(signal?: AbortSignal): Promise<ChatHisto
 
 Defined in [`src/frontend/lib/client/api/chat.ts`](api/chat.ts.md#interface-listChatHistories)
 
-**`listDecided`** · `src/frontend/lib/client/api/decisions.ts:29-33` · function · ×1 files · ×1 uses
+**`listDecided`** · `src/frontend/lib/client/api/decisions.ts:21-25` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listDecided(origin: string | null = null): Promise<DecidedEntry[]>
@@ -1391,7 +1377,7 @@ export async function listNotes(signal?: AbortSignal): Promise<ProjectDocument[]
 
 Defined in [`src/frontend/lib/client/api/documents.ts`](api/documents.ts.md#interface-listNotes)
 
-**`listOpenAsks`** · `src/frontend/lib/client/api/decisions.ts:13-16` · function · ×1 files · ×1 uses
+**`listOpenAsks`** · `src/frontend/lib/client/api/decisions.ts:9-12` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listOpenAsks(): Promise<Ask[]>
@@ -1534,7 +1520,7 @@ Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or 
 - *threadId* resumes that thread, *new* starts one, otherwise the active thread resumes (a new one without)
 - *model* applies to a new thread only (none: the role's defaults), a resumed one keeps its own
 
-**`overruleDecided`** · `src/frontend/lib/client/api/decisions.ts:40-42` · function · ×1 files · ×1 uses
+**`overruleDecided`** · `src/frontend/lib/client/api/decisions.ts:28-30` · function · ×1 files · ×1 uses
 
 ```ts
 export async function overruleDecided(overrule: OverruleRequest): Promise<DecidedEntry>

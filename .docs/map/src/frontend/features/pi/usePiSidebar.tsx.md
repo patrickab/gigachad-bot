@@ -35,7 +35,7 @@ Facts:
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/chat/composer/useComposerDraft.ts`](../chat/composer/useComposerDraft.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../threads/threadSessions.ts.md)
-- [`src/frontend/features/threads/useResource.ts`](../threads/useResource.ts.md)
+- [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -57,10 +57,9 @@ Facts:
 | [`PiStatusDot`](#interface-PiStatusDot) | function | ×1 | ×1 | The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does. | `src/frontend/features/pi/usePiSidebar.tsx:91-93` |
 | [`piSessionWorktree`](#interface-piSessionWorktree) | function | ×1 | ×1 | Branch folder of a session that ran in a worktree, else null. | `src/frontend/features/pi/usePiSidebar.tsx:52-55` |
 | [`piSessionsInside`](#interface-piSessionsInside) | function | ×1 | ×1 | Rows belonging to `directory`: those whose checkout (worktrees under their main checkout) lies inside it. | `src/frontend/features/pi/usePiSidebar.tsx:63-65` |
-| [`usePiSidebar`](#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their file (G5). | `src/frontend/features/pi/usePiSidebar.tsx:127-212` |
-| [`usePiThreadUnread`](#interface-usePiThreadUnread) | function | ×1 | ×1 | Whether thread `threadId` changed since the user last read it; false for null. | `src/frontend/features/pi/usePiSidebar.tsx:101-103` |
-| [`PiSessionDot`](#interface-PiSessionDot) | function | ×0 | ×0 | The live dot of thread `threadId` (`sessionStatusMark`). | `src/frontend/features/pi/usePiSidebar.tsx:96-98` |
-| [`PiSessionsDot`](#interface-PiSessionsDot) | function | ×0 | ×0 | The most pressing dot of `statuses` (`sessionGroupMark`), e.g. on a Sessions section. | `src/frontend/features/pi/usePiSidebar.tsx:106-108` |
+| [`usePiSidebar`](#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their file (G5). | `src/frontend/features/pi/usePiSidebar.tsx:122-207` |
+| [`usePiThreadUnread`](#interface-usePiThreadUnread) | function | ×1 | ×1 | Whether thread `threadId` changed since the user last read it; false for null. | `src/frontend/features/pi/usePiSidebar.tsx:96-98` |
+| [`PiSessionsDot`](#interface-PiSessionsDot) | function | ×0 | ×0 | The most pressing dot of `statuses` (`sessionGroupMark`), e.g. on a Sessions section. | `src/frontend/features/pi/usePiSidebar.tsx:101-103` |
 | [`PiWorkspaceGroup`](#interface-PiWorkspaceGroup) | interface | ×0 | ×0 |  | `src/frontend/features/pi/usePiSidebar.tsx:67-71` |
 | [`unmountedPiWorkspaces`](#interface-unmountedPiWorkspaces) | function | ×0 | ×0 | Checkouts holding sessions outside every mount, by name. Sessions outside every checkout cannot reopen and are left out. | `src/frontend/features/pi/usePiSidebar.tsx:74-84` |
 
@@ -116,7 +115,7 @@ Rows belonging to `directory`: those whose checkout (worktrees under their main 
 
 <a id="interface-usePiSidebar"></a>
 
-**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:127-212` · function · ×1 files · ×1 uses
+**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:122-207` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePiSidebar({ onOpen, workspaceActions }: {
@@ -135,7 +134,7 @@ Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their 
 
 <a id="interface-usePiThreadUnread"></a>
 
-**`usePiThreadUnread`** · `src/frontend/features/pi/usePiSidebar.tsx:101-103` · function · ×1 files · ×1 uses
+**`usePiThreadUnread`** · `src/frontend/features/pi/usePiSidebar.tsx:96-98` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePiThreadUnread(threadId: string | null): boolean
@@ -143,19 +142,9 @@ export function usePiThreadUnread(threadId: string | null): boolean
 
 Whether thread `threadId` changed since the user last read it; false for null.
 
-<a id="interface-PiSessionDot"></a>
-
-**`PiSessionDot`** · `src/frontend/features/pi/usePiSidebar.tsx:96-98` · function · ×0 files · ×0 uses
-
-```tsx
-export function PiSessionDot({ threadId }: { threadId: string })
-```
-
-The live dot of thread `threadId` (`sessionStatusMark`).
-
 <a id="interface-PiSessionsDot"></a>
 
-**`PiSessionsDot`** · `src/frontend/features/pi/usePiSidebar.tsx:106-108` · function · ×0 files · ×0 uses
+**`PiSessionsDot`** · `src/frontend/features/pi/usePiSidebar.tsx:101-103` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PiSessionsDot({ statuses }: { statuses: readonly SessionStatus[] })

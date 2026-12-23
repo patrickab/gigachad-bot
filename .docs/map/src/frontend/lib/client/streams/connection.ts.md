@@ -28,7 +28,7 @@ The shared core of every stream client (contract client-data-layer, "Streams" an
 | [`StreamLink`](#interface-StreamLink) | interface | ×5 | ×5 | How a transport reports one connection to the core. | `src/frontend/lib/client/streams/connection.ts:20-31` |
 | [`StreamTransport`](#interface-StreamTransport) | interface | ×5 | ×5 |  | `src/frontend/lib/client/streams/connection.ts:33-35` |
 | [`createReconnectingStream`](#interface-createReconnectingStream) | function | ×5 | ×5 | Build one stream client on the shared core; nothing connects before the first `subscribe`. | `src/frontend/lib/client/streams/connection.ts:98-277` |
-| [`ConnectionStateSource`](#interface-ConnectionStateSource) | interface | ×3 | ×3 | A connection state, readable now and subscribable. | `src/frontend/lib/client/streams/connection.ts:55-58` |
+| [`ConnectionStateSource`](#interface-ConnectionStateSource) | interface | ×2 | ×2 | A connection state, readable now and subscribable. | `src/frontend/lib/client/streams/connection.ts:55-58` |
 | [`connectionState`](#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:73-77` |
 | [`subscribeConnectionState`](#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:80-85` |
 | [`MAX_FAILED_ATTEMPTS`](#interface-MAX_FAILED_ATTEMPTS) | constant | ×0 | ×0 | Consecutive failed attempts after which a stream reads `offline`, one bound for every stream. | `src/frontend/lib/client/streams/connection.ts:14` |
@@ -76,7 +76,7 @@ Build one stream client on the shared core; nothing connects before the first `s
 
 <a id="interface-ConnectionStateSource"></a>
 
-**`ConnectionStateSource`** · `src/frontend/lib/client/streams/connection.ts:55-58` · interface · ×3 files · ×3 uses
+**`ConnectionStateSource`** · `src/frontend/lib/client/streams/connection.ts:55-58` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ConnectionStateSource

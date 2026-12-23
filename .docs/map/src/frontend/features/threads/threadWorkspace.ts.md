@@ -8,7 +8,7 @@ React binding of a thread's workspace and preview (`@/lib/client`'s `state/threa
 
 ## Imports
 
-- [`src/frontend/features/threads/useResource.ts`](useResource.ts.md)
+- [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 

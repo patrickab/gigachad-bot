@@ -10,7 +10,7 @@
 
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
-- [`src/backend/routes/documents.py`](documents.py.md)
+- [`src/backend/routes/schemas.py`](schemas.py.md)
 - [`src/lib/asset_store.py`](../../lib/asset_store.py.md)
 - [`src/lib/attachments.py`](../../lib/attachments.py.md)
 - [`src/lib/data_store.py`](../../lib/data_store.py.md)

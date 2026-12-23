@@ -105,7 +105,6 @@ Provides:
 | [`TabActivityContext`](#interface-TabActivityContext) | constant | ×1 | ×2 | Records that the user worked in tab `id` now: what orders the tab picker. Null outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:158` |
 | [`TabContextValue`](#interface-TabContextValue) | interface | ×1 | ×2 |  | `src/frontend/contexts/TabContext.tsx:123-127` |
 | [`useIsPeeked`](#interface-useIsPeeked) | function | ×1 | ×1 | Whether the tab picker previews the enclosing tab, never the frontmost one. | `src/frontend/contexts/TabContext.tsx:176-179` |
-| [`useTabVisible`](#interface-useTabVisible) | function | ×0 | ×0 | Whether the user can see the enclosing tab: frontmost or previewed by the tab picker; true outside a tab. | `src/frontend/contexts/TabContext.tsx:182-186` |
 
 <a id="interface-WorkspaceItem"></a>
 
@@ -341,13 +340,3 @@ export function useIsPeeked(): boolean
 ```
 
 Whether the tab picker previews the enclosing tab, never the frontmost one.
-
-<a id="interface-useTabVisible"></a>
-
-**`useTabVisible`** · `src/frontend/contexts/TabContext.tsx:182-186` · function · ×0 files · ×0 uses
-
-```tsx
-export function useTabVisible(): boolean
-```
-
-Whether the user can see the enclosing tab: frontmost or previewed by the tab picker; true outside a tab.

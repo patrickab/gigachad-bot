@@ -11,7 +11,7 @@ The phone's workbench channel list (`/m/workbench`): each project's workbench do
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
-- [`src/frontend/features/threads/useResource.ts`](../../threads/useResource.ts.md)
+- [`src/frontend/hooks/useResource.ts`](../../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
 - [`src/frontend/lib/domain/projects.ts`](../../../lib/domain/projects.ts.md)

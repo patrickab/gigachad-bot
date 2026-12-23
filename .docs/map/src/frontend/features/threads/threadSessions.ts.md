@@ -9,7 +9,7 @@ React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`)
 ## Imports
 
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
-- [`src/frontend/features/threads/useResource.ts`](useResource.ts.md)
+- [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
@@ -30,7 +30,7 @@ React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`)
 | [`SessionStatusMark`](#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot: its tone, whether only its ring shows, and its accessible name. | `src/frontend/features/threads/threadSessions.ts:34-38` |
 | [`sessionGroupMark`](#interface-sessionGroupMark) | function | ×1 | ×1 | The most pressing mark of `statuses` at `now`, null when none has one. | `src/frontend/features/threads/threadSessions.ts:61-64` |
 | [`useNowUntil`](#interface-useNowUntil) | function | ×1 | ×2 | The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen. | `src/frontend/features/threads/threadSessions.ts:67-76` |
-| [`useThreadSessionStatus`](#interface-useThreadSessionStatus) | function | ×1 | ×2 | The dot of thread `threadId` from the list of every session, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:26-31` |
+| [`useThreadSessionStatus`](#interface-useThreadSessionStatus) | function | ×1 | ×1 | The dot of thread `threadId` from the list of every session, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:26-31` |
 
 <a id="interface-useSessionRows"></a>
 
@@ -97,7 +97,7 @@ The current time, moved on when the earliest of `untils` still ahead passes, so 
 
 <a id="interface-useThreadSessionStatus"></a>
 
-**`useThreadSessionStatus`** · `src/frontend/features/threads/threadSessions.ts:26-31` · function · ×1 files · ×2 uses
+**`useThreadSessionStatus`** · `src/frontend/features/threads/threadSessions.ts:26-31` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThreadSessionStatus(threadId: string | null): SessionStatus

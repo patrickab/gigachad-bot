@@ -27,7 +27,6 @@ The subagent roster's data over a thread's items (contract thread-view, "Subagen
 - [`src/frontend/features/pi/SubagentMessages.tsx`](SubagentMessages.tsx.md)
 - [`src/frontend/features/pi/SubagentRoster.tsx`](SubagentRoster.tsx.md)
 - [`src/frontend/features/pi/WaveAnalytics.tsx`](WaveAnalytics.tsx.md)
-- [`src/frontend/features/pi/agentsTable.ts`](agentsTable.ts.md)
 - [`src/frontend/features/pi/factoryDetail.ts`](factoryDetail.ts.md)
 - [`src/frontend/features/pi/useThreadRoster.tsx`](useThreadRoster.tsx.md)
 - [`src/frontend/features/pi/useThreadSubagents.ts`](useThreadSubagents.ts.md)
@@ -37,7 +36,7 @@ The subagent roster's data over a thread's items (contract thread-view, "Subagen
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatCost`](#interface-formatCost) | function | ×10 | ×19 |  | `src/frontend/features/pi/subagents.ts:256-258` |
+| [`formatCost`](#interface-formatCost) | function | ×9 | ×18 |  | `src/frontend/features/pi/subagents.ts:256-258` |
 | [`formatDuration`](#interface-formatDuration) | function | ×9 | ×25 |  | `src/frontend/features/pi/subagents.ts:240-247` |
 | [`formatTokens`](#interface-formatTokens) | function | ×7 | ×12 |  | `src/frontend/features/pi/subagents.ts:249-254` |
 | [`SubagentRow`](#interface-SubagentRow) | interface | ×4 | ×15 |  | `src/frontend/features/pi/subagents.ts:24-41` |
@@ -62,7 +61,7 @@ The subagent roster's data over a thread's items (contract thread-view, "Subagen
 
 <a id="interface-formatCost"></a>
 
-**`formatCost`** · `src/frontend/features/pi/subagents.ts:256-258` · function · ×10 files · ×19 uses
+**`formatCost`** · `src/frontend/features/pi/subagents.ts:256-258` · function · ×9 files · ×18 uses
 
 ```ts
 export function formatCost(cost: MaybeKnown): string

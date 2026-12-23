@@ -21,7 +21,7 @@ Provides:
 ## Imports
 
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
-- [`src/backend/routes/threads.py`](threads.py.md)
+- [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/lib/pi_host.py`](../../lib/pi_host.py.md)
 - [`src/lib/secret_allow_list.py`](../../lib/secret_allow_list.py.md)
 - [`src/lib/thread_configs.py`](../../lib/thread_configs.py.md)

@@ -22,14 +22,13 @@ The change feed (SSE `/sync/stream`): every change to the user's documents and a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`syncCursorReady`](#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:111-117` |
-| [`subscribeToChanges`](#interface-subscribeToChanges) | function | ×4 | ×6 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:120-130` |
+| [`syncCursorReady`](#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:108-114` |
+| [`subscribeToChanges`](#interface-subscribeToChanges) | function | ×4 | ×6 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:117-127` |
 | [`ChangeEvent`](#interface-ChangeEvent) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/changes.ts:12-22` |
-| [`changeFeedConnection`](#interface-changeFeedConnection) | constant | ×0 | ×0 | The change feed's connection state. | `src/frontend/lib/client/streams/changes.ts:99` |
 
 <a id="interface-syncCursorReady"></a>
 
-**`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:111-117` · function · ×5 files · ×5 uses
+**`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:108-114` · function · ×5 files · ×5 uses
 
 ```ts
 export function syncCursorReady(): Promise<void>
@@ -42,7 +41,7 @@ Resolve once the change feed knows the head it starts from, opening the feed if 
 
 <a id="interface-subscribeToChanges"></a>
 
-**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:120-130` · function · ×4 files · ×6 uses
+**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:117-127` · function · ×4 files · ×6 uses
 
 ```ts
 export function subscribeToChanges(listener: Listener, { ownDevice = false }: { ownDevice?: boolean } = {}): () => void
@@ -57,13 +56,3 @@ Subscribe to this user's change feed, to other devices' changes only unless `own
 ```ts
 export interface ChangeEvent
 ```
-
-<a id="interface-changeFeedConnection"></a>
-
-**`changeFeedConnection`** · `src/frontend/lib/client/streams/changes.ts:99` · constant · ×0 files · ×0 uses
-
-```ts
-export const changeFeedConnection: ConnectionStateSource
-```
-
-The change feed's connection state.

@@ -23,7 +23,7 @@ What a thread's context is made of, as the top bar's context popover shows it: t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContextBreakdown`](../../lib/domain/threads.ts.md#interface-ContextBreakdown) | re-export | ×4 | ×10 | from src/frontend/lib/domain/threads.ts | `src/frontend/features/pi/contextUsage.ts:16` |
+| [`ContextBreakdown`](../../lib/domain/threads.ts.md#interface-ContextBreakdown) | re-export | ×4 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/features/pi/contextUsage.ts:16` |
 | [`formatCount`](#interface-formatCount) | function | ×3 | ×13 | `950`, `11.5k`, `388k`, `1.05M`: three significant digits at most. | `src/frontend/features/pi/contextUsage.ts:128-133` |
 | [`ContextBarSegment`](#interface-ContextBarSegment) | interface | ×1 | ×1 | A bar segment: a part, the free space, or the compaction buffer. `share` is of the whole bar, 0..1. | `src/frontend/features/pi/contextUsage.ts:95` |
 | [`ContextDetail`](#interface-ContextDetail) | interface | ×1 | ×1 | One row under a part: a skill, a context file, a tool. | `src/frontend/features/pi/contextUsage.ts:25` |
@@ -37,7 +37,7 @@ What a thread's context is made of, as the top bar's context popover shows it: t
 
 <a id="interface-ContextBreakdown"></a>
 
-**`ContextBreakdown`** · `src/frontend/features/pi/contextUsage.ts:16` · re-export · ×4 files · ×10 uses
+**`ContextBreakdown`** · `src/frontend/features/pi/contextUsage.ts:16` · re-export · ×4 files · ×8 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md#interface-ContextBreakdown)
 

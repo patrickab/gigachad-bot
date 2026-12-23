@@ -14,7 +14,10 @@ Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyrigh
 ## Imported by
 
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
-- [`src/frontend/features/pi/tools/format.ts`](../../pi/tools/format.ts.md)
+- [`src/frontend/features/factory/ReviewStep.tsx`](../../factory/ReviewStep.tsx.md)
+- [`src/frontend/features/factory/TaskTimeline.tsx`](../../factory/TaskTimeline.tsx.md)
+- [`src/frontend/features/factory/WaveOutcome.tsx`](../../factory/WaveOutcome.tsx.md)
+- [`src/frontend/features/pi/FactoryTool.tsx`](../../pi/FactoryTool.tsx.md)
 
 ## Interfaces
 

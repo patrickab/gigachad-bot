@@ -30,6 +30,7 @@ Facts:
 
 - [`src/frontend/contexts/StartupReadContext.tsx`](../contexts/StartupReadContext.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../lib/client/index.ts.md)
+- [`src/frontend/lib/utils.ts`](../lib/utils.ts.md)
 
 ## Imported by
 
@@ -42,25 +43,34 @@ Facts:
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../features/chat/useProjectDocuments.ts.md)
 - [`src/frontend/features/editor/architecture/useArchitectureView.ts`](../features/editor/architecture/useArchitectureView.ts.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](../features/editor/canvas/attachments/CanvasAddMenu.tsx.md)
+- [`src/frontend/features/mobile/canvas/CanvasList.tsx`](../features/mobile/canvas/CanvasList.tsx.md)
+- [`src/frontend/features/mobile/chat/ChatConversation.tsx`](../features/mobile/chat/ChatConversation.tsx.md)
+- [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../features/mobile/workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/navigation/BranchContext.tsx`](../features/navigation/BranchContext.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../features/navigation/ProviderUsage.tsx.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../features/navigation/useCodeMounts.ts.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/useWorktrees.tsx`](../features/navigation/useWorktrees.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
+- [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/settings/ReasoningSelector.tsx`](../features/settings/ReasoningSelector.tsx.md)
+- [`src/frontend/features/threads/threadLists.ts`](../features/threads/threadLists.ts.md)
+- [`src/frontend/features/threads/threadSessions.ts`](../features/threads/threadSessions.ts.md)
+- [`src/frontend/features/threads/threadUsage.ts`](../features/threads/threadUsage.ts.md)
+- [`src/frontend/features/threads/threadWorkspace.ts`](../features/threads/threadWorkspace.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useResource`](#interface-useResource) | function | ×14 | ×16 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:43-45` |
-| [`useResourceFamily`](#interface-useResourceFamily) | function | ×3 | ×3 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:70-76` |
-| [`useResourceState`](#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:36-40` |
+| [`useResource`](#interface-useResource) | function | ×14 | ×16 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
+| [`useResourceOnMount`](#interface-useResourceOnMount) | function | ×8 | ×13 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds. | `src/frontend/hooks/useResource.ts:51-63` |
+| [`useResourceFamily`](#interface-useResourceFamily) | function | ×3 | ×3 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:88-94` |
+| [`useResourceState`](#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
 
 <a id="interface-useResource"></a>
 
-**`useResource`** · `src/frontend/hooks/useResource.ts:43-45` · function · ×14 files · ×16 uses
+**`useResource`** · `src/frontend/hooks/useResource.ts:46-48` · function · ×14 files · ×16 uses
 
 ```ts
 export function useResource<T>(label: string | null, resource: Resource<T>, enabled = true): T | undefined
@@ -68,9 +78,19 @@ export function useResource<T>(label: string | null, resource: Resource<T>, enab
 
 `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded.
 
+<a id="interface-useResourceOnMount"></a>
+
+**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-63` · function · ×8 files · ×13 uses
+
+```ts
+export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null }
+```
+
+`resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds.
+
 <a id="interface-useResourceFamily"></a>
 
-**`useResourceFamily`** · `src/frontend/hooks/useResource.ts:70-76` · function · ×3 files · ×3 uses
+**`useResourceFamily`** · `src/frontend/hooks/useResource.ts:88-94` · function · ×3 files · ×3 uses
 
 ```ts
 export function useResourceFamily<T>(label: string | null, family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>>
@@ -80,7 +100,7 @@ Values of `family`'s members under `keys`, the loaded ones only, the same object
 
 <a id="interface-useResourceState"></a>
 
-**`useResourceState`** · `src/frontend/hooks/useResource.ts:36-40` · function · ×2 files · ×2 uses
+**`useResourceState`** · `src/frontend/hooks/useResource.ts:39-43` · function · ×2 files · ×2 uses
 
 ```ts
 export function useResourceState<T>(label: string | null, resource: Resource<T>, enabled = true): { value: T | undefined; error: string | null }

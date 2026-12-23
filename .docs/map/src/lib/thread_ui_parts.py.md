@@ -12,6 +12,7 @@ UI-only parts of agent threads: long tool output for people (contract gigachad-t
 
 ## Imported by
 
+- [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
 - [`src/lib/thread_shell.py`](thread_shell.py.md)
