@@ -47,8 +47,8 @@ Agent records (contract agent-records): one record per launch of an agent, in it
 | [`AgentCaller`](#interface-AgentCaller) | type | ×7 | ×17 | `id`: the task's, the wave's, the session's, the plan's store or the workspace's (null for a caller without one: the… | `packages/agent-factory/src/agents/agent-runs.ts:22` |
 | [`readAgentRecords`](#interface-readAgentRecords) | function | ×6 | ×8 | The caller's records in file order; none without a log. | `packages/agent-factory/src/agents/agent-runs.ts:41-43` |
 | [`agentSessions`](#interface-agentSessions) | function | ×5 | ×5 | The distinct sessions the records of `handle` name, in order of their first launch. | `packages/agent-factory/src/agents/agent-runs.ts:56-58` |
-| [`AgentRecord`](#interface-AgentRecord) | type | ×3 | ×4 | `handle`: `&lt;type>:&lt;id>` (`contexts.get`'s handle); `at`: the launch, ISO. | `packages/agent-factory/src/agents/agent-runs.ts:24` |
-| [`agentSessionIds`](#interface-agentSessionIds) | function | ×3 | ×4 | The Pi session ids of the distinct sessions of `handle`, oldest first. | `packages/agent-factory/src/agents/agent-runs.ts:61-63` |
+| [`AgentRecord`](#interface-AgentRecord) | type | ×3 | ×5 | `handle`: `&lt;type>:&lt;id>` (`contexts.get`'s handle); `at`: the launch, ISO. | `packages/agent-factory/src/agents/agent-runs.ts:24` |
+| [`agentSessionIds`](#interface-agentSessionIds) | function | ×3 | ×3 | The Pi session ids of the distinct sessions of `handle`, oldest first. | `packages/agent-factory/src/agents/agent-runs.ts:61-63` |
 | [`callerKey`](#interface-callerKey) | function | ×3 | ×4 | The caller's file and directory name: `&lt;kind>-&lt;id URI-encoded>` (`none` for a caller without id). | `packages/agent-factory/src/agents/agent-runs.ts:27-29` |
 | [`recordAgentLaunch`](#interface-recordAgentLaunch) | function | ×3 | ×3 | Appends the record with one write, so launches from different processes never tear a line. | `packages/agent-factory/src/agents/agent-runs.ts:35-38` |
 | [`recordSessionThread`](#interface-recordSessionThread) | function | ×2 | ×2 | Appends `thread` to the session's threads unless it is already the last; null drops its entry. | `packages/agent-factory/src/agents/agent-runs.ts:102-107` |
@@ -99,7 +99,7 @@ The distinct sessions the records of `handle` name, in order of their first laun
 
 <a id="interface-AgentRecord"></a>
 
-**`AgentRecord`** · `packages/agent-factory/src/agents/agent-runs.ts:24` · type · ×3 files · ×4 uses
+**`AgentRecord`** · `packages/agent-factory/src/agents/agent-runs.ts:24` · type · ×3 files · ×5 uses
 
 ```ts
 export type AgentRecord
@@ -109,7 +109,7 @@ export type AgentRecord
 
 <a id="interface-agentSessionIds"></a>
 
-**`agentSessionIds`** · `packages/agent-factory/src/agents/agent-runs.ts:61-63` · function · ×3 files · ×4 uses
+**`agentSessionIds`** · `packages/agent-factory/src/agents/agent-runs.ts:61-63` · function · ×3 files · ×3 uses
 
 ```ts
 export function agentSessionIds(records: readonly AgentRecord[], handle: string): string[]

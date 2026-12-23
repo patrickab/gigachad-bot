@@ -32,7 +32,6 @@ Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
-- [`packages/agent-factory/src/plan/plan-stage.ts`](../plan/plan-stage.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/wave/wave-update.ts`](wave-update.ts.md)
 
@@ -40,7 +39,7 @@ Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`declareWave`](#interface-declareWave) | function | ×4 | ×4 | Declares a wave (`waves.start`) and pokes its runner; answers its view. | `packages/agent-factory/src/wave/wave-declare.ts:118-198` |
+| [`declareWave`](#interface-declareWave) | function | ×3 | ×3 | Declares a wave (`waves.start`) and pokes its runner; answers its view. | `packages/agent-factory/src/wave/wave-declare.ts:118-198` |
 | [`WavePlanSteps`](#interface-WavePlanSteps) | type | ×2 | ×2 | The plan steps of declaring or updating a plan's wave (`WAVE_PLAN_STEPS` in `plan-store.ts`), run where its checks… | `packages/agent-factory/src/wave/wave-declare.ts:108-115` |
 | [`addWaveTasks`](#interface-addWaveTasks) | function | ×1 | ×1 | Adds `tasks` (`waves.add`'s, unchecked specs) to the wave `waveId` names and pokes its runner; answers its view. | `packages/agent-factory/src/wave/wave-declare.ts:201-243` |
 | [`specificationIds`](#interface-specificationIds) | function | ×1 | ×1 | A `specifications` param: specification ids, duplicates dropped, order kept; undefined when not given. | `packages/agent-factory/src/wave/wave-declare.ts:79-84` |
@@ -50,7 +49,7 @@ Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the
 
 <a id="interface-declareWave"></a>
 
-**`declareWave`** · `packages/agent-factory/src/wave/wave-declare.ts:118-198` · function · ×4 files · ×4 uses
+**`declareWave`** · `packages/agent-factory/src/wave/wave-declare.ts:118-198` · function · ×3 files · ×3 uses
 
 ```ts
 export async function declareWave(params: WaveInput, { cwd, env, origin }: DeclareContext, planSteps: WavePlanSteps)

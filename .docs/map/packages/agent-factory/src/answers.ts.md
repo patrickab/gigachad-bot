@@ -124,17 +124,17 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveView`](#interface-WaveView) | interface | ×18 | ×57 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:206-259` |
+| [`WaveView`](#interface-WaveView) | interface | ×18 | ×59 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:206-259` |
 | [`State`](#interface-State) | type | ×16 | ×39 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:22` |
-| [`WaveStage`](#interface-WaveStage) | type | ×15 | ×35 |  | `packages/agent-factory/src/answers.ts:132` |
+| [`WaveStage`](#interface-WaveStage) | type | ×16 | ×37 |  | `packages/agent-factory/src/answers.ts:132` |
 | [`AgentLaunch`](#interface-AgentLaunch) | interface | ×14 | ×25 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:36-42` |
 | [`Usage`](#interface-Usage) | type | ×14 | ×47 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:104` |
 | [`TaskRole`](#interface-TaskRole) | type | ×12 | ×18 |  | `packages/agent-factory/src/answers.ts:91` |
-| [`PlanState`](#interface-PlanState) | interface | ×11 | ×46 |  | `packages/agent-factory/src/answers.ts:276-292` |
+| [`PlanState`](#interface-PlanState) | interface | ×11 | ×45 |  | `packages/agent-factory/src/answers.ts:276-292` |
 | [`WaveDeclaration`](#interface-WaveDeclaration) | interface | ×11 | ×24 | Line 1 of a wave's file. `base`: the commit the wave branched from; `origin`: the declaring Pi session's id. `after`:… | `packages/agent-factory/src/answers.ts:150-178` |
 | [`AgentType`](#interface-AgentType) | type | ×10 | ×19 |  | `packages/agent-factory/src/answers.ts:376` |
+| [`Tier`](#interface-Tier) | type | ×9 | ×28 |  | `packages/agent-factory/src/answers.ts:94` |
 | [`Finding`](#interface-Finding) | interface | ×8 | ×21 |  | `packages/agent-factory/src/answers.ts:43-50` |
-| [`Tier`](#interface-Tier) | type | ×8 | ×27 |  | `packages/agent-factory/src/answers.ts:94` |
 | [`AgentRow`](#interface-AgentRow) | interface | ×7 | ×31 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `packages/agent-factory/src/answers.ts:664-680` |
 | [`StoredSettings`](#interface-StoredSettings) | type | ×7 | ×15 | Settings as stored or given: every key optional. | `packages/agent-factory/src/answers.ts:100` |
 | [`TASK_ROLES`](#interface-TASK_ROLES) | constant | ×7 | ×12 | Which system prompt a task's agent starts with; absent: coder. | `packages/agent-factory/src/answers.ts:90` |
@@ -149,6 +149,7 @@
 | [`PlanView`](#interface-PlanView) | interface | ×5 | ×17 | A plan's own agents as clients see them: its architect and its scouts (caller kind `plan`), rows above the waves.… | `packages/agent-factory/src/answers.ts:298-305` |
 | [`Settings`](#interface-Settings) | interface | ×5 | ×8 |  | `packages/agent-factory/src/answers.ts:24-34` |
 | [`Timeout`](#interface-Timeout) | type | ×5 | ×9 | A limit a step ran into: what timed out, after how long. | `packages/agent-factory/src/answers.ts:106` |
+| [`UiCheck`](#interface-UiCheck) | interface | ×5 | ×11 | One check a reviewer ran (or could not run) in the task's running preview; it never rejects on its own. | `packages/agent-factory/src/answers.ts:54-62` |
 | [`Unknown`](#interface-Unknown) | interface | ×5 | ×6 | Data a derivation could not know; `why`: one line. | `packages/agent-factory/src/answers.ts:658-662` |
 | [`WaveDependency`](#interface-WaveDependency) | interface | ×5 | ×8 | A cross-repository dependency of a plan wave: the primary checkout of the other repository and the full sha it is… | `packages/agent-factory/src/answers.ts:143` |
 | [`WaveReason`](#interface-WaveReason) | type | ×5 | ×9 |  | `packages/agent-factory/src/answers.ts:133` |
@@ -163,7 +164,6 @@
 | [`THINKING_LEVELS`](#interface-THINKING_LEVELS) | constant | ×4 | ×5 | The thinking levels of a wave's orchestrator, lowest first. | `packages/agent-factory/src/answers.ts:140` |
 | [`TIERS`](#interface-TIERS) | constant | ×4 | ×7 | The model tiers a project names; `roles` say which role runs on which. | `packages/agent-factory/src/answers.ts:93` |
 | [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×4 | ×16 |  | `packages/agent-factory/src/answers.ts:141` |
-| [`UiCheck`](#interface-UiCheck) | interface | ×4 | ×10 | One check a reviewer ran (or could not run) in the task's running preview; it never rejects on its own. | `packages/agent-factory/src/answers.ts:54-62` |
 | [`WorkspacesListAnswer`](#interface-WorkspacesListAnswer) | type | ×4 | ×5 | The answer of `workspaces.list`: released workspaces excluded; `version` is `workspaces.get`'s. | `packages/agent-factory/src/answers.ts:829` |
 | [`AgentTable`](#interface-AgentTable) | interface | ×3 | ×5 |  | `packages/agent-factory/src/answers.ts:767-775` |
 | [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×3 | ×4 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs and its relation graph. | `packages/agent-factory/src/answers.ts:704` |
@@ -275,7 +275,7 @@
 
 <a id="interface-WaveView"></a>
 
-**`WaveView`** · `packages/agent-factory/src/answers.ts:206-259` · interface · ×18 files · ×57 uses
+**`WaveView`** · `packages/agent-factory/src/answers.ts:206-259` · interface · ×18 files · ×59 uses
 
 ```ts
 export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | "base" | "contracts">
@@ -297,7 +297,7 @@ verdict comes as `/factory reviewed`.
 
 <a id="interface-WaveStage"></a>
 
-**`WaveStage`** · `packages/agent-factory/src/answers.ts:132` · type · ×15 files · ×35 uses
+**`WaveStage`** · `packages/agent-factory/src/answers.ts:132` · type · ×16 files · ×37 uses
 
 ```ts
 export type WaveStage
@@ -333,7 +333,7 @@ export type TaskRole
 
 <a id="interface-PlanState"></a>
 
-**`PlanState`** · `packages/agent-factory/src/answers.ts:276-292` · interface · ×11 files · ×46 uses
+**`PlanState`** · `packages/agent-factory/src/answers.ts:276-292` · interface · ×11 files · ×45 uses
 
 ```ts
 export interface PlanState
@@ -360,20 +360,20 @@ A wave without `after` starts at once on `base`, even while its `proof` runs: it
 export type AgentType
 ```
 
+<a id="interface-Tier"></a>
+
+**`Tier`** · `packages/agent-factory/src/answers.ts:94` · type · ×9 files · ×28 uses
+
+```ts
+export type Tier
+```
+
 <a id="interface-Finding"></a>
 
 **`Finding`** · `packages/agent-factory/src/answers.ts:43-50` · interface · ×8 files · ×21 uses
 
 ```ts
 export interface Finding
-```
-
-<a id="interface-Tier"></a>
-
-**`Tier`** · `packages/agent-factory/src/answers.ts:94` · type · ×8 files · ×27 uses
-
-```ts
-export type Tier
 ```
 
 <a id="interface-AgentRow"></a>
@@ -509,6 +509,16 @@ export type Timeout
 
 A limit a step ran into: what timed out, after how long.
 
+<a id="interface-UiCheck"></a>
+
+**`UiCheck`** · `packages/agent-factory/src/answers.ts:54-62` · interface · ×5 files · ×11 uses
+
+```ts
+export interface UiCheck
+```
+
+One check a reviewer ran (or could not run) in the task's running preview; it never rejects on its own.
+
 <a id="interface-Unknown"></a>
 
 **`Unknown`** · `packages/agent-factory/src/answers.ts:658-662` · interface · ×5 files · ×6 uses
@@ -639,16 +649,6 @@ The model tiers a project names; `roles` say which role runs on which.
 ```ts
 export type ThinkingLevel
 ```
-
-<a id="interface-UiCheck"></a>
-
-**`UiCheck`** · `packages/agent-factory/src/answers.ts:54-62` · interface · ×4 files · ×10 uses
-
-```ts
-export interface UiCheck
-```
-
-One check a reviewer ran (or could not run) in the task's running preview; it never rejects on its own.
 
 <a id="interface-WorkspacesListAnswer"></a>
 

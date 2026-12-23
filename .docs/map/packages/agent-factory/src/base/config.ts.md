@@ -36,11 +36,11 @@ The repo's side of a factory task: `factory.yaml` and the role prompts `.factory
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadTaskFiles`](#interface-loadTaskFiles) | function | ×9 | ×13 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:196-206` |
+| [`loadTaskFiles`](#interface-loadTaskFiles) | function | ×10 | ×14 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:196-206` |
 | [`FactoryConfig`](#interface-FactoryConfig) | interface | ×5 | ×8 |  | `packages/agent-factory/src/base/config.ts:18-49` |
 | [`hookTimeoutMs`](#interface-hookTimeoutMs) | function | ×2 | ×3 | The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests. | `packages/agent-factory/src/base/config.ts:64-66` |
 | [`runAfterCreate`](#interface-runAfterCreate) | function | ×2 | ×2 | Runs `hooks` (default: `hooks.after_create` of the worktree's `factory.yaml`) in `worktree`; throws on the first that… | `packages/agent-factory/src/base/config.ts:69-77` |
-| [`ReviewPreview`](#interface-ReviewPreview) | interface | ×1 | ×2 |  | `packages/agent-factory/src/base/config.ts:51-56` |
+| [`ReviewPreview`](#interface-ReviewPreview) | interface | ×1 | ×4 |  | `packages/agent-factory/src/base/config.ts:51-56` |
 | [`TaskFiles`](#interface-TaskFiles) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/config.ts:186-190` |
 | [`parseFactoryConfig`](#interface-parseFactoryConfig) | function | ×1 | ×1 | `raw` is the parsed YAML document. A missing or empty file (`undefined`, `null`) means no hooks and no gates. | `packages/agent-factory/src/base/config.ts:123-162` |
 | [`parseFactoryYaml`](#interface-parseFactoryYaml) | function | ×1 | ×1 | `factory.yaml` text as `parseFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. | `packages/agent-factory/src/base/config.ts:165-173` |
@@ -50,7 +50,7 @@ The repo's side of a factory task: `factory.yaml` and the role prompts `.factory
 
 <a id="interface-loadTaskFiles"></a>
 
-**`loadTaskFiles`** · `packages/agent-factory/src/base/config.ts:196-206` · function · ×9 files · ×13 uses
+**`loadTaskFiles`** · `packages/agent-factory/src/base/config.ts:196-206` · function · ×10 files · ×14 uses
 
 ```ts
 export async function loadTaskFiles(exec: Exec, root: string, base: string): Promise<TaskFiles>
@@ -88,7 +88,7 @@ Runs `hooks` (default: `hooks.after_create` of the worktree's `factory.yaml`) in
 
 <a id="interface-ReviewPreview"></a>
 
-**`ReviewPreview`** · `packages/agent-factory/src/base/config.ts:51-56` · interface · ×1 files · ×2 uses
+**`ReviewPreview`** · `packages/agent-factory/src/base/config.ts:51-56` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface ReviewPreview

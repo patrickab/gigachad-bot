@@ -23,6 +23,7 @@ Factory task state, without Pi, git or I/O.
 - [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
+- [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/plan/target-sync.ts`](../plan/target-sync.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
@@ -82,6 +83,7 @@ Factory task state, without Pi, git or I/O.
 | [`conflictFeedback`](#interface-conflictFeedback) | function | ×2 | ×4 | The task branch does not rebase cleanly onto `branch`: the conflicting files and how to resolve them. `leftOpen`: a… | `packages/agent-factory/src/task/state.ts:425-430` |
 | [`customDraft`](#interface-customDraft) | function | ×2 | ×10 |  | `packages/agent-factory/src/task/state.ts:356-358` |
 | [`isFactoryTurn`](#interface-isFactoryTurn) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/state.ts:29` |
+| [`minorFindings`](#interface-minorFindings) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/state.ts:76-78` |
 | [`stateDraft`](#interface-stateDraft) | function | ×2 | ×21 |  | `packages/agent-factory/src/task/state.ts:360-362` |
 | [`CommitAskDraft`](#interface-CommitAskDraft) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:229-235` |
 | [`CustomEntry`](#interface-CustomEntry) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:213-217` |
@@ -102,7 +104,6 @@ Factory task state, without Pi, git or I/O.
 | [`isFactoryPrompt`](#interface-isFactoryPrompt) | function | ×1 | ×2 | A user message the plugin sent itself: a `/factory` command or the prompt of `/factory retry`. | `packages/agent-factory/src/task/state.ts:322-324` |
 | [`mapGapsFeedback`](#interface-mapGapsFeedback) | function | ×1 | ×2 | The map gaps of the change (`mapGaps`): the files to give a header comment and the overviews and notes to confirm or… | `packages/agent-factory/src/task/state.ts:408-419` |
 | [`mergeFailedPrompt`](#interface-mergeFailedPrompt) | function | ×1 | ×1 | The prompt of `/factory retry` after a failed merge: no message the coder saw holds the merge's error. | `packages/agent-factory/src/task/state.ts:310-312` |
-| [`minorFindings`](#interface-minorFindings) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:76-78` |
 | [`missingTestsFeedback`](#interface-missingTestsFeedback) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:403-405` |
 | [`parseStartPayload`](#interface-parseStartPayload) | function | ×1 | ×1 | The payload of `/factory start &lt;json>`, which `launchTask` wrote from resolved settings. Throws on a wrong one. | `packages/agent-factory/src/task/state.ts:454-459` |
 | [`protectedFeedback`](#interface-protectedFeedback) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:399-401` |
@@ -332,6 +333,14 @@ export function customDraft<K extends EntryType>(customType: K, data: EntryData[
 export const isFactoryTurn
 ```
 
+<a id="interface-minorFindings"></a>
+
+**`minorFindings`** · `packages/agent-factory/src/task/state.ts:76-78` · function · ×2 files · ×2 uses
+
+```ts
+export function minorFindings(round: number, findings: readonly Finding[]): MinorFinding[]
+```
+
 <a id="interface-stateDraft"></a>
 
 **`stateDraft`** · `packages/agent-factory/src/task/state.ts:360-362` · function · ×2 files · ×21 uses
@@ -513,14 +522,6 @@ export function mergeFailedPrompt(error: string): string
 ```
 
 The prompt of `/factory retry` after a failed merge: no message the coder saw holds the merge's error.
-
-<a id="interface-minorFindings"></a>
-
-**`minorFindings`** · `packages/agent-factory/src/task/state.ts:76-78` · function · ×1 files · ×1 uses
-
-```ts
-export function minorFindings(round: number, findings: readonly Finding[]): MinorFinding[]
-```
 
 <a id="interface-missingTestsFeedback"></a>
 

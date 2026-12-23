@@ -36,7 +36,7 @@ A plan store's own log and its kept fold (contract `plan-state`): whether a plan
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`readPlanState`](#interface-readPlanState) | function | ×15 | ×20 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:60-64` |
-| [`appendPlanEvent`](#interface-appendPlanEvent) | function | ×3 | ×7 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:70-82` |
+| [`appendPlanEvent`](#interface-appendPlanEvent) | function | ×2 | ×6 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:70-82` |
 | [`runDir`](#interface-runDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-state.ts:27` |
 | [`NewPlanEvent`](#interface-NewPlanEvent) | type | ×0 | ×0 | A plan event as its writer gives it: `at` is stamped at the append. | `packages/agent-factory/src/plan/plan-state.ts:23` |
 | [`PlanEvent`](#interface-PlanEvent) | type | ×0 | ×0 |  | `packages/agent-factory/src/plan/plan-state.ts:15-20` |
@@ -53,7 +53,7 @@ The kept fold of `store`; null when the store is no plan.
 
 <a id="interface-appendPlanEvent"></a>
 
-**`appendPlanEvent`** · `packages/agent-factory/src/plan/plan-state.ts:70-82` · function · ×3 files · ×7 uses
+**`appendPlanEvent`** · `packages/agent-factory/src/plan/plan-state.ts:70-82` · function · ×2 files · ×6 uses
 
 ```ts
 export async function appendPlanEvent(store: string, event: NewPlanEvent | ((state: PlanState | null) => Promise<NewPlanEvent | null>)): Promise<PlanState | null>
