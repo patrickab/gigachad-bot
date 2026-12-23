@@ -1,6 +1,6 @@
 /** The brainstorm answer of waves.list and brainstorm.get (`brainstorm-answer.ts`), over the fixture of `core-test-kit.ts`. */
 import { describe, expect } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
@@ -118,6 +118,31 @@ describe("waves", () => {
       writeFileSync(runnerEnd, "");
       await runner.exited;
     }
+  });
+
+  test("waves.list {origin} and the wave's reads still answer once the repository of a merged wave is deleted", async () => {
+    mkdirSync(join(caseDir, "stores"));
+    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
+    const brainstormRepo = makeRepo(true, "brainstormed");
+    const factoryRepo = await registeredRepo();
+    const { plan: store } = await startPlanStore(factoryRepo);
+    const plans = (await openBrainstorm(brainstormRepo)).logs.plan;
+    const plan = await plans.add({ plan_name: "gone", approved: "yes" }, "user");
+    await plans.edit(plan.id, { factory_plans: [store] }, "factory", plan.seq);
+    const { id } = await startWave(factoryRepo, [spec("a")], { plan: store });
+    const merged = git(factoryRepo, "rev-parse", "HEAD").trim();
+    const task = { ...fakeRecord(taskId(1), factoryRepo), wave: id, plan: store };
+    await writeTask(task);
+    writeSession(task, [TASK_ENTRY, { type: "custom", customType: "factory-merge", timestamp: "2026-01-01T00:00:05.000Z", data: { ok: true, commit: merged, error: null, depsSynced: false } }]);
+    await appendWaveEvent(id, { kind: "tasks", tasks: [{ ...spec("done"), id: task.id }] });
+    await appendWaveEvent(id, { kind: "task", key: "done", taskId: task.id, sessionId: task.sessionId });
+    await appendWaveEvent(id, { at: new Date().toISOString(), kind: "stage", stage: "merged", reason: null });
+    const marked = `marked-${crypto.randomUUID()}`;
+    await markBrainstormSession(marked, brainstormRepo);
+    rmSync(factoryRepo, { recursive: true });
+
+    const reads: [string, Record<string, string>][] = [["waves.list", { origin: marked }], ["brainstorm.get", { repo: brainstormRepo }], ["waves.get", { id }], ["waves.table", { wave: id }]];
+    for (const [action, params] of reads) expect(await callAction(action, params, { cwd: brainstormRepo })).toBeDefined();
   });
 
   test("a plan reads cancelled once every wave of its stores is cancelled, building while one is not", async () => {

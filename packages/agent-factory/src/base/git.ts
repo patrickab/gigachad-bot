@@ -325,14 +325,18 @@ async function ifPresent<T>(read: Promise<T>): Promise<T | null> {
   }
 }
 
-/** `diffFileCounts`, or null when `base` or `tree` is no longer in the repository. */
+/** Whether the repository was deleted since it was recorded: git cannot even be spawned in it. */
+const isRepositoryGone = (root: string): boolean => !existsSync(root);
+
+/** `diffFileCounts`, or null when the repository, `base` or `tree` is gone. */
 export async function diffFileCountsIfPresent(exec: Exec, root: string, base: string, tree: string): Promise<FileCounts[] | null> {
+  if (isRepositoryGone(root)) return null;
   return ifPresent(diffFileCounts(exec, root, base, tree));
 }
 
-/** The short hash and subject line of each of `commits` (full hashes) still in the repository, by full hash: one git spawn. */
+/** The short hash and subject line of each of `commits` (full hashes) still in the repository, by full hash: at most one git spawn. */
 export async function commitTitlesIfPresent(exec: Exec, root: string, commits: readonly string[]): Promise<Map<string, { hash: string; title: string }>> {
-  if (commits.length === 0) return new Map();
+  if (commits.length === 0 || isRepositoryGone(root)) return new Map();
   const output = await git(exec, root, ["log", "--no-walk", "--ignore-missing", "--format=%H%x00%h%x00%s", ...commits]);
   const lines = output.split("\n").filter((line) => line !== "");
   return new Map(lines.map((line) => {
