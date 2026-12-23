@@ -17,7 +17,7 @@ import { defaultBranch } from "harness-bridge";
 import type { WorkspaceState, WorkspaceView } from "../answers.ts";
 import { git, snapshotTree } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
-import { runCommand } from "../base/run.ts";
+import { isSandboxCall, runCommand } from "../base/run.ts";
 import { factoryHome, loadSettings, registeredRepos, resolveSettings } from "../base/settings.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 import { pinSlot, unpinSlot, piSlotCap, type SlotOwner } from "../pool/pi-slots.ts";
@@ -214,8 +214,9 @@ async function isHeldByTarget({ repo, branch, target }: WorkspaceRecord): Promis
   return (await git(runCommand, repo, ["rev-list", "--count", `refs/heads/${target}..refs/heads/${branch}`])) === "0";
 }
 
-/** Releases every open workspace idle longer than its repository's `workspaceIdleDays`; one landing or reviewing waits for its job. */
+/** Releases every open workspace idle longer than its repository's `workspaceIdleDays`; one landing or reviewing waits for its job. Nothing for a sandbox. */
 export async function releaseIdleWorkspaces(): Promise<void> {
+  if (isSandboxCall()) return;
   const now = Date.now();
   for (const record of await listWorkspaces()) {
     const isResting = record.state === "open" || record.state === "conflict";

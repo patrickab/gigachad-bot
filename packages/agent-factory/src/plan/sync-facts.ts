@@ -8,7 +8,7 @@
  *   graph, direct imports only)
  */
 import { listWaves } from "../wave/wave-store.ts";
-import { baseProof, proofView, redProof } from "../wave/gates-prove.ts";
+import { baseProof, needsProof, proofView, redProof, usableProof } from "../wave/gates-prove.ts";
 import { commitSubjects } from "../wave/wave-fixes.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
 import { git, nulList, worktreeChangedPaths } from "../base/git.ts";
@@ -31,12 +31,24 @@ export const SYNC_DIFF_LINES = 400;
  * green already, so the author of an unproven commit is outside it.
  */
 export async function targetGate(repo: string, target: string, commit: string, fallbackOrigin: string | null, env: RunnerEnv): Promise<TargetGate> {
+  const recorded = await recordedTargetGate(repo, commit);
+  if (recorded !== null) return recorded;
+  const proofId = await baseProof(repo, target, commit, fallbackOrigin, null, env);
+  return proofId === null ? GREEN : gateOfProof(proofId);
+}
+
+/** `targetGate` from what is recorded, starting nothing; null when only a new proof can tell. */
+export async function recordedTargetGate(repo: string, commit: string): Promise<TargetGate | null> {
   const waves = await listWaves({ repo });
   if (await isLandedByPlan(waves, commit)) return GREEN;
   const red = await redProof(repo, commit);
   if (red !== undefined) return { state: "failing", proof: red.id, step: red.failing?.step ?? "" };
-  const proofId = await baseProof(repo, target, commit, fallbackOrigin, null, env);
-  if (proofId === null) return GREEN;
+  if (!(await needsProof(repo, commit))) return GREEN;
+  const proofId = await usableProof(repo, commit);
+  return proofId === null ? null : gateOfProof(proofId);
+}
+
+async function gateOfProof(proofId: string): Promise<TargetGate> {
   const proof = await proofView(proofId);
   if (proof.state === "running") return { state: "pending", proof: proofId };
   if (proof.state === "failing") return { state: "failing", proof: proofId, step: proof.failing?.step ?? "" };
