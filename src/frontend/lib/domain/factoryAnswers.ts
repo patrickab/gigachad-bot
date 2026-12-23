@@ -99,6 +99,7 @@ const WAVE: Spec<WaveView> = {
     id: "string", repo: "string", tag: "string", plan: { nullable: "string" }, title: "string",
     request: { optional: "string" }, goal: { optional: "string" }, thinking: { optional: "string" },
     specifications: { optional: STRINGS }, branch: "string", target: "string", proof: { optional: "string" },
+    dependencies: { optional: { array: { fields: { repo: "string", commit: "string" } } } },
     origin: { nullable: "string" }, createdAt: "string", after: STRINGS, stackedOn: STRINGS, stage: "string", stages: STRINGS,
     reason: { nullable: "string" }, detail: { nullable: "string" }, running: "boolean", interrupted: "boolean", stuck: "boolean",
     attention: "boolean", waitingForSlot: { optional: "string" },
@@ -122,6 +123,11 @@ const WAVE: Spec<WaveView> = {
         fields: {
           round: "number", at: "string", sessionId: { nullable: "string" }, agent: AGENT_LAUNCH, verdict: "string", status: "string",
           findings: { array: { fields: { ...FINDING_FIELDS, severity: "string", unchanged: { optional: "boolean" } } } },
+          uiChecks: {
+            optional: {
+              array: { fields: { check: "string", result: "string", screenshot: { optional: "string" }, detail: { optional: "string" } } },
+            },
+          },
           usage: USAGE, wallMs: "number",
         },
       },
@@ -360,6 +366,7 @@ const WAVE_LIST: Spec<CheckedWaveList> = {
       },
     },
     agents: { fields: { rows: { array: AGENT_ROW }, window: WINDOW, foot: { array: TYPE_TOTAL }, totals: { array: TYPE_TOTAL } } },
+    brainstormRef: { nullable: { fields: { repo: "string", store: "string" } } },
     brainstorm: { nullable: BRAINSTORM },
   },
 }
@@ -416,7 +423,7 @@ const ROLE_INSIGHT: Spec<RoleInsight> = {
     cost: NULLABLE_NUMBER,
     tokensByKind: { fields: { uncached: "number", cacheRead: "number", cacheWrite: "number", output: "number", reasoning: "number" } },
     wallMs: { fields: { sum: NULLABLE_NUMBER, median: NULLABLE_NUMBER } },
-    turns: "number", failedCalls: "number",
+    turns: "number", failedCalls: "number", probes: "number",
     box: { fields: { cost: { nullable: FIVE_NUMBERS }, wallMs: { nullable: FIVE_NUMBERS }, output: { nullable: FIVE_NUMBERS } } },
     outliers: {
       array: {
@@ -532,6 +539,13 @@ const INSIGHTS: Spec<Insights> = {
       nullable: {
         array: {
           fields: { tool: "string", failures: "number", byRole: { fields: keyedFields(AGENT_TYPES, { optional: "number" } as const) } },
+        },
+      },
+    },
+    probes: {
+      nullable: {
+        array: {
+          fields: { tool: "string", probes: "number", byRole: { fields: keyedFields(AGENT_TYPES, { optional: "number" } as const) } },
         },
       },
     },

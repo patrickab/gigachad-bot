@@ -35,6 +35,7 @@ const LIST: FactoryWaveList = {
     unknown: [],
   },
   agents: { rows: [], window: { kind: "all" }, foot: [], totals: [] },
+  brainstormRef: null,
   brainstorm: null,
 }
 
@@ -79,7 +80,7 @@ describe("useSessionWaves", () => {
     const result = renderHook()
     await waitFor(() => expect(result.current?.tree).toEqual(LIST.tree))
     const listCalls = api.callFactory.mock.calls.filter(([action]) => action === "waves.list")
-    expect(listCalls).toEqual([["waves.list", { origin: "me" }]])
+    expect(listCalls).toEqual([["waves.list", { origin: "me", brief: true }]])
     expect(result.current).toMatchObject({ waves: LIST.waves, agents: LIST.agents, orchestrators: LIST.orchestrators, plans: LIST.plans })
     expect(api.callFactory.mock.calls.some(([action]) => action === "sessions.cost")).toBe(false)
   })
@@ -144,19 +145,19 @@ describe("useSessionWaves store", () => {
 })
 
 describe("useSessionWaves brainstorm", () => {
-  const BRAINSTORM = { ...ANSWER_SAMPLES["brainstorm.get"], repo: "/git/repo", store: "repo/brainstorm" }
-  const BRAINSTORM_LIST: FactoryWaveList = { ...LIST, waves: [], tree: { ...LIST.tree, now: [] }, brainstorm: BRAINSTORM }
+  const BRAINSTORM_REF = { repo: "/git/repo", store: "repo/brainstorm" }
+  const BRAINSTORM_LIST: FactoryWaveList = { ...LIST, waves: [], tree: { ...LIST.tree, now: [] }, brainstormRef: BRAINSTORM_REF }
 
   it.each([
-    ["with a brainstorm", BRAINSTORM_LIST, { repo: "/git/repo", store: "repo/brainstorm" }],
-    ["without a brainstorm field", LIST, null],
+    ["with a brainstorm", BRAINSTORM_LIST, BRAINSTORM_REF],
+    ["without a brainstorm", LIST, null],
   ])("exposes the brainstorm of an answer %s", async (_name, answer, brainstormRef) => {
     const stored = stubWritableStorage()
     api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? answer : action === "decisions.list" ? { decisions: [] } : { tasks: [] }))
     const result = renderHook()
     await waitFor(() => expect(result.current?.tree).toEqual(answer.tree))
     expect(result.current?.brainstorm).toEqual(brainstormRef)
-    expect(JSON.parse(stored[STORE_KEY]).brainstorm ?? null).toEqual(answer.brainstorm ?? null)
+    expect(JSON.parse(stored[STORE_KEY]).brainstormRef).toEqual(answer.brainstormRef)
   })
 })
 
