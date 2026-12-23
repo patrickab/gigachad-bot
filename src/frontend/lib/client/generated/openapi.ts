@@ -5643,6 +5643,7 @@ export interface components {
             last_land: components["schemas"]["WorkspaceLanding"] | null;
             review: components["schemas"]["WorkspaceReview"] | null;
             follow_up: components["schemas"]["FollowUp"] | null;
+            full_run?: components["schemas"]["WorkspaceFullRun"] | null;
         };
         /**
          * ThreadWorkspaceState
@@ -5922,6 +5923,33 @@ export interface components {
             files: string[];
             /** Target */
             target: string;
+        };
+        /**
+         * WorkspaceFixTask
+         * @description The factory task that repairs the target after a failed full run.
+         */
+        WorkspaceFixTask: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * WorkspaceFullRun
+         * @description The full gates on the landed commit.
+         *
+         *     - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
+         *     - `failing`: the failed gate's command or what broke
+         */
+        WorkspaceFullRun: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "passed" | "failed" | "error";
+            /** Failing */
+            failing: string | null;
+            fix_task: components["schemas"]["WorkspaceFixTask"] | null;
         };
         /**
          * WorkspaceLanding

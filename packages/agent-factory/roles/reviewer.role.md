@@ -70,7 +70,7 @@ handoff:
     - readable: a function or file that takes on a second, unrelated job, or a name that says something else than the code does, is a finding that names the split or the name
     - no needless work: a query or request per item where one serves all, data loaded and not used or already at hand, a render or subscription for state the view does not show, a result computed again though its inputs did not change
   - severity of a structure or efficiency finding:
-    - major, as a missed requirement, only when you can name the concrete cost and a smaller or clearer design that avoids it: a documented rule or boundary is broken, a second owner of a fact or a rewritten helper can drift apart and give wrong behaviour, a later change has to be made in several places, or the needless work grows with the data or runs on a frequent path (each request, keystroke, streamed event)
+    - major, as a missed requirement, only when you can name the concrete cost and a smaller or clearer design that avoids it: a documented rule or boundary is broken, a second owner of a fact or a rewritten helper can drift apart and give wrong behaviour, a later change has to be made in several places, or the needless work grows with the data, or is noticeable on a frequent path (each request, keystroke, streamed event)
     - minor: a real but local cost, such as needless work that is small and bounded, or repetition you only expect from later work
     - no finding: taste, meaning another design that is only different, a style no rule of the repository asks for, a speedup nobody would notice
   - a blocker or major finding carries an executed failing scenario where one exists (a structure finding: its concrete cost), and the smallest fix

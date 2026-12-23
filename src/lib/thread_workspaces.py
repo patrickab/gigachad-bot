@@ -19,6 +19,8 @@
 - The context file (deviation `contextFiles`) lives under `$XDG_STATE_HOME/gigachad-bot/thread-workspaces/`, outside
   the worktree, one per workspace; forks share it through their copied config record. It is removed only once the
   workspace ended (or never got a thread): the engine reads it at every turn of an open workspace's threads
+- After a landing the factory runs the full gates on the landed commit (`full_run`, contract workspace-full-run); a factory
+  release without them answers no `fullRun`, read as None
 - A bound workspace the factory no longer knows (`workspaces.get` answers `not_found`) counts as released, described
   by what the row kept from its opening
 - A factory refusal escapes as `lib.factory_cli.FactoryCallError`, except `not_found` on open (no registered
@@ -149,6 +151,25 @@ class PendingFollowUp(FollowUp):
         return attempt if attempt <= MAX_FIX_ATTEMPTS else None
 
 
+class WorkspaceFixTask(BaseModel):
+    """The factory task that repairs the target after a failed full run."""
+
+    id: str
+    title: str
+
+
+class WorkspaceFullRun(BaseModel):
+    """The full gates on the landed commit.
+
+    - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
+    - `failing`: the failed gate's command or what broke
+    """
+
+    state: Literal["running", "passed", "failed", "error"]
+    failing: str | None
+    fix_task: WorkspaceFixTask | None
+
+
 class ThreadWorkspace(BaseModel):
     """A thread's factory workspace: its branch, its folder (None once released) and its state."""
 
@@ -164,6 +185,7 @@ class ThreadWorkspace(BaseModel):
     last_land: WorkspaceLanding | None
     review: WorkspaceReview | None
     follow_up: FollowUp | None
+    full_run: WorkspaceFullRun | None = None
 
     @property
     def is_ended(self) -> bool:
@@ -416,6 +438,7 @@ class _FollowUpLocks:
 
     - A session may take a lock it already has again, so `_holders` keeps the callers within this process apart
     - One thread runs every acquire and release in order: a release also undoes an acquire whose caller was cancelled
+    - A broken connection frees every lock: its replacement takes those of the `_holders` again
     """
 
     def __init__(self, pool: ConnectionPool) -> None:
@@ -467,6 +490,8 @@ class _FollowUpLocks:
             self._return_connection(self._connection)
         if self._connection is None:
             self._connection = self._pool.getconn()
+            for thread_id in self._holders:
+                self._call_lock_function("pg_try_advisory_lock", thread_id)
         return self._connection
 
     def _return_unused_connection(self) -> None:
@@ -568,6 +593,7 @@ def _thread_workspace(view: dict[str, Any]) -> ThreadWorkspace:
     try:
         last_land = view["lastLand"]
         review_view = view["review"]
+        full_run = view.get("fullRun")
         return ThreadWorkspace(
             id=view["id"],
             title=view["title"],
@@ -591,6 +617,11 @@ def _thread_workspace(view: dict[str, Any]) -> ThreadWorkspace:
                 has_brief=review_view.get("brief") is not None,
             ),
             follow_up=None,
+            full_run=None if full_run is None else WorkspaceFullRun(
+                state=full_run["state"],
+                failing=full_run["failing"],
+                fix_task=full_run["fixTask"],
+            ),
         )
     except (KeyError, TypeError, ValidationError) as exc:
         raise UpstreamContractError(f"The factory answered a workspace of an unknown shape: {exc}") from exc

@@ -115,6 +115,48 @@ test.each(refusals)(
 );
 
 test(
+  "a file a gate repairs lands repaired",
+  async () => {
+    const repo = await registeredRepo();
+    // The repair fails its step too: what is left to fix by hand refuses nothing.
+    commitOnMain(repo, "factory.yaml", 'gates: [["sh", "-c", "echo repaired > b.txt; exit 3"]]\ntask_gates: [["grep", "-q", "repaired", "b.txt"]]\ngates_at_task_merge: false\n');
+    const workspace = await open(repo);
+    writeFileSync(join(workspace.path!, "b.txt"), "broken\n");
+
+    const landed = await land(workspace);
+
+    expect(landed).toMatchObject({ state: "landed", lastLand: { ok: true } });
+    expect(git(repo, "show", "main:b.txt")).toBe("repaired");
+  },
+  TEST_TIMEOUT_MS,
+);
+
+const PASSING = '[["true"]]';
+const FAILING = '[["sh", "-c", "exit 3"]]';
+const blockingCases: [string, string, "landed" | "open"][] = [
+  ["gates_at_task_merge false, failing gates", `gates: ${FAILING}\ntask_gates: ${PASSING}\ngates_at_task_merge: false\n`, "landed"],
+  ["gates_at_task_merge false, failing task_gates", `gates: ${PASSING}\ntask_gates: ${FAILING}\ngates_at_task_merge: false\n`, "open"],
+  ["gates_at_task_merge false, failing gates and no task_gates", `gates: ${FAILING}\ngates_at_task_merge: false\n`, "open"],
+  ["gates_at_task_merge true, failing gates", `gates: ${FAILING}\ntask_gates: ${PASSING}\ngates_at_task_merge: true\n`, "open"],
+];
+
+test.each(blockingCases)(
+  "%s: the landing ends as its blocking gates say",
+  async (_case, factoryYaml, state) => {
+    const repo = await registeredRepo();
+    commitOnMain(repo, "factory.yaml", factoryYaml);
+    const workspace = await open(repo);
+    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+
+    const ended = await land(workspace);
+
+    const lastLand = state === "landed" ? { ok: true } : { ok: false, reason: "gates" };
+    expect(ended).toMatchObject({ state, lastLand });
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
   "a workspace whose sync's conflict markers are left is refused conflict and stays in conflict, its files as before",
   async () => {
     const repo = await registeredRepo();

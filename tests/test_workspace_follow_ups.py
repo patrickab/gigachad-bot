@@ -9,6 +9,7 @@ import time
 from typing import Any
 from uuid import UUID
 
+from psycopg import OperationalError
 from psycopg_pool import ConnectionPool
 import pytest
 
@@ -19,7 +20,8 @@ from lib import engine, factory_cli, thread_workspaces, workspace_follow_ups, wo
 from lib.factory_cli import FactoryCallError
 from lib.thread_owners import ThreadOwners
 from lib.thread_ui_parts import ThreadUiParts
-from tests.conftest import create_user, route_client
+from tests.conftest import create_user
+from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -358,7 +360,9 @@ def test_a_cancelled_wait_for_the_lock_leaves_it_free(pool, database_url):
 
         only_connection = own_pool.getconn()
         holding = asyncio.create_task(hold())
-        await asyncio.sleep(0.05)
+        async with asyncio.timeout(10):
+            while not own_pool.get_stats().get("requests_waiting"):
+                await asyncio.sleep(0.01)
         holding.cancel()
         await asyncio.sleep(0)
         own_pool.putconn(only_connection)
@@ -368,6 +372,26 @@ def test_a_cancelled_wait_for_the_lock_leaves_it_free(pool, database_url):
 
     with ConnectionPool(database_url, min_size=1, max_size=1) as own_pool:
         asyncio.run(cancel_while_acquiring(own_pool))
+
+
+def test_locks_freed_by_a_broken_connection_are_taken_again(pool, database_url):
+    async def is_still_locked_after_the_connection_broke(own_pool: ConnectionPool) -> bool:
+        async with thread_workspaces.follow_up_lock(own_pool, THREAD):
+            with pool.connection() as connection:
+                connection.execute("SELECT pg_terminate_backend(%s, 10000)", (lock_backend_pid,))
+            # The first use of the broken connection fails, the next one replaces it.
+            with pytest.raises(OperationalError):
+                async with thread_workspaces.follow_up_lock(own_pool, OTHER_THREAD):
+                    pass
+            another_lock = thread_workspaces.follow_up_lock(pool, THREAD)
+            async with thread_workspaces.follow_up_lock(own_pool, OTHER_THREAD), another_lock as is_locked_by_another:
+                return not is_locked_by_another
+
+    with ConnectionPool(database_url, min_size=1, max_size=1) as own_pool:
+        # The pool's only connection, so the one the locks are taken on.
+        with own_pool.connection() as connection:
+            lock_backend_pid = connection.info.backend_pid
+        assert asyncio.run(is_still_locked_after_the_connection_broke(own_pool))
 
 
 @pytest.mark.parametrize(

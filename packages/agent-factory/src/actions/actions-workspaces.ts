@@ -103,10 +103,10 @@ export const WORKSPACES = namespace({
       view: (sync, params) => workspaceSyncCard(sync, params.id),
     }),
     "workspaces.land": action({
-      summary: "Land the workspace's work on its target: commit, sync, gates, one fast-forward, after_land, then release",
+      summary: "Land the workspace's work on its target: gates for their repairs, commit, sync, blocking gates, one fast-forward, after_land, then release",
       help: [
         "- Answers the WorkspaceView in state landing at once; tasks.wait {workspaces} waits for the outcome in `lastLand`",
-        "- Landed: state landed and the workspace released; refused: state open again, the worktree as before, `lastLand.reason` conflict, gates, empty, moved or failed with its detail",
+        "- Landed: state landed and the workspace released; refused: state open again, the worktree as before but for the repairs of `gates`, `lastLand.reason` conflict, gates, empty, moved or failed with its detail",
         "- Commits the message workspaces.commitMessage stored; without one the committer writes it from the diff",
         "- Refused unless the workspace is open",
       ].join("\n"),

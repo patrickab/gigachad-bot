@@ -1,13 +1,15 @@
 /**
  * `workspaces.land`: lands a workspace's work on its target as a detached job (`landJob`, runner
  * `workspace-land-runner.ts`; contract `workspaces`, section Land of `workspace-internals`).
- * - The merge is `mergeTask` as a task outside a wave merges: `gates` and `task_gates` with the task-gate env, the
- *   module map rendered, then the push and `hooks.after_land`; stale map notes never refuse it (no map tools outside)
+ * - The repository's `gates` run on the uncommitted worktree first, so what they repair lands with the change; what they
+ *   cannot repair refuses nothing. The empty and marker checks run before them and again on the tree they leave
+ * - The merge is `mergeTask` on the blocking gates (`blockingGates`) with the task-gate env, the module map rendered,
+ *   then the push and `hooks.after_land`; stale map notes never refuse it (no map tools outside)
  * - The message is the record's `commitMessage` as it is, a refusal keeps it for the next land; without one the
  *   committer writes it from the diff in a slot of its own at a snapshot commit, its cost goes to `costs`
- * - A refusal leaves the work's files as they were (committed onto the branch) and the state `open` (`conflict` while
- *   the sync's markers stay: the sync's own marker check, before anything is committed); `lastLand` names the reason,
- *   its `detail` the way out
+ * - A refusal leaves the work's files as they were but for the gates' repairs (committed onto the branch) and
+ *   the state `open` (`conflict` while the sync's markers stay: the sync's own marker check, before anything is
+ *   committed); `lastLand` names the reason, its `detail` the way out
  * - At most once: the merge's intent (`<id>.intent.json` under `workspace-lands/`) is written before the target moves;
  *   a resumed job whose target holds that commit finishes the landing and merges nothing
  * - The record stays `landing` until push and hook started, so a runner that dies before is resumed and finishes them;
@@ -27,6 +29,7 @@ import { errorText, FactoryError, ifMissing, isBusy, short, writeAtomic } from "
 import { writeCommitMessage } from "../task/commit-writer.ts";
 import { agreedCommitMessage, commitMessageFallback, type CommitMessage } from "../task/commitmsg.ts";
 import { pushLanded, startLandHook } from "../task/land-hook.ts";
+import { runGates } from "../task/gates.ts";
 import { mergeTask, saveDeadTaskWork, type MergedTask, type MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { resumeReview } from "./workspace-review.ts";
@@ -133,14 +136,13 @@ async function landedIntent(record: WorkspaceRecord): Promise<MergeIntentData | 
 async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
   const root = worktreeOf(record);
   const base = await git(runCommand, root, ["merge-base", "HEAD", `refs/heads/${record.target}`]);
-  const tree = await snapshotTree(runCommand, root);
-  const diff = await treeDiff(runCommand, root, base, tree);
-  if (diff.paths.length === 0) return endRefused(record.id, refusal("empty", `the worktree holds no change against ${record.target}: nothing to land`));
-  // The sync's check of its markers: refused before the committer runs and before they are committed.
-  const marked = await conflictMarkerFiles(runCommand, root, "HEAD", tree);
-  if (marked.length > 0) return endRefused(record.id, refusal("conflict", `conflict markers are left in ${marked.join(", ")}: resolve them, then land again`));
+  const submitted = await landableChange(record, root, base);
+  if ("reason" in submitted) return endRefused(record.id, submitted);
   const { config } = await loadTaskFiles(runCommand, root, base);
-  const message = record.commitMessage === undefined ? await writtenCommitMessage(record, root, diff) : agreedCommitMessage(record.commitMessage);
+  await repairWithGates(root, base, config);
+  const repaired = await landableChange(record, root, base);
+  if ("reason" in repaired) return endRefused(record.id, repaired);
+  const message = record.commitMessage === undefined ? await writtenCommitMessage(record, root, repaired) : agreedCommitMessage(record.commitMessage);
   const task: MergedTask = { title: record.title, request: "", settings: { branch: record.target, maxRounds: 1 }, branch: record.branch, mainBranch: record.target, baseSha: base };
   const log = (text: string) => console.error(`workspace ${short(record.id)}: ${text}`);
   const { result } = await mergeTask({
@@ -154,8 +156,8 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
     intent: (intent) => recordLandIntent(record.id, intent),
     status: log,
     message,
-    // A task outside a wave's merge gates; no round ran them before.
-    gates: [...config.gates, ...config.task_gates],
+    gates: blockingGates(config),
+    // None counts as passed: the repairing run's verdict is ignored.
     roundGates: [],
     baseEnv: true,
     ignoreStaleNotes: true,
@@ -165,6 +167,37 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
   if (result.merge.error !== null) log(result.merge.error);
   // `merged` always carries the landed commit; `MergeData` types it for every outcome.
   await finishLanding(record, result.merge.commit as string, config, env);
+}
+
+/** The worktree's change against `base` as it is now, or why it cannot land. */
+async function landableChange(record: WorkspaceRecord, root: string, base: string): Promise<TaskDiff | Refusal> {
+  const tree = await snapshotTree(runCommand, root);
+  const diff = await treeDiff(runCommand, root, base, tree);
+  if (diff.paths.length === 0) return refusal("empty", `the worktree holds no change against ${record.target}: nothing to land`);
+  // The sync's check of its markers: refused before the committer runs and before they are committed.
+  const marked = await conflictMarkerFiles(runCommand, root, "HEAD", tree);
+  if (marked.length > 0) return refusal("conflict", `conflict markers are left in ${marked.join(", ")}: resolve them, then land again`);
+  return diff;
+}
+
+/** Runs `gates` on the uncommitted worktree for the repairs they make, as after a coder's turn; their verdict is only logged. */
+async function repairWithGates(root: string, base: string, config: FactoryConfig): Promise<void> {
+  const { failing } = await runGates(config.gates, {
+    recordAs: { kind: "task", wave: null, plan: null, task: null },
+    root,
+    exec: runCommand,
+    cleanup: runCommand,
+    base: async () => base,
+    gatesQueue: config.gates,
+    stop: () => false,
+  });
+  if (failing !== null) console.error(`the gate ${failing.argv.join(" ")} failed before the commit, the landing goes on:\n${failing.outputTail}`);
+}
+
+/** The gates that refuse a landing: `task_gates` alone where the repository keeps `gates` out of a task's merge and has any. */
+function blockingGates(config: FactoryConfig): string[][] {
+  const isTaskGatesAlone = !config.gates_at_task_merge && config.task_gates.length > 0;
+  return isTaskGatesAlone ? config.task_gates : [...config.gates, ...config.task_gates];
 }
 
 /** The committer's message for `diff`, run at a snapshot commit of the worktree; the title's fallback when it gives none. */

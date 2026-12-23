@@ -11,7 +11,9 @@ from backend.routes import file_roots as file_roots_route
 from lib import git_worktree
 from lib.file_roots import FileRoots
 from lib.git import GitError
-from tests.conftest import git, mounted_roots, request_identity, route_client
+from tests.conftest import git
+from tests.support.file_roots import mounted_roots
+from tests.support.routes import request_identity, route_client
 
 
 def _commit(directory, name, content):
@@ -213,7 +215,11 @@ def remote(tmp_path, monkeypatch):
     upstream = tmp_path / "upstream"
     git(tmp_path, "init", "-q", "-b", "main", str(upstream))
     _commit(upstream, "readme.md", "hi\n")
-    rewrites = {"https://example.com/owner/repo.git": upstream, "git@example.com:owner/repo.git": upstream, "ssh://git@example.com/owner/repo": upstream}
+    rewrites = {
+        "https://example.com/owner/repo.git": upstream,
+        "git@example.com:owner/repo.git": upstream,
+        "ssh://git@example.com/owner/repo": upstream,
+    }
     monkeypatch.setenv("GIT_CONFIG_COUNT", str(len(rewrites)))
     for index, (link, target) in enumerate(rewrites.items()):
         monkeypatch.setenv(f"GIT_CONFIG_KEY_{index}", f"url.{target}.insteadOf")

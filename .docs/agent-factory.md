@@ -85,7 +85,7 @@ sequenceDiagram
   loop per task, per round
     C->>C: coder turn, then gates (lint, types)
   end
-  C->>F: task merges into the wave branch (gates + task_gates)
+  C->>F: task merges into the wave branch (task_gates)
   F->>F: all tasks done: rebase on target, merge_gates (full suite, once)
   F->>R: whole diff, each task's request and last message
   alt approved
@@ -112,21 +112,21 @@ sequenceDiagram
 
 ## Checks (the CI)
 
-One script, three moments. `factory.yaml` on the target branch names the commands; a gate is one argv list judged by
+One script, three stages. `factory.yaml` on the target branch names the commands; a gate is one argv list judged by
 its exit code: 0 pass, 75 broken environment (the task or wave blocks as `infra`, no round is spent), anything else
 fails and its summary goes back to the coder.
 
 | List in `factory.yaml` | When | Here |
 |---|---|---|
-| `gates` | after every coder turn | `gates.sh --changed --reuse lint types`: seconds |
-| `task_gates` | a wave's task merges into the wave's branch | `gates.sh --changed --reuse`: the tests the change reaches |
-| `merge_gates` | once per wave before its review (again at its merge only when the target moved); a task outside a wave at its merge | `gates.sh --changed --reuse` |
+| `gates` | after every coder turn; on a session's uncommitted worktree before it lands, where its verdict blocks nothing | `gates.sh --changed --reuse --fix lint types`: repairs the changed files, then checks them |
+| `task_gates` | what blocks a merge: a wave's task into the wave's branch, a session's landing | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests |
+| `merge_gates` | the one full run: once per wave before its review (again at its merge only when the target moved); a task outside a wave at its merge; in the background [after a session landed](#workspace-threads) | `gates.sh`, then `gates.sh --changed --reuse desktop` |
 
 ```mermaid
 flowchart LR
   T[coder turn] --> G[gates<br/>lint, types]
   G -- fail --> T
-  G -- pass --> Q[merge into wave branch<br/>gates + task_gates]
+  G -- pass --> Q[merge into wave branch<br/>task_gates]
   Q -- fail --> T
   Q --> A{all tasks done?}
   A -- yes --> MG[merge_gates<br/>on the rebased wave]
@@ -136,14 +136,20 @@ flowchart LR
 
 - **`factory/gates.sh`** is the one pipeline: local runs, the factory's gates and the check before a redeploy
   (`AGENTS.md`, "Testing"). Call the same script from any CI added later, so both judge the same thing.
-  - Test steps run through `factory slot -- <command>` when the `factory` command has `slot` and `FACTORY_SLOT_HELD` is not set (the factory's own gate runs already hold a slot; the variable passes through `env -i`). `--dry-run` prints the commands without running them, and `lint` runs `factory/test_gates_slot.sh`
+  - Test steps run through `factory slot -- <command>` when the `factory` command has `slot` and `FACTORY_SLOT_HELD` is not set (the factory's own gate runs already hold a slot; the variable passes through `env -i`). `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
   - `--changed`: steps, TypeScript projects, eslint files and vitest tests by the paths changed since the merge base
     with the target. Docs alone run nothing. A path outside the known projects runs everything.
-  - `--reuse`: a step that passed on the same tree and merge base is skipped.
+  - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
+    A path the graph cannot judge (configuration, SQL, fixtures, shell scripts, `conftest.py`, a deleted file) runs its
+    steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.
+  - `--reuse`: a step is skipped when it passed on the same files before, counting only files whose change reaches it. A
+    run narrowed to some tests never counts as a pass of the whole step.
   - Hermetic (`env -i`), steps in parallel at low priority, pytest on `cpu_count - 1` workers with a throwaway
-    database each. A failed test is rerun once: passing then, the step passes and says `flaky`.
+    database each. A failed test, in the `packages` step a failed test file, is rerun once, alone: passing then, the
+    step passes and says `flaky`. A `packages` run that broke off, or whose failure names no test file, stays failed.
   - Output: a passed step is one line, a failed one a summary (at most 50 lines) and the path of its full log
-    (`<git common dir>/check-logs/`, last 20 runs). That is all the coder gets back.
+    (`<git common dir>/check-logs/`, last 20 runs). A failed run ends with one `rerun:` command per failed step that
+    repeats only what failed. That is all the coder gets back.
   - Exit 75: missing packages or tools, an empty submodule. Before failing it waits for `node_modules` still being
     copied and refills an empty submodule from the main checkout.
 - **`factory.yaml` is read from the target's commit**, never from the tree the coder edits. It and `.factory/**` are
@@ -491,12 +497,18 @@ thread-workspaces).
     the agent cannot be asked, or the merge cannot be started again
   - A landing that finds nothing to land, a moved target or git trouble ends it without a notice (nothing the agent
     could fix): only the workspace popover shows it
-  - Review and Merge are refused from a Merge click until its landing is settled, and while a brief is pending
+  - Review and Merge are refused from a Merge click until its landing is settled, the agent's fixes included, and while a
+    brief is pending
 - **Agreed commit message**: the agent can store the message the user agreed to in the chat
   (`workspaces.commitMessage`, its context file says how); the landing commits exactly that, without one the factory
   writes it
 - **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for, or the
   factory's own release after the repo's `workspaceIdleDays` without activity
+- **After a Merge** the factory runs `merge_gates` ([Checks](#checks-the-ci)) on the landed commit in the background; the
+  merge stands whatever they say
+  - The branch icon's label and popover say how the run ended; a failed one turns the icon red and names the factory's
+    fix task, which opens in the agent window
+  - A factory release without the full run shows only the merge
 - **An ended workspace's thread takes no further turns**: its folder is a factory slot other work may get; the thread
   keeps one transcript notice of the landing or release
   - Refused: sends, `!` commands and harness commands; not guarded: rewind, context reads and dialog answers

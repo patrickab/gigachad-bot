@@ -15,7 +15,8 @@ from lib.factory_preview import PreviewError
 from lib.thread_configs import ThreadConfigs
 from lib.thread_ui_parts import ThreadUiParts
 from lib.workspace_preview import WorkspacePreview
-from tests.conftest import create_user, git, route_client
+from tests.conftest import create_user, git
+from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -337,6 +338,35 @@ def test_an_ended_workspace_is_told_once_and_takes_no_further_turns(client, fold
     assert not context_file.exists()
     assert client.post(f"/api/threads/{thread_id}/send", json={"text": "go"}).status_code == 409
     assert client.post(f"/api/threads/{thread_id}/shell", json={"command": "true", "context": False}).status_code == 409
+
+
+FIX_TASK = {"id": "task-9", "title": "Repair master"}
+
+
+@pytest.mark.parametrize(
+    ("factory_fields", "expected"),
+    [
+        ({}, None),
+        ({"fullRun": None}, None),
+        (
+            {"fullRun": {"proof": "p1", "state": "running", "failing": None, "fixTask": None}},
+            {"state": "running", "failing": None, "fix_task": None},
+        ),
+        (
+            {"fullRun": {"proof": "p1", "state": "failed", "failing": "bash factory/gates.sh", "fixTask": FIX_TASK}},
+            {"state": "failed", "failing": "bash factory/gates.sh", "fix_task": FIX_TASK},
+        ),
+    ],
+    ids=["older release", "no merge gates", "running", "failed"],
+)
+def test_the_full_run_of_a_landed_workspace_reaches_the_thread(client, folders, factory, factory_fields, expected):
+    thread_id = _start(client, folders)
+    factory.end("landed")
+    factory.view |= factory_fields
+
+    workspace = client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]
+
+    assert (workspace["state"], workspace["full_run"]) == ("landed", expected)
 
 
 def test_a_workspace_the_factory_no_longer_knows_counts_as_released(client, folders, factory, pool):

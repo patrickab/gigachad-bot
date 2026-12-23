@@ -1,3 +1,5 @@
+"""Tests of the terminal socket and its sessions."""
+
 import asyncio
 from pathlib import Path
 import time
@@ -9,7 +11,7 @@ from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes import terminal as terminal_route
 from lib.pty_process import PtyProcess
-from tests.conftest import request_identity, route_client
+from tests.support.routes import request_identity, route_client
 
 TRUSTED_ORIGIN = {"origin": "http://localhost:2999"}
 

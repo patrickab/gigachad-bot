@@ -6,7 +6,8 @@ import pytest
 
 from lib.thread_imports import ImportedThread, ThreadImports
 from lib.thread_owners import ThreadOwners
-from tests.conftest import create_user, record_import
+from tests.conftest import create_user
+from tests.support.thread_imports import record_import
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

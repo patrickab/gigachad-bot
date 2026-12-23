@@ -12,7 +12,8 @@ from lib import engine, factory_cli, thread_shell, workspace_preview
 from lib.thread_configs import Deviations, ThreadConfig, ThreadConfigs
 from lib.thread_owners import ThreadOwners
 from lib.workspace_preview import WorkspacePreview
-from tests.conftest import create_user, route_client
+from tests.conftest import create_user
+from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

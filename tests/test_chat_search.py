@@ -10,7 +10,8 @@ from backend.routes.deps import get_user_scope
 from lib.changes import UserScope
 from lib.chat_store import SEARCH_MATCH_CAP, ChatStore
 from lib.postgres_data_store import PostgresDataStore
-from tests.conftest import create_user, route_client
+from tests.conftest import create_user
+from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

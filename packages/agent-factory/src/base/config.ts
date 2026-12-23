@@ -21,7 +21,10 @@ export interface FactoryConfig {
    * per fast-forward of a target: a plan's landing (`plans.finish`) and a lone task's merge (`land-hook.ts`).
    */
   hooks: { after_create: string[][]; after_merge: string[][]; after_land: string[][] };
-  /** After every coder turn: cheap checks (lint, types). */
+  /**
+   * After every coder turn: cheap checks (lint, types). On a workspace's uncommitted worktree before it lands: what they
+   * repair there lands with the change, a failure refuses nothing.
+   */
   gates: string[][];
   /**
    * In the merge queue, on the branch rebased onto the target, before the fast-forward: the tests. `gates` when unset.
@@ -29,9 +32,9 @@ export interface FactoryConfig {
    */
   merge_gates: string[][];
   /**
-   * A task, in the merge queue into its target, after `gates`: the tests its change reaches. Its steps, like those of
-   * `gates` in a round and at the merge, get env `FACTORY_BASE` (the commit the change is measured against) and
-   * `FACTORY_CHANGED` (a file of the changed paths), contract task-gate-env. Empty when unset: `gates` only.
+   * A task or workspace, in the merge queue into its target, after `gates`: the tests its change reaches. Its
+   * steps, like those of `gates` in a round and at the merge, get env `FACTORY_BASE` (the commit the change is measured
+   * against) and `FACTORY_CHANGED` (a file of the changed paths), contract task-gate-env. Empty when unset: `gates` only.
    */
   task_gates: string[][];
   protected: string[];
@@ -42,6 +45,7 @@ export interface FactoryConfig {
   /**
    * Whether a wave's task merges into its wave's branch with `gates` + `task_gates`; `false`: `task_gates` only, since
    * its rounds ran `gates` and the wave runs `merge_gates` before it lands. A task outside a wave keeps both.
+   * A workspace's landing is refused by `task_gates` only with `false`, by `gates` too with `true` or without `task_gates`.
    */
   gates_at_task_merge: boolean;
   /** How a reviewer's browser preview starts and stops, for tasks whose changed paths match `user_visible`; absent when undeclared. */

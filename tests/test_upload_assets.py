@@ -1,3 +1,5 @@
+"""Tests of chat uploads and asset routes over the stored assets and their Nextcloud mirror."""
+
 import io
 
 from fastapi import HTTPException
@@ -8,7 +10,9 @@ from backend.routes import files
 from backend.routes.assets import get_asset
 from lib.postgres_data_store import PostgresDataStore
 from lib.references import References, Released
-from tests.conftest import make_asset_store, request_identity
+from tests.conftest import make_asset_store
+from tests.support.documents import documents_root_fixture  # noqa: F401
+from tests.support.routes import request_identity
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
 

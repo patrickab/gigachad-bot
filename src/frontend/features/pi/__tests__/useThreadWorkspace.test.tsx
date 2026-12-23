@@ -1,10 +1,10 @@
 // Tests of a thread's workspace Diff tab (useThreadWorkspace) with the API, the file panel and the review session faked:
 // Diff and Reload read the diff again, review comments go as `steer` while the thread runs and as `prompt` otherwise,
-// and the tab hides once the workspace ended.
+// and the tab hides once the workspace ended. Also the poll's pace (`watchThreadWorkspace`): fast while a follow-up is pending.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
-import { threadWorkspaceResource } from "@/lib/client"
+import { threadWorkspaceResource, watchThreadWorkspace } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceDiff: vi.fn(), sendToThread: vi.fn() }))
@@ -78,6 +78,18 @@ describe("useThreadWorkspace", () => {
     const threadId = await openDiffTab(OPEN)
     await act(async () => { await fakes.target?.send("the review") })
     expect(api.sendToThread).toHaveBeenCalledWith(threadId, "the review", [], mode)
+  })
+
+  it("polls a workspace with a pending follow-up at the fast pace", async () => {
+    vi.useFakeTimers()
+    const pending: ThreadWorkspace = { ...OPEN, follow_up: { kind: "brief", attempt: null } }
+    api.readThreadWorkspace.mockResolvedValue({ workspace: pending, preview: null })
+    threadWorkspaceResource("polled").set({ workspace: pending, preview: null })
+    const unwatch = watchThreadWorkspace("polled")
+    await vi.advanceTimersByTimeAsync(2_000)
+    unwatch()
+    vi.useRealTimers()
+    expect(api.readThreadWorkspace).toHaveBeenCalled()
   })
 
   it("hides the tab once the workspace ended", async () => {

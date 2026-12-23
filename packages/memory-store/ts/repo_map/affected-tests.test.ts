@@ -1,4 +1,4 @@
-/** Tests of affectedTests on temporary repositories: the rule, the documentation exception, every row of `all` and `base`. */
+/** Tests of affectedTests on temporary repositories: the rule, the Python src layout and conftest.py, the documentation exception, every row of `all` and `base`. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { unlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -63,6 +63,58 @@ describe("the rule", () => {
     writeRepositoryFile(root, "ts/b.ts", 'import { c } from "./c.ts";\nexport const b = (;\n');
     const answer = await affectedBy(root, ["ts/a.ts"]);
     expect(answer).toEqual({ all: false, reason: null, tests: ["ts/a.test.ts", "ts/b.test.ts"] });
+  });
+});
+
+test("a module vitest's setup file imports affects every test below the setup file", async () => {
+  const root = createGraphRepository();
+  writeRepositoryFile(root, "ts/vitest.setup.ts", 'import "./c.ts";\n');
+  commitAll(root, "vitest setup");
+
+  const affected = await affectedBy(root, ["ts/c.ts"]);
+
+  expect(affected.tests).toEqual(expect.arrayContaining(["ts/a.test.ts", "ts/f.test.ts"]));
+});
+
+describe("a Python src layout", () => {
+  /** `tests/api` has a conftest.py of its own; `src/lib/tools` is a package whose `__init__.py` imports `registry`. */
+  function createSourceLayoutRepository(): string {
+    const root = createRepository();
+    const files: Record<string, string> = {
+      "src/lib/leaf.py": "LEAF = 1\n",
+      "src/lib/shared.py": "SHARED = 1\n",
+      "src/lib/database.py": "from lib import shared\n",
+      "src/lib/client.py": "CLIENT = 1\n",
+      "src/lib/registry.py": "REGISTRY = 1\n",
+      "src/lib/tools/__init__.py": "from lib import registry\n",
+      "src/lib/tools/hammer.py": "HAMMER = 1\n",
+      "src/backend/routes.py": "from lib.leaf import LEAF\n",
+      "tests/test_leaf.py": "import lib.leaf\n",
+      "tests/test_routes.py": "from backend.routes import LEAF\n",
+      "tests/test_other.py": "",
+      "tests/unit/conftest.py": "from lib.database import shared\n",
+      "tests/unit/test_beside.py": "",
+      "tests/unit/deep/test_below.py": "",
+      "tests/unit/api/conftest.py": "import lib.client\n",
+      "tests/unit/api/test_api.py": "",
+      "tests/test_hammer.py": "from lib.tools.hammer import HAMMER\n",
+    };
+    for (const [path, content] of Object.entries(files)) writeRepositoryFile(root, path, content);
+    commitAll(root, "initial");
+    return root;
+  }
+
+  const testsBelowUnit = ["tests/unit/api/conftest.py", "tests/unit/api/test_api.py", "tests/unit/conftest.py", "tests/unit/deep/test_below.py", "tests/unit/test_beside.py"];
+
+  test.each([
+    ["a module imported by its name below src/, directly and through another", "src/lib/leaf.py", ["tests/test_leaf.py", "tests/test_routes.py"]],
+    ["a module only a conftest.py imports: the tests beside and below it", "src/lib/database.py", testsBelowUnit],
+    ["a module a conftest.py reaches through another", "src/lib/shared.py", testsBelowUnit],
+    ["a conftest.py further down: no test above it", "src/lib/client.py", ["tests/unit/api/conftest.py", "tests/unit/api/test_api.py"]],
+    ["a module the __init__.py above an imported one imports", "src/lib/registry.py", ["tests/test_hammer.py"]],
+  ])("%s", async (_case, changedPath, expectedTests) => {
+    const answer = await affectedBy(createSourceLayoutRepository(), [changedPath]);
+    expect(answer).toEqual({ all: false, reason: null, tests: expectedTests });
   });
 });
 

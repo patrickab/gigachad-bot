@@ -10,7 +10,10 @@
 //   the popover, so a double click sends once
 // - A double-click on the branch name renames the branch (Enter or leaving the field saves, Escape cancels) while the workspace is
 //   `open` or `conflict`: the factory refuses a taken or invalid name
-// - The icon turns red on a conflict or a failed merge the owner must act on, not while the agent is fixing it
+// - The icon turns red on a conflict, a failed merge or a failed full run after the merge: the state the owner must act on, not while
+//   the agent is fixing it
+// - A failed full run names the factory's fix task, which opens in the floating agent window (./agentWindow); without a window host
+//   it is plain text
 // - An action's answer is the whole state, `set` on the shared resource so every reader sees it at once; a refusal (the route's
 //   `detail.message`) opens the details and shows until the workspace's state changes
 // - Rendered by ./useThreadWorkspace, which `PiTab.tsx`'s `ThreadTab` puts into the composer's leading row
@@ -24,9 +27,11 @@ import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { landThreadWorkspace, renameThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { cn, describeError } from "@/lib/utils"
+import { useAgentWindow } from "./agentWindow"
 
 type WorkspaceAction = "review" | "merge"
 type PopoverAction = WorkspaceAction | "fix"
+type FullRun = NonNullable<ThreadWorkspace["full_run"]>
 
 const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<ThreadWorkspaceState>> = {
   review: reviewThreadWorkspace,
@@ -49,11 +54,21 @@ const MAX_FIX_ATTEMPTS = 2
 
 const SHORT_COMMIT_LENGTH = 7
 
+const FIX_TASK_LINK_CLASS = "rounded text-left break-words text-ink underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+
 const ACTION_BUTTON_CLASS = "h-7 whitespace-nowrap rounded-full px-2 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong disabled:pointer-events-none disabled:opacity-40"
 
 interface WorkspaceStatus {
   label: string
   tone: StatusTone
+}
+
+/** A merged workspace's status by its full run; the merge itself stands whatever the run says. */
+const FULL_RUN_STATUS: Record<FullRun["state"], WorkspaceStatus> = {
+  running: { label: "merged, full run running", tone: "active" },
+  passed: { label: "merged, full run passed", tone: "done" },
+  failed: { label: "merged, full run failed", tone: "error" },
+  error: { label: "merged, full run could not run", tone: "attention" },
 }
 
 /** A refused action, shown while the workspace is still in the state it was refused in. */
@@ -67,7 +82,7 @@ interface Refusal {
 function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
   if (workspace.follow_up) return { label: workspace.follow_up.kind === "brief" ? "writing brief" : "fixing merge", tone: "active" }
   switch (workspace.state) {
-    case "landed": return { label: "merged", tone: "done" }
+    case "landed": return workspace.full_run ? FULL_RUN_STATUS[workspace.full_run.state] : { label: "merged", tone: "done" }
     case "released": return { label: "released", tone: "idle" }
     case "landing": return { label: "merging", tone: "active" }
     case "reviewing": return { label: "reviewing", tone: "active" }
@@ -169,6 +184,7 @@ export function ThreadWorkspaceControls({ threadId, onDiff, onSend }: ThreadWork
       panelClassName="w-max max-w-[min(90vw,24rem)] max-h-[min(70vh,32rem)] overflow-y-auto p-3"
     >
       <WorkspaceDetails workspace={workspace} refusal={shownRefusal} onRename={rename} />
+      {workspace.full_run && <FullRunDetails fullRun={workspace.full_run} onFixTaskOpened={popover.close} />}
       {(!isEnded || offeredActions(workspace).length > 0) && <div className="mt-3 flex items-center gap-1 border-t border-divider pt-2">
         {!isEnded && <button type="button" onClick={showDiff} className={ACTION_BUTTON_CLASS}>Diff</button>}
         {offeredActions(workspace).map((action) => (
@@ -219,6 +235,30 @@ function WorkspaceDetails({ workspace, refusal, onRename }: { workspace: ThreadW
         <p className="text-danger">Merge failed: {LANDING_FAILURES[lastLanding.reason ?? ""] ?? lastLanding.reason}</p>
         {lastLanding.detail && <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-elevated p-2 font-mono text-[11px] text-ink">{lastLanding.detail}</pre>}
       </div>}
+    </div>
+  )
+}
+
+/** The full gates on the merged commit: their state, what failed and the task that repairs it. */
+function FullRunDetails({ fullRun, onFixTaskOpened }: { fullRun: FullRun; onFixTaskOpened: () => void }) {
+  const openAgentWindow = useAgentWindow()
+  const { state, failing, fix_task: fixTask } = fullRun
+  const openFixTask = (taskId: string) => {
+    onFixTaskOpened()
+    openAgentWindow?.(`coder:${taskId}`)
+  }
+  return (
+    <div className="mt-2.5 space-y-1 text-xs text-ink-muted">
+      {state === "running" && <p>Full run running…</p>}
+      {state === "passed" && <p>Full run passed</p>}
+      {state === "failed" && <p className="text-danger">Full run failed</p>}
+      {state === "error" && <p className="text-ink">Full run could not run</p>}
+      {failing && <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-elevated p-2 font-mono text-[11px] text-ink">{failing}</pre>}
+      {fixTask && <p>
+        Fix task: {openAgentWindow
+          ? <button type="button" onClick={() => openFixTask(fixTask.id)} className={FIX_TASK_LINK_CLASS}>{fixTask.title}</button>
+          : <span className="text-ink">{fixTask.title}</span>}
+      </p>}
     </div>
   )
 }

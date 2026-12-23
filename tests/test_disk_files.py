@@ -1,9 +1,11 @@
+"""Tests of creating and naming files on disk inside the mounts."""
+
 import pytest
 
 from lib.disk_files import DiskFiles
 from lib.naming import segment
-from tests.conftest import mounted_roots
-from tests.fakes import RecordingScope
+from tests.support.file_roots import mounted_roots
+from tests.support.scope import RecordingScope
 
 
 @pytest.fixture

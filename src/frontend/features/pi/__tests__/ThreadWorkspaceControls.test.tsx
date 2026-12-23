@@ -1,8 +1,9 @@
 // Tests of a thread's workspace controls in the composer row (ThreadWorkspaceControls) over the workspace's states, with the API faked:
 // what each state and pending follow-up offers (Diff, Review, Merge, Fix findings, nothing), what its details show, the reason of a refused Merge, the
-// findings Fix findings sends (sent by useThreadWorkspace's `useSendToThread`), and the rename of the branch.
+// findings Fix findings sends (sent by useThreadWorkspace's `useSendToThread`), the rename of the branch, and the full run after a merge with its
+// fix task.
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { ApiError, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
@@ -12,6 +13,7 @@ const thread = vi.hoisted(() => ({ isRunning: false }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: () => thread.isRunning }))
 
+import { AgentWindowContext } from "../agentWindow"
 import { ThreadWorkspaceControls } from "../ThreadWorkspaceControls"
 import { useSendToThread } from "../useThreadWorkspace"
 
@@ -21,6 +23,11 @@ const OPEN: ThreadWorkspace = {
 }
 
 const REVIEWED: ThreadWorkspace = { ...OPEN, review: { state: "done", verdict: "approve", findings: ["Missing test", "Typo in header"], has_brief: false } }
+const LANDED: ThreadWorkspace = {
+  ...OPEN, state: "landed", path: null, last_land: { ok: true, commit: "abc1234def", reason: null, detail: null },
+}
+
+const openAgentWindow = vi.fn()
 
 let threadCount = 0
 
@@ -34,7 +41,9 @@ async function renderControls(workspace: ThreadWorkspace | null, onDiff = () => 
   const state: ThreadWorkspaceState = { workspace, preview: null }
   api.readThreadWorkspace.mockResolvedValue(state)
   const threadId = `t${threadCount}`
-  const view = render(<Controls threadId={threadId} onDiff={onDiff} />)
+  const view = render(
+    <AgentWindowContext.Provider value={openAgentWindow}><Controls threadId={threadId} onDiff={onDiff} /></AgentWindowContext.Provider>,
+  )
   await vi.waitFor(() => expect(threadWorkspaceResource(threadId).get()).toEqual(state))
   if (workspace) await screen.findByRole("button", { name: /^Workspace / })
   return view
@@ -90,8 +99,20 @@ describe("ThreadWorkspaceControls", () => {
       label: "approved", actions: ["Diff", "Review", "Merge", "Fix findings"], details: ["Reviewed without the agent's brief."],
     },
     {
-      name: "landed", workspace: { ...OPEN, state: "landed", path: null, last_land: { ok: true, commit: "abc1234def", reason: null, detail: null } },
+      name: "landed", workspace: LANDED,
       label: "merged", actions: [], details: ["Merged as abc1234"],
+    },
+    {
+      name: "full run running", workspace: { ...LANDED, full_run: { state: "running", failing: null, fix_task: null } },
+      label: "merged, full run running", actions: [], details: ["Merged as abc1234", "Full run running…"],
+    },
+    {
+      name: "full run passed", workspace: { ...LANDED, full_run: { state: "passed", failing: null, fix_task: null } },
+      label: "merged, full run passed", actions: [], details: ["Full run passed"],
+    },
+    {
+      name: "full run broken", workspace: { ...LANDED, full_run: { state: "error", failing: "no worktree", fix_task: null } },
+      label: "merged, full run could not run", actions: [], details: ["Full run could not run", "no worktree"],
     },
     { name: "released", workspace: { ...OPEN, state: "released", path: null }, label: "released", actions: [], details: ["The workspace was released."] },
   ])("$name shows $label and offers $actions", async ({ workspace, label, actions, details }) => {
@@ -163,6 +184,32 @@ describe("ThreadWorkspaceControls", () => {
     expect(trigger).toHaveTextContent("")
     openDetails()
     expect(await screen.findByRole("dialog", { name: "Workspace" })).toHaveTextContent("23 commits behind master")
+  })
+
+  it("shows a failed full run in its label and opens the fix task it names", async () => {
+    const fixTask = { id: "task-9", title: "Repair master" }
+    await renderControls({ ...LANDED, full_run: { state: "failed", failing: "bash factory/gates.sh", fix_task: fixTask } })
+    expect(screen.getByRole("button", { name: "Workspace ws/session: merged, full run failed" })).toBeInTheDocument()
+    openDetails()
+    expect(await screen.findByRole("dialog", { name: "Workspace" })).toHaveTextContent("bash factory/gates.sh")
+    fireEvent.click(screen.getByRole("button", { name: "Repair master" }))
+    expect(openAgentWindow).toHaveBeenCalledExactlyOnceWith("coder:task-9")
+  })
+
+  it("reads a merged workspace again until its full run ended", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      await renderControls({ ...LANDED, full_run: { state: "running", failing: null, fix_task: null } })
+      const passed: ThreadWorkspace = { ...LANDED, full_run: { state: "passed", failing: null, fix_task: null } }
+      api.readThreadWorkspace.mockResolvedValue({ workspace: passed, preview: null })
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      expect(screen.getByRole("button", { name: "Workspace ws/session: merged, full run passed" })).toBeInTheDocument()
+      const readCount = api.readThreadWorkspace.mock.calls.length
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      expect(api.readThreadWorkspace).toHaveBeenCalledTimes(readCount)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("asks for the diff on Diff", async () => {

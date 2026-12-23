@@ -14,7 +14,8 @@ from backend.routes import threads
 from lib import engine
 from lib.thread_owners import ThreadOwners
 from lib.thread_secrets import SecretRequestNotFound, ThreadSecrets
-from tests.conftest import create_user, route_client
+from tests.conftest import create_user
+from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

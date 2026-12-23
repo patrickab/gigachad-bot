@@ -204,7 +204,7 @@ export function proof(over: Partial<ProofView> = {}): ProofView {
       { command: "bun test", passed: false, wallMs: 60_000, flaky: [] },
     ],
     flaky: [],
-    failing: { step: "bun test", tail: "(fail) the wave merges\n1 fail", log: "/home/me/.pi/agent/factory/proofs/x.failing.log" },
+    failing: { step: "bun test", cause: "gate", tail: "(fail) the wave merges\n1 fail", log: "/home/me/.pi/agent/factory/proofs/x.failing.log" },
     endedAt: "2025-01-02T10:01:00.000Z",
     running: false,
     interrupted: false,
@@ -452,6 +452,7 @@ const WORKSPACE: WorkspaceView = {
   lastLand: { ok: false, reason: "gates", detail: "bun run types: src/login.ts(12,3): error TS2322" },
   review: { state: "done", verdict: "changes", findings: ["src/login.ts:12 major: the password is logged"], brief: "The form must keep the typed name after a failed login; no retry limit is deliberate." },
   commitMessage: "Keep the typed name after a failed login\n\nThe form no longer clears it.",
+  fullRun: null,
   createdAt: "2025-01-02T09:00:00.000Z",
   lastActiveAt: "2025-01-02T10:20:00.000Z",
   releasesAt: "2025-01-09T10:20:00.000Z",
@@ -464,7 +465,17 @@ export function workspace(over: Partial<WorkspaceView> = {}): WorkspaceView {
 }
 
 /** `workspaces.get` of a workspace in conflict: every object member of the view is present, so the committed shape types them. */
-const workspaceSample = (): WorkspaceView => ({ ...WORKSPACE, state: "conflict", conflict: { files: ["src/login.ts"], target: "master" } });
+const workspaceSample = (): WorkspaceView => ({
+  ...WORKSPACE,
+  state: "conflict",
+  conflict: { files: ["src/login.ts"], target: "master" },
+  fullRun: {
+    proof: PROOF_ID,
+    state: "failed",
+    failing: "bash factory/gates.sh",
+    fixTask: { id: "7d3a2e9c-4444-4555-8666-b77778888999", title: "fix: repair the full gates after 9c4f1a2b" },
+  },
+});
 
 /** `workspaces.list`: one open workspace refused at its gates, one in conflict whose review runs. */
 const workspacesListSample = (): WorkspacesListAnswer => ({

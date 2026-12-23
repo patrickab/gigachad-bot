@@ -7,6 +7,7 @@
  * - Shows only the summary an entry carries: no summary is derived here
  */
 import { renderTree, type TreeNode } from "../../plugin-kit.ts";
+import { directoriesAbove } from "../analysis/languages/unit.ts";
 import { stateMarker } from "../notes/render.ts";
 import type { FileEntry } from "../notes/types.ts";
 import { type DirectoryPath, RepoMapError } from "../types.ts";
@@ -47,8 +48,9 @@ function parentDirectory(modulePath: string): DirectoryPath {
 /** The folder paths of `directory` and its ancestors, each with a trailing '/'. */
 function folderLinesDownTo(directory: DirectoryPath): string[] {
   if (directory === ROOT_DIRECTORY) return [];
-  const segments = directory.split("/");
-  return segments.map((_, index) => `${segments.slice(0, index + 1).join("/")}/`);
+  return directoriesAbove(`${directory}/`)
+    .slice(1)
+    .map((folder) => `${folder}/`);
 }
 
 /**

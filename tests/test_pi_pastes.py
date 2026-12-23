@@ -10,7 +10,8 @@ from backend.identity import get_request_identity
 from backend.routes.deps import get_file_roots
 from backend.routes.pi import router
 from lib import pi_pastes, repository_index
-from tests.conftest import mounted_roots, request_identity, route_client
+from tests.support.file_roots import mounted_roots
+from tests.support.routes import request_identity, route_client
 
 VIDEO = b"\x00\x00\x00\x18ftypmp42"
 
