@@ -2,6 +2,7 @@
  * The map parts of a launch context, from the `repo-map` package's index and views, with the directories whose views
  * they deliver for the map-use log (`deliveredUses`, `map-use.ts`; the index counts as no delivery):
  * - `goalMap` (orchestrator, architect): the index with files, and the `full` views of the directories a goal names
+ * - `goalNamesMapDirectory`: whether a goal names any, by the same rule; the orchestrator's model tier depends on it
  * - `taskMap` (coder, documenter, reviewer, scout): the index of directories only, the `description` views of the task's
  *   directories, and the repository owner's writer instructions for file notes
  * - A map or instructions that cannot be read never fail a launch: the part names the error and points to `map_read`
@@ -161,22 +162,40 @@ function goalPathTokens(goal: string): string[] {
 }
 
 /**
- * The map of a goal: the index with files and the `full` views of the directories the goal names (a path token that
- * is a directory of the map, else its dirname when that is one), in order of first mention, each once.
+ * The directories of the map `index` that `goal` names (a path token that is a directory of the map, else its dirname
+ * when that is one), in order of first mention, each once.
  */
+function goalDirectories(index: RepositoryIndex, goal: string): DirectoryPath[] {
+  const mapDirectories = indexDirectories(index);
+  const namedDirectory = (token: string): DirectoryPath | undefined => {
+    if (mapDirectories.has(token)) return token;
+    const parent = token.includes("/") ? posix.dirname(token) : undefined;
+    return parent !== undefined && mapDirectories.has(parent) ? parent : undefined;
+  };
+  const namedDirectories = goalPathTokens(goal).flatMap((token) => namedDirectory(token) ?? []);
+  return [...new Set(namedDirectories)];
+}
+
+/** The map of a goal: the index with files and the `full` views of the directories the goal names (`goalDirectories`). */
 export async function goalMap(dir: string, goal: string, commit?: string): Promise<MapContext> {
   try {
     const options = await mapReadOptions(dir, commit);
     const index = await readRepositoryIndex(dir, { ...options, files: true });
-    const mapDirectories = indexDirectories(index);
-    const namedDirectory = (token: string): DirectoryPath | undefined => {
-      if (mapDirectories.has(token)) return token;
-      const parent = token.includes("/") ? posix.dirname(token) : undefined;
-      return parent !== undefined && mapDirectories.has(parent) ? parent : undefined;
-    };
-    const namedDirectories = goalPathTokens(goal).flatMap((token) => namedDirectory(token) ?? []);
-    return await mapContext(dir, index, [...new Set(namedDirectories)], "full", options);
+    return await mapContext(dir, index, goalDirectories(index, goal), "full", options);
   } catch (error) {
     return unreadableMap(error);
+  }
+}
+
+/**
+ * Whether `goal` names a file or directory of the map, so `goalMap` gives it views to start from; false when the map
+ * cannot be read, as `goalMap` then gives none.
+ */
+export async function goalNamesMapDirectory(dir: string, goal: string, commit?: string): Promise<boolean> {
+  try {
+    const index = await readRepositoryIndex(dir, await mapReadOptions(dir, commit));
+    return goalDirectories(index, goal).length > 0;
+  } catch {
+    return false;
   }
 }

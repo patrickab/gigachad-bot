@@ -8,9 +8,9 @@ Implementation contracts: `.docs/architecture.md` ("Agent factory" rows). Source
 
 - **A task** is one request carried out by a Pi coding session in its own git worktree: code, check, merge. One task
   is one commit.
-- **A wave** is a set of tasks declared together. They build on one branch, are reviewed once as a whole, and merge
+- **A wave** is a set of tasks declared together. They build on one branch, are each reviewed in a run of their own (in parallel), then once as a whole, and merge
   into the target branch as a whole.
-- **Nothing merges unchecked**: quick checks after every coder turn, tests at every merge, a reviewer per wave.
+- **Nothing merges unchecked**: quick checks after every coder turn, tests at every merge, a reviewer per task and one for the wave.
 - **gigachad is a thin client.** The factory is a package of its own and runs with or without gigachad. gigachad adds
   the board, the settings dialog, previews and a revert on removal.
 - **No CI server.** The checks a CI would run are `factory/gates.sh`, and the factory runs them before every merge
@@ -53,7 +53,7 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
 
 | Repository | What it is | What it brings |
 |---|---|---|
-| `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one review and one merge · a merge queue per repository · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
+| `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with a review per task, one final review and one merge · a merge queue per repository · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
 | [`patrickab/memory-store`](https://github.com/patrickab/memory-store) (locally `~/git/memory-store`) | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the host's user memory (pi-host's memory tools and Memory window) · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
@@ -215,8 +215,8 @@ Deeper behavior from here on.
       a preview never restarts or stops
     - its model calls are pinned to `mistral/mistral-5-0-nano` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin)
   - the factory's review preview (`review_preview` in `factory.yaml`, `factory/preview.sh start|stop`, contract
-    review-preview): a review of a change to `user_visible` paths runs the reviewed commit's preview under the state key
-    `review-<task id>` (never the task's UI preview), plus a preview gate of its own on a port of the same range
+    review-preview): the wave's final review, when the wave's diff touches `user_visible` paths, runs the preview of the wave branch's
+    reviewed commit under the state key `review-<wave id>` (the value of `FACTORY_TASK_ID`; never a task's UI preview), plus a preview gate of its own on a port of the same range
     - its URL, printed by `start` once every process answers, is that gate's loopback origin: the shared gate on 30185
       refuses a browser without Tailnet headers in production
     - `start` gives up 15 s before the factory's `ready_timeout_s` and then leaves nothing; `stop` frees processes,
@@ -301,9 +301,21 @@ One per repository, shared by every task's session through ticket files in `<git
 
 ## Review
 
-- **Per wave**: on the whole diff since the target, in a worktree on the wave's branch, after the `merge_gates`
-  passed. Its prompt holds the wave's `request` (the supervisor's instructions and invariants) and, per done task, its
+- **Per task**: each task's review runs in a reviewer run of its own (own pi-slot, own session), at the same time as
+  the reviews of the other tasks; only the pi-slot pool queues them. A task's later rounds resume its own session.
+- **Per wave (final review)**: on the whole diff since the target, in a worktree on the wave's branch, after the
+  `merge_gates` passed. It runs when the wave was given two or more tasks (fix, conflict and minors tasks do not
+  count) or when its UI check is due; its prompt carries the earlier verdicts as text, it shares no session with the
+  task reviews. Its prompt holds the wave's `request` (the supervisor's instructions and invariants) and, per done task, its
   title, request and the coder's last message. No time limit.
+- **One reviewer agent per wave** in the views: all review sessions of the wave sum up in its row.
+- **UI check**: once per wave, in the final review, on the preview of the wave branch (due when `review_preview` is
+  declared and the wave's diff touches its `user_visible` globs); it tests the `ui` tests of all the wave's tasks. A
+  task review starts no preview.
+- **Minor findings of a plan** are fixed by minors tasks (`fixMinors`, default on): at a wave's merge its open minor
+  points go into the plan's next wave, and the plan's last wave gets a closing minors task after its final review
+  approved, then merges after its gates without a second final review. Points still open at a plan's end stay on
+  its list.
 - **Verdict**: `blocker` and `major` findings reject; `minor` ones pass and are listed with the merged wave.
 - **After a rejection** the wave rests `blocked` with reason `rejected` until the supervisor acts: `waves.add` (builds, then reviews again)
   or `waves.cancel`.
@@ -364,7 +376,8 @@ settings once at `waves.start`.
   each role: `coder` the tiers a task may use (the last one its default), `reviewer`, `orchestrator`, `scout`,
   `architect` one each. Both resolve per name over the factory's `defaults.yaml`. A wave's task runs on the tier its
   `model` names (one of `roles.coder`, default its last); the reviewer, orchestrator, scouts and architect on their
-  role's tier. A stored `roles.advisor` of an older settings file is read by the factory as `roles.orchestrator`.
+  role's tier. The orchestrator's default tier is `big`; a wave whose goal names no file or directory of the map runs
+  its orchestrator turns on `huge`, whatever the repository set. A stored `roles.advisor` of an older settings file is read by the factory as `roles.orchestrator`.
 - **The settings dialog**: nine selects (four tier models, five roles). The first option `Default (<value>)` is the
   factory's default and resets the value; anything else is the repository's own. Save sends only own values and keeps
   every stored setting the dialog does not show (e.g. `fixMinors`); a legacy `models.reviewer` is neither shown nor written.

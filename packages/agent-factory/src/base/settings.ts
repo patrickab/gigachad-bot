@@ -61,7 +61,7 @@ export const SETTINGS: Record<string, { schema: Schema; default?: unknown; scope
   },
   preview: { schema: bool(), default: false, scopes: ["repo"] },
   fixMinors: {
-    schema: bool({ description: "Once every wave of a plan ended, one wave with a small-model fix: task for the plan's open minor findings" }),
+    schema: bool({ description: "Minors tasks (small model) for a plan's open minor findings: a merged wave's go to the plan's next wave, the plan's last wave gets one closing task before it merges; false: neither is added" }),
     default: true,
     scopes: ["repo"],
   },

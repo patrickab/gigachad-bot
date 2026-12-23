@@ -1,12 +1,18 @@
 /**
  * The wave runner's stages reviewing and merging: the wave review, its gates and suites, the merge as one commit.
- * The runner entry hands down the recording of a merged wave's points in its plan (`RecordPoints`): plan/ lies above wave.
+ * The runner entry hands down the plan's steps (plan/ lies above wave): the recording of a merged wave's points in its
+ * plan (`RecordPoints`) and the closing minors task of a plan's last wave (`ClosingMinorsTask`, contract minors-carry).
+ * - The final review (fit pass) runs for a wave given two or more tasks, or whose UI check is due (`isUiCheckDue`: the
+ *   wave branch's `review_preview` and its change against the target); its `review` event records its UI checks
+ * - A wave with its closing minors task passes `reviewing` with its rebase and `merge_gates` only: no final review, no
+ *   second closing task
  * - Its suite and merge gates are recorded as `landing` gate facts; a landing records one `landing` span from right before
  *   the target's move, after every gate, to the merged result (contract run-facts); a landing found done on resume none
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { type FactoryConfig } from "../base/config.ts";
+import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
+import { isUiCheckDue } from "./review-preview.ts";
 import { git, stackBase, taskBase, treeDiff, worktreeChanges } from "../base/git.ts";
 import { failingTests, innerReruns, runGates, type GateStep } from "../task/gates.ts";
 import { mergeTask, rebaseWorktree, squashSubjects, type FailedGateRun, type MergedTask, type SquashLanding } from "../task/merge.ts";
@@ -16,7 +22,7 @@ import { fitFix, reviewFit } from "./review-each.ts";
 import { CONFLICT_TASKS, type GateData } from "../task/state.ts";
 import { errorText, ifMissing, oneLine, outputTail } from "../base/util.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import type { NewWaveEvent, WaveEvent, WaveFold } from "./wave-record.ts";
+import { givenTaskCount, hasClosingMinorsTask, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { waveDir, appendWaveEvents, noteToSupervisor } from "./wave-store.ts";
 import { testFiles } from "../task/task-shape.ts";
 import type { PointsSummary, WaveDeclaration, WaveMerge, WaveReason, WaveView } from "../answers.ts";
@@ -83,19 +89,30 @@ export async function suiteRulingDetail(fold: WaveFold): Promise<string> {
 
 const MIN_TASKS_FOR_FIT_PASS = 2;
 
-/** Whether the wave was given enough tasks for a fit pass: the factory's fix and conflict tasks do not count. */
-function isFitPassWanted(fold: WaveFold): boolean {
-  const givenTasks = fold.tasks.length - fold.fixes - fold.conflicts.length;
-  return givenTasks >= MIN_TASKS_FOR_FIT_PASS;
+/**
+ * Whether the wave gets its fit pass: not past its closing minors task, and given enough tasks (the factory's fix,
+ * conflict and minors tasks do not count) or due for its UI check.
+ */
+function isFitPassWanted(fold: WaveFold, isUiCheckWanted: boolean): boolean {
+  if (hasClosingMinorsTask(fold)) return false;
+  return isUiCheckWanted || givenTaskCount(fold) >= MIN_TASKS_FOR_FIT_PASS;
 }
+
+/**
+ * The closing minors task of the wave, its plan's last wave about to merge: the task's key and the events adding it;
+ * null when its plan wants none. Built from the wave as it stands, without its log lock; `pending`: the events the
+ * stage choice appends with it (the approving `review`), whose minor findings the task includes.
+ */
+export type ClosingMinorsTask = (fold: WaveFold, pending: readonly NewWaveEvent[]) => Promise<{ key: string; events: NewWaveEvent[] } | null>;
 
 /**
  * `reviewing`: rebase, `merge_gates` (the full suite, once per wave: its tasks ran only what they reach; a failure
  * blocks, `gates`, before any reviewer starts; an orchestrated wave's orchestrator rules on it, `suiteFailed`), reviewer (the fit
- * pass, only for a wave given two or more tasks; with fewer it goes to `merging` with no review event), then the stage
- * the verdict asks for. The gate event names the commit they passed on: the merge runs them again only on another one.
+ * pass with the wave's UI check, only when `isFitPassWanted`; without it no review event), then the stage the verdict asks for: an approved wave
+ * builds its closing minors task or merges (`closingOrMerging`). The gate event names the commit they passed on: the
+ * merge runs them again only on another one.
  */
-export async function review(fold: WaveFold): Promise<Chooser | null> {
+export async function review(fold: WaveFold, closingMinorsTask: ClosingMinorsTask): Promise<Chooser | null> {
   const { id } = fold;
   const task = waveTask(fold);
   let root: string;
@@ -145,21 +162,24 @@ export async function review(fold: WaveFold): Promise<Chooser | null> {
       }
       return choice("merged", null);
     }
-    // The reviewer of a wave given one task already judged all of it: the fit pass needs two to fit together.
-    if (!isFitPassWanted(fold)) return choice("merging", null);
+    // The reviewer of a wave given one task already judged all of it: the fit pass needs two to fit together, or a
+    // user-visible change, which only the fit pass checks in the preview.
+    const { config: waveConfig } = await loadTaskFiles(runner.cleanup, root, gated);
+    if (!isFitPassWanted(fold, isUiCheckDue(waveConfig.review_preview, diff.paths))) return closingOrMerging(fold, closingMinorsTask);
     const round = fold.reviews.length + 1;
     log(id, `review round ${round}`);
     // The wave's reviewer session, which judged each task, passes once on how they fit together.
     const fit = await reviewFit(fold, { root, round, diff, gates: gateRun.steps.map((step): GateData => ({ ...step, round, phase: "merge_gates" })) }, { ...reviewEachDeps, log: (text) => log(id, text) });
     // Cut short: the step runs again (or the stage moved on, or the runner stops).
     if (fit === null) return null;
-    const { sessionId, agent, verdict, status, findings, usage, wallMs } = fit;
-    const event: Extract<NewWaveEvent, { kind: "review" }> = { kind: "review", round, sessionId, agent, verdict, status, findings, usage, wallMs };
+    const { sessionId, agent, verdict, status, findings, uiChecks, usage, wallMs } = fit;
+    const event: Extract<NewWaveEvent, { kind: "review" }> = { kind: "review", round, sessionId, agent, verdict, status, findings, ...(uiChecks === undefined ? {} : { uiChecks }), usage, wallMs };
     if (verdict === "failed") {
       const why = fit.edited.length > 0 ? `the reviewer changed its worktree (${fit.edited.join(", ")}), its verdict is void` : `the reviewer gave no verdict (${status})`;
       return choice("blocked", "review_failed", why, [event]);
     }
-    return (now) => afterFit(now, round, event);
+    if (verdict === "approved") return closingOrMerging(fold, closingMinorsTask, [event]);
+    return (now) => rejectedFit(now, round, event);
   } catch (error) {
     return choice("blocked", "infra", `review: ${oneLine(errorText(error))}`);
   }
@@ -178,13 +198,23 @@ function rejecting(findings: readonly { severity: string }[]): string {
 }
 
 /**
- * The stage after a wave's fit pass, chosen from `now`, the wave's fold under its log lock: approved goes on
- * to merge; its blocker and major findings become one `fix:` task (`reviewerFixEvents`, counted against
- * `REVIEWER_FIX_CAP`) and the wave builds again; with the cap used up the wave blocks, `rejected`. A supervisor's
- * `waves.add` during the pass moves the wave to `building` itself, so no choice is recorded then (`moveStage`).
+ * The stage of a wave whose review passed: `building` with its plan's closing minors task (none once it has one), else
+ * `merging`. `events` go before the step's own.
  */
-function afterFit(now: WaveFold, round: number, event: Extract<NewWaveEvent, { kind: "review" }>): StageChoice {
-  if (event.verdict === "approved") return { to: "merging", reason: null, detail: null, events: [event] };
+async function closingOrMerging(fold: WaveFold, closingMinorsTask: ClosingMinorsTask, events: NewWaveEvent[] = []): Promise<Chooser> {
+  if (hasClosingMinorsTask(fold)) return choice("merging", null, null, events);
+  const closing = await closingMinorsTask(fold, events);
+  if (closing === null) return choice("merging", null, null, events);
+  return choice("building", null, `the plan's open minor findings: task ${closing.key} fixes them`, [...events, ...closing.events]);
+}
+
+/**
+ * The stage after a rejecting fit pass, chosen from `now`, the wave's fold under its log lock: its blocker and major
+ * findings become one `fix:` task (`reviewerFixEvents`, counted against `REVIEWER_FIX_CAP`) and the wave builds again;
+ * with the cap used up the wave blocks, `rejected`. A supervisor's `waves.add` during the pass moves the wave to
+ * `building` itself, so no choice is recorded then (`moveStage`).
+ */
+function rejectedFit(now: WaveFold, round: number, event: Extract<NewWaveEvent, { kind: "review" }>): StageChoice {
   const found = `the pass on how the tasks fit together found ${rejecting(event.findings)}`;
   const fix = reviewerFixEvents(now, fitFix(round, event.findings));
   if (fix === null) return { to: "blocked", reason: "rejected", detail: `${found}; the wave's ${REVIEWER_FIX_CAP} fix tasks are used up`, events: [event] };

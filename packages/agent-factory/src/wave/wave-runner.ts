@@ -9,7 +9,7 @@
  *   failing sync is only logged, it never stops the wave's own step
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
  *   proof's end pokes it
- * - The process's composition root: it hands its stages what lies above wave (`callFactoryTool`, the plan's steps,
+ * - The process's composition root: it hands its stages what lies above wave (`callFactoryTool`, the plan's steps: points, closing minors task,
  *   `orchestration_done`'s effect on an orchestrator thread's closing)
  */
 import { existsSync } from "node:fs";
@@ -26,7 +26,7 @@ import { MARKER_POLL_MS, type Next, runner, stopping, stopRunner, log, choice, m
 import { build, findingLine, rule } from "./wave-build.ts";
 import { suiteRulingDetail, review, merge } from "./wave-review.ts";
 import { landFinishedPlan, wavePlanDocument } from "../plan/plan-stage.ts";
-import { recordWavePoints } from "../plan/plan-points.ts";
+import { closingMinorsTask, recordWavePoints } from "../plan/plan-points.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { syncTarget } from "../plan/target-sync.ts";
 import { waveRetryBase } from "../plan/plan-store.ts";
@@ -115,7 +115,7 @@ async function step(id: string): Promise<Next> {
     return isLandingWaiting ? "wait" : "rest";
   }
   if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, (planned) => wavePlanDocument(planned, callFactoryTool), recordClosing);
-  const choose = fold.stage === "reviewing" ? await whileAt(id, "reviewing", () => review(fold)) : await merge(fold, recordWavePoints);
+  const choose = fold.stage === "reviewing" ? await whileAt(id, "reviewing", () => review(fold, closingMinorsTask)) : await merge(fold, recordWavePoints);
   const chosen = await moveStage(fold, fold.stage, choose);
   if (chosen?.to === "merged") await rewritePlanReport(id);
   // The review folder is released unless the wave goes on to merge, also when the runner is stopping.

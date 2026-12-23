@@ -12,7 +12,7 @@
 - Provides the factory's review preview (contract review-preview, run by `factory/preview.sh` as
   `python -m lib.factory_preview review-start|review-stop`): the commit checked out in the working directory, its
   processes plus the section's `review_gate`, a preview gate of its own whose origin is the URL the reviewer opens.
-  State key `review-<task id>`, so it never meets the task's UI preview. A start blocks until it serves and leaves
+  State key `review-<wave id>`, so it never meets a task's UI preview. A start blocks until it serves and leaves
   nothing behind when it fails
 - Placeholders in `argv`, `ready_url`, `env` and `url`: `{port.<process name or extra port>}`, `{repo_path}` (the
   task's primary repository checkout, for its shared packages), `{database_url}` (with `database: true`), `{data_dir}`
@@ -192,7 +192,7 @@ class ProcessState(BaseModel):
 class PreviewState(BaseModel):
     """What `state.json` keeps of a preview.
 
-    - `task_id` is the state key: the task's id, `review-<task id>` for its review preview
+    - `task_id` is the state key: a task's id for its UI preview, `review-<wave id>` for the wave's review preview
     - `ports` holds every process name and `extra_ports`, `processes` those started so far
     - `review_url` is the URL on the preview's own gate, when it runs one (review and live previews)
     """
@@ -712,11 +712,12 @@ def _status(state: PreviewState) -> Preview:
 
 
 def _main(arguments: list[str]) -> int:
-    """`review-start` or `review-stop` the review preview of `FACTORY_TASK_ID`, the reviewed commit checked out in the
-    working directory. A start prints the URL as its only stdout line; errors go to stderr with exit 1."""
+    """`review-start` or `review-stop` the review preview keyed `review-<wave id>`, `FACTORY_TASK_ID` holding the wave's
+    id, the reviewed commit checked out in the working directory. A start prints the URL as its only stdout line;
+    errors go to stderr with exit 1."""
     task_id = os.environ.get("FACTORY_TASK_ID", "")
     if arguments not in (["review-start"], ["review-stop"]) or not task_id:
-        print("usage: FACTORY_TASK_ID=<task id> python -m lib.factory_preview review-start|review-stop", file=sys.stderr)
+        print("usage: FACTORY_TASK_ID=<wave id> python -m lib.factory_preview review-start|review-stop", file=sys.stderr)
         return 2
     try:
         if arguments == ["review-stop"]:

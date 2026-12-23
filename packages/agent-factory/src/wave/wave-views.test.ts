@@ -89,6 +89,23 @@ describe("waves", () => {
     expect(cancelled.agents.filter((agent) => agent.type === "orchestrator" || agent.type === "reviewer").map((agent) => agent.status)).toEqual(["done", "done"]);
   });
 
+  test("the wave's reviewer is one row over all its sessions: usage and cost summed, every session id listed", async () => {
+    const repo = makeRepo();
+    const id = waveId(7, 5);
+    await createWave({ id, repo, tag: "plan/w5", plan: null, title: "feat: w", request: "r", branch: "main-plan-w5", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    const reviewerMessage = (timestamp: string, input: number, cost: number) => ({ type: "message", timestamp, message: { role: "assistant", content: [{ type: "text", text: "ok" }], usage: { input, output: 1, cacheRead: 0, cost: { total: cost } } } });
+    // One session per reviewed task, as each task's review runs in its own.
+    const sessions = [{ id: taskId(1), input: 100, cost: 2 }, { id: taskId(2), input: 200, cost: 3 }];
+    mkdirSync(waveReviewsDir(id), { recursive: true });
+    for (const [index, session] of sessions.entries()) {
+      writeFileSync(join(waveReviewsDir(id), `${index}_${session.id}.jsonl`), `${JSON.stringify(reviewerMessage(`2026-01-01T00:00:0${index + 1}.000Z`, session.input, session.cost))}\n`);
+      await seedAgentRecord(`reviewer:${id}`, "reviewer", { kind: "wave", id }, { dir: waveReviewsDir(id), id: session.id });
+    }
+
+    const reviewers = (await lookWave(id)).agents.filter((agent) => agent.type === "reviewer");
+    expect(reviewers.map((agent) => [agent.id, agent.usage?.input, agent.usage?.cost, agent.sessionIds])).toEqual([[`reviewer:${id}`, 300, 5, [taskId(1), taskId(2)]]]);
+  });
+
   test("lookWave(id).agents and sessionAgents(origin) answer each agent's recorded launch, never the tier the current settings name", async () => {
     const repo = makeRepo();
     commitSettings(repo, { roles: { coder: ["small", "big"], orchestrator: "huge", reviewer: "big", scout: "small" } });

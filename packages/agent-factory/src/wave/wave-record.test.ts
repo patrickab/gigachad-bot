@@ -4,7 +4,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WaveStage } from "../answers.ts";
-import { awaitsWaveRuling, waveTasksMerged, activeStages, orchestratedGoal, untoldContractChanges, untoldMessages, type WaveEvent } from "./wave-record.ts";
+import { awaitsWaveRuling, givenTaskCount, hasClosingMinorsTask, waveTasksMerged, activeStages, orchestratedGoal, untoldContractChanges, untoldMessages, type WaveEvent } from "./wave-record.ts";
 import { appendWaveEvents, createWave, readWave } from "./wave-store.ts";
 import { declaration, read, spec } from "./wave-test-kit.ts";
 import { restoreEnv } from "../task/core-test-kit.ts";
@@ -70,6 +70,21 @@ describe("foldWave", () => {
       { ...spec("a"), started: true, sessionId: "s-a" },
       { ...spec("b", ["a"]), started: false, sessionId: null },
       { ...spec("c", ["a", "b"]), started: false, sessionId: null },
+    ]);
+  });
+
+  test("tasks added by the plan count neither as given tasks nor as reviewer fixes; the fold tells the closing minors task", async () => {
+    const given: WaveEvent = { at: "t1", kind: "tasks", tasks: [spec("a"), spec("b")] };
+    const carried: WaveEvent = { at: "t2", kind: "tasks", tasks: [spec("minors-11111111")], by: "plan", points: ["p1", "p2"] };
+    const closing: WaveEvent = { at: "t3", kind: "tasks", tasks: [spec("minors-22222222")], by: "plan", points: ["p3"], closing: true };
+
+    const withCarried = await read([given, carried]);
+    expect([givenTaskCount(withCarried), withCarried.fixes, hasClosingMinorsTask(withCarried)]).toEqual([2, 0, false]);
+    const withClosing = await read([given, carried, closing]);
+    expect([givenTaskCount(withClosing), withClosing.fixes, hasClosingMinorsTask(withClosing)]).toEqual([2, 0, true]);
+    expect(withClosing.minorsTasks).toEqual([
+      { key: "minors-11111111", points: ["p1", "p2"], closing: false },
+      { key: "minors-22222222", points: ["p3"], closing: true },
     ]);
   });
 

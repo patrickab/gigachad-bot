@@ -3,7 +3,8 @@
  * review pi-slot, its background jobs, and the type of what the runner entry hands down from above wave
  * (`FactoryToolCall`). Imported only by the runner's modules (the plan stage in plan/ among them): its state is the process's.
  * - A stage change is a compare-and-append on the stage it left: a `waves.add` that came first wins
- * - Background jobs: at most one orchestrator turn and one task review at a time; the runner awaits them before it ends
+ * - Background jobs: at most one orchestrator turn and one review per task at a time (reviews of different tasks run
+ *   together, queued only by the pi-slot pool); the runner awaits them before it ends
  */
 import { writeFile } from "node:fs/promises";
 import { errorText, withoutPaths } from "../base/util.ts";
@@ -139,18 +140,21 @@ export function stopRunner(): void {
   runner.cancel();
 }
 
-/** What runs in the runner's background beside its looks: one orchestrator turn, one task review. */
-type JobKind = "turn" | "review";
+/** What runs in the runner's background beside its looks: the orchestrator turn, a task's review (`reviewJob`). */
+type JobKind = "turn" | `review:${string}`;
+
+/** The background job of the review of the task `taskId`. */
+export const reviewJob = (taskId: string): JobKind => `review:${taskId}`;
 
 const jobs = new Map<JobKind, Promise<void>>();
 
-/** Whether a background job of `kind` runs; without `kind`, whether any does. */
+/** Whether the background job `kind` runs; without `kind`, whether any does. */
 export function isJobRunning(kind?: JobKind): boolean {
   return kind === undefined ? jobs.size > 0 : jobs.has(kind);
 }
 
 /**
- * Runs `job` in the background unless one of its `kind` runs or the runner stops. A job that answers true changed what
+ * Runs `job` in the background unless the job `kind` runs or the runner stops. A job that answers true changed what
  * the next look acts on: it pokes the wave, so the runner looks again at once. A job that throws is logged and pokes
  * nothing: the next look after the poll picks it again, as a failed step would.
  */

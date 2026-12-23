@@ -3,16 +3,22 @@
  * reviewer of `wave-test-kit.ts`.
  */
 import { describe, expect } from "bun:test";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { git, noted, until } from "../task/core-test-kit.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { liveWaveRunners, appendWaveEvent, readWave } from "./wave-store.ts";
+import { liveWaveRunners, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import { runWave } from "./wave-runner.ts";
-import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, waveHeldSlots, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
+import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, waveHeldSlots, setState, TAG, taskRecord, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
+import { writeTask } from "../task/tasks.ts";
 import { waveCommitsRef } from "./wave-review.ts";
 import { NO_USAGE } from "../base/util.ts";
+import { memoryStoreRoot } from "../base/store.ts";
+import { openBrainstorm } from "../plan/brainstorm.ts";
+import { appendPlanEvent } from "../plan/plan-state.ts";
+import { appendPoints, planPoints, pointId } from "../plan/plan-points.ts";
+import type { UiCheck, WaveStage } from "../answers.ts";
 
 const test = useWaveFixture();
 
@@ -185,6 +191,108 @@ describe("the wave runner", () => {
     expect((await lookPiSlots()).slots).toHaveLength(1);
   }, 30_000);
 
+  describe("a wave given one task gets a final review exactly when its UI check is due", () => {
+    // Without review_preview: "a wave given one task merges with no review event and no fit-pass slot".
+    /** The wave branch's factory.yaml: `review_preview` with the `userVisible` glob; its start fails. */
+    const config = (userVisible: string) => `gates:\n  - ["true"]\nreview_preview:\n  start: ["sh", "-c", "exit 1"]\n  stop: ["true"]\n  user_visible: ["${userVisible}"]\n`;
+    const notChecked: UiCheck[] = [{ check: "the change's user-visible behaviour", result: "not_checked", detail: expect.stringContaining("exited 1") }];
+    const cases: [string, string, boolean, (UiCheck[] | undefined)[]][] = [
+      ["its diff user-visible: one final review with its UI checks", "b.txt", false, [notChecked]],
+      ["its diff not user-visible: none", "z/**", false, []],
+      ["with its closing minors task: none", "b.txt", true, []],
+    ];
+    for (const [name, userVisible, hasClosingTask, uiChecksPerReview] of cases) {
+      test(name, async () => {
+        const repo = await eachWave(["a"], "done");
+        fakeAgentBrowser();
+        waveCommit(repo, "factory.yaml", config(userVisible), "chore: factory.yaml");
+        waveCommit(repo, "b.txt", "b\n", "feat: add b");
+        if (hasClosingTask) await doneClosingMinorsTask(repo);
+        await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
+        await runWave(WAVE());
+        const { fold } = await readWave(WAVE());
+        expect([fold.stage, fold.reviews.map((review) => review.uiChecks)]).toEqual(["merged", uiChecksPerReview]);
+      }, 30_000);
+    }
+  });
+
+});
+
+/** A fake `agent-browser` (a CLI the factory does not own) first on PATH: the review's browser closes without it. */
+function fakeAgentBrowser(): void {
+  const bin = join(caseDir, "bin");
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(join(bin, "agent-browser"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  process.env.PATH = `${bin}:${process.env.PATH}`;
+}
+
+/** The wave's closing minors task `m`, done. */
+async function doneClosingMinorsTask(repo: string): Promise<void> {
+  const record = taskRecord(repo, "m", 2);
+  await writeTask(record);
+  setState("m", "done");
+  await appendWaveEvent(WAVE(), { kind: "tasks", by: "plan", points: [], closing: true, tasks: [{ key: "m", title: "fix: minors", request: "fix them", after: [], id: record.id }] });
+  await appendWaveEvent(WAVE(), { kind: "task", key: "m", taskId: record.id, sessionId: record.sessionId });
+}
+
+describe("the closing minors task of a plan's last wave", () => {
+
+  /**
+   * The wave `WAVE()` of a plan store with its plan record, given tasks a and b, and an earlier wave of the store at
+   * `earlierStage`; with `isPointOpen` that wave left the open minor point `m1` on the plan's list. Answers the store.
+   */
+  async function planWave(earlierStage: WaveStage, isPointOpen = true): Promise<string> {
+    const store = `minors-${crypto.randomUUID()}`;
+    // The store exists before the wave is declared, so the wave's home lies in it.
+    mkdirSync(join(memoryStoreRoot(), store), { recursive: true });
+    const repo = await waveRepo(undefined, "done", {}, store);
+    await appendPlanEvent(store, { kind: "declared", repo, planName: store, branch: "plan", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
+    await (await openBrainstorm(repo)).logs.plan.add({ plan_name: store, approved: "no" }, "user");
+    const earlier = crypto.randomUUID();
+    await createWave({ id: earlier, repo, tag: "factory/w0", plan: store, title: "feat: w0", request: "r", branch: "main-factory-w0", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2025-01-01T00:00:00.000Z", overrides: {} });
+    await appendWaveEvent(earlier, { kind: "stage", stage: earlierStage, reason: null });
+    if (isPointOpen) await appendPoints(store, [{ id: "m1", kind: "minor", state: "open", text: "m1", file: "a.txt", line: 1, waveId: earlier, wave: "factory/w0", task: "a", why: null }]);
+    await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
+    return store;
+  }
+
+  test("with open minor points it builds again with one closing task, then passes reviewing with its gates only and merges", async () => {
+    // The closing task's coder ends done.
+    process.env.FAKE_PI_START_END = "done";
+    const store = await planWave("merged");
+    await runWave(WAVE());
+    const wave = (await readWave(WAVE())).fold;
+    const stages = (await timeline()).filter((event) => event.kind === "stage").map((event) => event.stage);
+    expect(stages).toEqual(["reviewing", "building", "reviewing", "merging", "merged"]);
+    expect([wave.reviews.length, wave.minorsTasks]).toEqual([1, [{ key: `minors-${WAVE().slice(0, 8)}`, points: ["m1"], closing: true }]]);
+    expect((await planPoints(store)).map((point) => [point.id, point.state])).toEqual([["m1", "closed"]]);
+  }, 30_000);
+
+  test("the closing task holds the minor finding of the final review that approved", async () => {
+    process.env.FAKE_PI_START_END = "done";
+    process.env.FAKE_VERDICT_wave = "minor";
+    const store = await planWave("merged");
+    await runWave(WAVE());
+    const reviewMinor = pointId(WAVE(), { task: null, kind: "minor", file: "x.txt", line: 2, text: "a minor nit" });
+    const { fold } = await readWave(WAVE());
+    const closingTask = fold.tasks.find((task) => task.key === `minors-${WAVE().slice(0, 8)}`);
+    expect([fold.stage, fold.minorsTasks.map((task) => task.points)]).toEqual(["merged", [["m1", reviewMinor]]]);
+    expect(JSON.stringify(closingTask)).toContain(`[${reviewMinor}]`);
+    expect((await planPoints(store)).find((point) => point.id === reviewMinor)?.state).toBe("closed");
+  }, 30_000);
+
+  const mergingCases: [string, WaveStage, boolean][] = [
+    ["not the plan's last wave", "building", true],
+    ["no open minor point", "merged", false],
+  ];
+  for (const [name, earlierStage, isPointOpen] of mergingCases) {
+    test(`${name}: it goes on to merging without a minors task`, async () => {
+      await planWave(earlierStage, isPointOpen);
+      await runWave(WAVE());
+      const wave = (await readWave(WAVE())).fold;
+      expect([wave.stage, wave.reviews.length, wave.minorsTasks]).toEqual(["merged", 1, []]);
+    }, 30_000);
+  }
 });
 
 describe("the review folder is a pi-slot", () => {

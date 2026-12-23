@@ -10,7 +10,7 @@ import type { AgentRow, AgentRun, MinorFinding, ScoutRow, State, Unknown, Usage,
 import { readScouts, refusal, scoutLastFacts, sessionSummary, taskLastFacts, taskLook, type ScoutRead, type SessionSummary, type TaskLook, type TaskView, type TaskWave } from "../task/task-views.ts";
 import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksById, type TaskRecord } from "../task/tasks.ts";
-import { cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
+import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
 import { awaitsOrchestratorAnswer, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { listWaves, readWave, liveWaveRunners, waveLockPath, waveReviewsDir } from "./wave-store.ts";
 import { stackOf, stuckKeys, waveTaskState, type TaskStates } from "./wave-tasks.ts";
@@ -243,8 +243,8 @@ async function waveAgents(
 ): Promise<AgentRow[]> {
   const rows: AgentRow[] = [];
   if (orchestrator !== null) rows.push(orchestratorRow(fold, orchestrator, agentSessionIds(waveRecords, `orchestrator:${fold.id}`)));
-  const reviewerSession = agentSessions(waveRecords, `reviewer:${fold.id}`).at(-1);
-  if (reviewerSession !== undefined) rows.push(reviewerRow(fold, isReviewerWorking, looks, await sessionSummary(reviewerSession), agentSessionIds(waveRecords, `reviewer:${fold.id}`)));
+  const reviewerSessions = await reviewerSessionPart(waveRecords, `reviewer:${fold.id}`);
+  if (reviewerSessions !== null) rows.push(reviewerRow(fold, isReviewerWorking, looks, reviewerSessions));
   rows.push(...waveScoutReads.map((scout) => scoutAgentRow(scout, wavePlace(fold, null), fold.tag)));
   for (const task of fold.tasks) {
     const look = looks.get(task.key);
@@ -266,19 +266,35 @@ function orchestratorRow(fold: WaveFold, orchestrator: WaveOrchestrator, session
   return agentRow(`orchestrator:${fold.id}`, caller, { ...sessionPart(summary), sessionIds });
 }
 
-/** The wave's reviewer: one session for its task reviews and its fit passes; its time the `wallMs` of each, its launch the latest pass's. */
-function reviewerRow(fold: WaveFold, active: boolean, looks: Map<string, TaskLook>, summary: SessionSummary, sessionIds: string[]): AgentRow {
-  const reviewedTask = fold.tasks.find((task) => {
+/**
+ * What the reviewer's row takes from all its sessions (one per reviewed task, one for the fit pass), null before its
+ * first launch: their usage summed, the earliest start, the first session's first turn, the context of the session
+ * launched last.
+ */
+async function reviewerSessionPart(waveRecords: readonly AgentRecord[], handle: string): Promise<(SessionPart & { started: string | null }) | null> {
+  const sessions = agentSessions(waveRecords, handle);
+  if (sessions.length === 0) return null;
+  const summaries = await Promise.all(sessions.map(sessionSummary));
+  const lastLaunched = waveRecords.findLast((record) => record.handle === handle)!.session;
+  const lastIndex = sessions.findIndex((session) => session.dir === lastLaunched.dir && session.id === lastLaunched.id);
+  const usage = summaries.reduce((total, summary) => addUsage(total, summary.ownUsage), { ...NO_USAGE });
+  const started = summaries.flatMap((summary) => (summary.started === null ? [] : [summary.started])).sort().at(0) ?? null;
+  return { usage, context: summaries[lastIndex]!.context, firstTurn: summaries[0]!.firstTurnUsage, sessionIds: sessions.map((session) => session.id), started };
+}
+
+/** The wave's reviewer, one agent over all its sessions: its time the `wallMs` of each pass, its launch the latest pass's. */
+function reviewerRow(fold: WaveFold, active: boolean, looks: Map<string, TaskLook>, { started, ...sessions }: SessionPart & { started: string | null }): AgentRow {
+  const reviewedKeys = fold.tasks.filter((task) => {
     const look = looks.get(task.key);
     return look !== undefined && isAwaitingReviewer(fold, look.view);
-  });
-  const description = reviewedTask !== undefined ? `reviewing ${reviewedTask.key}` : fold.stage === "reviewing" ? "reviewing the wave" : "idle";
+  }).map((task) => task.key);
+  const description = reviewedKeys.length > 0 ? `reviewing ${reviewedKeys.join(", ")}` : fold.stage === "reviewing" ? "reviewing the wave" : "idle";
   const passes = [...fold.taskReviews, ...fold.reviews];
   const latestPass = passes.toSorted((a, b) => a.at.localeCompare(b.at)).at(-1);
   const status = active ? "reviewing" : waveFinal(fold.stage) ? "done" : "idle";
   const time = passes.reduce((total, pass) => total + pass.wallMs, 0);
-  const caller = { ...wavePlace(fold, null), started: summary.started ?? fold.createdAt, time, agent: latestPass?.agent ?? null, tag: fold.tag, status, active, name: "reviewer", description };
-  return agentRow(`reviewer:${fold.id}`, caller, { ...sessionPart(summary), sessionIds });
+  const caller = { ...wavePlace(fold, null), started: started ?? fold.createdAt, time, agent: latestPass?.agent ?? null, tag: fold.tag, status, active, name: "reviewer", description };
+  return agentRow(`reviewer:${fold.id}`, caller, sessions);
 }
 
 /** A started task's agent (coder or documenter), named by its key: its own usage and its time in state `running`. */
@@ -310,7 +326,7 @@ function isReviewerLaunched(fold: WaveFold, tasks: TaskView[]): boolean {
   return fold.stage === "reviewing" || (fold.stage === "building" && tasks.some((task) => isAwaitingReviewer(fold, task)));
 }
 
-/** `WaveView.silentSince` of a wave whose runner lives; `tasks`: its tasks' views. */
+/** `WaveView.silentSince` of a wave whose runner lives: the newest write of any reviewer session file; `tasks`: its tasks' views. */
 async function reviewerSilentSince(fold: WaveFold, tasks: TaskView[]): Promise<string | null> {
   const reviewing = tasks.flatMap((task) => (isAwaitingReviewer(fold, task) && task.at !== null ? [Date.parse(task.at)] : []));
   const began = fold.stage === "reviewing" ? Date.parse(fold.spent.since) : fold.stage === "building" && reviewing.length > 0 ? Math.min(...reviewing) : null;
