@@ -33,13 +33,15 @@ gates:
 merge_gates:
   - [bash, factory/gates.sh]
   - [bash, factory/gates.sh, --changed, --reuse, desktop]
-# When a wave's task merges into the wave's branch: only what the change reaches, the desktop app included.
+# When a wave's task merges into the wave's branch: only what the change reaches, the desktop app included. One invocation:
+# `gates` does not run again before it (its lint and types are among the steps task_gates reaches).
+gates_at_task_merge: false
 task_gates:
   - [bash, factory/gates.sh, --changed, --reuse]
 # The browser reaches a preview only through the preview gate (`src/backend/preview_gate.py`), which picks it by the port in
 # the path: the frontend is served under `/preview/<port>`, its API base is the gate path of the backend (a path, resolved
 # against the gate's origin in the browser). Every process listens on loopback only, they run agent-written code.
-# pi-host connects to the one shared t3 engine (its default URL and token) and binds nothing of the dev pi-host's.
+# pi-host connects to the one shared Pi engine service and binds nothing of the dev pi-host's.
 preview:
   # A task's preview runs in a plain export of the task's code, which has no `node_modules`. A workspace's live preview
   # (src/lib/workspace_preview.py) runs in the workspace's worktree itself and uses `live` below in place of what it names.

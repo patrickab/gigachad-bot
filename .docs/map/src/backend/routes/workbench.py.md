@@ -2,15 +2,22 @@
 
 Workbench files on disk and the chat threads of each file, opened as role workbench-<kind> in the file's folder.
 
-post_chat creates a thread with role workbench-<kind> and deviations of body.model (None: {} follows the resolver's defaults), registers it, then writes its config record before linking it. The file-to-thread link (chats.json via SessionLinks) is the only persisted association of a thread with a place other than its cwd.
+post_chat creates a thread with role workbench-<kind> and deviations of body.model, registers it, writes its config record, then links it (SessionLinks, chats.json). Before opening or listing, `_carried_over` replaces Pi session ids linked before chats were threads by the user's continuable thread recorded as imported from that session file; nothing is imported, an id without such a record stays linked and unlisted.
 
 Consumes:
-- lib.engine.create_thread
-- lib.thread_configs (Deviations, ThreadConfig) and threads.py's Configs dependency
-- SessionLinks in documents (workbench/chats.json)
+- lib.engine.create_thread, get_thread, list_threads
+- ThreadImports.by_path (existing imported_threads records) in _carried_over
+- lib.pi_session_files.find_session_file over INTERACTIVE_SESSION_ROOTS (live and archived Pi sessions)
+- lib.thread_configs, threads.py Configs dependency
+- SessionLinks (workbench/chats.json)
 
 Provides:
-- /api/workbench/chat, /chats, /chat/informed
+- POST /api/workbench/chat, GET /chats, POST /chat/informed, plus prepare/create/promote/image routes
+
+Invariants:
+- _carried_over skips session ids the user already owns, so adopted Pi sessions (owned under their session id) stay as they are
+- _carried_over renames only to a continuable import whose thread the user owns
+- A new thread is registered before its config record and before it is linked
 
 ## Directory
 
@@ -65,9 +72,9 @@ Provides:
 | [`Promotion`](#interface-Promotion) | class | ×0 | ×0 | The LaTeX file `path` of project `slug` becomes a project folder. | `src/backend/routes/workbench.py:87-91` |
 | [`StoredImage`](#interface-StoredImage) | class | ×0 | ×0 | Where a pasted image went, its path relative to the folder it is stored under (the project folder for LaTeX) and the… | `src/backend/routes/workbench.py:98-105` |
 | [`ThreadNotice`](#interface-ThreadNotice) | class | ×0 | ×0 | The thread `thread_id` of the absolute file `path` was told where the file is now. | `src/backend/routes/workbench.py:116-120` |
-| [`get_chats`](#interface-get_chats) | function | ×0 | ×0 | The threads linked to the absolute file, LaTeX project folder or canvas key `path` (`SessionLinks.of`) that the user… | `src/backend/routes/workbench.py:513-528` |
-| [`post_chat`](#interface-post_chat) | function | ×0 | ×0 | Open the chat of `path` and make its thread the file's active one (`ChatTarget`, `_chat`). | `src/backend/routes/workbench.py:467-509` |
-| [`post_chat_informed`](#interface-post_chat_informed) | function | ×0 | ×0 | The thread `thread_id` knows where the file `path` is now, so its messages stop naming it. | `src/backend/routes/workbench.py:532-534` |
+| [`get_chats`](#interface-get_chats) | function | ×0 | ×0 | The threads linked to the absolute file, LaTeX project folder or canvas key `path` (`SessionLinks.of`) that the user… | `src/backend/routes/workbench.py:504-519` |
+| [`post_chat`](#interface-post_chat) | function | ×0 | ×0 | Open the chat of `path` and make its thread the file's active one (`ChatTarget`, `_chat`). | `src/backend/routes/workbench.py:458-500` |
+| [`post_chat_informed`](#interface-post_chat_informed) | function | ×0 | ×0 | The thread `thread_id` knows where the file `path` is now, so its messages stop naming it. | `src/backend/routes/workbench.py:523-525` |
 | [`post_create`](#interface-post_create) | function | ×0 | ×0 | Create the document `name` of project `slug` in its workbench folder and list it in the project's files. | `src/backend/routes/workbench.py:213-245` |
 | [`post_image`](#interface-post_image) | function | ×0 | ×0 | Store the PNG `file` pasted into the workbench file `path` as `imgs/img-&lt;YYYYMMDD-HHMMSS>.png` and say how to reference… | `src/backend/routes/workbench.py:273-308` |
 | [`post_prepare`](#interface-post_prepare) | function | ×0 | ×0 | The disk file to open for `path`: an absolute file resolved in place, a stored project document moved into its… | `src/backend/routes/workbench.py:165-209` |
@@ -217,7 +224,7 @@ The thread `thread_id` of the absolute file `path` was told where the file is no
 
 <a id="interface-get_chats"></a>
 
-**`get_chats`** · `src/backend/routes/workbench.py:513-528` · function · ×0 files · ×0 uses
+**`get_chats`** · `src/backend/routes/workbench.py:504-519` · function · ×0 files · ×0 uses
 
 ```python
 async def get_chats(
@@ -234,7 +241,7 @@ user owns and the engine still has, linked Pi sessions as their imported threads
 
 <a id="interface-post_chat"></a>
 
-**`post_chat`** · `src/backend/routes/workbench.py:467-509` · function · ×0 files · ×0 uses
+**`post_chat`** · `src/backend/routes/workbench.py:458-500` · function · ×0 files · ×0 uses
 
 ```python
 async def post_chat(
@@ -260,7 +267,7 @@ Open the chat of `path` and make its thread the file's active one (`ChatTarget`,
 
 <a id="interface-post_chat_informed"></a>
 
-**`post_chat_informed`** · `src/backend/routes/workbench.py:532-534` · function · ×0 files · ×0 uses
+**`post_chat_informed`** · `src/backend/routes/workbench.py:523-525` · function · ×0 files · ×0 uses
 
 ```python
 def post_chat_informed(body: ThreadNotice, docs: Annotated[DataStore, Depends(get_document_store)]) -> LinkedSession

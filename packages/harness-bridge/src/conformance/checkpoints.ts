@@ -1,4 +1,4 @@
-// Conformance suite: `checkpoints`, `rewind`, `fork` and `diff` on sessions whose turns write files to the workspace.
+// Conformance suite: `checkpoints`, `rewind` and `fork` on sessions whose turns write files to the workspace.
 // One session runs three file-writing turns; its tests run in order, as the rewind test changes it last. Fork runs on a
 // session of its own, since a fork may share its source's workspace. Rewind and fork are checked in the transcript
 // too, by the turns its items belong to. Each test returns early when the subject's harness does not declare its capability:
@@ -15,7 +15,6 @@ import {
   type Capability,
   type CheckpointId,
   type Engine,
-  type FileDiff,
   type SessionId,
   type SessionSummary,
   type TurnId,
@@ -71,23 +70,6 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
       expect(checkpoints.map((checkpoint) => checkpoint.turn)).toEqual(turns);
       const capturedTimes = checkpoints.map((checkpoint) => new Date(checkpoint.at).getTime());
       expect(capturedTimes).toEqual(capturedTimes.toSorted());
-    });
-
-    test("diff answers one patch per file: the session's whole change and a range", async () => {
-      if (!hasCapability("diffs") || !hasCapability("checkpoints")) return;
-      const [first, second] = await engine().checkpoints(session.id);
-
-      const wholeSession = byPath(await engine().diff(session.id));
-      expect(statusByPath(wholeSession)).toEqual({ [CHANGED_FILE]: "added", [ADDED_FILE]: "added" });
-      expect(wholeSession[CHANGED_FILE]!.patch).toContain(`+${SECOND_CONTENT.trim()}`);
-
-      const afterFirstTurn = byPath(await engine().diff(session.id, { from: first!.id }));
-      expect(statusByPath(afterFirstTurn)).toEqual({ [CHANGED_FILE]: "modified", [ADDED_FILE]: "added" });
-      expect(afterFirstTurn[CHANGED_FILE]!.patch).toContain(`-${FIRST_CONTENT.trim()}`);
-      expect(afterFirstTurn[CHANGED_FILE]!.patch).toContain(`+${SECOND_CONTENT.trim()}`);
-
-      const secondTurnOnly = byPath(await engine().diff(session.id, { from: first!.id, to: second!.id }));
-      expect(statusByPath(secondTurnOnly)).toEqual({ [CHANGED_FILE]: "modified" });
     });
 
     test("without fileRestore, a rewind restoring files rejects unsupported and changes nothing", async () => {
@@ -172,8 +154,6 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
         ["checkpoints", () => engine().rewind(session.id, UNKNOWN_CHECKPOINT, rewindOptions())],
         ["fork", () => engine().fork(UNKNOWN_SESSION)],
         ["fork", () => engine().fork(session.id, UNKNOWN_CHECKPOINT)],
-        ["diffs", () => engine().diff(UNKNOWN_SESSION)],
-        ["diffs", () => engine().diff(session.id, { from: UNKNOWN_CHECKPOINT })],
       ];
       for (const [capability, operation] of operations) {
         if (!hasCapability(capability)) continue;
@@ -193,14 +173,6 @@ async function rejectionOf(operation: Promise<unknown>): Promise<unknown> {
     },
     (rejection: unknown) => rejection,
   );
-}
-
-function byPath(diffs: FileDiff[]): Record<string, FileDiff> {
-  return Object.fromEntries(diffs.map((fileDiff) => [fileDiff.path, fileDiff]));
-}
-
-function statusByPath(diffs: Record<string, FileDiff>): Record<string, FileDiff["status"]> {
-  return Object.fromEntries(Object.entries(diffs).map(([path, fileDiff]) => [path, fileDiff.status]));
 }
 
 /** The turns the session's transcript holds items of, in transcript order and repeated per item. */

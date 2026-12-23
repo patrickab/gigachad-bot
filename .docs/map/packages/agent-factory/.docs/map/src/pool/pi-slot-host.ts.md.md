@@ -1,7 +1,0 @@
-# `packages/agent-factory/.docs/map/src/pool/pi-slot-host.ts.md`
-
-?
-
-## Directory
-
-- [`packages/agent-factory/.docs/map/src/pool/`](../pool.md)

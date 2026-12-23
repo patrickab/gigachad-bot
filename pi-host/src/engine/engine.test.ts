@@ -1,5 +1,5 @@
 /**
- * The engine bridge's routes (contract engine-host-api) over a fake `Engine` in place of `connectT3`, served by a
+ * The engine bridge's routes (contract engine-host-api) over a fake `Engine` in place of the Pi engine, served by a
  * bare `Bun.serve` wired like `server.ts`: calls, error statuses, role threads (contract thread-config: places resolved
  * from role and global place files in temp folders, no project), the events socket and images.
  */

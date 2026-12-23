@@ -1,13 +1,14 @@
-"""redeploy.sh's full, landed and restart-pi-host modes against real git repositories and fake services."""
+"""redeploy.sh's modes and the unit installer against real git repositories and fake services."""
 
 from dataclasses import dataclass
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
 import pytest
 
-from tests.shell import REPOSITORY, environment_with, fake_command
+from tests.shell import REPOSITORY, environment_with, fake_command, run_script
 
 ACTIVE_UNITS = "gigachad-bot.service gigachad-bot-pi-host.service gigachad-bot-preview-gate.service " + (
     "gigachad-bot-learnharness.service gigachad-bot-learnharness-gate.service"
@@ -66,11 +67,6 @@ class Deployment:
     @property
     def pending_failures(self) -> Path:
         return self.state / "deploy-failures.pending"
-
-    @property
-    def env_file(self) -> Path:
-        """The production env file the units and prod_setting read."""
-        return Path(self.environment["GIGACHAD_ENV_FILE"])
 
     def calls(self, command: str) -> list[str]:
         log = self.root / "log" / command
@@ -157,6 +153,7 @@ touch .venv/lib/python3/site-packages/_primary_venv.pth
     for name in ("uv", "npm"):
         fake_command(binaries, name, f'echo "$*" >>{log}/{name}\n')
     fake_command(binaries, "journalctl", "exit 0\n")
+    fake_command(binaries, "bun", f'echo "$PWD $*" >>{log}/bun\n')
 
 
 def install_python_environment(checkout: Path) -> None:
@@ -273,7 +270,7 @@ def test_landed_commit_not_on_the_branch_is_refused(deployment: Deployment):
 
 
 def test_restart_job_restarts_pi_host_without_waiting_for_agents(deployment: Deployment):
-    """Live factory runners no longer hold the restart back: threads run in the t3 engine."""
+    """Live factory runners no longer hold the restart back: threads run in the Pi engine."""
     fake_command(deployment.root / "bin", "pgrep", "echo 2\n")
     report_file = deployment.root / "report.log"
 
@@ -393,13 +390,13 @@ esac
     assert not deployment.pending_failures.exists()
 
 
-def uninstall_pi_engine_unit(deployment: Deployment) -> None:
+def uninstall_unit(deployment: Deployment, unit: str) -> None:
     fake_command(
         deployment.root / "bin",
         "systemctl",
         f"""echo "$*" >>{deployment.root}/log/systemctl
 case " $* " in
-    *" cat gigachad-bot-pi-engine.service "*) exit 1 ;;
+    *" cat {unit} "*) exit 1 ;;
     *" is-active "*) [[ " $ACTIVE_UNITS " == *" ${{@: -1}} "* ]] ;;
 esac
 """,
@@ -408,21 +405,17 @@ esac
 
 @pytest.mark.parametrize("entry", ["landed", "restart-pi-host"])
 @pytest.mark.parametrize(
-    ("is_unit_installed", "engine", "expected_line"),
+    ("is_unit_installed", "expected_line"),
     [
-        (False, None, "skipped pi engine"),
-        (False, "t3", "skipped pi engine"),
-        (False, "pi", "failed pi engine: gigachad-bot-pi-engine.service is not installed"),
-        (True, "t3", "ran pi engine"),
+        (False, "failed pi engine: gigachad-bot-pi-engine.service is not installed"),
+        (True, "ran pi engine"),
     ],
 )
-def test_missing_pi_engine_unit_fails_only_on_the_pi_engine(
-    deployment: Deployment, entry: str, is_unit_installed: bool, engine: str | None, expected_line: str
+def test_missing_pi_engine_unit_fails_the_run(
+    deployment: Deployment, entry: str, is_unit_installed: bool, expected_line: str
 ):
     if not is_unit_installed:
-        uninstall_pi_engine_unit(deployment)
-    if engine is not None:
-        deployment.env_file.write_text(f"GIGACHAD_ENGINE={engine}\n")
+        uninstall_unit(deployment, "gigachad-bot-pi-engine.service")
     is_failure_expected = expected_line.startswith("failed")
 
     if entry == "landed":
@@ -437,6 +430,26 @@ def test_missing_pi_engine_unit_fails_only_on_the_pi_engine(
 
     assert has_line(lines, expected_line)
     assert done.returncode == (1 if is_failure_expected else 0), done.stderr
+
+
+def test_deploy_without_the_retired_engine_restarts_pi_host_cleanly(deployment: Deployment):
+    """No retired engine unit and no thread move script: the Pi engine is the only engine a deploy reports."""
+    uninstall_unit(deployment, "gigachad-bot-t3-engine.service")
+    commit(deployment.landed, "pi-host/src/server.ts", "serve again\n")
+    git(deployment.landed, "push", "-q", "origin", "master")
+
+    full = deployment.run()
+    report_file = full.stdout.splitlines()[0].removeprefix("report: ")
+    job = deployment.run("restart-pi-host", report_file)
+
+    assert full.returncode == 0, full.stderr
+    assert job.returncode == 0, job.stderr
+    assert "--user restart gigachad-bot-pi-host.service" in deployment.calls("systemctl")
+    assert deployment.calls("bun") == []
+    lines = Path(report_file).read_text().splitlines()
+    assert has_line(lines, "ran pi-host")
+    assert not has_line(lines, "failed")
+    assert [line for line in lines if "engine" in line and " pi engine:" not in line] == []
 
 
 def test_failure_ending_the_run_is_in_the_hook_logs_last_lines(deployment: Deployment):
@@ -491,21 +504,38 @@ def test_landed_change_outside_the_factory_leaves_its_release(deployment: Deploy
     assert has_line(report_lines(done), "skipped factory release")
 
 
-def test_t3code_landing_restarts_the_engine(deployment: Deployment):
-    repository, landed = upstream(deployment, "gigachad-t3code")
-
-    done = deployment.run("landed", "gigachad-t3code", str(repository), "master", landed)
-
-    assert done.returncode == 0, done.stderr
-    assert "--user restart gigachad-bot-t3-engine.service" in deployment.calls("systemctl")
-
-
 def test_upstream_landing_on_another_branch_deploys_nothing(deployment: Deployment):
-    repository, landed = upstream(deployment, "gigachad-t3code")
+    repository, landed = upstream(deployment, "pi-context-prune")
     git(repository, "checkout", "-qb", "side")
 
-    done = deployment.run("landed", "gigachad-t3code", str(repository), "master", landed)
+    done = deployment.run("landed", "pi-context-prune", str(repository), "master", landed)
 
     assert done.returncode == 0, done.stderr
     assert not [call for call in deployment.calls("systemctl") if "restart" in call]
-    assert has_line(report_lines(done), "skipped gigachad-t3code")
+    assert has_line(report_lines(done), "skipped pi-context-prune")
+
+
+def test_unit_installer_removes_the_retired_engine_unit_and_installs_none(tmp_path: Path):
+    retired_unit = "gigachad-bot-t3-engine.service"
+    worktree = tmp_path / "prod"
+    shutil.copytree(REPOSITORY / "deploy", worktree / "deploy")
+    for runner in (".venv/bin/uvicorn", "run-backend.sh", "run-pi-engine.sh", "run-preview-gate.sh"):
+        runner_path = worktree / runner
+        runner_path.parent.mkdir(parents=True, exist_ok=True)
+        fake_command(runner_path.parent, runner_path.name, "")
+    unit_dir = tmp_path / "config/systemd/user"
+    unit_dir.mkdir(parents=True)
+    (unit_dir / retired_unit).write_text("[Unit]\n")
+    binaries = tmp_path / "bin"
+    binaries.mkdir()
+    fake_command(binaries, "systemctl", f'echo "$*" >>{tmp_path}/systemctl.log\n')
+    environment = environment_with(binaries, XDG_CONFIG_HOME=str(tmp_path / "config"))
+
+    done = run_script(worktree / "deploy/install-systemd-service.sh", environment)
+
+    assert done.returncode == 0, done.stderr
+    assert not (unit_dir / retired_unit).exists()
+    assert (unit_dir / "gigachad-bot-pi-engine.service").exists()
+    systemctl_calls = (tmp_path / "systemctl.log").read_text().splitlines()
+    assert f"--user disable --now {retired_unit}" in systemctl_calls
+    assert [call for call in systemctl_calls if call.startswith("--user enable") and retired_unit in call] == []

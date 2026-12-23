@@ -1,6 +1,22 @@
 # `packages/agent-factory/src/wave/review-each.ts`
 
-Review per task: the wave's runner has the wave's reviewer judge each task resting `reviewing`, one after another…
+Runs the wave's per-task reviews one after another in a single reviewer session and hands each verdict to its task.
+
+A task that finished its gates rests in `reviewing` until the wave runner reviews it. Reviews are serial per wave (one reviewer session whose id is the wave id), so a slow review delays every task queued behind it. On the engine each review is instead a fresh thread, revoked after its run.
+
+Consumes:
+- wave fold and task session states (`reviewing` entry time)
+- review-preview.ts: starts the app and browser for user-visible changes
+- pi-slots via role-child.ts: each review runs in a slot of the wave
+
+Provides:
+- nextReview: the next due review, records a `review_wait` run-fact span from the task's `reviewing` entry to the review's start
+- handOverVerdicts: a rejection goes to the task at once, an approval only once every task it is stacked on merged
+- reviewFit: the wave-level pass on how tasks fit together
+
+Invariants:
+- Only one task review of a wave runs at a time
+- A task review touching `review_preview.user_visible` runs between preview start and stop; the fit pass never gets a preview
 
 ## Directory
 

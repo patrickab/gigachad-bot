@@ -1,6 +1,6 @@
 # `src/frontend/features/threads/threadSessions.ts`
 
-React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the merged rows of a filter, kept…
+React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the rows of a filter, kept live while…
 
 ## Directory
 
@@ -24,7 +24,7 @@ React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`)
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSessionRows`](#interface-useSessionRows) | function | ×5 | ×5 | The merged rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:19-23` |
+| [`useSessionRows`](#interface-useSessionRows) | function | ×5 | ×5 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:19-23` |
 | [`useSessionStatuses`](#interface-useSessionStatuses) | function | ×3 | ×3 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:79-82` |
 | [`sessionStatusMark`](#interface-sessionStatusMark) | function | ×2 | ×2 | The dot of a session's state at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:48-55` |
 | [`SessionStatusMark`](#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot: its tone, whether only its ring shows, and its accessible name. | `src/frontend/features/threads/threadSessions.ts:34-38` |
@@ -40,7 +40,7 @@ React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`)
 export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null }
 ```
 
-The merged rows of `filter`, newest first, kept live.
+The rows of `filter`, newest first, kept live.
 
 <a id="interface-useSessionStatuses"></a>
 

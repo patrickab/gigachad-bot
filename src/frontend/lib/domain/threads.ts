@@ -6,7 +6,8 @@
 // - Copy differences, all forced by JSON: branded ids are plain strings, `Harness.capabilities` is an array, not a Set
 // - `ThreadItem` is thread-view's engine-neutral item (re-exported by `lib/client/state/threadTypes.ts`); it lives here because
 //   the legacy session route answers it directly (contract legacy-session-transcript)
-// - Also pure rules every thread view shares: the catalog's model choice (thinking clamp) and the readers of loose JSON
+// - Also pure rules every thread view shares: the catalog's model choice (thinking clamp, a stored retired Claude harness choice
+//   mapped to Pi's `anthropic/<slug>`) and the readers of loose JSON
 //   inside items (`shell` and `processExit` part content, Pi custom message text, a codemode call's script and nested calls)
 import type { components } from "@/lib/client/generated/openapi"
 import { isRecord } from "@/lib/utils"
@@ -33,17 +34,11 @@ export type Capability =
   | "search"
   | "archive"
   | "pin"
-  | "importSessions"
   | "checkpoints"
   | "fork"
-  | "contextInjection"
   | "contextUsage"
   | "usage"
-  | "browser"
-  | "secrets"
-  | "diffs"
   | "images"
-  | "subagents"
   | "structuredOutput"
   /** The harness emits `status` and `notice` items itself. */
   | "statusItems"
@@ -56,7 +51,6 @@ export type Capability =
   | "injectContext"
   /** Injected context reaches an idle thread without starting a turn. */
   | "idleContext"
-  | "resyncSessions"
   | "toolHooks"
 
 export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max"
@@ -201,13 +195,6 @@ export type UsageMeter = Schemas["UsageMeter"]
 
 export type HarnessUsage = Schemas["HarnessUsage"]
 
-export interface SecretRequest {
-  requestId: string
-  session: ThreadId
-  name: string
-  description: string
-}
-
 /** `kind` input covers Pi's editor dialog too (`multiline`). */
 export type DialogRequest = {
   requestId: string
@@ -227,7 +214,6 @@ export type EngineEvent = { cursor: Cursor; session: ThreadId; at: string } & (
   | { type: "turn.started"; turn: TurnId }
   | { type: "turn.ended"; turn: TurnId; result: TurnResult }
   | { type: "context.usage"; usage: ContextUsage }
-  | { type: "secret.requested"; request: SecretRequest }
   | { type: "dialog.requested"; request: DialogRequest }
   | { type: "dialog.ended"; requestId: string; outcome: "answered" | "cancelled" | "timed_out" }
   /** The whole list of messages waiting for delivery, oldest first; `[]` once drained. */
@@ -334,12 +320,6 @@ export type ThreadSummary = Omit<WithPresent<Schemas["ThreadSummary"], "role" | 
 /** The original session file (absolute `path`); `continuable` false: the engine refused it, so no engine action works on the thread. */
 export type ImportedFrom = Schemas["ImportedFrom"]
 
-/**
- * An interactive Pi or OMP session file not imported yet (contract pi-tab-threads); `importSession` makes it a thread.
- * `title` is empty when the file names none; `updatedAt` is the ISO time of the file's last change.
- */
-export type ImportableSession = Schemas["ImportableSession"]
-
 /** Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. */
 export type ThreadSearchResult = Omit<Schemas["ThreadSearchResult"], "hits"> & { hits: (Schemas["SearchHit"] & { itemId: string })[] }
 
@@ -413,12 +393,31 @@ export function firstNamedModel(harness: Harness): Model | undefined {
   return harness.models.find(({ id }) => id !== INHERITED_MODEL) ?? harness.models[0]
 }
 
-/** Engine harness ids gigachad starts threads on end in this: the bare ones (no t3 system prompt or tools). */
+/** Engine harness ids gigachad starts threads on end in this: the bare ones (no engine system prompt or tools). */
 const BARE_HARNESS_SUFFIX = "-bare"
 
 /** Harnesses a thread may start on or switch to: bare, available, with models. */
 export function selectableHarnesses(harnesses: Harness[]): Harness[] {
   return harnesses.filter((harness) => harness.id.endsWith(BARE_HARNESS_SUFFIX) && harness.available !== false && harness.models.length > 0)
+}
+
+/** The retired Claude harness: Pi serves its models under the provider `anthropic`. */
+const RETIRED_CLAUDE_HARNESS = "claude-bare"
+const CLAUDE_PROVIDER_ON_PI = "anthropic"
+
+/**
+ * A stored model choice as Pi serves it: a choice on the retired Claude harness becomes Pi's listed `anthropic/<slug>`.
+ *
+ * - Its thinking is kept when the Pi model offers it, else dropped
+ * - Null when Pi lists no such model; any other choice is returned unchanged
+ */
+export function choiceOnServedHarness(choice: ModelRef, harnesses: Harness[]): ModelRef | null {
+  if (choice.harness !== RETIRED_CLAUDE_HARNESS) return choice
+  const piModelId = `${CLAUDE_PROVIDER_ON_PI}/${choice.model}`
+  const piModel = harnesses.find(({ id }) => id === PI_HARNESS)?.models.find(({ id }) => id === piModelId)
+  if (!piModel) return null
+  const isThinkingOffered = choice.thinking !== null && piModel.thinkingLevels.includes(choice.thinking)
+  return { harness: PI_HARNESS, model: piModel.id, thinking: isThinkingOffered ? choice.thinking : null }
 }
 
 // ---- Readers of loose JSON inside items, shared by the desktop and the phone transcript

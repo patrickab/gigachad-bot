@@ -1,6 +1,6 @@
 /**
  * The model switch, commands, dialogs, thread deletion, pending messages, turn removal and the context breakdown reach the engine through `POST /engine/call` (contract
- * engine-host-api), over a fake `Engine` in place of `connectT3`: no capability placeholder answers them, and an engine
+ * engine-host-api), over a fake `Engine` in place of the Pi engine: no capability placeholder answers them, and an engine
  * lacking one (an outdated harness-bridge install) is a server fault. The pin having them is checked by the types gate
  * through the bridge's `keyof Engine` method list.
  *
@@ -155,14 +155,14 @@ function recordingFactory(calls: FactoryCall[], failingAction?: string): Factory
   };
 }
 
-/** An engine starting, importing and deleting `SESSION`; `failingMethod` refuses `conflict`. */
+/** An engine starting and deleting `SESSION`; `failingMethod` refuses `conflict`. */
 function sessionEngine(calls: Call[], failingMethod?: string): Engine {
   const answer = (method: string, result: unknown) => async (...args: unknown[]) => {
     calls.push({ method, args });
     if (method === failingMethod) throw new EngineError("conflict", `${method} refused`);
     return result;
   };
-  const methods = { createSession: answer("createSession", SESSION), importNative: answer("importNative", SESSION), deleteSession: answer("deleteSession", undefined) };
+  const methods = { createSession: answer("createSession", SESSION), deleteSession: answer("deleteSession", undefined) };
   return { ...methods, close: async () => undefined } as unknown as Engine;
 }
 
@@ -203,17 +203,6 @@ test("a factory role's thread gets its grant issued before the start and bound t
   ]);
   const agent = (engineCalls[0]!.args[0] as { agent: { mcpServers: unknown[] } }).agent;
   expect(agent.mcpServers).toEqual([FACTORY_ENTRY]);
-});
-
-test("an import with a factory role issues and binds the grant as a start does", async () => {
-  const { factoryCalls, call, workspace } = startGrantBridge();
-  const sessionFile = join(workspace, "session.jsonl");
-  writeFileSync(sessionFile, `${JSON.stringify({ type: "session", cwd: workspace })}\n`);
-
-  const imported = await call("importNative", [{ path: sessionFile, harness: "pi-bare", role: "supervisor" }]);
-
-  expect(imported.status).toBe(200);
-  expect(factoryCalls.map(({ action }) => action)).toEqual(["grants.issue", "grants.bind"]);
 });
 
 test("a failed start revokes the issued factory grant", async () => {

@@ -1,7 +1,7 @@
 /**
  * The grant operations of contract thread-supervisor as gigachad's pi-host calls them: `src/cli.ts grants.* --call`
- * children, against harness-bridge's t3 test rig (a real t3 fork server with the fake Pi), a factory home of the
- * file's own and harness-bridge's MCP test client.
+ * children, on the Pi engine with harness-bridge's fake native Pi, a factory home of the file's own and
+ * harness-bridge's MCP test client.
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
@@ -9,23 +9,23 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Engine, HarnessId, ModelId } from "harness-bridge";
-import { connectT3 } from "harness-bridge/t3";
-import { FAKE_PI_MODEL, writeFakePiLauncher } from "../../../harness-bridge/test/support/fakePi.ts";
+import { FAKE_PI_MODEL } from "../../../harness-bridge/test/support/fakePi.ts";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry } from "../../../harness-bridge/test/support/mcpClient.ts";
-import { startT3Server, type T3Server } from "../../../harness-bridge/test/support/t3Server.ts";
 import { supervisorBindingPath, toolServerPaths } from "../agents/tool-server.ts";
 import { AGENT_ROLE_ENV } from "../agents/agent-roles.ts";
 import { lockHeld } from "../base/lock.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";
+import { connectEngine } from "../base/engine.ts";
+import { fakePiEngine, type FakePiEngine } from "../task/core-test-kit.ts";
 
-const RIG_START_TIMEOUT_MS = 120_000;
+const ENGINE_START_TIMEOUT_MS = 60_000;
 const CALL_TIMEOUT_MS = 60_000;
 const CLI_PATH = join(import.meta.dirname, "..", "cli.ts");
 const SUPERVISOR_GRANT = { role: "supervisor", tools: ["factory", "brainstorm"] };
 const EMPTY_AGENT = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
-let t3: T3Server;
+let pi: FakePiEngine;
 let engine: Engine;
 let root: string;
 let workspace: string;
@@ -63,19 +63,17 @@ beforeAll(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), "actions-grants-test-")));
   workspace = join(root, "workspace");
   await mkdir(workspace);
-  await mkdir(join(root, "fake-pi"));
   process.env.PI_CODING_AGENT_DIR = join(root, "agent");
-  const binaryPath = await writeFakePiLauncher(join(root, "fake-pi"));
-  t3 = await startT3Server({ providerConfig: { "pi-bare": { binaryPath } } });
-  engine = await connectT3(t3);
   await mkdir(join(root, "agent", "factory"), { recursive: true });
-  await writeFile(agentConfigPath(), `engine:\n  url: ${t3.url}\n  token: ${t3.token}\n`);
-}, RIG_START_TIMEOUT_MS);
+  pi = fakePiEngine(root);
+  await writeFile(agentConfigPath(), pi.agentsYaml({ agents: false }));
+  engine = (await connectEngine(() => {}))!;
+}, ENGINE_START_TIMEOUT_MS);
 
 afterAll(async () => {
   await stopToolServer();
   await engine?.close();
-  await t3?.stop();
+  await pi?.stop();
   process.env.PI_CODING_AGENT_DIR = previousAgentDir;
   await rm(root, { recursive: true, force: true });
 });

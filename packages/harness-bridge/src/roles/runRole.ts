@@ -3,7 +3,7 @@
 //   no session behind
 // - The `AgentDefinition` comes from `resolveLayers` (src/places/merge.ts) over the one role layer plus the run's
 //   harness/model/thinking as the thread's deviations, so it is built from the role alone (prefix stays cacheable);
-//   task, briefing and context travel only in the first turn's `send`
+//   task and briefing travel only in the first turn's `send`
 // - `resolveLayers` dedups by identity, so an item a role lists twice (a context file, tool or extras list item) is
 //   sent once, where the pre-places definition sent it twice
 // - With `run.places` the role sits between the global and project layers (`resolveRoleInPlaces`), the run's
@@ -36,9 +36,8 @@ import { RoleRunError, type Role, type RoleRun, type RoleRunInput } from "./role
 export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>> {
   const place = await resolveRunPlace(role, run);
   const { harness, model, thinking } = place;
-  const hasContext = (run.context?.length ?? 0) > 0;
 
-  await requireHarness(engine, harness, role.hasHandoff, hasContext);
+  await requireHarness(engine, harness, role.hasHandoff);
   const grants = issueGrants(role.name, place.serverTools, run.toolServers ?? []);
   const agent: AgentDefinition = {
     ...place.definition,
@@ -58,7 +57,6 @@ export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInpu
   await Promise.all(grants.map((grant) => grant.bind(session.id)));
   const turn = await engine.send(session.id, {
     message: firstTurnMessage(run),
-    ...(run.context === undefined ? {} : { context: run.context }),
     ...(role.handoffSchema === null ? {} : { outputSchema: role.handoffSchema }),
   });
 
@@ -82,19 +80,13 @@ async function resolveRunPlace(role: Role, run: RoleRunInput): Promise<Omit<Reso
   return resolveRoleInPlaces(role, run.workspace, { ...deviations, ...runOverrides }, options);
 }
 
-async function requireHarness(
-  engine: Engine,
-  harnessId: HarnessId,
-  needsStructuredOutput: boolean,
-  needsContextInjection: boolean,
-): Promise<void> {
+async function requireHarness(engine: Engine, harnessId: HarnessId, needsStructuredOutput: boolean): Promise<void> {
   const harnesses = await engine.harnesses();
   const harness = harnesses.find((candidate) => candidate.id === harnessId);
   if (harness === undefined) {
     throw new EngineError("invalid_input", `Unknown harness ${harnessId}`);
   }
   if (needsStructuredOutput) requireCapability(harness, "structuredOutput");
-  if (needsContextInjection) requireCapability(harness, "contextInjection");
 }
 
 function requireCapability(harness: Harness, capability: Capability): void {

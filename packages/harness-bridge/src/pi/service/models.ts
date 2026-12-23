@@ -1,5 +1,5 @@
-// The models `pi-bare` offers, read from Pi's `get_available_models` (contract `pi-facts`): ids `<provider>/<id>`, as
-// the t3 implementation lists them, and thinking levels as the fork derives them (a `reasoning` model has off..high,
+// The models `pi-bare` offers, read from Pi's `get_available_models` (contract `pi-facts`): ids `<provider>/<id>`, and
+// thinking levels derived from each model (a `reasoning` model has off..high,
 // plus xhigh / max where its `thinkingLevelMap` maps them, minus levels it maps to null).
 // - Asked of a short-lived Pi process (`--mode rpc --no-session`, the user's agent dir, cwd the state dir) that is
 //   closed right after; the answer is kept for the service's lifetime, a failed attempt is not

@@ -12,7 +12,7 @@
 | ------------------------------------- | --- |
 | [`loadRole.ts`](roles/loadRole.ts.md) | `loadRole`: reads a `&lt;name>.role.md` file into a `Role` (contract `role-files`, section "Format"; `include` and `hide`… |
 | [`role.ts`](roles/role.ts.md)         | Role file types: the loaded `Role`, the per-run input, the run result and the two failure classes. Provides the shapes… |
-| [`runRole.ts`](roles/runRole.ts.md)   | `runRole`: starts a session from a `Role` on any `Engine` and answers it with the role's handoff (contract… |
+| [`runRole.ts`](roles/runRole.ts.md)   | Starts a session from a Role on any Engine and answers it with the role's handoff. |
 
 ## Imports from
 
@@ -29,16 +29,16 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Role`](roles/role.ts.md#interface-Role) | type | ×3 | ×6 |  | `packages/harness-bridge/src/roles/role.ts:24-55` |
-| [`RoleError`](roles/role.ts.md#interface-RoleError) | class | ×2 | ×5 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `packages/harness-bridge/src/roles/role.ts:79-88` |
+| [`Role`](roles/role.ts.md#interface-Role) | type | ×3 | ×6 |  | `packages/harness-bridge/src/roles/role.ts:23-54` |
+| [`RoleError`](roles/role.ts.md#interface-RoleError) | class | ×2 | ×5 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `packages/harness-bridge/src/roles/role.ts:77-86` |
 
-**`Role`** · `packages/harness-bridge/src/roles/role.ts:24-55` · type · ×3 files · ×6 uses
+**`Role`** · `packages/harness-bridge/src/roles/role.ts:23-54` · type · ×3 files · ×6 uses
 
 ```ts
 export type Role<H = unknown>
 ```
 
-**`RoleError`** · `packages/harness-bridge/src/roles/role.ts:79-88` · class · ×2 files · ×5 uses
+**`RoleError`** · `packages/harness-bridge/src/roles/role.ts:77-86` · class · ×2 files · ×5 uses
 
 ```ts
 export class RoleError extends Error

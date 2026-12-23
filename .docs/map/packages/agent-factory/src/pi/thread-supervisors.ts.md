@@ -1,6 +1,18 @@
 # `packages/agent-factory/src/pi/thread-supervisors.ts`
 
-Delivery of factory notices to thread supervisors (contract supervisor-delivery, Notice delivery): one notifier…
+Delivers factory notices to bound supervisor threads as one wake line each, from the tool server process.
+
+One notifier per supervisor binding file; the wake callback it is given is the tool server's supervisor-kit wake, so the session id is the binding file's name (the id grants.bind received). It never touches an Engine itself.
+
+Consumes:
+- supervisor binding files (tool-server.ts)
+- notifier.ts
+
+Provides:
+- startThreadSupervisors({wake, onError})
+
+Invariants:
+- A wake line is one line of at most 500 chars; a failed wake is not retried
 
 ## Directory
 

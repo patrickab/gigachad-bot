@@ -127,7 +127,7 @@ export const TASKS = namespace({
         "- role: documenter for documentation, prompts, skills and pure writing; coder (default) for code",
         "- Runs in the fast lane: a reduced prompt, no review, no gates in its rounds; merged on `gates` and `task_gates` (the tests its change reaches), red ones or a conflict go back to it",
         "- overrides: settings over the repository's stored ones, checked against the task settings",
-        "- from: ids of ideas or decisions of the repo's brainstorm; tag default: the system user; thinking default: Pi's",
+        "- from: ids of ideas or decisions of the repo's brainstorm; tag default: the system user; thinking default: medium",
         "- Refused when the target branch is an open wave's branch (give the work to the wave with waves.add), or a tier's model is unavailable",
       ].join("\n"),
       params: {
@@ -139,7 +139,7 @@ export const TASKS = namespace({
         role: opt(oneOf(TASK_ROLES, { description: "The agent's role; default coder" })),
         from: opt(arr(str(), { description: "Brainstorm ids this task comes from" })),
         tier: opt(oneOf(TIERS, { description: "The agent's tier, allowed per role; default the last coder tier" })),
-        thinking: opt(oneOf(THINKING_LEVELS, { description: "Default Pi's" })),
+        thinking: opt(oneOf(THINKING_LEVELS, { description: "Default medium" })),
       },
       mutates: true,
       run: async (params, { cwd, signal, env, origin }) => {

@@ -1,7 +1,7 @@
 /**
- * A t3 thread's transcript in Pi's shapes, so every reader of Pi messages, entries and usage reads a thread as a Pi
+ * An engine thread's transcript in Pi's shapes, so every reader of Pi messages, entries and usage reads a thread as a Pi
  * session (contract thread-live-events). Nothing of a thread is copied: its data is read through harness-bridge's
- * `Engine` on demand; no t3 type.
+ * `Engine` on demand.
  * - `agentSessionEntries` is the one reader of a session's entries: its file's entries (a Pi session's whole file, a
  *   thread coder's task log of factory entries) merged in time order with every thread of the session
  *   (`sessionThreads`) mapped to Pi message entries. Without an engine, or a thread the engine lost, the file's only

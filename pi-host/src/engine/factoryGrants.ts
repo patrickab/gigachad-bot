@@ -17,6 +17,9 @@
  *   tell a grant's tools, and the refresh replaces a thread's whole definition (`Engine.setAgent`) without reading it
  *   back from the engine, so this record is the only place the entry lives. A grant recorded before entries were
  *   kept has none: its thread gets one fresh grant at its next config change, the old one stays valid
+ * - Supervisor threads with an alias (contract factory-pi-engine): a thread whose Pi session id differs from its thread
+ *   id (a moved thread) binds with `engineSession` and records it; a grant of such a thread recorded without it is
+ *   not its latest bound one, so the refresh binds a new grant. A thread whose ids are equal binds and records as before
  * - The token never reaches a log or an error message
  * - Only sessions with a recorded grant are revoked on deletion: other threads never run the CLI. The record persists
  *   in `statePath` (written whole, temp file and rename); without one it lives in memory and a restart forgets it.
@@ -42,20 +45,29 @@ const FACTORY_CALL_TIMEOUT_MS = 30_000;
 /** Runs one factory action and answers its `result`; a refusal or broken CLI throws an `EngineError`. */
 export type FactoryCli = (action: string, params: Record<string, unknown>) => Promise<unknown>;
 
+/**
+ * A thread's tool grant, bound with `engineSession`, the engine's id of the thread (default `session`). A gigachad
+ * `ToolGrant` is one too: its tool server needs no engine id and ignores it.
+ */
+export type ThreadGrant = Omit<ToolGrant, "bind"> & { bind(session: SessionId, engineSession?: SessionId): Promise<void> };
+
 export type FactoryGrants = {
-  /** Issue a grant for `role` on `tools`; bind it to the new session or revoke it, as with a `ToolGrant`. */
-  issue(request: { role: string; tools: readonly string[] }): Promise<ToolGrant>;
-  /** The MCP entry and tools of the grant last bound to `session`; undefined when none with its entry is recorded. */
-  latestBound(session: SessionId): Promise<{ mcpServer: McpServer; tools: readonly string[] } | undefined>;
+  /** Issue a grant for `role` on `tools`; bind it to the new session or revoke it. */
+  issue(request: { role: string; tools: readonly string[] }): Promise<ThreadGrant>;
+  /**
+   * The MCP entry and tools of the grant last bound to `session` served by `engineSession` (default `session`);
+   * undefined when none with its entry is recorded.
+   */
+  latestBound(session: SessionId, engineSession?: SessionId): Promise<{ mcpServer: McpServer; tools: readonly string[] } | undefined>;
   /** Revoke the grants of a deleted `session` if one is recorded; a failure is logged, the deletion stands. */
   revokeSession(session: SessionId): Promise<void>;
 };
 
 /**
  * A factory grant bound to a session. `mcpServer` holds its token, so the refresh can hand the thread the same grant
- * again; absent in grants recorded before entries were kept.
+ * again; absent in grants recorded before entries were kept. `engineSession` only when it differs from `session`.
  */
-type BoundGrant = { grant: string; session: SessionId; tools: string[]; mcpServer?: McpServer };
+type BoundGrant = { grant: string; session: SessionId; engineSession?: SessionId; tools: string[]; mcpServer?: McpServer };
 
 type BoundGrantRecord = {
   grants(): Promise<BoundGrant[]>;
@@ -72,9 +84,11 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
       const { grant, mcpServer } = issuedGrant(result);
       return {
         mcpServer,
-        async bind(session) {
-          await runCli("grants.bind", { grant, session });
-          await record.change((grants) => [...grants, { grant, session, tools, mcpServer }]);
+        async bind(session, engineSession) {
+          const isServedElsewhere = engineSession !== undefined && engineSession !== session;
+          const served = isServedElsewhere ? { engineSession } : {};
+          await runCli("grants.bind", { grant, session, ...served });
+          await record.change((grants) => [...grants, { grant, session, ...served, tools, mcpServer }]);
         },
         async revoke() {
           await runCli("grants.revoke", { grant });
@@ -82,8 +96,10 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
         },
       };
     },
-    async latestBound(session) {
-      const bound = (await record.grants()).findLast((grant) => grant.session === session && grant.mcpServer !== undefined);
+    async latestBound(session, engineSession = session) {
+      const isCurrent = (grant: BoundGrant) =>
+        grant.session === session && (grant.engineSession ?? grant.session) === engineSession && grant.mcpServer !== undefined;
+      const bound = (await record.grants()).findLast(isCurrent);
       return bound && { mcpServer: bound.mcpServer!, tools: bound.tools };
     },
     async revokeSession(session) {
@@ -135,7 +151,8 @@ function isBoundGrant(value: unknown): value is BoundGrant {
   if (!isRecord(value)) return false;
   const isToolList = Array.isArray(value.tools) && value.tools.every((tool) => typeof tool === "string");
   const isEntryValid = value.mcpServer === undefined || isMcpEntry(value.mcpServer);
-  return typeof value.grant === "string" && typeof value.session === "string" && isToolList && isEntryValid;
+  const isEngineSessionValid = value.engineSession === undefined || typeof value.engineSession === "string";
+  return typeof value.grant === "string" && typeof value.session === "string" && isToolList && isEntryValid && isEngineSessionValid;
 }
 
 function isMcpEntry(value: unknown): boolean {

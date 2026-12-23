@@ -10,7 +10,6 @@
 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
-| [`.docs/`](agent-factory/.docs.md)                | ? |
 | [`roles/`](agent-factory/roles.md)                | ? |
 | [`scripts/`](agent-factory/scripts.md)            | ? |
 | [`src/`](agent-factory/src.md)                    | ? |
@@ -22,3 +21,7 @@
 | [`defaults.yaml`](agent-factory/defaults.yaml.md) | The factory's default model tiers and the tier each role runs on; a repository's settings resolve over them.… |
 | [`package.json`](agent-factory/package.json.md)   | ? |
 | [`tsconfig.json`](agent-factory/tsconfig.json.md) | ? |
+
+## Imports from
+
+- [`packages/harness-bridge/src/pi/`](harness-bridge/src/pi.md)

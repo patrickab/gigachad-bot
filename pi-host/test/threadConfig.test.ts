@@ -2,7 +2,7 @@
  * Contract thread-config through the engine bridge: a role thread's start, the turn-start refresh before `send` and
  * `POST /engine/resolve`. Over a fake engine, the backend's record routes faked over HTTP and read through pi-host's
  * backend client, a fixture role and a temp git repository whose default branch `main` holds the project place file.
- * No global place file. Definitions are observed as the engine receives them: `createSession`, `importNative`, `setAgent`.
+ * No global place file. Definitions are observed as the engine receives them: `createSession`, `setAgent`.
  */
 import { afterEach, expect, test } from "bun:test";
 import type { Server } from "bun";
@@ -80,7 +80,6 @@ function world(options: { tokenRoles?: string[] } = {}) {
   mkdirSync(rolesDirectory);
   mkdirSync(join(repository, ".agents"), { recursive: true });
   writeFileSync(join(rolesDirectory, "worker.role.md"), WORKER_ROLE);
-  writeFileSync(join(rolesDirectory, "claude-worker.role.md"), WORKER_ROLE.replace("name: worker", "name: claude-worker").replace("harness: pi-bare", "harness: claude-bare"));
   writeFileSync(projectPlaceFile, placeFile("Project v1"));
   git(repository, "init", "--quiet", "-b", "main");
   git(repository, "add", ".");
@@ -124,11 +123,6 @@ function world(options: { tokenRoles?: string[] } = {}) {
     async setModel(id: string, change: { model: string; thinking?: string }) {
       engineCalls.push({ method: "setModel", args: [id, change] });
       Object.assign(summary, change);
-      return { ...summary };
-    },
-    async importNative(input: { agent: AgentDefinition }) {
-      engineCalls.push({ method: "importNative", args: [input] });
-      agents.push(input.agent);
       return { ...summary };
     },
     async send() {
@@ -212,19 +206,6 @@ test("a model switched outside the record is kept while the place version is unc
   await thread.send();
 
   expect(thread.callsOf("setModel")).toEqual([]);
-});
-
-test("an import with a role resolves on the import's harness, whatever harness its place defaults to", async () => {
-  const thread = world();
-  const sessionFile = join(thread.repository, "session.jsonl");
-  writeFileSync(sessionFile, `${JSON.stringify({ type: "session", cwd: thread.repository })}\n`);
-
-  const imported = await thread.post("/engine/call", { method: "importNative", args: [{ path: sessionFile, harness: "pi-bare", role: "claude-worker" }] });
-
-  expect(imported.status).toBe(200);
-  expect(thread.agents).toHaveLength(1);
-  // The role's pi-bare section applies: the definition was resolved for pi-bare, not claude-bare
-  expect(thread.agents[0]!.extras).toEqual({ extensions: ["/extensions/pi-only.ts"] });
 });
 
 test("a running thread is not refreshed", async () => {

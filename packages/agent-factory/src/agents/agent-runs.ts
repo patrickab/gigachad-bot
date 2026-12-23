@@ -6,7 +6,7 @@
  * - `handleRecords` is the one lookup of an agent by its handle (or a unique id prefix of it)
  * - `sessionFile` is the one finder of a session's file, for launchers and readers alike
  * - `sessionThreads`, `sessionThread` and `recordSessionThread` are the one reader and writer of `<dir>/thread.json`:
- *   factory session id -> the engine session ids of its t3 threads, oldest first, for read-only roles and coders alike;
+ *   factory session id -> the engine session ids of its engine threads, oldest first, for read-only roles and coders alike;
  *   a one-run role's session gains a thread per run, a coder's keeps one
  * - Light on purpose: the runner, the reviewer child, the pi-slot host and the scripts load it; no views, waves or scouts
  */
@@ -88,12 +88,12 @@ async function readThreads(dir: string): Promise<Record<string, SessionId[]>> {
   return JSON.parse(await ifMissing(readFile(join(dir, THREADS_FILE), "utf8"), "{}")) as Record<string, SessionId[]>;
 }
 
-/** Every t3 thread of the session, oldest first; none when it has none. */
+/** Every engine thread of the session, oldest first; none when it has none. */
 export async function sessionThreads(session: AgentSession): Promise<SessionId[]> {
   return (await readThreads(session.dir))[session.id] ?? [];
 }
 
-/** The session's last t3 thread, the one a run resumes; null when it has none. */
+/** The session's last engine thread, the one a run resumes; null when it has none. */
 export async function sessionThread(session: AgentSession): Promise<SessionId | null> {
   return (await sessionThreads(session)).at(-1) ?? null;
 }

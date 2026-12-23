@@ -2,7 +2,7 @@
 
 Environment pin (GIGACHAD_PREVIEW_MODEL) that forces every model call of one pi-host onto a single model.
 
-Overrides the model of every createSession, imported thread, setModel and gateway completion in that pi-host, whatever role, caller or user setting asks. It is a process-wide layer above every other model choice.
+Overrides the model of every createSession, setModel, turn-start refresh and gateway completion in that pi-host, whatever role, caller or user setting asks. It is a process-wide layer above every other model choice; the shared Pi engine's setup is not changed.
 
 Consumes:
 - GIGACHAD_PREVIEW_MODEL environment variable

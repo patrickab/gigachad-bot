@@ -6,9 +6,9 @@
 - Ownership: a new thread is registered to the user (`lib.thread_owners`) and gets its config record
   (`lib.thread_configs`: its role, a chosen model as deviations) before it is linked or answered; a linked id the user
   does not own is treated like a thread the engine lost
-- Pi session ids linked before chats were threads are carried over: each becomes the thread imported from its session
-  file (`lib.thread_imports.import_session_file`, found through `lib.pi_session_files`), imported on demand when none
-  was yet; a file the engine refuses stays linked by its session id
+- Pi session ids linked before chats were threads are carried over: each becomes the user's continuable thread recorded
+  as imported from its session file (`lib.thread_imports`, the file found through `lib.pi_session_files`); nothing is
+  imported, an id without such a record stays linked by its session id
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down); no link changes before the engine answered
 """
 
@@ -36,7 +36,7 @@ from backend.routes.deps import (
     resolve_allowed,
 )
 import config
-from lib import document_service, engine, latex, latex_templates, pi_session_files, thread_imports
+from lib import document_service, engine, latex, latex_templates, pi_session_files
 from lib.asset_store import AssetStore
 from lib.async_utils import KeyedLocks
 from lib.attachments import sync_pdf
@@ -425,8 +425,8 @@ INTERACTIVE_SESSION_ROOTS = pi_session_files.SESSION_ROOTS[:2]
 
 
 async def _carried_over(key: str, link: Link, links: SessionLinks, owners: ThreadOwners, imports: ThreadImports) -> Link:
-    """*link* with every Pi session id stored before chats were threads replaced by the thread imported from that
-    session's file, stored so. An id that is no Pi session file, or whose import fails, stays as it is."""
+    """*link* with every Pi session id stored before chats were threads replaced by the thread recorded as imported
+    from that session's file, stored so. An id that is no Pi session file, or has no such thread of the user's, stays."""
     owned = set(await asyncio.to_thread(owners.owned))
     unowned = [linked_id for linked_id in link.sessions if linked_id not in owned]
     if not unowned:
@@ -436,22 +436,13 @@ async def _carried_over(key: str, link: Link, links: SessionLinks, owners: Threa
         session_file = await asyncio.to_thread(pi_session_files.find_session_file, session_id, INTERACTIVE_SESSION_ROOTS)
         if session_file is None:
             continue
-        thread_id = await _imported_thread(session_file, owners, imports)
-        if thread_id is not None:
-            renamed[session_id] = thread_id
+        imported = await asyncio.to_thread(imports.by_path, session_file)
+        is_users_continuable_import = imported is not None and imported.continuable and imported.thread_id in owned
+        if is_users_continuable_import:
+            renamed[session_id] = imported.thread_id
     if not renamed:
         return link
     return await asyncio.to_thread(links.rename, key, renamed)
-
-
-async def _imported_thread(session_file: Path, owners: ThreadOwners, imports: ThreadImports) -> str | None:
-    """The user's continuable thread imported from the Pi *session_file*, imported now when it was not yet; None when
-    the engine refuses the file (nothing is recorded then), the import is read-only or the thread is another user's."""
-    try:
-        imported = await thread_imports.import_session_file(session_file, owners, imports, is_read_only_when_refused=False)
-    except (engine.EngineRejected, ThreadNotOwned):
-        return None
-    return imported.thread_id if imported.continuable else None
 
 
 async def _resumable(thread_id: str, owners: ThreadOwners) -> engine.ThreadSummary | None:

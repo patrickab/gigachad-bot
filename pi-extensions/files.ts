@@ -2,8 +2,8 @@
  * `/files`: pick a file the current branch changed through `edit` or `write`, then open it.
  *
  * - The list comes from the session branch (`ctx.sessionManager.getBranch()`), so it follows resume, fork and `/tree` with no state of its own
- * - RPC (gigachad-bot's Pi tab): a custom message `open-file` with details `{path}` (absolute), which the t3 fork carries to the
- *   thread as a `pi.custom/open-file` item; the thread view opens it in the tab's file panel when it arrives live. Like every
+ * - RPC (gigachad-bot's Pi tab): a custom message `open-file` with details `{path}` (absolute); as a `pi.custom/open-file` item of a
+ *   thread's transcript, the thread view opens it in the tab's file panel when it arrives live. Like every
  *   custom message it is stored in the session and reaches the model's context, so its text says what the user opened
  * - TUI: hands the terminal to `$VISUAL`/`$EDITOR` (Pi's Ctrl+G order, `nano` last) and resumes
  */

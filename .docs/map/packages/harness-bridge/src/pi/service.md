@@ -24,7 +24,7 @@
 | [`main.ts`](service/main.ts.md)                         | Entry of the detached Pi service process: `bun main.ts '&lt;ServiceLaunch as JSON>'`, started by `client.ts`. Registers… |
 | [`marks.ts`](service/marks.ts.md)                       | Operation group of `archive` and `pin` (capabilities `archive`, `pin`): setting and clearing a session's marks. |
 | [`modelSwitch.ts`](service/modelSwitch.ts.md)           | Operation group of the model switch: `setModel`, a session's model and thinking level (capability `modelSwitch`). |
-| [`models.ts`](service/models.ts.md)                     | The models `pi-bare` offers, read from Pi's `get_available_models` (contract `pi-facts`): ids `&lt;provider>/&lt;id>`, as the… |
+| [`models.ts`](service/models.ts.md)                     | Lists the models the Pi engine's one harness `pi-bare` offers, asked of a short-lived Pi in the user's agent dir. |
 | [`outsideWriters.ts`](service/outsideWriters.ts.md)     | Which Pi process outside the service holds a session (contract `pi-open-elsewhere`): the decision behind the `conflict`… |
 | [`paths.ts`](service/paths.ts.md)                       | Where a Pi service keeps its state inside its `stateDir`, and where its unix socket lies. |
 | [`protocol.ts`](service/protocol.ts.md)                 | The wire between a Pi service and its clients: one JSON frame per line over the service's unix socket. |

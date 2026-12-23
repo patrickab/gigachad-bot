@@ -3,7 +3,7 @@
  * in which order, is declared in the role table (`agent-roles.ts`); the owner's fragments are configured files
  * (`agentConfig().prompts`) that `compose` puts first.
  * - The read-only roles' fixed prompts (scout, reviewer, orchestrator, architect, committer) and their shell rules live in their
- *   role files (`roles/`): a t3 thread gets them from there (`role-child.ts`), the Pi path reads the same text here
+ *   role files (`roles/`): an engine thread gets them from there (`role-child.ts`), the Pi path reads the same text here
  * - A child starts with `--no-context-files`: Pi's own discovery gives every role the whole global prompt, the part
  *   written for a user too. So a role reads exactly its declared fragments, and the repository's `AGENTS.md` reaches it
  *   from there

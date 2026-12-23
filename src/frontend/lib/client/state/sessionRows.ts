@@ -1,46 +1,37 @@
-// The rows of the Pi session lists (sidebar, session picker, workspace picker, tab dots, notifications): the user's threads
-// merged with the interactive Pi and OMP session files not imported yet (contract pi-tab-threads, "Old interactive sessions").
+// The rows of the Pi session lists (sidebar, session picker, workspace picker, tab dots, notifications): the user's threads.
 // React binds them in `features/threads/threadSessions.ts`.
-// - Lists stay live while watched: `threads_changed` (the backend announces every owned thread, subscribed or not) and a
-//   socket reopen after a drop re-read them; session files not imported yet have no push, so the app returning to the
-//   foreground re-reads them too
-// - A file imported meanwhile never shows twice: an importable row whose session id an imported thread carries is dropped
+// - Lists stay live while watched: `threads_changed` (the backend announces every owned thread, subscribed or not), a
+//   socket reopen after a drop and the app returning to the foreground re-read them
 // - Unread marks are gigachad-side and follow `updatedAt`: a thread is unread once its `updatedAt` passed the one last read; a
 //   thread seen for the first time counts as read (baseline), so old threads do not all show unread. Persisted in the
 //   platform's storage, read on first use (the platform is configured after this module loads)
 // - Btw forks never arrive here: the backend's list routes leave them out
 import {
-  ApiError, archiveThread, deleteThread, fetchImportableSessions, fetchLegacySessionItems, fetchThreadHistory, fetchThreadItems, fetchThreads,
-  importSession, pinThread, searchThreads, type ThreadListFilter,
+  archiveThread, deleteThread, fetchThreadHistory, fetchThreadItems, fetchThreads, pinThread, searchThreads, type ThreadListFilter,
 } from "../api"
-import type { ImportableSession } from "@/lib/domain/threads"
 import { clientPlatform, onForeground, onStorageChange } from "../setup"
 import { observeThreadSocket } from "../streams/threadSocket"
 import { createResource, type Resource } from "./resource"
 import { loadThreadState } from "./transcript"
 import type { ThreadSearchResult, ThreadSummary, Transcript } from "./threadTypes"
 
-/** Shown for a row whose thread or file names no title. */
+/** Shown for a row whose thread names no title. */
 export const UNTITLED_SESSION = "Untitled session"
 /** How long a provider likely keeps a prompt cached after a thread's last change: the shortest common lifetime (Anthropic's 5 min). */
 export const PROMPT_CACHE_LIFETIME_MS = 5 * 60_000
 const READ_MARKS_KEY = "thread-read-marks"
 const SESSION_FILE_SUFFIX = ".jsonl"
-const NOT_FOUND = 404
 
-interface SessionRowFields {
-  /** The thread id, or `import:<session id>` for a file not imported yet. */
+/** One row of a session list: a thread. */
+export interface SessionRow {
+  /** The thread id. */
   key: string
   title: string
   cwd: string
   updatedAt: string
   pinned: boolean
+  thread: ThreadSummary
 }
-
-/** One row of a session list: a thread, or an interactive session file that opens by importing it. */
-export type SessionRow =
-  | (SessionRowFields & { kind: "thread"; thread: ThreadSummary })
-  | (SessionRowFields & { kind: "importable"; session: ImportableSession })
 
 export interface SessionNode {
   row: SessionRow
@@ -73,21 +64,14 @@ function firstLine(text: string | null): string {
 
 function threadRow(thread: ThreadSummary): SessionRow {
   const { threadId: key, cwd, updatedAt, pinned } = thread
-  return { kind: "thread", key, title: firstLine(thread.title), cwd, updatedAt, pinned, thread }
-}
-
-function importableRow(session: ImportableSession): SessionRow {
-  const { cwd, updatedAt } = session
-  return { kind: "importable", key: `import:${session.sessionId}`, title: firstLine(session.title), cwd, updatedAt, pinned: false, session }
+  return { key, title: firstLine(thread.title), cwd, updatedAt, pinned, thread }
 }
 
 const byNewest = (left: SessionRow, right: SessionRow) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)
 
-/** Threads and importable files as one list, newest first; a file an imported thread already holds is left out. */
-export function sessionRows(threads: readonly ThreadSummary[], importables: readonly ImportableSession[]): SessionRow[] {
-  const importedIds = new Set(threads.map(importedSessionId))
-  const notImported = importables.filter((session) => !importedIds.has(session.sessionId))
-  return [...threads.map(threadRow), ...notImported.map(importableRow)].sort(byNewest)
+/** The rows of `threads`, newest first. */
+export function sessionRows(threads: readonly ThreadSummary[]): SessionRow[] {
+  return threads.map(threadRow).sort(byNewest)
 }
 
 /** Forks nested under the thread they branched from, newest first; a fork whose parent is not in `rows` is a root. */
@@ -96,7 +80,7 @@ export function sessionForest(rows: readonly SessionRow[]): SessionNode[] {
   const roots: SessionNode[] = []
   for (const row of [...rows].sort(byNewest)) {
     const node = nodes.get(row.key)!
-    const parentKey = row.kind === "thread" ? row.thread.parentThreadId : null
+    const parentKey = row.thread.parentThreadId
     const parent = parentKey === null ? undefined : nodes.get(parentKey)
     if (parent && parent !== node) parent.forks.push(node)
     else roots.push(node)
@@ -113,7 +97,6 @@ export function isUnread(thread: Pick<ThreadSummary, "status" | "updatedAt">, re
 /** The dot of `row`, given its read mark. An idle row's cache is warm for `PROMPT_CACHE_LIFETIME_MS` after its last change. */
 export function sessionStatus(row: SessionRow, readMark: string | undefined): SessionStatus {
   const cachedUntil = Date.parse(row.updatedAt) + PROMPT_CACHE_LIFETIME_MS
-  if (row.kind === "importable") return { ...IDLE_SESSION_STATUS, cachedUntil }
   const { status } = row.thread
   const running = status === "running"
   return {
@@ -199,19 +182,19 @@ export function subscribeReadMarks(listener: () => void): () => void {
 const sameRows = (current: SessionRow[], next: SessionRow[]) => JSON.stringify(current) === JSON.stringify(next)
 
 async function readRows(filter: ThreadListFilter, signal: AbortSignal): Promise<SessionRow[]> {
-  const [threads, importables] = await Promise.all([fetchThreads(filter, signal), fetchImportableSessions(filter, signal)])
+  const threads = await fetchThreads(filter, signal)
   noteThreads(threads)
-  return sessionRows(threads, importables)
+  return sessionRows(threads)
 }
 
-/** One merged list per filter, keyed by the filter's JSON; an unchanged answer keeps the list, so a quiet re-read re-renders nothing. */
+/** One list per filter, keyed by the filter's JSON; an unchanged answer keeps the list, so a quiet re-read re-renders nothing. */
 const rowListsByKey = new Map<string, Resource<SessionRow[]>>()
 
 function listKey({ cwd, archived }: ThreadListFilter): string {
   return JSON.stringify({ cwd, archived })
 }
 
-/** The merged rows of `filter`, newest first. */
+/** The rows of `filter`, newest first. */
 export function sessionRowList(filter: ThreadListFilter = {}): Resource<SessionRow[]> {
   const key = listKey(filter)
   let list = rowListsByKey.get(key)
@@ -255,7 +238,7 @@ export function observeSessionThreads(listener: (threads: ThreadSummary[]) => vo
   const list = sessionRowList()
   const deliver = () => {
     const rows = list.get()
-    if (rows) listener(rows.flatMap((row) => (row.kind === "thread" ? [row.thread] : [])))
+    if (rows) listener(rows.map((row) => row.thread))
   }
   const unsubscribe = list.subscribe(deliver)
   const stop = watchSessionRows()
@@ -268,60 +251,35 @@ export function observeSessionThreads(listener: (threads: ThreadSummary[]) => vo
 
 // Actions
 
-/** The thread of `row`: a thread row's own, an importable file imported now (registered to the user). */
-export async function threadOfRow(row: SessionRow): Promise<ThreadSummary> {
-  if (row.kind === "thread") return row.thread
-  const thread = await importSession(row.session.sessionId)
-  invalidateLists()
-  return thread
-}
-
 /**
- * The thread of Pi session `sessionId`: a listed thread with that id or imported from that file, else the interactive file
- * imported now. Null when no interactive file has the id (a factory agent's session, contract legacy-session-transcript).
+ * The listed thread of Pi session `sessionId`: the thread with that id or imported from that file. Null when none is listed
+ * (a factory agent's session, contract legacy-session-transcript).
  */
 export async function threadOfSession(sessionId: string): Promise<ThreadSummary | null> {
   const rows = await sessionRowList().load()
   const isSession = (thread: ThreadSummary) => thread.threadId === sessionId || importedSessionId(thread) === sessionId
-  const listed = rows.find((row) => row.kind === "thread" && isSession(row.thread))
-  if (listed?.kind === "thread") return listed.thread
-  try {
-    const thread = await importSession(sessionId)
-    invalidateLists()
-    return thread
-  } catch (cause) {
-    if (cause instanceof ApiError && cause.status === NOT_FOUND) return null
-    throw cause
-  }
+  return rows.find((row) => isSession(row.thread))?.thread ?? null
 }
 
 export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<void> {
-  const thread = await threadOfRow(row)
-  await pinThread(thread.threadId, pinned)
+  await pinThread(row.thread.threadId, pinned)
   invalidateLists()
 }
 
 export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary> {
-  const thread = await threadOfRow(row)
-  await archiveThread(thread.threadId, archived)
+  await archiveThread(row.thread.threadId, archived)
   invalidateLists()
-  return thread
+  return row.thread
 }
 
-/** Delete `row`'s thread; an importable file is imported first, so it leaves the lists while the file stays on disk. */
 export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary> {
-  const thread = await threadOfRow(row)
-  await deleteThread(thread.threadId)
+  await deleteThread(row.thread.threadId)
   invalidateLists()
-  return thread
+  return row.thread
 }
 
-/** The whole transcript of `row`: a thread's (an imported one's history before it), or a file's read-only. */
+/** The whole transcript of `row`'s thread, an imported one's history before it. */
 export async function readSessionTranscript(row: SessionRow): Promise<Transcript> {
-  if (row.kind === "importable") {
-    const { items } = await fetchLegacySessionItems(row.session.sessionId)
-    return { items, streaming: null, status: "idle", dialog: null }
-  }
   const { threadId, imported, status } = row.thread
   const [items, history] = await Promise.all([
     fetchThreadItems(threadId),

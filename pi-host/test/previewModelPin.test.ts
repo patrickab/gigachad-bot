@@ -1,7 +1,7 @@
 /**
  * Contract preview-model-pin: with a pinned model every gateway completion and every thread start or model change the
  * engine bridge forwards runs on it; unpinned they pass unchanged; an unknown value fails at start. Over pi-ai's faux
- * provider and a fake `Engine`: no Pi runtime, no t3 engine, no network.
+ * provider and a fake `Engine`: no Pi runtime, no Pi engine, no network.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";

@@ -18,11 +18,11 @@ Conformance suite: run hooks (`createSession`'s `hooks`, `attachHooks`) on every
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerRunHookSuite`](#interface-registerRunHookSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/runHooks.ts:124-535` |
+| [`registerRunHookSuite`](#interface-registerRunHookSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/runHooks.ts:123-522` |
 
 <a id="interface-registerRunHookSuite"></a>
 
-**`registerRunHookSuite`** · `packages/harness-bridge/src/conformance/runHooks.ts:124-535` · function · ×1 files · ×1 uses
+**`registerRunHookSuite`** · `packages/harness-bridge/src/conformance/runHooks.ts:123-522` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerRunHookSuite(subject: ConformanceSubject): void

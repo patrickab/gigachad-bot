@@ -2,8 +2,7 @@
 // `onRunEnd` is checked against `awaitTurn` and the transcript's text, its `continue` and `stop` by the runs they start
 // or drop, `onUsage` with the `reportUsage` scenario. `beforeTool` is refused where the harness lacks `toolHooks`;
 // where it declares it, a path guard on the session's workspace (the consumer's allowed root) is checked through the
-// `writeFile` and `readFile` scenarios, the files on disk, the transcript, the session's events and `pendingDialogs`;
-// the subject's `toolHookLimits` name where its harness sees less of a call, as the contract allows.
+// `writeFile` and `readFile` scenarios, the files on disk, the transcript, the session's events and `pendingDialogs`.
 // Busy turns are always interrupted before their test ends. Uses the `Engine` contract only.
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
@@ -392,13 +391,8 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         });
         const deniedItems = itemsOfCall(transcript, denied!.callId);
         expect(deniedItems.call).toBeDefined();
-        if (subject.toolHookLimits?.isFileCallSeenAsItem) {
-          expect(denied!.name).toBe(deniedItems.call!.name);
-          expect(JSON.stringify(denied!.input)).toContain(JSON.stringify(resolve(workspace, outsidePath)));
-        } else {
-          expect(denied!.name).toBe(subject.toolNames.write!);
-          expect(JSON.stringify(denied!.input)).toContain(JSON.stringify(LONG_CONTENT));
-        }
+        expect(denied!.name).toBe(subject.toolNames.write!);
+        expect(JSON.stringify(denied!.input)).toContain(JSON.stringify(LONG_CONTENT));
         expect(deniedItems.result).toMatchObject({ isError: true });
         expect(deniedItems.result!.output).toContain(OUTSIDE_ROOT_REASON_LINE);
         expect(itemsOfCall(transcript, allowed!.callId).result).toMatchObject({ isError: false });
@@ -430,7 +424,7 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
     );
 
     test(
-      "a read-only tool reaches decide only when alsoTools names it, or alsoTools naming it fails where it never asks",
+      "a read-only tool reaches decide only when alsoTools names it",
       async () => {
         if (!harnessCapabilities().has("toolHooks")) return;
         const readToolName = subject.toolNames.read;
@@ -447,13 +441,6 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         const gatedWorkspace = await subject.workspace();
         await writeFile(join(gatedWorkspace, "notes.txt"), "read me");
         const gated = pathGuard(gatedWorkspace, [readToolName]);
-        if (subject.toolHookLimits?.isReadToolUngateable) {
-          const error = await rejectionOf(newSession({ beforeTool: gated.beforeTool }, gatedWorkspace));
-          expect(error).toBeInstanceOf(EngineError);
-          expect(error).toMatchObject({ code: "unsupported", capability: "toolHooks" });
-          expect((await engine().list({ workspace: gatedWorkspace })).items).toEqual([]);
-          return;
-        }
         const gatedSession = await newSession({ beforeTool: gated.beforeTool }, gatedWorkspace);
         const gatedTurn = await send(gatedSession, readFileScenario("notes.txt"));
         expect((await engine().awaitTurn(gatedTurn)).status).toBe("completed");

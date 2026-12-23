@@ -5,7 +5,7 @@
  *   (`agentConfig().prompts`/`fastPrompts`); `pi/factory-agent.ts` loads its extension
  * - A row's key order is `AGENT_ROLES`' order
  * - A read-only role's system prompt starts with its role file's text (`roles/`, read by `prompts.ts`) and then the
- *   shell rules every read-only role file loads: a t3 thread gets exactly these from its role file, the rest of the
+ *   shell rules every read-only role file loads: an engine thread gets exactly these from its role file, the rest of the
  *   system parts in its first turn's briefing (`role-child.ts`)
  * - Imports only `node:`, `prompts.ts`, `settings.ts` (the agent configuration) and types: the scout
  *   runner, the coder's pi and the pi-slot host load it
@@ -71,7 +71,7 @@ const REVIEWER_SYSTEM: readonly ContextPart[] = [PROMPT_REVIEWER, PROMPT_READ_ON
 const READING_AND_BASH_TOOLS = ["read", "grep", "find", "ls", "bash"];
 // pi-context-prune's tools: only the long-lived orchestrator prunes its context; the other roles' sessions are short
 const PRUNING_TOOLS = ["context_prune", "context_fold", "context_tree_query"];
-// A user extension's tool stays visible to the roles that edit files. `scout` serves their t3 threads: a coder's Pi loads none
+// A user extension's tool stays visible to the roles that edit files. `scout` serves their engine threads: a coder's Pi loads none
 const EDITING_TOOLS = {
   actions: ["help", "tasks.list", "tasks.get", "tasks.diff", "waves.get"] as const,
   factoryTools: ["factory", "feedback", "map_read", "map_write", "factory_ask_supervisor", "factory_note", "scout"],

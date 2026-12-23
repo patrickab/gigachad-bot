@@ -119,17 +119,12 @@ export class FakeEngine implements Engine {
   search = unsupported<Engine["search"]>("search");
   archive = unsupported<Engine["archive"]>("archive");
   pin = unsupported<Engine["pin"]>("pin");
-  importNative = unsupported<Engine["importNative"]>("importNative");
-  resyncNative = unsupported<Engine["resyncNative"]>("resyncNative");
   interrupt = unsupported<Engine["interrupt"]>("interrupt");
   image = unsupported<Engine["image"]>("image");
   contextUsage = unsupported<Engine["contextUsage"]>("contextUsage");
   checkpoints = unsupported<Engine["checkpoints"]>("checkpoints");
   rewind = unsupported<Engine["rewind"]>("rewind");
   fork = unsupported<Engine["fork"]>("fork");
-  diff = unsupported<Engine["diff"]>("diff");
-  browser = unsupported<Engine["browser"]>("browser");
-  answerSecret = unsupported<Engine["answerSecret"]>("answerSecret");
   setModel = unsupported<Engine["setModel"]>("setModel");
   commands = unsupported<Engine["commands"]>("commands");
   runCommand = unsupported<Engine["runCommand"]>("runCommand");

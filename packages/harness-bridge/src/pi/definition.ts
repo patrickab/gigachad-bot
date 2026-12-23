@@ -10,8 +10,7 @@
 // - Pi's built-in tools carry the contract's names, so a tool passes under its own name
 // - Context files are read on every resolve: each becomes a `<project_instructions path="...">` block (path escaped,
 //   content verbatim) appended in definition order to the system prompt, parts joined by a blank line
-// - Unknown `extras` keys (e.g. `agentDirCopies`) pass, as on the t3 side (`src/t3/agentDefinition.ts`, ported, not
-//   imported); nothing here writes to the filesystem
+// - Unknown `extras` keys (e.g. `agentDirCopies`) pass; nothing here writes to the filesystem
 // Used by the engine's session setup, by `launch.ts`, and by the context breakdown (`service/contextUsage.ts`), which
 // sizes each context file by its block.
 import { readFile } from "node:fs/promises";

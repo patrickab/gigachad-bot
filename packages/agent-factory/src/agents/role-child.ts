@@ -1,7 +1,7 @@
 /**
  * The run of every read-only role child (reviewer, orchestrator, architect, scout, committer): an agent that reads its folder,
- * never changes it. A run is its events, how it ended and, on a t3 thread, its typed handoff.
- * - With agents on the t3 engine (`agentEngine`) a run is a thread of the role's file (`roles/<role>.role.md`, `runRole`), else
+ * never changes it. A run is its events, how it ended and, on an engine thread, its typed handoff.
+ * - With agents on the Pi engine (`agentEngine`) a run is a thread of the role's file (`roles/<role>.role.md`, `runRole`), else
  *   an assignment of the slot's warm pi (`pi-slot-host.ts`); both run in a pi-slot (`withRoleSlot`) at a detached
  *   checkout, and a folder it changed is put back and the run reports what it changed (`edited`); the request's
  *   `dependencies` are the slot folder's `.deps` links

@@ -21,16 +21,15 @@
  * run through the backend's factory CLI (`src/lib/factory_cli.py`); pi-host calls the CLI only for the grants of
  * agent-factory's tool server (`engine/factoryGrants.ts`).
  *
- * The engine behind the bridge is chosen once at start from `GIGACHAD_ENGINE` (`engine/engineChoice.ts`, contract
- * engine-choice): t3 by default, or the Pi engine composed with t3 (`engine/piThreads.ts`); an unknown value ends the
- * start. Each engine keeps its own config versions file beside the factory grants.
+ * The engine behind the bridge is the Pi engine with the threads store's moved and frozen threads
+ * (`engine/piThreads.ts`, contract pi-only-engine). Thread config versions live in `thread-config-versions.pi.json`
+ * beside the factory grants: versions recorded while the retired engine served a thread never count as applied on Pi.
  */
 import type { Server, ServerWebSocket } from "bun";
 import { dirname, join } from "node:path";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
 import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
-import { chooseEngine } from "./engine/engineChoice.ts";
 import { configVersionStore } from "./engine/threadSetup.ts";
 import { handleGateway } from "./gateway/index.ts";
 import { stopOmp } from "./gateway/omp.ts";
@@ -67,6 +66,8 @@ function isBrowserSocket(ws: ServerWebSocket<SocketData>): ws is ServerWebSocket
 }
 
 const DEFAULT_PORT = 8300;
+/** The file the Pi engine's config versions have always been kept in, apart from the retired engine's. */
+const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
 /** A request answered slower than this is logged, so a stall names its route. */
 const SLOW_REQUEST_MS = 5_000;
 /** How often the event-loop watch ticks, and the lag past a tick that it logs. */
@@ -153,10 +154,8 @@ if (import.meta.main) {
   const tokens = { full: await loadToken(), gateway: await loadToken(gatewayTokenPath) };
   const toolsStatePath = TOOL_SERVER_STATE_PATH;
   const factoryGrants = createFactoryGrants(callFactoryCli, join(dirname(toolsStatePath), FACTORY_GRANTS_FILE));
-  const engineChoice = chooseEngine(process.env.GIGACHAD_ENGINE, dirname(toolsStatePath));
-  const configVersions = configVersionStore(engineChoice.configVersionsPath);
-  const engine = createEngineBridge({ connect: engineChoice.connect, factoryGrants, configVersions });
-  console.log(`pi-host: serving the ${engineChoice.kind} engine`);
+  const configVersions = configVersionStore(join(dirname(toolsStatePath), CONFIG_VERSIONS_FILE));
+  const engine = createEngineBridge({ factoryGrants, configVersions });
   let health: Health;
   let tools: ToolHost;
   try {

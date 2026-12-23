@@ -45,11 +45,11 @@ Invariants:
 | [`PlaceOptions`](#interface-PlaceOptions) | type | ×2 | ×2 | Where places are read from: role files in `rolesDirectory`; the global place file at `globalPlaceFile` (undefined:… | `pi-host/src/engine/roleDefinition.ts:70` |
 | [`ROLES_DIRECTORY`](#interface-ROLES_DIRECTORY) | constant | ×2 | ×2 | The repository's `roles/` folder. | `pi-host/src/engine/roleDefinition.ts:44` |
 | [`ThreadConfig`](#interface-ThreadConfig) | type | ×2 | ×4 | A thread's record in the backend: its role name and deviations. | `pi-host/src/engine/roleDefinition.ts:64` |
-| [`parseDeviations`](#interface-parseDeviations) | function | ×2 | ×4 | `value` checked as deviations; absent is none. | `pi-host/src/engine/roleDefinition.ts:92-106` |
-| [`placeSetup`](#interface-placeSetup) | function | ×2 | ×3 | The definition `place` stands for without grants, its server names checked against `toolServer`. | `pi-host/src/engine/roleDefinition.ts:129-141` |
-| [`resolveThreadPlace`](#interface-resolveThreadPlace) | function | ×2 | ×4 | The place of a thread in `workspace` with role `roleName` and `deviations`. | `pi-host/src/engine/roleDefinition.ts:76-89` |
+| [`parseDeviations`](#interface-parseDeviations) | function | ×2 | ×3 | `value` checked as deviations; absent is none. | `pi-host/src/engine/roleDefinition.ts:92-106` |
+| [`placeSetup`](#interface-placeSetup) | function | ×2 | ×2 | The definition `place` stands for without grants, its server names checked against `toolServer`. | `pi-host/src/engine/roleDefinition.ts:129-141` |
+| [`resolveThreadPlace`](#interface-resolveThreadPlace) | function | ×2 | ×3 | The place of a thread in `workspace` with role `roleName` and `deviations`. | `pi-host/src/engine/roleDefinition.ts:76-89` |
 | [`Deviations`](#interface-Deviations) | type | ×1 | ×1 | A thread's deviations from its places (contract thread-config), stored by the backend with the thread's role. | `pi-host/src/engine/roleDefinition.ts:54-61` |
-| [`grantedAgent`](#interface-grantedAgent) | function | ×1 | ×2 | `setup`'s definition with a fresh grant per server it lists, issued for `role`. | `pi-host/src/engine/roleDefinition.ts:144-156` |
+| [`grantedAgent`](#interface-grantedAgent) | function | ×1 | ×1 | `setup`'s definition with a fresh grant per server it lists, issued for `role`. | `pi-host/src/engine/roleDefinition.ts:144-156` |
 | [`PlaceSetup`](#interface-PlaceSetup) | type | ×0 | ×0 | A place's agent definition without server grants, and the tools it lists on pi-host's and agent-factory's servers. | `pi-host/src/engine/roleDefinition.ts:73` |
 | [`expandedSkills`](#interface-expandedSkills) | function | ×0 | ×0 | The skills with every listed skills folder (a folder without its own `SKILL.md`, as `~/.pi/agent/skills`) replaced by… | `pi-host/src/engine/roleDefinition.ts:162-175` |
 
@@ -86,7 +86,7 @@ A thread's record in the backend: its role name and deviations.
 
 <a id="interface-parseDeviations"></a>
 
-**`parseDeviations`** · `pi-host/src/engine/roleDefinition.ts:92-106` · function · ×2 files · ×4 uses
+**`parseDeviations`** · `pi-host/src/engine/roleDefinition.ts:92-106` · function · ×2 files · ×3 uses
 
 ```ts
 export function parseDeviations(value: unknown): Deviations
@@ -96,7 +96,7 @@ export function parseDeviations(value: unknown): Deviations
 
 <a id="interface-placeSetup"></a>
 
-**`placeSetup`** · `pi-host/src/engine/roleDefinition.ts:129-141` · function · ×2 files · ×3 uses
+**`placeSetup`** · `pi-host/src/engine/roleDefinition.ts:129-141` · function · ×2 files · ×2 uses
 
 ```ts
 export async function placeSetup(place: ResolvedPlace, toolServer?: ToolServer): Promise<PlaceSetup>
@@ -106,7 +106,7 @@ The definition `place` stands for without grants, its server names checked again
 
 <a id="interface-resolveThreadPlace"></a>
 
-**`resolveThreadPlace`** · `pi-host/src/engine/roleDefinition.ts:76-89` · function · ×2 files · ×4 uses
+**`resolveThreadPlace`** · `pi-host/src/engine/roleDefinition.ts:76-89` · function · ×2 files · ×3 uses
 
 ```ts
 export async function resolveThreadPlace(
@@ -131,7 +131,7 @@ A thread's deviations from its places (contract thread-config), stored by the ba
 
 <a id="interface-grantedAgent"></a>
 
-**`grantedAgent`** · `pi-host/src/engine/roleDefinition.ts:144-156` · function · ×1 files · ×2 uses
+**`grantedAgent`** · `pi-host/src/engine/roleDefinition.ts:144-156` · function · ×1 files · ×1 uses
 
 ```ts
 export async function grantedAgent(
@@ -139,7 +139,7 @@ export async function grantedAgent(
   role: string,
   toolServer: ToolServer | undefined,
   factoryGrants: FactoryGrants,
-): Promise<{ agent: AgentDefinition; grants: ToolGrant[] }>
+): Promise<{ agent: AgentDefinition; grants: ThreadGrant[] }>
 ```
 
 `setup`'s definition with a fresh grant per server it lists, issued for `role`.

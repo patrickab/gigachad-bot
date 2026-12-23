@@ -1,6 +1,19 @@
 # `packages/agent-factory/src/pi/supervisor-session.ts`
 
-A session that holds no task (`pi/index.ts` chooses it): the notifier, the waves widget above the editor, the…
+The extension's supervisor part: the notifier that delivers factory notices into a Pi session, and the waves widget.
+
+A notice is delivered inside the Pi process that runs this extension: a transcript entry plus a hidden custom message sent with `triggerTurn` when one needs an answer. Without the extension loaded (or its process alive) no notice reaches the session.
+
+Consumes:
+- notifier.ts (notices.pending looks)
+- Pi ExtensionAPI
+
+Provides:
+- createSupervisorSession: sessionStart starts the notifier with origin = Pi session id
+
+Invariants:
+- origin is ctx.sessionManager.getSessionId(), the same id the CLI declares waves with (PI_SESSION_ID)
+- A notice is claimed (notified.jsonl) before it is sent; a notice sent into a streaming turn is queued by Pi's sendMessage (steer) and never retried by the factory
 
 ## Directory
 

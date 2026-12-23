@@ -156,8 +156,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   if (path === "/threads/defaults") return json(THREAD_DEFAULTS)
   if (path === "/threads" && method === "POST") return (backend.create ?? createDefault)(body)
   if (path === "/threads") return json([...backend.threads.values()].map((thread) => thread.summary))
-  if (path === "/threads/importable") return json([])
-  if (path === "/threads/import") return json(threadSummary(`imported-${(body as { sessionId: string }).sessionId}`))
+  if (path.startsWith("/threads/legacy/")) return json({ items: [], complete: true })
   if (path.startsWith("/pi/files")) return json({ files: [] })
   const [, threadId, rest = ""] = path.match(/^\/threads\/([^/]+)(\/[a-z-]+)?$/) ?? []
   const thread = threadId ? backend.threads.get(decodeURIComponent(threadId)) : undefined

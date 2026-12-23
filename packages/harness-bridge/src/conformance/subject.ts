@@ -67,19 +67,14 @@ export type ConformanceScenarios = {
    */
   holdSteer?(): string;
   /**
-   * Completes with one assistant message whose text is the JSON array of the texts of the user and assistant messages
-   * the harness holds as the session's conversation before this turn, oldest first; needed with `resyncSessions`.
-   */
-  revealConversation?(): string;
-  /**
    * Completes with one assistant message whose text is the JSON array of the injected context texts (`InjectedContext.text`)
    * the harness holds in the session's conversation at this turn, oldest first, each as received (any wrapping the engine
    * adds included, so a suite checks containment). Needed with `idleContext`.
    */
   revealInjectedContext?(): string;
-  /** Completes with one assistant message holding the whole prompt the harness received; needed with `contextInjection`. */
+  /** Completes with one assistant message holding the whole prompt the harness received; with it the injected context suite checks what the agent got of an injection that started a turn. */
   revealPrompt?(): string;
-  /** Runs until a steer arrives, then completes with one assistant message holding the steer as the harness received it; needed with `contextInjection`. */
+  /** Runs until a steer arrives, then completes with one assistant message holding the steer as the harness received it; with it the injected context suite checks what the agent got of an injection into a running turn. */
   revealSteer?(): string;
   /** Completes with one assistant message whose text is the JSON array of the tool names MCP server `server` of the session's definition lists to this session; needed with `callServerTool` for the tool server suite. */
   listServerTools?(server: string): string;
@@ -92,8 +87,6 @@ export type ConformanceScenarios = {
       | { kind: "confirm"; title: string; message: string }
       | { kind: "input"; title: string; multiline: boolean; prefill?: string },
   ): string;
-  /** Runs one subagent of the harness whose only assistant message is `reply`, then completes; needed with `subagents`. */
-  spawnSubagent?(reply: string): string;
   /** Sets the harness's own status line `key` to `text`, or clears it with `null`, then completes with one assistant message; needed with `statusItems`. */
   setStatus?(key: string, text: string | null): string;
   /** Raises one notice of the harness, then completes with one assistant message; needed with `statusItems`. */
@@ -163,18 +156,6 @@ export type ConformanceSubject = {
   toolNames: Partial<Record<BuiltinTool, string>>;
   /** An `extras` value the harness applies; left out when the harness takes none: then any `extras` must reject `unsupported`, field `extras`. */
   extras?: Json;
-  /** The harness's native session files; needed with `importSessions`. */
-  nativeSession?: {
-    /** Writes a native session file of the harness for `workspace`, outside the engine's own store, holding one finished exchange; resolves its absolute path. */
-    write(workspace: string): Promise<string>;
-    /** The native session file the engine continues the imported `session` on. */
-    continuedFile(session: SessionId): Promise<string>;
-    /**
-     * Appends one finished exchange (a user message `user`, then an assistant message `assistant`) to the native session
-     * file at `path`, as the harness does when the session is continued outside the engine; needed with `resyncSessions`.
-     */
-    appendExchange?(path: string, exchange: { user: string; assistant: string }): Promise<void>;
-  };
   /** Whether the `extras` of the subject's harness are `PiExtras`; the definitions suite then checks that invalid `agentDirEntries` and `agentDirFiles` keys are refused. */
   readsPiExtras?: boolean;
   /** Whether a completed turn of the harness carries token counts; when false its `usage` must be `null`. */
@@ -188,15 +169,6 @@ export type ConformanceSubject = {
   };
   /** The meters `usage(subject.harness)` must answer, in order; needed with `usage`. */
   usageMeters?: UsageMeter[];
-  /** Where the harness's `beforeTool` sees less than every call whole, as the run-hooks contract allows for it; read with `toolHooks`. */
-  toolHookLimits?: {
-    /** A file write's `name` and `input` are those of its `tool_call` transcript item, which holds its path, not its content. */
-    isFileCallSeenAsItem?: boolean;
-    /** The built-in read tool never asks: `alsoTools` naming it fails `createSession` with `unsupported` / `toolHooks`. */
-    isReadToolUngateable?: boolean;
-  };
-  /** Makes a browser run for `session`, as its agent would through the tool `browser`; needed with `browser`. */
-  openBrowser?(session: SessionId): Promise<void>;
   /**
    * Ends the harness process of the idle `session` as the engine's own idle close does, so that its next turn starts a
    * fresh process. Needed for the `setAgent` suite's check that a new process starts with the new definition; that check

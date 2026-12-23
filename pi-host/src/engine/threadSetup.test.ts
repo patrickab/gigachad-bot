@@ -61,6 +61,8 @@ type WorldOptions = {
   hasRecord?: boolean;
   /** The factory grant record as pi-host wrote it before; default none. */
   factoryRecord?: unknown[];
+  /** The Pi session serving the thread; default the thread's own id. */
+  piSession?: string;
 };
 
 /** A temp world: roles, workspace, token state, factory record and fakes, wired into a bridge. */
@@ -98,8 +100,10 @@ function world(options: WorldOptions = {}) {
   } as unknown as ToolServer;
 
   const factoryCalls: string[] = [];
-  const factoryCli: FactoryCli = async (action) => {
+  const factoryBinds: Record<string, unknown>[] = [];
+  const factoryCli: FactoryCli = async (action, params) => {
     factoryCalls.push(action);
+    if (action === "grants.bind") factoryBinds.push(params);
     if (action !== "grants.issue") return null;
     return { grant: `grant-${factoryCalls.length}`, mcpServer: factoryEntry(`factory-${factoryCalls.length}`) };
   };
@@ -110,7 +114,8 @@ function world(options: WorldOptions = {}) {
   let setAgentFailure: EngineError | undefined;
   const engine = {
     getSession: async (id: string) => (
-      engineCalls.push("getSession"), { id, harness: HARNESS, model: "m", thinking: null, status: "idle", workspace }
+      engineCalls.push("getSession"),
+      { id, harnessSessionId: options.piSession ?? id, harness: HARNESS, model: "m", thinking: null, status: "idle", workspace }
     ),
     send: async () => (engineCalls.push("send"), "turn-1"),
     setAgent: async (_id: SessionId, agent: AgentDefinition) => {
@@ -156,7 +161,10 @@ function world(options: WorldOptions = {}) {
   }
   const failSetAgent = (error: EngineError | undefined) => void (setAgentFailure = error);
 
-  return { writeRole, resolvedAgent, markApplied, bindFactoryGrant, send, failSetAgent, agents, issues, binds, revokes, notices, factoryCalls, engineCalls };
+  return {
+    writeRole, resolvedAgent, markApplied, bindFactoryGrant, send, failSetAgent,
+    agents, issues, binds, revokes, notices, factoryCalls, factoryBinds, engineCalls,
+  };
 }
 
 test("an unchanged config version calls nothing but the send", async () => {
@@ -212,6 +220,17 @@ test("a factory grant recorded without its entry is replaced once, then kept", a
   expect(thread.agents.map((agent) => agent.mcpServers.map((entry) => entry.name))).toEqual([["gigachad", "factory"], ["gigachad", "factory"]]);
   expect(thread.agents[1]).toEqual(await thread.resolvedAgent(expectedEntries));
   expect(thread.revokes).toEqual([]);
+});
+
+test("a moved thread's factory grant recorded without its Pi session is replaced by one bound with it", async () => {
+  const piSession = "pi-session-1";
+  const recordedBefore = { grant: "grant-before", session: THREAD, tools: ["tasks.list"], mcpServer: factoryEntry("before") };
+  const thread = world({ role: roleFile({ factoryTools: ["tasks.list"] }), factoryRecord: [recordedBefore], piSession });
+
+  await thread.send();
+
+  expect(thread.factoryBinds).toEqual([{ grant: "grant-1", session: THREAD, engineSession: piSession }]);
+  expect(thread.agents).toEqual([await thread.resolvedAgent([gigachadEntry(OLD_TOKEN), factoryEntry("factory-1")])]);
 });
 
 test("a thread without record or bound token is left untouched", async () => {

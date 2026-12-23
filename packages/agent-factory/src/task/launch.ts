@@ -24,6 +24,9 @@ import { lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, 
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { FactoryError, isBusy, outputTail, short } from "../base/util.ts";
 
+/** A coder's thinking level unless its task names one: not Pi's own default, which a user may set high for their own sessions. */
+export const DEFAULT_CODER_THINKING: ThinkingLevel = "medium";
+
 /** The env var naming a wave task's wave to its runner, which pokes that wave when it ends with the task at rest. */
 export const TASK_WAVE_ENV = "FACTORY_TASK_WAVE";
 /** The thread record value naming a coder thread's task id: its tools find their task by `readTask(value)`. */
@@ -150,7 +153,7 @@ export interface LaunchInput {
   role?: TaskRole;
   /** Brainstorm idea or decision ids the task comes from; recorded when not empty. */
   from?: readonly string[];
-  /** The agent's thinking level; absent: Pi's default. */
+  /** The agent's thinking level; absent: `DEFAULT_CODER_THINKING`. */
   thinking?: ThinkingLevel;
   /** The wave the task belongs to: only `waves.start`/`waves.add` (the scheduler) give one, never `tasks.start`. */
   wave?: string;
@@ -190,7 +193,7 @@ export async function launchTask(input: LaunchInput): Promise<TaskRecord> {
   // DECISION GATE: Task settings: factory, coder tier from the caller's tier, rounds limit from resolved settings
   const coderTier = input.wave === undefined ? taskCoderTier(resolved, input.role ?? "coder", input.tier) : roleTier(resolved, "coder", input.tier);
   const agents: TaskAgents = {
-    coder: { tier: coderTier, model: resolved.models[coderTier], thinking: input.thinking ?? null },
+    coder: { tier: coderTier, model: resolved.models[coderTier], thinking: input.thinking ?? DEFAULT_CODER_THINKING },
   };
   // A task outside a wave always runs in the fast lane.
   const taskSettings: Settings = { branch: input.target, maxRounds, outputReportTokens, outputStopTokens };

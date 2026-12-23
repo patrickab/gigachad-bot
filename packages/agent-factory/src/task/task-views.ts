@@ -5,7 +5,7 @@
  * - A task of a wave takes more work only while its wave builds (invariant 2); what it reads of its wave (`TaskWave`)
  *   its caller hands in: the wave tier's `taskWave` (`wave/wave-task-steps.ts`) reads it
  * - A session's summary is parsed again only when its file changed; a finished task's is cached on disk. A session
- *   with t3 threads is read through `agentSessionEntries` (its transcript grows without its file changing): only its
+ *   with engine threads is read through `agentSessionEntries` (its transcript grows without its file changing): only its
  *   finished summary is reused
  */
 import type { AgentLaunch, Finding, GraphSpan, MinorFinding, NoteData, Settings, SlotWait, State, TaskRole, Timeout, Usage, WaveStage } from "../answers.ts";

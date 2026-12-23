@@ -1,6 +1,24 @@
 # `src/frontend/lib/utils.ts`
 
-?
+Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-message and set toggling.
+
+The one shared place for the app's tiny helpers. `errorMessage(cause, fallback)` is the shared unknown-error-to-text helper, imported by 51 files.
+
+Consumes:
+- clsx and tailwind-merge for `cn`
+
+Provides:
+- cn
+- errorMessage(cause, fallback): the Error's non-empty message, else the fallback
+- isTerminalKeyEvent, isEditableTarget, isModKey, isAltOnly
+- compactElapsed, toggled, isRecord, blobToDataUrl
+
+Invariants:
+- errorMessage returns the fallback for a non-Error and for an Error with an empty message
+
+Facts:
+- lib/client may not import it: eslint lets lib/client import only `@/lib/domain`, `@/lib/store`, `@/lib/paths` of the app
+- About 24 places under src/frontend still hand-roll `x instanceof Error ? x.message : String(x)`, which returns '' for an empty message instead of a fallback
 
 ## Directory
 
@@ -191,7 +209,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`cn`](#interface-cn) | function | ×102 | ×277 |  | `src/frontend/lib/utils.ts:4-6` |
-| [`errorMessage`](#interface-errorMessage) | function | ×52 | ×77 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
+| [`errorMessage`](#interface-errorMessage) | function | ×51 | ×74 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:14-16` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×63 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:52-54` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:26-28` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:19-23` |
@@ -211,7 +229,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:14-16` · function · ×52 files · ×77 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:14-16` · function · ×51 files · ×74 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string

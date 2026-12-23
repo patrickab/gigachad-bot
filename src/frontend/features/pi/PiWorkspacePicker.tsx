@@ -1,6 +1,5 @@
 // The project dropdown of an empty chat's composer: picks the folder the first message starts a Pi thread in, and lists each
-// folder's newest sessions (threads and importable session files, `features/threads/threadSessions`) to open on hover.
-// - Opening a file's row imports it first; a failed open shows in the picker's header
+// folder's newest sessions (threads, `features/threads/threadSessions`) to open on hover.
 "use client"
 
 import { useCallback, useRef, useState } from "react"
@@ -11,14 +10,14 @@ import { usePillPopover } from "@/components/ui/PillPopover"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useSessionRows } from "@/features/threads/threadSessions"
-import { fileRootTree, threadOfRow, type PiRepository, type SessionRow, type ThreadSummary } from "@/lib/client"
+import { fileRootTree, type PiRepository, type SessionRow, type ThreadSummary } from "@/lib/client"
 import { mountOf } from "@/lib/domain/files"
 import { fuzzyPathScore, rankByScore } from "@/lib/fuzzy"
 import { PATH_COLLATOR, baseName, isInside, trimSlash } from "@/lib/paths"
-import { cn, compactElapsed, errorMessage } from "@/lib/utils"
+import { cn, compactElapsed } from "@/lib/utils"
 import { piSessionRepository, piSessionsInside, usePiRepositories } from "./usePiSidebar"
 
-/** A directory a Pi session can be asked to start in, with the newest session (thread or importable file) that ran in it or below it. */
+/** A directory a Pi session can be asked to start in, with the newest session that ran in it or below it. */
 export interface PiStartDirectory {
   path: string
   label: string
@@ -75,7 +74,6 @@ export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
 }) {
   const hostAccess = useHostAccess()
   const { rows: sessions, error } = useSessionRows()
-  const [openError, setOpenError] = useState("")
   const repositories = usePiRepositories()
   const [mounts, setMounts] = useState<string[]>([])
   const [mountsFailed, setMountsFailed] = useState(false)
@@ -151,8 +149,7 @@ export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
       role="menuitem"
       onClick={() => {
         popover.close()
-        setOpenError("")
-        threadOfRow(session).then(onOpenThread, (cause: unknown) => setOpenError(errorMessage(cause, "Could not open this session")))
+        onOpenThread(session.thread)
       }}
       className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-ink-muted transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:bg-surface-elevated focus-visible:outline-none"
     >
@@ -175,7 +172,7 @@ export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
     query={query}
     onQueryChange={setQuery}
     initialKey={folder ?? NO_FOLDER_KEY}
-    header={mountsFailed ? "Could not list file mounts" : openError || (error ?? undefined)}
+    header={mountsFailed ? "Could not list file mounts" : (error ?? undefined)}
     emptyText="No projects"
     renderItem={(entry) => {
       if (entry.kind === "none") return <span onMouseEnter={() => setHovered(null)} className="flex min-w-0 flex-1 items-center gap-2">

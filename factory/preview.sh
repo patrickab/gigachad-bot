@@ -9,7 +9,7 @@
 # - The factory's environment has no gigachad configuration: the development database (the server the preview's
 #   throwaway database is made on) is set up from ~/.secrets as run-backend.sh does it
 # - The work is src/lib/factory_preview.py's, run with this commit's code and the main checkout's .venv (a worktree the
-#   factory adds itself has none). It never starts, restarts or stops the shared t3 engine
+#   factory adds itself has none)
 set -euo pipefail
 
 if [[ $# -ne 1 || ! "$1" =~ ^(start|stop)$ ]]; then

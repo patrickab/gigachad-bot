@@ -107,7 +107,7 @@ describe("role files", () => {
     expect((definition.extras as PiExtras).codemode).toBe(true);
   });
 
-  test("coding drives its browser through gigachad's browser tool, not t3's server browser", async () => {
+  test("coding drives its browser through gigachad's browser tool, not an MCP server of its own", async () => {
     const role = await loadRole(CODING_ROLE);
     expect(role.serverTools.gigachad).toContain("browser");
     expect(role.mcpServers).toEqual([]);

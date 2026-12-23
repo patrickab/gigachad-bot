@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Starts the Pi engine: harness-bridge's long-lived Pi service, holding the Pi processes of the threads pi-host's engine
-# bridge drives when GIGACHAD_ENGINE=pi. It runs on either value of the setting.
+# Starts the Pi engine: harness-bridge's long-lived Pi service, holding the Pi processes of every thread pi-host's
+# engine bridge drives. Development and production always run it.
 #
 # - Runs pi-host's keeper (pi-host/src/engine/piService.ts), which starts the service through `connectPi` the way
 #   harness-bridge documents it and stays running: the service lives where the keeper runs, never in pi-host

@@ -11,6 +11,7 @@ Consumes:
 - useThreadWorkspace (contract thread-workspaces): called once in ThreadTab, places its controls itself
 - useThreadPreview (contract thread-workspaces): returns { panel }, the workspace preview's pinned tab and whole-window view
 - PiTopBar, PiRepoLabel, ThreadComposerUsage from ./PiTopBar
+- The user setting launch_model (useUserSetting) and choiceOnServedHarness from lib/domain/threads
 
 Provides:
 - PiTab, PiLaunch, useLaunchHarness
@@ -21,6 +22,7 @@ Invariants:
 - A thread the launcher created gets its first message once read; only an explicit pick is sent as POST /threads model
 - ThreadTab keeps `repo` (the view's repo) for files, repo label and factory; the thread's own cwd comes from its summary
 - ThreadTab reads no transcript items
+- useLaunchHarness maps a stored retired Claude harness choice to Pi's listed anthropic/<slug> at read time, never rewriting launch_model; unlisted, it falls back to Pi's default
 
 ## Directory
 
@@ -70,8 +72,8 @@ Invariants:
 | --- | --- | --- | --- | --- | --- |
 | [`PiLaunch`](#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's thread exists. | `src/frontend/features/pi/PiTab.tsx:50-59` |
 | [`LaunchHarness`](#interface-LaunchHarness) | interface | ×1 | ×1 | The harness an empty chat's first message starts its session on, picked in the chat's bar. | `src/frontend/features/pi/PiTab.tsx:62-69` |
-| [`PiTab`](#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:131-170` |
-| [`useLaunchHarness`](#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, picked in the model dropdown's Manage models. | `src/frontend/features/pi/PiTab.tsx:79-98` |
+| [`PiTab`](#interface-PiTab) | function | ×1 | ×1 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:132-171` |
+| [`useLaunchHarness`](#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, picked in the model dropdown's Manage models. | `src/frontend/features/pi/PiTab.tsx:80-99` |
 
 <a id="interface-PiLaunch"></a>
 
@@ -95,7 +97,7 @@ The harness an empty chat's first message starts its session on, picked in the c
 
 <a id="interface-PiTab"></a>
 
-**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:131-170` · function · ×1 files · ×1 uses
+**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:132-171` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched }: {
@@ -117,7 +119,7 @@ A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its contro
 
 <a id="interface-useLaunchHarness"></a>
 
-**`useLaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:79-98` · function · ×1 files · ×1 uses
+**`useLaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:80-99` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useLaunchHarness(): LaunchHarness
@@ -126,4 +128,5 @@ export function useLaunchHarness(): LaunchHarness
 The harness and model a new thread starts on, picked in the model dropdown's Manage models.
 
 The pick is the user's `launch_model` setting: every launcher on every device shares it, and it stays until another harness is picked. Pi is the default.
-A kept harness the engine no longer offers falls back to Pi.
+A kept harness the engine no longer offers falls back to Pi; a kept Claude harness choice starts on Pi's listed `anthropic/<slug>`
+(`choiceOnServedHarness`), the setting itself stays until the user picks.

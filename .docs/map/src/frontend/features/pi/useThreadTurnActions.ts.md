@@ -1,6 +1,19 @@
 # `src/frontend/features/pi/useThreadTurnActions.ts`
 
-The Pi tab's turn actions on a thread (contracts thread-tab-parts, pi-tab-threads, thread-features-seams): fork, edit,…
+Fork, edit and delete actions of a Pi-tab thread's turns, gated by the thread's harness capabilities.
+
+Fork is always offered. Edit and delete need capability `checkpoints` (`useThreadCapabilities`). They call removeTurn with `restoreFiles` true only when the harness has `fileRestore`; the Pi engine (pi-bare) lacks `fileRestore` and rejects a file restore, so under Pi edit and delete always send `restoreFiles: false`.
+
+Consumes:
+- useThreadActions, useThreadCapabilities from features/threads/useThread
+- fetchBytes, ApiError from @/lib/client
+
+Provides:
+- useThreadTurnActions(threadId, openThread) -> {onFork, onEdit?, onDelete?}
+
+Invariants:
+- A thread whose harness declares no capabilities (a frozen thread) gets fork only
+- The only frontend read of capability `fileRestore`
 
 ## Directory
 

@@ -1,6 +1,20 @@
 # `packages/agent-factory/src/agents/role-child.ts`
 
-The run of every read-only role child (reviewer, orchestrator, architect, scout, committer): an agent that reads its…
+Runs every read-only role child (scout, reviewer, orchestrator, ...) in a pi-slot, as a Pi host run or an engine thread.
+
+Thread path: runRole with the role file's handoff as outputSchema, toolServers [recordingToolServer], threadHarness(tier), places; resume with engine.send(outputSchema); engine.interrupt on cancel; getSession to check a thread still exists; transcript read after the turn. Also exports recordingToolServer and threadPlaces used by thread-task.ts.
+
+Consumes:
+- agentEngine(log)
+- runRole, loadRole
+- tool-server.ts toolServerFor, revokeThread
+
+Provides:
+- runRoleChild, withRoleSlot, recordingToolServer, threadPlaces, rate-limit helpers
+
+Invariants:
+- ONE_RUN_ROLES start a new thread per call and revoke it after
+- Engine failures end the run failed, never thrown out of the run
 
 ## Directory
 

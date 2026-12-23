@@ -1,7 +1,7 @@
 /**
- * Pi extension every role (`roles/*.role.md`) loads into the t3 engine's Pi threads: the provider `gateway`, pi-host's
- * completion gateway (`/v1`), for models of providers the child has no credentials for. The t3 engine's children get
- * the env from `run-t3-engine.sh`.
+ * Pi extension every role (`roles/*.role.md`) loads into the Pi engine's threads: the provider `gateway`, pi-host's
+ * completion gateway (`/v1`), for models of providers the child has no credentials for. The Pi engine's children get
+ * the env from `run-pi-engine.sh` (`export_pi_gateway_environment` in `deploy/lib.sh`).
  *
  * - Consumes: `PI_GATEWAY_URL` (pi-host's `/v1`), `PI_GATEWAY_TOKEN` (the gateway-only token, C1), `GET /v1/models`
  * - Provides: provider `gateway`, model ids `<provider>/<id>` (C2)

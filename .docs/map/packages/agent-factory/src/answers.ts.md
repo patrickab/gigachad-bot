@@ -163,7 +163,7 @@
 | [`PlanAnswer`](#interface-PlanAnswer) | type | ×4 | ×5 | The answer of `plans.get`. | `packages/agent-factory/src/answers.ts:343` |
 | [`THINKING_LEVELS`](#interface-THINKING_LEVELS) | constant | ×4 | ×5 | The thinking levels of a wave's orchestrator, lowest first. | `packages/agent-factory/src/answers.ts:140` |
 | [`TIERS`](#interface-TIERS) | constant | ×4 | ×7 | The model tiers a project names; `roles` say which role runs on which. | `packages/agent-factory/src/answers.ts:93` |
-| [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×4 | ×15 |  | `packages/agent-factory/src/answers.ts:141` |
+| [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×4 | ×16 |  | `packages/agent-factory/src/answers.ts:141` |
 | [`UiCheck`](#interface-UiCheck) | interface | ×4 | ×10 | One check a reviewer ran (or could not run) in the task's running preview; it never rejects on its own. | `packages/agent-factory/src/answers.ts:54-62` |
 | [`WorkspacesListAnswer`](#interface-WorkspacesListAnswer) | type | ×4 | ×5 | The answer of `workspaces.list`: released workspaces excluded; `version` is `workspaces.get`'s. | `packages/agent-factory/src/answers.ts:829` |
 | [`AgentTable`](#interface-AgentTable) | interface | ×3 | ×5 |  | `packages/agent-factory/src/answers.ts:767-775` |
@@ -635,7 +635,7 @@ The model tiers a project names; `roles` say which role runs on which.
 
 <a id="interface-ThinkingLevel"></a>
 
-**`ThinkingLevel`** · `packages/agent-factory/src/answers.ts:141` · type · ×4 files · ×15 uses
+**`ThinkingLevel`** · `packages/agent-factory/src/answers.ts:141` · type · ×4 files · ×16 uses
 
 ```ts
 export type ThinkingLevel

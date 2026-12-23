@@ -1,11 +1,10 @@
 # harness-bridge
 
-The only seam between gigachad-bot / agent-factory and an agent engine (today the private t3code fork).
+The only seam between gigachad-bot / agent-factory and an agent engine (the Pi engine).
 
 - `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`), the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below, and the places API (`resolvePlace`, `piAgentDir`, `roleAgentDefinition`, `PlaceError`), which layers global, role, project and thread config into one definition, documented under "Places" below
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
-- `harness-bridge/t3`: the adapter answering that contract on the t3 fork (`connectT3`); what it does not offer of `setAgent` and `injectContext` is under "On t3" there
-- `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`), in place of `connectT3`: documented under "Pi engine" below
+- `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below
 - `harness-bridge/tools`: the tool server kit, documented below
 - `harness-bridge/conformance`: the suites every engine implementation runs (`runConformance`), documented under "Conformance suite" below
 - Consumers never import engine types: everything they need is in this package's contract
@@ -22,7 +21,7 @@ Gates: `bun run types` and `bun test`.
 |---|---|---|
 | Consumer (gigachad-bot, agent-factory) | Why and when it calls | Which harness runs, or how |
 | External API (the contract) | What an operation means and guarantees | How any harness does it |
-| Adapter (`src/pi`, `src/t3`, ...) | How its harness fulfils the contract | Which consumer calls |
+| Adapter (`src/pi`, ...) | How its harness fulfils the contract | Which consumer calls |
 | Harness (Pi, Claude, Codex, ...) | Its own mechanisms | harness-bridge |
 
 **Example: `injectContext`**
@@ -92,14 +91,14 @@ You are the coder.
 **Pi extras (`PiExtras`, exported by `harness-bridge`)**
 - `agentDirEntries`: entries of the user's Pi agent dir linked into the thread's agent dir at the same relative path; a missing one is skipped
 - `agentDirFiles`: path relative to the agent dir -> the file's full UTF-8 content
-  - The fork writes each as a regular file (parent dirs created) into the thread's own agent dir at every open, replacing whatever is there
+  - The Pi engine writes each as a regular file (parent dirs created) into the thread's own agent dir at every open, replacing whatever is there
   - Contents are given by the caller; harness-bridge never reads the user's agent dir for them
   - Snapshot guarantee: copies are snapshots taken at session start; a thread's writes to them never reach the user's Pi agent dir
 - Links or copies:
   - `agentDirEntries`: large or live directories that must be shared (e.g. `factory`)
   - `agentDirFiles`: config an extension must own as regular files; symlinked config breaks extensions that refuse symlinked paths or replace files atomically
 - `settingsKeys`: keys copied from the user's Pi `settings.json` into the thread's settings; a missing one is skipped
-- `codemode` (role file key `harness.pi-bare.codemode: true`): turns Pi's built-in codemode tool on for the session; off when absent, `invalid_input` when not a boolean. The Pi engine only, the t3 adapter passes it on and the fork ignores it (see "Codemode" under the Pi engine's "Limits")
+- `codemode` (role file key `harness.pi-bare.codemode: true`): turns Pi's built-in codemode tool on for the session; off when absent, `invalid_input` when not a boolean (see "Codemode" under the Pi engine's "Limits")
 - `agentDirEntries` and `settingsKeys` are validated in every `harness.<id>` block that holds them; files need not exist at load time
 - `agentDirFiles` is not validated by `loadRole`; the adapter validates it at `createSession`
 
@@ -410,7 +409,7 @@ Two operations of the engine contract (`Engine`, from `harness-bridge`): `setAge
 
 ### Replace a session's setup (`setAgent`)
 
-`engine.setAgent(session, agent)` replaces the session's `AgentDefinition`, the one `createSession`'s `agent` set. Harness, model, thinking, workspace, title and history stay. It is what gigachad's pi-host does today by writing the definition through the fork's `PUT /api/gigachad/threads/:threadId/agent-definition` route.
+`engine.setAgent(session, agent)` replaces the session's `AgentDefinition`, the one `createSession`'s `agent` set. Harness, model, thinking, workspace, title and history stay. gigachad's pi-host calls it when a thread's place changed.
 
 ```ts
 // Before the next turn (see "Snapshot rule"):
@@ -498,18 +497,6 @@ const result = await engine.injectContext(session.id, {
 - `injectContext`: `injectContext` works on the harness's sessions
 - `idleContext`: `react: false` adds context to an idle session without a turn; it also keeps an injection an interrupt overtakes
 
-### On t3 (`harness-bridge/t3`)
-
-What the t3 adapter does not offer:
-
-- `injectContext` is declared on the bare harnesses (`pi-bare`, `claude-bare`, `codex-bare`) only; every other harness declares no capability, so `injectContext` rejects `unsupported` / `injectContext` there
-- No harness declares `idleContext`: `react: false` on an idle session rejects `unsupported` / `idleContext`
-- An injection steered into a turn that an interrupt or a harness exit ends before the agent read it never reaches the agent: the fork drops an unread steer on a stop or an exit. Its `context_injected` item stays in the transcript; nothing redelivers it
-- An injection into a turn whose harness has not begun yet (the fork parks such a steer) answers once it joined that turn; when the turn ends before that, also by an interrupt during the call, the injection runs as a turn of its own and answers `{ into: "started", turn }`, whatever `react` says
-- An injection travels as one fork message, and the agent gets it as `<injected_context>\n{"source":…,"outcome":…,"summary":…,"react":…}\n<text>\n</injected_context>`, `text` unchanged inside; a user message whose text is exactly such a block reads back as a `context_injected` item
-- A session whose runs are only queued (none in progress) rejects `injectContext` with `conflict`, as `send`'s steer does
-- `setAgent` writes the fork's stored definition, which the fork reads at every open of the thread's harness process. A session created with `beforeTool` stays gated; on `pi-bare` only the connection that created it can rebuild its tool gate, so another connection's `setAgent` rejects `unsupported` / `toolHooks`; on `claude-bare` (gated by its runtime mode) any connection's `setAgent` resolves
-
 ### On Pi (`harness-bridge/pi`)
 
 - `pi-bare` declares `injectContext` and `idleContext`: `react: false` on an idle session answers `{ into: "idle" }`, and an injection an interrupt overtakes is kept without a turn and read with the next one
@@ -520,7 +507,7 @@ What the t3 adapter does not offer:
 
 ## Pi engine (`harness-bridge/pi`)
 
-The second implementation of the engine contract. It runs Pi itself on Pi's own session files: no t3 fork, no t3 server, no t3 database. A consumer switches by calling `connectPi` instead of `connectT3`; everything else goes through `Engine` as before.
+The implementation of the engine contract. It runs Pi itself on Pi's own session files; a consumer connects with `connectPi` and does everything else through `Engine`.
 
 Why the engine runs Pi as RPC child processes under its own service instead of using Pi's `SessionManager`, `RpcClient` or SDK, file by file, with the Pi behaviour it relies on: [`docs/pi-engine-audit.md`](docs/pi-engine-audit.md).
 
@@ -563,7 +550,6 @@ const engine = await connectPi({
 ### Sessions are Pi's session files
 
 - Every `*.jsonl` below `<agentDir>/sessions` whose first line is a Pi session header is a session, also one a terminal Pi wrote. It is listed and continued in place, without import
-  - `importNative` / `resyncNative` reject `unsupported`; `importSessions` / `resyncSessions` are never declared
 - `SessionId` is the header's `id`, `harnessSessionId` the same; `workspace` is the header's `cwd`
 - `createSession` writes a new file where Pi would: a folder per workspace below `<agentDir>/sessions`
 - A file is only appended to, as Pi does; never rewritten or moved. Only `deleteSession` removes one
@@ -575,7 +561,7 @@ const engine = await connectPi({
 
 ### Capabilities
 
-One harness, `pi-bare` (label `Pi`), so role files and configs naming `pi-bare` keep working when switching from t3. Its models are those Pi's `get_available_models` lists, as `<provider>/<id>` like the t3 implementation's `pi-bare`.
+One harness, `pi-bare` (label `Pi`). Its models are those Pi's `get_available_models` lists, as `<provider>/<id>`.
 
 Declared by `pi-bare`, one operation group each under `src/pi/service/`; each passes the conformance suite on the fake Pi (`test/pi/conformance.test.ts`):
 
@@ -605,25 +591,6 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 | Capability | Rejected | Why | Instead |
 | --- | --- | --- | --- |
 | `fileRestore` | `rewind` and a `removeTurn` that is no dry run, with `restoreFiles` true or omitted | not planned so far: Pi rewinds the conversation only | `restoreFiles: false`: the call changes the conversation only |
-| `diffs` | `diff` | not built | — |
-| `secrets` | `answerSecret` | nothing implements engine secrets (t3 rejects it too) | the consumer's own secret tool |
-| `browser` | `browser` | t3's agent browser lives inside the fork's server (Playwright); no consumer calls the engine's | the consumer's own browser tool |
-| `contextInjection` | `send` with `context` blocks | not built | `injectContext` (see "On Pi") |
-| `subagents` | — (no operation): transcripts hold no subagent items | Pi has no harness subagents; t3 does not declare it for `pi-bare` either | — |
-| `importSessions`, `resyncSessions` | `importNative`, `resyncNative` | never: the files are read in place | nothing: every session file is listed |
-
-### Differences to the t3 engine
-
-| Topic | t3 (`connectT3`) | Pi (`connectPi`) |
-| --- | --- | --- |
-| Runs on | the t3 fork's server and database | a service the client starts itself, on Pi's session files |
-| Harnesses | `pi-bare`, `claude-bare`, `codex-bare` and others | `pi-bare` only |
-| Sessions | the fork's threads; Pi files only through `importNative` | every session file below `<agentDir>/sessions`, terminal ones included |
-| `SessionId` | the fork's thread id | the Pi session id |
-| `pi-bare` capabilities | also `fileRestore`, `browser`, `contextInjection`, `diffs`, `importSessions`, `resyncSessions` | the table above; adds `idleContext` |
-| `rewind` / `removeTurn` | restore the workspace files too | the conversation only, with `restoreFiles: false`; abandoned turns stay in the session file |
-| Injected context | wrapped in `<injected_context>`; dropped when a stop overtakes it | `text` verbatim as a Pi custom message; kept when a stop overtakes it |
-| A session open in a terminal Pi | never refused `open_elsewhere` | writes refused `conflict` / `open_elsewhere` (see "Limits") |
 
 ### Limits
 
@@ -668,11 +635,11 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - Marks are kept in `<stateDir>/marks.json`: another state dir sees none, and a session continued in the terminal keeps them
 - `deleteSession` interrupts a running turn first, then removes the session file, its setup, marks, tool gate and what the service keeps of it; the workspace and its forks stay. A session held by a terminal Pi is refused `open_elsewhere`, but a turn the service ran for it has been interrupted by then
 - `search` keeps no index: each call scans the session files again, newest first, parsing only a file whose raw text holds the query. Measured on 4,135 real files (2.3 GB): about 2.5 s for a query nothing holds. Sessions a terminal Pi wrote are found too
-- `search` answers newest session first, at most one match per session (the first matching text of its conversation). Case-insensitive and literal, over the user and assistant text of the active branch only (a message sent with an output schema by what the user sent, not by the schema instructions). The query is trimmed and must be 2 to 200 characters, at most 50 matches (the t3 adapter's limits), else `invalid_input`
+- `search` answers newest session first, at most one match per session (the first matching text of its conversation). Case-insensitive and literal, over the user and assistant text of the active branch only (a message sent with an output schema by what the user sent, not by the schema instructions). The query is trimmed and must be 2 to 200 characters, at most 50 matches, else `invalid_input`
 
 **Usage and structured output**
-- `usage("pi-bare")` answers no meters (`[]`): Pi exposes no subscription usage, and the t3 fork has no limits for its Pi provider either. No credential is read and no provider is called
-- `send` with an `outputSchema` asks the agent to end the turn with the JSON value as its final message; that text is validated against the schema once, with no retry, as the t3 fork's bare Pi run does. Invalid or missing JSON ends the turn `failed` (`output_invalid` / `output_missing`)
+- `usage("pi-bare")` answers no meters (`[]`): Pi exposes no subscription usage. No credential is read and no provider is called
+- `send` with an `outputSchema` asks the agent to end the turn with the JSON value as its final message; that text is validated against the schema once, with no retry. Invalid or missing JSON ends the turn `failed` (`output_invalid` / `output_missing`)
 - The schema travels in the turn's user message, so the result is read from the session file alone and stays the same after a service restart
 
 **Codemode (`extras.codemode`)**
@@ -711,8 +678,8 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 
 A consumer hands its tools to one server. It serves them as one MCP server over loopback HTTP (`127.0.0.1`) to every thread of every harness (Pi, Claude Code, Codex). Each thread gets its own bearer token, which decides the tools it sees.
 
-- Built on the engine contract only: the kit imports nothing of the t3 adapter
-- `@modelcontextprotocol/sdk` is loaded only by this entry. `harness-bridge`, `harness-bridge/t3` and `harness-bridge/conformance` reach the kit with `import type` only, so a consumer of the adapter alone never loads the SDK
+- Built on the engine contract only: the kit imports nothing of an engine adapter
+- `@modelcontextprotocol/sdk` is loaded only by this entry. `harness-bridge`, `harness-bridge/pi` and `harness-bridge/conformance` reach the kit with `import type` only, so a consumer of the adapter alone never loads the SDK
 
 ### Define tools and create the server
 
@@ -816,7 +783,7 @@ await grant.bind(session.id); // before the first send: an unbound token is refu
 
 ### Tokens across restarts (`statePath`)
 
-- The fork keeps a thread's definition, token included, across restarts. Without `statePath` tokens live in memory only, so every existing thread loses its tools when the consumer restarts
+- The Pi engine keeps a session's setup, token included, across restarts. Without `statePath` tokens live in memory only, so every existing thread loses its tools when the consumer restarts
 - With `statePath` the bound issued tokens (`token`, `session`, `role`, `tools`) are written to that JSON file (mode 0600) on every `bind` and revoke, and read back by `createToolServer`
 - A missing file is an empty state; an unreadable or malformed one rejects `createToolServer` with `invalid_input`
 - The MCP side is stateless (no `Mcp-Session-Id`), so a thread's client goes on calling with its token after the restart
@@ -958,7 +925,7 @@ On `/mcp`:
 
 ## Conformance suite (`harness-bridge/conformance`)
 
-`runConformance(subject)` registers the `bun:test` suites an engine implementation must pass. `harness-bridge/t3` runs them in `test/t3/conformance.test.ts` (`pi-bare`), `conformance.claude.test.ts` and `conformance.codex.test.ts`; `harness-bridge/pi` runs the same suites in `test/pi/conformance.test.ts` with its own `ConformanceSubject`.
+`runConformance(subject)` registers the `bun:test` suites an engine implementation must pass. `harness-bridge/pi` runs them in `test/pi/conformance.test.ts` with its own `ConformanceSubject`.
 
 ```ts
 import { runConformance } from "harness-bridge/conformance";
@@ -979,17 +946,17 @@ runConformance({
 **What the suites assert**
 - Only what `src/contract.ts` states (its types and doc comments), through the `Engine` contract only
 - Each test is gated on the capabilities `harnesses()` lists for `subject.harness`; a test of a capability the harness does not declare passes by returning early
-- Behaviour only the t3 implementation has (the fork's error texts, its item kinds, its project and worktree handling) is tested under `test/t3/`, not by the suites
-- A limit the contract allows a harness is a declared subject field (like `toolHookLimits`), never a check of the implementation's name
+- Behaviour only the Pi engine has is tested under `test/pi/`, not by the suites
+- A limit the contract allows a harness is a declared subject field, never a check of the implementation's name
 
 **What a subject provides** (the fields' meanings are the doc comments of `src/conformance/subject.ts`)
 - Always: `name`, `connect`, `harness`, `model`, `workspace`, `toolNames`, `reportsTurnUsage`, and the scenarios `slowReply`, `reasoning`, `toolCall`, `writeFile`, `fail`, `busy`, `reportUsage`, `reply`, `loadedDefinition`
   - A scenario is the text of one user message that makes the subject's harness run a scripted turn
-- Optional, each needed by the suite or capability its doc comment names (e.g. `nativeSession` with `importSessions`, `readFile` with `toolHooks`); without one that suite's checks are skipped
+- Optional, each needed by the suite or capability its doc comment names (e.g. `readFile` with `toolHooks`, `commands` with `commands`); without one that suite's checks are skipped
 
 | Optional part | Used by | Without it |
 | --- | --- | --- |
-| `closeIdleProcess(session)` | `setAgent`: a session that already ran loads the new definition at its next process | That check is skipped; the check on a session that has not run yet (read with `loadedDefinition`) still runs. The three t3 subjects provide it through the rig's `endIdleHarnessProcess` (`test/support/t3Server.ts`, the fork's Force stop); the Pi subject through the service's own idle close |
+| `closeIdleProcess(session)` | `setAgent`: a session that already ran loads the new definition at its next process | That check is skipped; the check on a session that has not run yet (read with `loadedDefinition`) still runs. The Pi subject provides it through the service's own idle close |
 | `revealSteer` | `injectContext`: what the agent got of an injection into a running turn | The running turn is `holdSteer` or `busy`; only the answer, the item and the events are checked |
 | `revealPrompt` | `injectContext`: what the agent got of an injection that started a turn | The started turn is `slowReply`; only the answer, the item and the events are checked |
 | `revealInjectedContext` | `injectContext` with `idleContext`: the injected texts the harness holds at a later turn (JSON array, oldest first, each as received, wrapping included) | Every check runs but the reading of what the agent holds |
@@ -997,5 +964,5 @@ runConformance({
 - The `setAgent` suite also checks with the harness's capabilities: `fork` (a fork loads the new definition), `contextUsage` (`contextBreakdown` names the new context files), `toolHooks` (a session created with `beforeTool` stays gated)
 - The file restore of `rewind` and `removeTurn` is asserted only for a harness declaring `fileRestore`; one declaring `checkpoints` without it is checked to reject a file-restoring call `unsupported` / `fileRestore` with nothing changed, and to pass the same conversation checks with `restoreFiles: false`
 - An injection a turn's interrupt overtakes is asserted only for a harness declaring `idleContext` (today the Pi engine's `pi-bare`): it starts no turn and reaches the next turn once
-- Tests never reach a real model: a Pi subject runs `test/support/fakePi.ts`, a stand-in for the Pi CLI in its RPC mode, scripted by `<fake-pi>` directives. Changes to it are additive (new directives, argv or records handling), since the t3 rig and the Pi engine both run it
-  - Its `revealInjectedContext` directive answers the texts of the active branch's `harness-bridge.injected-context` custom messages (the Pi engine's stored injected context); in the mode the t3 rig runs it holds none
+- Tests never reach a real model: a Pi subject runs `test/support/fakePi.ts`, a stand-in for the Pi CLI in its RPC mode, scripted by `<fake-pi>` directives. Changes to it are additive (new directives, argv or records handling), since the Pi engine's and agent-factory's tests both run it
+  - Its `revealInjectedContext` directive answers the texts of the active branch's `harness-bridge.injected-context` custom messages (the Pi engine's stored injected context)

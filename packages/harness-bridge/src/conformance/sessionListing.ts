@@ -1,6 +1,6 @@
 // Conformance suite: `list` (order, paging, filters), `archive` and `pin` (flags in `getSession` and `list`) and
 // `search` (finds a session by a word of its turn). Each test runs on sessions in workspaces of its own, so other
-// suites' sessions never show in a workspace-filtered list. `importNative` is left to the session import suite.
+// suites' sessions never show in a workspace-filtered list.
 import { describe, expect, test } from "bun:test";
 import {
   EngineError,

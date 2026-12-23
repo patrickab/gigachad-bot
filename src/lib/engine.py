@@ -1,27 +1,19 @@
 """The backend's one client of the agent engine: threads over pi-host's engine bridge (contract engine-client).
 
 - Speaks only pi-host's engine routes (contract engine-host-api): `POST /engine/call` runs one harness-bridge `Engine`
-  method, `WS /engine/events` streams its `EngineEvent`s (one thread's, or every thread's through `?all=1`); never
-  t3's API. A resume sends its cursor in a first `resume` frame (contract engine-events-resume), never in the URL
+  method, `WS /engine/events` streams its `EngineEvent`s (one thread's, or every thread's through `?all=1`).
+  A resume sends its cursor in a first `resume` frame (contract engine-events-resume), never in the URL
 - Reuses `lib.pi_host` for pi-host's URL, bearer token and HTTP plumbing, so pi-host stays configured in one place
 - Maps harness-bridge shapes to the client's: `SessionSummary` -> `ThreadSummary` (`waiting` while a dialog is pending),
   send modes prompt/steer/followUp -> deliveries send/steer/queue; transcript items and events pass through as JSON
 - Errors map by the error body's `code`, never by status: `not_found` -> `ThreadNotFound`, `unsupported` ->
   `CapabilityUnsupported`, `unavailable` and connection failures -> `EngineUnavailable`, others -> `EngineRejected`
 - Never checks thread ownership: callers do (contract thread-ownership)
-- `resync_thread` (contract engine-resync) brings an imported thread's engine copy up to its original file; callers
-  decide when and keep the import record
 - `create_thread` sends the thread's role and deviations (contract thread-config), never a top-level harness, model or
   thinking: pi-host resolves them from the places, `{}` starting the thread on the defaults
 - `resolve` asks pi-host's `POST /engine/resolve` what a role and deviations resolve to in a workspace, also whether its
   place wants a worktree of its own (`Resolution.worktree`); it writes nothing
-- Context given by `inject_context` waits in this process until the thread's next `send`; a restart loses it. A harness
-  without `contextInjection` (the Pi engine's) refuses it up front, so a send there never carries context it would refuse
 - `list_sessions` pages through every session the engine lists, for adoption (`lib.factory_sessions`)
-- Session handling (contract engine-choice): the backend never knows which engine runs, only what the harness catalog
-  declares. `read_session_handling` reads it (`importSessions`, `resyncSessions`) and keeps the answer in this process,
-  the last one read stays while a read fails; `lists_sessions_itself` answers from that, False until a first read, so
-  paths act as before
 - `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
 - `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
   is fetched once and kept current by the all-threads event stream; without it (tests, scripts) it asks per thread
@@ -40,10 +32,9 @@ import logging
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote, urlencode
-import uuid
 
 import httpx
-from pydantic import Field, JsonValue, NonNegativeInt, TypeAdapter, ValidationError
+from pydantic import Field, JsonValue, TypeAdapter, ValidationError
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, ConnectionClosedError, InvalidStatus, WebSocketException
 
@@ -66,8 +57,6 @@ LIST_CONCURRENCY = 16
 USAGE_CONCURRENCY = 4
 # The thread directory's fill reads `list` in pages; the engine asks its runs per listed thread, so a page stays bounded.
 DIRECTORY_RETRY_SECONDS = 2.0
-DEFAULT_CONTEXT_LABEL = "Context"
-CONTEXT_REFERENCE_PREFIX = "t3-context://v1/gigachad-context/"
 # pi-host's status per error code (contract engine-host-api); used for codes arriving on the event socket.
 ERROR_STATUS = {
     "invalid_input": 400,
@@ -306,12 +295,6 @@ class _Session(ContractModel):
     harness_session_id: str | None = None
 
 
-class _ResyncResult(ContractModel):
-    """harness-bridge's `resyncNative` answer."""
-
-    appended_entries: NonNegativeInt
-
-
 class _Dialog(ContractModel):
     request_id: str
 
@@ -339,15 +322,6 @@ class _TurnResult(ContractModel):
     usage: TokenUsage | None = None
 
 
-@dataclass(frozen=True)
-class _PendingContext:
-    context_id: str
-    label: str
-    text: str
-
-
-# Context `inject_context` gave each thread, sent with its next turn.
-_pending_context: dict[ThreadId, list[_PendingContext]] = {}
 # The usage each ended turn counts with, None for a turn that counts nothing; an ended turn's result never changes.
 _turn_usage: dict[str, TokenUsage | None] = {}
 
@@ -459,37 +433,6 @@ async def harnesses() -> list[Harness]:
     return await _call_as(list[Harness], "harnesses")
 
 
-@dataclass(frozen=True)
-class SessionHandling:
-    """What the engine does with session files on disk, from its harness catalog.
-
-    `imports_sessions`: some harness declares `importSessions` (t3); without it the engine lists them itself (Pi).
-    """
-
-    imports_sessions: bool
-    resyncs_sessions: bool
-
-
-# The last catalog read's answer; None before the first read. A failed read keeps it: the engine's kind does not
-# change across a pi-host restart, and routes must not flip between listing modes while a sweep reads.
-_session_handling: SessionHandling | None = None
-
-
-async def read_session_handling() -> SessionHandling:
-    """Read the catalog's session handling and keep it; a failed read escapes and leaves the kept one."""
-    global _session_handling
-    capabilities = {capability for harness in await harnesses() for capability in harness.capabilities}
-    _session_handling = SessionHandling(
-        imports_sessions="importSessions" in capabilities, resyncs_sessions="resyncSessions" in capabilities
-    )
-    return _session_handling
-
-
-def lists_sessions_itself() -> bool:
-    """Whether the last read catalog showed an engine that lists sessions on disk instead of importing them."""
-    return _session_handling is not None and not _session_handling.imports_sessions
-
-
 CODING_ROLE = "coding"
 """The interactive coding role: tools, extensions and the gateway a Pi tab thread runs with."""
 
@@ -579,26 +522,6 @@ async def resolve(cwd: Path, role: str, deviations: Deviations | None = None) ->
     except ValueError as exc:
         raise EngineBadResponse(f"{LABEL} resolve answered no JSON") from exc
     return _validated(Resolution, answer, "resolve")
-
-
-IMPORT_ROLE = CODING_ROLE
-"""The role an imported Pi session continues with: the interactive coding role, as a new Pi tab thread gets."""
-
-
-async def import_session(file: Path) -> ThreadSummary:
-    """A continuable thread from the Pi-format session *file* (left untouched)."""
-    request: dict[str, JsonValue] = {"harness": "pi-bare", "path": str(file.resolve()), "role": IMPORT_ROLE}
-    session = await _call_as(_Session, "importNative", request, timeout=HARNESS_TIMEOUT_SECONDS)
-    return await _thread_summary(session)
-
-
-async def resync_thread(thread_id: ThreadId) -> int:
-    """Append the entries an imported thread's original file got since its import (contract engine-resync); their count.
-
-    Refused as `EngineRejected` with code `conflict` while the thread runs or once it holds entries its original lacks.
-    """
-    result = await _call_as(_ResyncResult, "resyncNative", thread_id, timeout=HARNESS_TIMEOUT_SECONDS)
-    return result.appended_entries
 
 
 async def get_thread(thread_id: ThreadId) -> ThreadSummary:
@@ -804,28 +727,16 @@ async def delete_thread(thread_id: ThreadId) -> None:
     await _call("deleteSession", thread_id, timeout=HARNESS_TIMEOUT_SECONDS)
 
 
-def _context_reference(context: _PendingContext) -> str:
-    return f"[{context.label}]({CONTEXT_REFERENCE_PREFIX}{context.context_id})"
-
-
 async def send(thread_id: ThreadId, text: str, images: Iterable[ImageRef] = (), mode: SendMode = "prompt") -> None:
-    """Send a user message; context injected since the last turn travels with it and is referenced in its text."""
-    pending = list(_pending_context.get(thread_id, []))
-    references = [_context_reference(context) for context in pending]
-    message_text = "\n\n".join([text, *references]) if references else text
+    """Send a user message."""
     image_contents: list[JsonValue] = [
         {"type": "image", "mimeType": image.mime_type, "data": base64.b64encode(image.data).decode()} for image in images
     ]
     turn_input: dict[str, JsonValue] = {
-        "message": [{"type": "text", "text": message_text}, *image_contents],
+        "message": [{"type": "text", "text": text}, *image_contents],
         "delivery": DELIVERY_BY_MODE[mode],
     }
-    if pending:
-        turn_input["context"] = [{"label": context.label, "text": context.text} for context in pending]
     await _call("send", thread_id, turn_input, timeout=HARNESS_TIMEOUT_SECONDS)
-    remaining = [context for context in _pending_context.pop(thread_id, []) if context not in pending]
-    if remaining:
-        _pending_context[thread_id] = remaining
 
 
 async def interrupt(thread_id: ThreadId) -> None:
@@ -859,20 +770,6 @@ async def answer_dialog(thread_id: ThreadId, dialog_id: str, answer: JsonValue) 
     if all(dialog.request_id != dialog_id for dialog in dialogs):
         raise EngineRejected(ERROR_STATUS["not_found"], f"no dialog {dialog_id} is pending on thread {thread_id}", "not_found")
     await _call("answerDialog", dialog_id, answer)
-
-
-async def inject_context(thread_id: ThreadId, text: str, label: str = DEFAULT_CONTEXT_LABEL) -> None:
-    """Context the thread's next turn sees beside its message, not as user text.
-
-    - Refused up front (`CapabilityUnsupported`) when the thread's harness cannot take context, so no `send` inherits it
-    """
-    session = await _call_as(_Session, "getSession", thread_id)
-    harness = next((harness for harness in await harnesses() if harness.id == session.harness), None)
-    if harness is None or "contextInjection" not in harness.capabilities:
-        message = f"harness {session.harness!r} of thread {thread_id} takes no injected context"
-        raise CapabilityUnsupported(ERROR_STATUS["unsupported"], message, "contextInjection")
-    context = _PendingContext(context_id=uuid.uuid4().hex, label=label, text=text)
-    _pending_context.setdefault(thread_id, []).append(context)
 
 
 async def items(thread_id: ThreadId) -> list[Item]:

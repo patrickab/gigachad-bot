@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/agent-call.ts`
 
-`bun agent-call.ts <tool> --session <engine session id>`: runs one tool for a t3 thread, as the tool server's child…
+`bun agent-call.ts <tool> --session <engine session id>`: runs one tool for an engine thread, as the tool server's…
 
 ## Directory
 

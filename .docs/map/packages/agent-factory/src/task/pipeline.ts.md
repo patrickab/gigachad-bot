@@ -1,6 +1,19 @@
 # `packages/agent-factory/src/task/pipeline.ts`
 
-The pipeline of one round, as control flow over injected steps (`PipelineSteps`). No Pi, no git, no spawn of its own.
+Control flow of one task round after a coder turn: gates, map gaps, review hand-off, merge gates, next round or block.
+
+Pure control flow over injected steps. Every extra round, whatever its trigger (gates, review, map, message), is charged against the task's maxRounds; a task that needs another round with none left is blocked as `max_rounds: <trigger>`.
+
+Consumes:
+- PipelineSteps (gates, merge, reviews) injected by task/ops.ts
+- task/state.ts snapshot and roundsUsed
+
+Provides:
+- runRound, runMerge, reviewedDrafts, commitAnswerDrafts, messageRoundDrafts
+
+Invariants:
+- A `map` round costs one of maxRounds like a gates or review round; conflict rounds are exempt until CONFLICT_TASKS in a row
+- runMerge on a gate failure after rebase starts a `gates` round charged against maxRounds
 
 ## Directory
 

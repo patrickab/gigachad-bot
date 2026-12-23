@@ -12,8 +12,8 @@
 //   live conversation, which holds text its file may not hold yet
 // - A file that vanishes between the listing and its read (a deletion, a user removing it) is no match; every other
 //   read error rejects the search
-// - Matching is case-insensitive and literal; the query is trimmed, 2 to 200 characters, at most 50 matches (the t3
-//   adapter's limits), else `invalid_input`
+// - Matching is case-insensitive and literal; the query is trimmed, 2 to 200 characters, at most 50 matches, else
+//   `invalid_input`
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `SEARCH_METHODS`.
 import { EngineError, type SearchMatch, type TranscriptItem } from "harness-bridge";
 

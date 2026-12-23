@@ -1,6 +1,6 @@
 // Types of the tool server kit (`harness-bridge/tools`): one MCP server over HTTP that serves a consumer's tools to
 // every thread of every harness, each thread through its own bearer token.
-// Built on the engine contract (`src/contract.ts`) alone: nothing of the t3 adapter is imported here or by the kit.
+// Built on the engine contract (`src/contract.ts`) alone: nothing of an engine adapter is imported here or by the kit.
 // `createToolServer` (src/tools/toolServer.ts) produces a `ToolServer`; `runRole` (src/roles/runRole.ts) issues and
 // binds its grants for a role's `serverTools`.
 // Status lines and notices of a tool (contract `thread-features`) never reach an engine transcript: the kit hands them

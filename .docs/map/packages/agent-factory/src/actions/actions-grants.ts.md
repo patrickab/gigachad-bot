@@ -20,11 +20,11 @@ The grants namespace: the CLI-only steps through which a thread outside the fact
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GRANTS`](#interface-GRANTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-grants.ts:11-57` |
+| [`GRANTS`](#interface-GRANTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-grants.ts:11-61` |
 
 <a id="interface-GRANTS"></a>
 
-**`GRANTS`** · `packages/agent-factory/src/actions/actions-grants.ts:11-57` · constant · ×1 files · ×1 uses
+**`GRANTS`** · `packages/agent-factory/src/actions/actions-grants.ts:11-61` · constant · ×1 files · ×1 uses
 
 ```ts
 export const GRANTS

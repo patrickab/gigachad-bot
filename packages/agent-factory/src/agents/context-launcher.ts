@@ -6,7 +6,7 @@
  *   prompt; a missing file or a key naming no role fails the compose, never an empty part
  * - The map inputs come from `context-map.ts`
  * - `factParts`: each part's `ContextPartKind` for the run facts (contract run-facts), by its name and stability
- * - `threadBriefing`: the system parts a t3 thread does not get from its role file (fragments, the repository's rules
+ * - `threadBriefing`: the system parts an engine thread does not get from its role file (fragments, the repository's rules
  *   and role prompt, the map), sent in its first turn instead, so a role's system prompt is the same in every repository
  * - Imports only `node:`, plain modules, `settings.ts` and packages: the scout runner and the coder's Pi load it
  */

@@ -2,7 +2,7 @@
 
 Maps pi-context-prune fold and prune custom messages of a Pi session file into context_folded and context_pruned items.
 
-Pure. Header says it is ported from src/t3/contextEdits.ts and never imported from it: the same items for the same records.
+Pure: transcriptItems.ts calls it per record with the earlier items and fold records. A record that does not resolve is left unmapped rather than given a wrong range.
 
 Consumes:
 - custom_message records with customType context-fold / context-prune-summary
@@ -12,10 +12,8 @@ Provides:
 - contextEditItems, isContextEditRecord, isFoldRecord, ContextEditRecord, FoldSpan
 
 Invariants:
-- Same items and ids as the t3 mapping for the same records
-
-Facts:
-- Differs from t3/contextEdits.ts only in the record-kind field and the CHARACTERS_PER_TOKEN import
+- Earlier items are never changed: each item is mapped once from the records before it
+- Freed tokens counted from characters are ceil(characters / 4) and marked freedTokensEstimated
 
 ## Directory
 

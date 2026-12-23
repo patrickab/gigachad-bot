@@ -39,7 +39,7 @@
 | [`factory_images.py`](lib/factory_images.py.md)                 | Images attached to a factory task's request or message, stored on the host where the coder's `read` tool opens them. |
 | [`factory_preview.py`](lib/factory_preview.py.md)               | On-demand previews of a factory task's code, and where the browser reaches them. |
 | [`factory_revert.py`](lib/factory_revert.py.md)                 | Drop a merged factory task's code from its repository before the task is deleted. |
-| [`factory_sessions.py`](lib/factory_sessions.py.md)             | Factory agent sessions and terminal Pi sessions become engine threads: a background sweep imports each new one. |
+| [`factory_sessions.py`](lib/factory_sessions.py.md)             | Background sweep that adopts settled terminal Pi sessions the engine lists as threads of the owner login's user. |
 | [`factory_task_code.py`](lib/factory_task_code.py.md)           | A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder. |
 | [`file_roots.py`](lib/file_roots.py.md)                         | Per-user registry of mounted file roots (folders) and validated access to files under them. |
 | [`file_roots_repository.py`](lib/file_roots_repository.py.md)   | Stores a user's file root list as vault_roots rows. |
@@ -74,7 +74,7 @@
 | [`pi_models.py`](lib/pi_models.py.md)                           | Pi as a model source: chats reach Pi's logins through pi-host's completion gateway. |
 | [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir. |
 | [`pi_pastes.py`](lib/pi_pastes.py.md)                           | Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension… |
-| [`pi_session_files.py`](lib/pi_session_files.py.md)             | Read-only transcripts of Pi and OMP session files that are not threads (contract legacy-session-transcript). |
+| [`pi_session_files.py`](lib/pi_session_files.py.md)             | Read-only parser and lister of Pi and OMP session files: headers, facts, branch transcripts and images. |
 | [`postgres_data_store.py`](lib/postgres_data_store.py.md)       | PostgreSQL implementation of the application DataStore contract. |
 | [`postgres_pool.py`](lib/postgres_pool.py.md)                   | The process-wide PostgreSQL connection pool. |
 | [`process_owner.py`](lib/process_owner.py.md)                   | Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them. |
@@ -97,8 +97,8 @@
 | [`tex_source.py`](lib/tex_source.py.md)                         | ? |
 | [`text_merge.py`](lib/text_merge.py.md)                         | Three-way text merge through `git merge-file`, conflicting hunks take the other side's text. |
 | [`thread_configs.py`](lib/thread_configs.py.md)                 | Each agent thread's configuration record (contract thread-config): its role name and its deviations. |
-| [`thread_imports.py`](lib/thread_imports.py.md)                 | Threads made from old Pi and OMP session files: the `imported_threads` record and what gigachad serves from it. |
-| [`thread_owners.py`](lib/thread_owners.py.md)                   | Which user owns which agent thread: the one authoritative record, the `agent_threads` table. |
+| [`thread_imports.py`](lib/thread_imports.py.md)                 | Reads and serves the existing imported_threads records: threads made earlier from old Pi/OMP session files. |
+| [`thread_owners.py`](lib/thread_owners.py.md)                   | Records which user owns which agent thread (agent_threads), plus hidden-thread and adoption bookkeeping. |
 | [`thread_secrets.py`](lib/thread_secrets.py.md)                 | Per-thread secret requests: store, answer by reference (bw/op CLI) or value, and resolution at use. |
 | [`thread_shell.py`](lib/thread_shell.py.md)                     | The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract… |
 | [`thread_tool_status.py`](lib/thread_tool_status.py.md)         | Stores tool-server status lines of threads and relays their notices live over Postgres NOTIFY, never storing notices. |
@@ -139,9 +139,9 @@
 | [`DataStore`](lib/data_store.py.md#interface-DataStore) | class | ×4 | ×27 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError. | `src/lib/data_store.py:64-98` |
 | [`InvalidStorageKey`](lib/data_store.py.md#interface-InvalidStorageKey) | class | ×4 | ×6 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
 | [`ModelProviderStore`](lib/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:147-226` |
-| [`ThreadImports`](lib/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×11 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:99-169` |
-| [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×4 | ×10 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:71-72` |
-| [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×17 | One user's view of thread ownership. | `src/lib/thread_owners.py:75-209` |
+| [`ThreadImports`](lib/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×10 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:68-107` |
+| [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×4 | ×8 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:69-70` |
+| [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×16 | One user's view of thread ownership. | `src/lib/thread_owners.py:73-180` |
 | [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×4 | ×4 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
 | [`ArchitectureError`](lib/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/architecture_workspace.py:43-44` |
 | [`CanvasMutationStore`](lib/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:185-285` |
@@ -159,7 +159,7 @@
 | [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:35-41` |
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:70-80` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:70-509` |
-| [`ContractModel`](lib/pi_host.py.md#interface-ContractModel) | class | ×2 | ×42 | pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/pi_host.py:83-86` |
+| [`ContractModel`](lib/pi_host.py.md#interface-ContractModel) | class | ×2 | ×39 | pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/pi_host.py:83-86` |
 | [`Deviations`](lib/thread_configs.py.md#interface-Deviations) | class | ×2 | ×4 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:33-34` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:29-30` |
@@ -209,7 +209,7 @@
 | [`FactoryTaskRef`](lib/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×1 | ×2 | What locates a task's code: its core view and the target branch of its timeline. | `src/lib/factory_task_code.py:31-39` |
 | [`FileWatcher`](lib/file_watch.py.md#interface-FileWatcher) | class | ×1 | ×2 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/file_watch.py:53-120` |
 | [`GRAPH`](lib/storage_namespace.py.md#interface-GRAPH) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:20` |
-| [`ImportedThread`](lib/thread_imports.py.md#interface-ImportedThread) | class | ×1 | ×3 | One import; `archived` is the read-only thread's own state (continuable threads archive in the engine). | `src/lib/thread_imports.py:69-96` |
+| [`ImportedThread`](lib/thread_imports.py.md#interface-ImportedThread) | class | ×1 | ×3 | One import; `archived` is the read-only thread's own state (continuable threads archive in the engine). | `src/lib/thread_imports.py:38-65` |
 | [`InvalidCanvasMutation`](lib/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation would violate the canvas's ID-keyed entity invariant. | `src/lib/canvas_store.py:45-46` |
 | [`InvalidCanvasSnapshot`](lib/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/canvas_store.py:41-42` |
 | [`InvalidDocumentName`](lib/document_service.py.md#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/document_service.py:41-42` |
@@ -402,7 +402,7 @@ class ModelProviderStore
 
 Persists the editable provider catalog, defaults and tab order in the ``model`` namespace.
 
-**`ThreadImports`** · `src/lib/thread_imports.py:99-169` · class · ×4 files · ×11 uses
+**`ThreadImports`** · `src/lib/thread_imports.py:68-107` · class · ×4 files · ×10 uses
 
 ```python
 class ThreadImports
@@ -410,9 +410,7 @@ class ThreadImports
 
 The `imported_threads` record of every user; ownership stays with `lib.thread_owners`.
 
-`configs` writes an imported thread's config record.
-
-**`ThreadNotOwned`** · `src/lib/thread_owners.py:71-72` · class · ×4 files · ×10 uses
+**`ThreadNotOwned`** · `src/lib/thread_owners.py:69-70` · class · ×4 files · ×8 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -420,7 +418,7 @@ class ThreadNotOwned(LookupError)
 
 The user does not own the thread, or no such thread is registered.
 
-**`ThreadOwners`** · `src/lib/thread_owners.py:75-209` · class · ×4 files · ×17 uses
+**`ThreadOwners`** · `src/lib/thread_owners.py:73-180` · class · ×4 files · ×16 uses
 
 ```python
 class ThreadOwners
@@ -558,7 +556,7 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
-**`ContractModel`** · `src/lib/pi_host.py:83-86` · class · ×2 files · ×42 uses
+**`ContractModel`** · `src/lib/pi_host.py:83-86` · class · ×2 files · ×39 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -946,7 +944,7 @@ pool, which sync routes depend on. A watch ends within a polling step of its set
 GRAPH
 ```
 
-**`ImportedThread`** · `src/lib/thread_imports.py:69-96` · class · ×1 files · ×3 uses
+**`ImportedThread`** · `src/lib/thread_imports.py:38-65` · class · ×1 files · ×3 uses
 
 ```python
 class ImportedThread

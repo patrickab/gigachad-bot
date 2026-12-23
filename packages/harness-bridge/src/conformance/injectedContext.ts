@@ -1,5 +1,4 @@
 // Conformance suite: injecting context for a session's agent (`injectContext`, `idleContext`).
-// Not to be confused with `contextInjection.ts`, the suite of `send`'s context blocks.
 // - Runs only when the subject's harness declares `injectContext`; the `idleContext` branch only when it declares that
 // - What the agent got is read where the subject has the scenario: `revealSteer` for an injection into a running turn,
 //   `revealPrompt` for one that starts a turn, `revealInjectedContext` for one added to an idle session. Without it the

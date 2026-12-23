@@ -1,12 +1,12 @@
 /**
- * Engine bridge: serves harness-bridge's `Engine` (the t3 engine) to the backend over HTTP and WS.
+ * Engine bridge: serves harness-bridge's `Engine` to the backend over HTTP and WS.
  *
- * - Consumes: harness-bridge (`connectT3`, contract engine-contract), `GIGACHAD_T3_URL` and the service token file
- *   `GIGACHAD_T3_TOKEN_FILE` (contract engine-host-api)
+ * - Consumes: by default harness-bridge's Pi engine (`connectPi` with its defaults) with the moved and frozen threads of
+ *   the threads store (`piThreads.ts`, `threadsStore.ts`, contract pi-only-engine); tests pass their own `connect`
  * - Provides: `POST /engine/call`, `GET /engine/images/{imageId}`, `WS /engine/events` (contract engine-host-api);
  *   `POST /engine/resolve` (contract thread-config); `server.ts` mounts them behind the full token and the Origin check
  *
- * The only gigachad code that imports harness-bridge. Calls pass through unreshaped apart from the contract's JSON
+ * Calls pass through unreshaped apart from the contract's JSON
  * forms: base64 image data in, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
  * use and again after it failed `unavailable`. Every method passes through: a harness lacking a capability is refused
  * `unsupported` by the engine itself. An error body carries `capability`, `field` and `harness` when the `EngineError`
@@ -15,9 +15,7 @@
  * Role threads (contract thread-config): `createSession` with a `role` name and optional `deviations` starts on the
  * resolved place (`roleDefinition.ts`: global place file, `roles/<role>.role.md`, the workspace repository's project
  * place file, the deviations): its harness, model, thinking and definition; a top-level harness, model or thinking is
- * refused `invalid_input`. `importNative` with a role resolves the same way in the session file's workspace, with the
- * import's harness as a deviation, and keeps the import's model. Both store the place's config version for the new
- * thread; `deleteSession` forgets it.
+ * refused `invalid_input`. It stores the place's config version for the new thread; `deleteSession` forgets it.
  * `role: null` keeps the explicit form: the caller's harness, model and thinking, the empty definition.
  * `POST /engine/resolve` `{workspace, role, deviations?}` answers a place read-only: what a new thread starts on and
  * why (provenance, layers, version), and whether it asks for its own worktree (`worktree`, contract places-worktree:
@@ -27,15 +25,14 @@
  * `createSession` with a place listing `serverTools` issues the thread's grant, binds it to the new session or revokes
  * it when `createSession` fails; `deleteSession` revokes the thread's token. `connection` is this bridge's lazy connection
  * as an `Engine` for the tool server and its tools: no second connection. It also serves `image`, `setAgent` and
- * `injectContext`, which `POST /engine/call` refuses (contract engine-choice).
+ * `injectContext`, which `POST /engine/call` refuses.
  *
  * Factory grants (contract thread-supervisor, section 3): a place listing `serverTools.factory` gets agent-factory's grant
- * through the `factory` CLI (`factoryGrants.ts`) the same way, for `createSession` and `importNative` alike: issued
- * before the engine call (a failed issue creates no session), bound to the new session, revoked by grant when the call
- * fails. A successful `deleteSession` revokes by session only a thread this process bound a factory grant to.
+ * through the `factory` CLI (`factoryGrants.ts`) the same way at `createSession`: issued before the engine call (a failed issue creates no session), bound to the new session with the Pi session id serving
+ * it (contract factory-pi-engine), revoked by grant when the call fails. A successful `deleteSession` revokes by session only a thread this process bound a factory grant to.
  *
  * Preview model pin (contract preview-model-pin): while `GIGACHAD_PREVIEW_MODEL` is set (`../gateway/previewModel.ts`),
- * every `createSession`, every imported thread, every `setModel` naming a model and every model the turn-start
+ * every `createSession`, every `setModel` naming a model and every model the turn-start
  * refresh applies reach the engine with the pinned model, whatever the place or caller asks; harness and thinking
  * stay as they would be.
  *
@@ -43,8 +40,8 @@
  * records, every `send`, `runCommand` and `commands` (each may start the thread's agent process; `commands` lists them
  * from a short-lived one) first awaits `threadSetup.ts`'s refresh, also when the tool server calls them through
  * `connection`: the thread's place is resolved again and applied through `Engine.setAgent` only when its config
- * version changed. The refresh never fails the call. A definition reaches the engine only through `createSession`,
- * `importNative` and `setAgent`: pi-host reads none back and writes no engine-private file.
+ * version changed. The refresh never fails the call. A definition reaches the engine only through `createSession` and
+ * `setAgent`: pi-host reads none back and writes no engine-private file.
  *
  * Events socket (contract engine-events-resume): the cursor never travels in the URL, a `from` query is refused 400.
  * With `resume=1` the engine iteration starts only after the client's first frame `{type: "resume", from}`; an
@@ -55,19 +52,16 @@
  * `onSessionDeleted` set (`server.ts` hands it the browser sessions' `close`), after the tokens were revoked.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
-import { readFile } from "node:fs/promises";
 import { EngineError, type AgentDefinition, type Engine, type ErrorCode, type SessionId, type SessionSummary } from "harness-bridge";
-import { connectT3 } from "harness-bridge/t3";
-import type { ToolGrant, ToolServer } from "harness-bridge/tools";
-import { stateDir } from "../auth.ts";
+import { connectPi } from "harness-bridge/pi";
+import type { ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
-import { createFactoryGrants, type FactoryGrants } from "./factoryGrants.ts";
+import { createFactoryGrants, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
+import { PiThreadsEngine } from "./piThreads.ts";
 import { grantedAgent, parseDeviations, placeSetup, resolveThreadPlace, ROLES_DIRECTORY, type PlaceOptions } from "./roleDefinition.ts";
 import { configVersionStore, createThreadSetup, type ConfigVersions, type ThreadRecords, type ThreadSetup } from "./threadSetup.ts";
-
-const ENGINE_URL = process.env.GIGACHAD_T3_URL ?? "http://127.0.0.1:8310";
-const ENGINE_TOKEN_PATH = process.env.GIGACHAD_T3_TOKEN_FILE ?? `${stateDir}/t3-engine.token`;
+import { openThreadsStore } from "./threadsStore.ts";
 
 /** Engine methods that may start a thread's agent process, which loads the thread's current definition. */
 const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "runCommand", "commands"]);
@@ -77,10 +71,9 @@ const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "runComma
  * Typed as `Engine` keys so the types gate fails when the pinned harness-bridge lacks one.
  */
 const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
-  "harnesses", "usage", "createSession", "getSession", "list", "search", "archive", "pin", "importNative", "send",
-  "interrupt", "awaitTurn", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "diff", "browser",
-  "answerSecret", "setModel", "commands", "runCommand", "pendingDialogs", "answerDialog", "deleteSession",
-  "pendingMessages", "removeTurn", "contextBreakdown", "resyncNative",
+  "harnesses", "usage", "createSession", "getSession", "list", "search", "archive", "pin", "send", "interrupt",
+  "awaitTurn", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "setModel", "commands", "runCommand",
+  "pendingDialogs", "answerDialog", "deleteSession", "pendingMessages", "removeTurn", "contextBreakdown",
 ];
 const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
 
@@ -144,17 +137,9 @@ export type EngineBridge = {
   close(): Promise<void>;
 };
 
-/** Connect to the t3 engine of the contract, reading the token file on each connect so a re-issued token is used. */
-export async function connectEngine(): Promise<Engine> {
-  return connectT3({ url: ENGINE_URL, token: await readEngineToken() });
-}
-
-async function readEngineToken(): Promise<string> {
-  try {
-    return (await readFile(ENGINE_TOKEN_PATH, "utf8")).trim();
-  } catch (error) {
-    throw new EngineError("unavailable", `engine token file ${ENGINE_TOKEN_PATH} is unreadable: ${String(error)}`);
-  }
+/** The Pi engine with the threads store's moved and frozen threads, read afresh on each connect. */
+async function connectPiThreads(): Promise<Engine> {
+  return new PiThreadsEngine({ pi: await connectPi(), store: openThreadsStore() });
 }
 
 /**
@@ -173,7 +158,7 @@ export interface EngineBridgeOptions {
 }
 
 export function createEngineBridge({
-  connect = connectEngine,
+  connect = connectPiThreads,
   rolesDirectory = ROLES_DIRECTORY,
   globalPlaceFile,
   pinnedModel = PREVIEW_MODEL,
@@ -211,12 +196,7 @@ export function createEngineBridge({
 
   async function call(request: Request): Promise<Response> {
     const { method, args } = parseCall(await readJson(request));
-    const result =
-      method === "createSession"
-        ? await createSession(args)
-        : method === "importNative"
-          ? await importNative(args)
-          : await callEngine(method, args);
+    const result = method === "createSession" ? await createSession(args) : await callEngine(method, args);
     return new Response(encodeJson({ result: result ?? null }), { headers: { "content-type": "application/json" } });
   }
 
@@ -232,10 +212,11 @@ export function createEngineBridge({
     return isModelChange ? [args[0], withPinnedModel(change), ...args.slice(2)] : args;
   }
 
-  /** Refresh the setup of the thread a process-starting call names; any other call passes at once. */
+  /** Refresh the setup of the thread a process-starting call names; any other call, and a frozen thread, passes at once. */
   async function refreshedBeforeStart(connected: Engine, method: string, args: unknown[]): Promise<void> {
     const session = args[0];
     if (!threadSetup || !PROCESS_STARTING_METHODS.has(method) || typeof session !== "string") return;
+    if (connected instanceof PiThreadsEngine && (await connected.isFrozen(session as SessionId))) return;
     await threadSetup.refresh(connected, session as SessionId);
   }
 
@@ -290,7 +271,7 @@ export function createEngineBridge({
   }
 
   /** The session `start` creates, with `grants` bound to it; when `start` or a bind fails they are revoked. */
-  async function grantedSession(grants: readonly ToolGrant[], start: () => Promise<unknown>): Promise<SessionSummary> {
+  async function grantedSession(grants: readonly ThreadGrant[], start: () => Promise<unknown>): Promise<SessionSummary> {
     let session: SessionSummary;
     try {
       session = (await start()) as SessionSummary;
@@ -299,37 +280,13 @@ export function createEngineBridge({
       throw error;
     }
     try {
-      await Promise.all(grants.map((grant) => grant.bind(session.id)));
+      const engineSession = session.harnessSessionId as SessionId | undefined;
+      await Promise.all(grants.map((grant) => grant.bind(session.id, engineSession)));
     } catch (error) {
       await Promise.allSettled(grants.map((grant) => grant.revoke()));
       throw error;
     }
     return session;
-  }
-
-  /**
-   * `importNative` with an optional `role`: the definition of its place resolved in the session file's workspace, as
-   * `createSession` does, with the import's harness as a deviation (the backend records it so, and the first refresh
-   * resolves alike). The model stays the import's own.
-   */
-  async function importNative(args: unknown[]): Promise<unknown> {
-    const input = args[0];
-    if (!isRecord(input)) throw new EngineError("invalid_input", "importNative expects an object");
-    const { role, deviations, ...request } = input;
-    if (typeof request.path !== "string") throw new EngineError("invalid_input", "importNative expects a path string");
-    if (role === undefined || role === null) {
-      return withSessionModel((await callEngine("importNative", [request])) as SessionSummary, request.path);
-    }
-    if (typeof request.harness !== "string") {
-      throw new EngineError("invalid_input", "importNative with a role expects a harness string");
-    }
-    const workspace = await sessionWorkspace(request.path);
-    const importDeviations = { ...parseDeviations(deviations), harness: request.harness };
-    const place = await resolveThreadPlace(workspace, role, importDeviations, placeOptions);
-    const { agent, grants } = await grantedAgent(await placeSetup(place, toolServer), role as string, toolServer, factoryGrants);
-    const session = await grantedSession(grants, async () => invoke(await engine(), "importNative", [{ ...request, agent }]));
-    await storedVersion(session.id, place.version);
-    return withSessionModel(session, request.path);
   }
 
   /** `POST /engine/resolve`: the place of a thread with `role` and `deviations` in `workspace`, read-only. */
@@ -341,29 +298,6 @@ export function createEngineBridge({
     const place = await resolveThreadPlace(body.workspace, body.role, parseDeviations(body.deviations), placeOptions);
     const { harness, model, thinking, worktree, serverTools, provenance, layers, version } = place;
     return Response.json({ harness, model, thinking: thinking ?? null, worktree, serverTools, provenance, layers, version });
-  }
-
-  /**
-   * An imported session left on Pi's inherited "default" model shows no model name. Set the
-   * model and thinking level the session file last used, so the thread names the real model. A pin
-   * sets the pinned model instead, on any imported session not already on it.
-   */
-  async function withSessionModel(session: SessionSummary, path: string): Promise<SessionSummary> {
-    if (pinnedModel !== undefined) {
-      if (session.model === pinnedModel) return session;
-      return (await invoke(await engine(), "setModel", [session.id, { model: pinnedModel }])) as SessionSummary;
-    }
-    if (session.model !== PI_INHERITED_MODEL) return session;
-    const last = await lastSessionModel(path);
-    if (last.model === undefined) return session;
-    for (const input of [last, { model: last.model }]) {
-      try {
-        return (await invoke(await engine(), "setModel", [session.id, input])) as SessionSummary;
-      } catch (error) {
-        console.warn(`imported ${session.id}: setModel ${JSON.stringify(input)} failed`, error);
-      }
-    }
-    return session;
   }
 
   const lazyEngine = new Proxy({} as Engine, {
@@ -555,43 +489,6 @@ function emptyDefinitionInput(request: Record<string, unknown>): Record<string, 
     throw new EngineError("invalid_input", "createSession with role null needs a harness: no role defaults to take it from");
   }
   return { ...request, agent: EMPTY_DEFINITION };
-}
-
-/** The model id the fork's pi-bare harness uses for "whatever Pi would pick". */
-const PI_INHERITED_MODEL = "default";
-
-/** The last `provider/model` and thinking level a Pi session file switched to. */
-export async function lastSessionModel(path: string): Promise<{ model?: string; thinking?: string }> {
-  const last: { model?: string; thinking?: string } = {};
-  for (const line of (await Bun.file(path).text()).split("\n")) {
-    if (!line.includes("_change")) continue;
-    let entry: unknown;
-    try {
-      entry = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    if (!isRecord(entry)) continue;
-    if (entry.type === "model_change" && typeof entry.provider === "string" && typeof entry.modelId === "string") {
-      last.model = `${entry.provider}/${entry.modelId}`;
-    } else if (entry.type === "thinking_level_change" && typeof entry.thinkingLevel === "string") {
-      last.thinking = entry.thinkingLevel;
-    }
-  }
-  return last;
-}
-
-/** The `cwd` of the Pi session file at `path`, read from its header line. */
-async function sessionWorkspace(path: string): Promise<string> {
-  const firstLine = (await Bun.file(path).text()).split("\n", 1)[0] ?? "";
-  let header: unknown;
-  try {
-    header = JSON.parse(firstLine);
-  } catch {
-    throw new EngineError("invalid_input", `${path} has no session header`);
-  }
-  if (!isRecord(header) || typeof header.cwd !== "string") throw new EngineError("invalid_input", `${path} names no cwd`);
-  return header.cwd;
 }
 
 function withImageBytes(input: unknown): unknown {

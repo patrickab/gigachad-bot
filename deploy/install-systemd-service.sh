@@ -20,7 +20,6 @@ if [[ ! -x $backend ]]; then
 fi
 require_runner backend "${worktree}/run-backend.sh"
 require_runner pi-host "${script_dir}/run-production-pi-host.sh"
-require_runner "t3 engine" "${worktree}/run-t3-engine.sh"
 require_runner "Pi engine" "${worktree}/run-pi-engine.sh"
 require_runner "preview gate" "${worktree}/run-preview-gate.sh"
 require_runner "learn mode" "${script_dir}/run-production-learnharness.sh"
@@ -29,7 +28,6 @@ require_runner "LearnHarness backup" "${script_dir}/backup-learnharness.sh"
 readonly units=(
     gigachad-bot.service
     gigachad-bot-pi-host.service
-    gigachad-bot-t3-engine.service
     gigachad-bot-pi-engine.service
     gigachad-bot-preview-gate.service
     gigachad-bot-learnharness.service
@@ -42,9 +40,13 @@ readonly timer_units=(
 readonly timers=(gigachad-bot-learnharness-backup.timer)
 # Units an earlier version installed: the OMP model source (its runner is gone, pi-host replaced it), omp-web with its
 # host daemon and Tailnet gate (Pi replaced the omp tabs, their runner is gone too), the LiteLLM proxy (LearnHarness
-# calls pi-host's gateway directly, its runner is gone), and the Agents-in-a-box factory engine (factory tasks run in
-# pi-host sessions, its runner is gone).
-retired_units=(gigachad-bot-omp.service gigachad-bot-litellm-proxy.service gigachad-bot-factory.service)
+# calls pi-host's gateway directly, its runner is gone), the Agents-in-a-box factory engine (factory tasks run in
+# pi-host sessions, its runner is gone) and the former thread engine (every thread runs on the Pi
+# engine, its runner is gone).
+retired_units=(
+    gigachad-bot-omp.service gigachad-bot-litellm-proxy.service gigachad-bot-factory.service
+    gigachad-bot-t3-engine.service
+)
 readonly omp_web_units=(gigachad-bot-omp-web-gate.service gigachad-bot-omp-web.service gigachad-bot-omp-web-host.service)
 readonly omp_web_host_unit=gigachad-bot-omp-web-host.service
 

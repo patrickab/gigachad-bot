@@ -1,6 +1,19 @@
 # `src/backend/routes/thread_workspace.py`
 
-`/api/threads/{thread_id}/workspace`: a thread's factory workspace and its live preview (contract thread-workspaces).
+Routes for a thread's factory workspace and its live preview.
+
+Host-access-only routes under /api/threads/{id}/workspace; engine-independent: they use lib.thread_workspaces and lib.workspace_preview, never the engine or import code, so nothing here depends on t3.
+
+Consumes:
+- lib.thread_workspaces
+- lib.workspace_preview
+- routes.factory.factory_result
+
+Provides:
+- GET /{id}/workspace, POST /{id}/workspace/review, /land, /preview/select
+
+Invariants:
+- no t3-only or Pi-missing-capability behaviour
 
 ## Directory
 

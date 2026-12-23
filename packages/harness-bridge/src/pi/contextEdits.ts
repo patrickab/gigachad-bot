@@ -1,6 +1,6 @@
 // Context folds and prunes of a Pi session (capabilities `contextFold`, `contextPrune`): pi-context-prune's fold and
 // prune records as `context_folded` and `context_pruned` transcript items. Pure: `transcriptItems.ts` calls it per
-// record. Ported from `src/t3/contextEdits.ts` (never imported): the same items for the same records.
+// record.
 // - The records are custom messages (`custom_message` entries) of `customType` `context-fold` /
 //   `context-prune-summary`; content = the summary, `details` = Pi's record
 // - Prune: one `context_pruned` item (id = the record's id), `callIds` from `details.toolCallRefs[].toolCallId`,

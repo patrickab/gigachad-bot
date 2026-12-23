@@ -1,8 +1,8 @@
-// The fake Pi's native mode, driven over its RPC stdin and stdout as the Pi engine drives it: the session file it
+// The fake Pi, driven over its RPC stdin and stdout as the Pi engine drives it: the session file it
 // writes (Pi's header, one entry per message, chained by parentId), the conversation a second process loads from it,
 // its queues, abort and failure, its extension host with Pi's tree navigation, a message's live usage as Pi streams
 // it, usage that follows the active branch, the tool loadout Pi records and restores, and a scripted codemode call
-// with its nested calls. One check that without the mode no session file appears.
+// with its nested calls.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -798,20 +798,6 @@ test("loadedDefinition lists codemode among the tools when builtin:codemode is l
 
     const definition = turn.findLast((record) => record.type === "message_end")!.message as Message;
     expect(JSON.parse(textOf(definition)).tools).toEqual(["read", "write", "codemode"]);
-  } finally {
-    await fakePi.stop();
-  }
-});
-
-test("without native mode the fake creates no session file and answers get_entries empty", async () => {
-  const cwd = await mkdtemp(join(root, "fork-cwd-"));
-  const fakePiPath = join(import.meta.dir, "fakePi.ts");
-  const fakePi = new FakePiProcess([process.execPath, fakePiPath, "--mode", "rpc"], cwd);
-  try {
-    await fakePi.playTurn("no file");
-
-    expect((await fakePi.request({ type: "get_entries" })).data).toEqual({ entries: [], leafId: null });
-    expect(await readdir(cwd)).toEqual([]);
   } finally {
     await fakePi.stop();
   }

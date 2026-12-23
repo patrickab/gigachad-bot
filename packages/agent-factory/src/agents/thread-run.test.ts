@@ -1,19 +1,18 @@
 /**
- * A read-only role child as a t3 thread (`role-child.ts`): a scout on harness-bridge's t3 test rig with its fake Pi
- * harness, and the same call on Pi (the host's fake pi) without an engine. The thread resolves its places under the
+ * A read-only role child as an engine thread (`role-child.ts`): a scout on the Pi engine with harness-bridge's fake
+ * native Pi, and the same call on Pi (the host's fake pi) without an engine. The thread resolves its places under the
  * test's own home, so the machine's global place file never applies.
  */
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { callServerTool, fakePiPrompt, loadedDefinition, reply, writeFakePiLauncher, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
-import { startT3Server, type T3Server } from "../../../harness-bridge/test/support/t3Server.ts";
+import { callServerTool, fakePiPrompt, loadedDefinition, reply, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { lockHeld } from "../base/lock.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
-import { caseDir, git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, fakePiEngine, git, makeRepo, useCoreFixture, type FakePiEngine } from "../task/core-test-kit.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 import { sessionFile } from "./agent-runs.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
@@ -22,7 +21,7 @@ import { toolServerPaths } from "./tool-server.ts";
 
 useCoreFixture();
 
-const RIG_TEST_TIMEOUT_MS = 180_000;
+const ENGINE_TEST_TIMEOUT_MS = 120_000;
 const HOST_TEST_TIMEOUT_MS = 60_000;
 const SCOUT_ID = "scout-7";
 
@@ -76,18 +75,17 @@ async function stopToolServer(): Promise<void> {
   await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
 }
 
-/** The file's one t3 rig, its `pi-bare` the fake Pi: the factory connects to its engine once per process (`base/engine.ts`). */
-let rig: Promise<T3Server> | undefined;
+/** The file's one Pi engine: the factory connects to its engine once per process (`base/engine.ts`). */
+let pi: FakePiEngine | undefined;
 afterAll(async () => {
-  if (rig !== undefined) await (await rig).stop();
+  await pi?.stop();
 });
 
-/** Runs `body` with agents on the file's t3 rig; stops the tool server after. */
+/** Runs `body` with agents on the file's Pi engine; stops the tool server after. */
 async function withThreadEngine(body: () => Promise<void>): Promise<void> {
-  rig ??= (async () => startT3Server({ providerConfig: { "pi-bare": { binaryPath: await writeFakePiLauncher(mkdtempSync(join(caseDir, "fake-pi-"))) } } }))();
-  const t3 = await rig;
+  pi ??= fakePiEngine(caseDir);
   try {
-    writeFileSync(agentConfigPath(), `engine:\n  url: ${t3.url}\n  token: ${t3.token}\n  agents: true\n`);
+    writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: true }));
     await body();
   } finally {
     await stopToolServer();
@@ -132,7 +130,7 @@ test(
       const entries = await agentSessionEntries(session);
       expect(entries.map((entry) => (entry.message as { role: string }).role)).toContain("toolResult");
     }),
-  RIG_TEST_TIMEOUT_MS,
+  ENGINE_TEST_TIMEOUT_MS,
 );
 
 test(
@@ -150,7 +148,8 @@ test(
         git(repo, "commit", "--quiet", "-m", "place");
       };
       const editPlace = (slotDir: string) => writeFileSync(join(slotDir, ".agents", "place.md"), placeAdding("working-tree-note.md"));
-      const prompt = fakePiPrompt(loadedDefinition(), reply(JSON.stringify({ report: "PLACED" })));
+      // The tool call ends the definition's message: the handoff is the text of the turn's final message alone.
+      const prompt = fakePiPrompt(loadedDefinition(), callServerTool("factory", "bash", { command: "true" }), reply(JSON.stringify({ report: "PLACED" })));
 
       const { run } = await runScout(prompt, { repo: commitPlace, slot: editPlace });
 
@@ -159,5 +158,5 @@ test(
       expect(instructions).toContain(committedNote);
       expect(instructions).not.toContain(workingTreeNote);
     }),
-  RIG_TEST_TIMEOUT_MS,
+  ENGINE_TEST_TIMEOUT_MS,
 );

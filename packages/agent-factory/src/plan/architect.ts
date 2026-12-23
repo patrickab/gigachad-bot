@@ -3,7 +3,7 @@
  * the store's contracts, writes the contracts between the specifications (`contract_write`) and ends with
  * `architect_done`: its decisions and per specification the contracts it provides and consumes (`pi/reviewer-tool.ts`,
  * switched by `ARCHITECT_PLAN_ENV`).
- * - On Pi the tool checks and answers them in its details; on a t3 thread they are the turn's typed handoff (the role
+ * - On Pi the tool checks and answers them in its details; on an engine thread they are the turn's typed handoff (the role
  *   file's schema), checked here by the `recordArchitecture` the runner entry passes in (this tier may not import `pi/`)
  * - Asked by the plan record's `architect: yes` (`architectPending`); `startArchitect` starts its detached runner
  *   (`architect-runner.ts`) as a job of `src/base/job.ts` (`architectJob`, id: the store, the origin a runner argument),

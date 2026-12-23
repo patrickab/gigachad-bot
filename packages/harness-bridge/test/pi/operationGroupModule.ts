@@ -4,7 +4,7 @@ import type { Capability } from "harness-bridge";
 
 import type { OperationGroup } from "../../src/pi/service/sessionMethods";
 
-export const TEST_GROUP_CAPABILITY: Capability = "subagents";
+export const TEST_GROUP_CAPABILITY: Capability = "fileRestore";
 export const TEST_GROUP_METHOD = "test.group.sessionCount";
 
 const testGroup: OperationGroup = {

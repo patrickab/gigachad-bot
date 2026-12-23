@@ -18,7 +18,7 @@ from lib import engine, extract_queue, latex_templates, pi_session_files
 from lib.git import run_git
 from lib.storage_namespace import WORKBENCH_CHATS
 from lib.thread_configs import Deviations, ThreadConfig
-from lib.thread_imports import DuplicateImport, ImportedThread
+from lib.thread_imports import ImportedThread
 from lib.thread_owners import ThreadNotOwned
 from lib.workbench.links import SessionLinks
 from tests.conftest import mounted_roots, request_identity, route_client
@@ -65,8 +65,6 @@ class FakeOwners:
         if thread_id not in self.owned_ids:
             self.owned_ids.append(thread_id)
 
-    register_import = register
-
     def require(self, thread_id: str) -> None:
         if thread_id not in self.owned_ids:
             raise ThreadNotOwned(thread_id)
@@ -78,15 +76,13 @@ class FakeOwners:
 class FakeEngine:
     """The `lib.engine` thread calls of the routes: new threads get ids `t1`, `t2`, ...; `down` makes every call fail.
 
-    `created` records each `create_thread` as (cwd, deviations, role).
+    `created` records each `create_thread` as (cwd, deviations, role); `other_calls` every other engine method asked.
     """
 
     def __init__(self) -> None:
         self.threads: dict[str, engine.ThreadSummary] = {}
         self.created: list[tuple[str, Deviations, str | None]] = []
-        # Session file -> the thread imported from it; files in `refused` the engine will not import.
-        self.imported: dict[Path, str] = {}
-        self.refused: set[Path] = set()
+        self.other_calls: list[str] = []
         self.down = False
 
     def _check_up(self) -> None:
@@ -110,17 +106,6 @@ class FakeEngine:
     async def list_threads(self, thread_ids) -> list[engine.ThreadSummary]:
         self._check_up()
         return [self.threads[thread_id] for thread_id in thread_ids if thread_id in self.threads]
-
-    async def import_session(self, file: Path) -> engine.ThreadSummary:
-        self._check_up()
-        if file in self.refused:
-            raise engine.EngineRejected(400, "workspace is gone", "invalid_input")
-        thread_id = self.imported.setdefault(file, f"imported-{file.stem}")
-        self.threads[thread_id] = _summary(thread_id, "/elsewhere", None)
-        return self.threads[thread_id]
-
-    async def items(self, thread_id: str) -> list[engine.Item]:
-        return [{"id": f"{thread_id}-history-1"}, {"id": f"{thread_id}-history-2"}]
 
     def add(self, thread_id: str, *, archived: bool = False) -> None:
         """A thread the engine has, made elsewhere."""
@@ -164,8 +149,13 @@ def owners():
 @pytest.fixture
 def fake(monkeypatch):
     fake = FakeEngine()
-    for name in ("create_thread", "get_thread", "list_threads", "import_session", "items"):
+    for name in ("create_thread", "get_thread", "list_threads"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
+
+    async def other_call(method: str, *args, timeout: float = 0) -> None:
+        fake.other_calls.append(method)
+
+    monkeypatch.setattr(engine, "_call", other_call)
     return fake
 
 
@@ -183,7 +173,7 @@ class FakeConfigs:
 
 
 class FakeImports:
-    """`ThreadImports` in memory, by session file; `configs` takes the records of imported threads."""
+    """`ThreadImports` in memory, by session file; `configs` is the thread config store the routes get beside it."""
 
     def __init__(self) -> None:
         self.records: dict[Path, ImportedThread] = {}
@@ -191,11 +181,6 @@ class FakeImports:
 
     def by_path(self, path: Path) -> ImportedThread | None:
         return self.records.get(path)
-
-    def record(self, imported: ImportedThread) -> None:
-        if imported.path in self.records:
-            raise DuplicateImport(str(imported.path))
-        self.records[imported.path] = imported
 
 
 @pytest.fixture
@@ -449,57 +434,43 @@ def test_a_thread_told_the_new_path_stops_owing_it(client, root, docs):
 # Pi sessions linked before chats were threads
 
 
-def test_a_linked_pi_session_becomes_its_imported_thread(client, fake, owners, imports, pi_sessions, root, docs, tmp_path):
+def test_a_linked_pi_session_with_a_recorded_import_opens_as_its_imported_thread(
+    client, fake, owners, imports, pi_sessions, root, docs, tmp_path
+):
     file = _markdown(root)
     session_file = tmp_path / "sessions" / "old.jsonl"
     pi_sessions["pi-old"] = (session_file, False)
-    imports.record(ImportedThread("imported-old", "pi", session_file, True, None))
+    imports.records[session_file] = ImportedThread("imported-old", "pi", session_file, True, None)
     owners.register("imported-old")
     fake.add("imported-old")
     _seeded(docs, {str(file): {"active": "pi-old", "sessions": ["pi-old"], "moved": ["pi-old"]}})
 
     listed = client.get("/api/workbench/chats", params={"path": str(file)}).json()
+    opened = client.post("/api/workbench/chat", json={"path": str(file)}).json()
 
     assert [thread["threadId"] for thread in listed["threads"]] == ["imported-old"]
     assert listed["link"] == {"session_id": "imported-old", "session_ids": ["imported-old"], "moved": ["imported-old"]}
+    assert opened["thread"]["threadId"] == "imported-old" and fake.created == []
     assert _stored(docs, WORKBENCH_CHATS) == {
         str(file): {"active": "imported-old", "sessions": ["imported-old"], "moved": ["imported-old"]},
     }
-    assert fake.imported == {}
+    assert fake.other_calls == []
 
 
-def test_a_linked_pi_session_not_imported_yet_is_imported_on_demand_and_resumed(
+def test_a_linked_pi_session_without_a_recorded_import_is_not_listed_and_replaced_when_active(
     client, fake, owners, imports, pi_sessions, root, docs, tmp_path
 ):
     file = _markdown(root)
-    current, archived = tmp_path / "sessions" / "current.jsonl", tmp_path / "sessions-archive" / "archived.jsonl"
-    pi_sessions.update({"pi-current": (current, False), "pi-archived": (archived, True)})
-    _seeded(docs, {str(file): {"active": "pi-current", "sessions": ["pi-archived", "pi-current"]}})
-
-    opened = client.post("/api/workbench/chat", json={"path": str(file)}).json()
-
-    assert opened["thread"]["threadId"] == "imported-current" and fake.created == []
-    assert opened["link"]["session_ids"] == ["imported-archived", "imported-current"]
-    assert owners.owned_ids == ["imported-archived", "imported-current"]
-    assert imports.records[current] == ImportedThread("imported-current", "pi", current, True, "imported-current-history-2")
-    assert imports.records[archived].thread_id == "imported-archived"
-
-
-def test_a_pi_session_the_engine_refuses_to_import_is_not_listed_and_replaced_when_active(
-    client, fake, owners, imports, pi_sessions, root, docs, tmp_path
-):
-    file = _markdown(root)
-    refused = tmp_path / "sessions" / "refused.jsonl"
-    pi_sessions["pi-refused"] = (refused, False)
-    fake.refused.add(refused)
-    _seeded(docs, {str(file): {"active": "pi-refused", "sessions": ["pi-refused"]}})
+    pi_sessions["pi-unrecorded"] = (tmp_path / "sessions" / "unrecorded.jsonl", False)
+    _seeded(docs, {str(file): {"active": "pi-unrecorded", "sessions": ["pi-unrecorded"]}})
 
     listed = client.get("/api/workbench/chats", params={"path": str(file)}).json()
     opened = client.post("/api/workbench/chat", json={"path": str(file)}).json()
 
-    assert listed["threads"] == [] and listed["link"]["session_ids"] == ["pi-refused"]
+    assert listed["threads"] == [] and listed["link"]["session_ids"] == ["pi-unrecorded"]
     assert opened["link"] == {"session_id": "t1", "session_ids": ["t1"], "moved": []}
-    assert imports.records == {}
+    assert owners.owned_ids == ["t1"]
+    assert fake.other_calls == []
 
 
 def test_logins_without_host_access_cannot_open_chats(root, vault, docs, owners, imports, fake):

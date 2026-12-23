@@ -1,14 +1,13 @@
 // Reading Pi session files into turns and transcript items (`src/pi/sessionFile.ts`, `transcriptItems.ts`, `ids.ts`):
 // files written here in Pi's format, read through the stored path, and the same messages fed through the live path.
-// Folds and prunes are checked against the t3 mapping of the same records; a codemode result's `nestedCalls` record
-// against the items and turn usage it must give.
+// Folds and prunes, and a codemode result's `nestedCalls` record, are checked against the items (and turn usage) they
+// must give.
 import { afterAll, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ImageId, Json, SessionId, TranscriptItem } from "harness-bridge";
 
-import { contextEditItems as t3ContextEditItems } from "../../src/t3/contextEdits";
 import { decodeImageId, encodeTurnId } from "../../src/pi/ids";
 import { activeBranch, parseSessionFile, type PiEntry, type PiMessage } from "../../src/pi/sessionFile";
 import {
@@ -344,7 +343,7 @@ test("a turn whose message Pi handled without a run ends by its record; a marker
   expect(conversation.turns().map((turn) => turn.result)).toEqual([TURN_HANDLED_WITHOUT_RUN, undefined]);
 });
 
-test("a fold with children and ledger and a prune give the items the t3 mapping gives", async () => {
+test("a fold with children and ledger and a prune give context_folded and context_pruned items", async () => {
   const writer = new PiSessionWriter();
   const firstUser = writer.user("one");
   writer.assistant([text("1")]);
@@ -369,25 +368,39 @@ test("a fold with children and ledger and a prune give the items the t3 mapping 
 
   const { items } = await read(writer);
   const editItems: TranscriptItem[] = items.filter((item) => item.type === "context_folded" || item.type === "context_pruned");
-  const t3Record = (item: TranscriptItem, toolName: string, content: Json, details: Json) => ({
-    header: { id: item.id, turn: item.turn, at: item.at },
-    toolName,
-    content,
-    details,
-  });
-  const precedingOf = (item: TranscriptItem) => items.slice(0, items.indexOf(item));
-  const firstRecord = t3Record(editItems[0]!, "pi.custom/context-fold", "[folded]", { folds: [firstFold] });
-  const pruneRecord = t3Record(editItems[1]!, "pi.custom/context-prune-summary", "pruned c1", {
-    toolCallRefs: [{ shortId: "a", toolCallId: "c1" }],
-  });
-  const epochRecord = t3Record(editItems[2]!, "pi.custom/context-fold", [text("[epoch]")], { folds: [epoch] });
+  const [firstUserItem, firstAnswerItem] = items;
+  const [firstFoldItem, pruneItem, epochItem] = editItems;
+  const headerOf = (item: TranscriptItem) => ({ id: item.id, turn: item.turn, at: item.at });
+  const firstFoldDetail = {
+    from: firstUserItem!.id,
+    to: firstAnswerItem!.id,
+    summary: "turn one",
+    freedTokens: 90, // (beforeChars 400 - afterChars 40) / 4
+    freedTokensEstimated: true,
+    title: "First",
+  };
 
   expect(editItems).toEqual([
-    ...t3ContextEditItems(firstRecord, precedingOf(editItems[0]!), [])!,
-    ...t3ContextEditItems(pruneRecord, precedingOf(editItems[1]!), [firstRecord])!,
-    ...t3ContextEditItems(epochRecord, precedingOf(editItems[2]!), [firstRecord])!,
+    { ...headerOf(firstFoldItem!), type: "context_folded", ...firstFoldDetail, ledger: ["keep A", "drop B"] },
+    {
+      ...headerOf(pruneItem!),
+      type: "context_pruned",
+      callIds: ["c1"],
+      summary: "pruned c1",
+      freedTokens: 98, // (the 400 output characters of c1 - the 9 of the summary) / 4, rounded up
+      freedTokensEstimated: true,
+    },
+    {
+      ...headerOf(epochItem!),
+      type: "context_folded",
+      from: firstUserItem!.id,
+      to: pruneItem!.id,
+      summary: "epoch",
+      freedTokens: null,
+      ledger: ["keep C"],
+      children: [{ ...firstFoldDetail, ledger: ["keep A"] }],
+    },
   ]);
-  expect(editItems[2]).toMatchObject({ ledger: ["keep C"], children: [{ summary: "turn one", ledger: ["keep A"] }] });
 });
 
 /** A turn whose codemode call carries `nestedCalls` (none when `undefined`), then a bash call and a final answer. */

@@ -1,23 +1,22 @@
 /**
- * The one reader of a session's entries (`agentSessionEntries`) on harness-bridge's t3 test rig with its fake Pi
- * harness: a thread's transcript in Pi's shapes, merged in time order with its session file's factory entries.
+ * The one reader of a session's entries (`agentSessionEntries`) on the Pi engine with harness-bridge's fake native
+ * Pi: a thread's transcript in Pi's shapes, merged in time order with its session file's factory entries.
  */
 import { expect, test } from "bun:test";
-import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HarnessId, ModelId, TurnUsage } from "harness-bridge";
-import { failingTurn, fakePiPrompt, reply, writeFakePiLauncher } from "../../../harness-bridge/test/support/fakePi.ts";
-import { startT3Server } from "../../../harness-bridge/test/support/t3Server.ts";
+import { failingTurn, fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { connectEngine } from "../base/engine.ts";
 import { agentConfigPath } from "../base/settings.ts";
-import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, fakePiEngine, useCoreFixture } from "../task/core-test-kit.ts";
 import { recordSessionThread } from "./agent-runs.ts";
 import { sessionUsage } from "./metrics.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
 
 useCoreFixture();
 
-const RIG_TEST_TIMEOUT_MS = 180_000;
+const ENGINE_TEST_TIMEOUT_MS = 60_000;
 const NO_AGENT = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 type Entry = Record<string, unknown>;
@@ -26,9 +25,9 @@ const messageOf = (entry: Entry) => entry.message as { role: string; stopReason?
 test(
   "a thread session's entries: its transcript as Pi messages between its file's factory entries, each turn's usage once, a failed turn ending in an error",
   async () => {
-    const t3 = await startT3Server({ providerConfig: { "pi-bare": { binaryPath: await writeFakePiLauncher(mkdtempSync(join(caseDir, "fake-pi-"))) } } });
+    const pi = fakePiEngine(caseDir);
     try {
-      writeFileSync(agentConfigPath(), `engine:\n  url: ${t3.url}\n  token: ${t3.token}\n`);
+      writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: false }));
       const engine = (await connectEngine(() => {}))!;
       const workspace = join(caseDir, "workspace");
       const session = { dir: join(caseDir, "task-session"), id: "task-session-id" };
@@ -54,8 +53,8 @@ test(
       expect(turnUsage.outputTokens).toBeGreaterThan(0);
       expect(sessionUsage(entries)).toMatchObject({ input: turnUsage.inputTokens, output: turnUsage.outputTokens, cacheRead: turnUsage.cacheReadTokens });
     } finally {
-      await t3.stop();
+      await pi.stop();
     }
   },
-  RIG_TEST_TIMEOUT_MS,
+  ENGINE_TEST_TIMEOUT_MS,
 );

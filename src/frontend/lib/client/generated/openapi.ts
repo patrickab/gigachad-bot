@@ -2249,46 +2249,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/threads/importable": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Importable
-         * @description Interactive session files that are no thread's, newest first; a filter left out does not filter.
-         */
-        get: operations["get_importable_api_threads_importable_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/threads/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Import
-         * @description The interactive session file's thread, imported now when it has no record; 404 when no such file is the user's.
-         */
-        post: operations["post_import_api_threads_import_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/threads/usage": {
         parameters: {
             query?: never;
@@ -2363,7 +2323,7 @@ export interface paths {
         };
         /**
          * Get Items
-         * @description The persisted transcript, oldest first, without an import's projected copy of its old history and unread extension output.
+         * @description The persisted transcript, oldest first, without unread extension output.
          */
         get: operations["get_items_api_threads__thread_id__items_get"];
         put?: never;
@@ -2595,26 +2555,6 @@ export interface paths {
         put?: never;
         /** Post Dialog Answer */
         post: operations["post_dialog_answer_api_threads__thread_id__dialogs__dialog_id__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/threads/{thread_id}/context": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Context
-         * @description Context the thread's next turn sees, not a user message.
-         */
-        post: operations["post_context_api_threads__thread_id__context_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3940,11 +3880,6 @@ export interface components {
              */
             args: string;
         };
-        /** ContextBody */
-        ContextBody: {
-            /** Text */
-            text: string;
-        };
         /**
          * ContextBreakdown
          * @description harness-bridge's `ContextBreakdown`: where the thread's context tokens go.
@@ -4338,32 +4273,6 @@ export interface components {
         HiddenItems: {
             /** Tools */
             tools?: string[] | null;
-        };
-        /** ImportBody */
-        ImportBody: {
-            /** Sessionid */
-            sessionId: string;
-        };
-        /** ImportableSession */
-        ImportableSession: {
-            /** Sessionid */
-            sessionId: string;
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "pi" | "omp";
-            /** Cwd */
-            cwd: string;
-            /** Title */
-            title: string;
-            /**
-             * Updatedat
-             * Format: date-time
-             */
-            updatedAt: string;
-            /** Archived */
-            archived: boolean;
         };
         /** ImportedFrom */
         ImportedFrom: {
@@ -10865,79 +10774,6 @@ export interface operations {
             };
         };
     };
-    get_importable_api_threads_importable_get: {
-        parameters: {
-            query?: {
-                archived?: boolean | null;
-                cwd?: string | null;
-            };
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImportableSession"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_import_api_threads_import_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ImportBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ThreadSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_harness_usage_api_threads_usage_get: {
         parameters: {
             query?: never;
@@ -11530,43 +11366,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DialogAnswerBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_context_api_threads__thread_id__context_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                thread_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ContextBody"];
             };
         };
         responses: {

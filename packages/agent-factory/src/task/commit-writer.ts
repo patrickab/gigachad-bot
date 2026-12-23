@@ -3,7 +3,7 @@
  * made (a workspace's landing) from its diff. One fresh session per call (`writeCommitMessage`).
  * - The diff is in its prompt (`reviewPatch`, cut at `PATCH_MAX_CHARS`); it is asked for the format
  *   `parseCommitMessage` reads (`COMMIT_MESSAGE_FORMAT`)
- * - Its answer: on a t3 thread the handoff `{ message }` (`roles/committer.role.md`), on Pi its last text
+ * - Its answer: on an engine thread the handoff `{ message }` (`roles/committer.role.md`), on Pi its last text
  * - No message for an answer that is none, and for a failed, cancelled, rate-limited or editing run: the caller falls
  *   back (`commitMessageFallback`)
  * - It runs as a read-only role child (`agents/role-child.ts`) in the caller's slot, which must be at a detached

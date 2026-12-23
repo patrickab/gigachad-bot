@@ -2,20 +2,18 @@
 
 Drag-to-resize helpers: the chat column's stored width with side edges, and a stored max-height hook with a top edge.
 
-useResizableWidth, useColumnWidth and ResizeEdges serve the conversation column and diff views. The height half (ResizableHeight, useResizableHeight, ResizeTopEdge, HeightResizeStart) has no caller outside columnResize.test.tsx.
+useResizableWidth and useResizableHeight each hand-write a window pointermove/pointerup drag (no pointercancel, no pointer capture), storing the result as a string device setting. useResizableHeight and ResizeTopEdge have no production importer, only columnResize.test.tsx.
 
 Consumes:
 - useStoredString
 - DEVICE_SETTINGS.chatColumnWidth
 
 Provides:
-- useColumnWidth
-- useResizableWidth
-- ResizeEdges
-- useResizableHeight and ResizeTopEdge (test-only)
+- useColumnWidth, ResizeEdges (production)
+- useResizableWidth, useResizableHeight, ResizeTopEdge, size types (tests or in-file)
 
 Facts:
-- Drag handling uses window pointermove/pointerup listeners; SidePanel, FactoryBoard ColumnGap and WorkbenchSplit PageResizeHandles each implement their own pointer drag instead
+- Both drags clamp with Math.min/Math.max against the box's parent width or a share of the viewport height
 
 ## Directory
 

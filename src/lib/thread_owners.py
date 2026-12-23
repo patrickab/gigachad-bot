@@ -4,20 +4,18 @@
 - Unknown and foreign threads raise the same `ThreadNotOwned` (HTTP 404), so a thread's existence never leaks
 - The engine (`lib.engine`) knows nothing of users; only this module writes `agent_threads`
 - Routes reach it through the `owned_thread` dependency in `backend.routes.deps`
-- Side questions (/btw forks, table `thread_side_questions`) and imported factory agent sessions (table
+- Side questions (/btw forks, table `thread_side_questions`) and factory agent sessions imported earlier (table
   `thread_factory_sessions`) are owned like any thread but left out of `listed()`, which feeds every thread list;
   `owned()` still holds them, so ownership checks and reads by id work
 - Adopted threads (table `adopted_threads`, contract engine-choice): sessions the Pi engine listed that no user owned,
-  registered by `adopt` to the owner login's user; listed like any thread. `adopted()` lets the t3 import rules treat
-  their files as terminal sessions again
+  registered by `adopt` to the owner login's user; listed like any thread
 - Record of created threads: development and production keep separate databases but share one engine and one Pi
   agent dir, and the Pi engine writes the threads it creates like terminal sessions, so adoption (`lib.factory_sessions`)
   cannot tell another backend's thread from a terminal session by its file. Every registration of a thread the app
-  created (`register`, `register_side_question`, `mark_factory_session`) appends its id to `created_threads_path()`,
-  one line per id, shared by every backend of the host user; adoption skips the ids in it (`created_thread_ids`).
-  Never recorded: `adopt`, and `register_import`, because an import copy on t3 carries the terminal session's own id,
-  which Pi must still adopt after a switch. Known gap: a thread created before the record existed, or through a
-  pi-host no backend drove, has no line and is adopted like a terminal session
+  created (`register`, `register_side_question`) appends its id to `created_threads_path()`, one line per id, shared
+  by every backend of the host user; adoption skips the ids in it (`created_thread_ids`). `adopt` is never recorded.
+  Known gap: a thread created before the record existed, or through a pi-host no backend drove, has no line and is
+  adopted like a terminal session
 """
 
 from __future__ import annotations
@@ -84,18 +82,13 @@ class ThreadOwners:
         with self._pool.connection() as connection, connection.transaction():
             self._register(connection, thread_id)
 
-    def register_import(self, thread_id: str) -> None:
-        """Like `register` for the thread of an imported session file, whose id is not recorded as created by the app."""
-        with self._pool.connection() as connection, connection.transaction():
-            self._register(connection, thread_id, is_recorded=False)
-
-    def _register(self, connection: Connection, thread_id: str, *, is_recorded: bool = True) -> None:
+    def _register(self, connection: Connection, thread_id: str) -> None:
         inserted = connection.execute(
             "INSERT INTO agent_threads (thread_id, user_id) VALUES (%s, %s)"
             " ON CONFLICT (thread_id) DO NOTHING RETURNING thread_id",
             (thread_id, self._user_id),
         ).fetchone()
-        if inserted is not None and is_recorded:
+        if inserted is not None:
             _record_created(thread_id)
         owner = connection.execute("SELECT user_id FROM agent_threads WHERE thread_id = %s", (thread_id,)).fetchone()
         if owner[0] != self._user_id:
@@ -157,22 +150,6 @@ class ThreadOwners:
             ).fetchall()
         return [row[0] for row in rows]
 
-    def mark_factory_session(self, thread_id: str, session_file: str, role: str, caller_kind: str, caller_id: str) -> None:
-        """Hide the user's *thread_id* from lists as the import of factory agent session *session_file*."""
-        with self._pool.connection() as connection, connection.transaction():
-            self._register(connection, thread_id)
-            connection.execute(
-                "INSERT INTO thread_factory_sessions (thread_id, session_file, role, caller_kind, caller_id)"
-                " VALUES (%s, %s, %s, %s, %s) ON CONFLICT (thread_id) DO NOTHING",
-                (thread_id, session_file, role, caller_kind, caller_id),
-            )
-
-    def factory_session_files(self) -> set[str]:
-        """Every factory session file already imported, of every user."""
-        with self._pool.connection() as connection:
-            rows = connection.execute("SELECT session_file FROM thread_factory_sessions").fetchall()
-        return {row[0] for row in rows}
-
     def adopt(self, thread_id: str) -> bool:
         """Register the user as owner of the unowned engine session *thread_id* and record the adoption.
 
@@ -188,12 +165,6 @@ class ThreadOwners:
                 return False
             connection.execute("INSERT INTO adopted_threads (thread_id) VALUES (%s)", (thread_id,))
         return True
-
-    def adopted(self) -> set[str]:
-        """Every adopted thread id, of every user."""
-        with self._pool.connection() as connection:
-            rows = connection.execute("SELECT thread_id FROM adopted_threads").fetchall()
-        return {row[0] for row in rows}
 
     def registered(self) -> set[str]:
         """Every registered thread id, of every user: an engine thread's own session file carries its id."""

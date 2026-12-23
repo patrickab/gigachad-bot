@@ -2,7 +2,7 @@
 
 The Engine of the Pi engine: every operation is one named call to the Pi service over a connection.
 
-Thin delegation to service methods grouped by operation group; run hooks are this connection's. importNative, resyncNative, diff, browser and answerSecret reject unsupported.
+Thin delegation to service methods grouped by operation group; run hooks are this connection's. send joins the message's text parts into Pi's prompt and passes images and output schema through.
 
 Consumes:
 - ServiceClient (client.ts)
@@ -13,9 +13,7 @@ Provides:
 
 Invariants:
 - A session-scoped events stream rejects not_found at its first next() for an unknown session and ends after session.deleted
-
-Facts:
-- Has its own private unsupported() helper, parallel to t3/errors.ts unsupported
+- capabilities is PI_BARE_CAPABILITIES, the union of the built-in operation groups' declarations
 
 ## Directory
 
@@ -51,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:85-261` |
+| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:79-234` |
 
 <a id="interface-PiEngine"></a>
 
-**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:85-261` · class · ×1 files · ×1 uses
+**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:79-234` · class · ×1 files · ×1 uses
 
 ```ts
 export class PiEngine implements Engine

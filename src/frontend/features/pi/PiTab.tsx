@@ -22,7 +22,7 @@ import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import { createThread, fetchThreadDefaults, type LiveThreadState, type Harness, type ModelRef } from "@/lib/client"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
-import { firstNamedModel, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
+import { choiceOnServedHarness, firstNamedModel, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { useThreadShell } from "@/features/threads/useThreadShell"
@@ -74,15 +74,16 @@ export interface LaunchHarness {
  * The harness and model a new thread starts on, picked in the model dropdown's Manage models.
  *
  * The pick is the user's `launch_model` setting: every launcher on every device shares it, and it stays until another harness is picked. Pi is the default.
- * A kept harness the engine no longer offers falls back to Pi.
+ * A kept harness the engine no longer offers falls back to Pi; a kept Claude harness choice starts on Pi's listed `anthropic/<slug>`
+ * (`choiceOnServedHarness`), the setting itself stays until the user picks.
  */
 export function useLaunchHarness(): LaunchHarness {
   const { harnesses } = useHarnessCatalog()
   const [launchModel] = useUserSetting("launch_model")
-  const stored: ModelRef | null = launchModel && { ...launchModel, thinking: launchModel.thinking ?? null }
   const setPicked = useCallback((next: ModelRef | null) => setUserSetting("launch_model", next), [])
   const selectable = selectableHarnesses(harnesses)
   if (selectable.length === 0) return { choice: null, controls: null, modelRef: null }
+  const stored = launchModel && choiceOnServedHarness({ ...launchModel, thinking: launchModel.thinking ?? null }, harnesses)
   const picked = stored && selectable.some(({ id }) => id === stored.harness) ? stored : null
   const choice: HarnessChoice = {
     harness: picked?.harness ?? PI_HARNESS,

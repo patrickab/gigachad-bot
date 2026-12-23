@@ -32,16 +32,16 @@
 | [`0021_share_links_derived_access.sql`](schema/0021_share_links_derived_access.sql.md)   | What a link allows follows from its resource (`lib.share_links.ShareTarget.access`), so it is not stored. |
 | [`0022_agent_threads.sql`](schema/0022_agent_threads.sql.md)                             | The one owner of each agent thread; the engine knows nothing of users. Written only by `lib/thread_owners.py`.… |
 | [`0022_decision_asks.sql`](schema/0022_decision_asks.sql.md)                             | Decision asks and "Decided for you" entries (`lib/decision_asks.py`), host-wide (no user) like `repositories`. An… |
-| [`0023_imported_threads.sql`](schema/0023_imported_threads.sql.md)                       | Threads made from old Pi and OMP session files (contract imported-threads). Written only by `lib/thread_imports.py`.… |
+| [`0023_imported_threads.sql`](schema/0023_imported_threads.sql.md)                       | Table of threads made from old Pi/OMP session files, continuable or read-only. |
 | [`0023_thread_secret_requests.sql`](schema/0023_thread_secret_requests.sql.md)           | Secrets an agent thread asked the user for; written only by `lib/thread_secrets.py`. Holds references (`bw://`,… |
 | [`0024_thread_secret_values.sql`](schema/0024_thread_secret_values.sql.md)               | A secret request may be answered with a literal value: pi-host holds that value in memory, the row records only that it… |
 | [`0025_thread_ui_parts.sql`](schema/0025_thread_ui_parts.sql.md)                         | Long tool output for people, never model context: pi-host's UI-only parts of agent threads, written only by… |
 | [`0026_thread_side_questions.sql`](schema/0026_thread_side_questions.sql.md)             | The Pi tab's /btw side questions: each is a hidden fork of a thread (contract thread-tab-parts, "Side-question… |
 | [`0027_thread_tool_status.sql`](schema/0027_thread_tool_status.sql.md)                   | Status lines tool servers set on agent threads (pi-host's tool-server `status` items), written only by… |
 | [`0027_user_settings.sql`](schema/0027_user_settings.sql.md)                             | Per-user settings (`lib/user_settings.py`): only the settings the user changed, keyed by setting name; the frontend… |
-| [`0028_thread_factory_sessions.sql`](schema/0028_thread_factory_sessions.sql.md)         | Factory agent sessions (coder, scout, reviewer, …) imported as engine threads: kept for later analysis, hidden from… |
+| [`0028_thread_factory_sessions.sql`](schema/0028_thread_factory_sessions.sql.md)         | Table of factory agent sessions imported as hidden engine threads (t3 import sweep). |
 | [`0029_usage_records.sql`](schema/0029_usage_records.sql.md)                             | Token and cost usage read from every harness's session files (Pi, OMP, Claude Code, Codex): the usage dashboard's data.… |
-| [`0030_imported_threads_synced.sql`](schema/0030_imported_threads_synced.sql.md)         | How far a continuable import's engine copy follows its original file. Written only by `lib/thread_imports.py`.… |
+| [`0030_imported_threads_synced.sql`](schema/0030_imported_threads_synced.sql.md)         | Adds synced_last_entry to imported_threads: how far an engine copy follows its original file. |
 | [`0031_thread_configs.sql`](schema/0031_thread_configs.sql.md)                           | Each agent thread's configuration record (contract thread-config): its role name and its deviations from the places'… |
 | [`0032_thread_workspaces.sql`](schema/0032_thread_workspaces.sql.md)                     | The factory workspace each agent thread works in (contract thread-workspaces). Written only by… |
-| [`0033_adopted_threads.sql`](schema/0033_adopted_threads.sql.md)                         | Sessions the Pi engine listed that no user owned, made threads of the owner login. Written only by… |
+| [`0033_adopted_threads.sql`](schema/0033_adopted_threads.sql.md)                         | Table of Pi-engine sessions adopted as threads of the owner login. |

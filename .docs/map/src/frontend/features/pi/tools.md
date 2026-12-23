@@ -10,8 +10,8 @@
 
 | Name                                    | Description |
 | --------------------------------------- | --- |
-| [`DiffView.tsx`](tools/DiffView.tsx.md) | ? |
-| [`format.ts`](tools/format.ts.md)       | ? |
+| [`DiffView.tsx`](tools/DiffView.tsx.md) | One-line pass-through re-exporting the conversation feature's DiffView module under the old Pi path. |
+| [`format.ts`](tools/format.ts.md)       | One-line pass-through re-exporting the conversation feature's tool format helpers under the old Pi path. |
 
 ## Imports from
 

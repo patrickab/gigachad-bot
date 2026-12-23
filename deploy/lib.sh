@@ -144,7 +144,7 @@ install_workspace_deps() {
     exec {lock}<&-
 }
 
-# Exports PI_GATEWAY_URL and PI_GATEWAY_TOKEN for an agent engine (t3 or Pi), whose Pi children inherit them to reach
+# Exports PI_GATEWAY_URL and PI_GATEWAY_TOKEN for the Pi engine, whose Pi children inherit them to reach
 # pi-host's completion gateway like pi-host's own children: the gateway-only token from pi-host's token file, created
 # there the way pi-host creates it when missing. As a unit (GIGACHAD_ENV_FILE set) the URL is production's always-on
 # pi-host (8301), otherwise ${PI_HOST_PORT:-8300}. The token never enters argv or a log; a replaced one needs an engine

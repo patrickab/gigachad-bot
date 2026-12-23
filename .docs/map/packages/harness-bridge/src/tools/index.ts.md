@@ -1,6 +1,6 @@
 # `packages/harness-bridge/src/tools/index.ts`
 
-Entry `harness-bridge/tools`: the tool server kit, built on the engine contract only (no t3 adapter import).
+Entry `harness-bridge/tools`: the tool server kit, built on the engine contract only (no engine adapter import).
 
 ## Directory
 

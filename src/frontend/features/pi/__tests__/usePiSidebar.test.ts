@@ -18,7 +18,6 @@ vi.mock("@/lib/paths", async (importOriginal) => {
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => backend.threads,
-  fetchImportableSessions: async () => [],
   fetchPiRepositories: async () => backend.repositories,
 }))
 /** A socket that never opens: the lists are read over HTTP only. */
@@ -41,7 +40,7 @@ function thread(threadId: string, cwd: string, extra: Partial<ThreadSummary> = {
 }
 
 function row(threadId: string, cwd: string, extra: Partial<ThreadSummary> = {}): SessionRow {
-  return sessionRows([thread(threadId, cwd, extra)], [])[0]!
+  return sessionRows([thread(threadId, cwd, extra)])[0]!
 }
 
 describe("Pi sidebar grouping", () => {

@@ -8,7 +8,7 @@
  * - One empty file per repository under `<factoryHome>/repos`, named after its URI-encoded path, is its registration
  *   (`registeredRepos`); its content is never read
  * - `models` and `roles` resolve over `defaults.yaml`, merged per name; `roleModel` alone picks a role's model
- * - `agentConfig`: the agent configuration (extensions, reading and hidden tools, prompt fragments, the machine's t3
+ * - `agentConfig`: the agent configuration (extensions, reading and hidden tools, prompt fragments, the machine's Pi
  *   engine, the harness per tier of its threads), the `agents` key
  *   of `defaults.yaml` with each key `<factoryHome>/agents.yaml` sets replaced whole; read on every call, so a test's
  *   agent dir and a changed file reach the next launch. A wrong key fails naming the file and the key
@@ -113,9 +113,10 @@ let cachedDefaults: ModelSettings | undefined;
  * - `readingTools`: loaded tools every role with an `otherTools` list sees beside it
  * - `hiddenTools`: tools no role sees
  * - `prompts`, `fastPrompts`: per role the fragment files leading its (fast-lane) system prompt
- * - `engine`: the machine's t3 engine (`base/engine.ts`): tool server, supervisor threads, transcripts; `agents: true`
- *   also runs every agent as a thread, else agents run on Pi
- * - `harnesses`: tier -> harness id of the threads the factory starts (`threadHarness`); absent: pi-bare
+ * - `engine`: the machine's Pi engine (`base/engine.ts`): tool server, supervisor threads, transcripts; `agents: true`
+ *   also runs every agent as an engine thread, else agents run in pi-slot hosts
+ * - `harnesses`: tier -> harness id of the threads the factory starts (`threadHarness`); absent: pi-bare, the only
+ *   harness the Pi engine serves
  */
 export interface AgentConfig {
   extensions: string[];
@@ -127,7 +128,10 @@ export interface AgentConfig {
   harnesses?: Partial<Record<Tier, string>>;
 }
 
-export type EngineConfig = { url: string; token: string; agents: boolean };
+/** `connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's pi-host uses). */
+export type EngineConfig = { agents: boolean; agentDir?: string; stateDir?: string; piCommand?: string[] };
+
+const ENGINE_KEYS: readonly (keyof EngineConfig)[] = ["agents", "agentDir", "stateDir", "piCommand"];
 
 const DEFAULT_THREAD_HARNESS = "pi-bare";
 
@@ -187,11 +191,24 @@ function stringList(value: unknown, name: string): string[] {
 }
 
 function engineConfig(value: unknown, name: string): EngineConfig {
-  const isEngineConfig = isRecord(value) && typeof value.url === "string" && typeof value.token === "string";
-  if (!isEngineConfig) throw new Error(`${name} must be a map of url and token, both strings, and optional agents`);
-  const agents = value.agents ?? false;
-  if (typeof agents !== "boolean") throw new Error(`${name}.agents must be true or false`);
-  return { url: value.url as string, token: value.token as string, agents };
+  const keysText = `agents (required), ${ENGINE_KEYS.slice(1).join(", ")}`;
+  if (!isRecord(value)) throw new Error(`${name} must be a map of ${keysText}`);
+  const unknownKeys = Object.keys(value).filter((key) => !ENGINE_KEYS.includes(key as keyof EngineConfig));
+  if (unknownKeys.length > 0) throw new Error(`${name}: ${unknownKeys.join(", ")} is no engine key; the keys are ${keysText}`);
+  if (typeof value.agents !== "boolean") throw new Error(`${name}.agents must be true or false`);
+  const config: EngineConfig = { agents: value.agents };
+  for (const key of ["agentDir", "stateDir"] as const) {
+    const path = value[key];
+    if (path === undefined) continue;
+    if (typeof path !== "string") throw new Error(`${name}.${key} must be a path`);
+    config[key] = configuredPath(path, `${name}.${key}`);
+  }
+  if (value.piCommand !== undefined) {
+    const piCommand = stringList(value.piCommand, `${name}.piCommand`);
+    if (piCommand.length === 0) throw new Error(`${name}.piCommand must name the program that runs Pi`);
+    config.piCommand = piCommand;
+  }
+  return config;
 }
 
 function tierHarnesses(value: unknown, name: string): Partial<Record<Tier, string>> {

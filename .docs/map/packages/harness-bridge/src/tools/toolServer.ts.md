@@ -1,6 +1,18 @@
 # `packages/harness-bridge/src/tools/toolServer.ts`
 
-Creates the tool server (contract `tool-server`): one loopback HTTP server that is the MCP server of every thread.
+The harness-bridge tool server kit: one loopback MCP server with bearer-token grants, and wake of bound sessions.
+
+wake of a session with a bound issued token calls engine.getSession and engine.harnesses to see whether its harness declares injectContext, then injectContext(react true) else a steer send; so a wake needs an engine that knows the bound session id.
+
+Consumes:
+- Engine.getSession, harnesses, injectContext, send
+
+Provides:
+- createToolServer(options): ToolServer with issue, revoke, wake, status, notice, close
+
+Invariants:
+- A wake line is one line of 1 to 500 characters
+- Tokens and their bound sessions persist in statePath
 
 ## Directory
 

@@ -14,6 +14,9 @@
  * - Serves the control protocol of `tool-server.ts` on `server.sock`: issue (the server picked by the grant's role),
  *   bind (a supervisor grant also writes the session's supervisor binding), revoke a grant, revoke a session (on both
  *   servers, dropping its binding), wake (the agents' server's threads)
+ * - A supervisor is known by gigachad's id of its thread (`session`: tokens, binding file, agent calls); every engine
+ *   call the supervisor's server makes for it (workspace at bind, wake's session lookup, context injection, steer)
+ *   addresses its binding's `engineSession` instead, the engine's id of a moved thread
  * - Once both servers listen it starts the notice delivery to bound supervisor threads (`startThreadSupervisors`),
  *   waking through the supervisor server; delivery errors go to the log; it stops before the servers close
  */
@@ -21,7 +24,7 @@ import { readFile, rm } from "node:fs/promises";
 import { createServer, type Socket } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { EngineError, type SessionId } from "harness-bridge";
+import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import { createToolServer, type Tool, type ToolContext, type ToolGrant, type ToolResult } from "harness-bridge/tools";
 import { connectEngine } from "../base/engine.ts";
 import { unlockFile } from "../base/lock.ts";
@@ -29,11 +32,13 @@ import { onPath } from "../base/spawn.ts";
 import { errorText, writeAtomic } from "../base/util.ts";
 import { AGENT_TOOLS, SUPERVISOR_AGENT_TOOLS, type AgentTool } from "../pi/agent-tools.ts";
 import { startThreadSupervisors } from "../pi/thread-supervisors.ts";
-import { supervisorBindingPath, TOOL_SERVER_NAME, toolServerPaths, type ControlAnswer, type ControlRequest, type SupervisorBinding } from "./tool-server.ts";
+import { readSupervisorBinding, supervisorBindingPath, TOOL_SERVER_NAME, toolServerPaths, type ControlAnswer, type ControlRequest, type SupervisorBinding } from "./tool-server.ts";
 
 const AGENT_CALL_PATH = join(import.meta.dirname, "..", "agent-call.ts");
 const STDERR_TAIL_CHARS = 500;
 const SUPERVISOR_ROLE = "supervisor";
+/** The engine methods the tool server kit calls with a session id as their first argument. */
+const SESSION_METHODS: ReadonlySet<PropertyKey> = new Set(["getSession", "injectContext", "send"]);
 
 const paths = toolServerPaths();
 const log = (line: string) => process.stderr.write(`${new Date().toISOString()} ${line}\n`);
@@ -68,12 +73,30 @@ if (engine === null) {
   process.exit(1);
 }
 
+/** The engine's id of a session: a bound supervisor's `engineSession`, else the session itself. */
+async function engineSessionOf(session: SessionId): Promise<SessionId> {
+  const binding = await readSupervisorBinding(session);
+  return (binding?.engineSession ?? session) as SessionId;
+}
+
+/** `engine` as the supervisor's server calls it: the session of each kit call addresses its engine session. */
+function supervisorEngine(engine: Engine): Engine {
+  return new Proxy(engine, {
+    get(target, property) {
+      const value: unknown = Reflect.get(target, property, target);
+      if (typeof value !== "function") return value;
+      if (!SESSION_METHODS.has(property)) return value.bind(target);
+      return async (session: SessionId, ...rest: unknown[]) => value.call(target, await engineSessionOf(session), ...rest);
+    },
+  });
+}
+
 /** A kit server of `tools` on the port kept in `portPath`, its bound tokens in `statePath`. */
-const startKitServer = async (tools: readonly AgentTool[], statePath: string, portPath: string) => {
+const startKitServer = async (tools: readonly AgentTool[], statePath: string, portPath: string, serverEngine: Engine) => {
   const keptPort = await readFile(portPath, "utf8").catch(() => null);
   const server = await createToolServer({
     name: TOOL_SERVER_NAME,
-    engine,
+    engine: serverEngine,
     tools: tools.map(kitTool),
     statePath,
     ...(keptPort === null ? {} : { port: Number(keptPort) }),
@@ -82,17 +105,17 @@ const startKitServer = async (tools: readonly AgentTool[], statePath: string, po
   return server;
 };
 
-const agentsServer = await startKitServer(AGENT_TOOLS, paths.state, paths.port);
-const supervisorServer = await startKitServer(SUPERVISOR_AGENT_TOOLS, paths.supervisorState, paths.supervisorPort);
+const agentsServer = await startKitServer(AGENT_TOOLS, paths.state, paths.port, engine);
+const supervisorServer = await startKitServer(SUPERVISOR_AGENT_TOOLS, paths.supervisorState, paths.supervisorPort, supervisorEngine(engine));
 const serverOf = (role: string) => (role === SUPERVISOR_ROLE ? supervisorServer : agentsServer);
 
 /** Grants issued and not yet bound or revoked, by their id in the control protocol. */
 const grants = new Map<string, { role: string; grant: ToolGrant }>();
 
-const bindSupervisor = async (grant: ToolGrant, session: SessionId): Promise<void> => {
-  const { workspace } = await engine.getSession(session);
+const bindSupervisor = async (grant: ToolGrant, session: SessionId, engineSession: SessionId): Promise<void> => {
+  const { workspace } = await engine.getSession(engineSession);
   await grant.bind(session);
-  const binding: SupervisorBinding = { session, workspace, boundAt: Date.now() };
+  const binding: SupervisorBinding = { session, ...(engineSession === session ? {} : { engineSession }), workspace, boundAt: Date.now() };
   await writeAtomic(supervisorBindingPath(session), JSON.stringify(binding));
 };
 
@@ -110,7 +133,8 @@ async function answer(request: ControlRequest): Promise<ControlAnswer> {
     if (issued === undefined) return { ok: false, error: `no grant ${request.grant}: it was bound or revoked, or the tool server restarted` };
     grants.delete(request.grant);
     const session = request.session as SessionId;
-    await (issued.role === SUPERVISOR_ROLE ? bindSupervisor(issued.grant, session) : issued.grant.bind(session));
+    const engineSession = (request.engineSession ?? session) as SessionId;
+    await (issued.role === SUPERVISOR_ROLE ? bindSupervisor(issued.grant, session, engineSession) : issued.grant.bind(session));
     return done;
   }
   if (request.op === "revokeGrant") {

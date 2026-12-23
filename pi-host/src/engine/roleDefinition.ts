@@ -36,9 +36,9 @@ import {
   type ResolvedPlace,
   type ThreadDeviations,
 } from "harness-bridge";
-import type { ToolGrant, ToolServer } from "harness-bridge/tools";
+import type { ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
-import { FACTORY_SERVER, type FactoryGrants } from "./factoryGrants.ts";
+import { FACTORY_SERVER, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
 
 /** The repository's `roles/` folder. */
 export const ROLES_DIRECTORY = resolve(import.meta.dir, "../../../roles");
@@ -146,7 +146,7 @@ export async function grantedAgent(
   role: string,
   toolServer: ToolServer | undefined,
   factoryGrants: FactoryGrants,
-): Promise<{ agent: AgentDefinition; grants: ToolGrant[] }> {
+): Promise<{ agent: AgentDefinition; grants: ThreadGrant[] }> {
   const { gigachadTools, factoryTools } = setup;
   const factoryGrant = factoryTools ? await factoryGrants.issue({ role, tools: factoryTools }) : undefined;
   const gigachadGrant = gigachadTools ? toolServer?.issue({ role, tools: gigachadTools }) : undefined;

@@ -1,6 +1,18 @@
 # `src/frontend/features/pi/tools/format.ts`
 
-?
+One-line pass-through re-exporting the conversation feature's tool format helpers under the old Pi path.
+
+Contains only `export * from "@/features/conversation/tools/format"`. Importers use only formatDuration: features/factory/ReviewStep.tsx, TaskTimeline.tsx, WaveOutcome.tsx and features/pi/FactoryTool.tsx.
+
+Consumes:
+- features/conversation/tools/format
+
+Provides:
+- formatDuration (seconds label `0.4s`/`12s`) and the rest of conversation/tools/format as re-exports
+
+Facts:
+- features/factory may import features/pi but not features/conversation (eslint crossFeature list), which is why factory reaches formatDuration through this shim
+- Two other formatDuration functions with different output exist: lib/domain/factory.ts and features/pi/subagents.ts
 
 ## Directory
 

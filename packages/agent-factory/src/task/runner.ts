@@ -12,7 +12,7 @@
  * - Every run records its run facts (`recordLaunch`) before the agent starts: its system parts here, the plugin adds
  *   the role part and first message of a start (`ops.ts`); wave and plan from the task record
  * - A wave's task links the wave's cross-repository dependencies into its slot (`waveSlotDependencies`)
- * - With agents on the t3 engine (`agentEngine`) the agent is a thread in the same slot, and this process runs the task flow the
+ * - With agents on the Pi engine (`agentEngine`) the agent is a thread in the same slot, and this process runs the task flow the
  *   factory plugin runs on Pi (`thread-task.ts`); run facts and records as on Pi
  * - Imports node built-ins, flat `src/` modules and packages from the checkout's `node_modules`
  */

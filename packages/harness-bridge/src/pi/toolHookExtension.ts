@@ -30,7 +30,7 @@ export type ToolApprovalRequest = { toolCallId: string; toolName: string; input:
 export type ToolApprovalAnswer = { allow: true } | { allow: false; reason: string };
 
 /** The part of Pi's extension API this extension uses. */
-type ToolHookExtensionApi = {
+export type ToolHookExtensionApi = {
   on(event: "tool_call", handler: (event: ToolCallEvent, context: ToolCallContext) => Promise<ToolCallBlock | undefined>): void;
 };
 type ToolCallEvent = { toolCallId: string; toolName: string; input: unknown; parentToolCallId?: string };

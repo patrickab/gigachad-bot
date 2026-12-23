@@ -3,7 +3,7 @@
 // Also provides `PiExtras` (the `extras` a Pi harness reads) and the one home of the rules for its agent dir paths,
 // shared by the role loader and the adapters: `agentDirEntryIssue` (linked `agentDirEntries`), `agentDirFileIssue`
 // (copied `agentDirFiles` keys, role `agentDirCopies`) and `overlappingAgentDirEntry` (a copy must not touch a link).
-// Invariants: types, EngineError and those pure validators only; nothing engine-specific (no t3 type) appears here.
+// Invariants: types, EngineError and those pure validators only; nothing engine-specific appears here.
 // Ids are branded strings: a consumer gets them from the engine, or makes one from a string only by a cast.
 
 declare const brand: unique symbol;
@@ -36,21 +36,13 @@ export type Capability =
   | "search"
   | "archive"
   | "pin"
-  | "importSessions"
-  /** Sessions made by `importNative` can take the entries written to their original file since (`resyncNative`). */
-  | "resyncSessions"
   | "checkpoints"
   /** `rewind` and `removeTurn` restore the workspace files too (`restoreFiles`); without it they rewind the conversation only. */
   | "fileRestore"
   | "fork"
-  | "contextInjection"
   | "contextUsage"
   | "usage"
-  | "browser"
-  | "secrets"
-  | "diffs"
   | "images"
-  | "subagents"
   | "structuredOutput"
   | "modelSwitch"
   | "commands"
@@ -186,7 +178,7 @@ export type Model = { id: ModelId; label: string; contextWindow: number | null; 
 export type Harness = { id: HarnessId; label: string; capabilities: ReadonlySet<Capability>; models: Model[] };
 export type UsageMeter = { label: string; usedFraction: number; resetsAt: string | null };
 
-/** `browser`: the engine's own browser for the session's agent, watched through `Engine.browser`. */
+/** `browser`: a browser the engine itself gives the session's agent, not a tool of the harness. */
 export type BuiltinTool =
   | "read"
   | "write"
@@ -247,7 +239,6 @@ export type SessionSummary = {
 export type SearchMatch = { session: SessionId; snippet: string; item?: string };
 
 export type UserContent = { type: "text"; text: string } | { type: "image"; mimeType: string; data: Uint8Array };
-export type ContextBlock = { label: string; text: string };
 
 export type TurnUsage = {
   inputTokens: number;
@@ -260,11 +251,6 @@ export type TurnResult =
   | { status: "completed"; output?: Json; usage: TurnUsage | null }
   | { status: "interrupted" }
   | { status: "failed"; reason: "error" | "output_invalid" | "output_missing"; message: string };
-
-export type ResyncResult = {
-  /** Native entries appended to the session; 0 when the original had nothing new. */
-  appendedEntries: number;
-};
 
 /** Who set a status line or raised a notice. */
 export type ItemOrigin = { kind: "harness" } | { kind: "toolServer"; server: string };
@@ -408,14 +394,6 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
 
 export type ContextUsage = { usedTokens: number; windowTokens: number | null };
 export type Checkpoint = { id: CheckpointId; turn: TurnId; at: string };
-export type FileDiff = {
-  path: string;
-  oldPath?: string;
-  status: "added" | "modified" | "deleted" | "renamed";
-  /** Unified diff. */
-  patch: string;
-};
-export type SecretRequest = { requestId: string; session: SessionId; name: string; description: string };
 
 export type HarnessCommand = {
   /** Without the leading slash. */
@@ -454,7 +432,6 @@ export type EngineEvent = { cursor: Cursor; session: SessionId; at: string } & (
   | { type: "turn.started"; turn: TurnId }
   | { type: "turn.ended"; turn: TurnId; result: TurnResult }
   | { type: "context.usage"; usage: ContextUsage }
-  | { type: "secret.requested"; request: SecretRequest }
   | { type: "dialog.requested"; request: DialogRequest }
   | { type: "dialog.ended"; requestId: string; outcome: "answered" | "cancelled" | "timed_out" }
   /** The whole list after every change, oldest first; `[]` when drained. */
@@ -562,17 +539,6 @@ export interface Engine {
   archive(id: SessionId, archived: boolean): Promise<void>;
   pin(id: SessionId, pinned: boolean): Promise<void>;
   /**
-   * Continues the native session file at `path` as an idle session on `harness`, on a copy of the engine's own.
-   * Idempotent per resolved `path`: while its first session exists, a repeat answers it and leaves out `agent`.
-   * Capability `importSessions`.
-   */
-  importNative(input: { harness: HarnessId; path: string; agent?: AgentDefinition }): Promise<SessionSummary>;
-  /**
-   * Appends to an idle session made by `importNative` the entries its original native file gained since the import
-   * or the last resync, matched by the native entry id. Capability `resyncSessions`.
-   */
-  resyncNative(id: SessionId): Promise<ResyncResult>;
-  /**
    * Answers the turn the message is part of. While a turn runs:
    * - default delivery `send` rejects `conflict`
    * - `steer` answers the running turn, and its text is a `user` item of that turn; accepted as soon as the `send` that
@@ -585,7 +551,6 @@ export interface Engine {
     input: {
       message: UserContent[];
       delivery?: "send" | "steer" | "queue";
-      context?: ContextBlock[];
       outputSchema?: JsonSchema;
     },
   ): Promise<TurnId>;
@@ -608,13 +573,6 @@ export interface Engine {
    */
   rewind(id: SessionId, checkpoint: CheckpointId, opts?: { restoreFiles?: boolean }): Promise<void>;
   fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary>;
-  diff(id: SessionId, range?: { from?: CheckpointId; to?: CheckpointId }): Promise<FileDiff[]>;
-  /**
-   * The stream of the browser the session's agent drives; `not_found` while none runs. `streamUrl` carries its own
-   * authorisation and is valid for connecting for a short time: call again for each new connection.
-   */
-  browser(id: SessionId): Promise<{ streamUrl: string }>;
-  answerSecret(requestId: string, answer: { value: string } | { declined: true }): Promise<void>;
   setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary>;
   commands(id: SessionId): Promise<HarnessCommand[]>;
   /** Answers the turn the command starts, `null` when it runs without one. */

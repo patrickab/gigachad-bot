@@ -15,4 +15,4 @@
 | [`desktop/`](src/desktop.md)    | ? |
 | [`frontend/`](src/frontend.md)  | ? |
 | [`lib/`](src/lib.md)            | ? |
-| [`config.py`](src/config.py.md) | Backend settings read from the environment: storage roots, CORS origins, production checks, the session sweep.… |
+| [`config.py`](src/config.py.md) | Backend settings read from the environment: storage roots, CORS, production checks, the session sweep's owner login. |
