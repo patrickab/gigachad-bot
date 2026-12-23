@@ -1,7 +1,7 @@
 /**
  * The workspaces namespace (contract `workspaces`): an outside agent's long-lived worktree, opened, read, synced,
  * landed, reviewed, renamed, given its commit message and released over the CLI and the supervisor's `factory` tool.
- * - Every call naming a workspace moves its `lastActiveAt` first; open and list first release the idle ones
+ * - Every call naming a workspace moves its `lastActiveAt` first
  * - A `landing` or `reviewing` record read by get or list has its job resumed first (`resumeWorkspaceJob`):
  *   that is how a job survives a restart
  * - The steps live in `src/workspace/`: the record and its open and release in `workspaces.ts`, one module per job
@@ -18,7 +18,6 @@ import {
   findWorkspace,
   listWorkspaces,
   openWorkspace,
-  releaseIdleWorkspaces,
   releaseWorkspace,
   renameWorkspaceBranch,
   storeCommitMessage,
@@ -47,14 +46,12 @@ export const WORKSPACES = namespace({
       help: [
         "- `repo`: a path inside a repository registered with repos.add; `owner`: an opaque handle the factory only stores and filters by",
         "- Answers the WorkspaceView in state open; its `path` is the worktree the outside agent works in",
-        "- First releases every workspace idle longer than its repository's workspaceIdleDays, its open work committed to its branch",
         "- not_found: the repository is not registered; busy: no free pi-slot within the machine's cap (open again later)",
       ].join("\n"),
       params: { repo: REPO, title: str({ description: "A short title of the workspace's work" }), owner: opt(OWNER) },
       mutates: true,
       run: async (params, { cwd }) => {
         const repo = await primaryOf(params.repo, cwd);
-        await releaseIdleWorkspaces();
         return workspaceView(await openWorkspace({ repo, title: params.title, owner: params.owner }));
       },
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} opened`),
@@ -75,13 +72,11 @@ export const WORKSPACES = namespace({
       summary: "List the workspaces that hold a worktree, all or a repository's or an owner's",
       help: [
         "- Answers `{version, workspaces}`: released and landed workspaces left out; `version` is workspaces.get's",
-        "- First releases every workspace idle longer than its repository's workspaceIdleDays, its open work committed to its branch",
       ].join("\n"),
       params: { repo: opt(REPO), owner: opt(OWNER) },
       mutates: true,
       run: async (params, { cwd, env }): Promise<WorkspacesListAnswer> => {
         const repo = params.repo === undefined ? undefined : await primaryOf(params.repo, cwd);
-        await releaseIdleWorkspaces();
         const records = await listWorkspaces({ repo, owner: params.owner });
         for (const record of records) await resumeWorkspaceJob(record, env ?? process.env);
         const workspaces = await Promise.all(records.map(async (record) => workspaceView(await findWorkspace(record.id))));

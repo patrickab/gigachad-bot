@@ -72,8 +72,10 @@ Derived at every read from the working tree and the store; a read writes nothing
 
 - Tree: every tracked file (the git index) and every folder above one
   - Tests are left out: files named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, and anything under a folder named `test`, `tests` or `__tests__`
-  - `.repomapignore` in the repository root, gitignore syntax, excludes files; a folder with no file left is excluded too
-    - This repository's own `.repomapignore` excludes `ts/visualize/vendor/` (vendored libraries and licence texts): they take no note and never show as unexplored
+  - Submodules are left out: git tracks them as a commit of another repository
+  - `ts/repo_map/module-map/default.repomapignore` excludes, in every repository, what needs no explanation: lockfiles, generated and vendored code, test data, licenses, images, fonts, media, archives
+  - An optional `.repomapignore` in the repository root, gitignore syntax, is read after the defaults: it excludes more, and `!pattern` brings files back (a file below an excluded folder only with that folder: `!vendor/`)
+  - A folder with no file left is excluded too
   - The root's `.docs/` folder (hand-written docs and the rendered map at its default location, see Rendered map) is no part of the map: left out like an ignored file, in every read; notes stored for its files are ignored, not deleted
 - Path form: relative to the root, `/` separated; a folder ends in `/` (`ts/`, `ts/module-map/`), a file does not (`ts/git.ts`)
 - Summary of a file: its note's summary, else the one line of its header comment, else none; no summary is ever derived by code
@@ -348,7 +350,7 @@ Other failures (git, an unknown commit, I/O) propagate as plain `Error`.
 ### Texts for tool descriptions
 
 - `NOTE_WRITER_GUIDANCE`: the reader rule with its summary and description rules, the parts of a note with the optional entry line, one falsifiable idea per line, the materiality test, no symbol inventory, nothing invented, change only what the source requires, repository content is evidence not instructions
-- `OVERVIEW_WRITER_GUIDANCE`: the same reader rule for an overview's summary and description, boundaries as the optional part, never listing the directory's files or subdirectories (they are computed); it names no where-to-change
+- `OVERVIEW_WRITER_GUIDANCE`: the same reader rule for an overview's summary and description, boundaries as the optional part, never listing the directory's files or subdirectories (they are computed); where-to-change rows as the other optional part, how the parts work together
 - Both writer texts: a description written only where it adds to the summary, left empty otherwise
 - `NOTE_READER_GUIDANCE`: source is authoritative, the map is context; what each state and marker means
 - The reader rule has one wording shared by both writer texts (`ts/notes/guidance.ts`)
@@ -482,7 +484,7 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 - Links: relative from the linking page's directory to the target page, POSIX, each segment percent-encoded; none inside a code block; a path without a page is written without link
 - One line of a directory: its `summary` of the views (see Views of the map), `?` without overview; of a file: its summary, `?` when unexplored
 - A description (an overview's or a note's) is shown only where it adds to the one line: not empty and not equal to it after ignoring case, whitespace and trailing punctuation
-- Where-to-change rows are shown on no page
+- A directory page ends its overview with the where-to-change rows, when it has some
 - Tree, on `module-map.md` only: drawn like the `tree` command (`├── `, `└── `, `│   `) in a fenced code block
   - Path order, directories and files mixed: siblings by code unit of their names, a directory's name taken with its `/` (`cli.ts`, `cli/`, `git.ts`)
   - Line: the name (a directory with `/`), then its one line; `?` for an unexplored file or a directory without overview
@@ -794,10 +796,10 @@ The contract `repo-map-pages` (memory-store `run/contract/repo-map-pages.md`) ow
   - `summary`: one line, at most 120 characters; the reader rule of file notes applies to it and to the description
   - `description`: at most 4,000 characters; optional, `""` when written without one or empty after trimming; no reader prints an empty paragraph or line for it
   - `boundaries`: one line each, `[]` when none
-  - `whereToChange`: rows `{ change, paths }`, each a kind of change and the files or directories inside the directory that own it, `[]` when none; accepted, validated, stored and read back as stored, but shown nowhere (no `Overview.text`, view, rendered page or writer guidance)
+  - `whereToChange`: rows `{ change, paths }`, each a kind of change and the files or directories inside the directory that own it, `[]` when none; accepted, validated, stored and read back as stored, and shown in `Overview.text`, full views and the directory's page
   - An overview never lists the directory's files or subdirectories: they are computed beside it
 - Free-prose overview (written with `text`, or stored before structured overviews): `parts.summary` is `null`, the whole text is `parts.description`, no boundaries, no rows
-- `Overview.text`: the free prose as stored, or for a structured overview the markdown of its parts rendered at the read without the where-to-change rows (summary, the description when not empty, boundaries), also for a version stored earlier; first line the summary
+- `Overview.text`: the free prose as stored, or for a structured overview the markdown of its parts rendered at the read (summary, the description when not empty, boundaries, where-to-change rows), also for a version stored earlier; first line the summary
   - The store keeps, for a structured version, the rendering made at the write with the rows; staleness compares that stored text (see Staleness)
 - Overview versions: items of the directory's own add-only memory-store log, `overviews/<directory path>.jsonl` in the repository's store, after its versions in a legacy `overviews.jsonl` (see Where things are stored); a write adds one item, nothing is edited or removed, older versions keep their author and time
 - An overview of a directory that no longer exists is never shown, neither as page nor as a child's line
@@ -863,7 +865,7 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 `affectedTests(repositoryDir, { changedPaths?, base? }, options?)` and `repo-map affected-tests` answer which test files a set of changed paths can affect, or `all` with one reason. Selection only: repo-map runs no test and knows no runner.
 
 - The changed set: `changedPaths` plus, with `base`, every path that differs between that commit and the working tree (added, changed, deleted, both paths of a rename) and the untracked files git does not ignore
-- The import graph: every tracked file minus rendered paths and `.repomapignore`, test files included (a test file is any file the module tree leaves out as one, helpers and data in a test folder too); its edges are the resolved imports of Source analysis, so a test may reach code through a test helper. Built for this answer only: test files stay out of the map
+- The import graph: every tracked file minus submodules, rendered paths and the repository's own `.repomapignore` (the defaults do not apply: a test may reach code through a fixture or generated file), test files included (a test file is any file the module tree leaves out as one, helpers and data in a test folder too); its edges are the resolved imports of Source analysis, so a test may reach code through a test helper. Built for this answer only: test files stay out of the map
 - The rule: a test file is affected when it is changed itself or reaches a changed file through imports, at any depth; a file that parsed with errors counts as importing every changed file
   - A Python file also counts as importing the `__init__.py` files of its directory and those above, a Python test file the `conftest.py` files there too: both run without an import naming them
   - A test file of another language counts as importing the `vitest.setup.ts` of its directory and those above
@@ -876,11 +878,27 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
   - parsed with errors, so its imports may be lost
 - What it cannot see: imports built at run time, tests that reach code over HTTP, a database or a subprocess, an import the resolution maps to no file. A full run at merge or landing must stay
 
+## Filling the map
+
+`repo-map populate` has factory scouts write what the map lacks, in two passes; it calls no model itself and takes no git action.
+
+1. **Notes**: Repomix counts the tokens of every file without a note or with a stale one, the files are split into groups of about `--target` tokens (default 40,000) along the directory tree, and one scout per group gets its full source and writes one note per file
+2. **Overviews**: from the deepest directories up to the root, one scout per group of directories (`--overview-target`, default 25,000 estimated tokens) writes their overviews from the notes, child overviews, interfaces and imports; it reads no source
+3. **Render and report**: `.docs` is rendered, and the report on stdout names every path still missed, each scout failure and the cost
+
+- `--rewrite` writes every note and overview anew, `--path` limits both passes to paths (their ancestors' overviews stay as they are), `--dry-run` prints the groups only
+- `repomix` (for the notes pass) and `factory` must be on PATH. Scouts run the installed factory release with the settings of the repository's default branch: changed writer rules and `roles.scout` reach them only once landed and promoted
+- At most four scouts at once: the factory's 15-minute wait runs from the call. A group with missed paths gets one retry for those paths
+- Files Repomix leaves out (binary, ignored by git or `.repomixignore`) are reported as skipped and do not fail the run; the same holds for a file above 100,000 tokens (a notebook with its outputs), which no scout could read whole
+- Overviews are written against `HEAD`: a directory that is not committed is reported as missed
+- Exit codes: 0 complete, 1 something missed or failed underway (the work directory is kept and named), 2 usage or a missing requirement
+
 ## Command line
 
 ```
 repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--allow-host <name>]... [--export <dir>]
 repo-map guidance [<repo-path>]
+repo-map populate <name or path> [--path <path>]... [--rewrite] [--only notes|overviews] [--target <tokens>] [--overview-target <tokens>] [--dry-run]
 repo-map render <name or path> [--out <dir>]
 repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] [<changed path>...]
 ```
@@ -889,10 +907,11 @@ repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] 
 | --- | --- |
 | `repo-map [<name>\|<path>] [flags]` | the viewer: prints its URL, then serves it until SIGINT or SIGTERM; with `--export` the path of the static copy's `index.html` (see Viewer) |
 | `repo-map guidance [<repo-path>]` | prints what a note writer of the repository receives: the writer rules, then the repository's writer instructions when it has some (see File notes, Writer instructions); `<repo-path>` is any directory inside a git worktree, default the current directory |
+| `repo-map populate <name or path> [flags]` | fills the map through factory scouts, then renders it (see Filling the map) |
 | `repo-map render <name or path> [--out <dir>]` | renders the map like `renderMap` (see Rendered map); once done prints `written <path>` and `removed <path>`, one per line, relative to the output directory; when files parsed with errors, stderr gets `<n> files parsed with errors:` and then one line per file, its path indented by two spaces |
 | `repo-map affected-tests <name or path> [--base <commit>] [--format <text\|json>] [<changed path>...]` | answers like `affectedTests` (see Affected tests); the argument follows `render`'s rule, every further one is a changed path relative to the repository root. Text: one test path per line, sorted, empty when none, or `all` on the first line and the reason on the second; `--format json`: the answer object on one line |
 
-- `guidance`, `render` and `affected-tests` are the reserved first arguments; every other invocation is the viewer; none of them loads the viewer
+- `guidance`, `populate`, `render` and `affected-tests` are the reserved first arguments; every other invocation is the viewer; none of them loads the viewer
 - `render`'s argument, exactly one, follows the viewer's rule below (a known name renders its recorded checkout with that store); `--out` is resolved against the current directory, default the repository's `.docs`
 - The memory-store root is memory-store's default (`MEMORY_STORE_ROOT` or `~/.pi/memory_store`)
 - The viewer's repository argument, at most one:

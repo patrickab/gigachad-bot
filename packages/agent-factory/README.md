@@ -65,7 +65,7 @@ An agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinne
 - `commitMessage {id, message}`: what the user agreed to, landed as is. Refused while landing and once ended
 - `rename`: `git branch -m`
 - `release`: commits open work, frees the slot; the branch stays until the target has its commits
-- No `workspaces.*` call naming it for `workspaceIdleDays` (default 7): released at the next `open`/`list`
+- Never released for its age: only a landing or `release` ends it
 - `tasks.wait {workspaces}` waits for a land or review; it, `get` and `list` resume an interrupted one
 - Board: `workspaces` of `waves.list` (`VIEWS.md`)
 
@@ -92,7 +92,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `push` | push a landed target upstream (default `true`) |
 | `render_map` | a landing first commits the changed rendered map (default `true`) |
 | `review_preview`, `preview` | the app the final review checks live if the wave touches a `user_visible` path (`start`, `stop`: argv; `user_visible`: globs; `ready_timeout_s`, default 300); clients only |
-| `settings` | repo settings (`maxRounds`, `models`, `roles`, `workspaceIdleDays`, ...) under start overrides |
+| `settings` | repo settings (`maxRounds`, `models`, `roles`, ...) under start overrides |
 
 Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (passing then: `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither); every other gate run runs the whole suite.
 

@@ -28,8 +28,8 @@ Carries on by itself what a click on Review or Merge started (contract workspace
 | [`POLL_SECONDS`](#interface-POLL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/workspace_follow_ups.py:47` |
 | [`advance`](#interface-advance) | function | ×0 | ×0 | Take the next step of every pending follow-up no other round is at. | `src/lib/workspace_follow_ups.py:66-70` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/workspace_follow_ups.py:45` |
-| [`start`](#interface-start) | function | ×0 | ×0 | Advance the pending follow-ups in the background, for the backend's lifetime. | `src/lib/workspace_follow_ups.py:282-285` |
-| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/workspace_follow_ups.py:288-294` |
+| [`start`](#interface-start) | function | ×0 | ×0 | Advance the pending follow-ups in the background, for the backend's lifetime. | `src/lib/workspace_follow_ups.py:283-286` |
+| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/workspace_follow_ups.py:289-295` |
 
 <a id="interface-BRIEF_REQUEST"></a>
 
@@ -91,7 +91,7 @@ log
 
 <a id="interface-start"></a>
 
-**`start`** · `src/lib/workspace_follow_ups.py:282-285` · function · ×0 files · ×0 uses
+**`start`** · `src/lib/workspace_follow_ups.py:283-286` · function · ×0 files · ×0 uses
 
 ```python
 def start(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None
@@ -101,7 +101,7 @@ Advance the pending follow-ups in the background, for the backend's lifetime.
 
 <a id="interface-stop"></a>
 
-**`stop`** · `src/lib/workspace_follow_ups.py:288-294` · function · ×0 files · ×0 uses
+**`stop`** · `src/lib/workspace_follow_ups.py:289-295` · function · ×0 files · ×0 uses
 
 ```python
 async def stop() -> None

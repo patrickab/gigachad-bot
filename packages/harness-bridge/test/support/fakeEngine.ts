@@ -136,6 +136,7 @@ export class FakeEngine implements Engine {
   removeTurn = unsupported<Engine["removeTurn"]>("removeTurn");
   contextBreakdown = unsupported<Engine["contextBreakdown"]>("contextBreakdown");
   setAgent = unsupported<Engine["setAgent"]>("setAgent");
+  moveSession = unsupported<Engine["moveSession"]>("moveSession");
   injectContext = unsupported<Engine["injectContext"]>("injectContext");
 
   events(): AsyncIterable<never> {

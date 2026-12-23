@@ -42,9 +42,9 @@ Framework-free stores the React layers bind to. Thread and session lists are key
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×13 | ×32 |  | `src/frontend/lib/client/state/liveThread.ts:48-59` |
+| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×14 | ×34 |  | `src/frontend/lib/client/state/liveThread.ts:48-59` |
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×14 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
-| [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×7 | ×8 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:80-87` |
+| [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×8 | ×9 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:80-87` |
 | [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×5 | ×32 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:26-34` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | constant | ×5 | ×5 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:76-84` |
 | [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×4 | ×10 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:42-49` |
@@ -116,7 +116,7 @@ Framework-free stores the React layers bind to. Thread and session lists are key
 | [`watchThreadWorkspace`](state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | function | ×1 | ×1 | Poll the thread's workspace while at least one caller watches it; the returned function ends this caller's watch. | `src/frontend/lib/client/state/threadWorkspace.ts:52-65` |
 | [`worktreesResource`](state/resources.ts.md#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by mount path. | `src/frontend/lib/client/state/resources.ts:93` |
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:48-59` · interface · ×13 files · ×32 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:48-59` · interface · ×14 files · ×34 uses
 
 ```ts
 export interface LiveThreadState
@@ -128,7 +128,7 @@ export interface LiveThreadState
 export interface Transcript
 ```
 
-**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:80-87` · function · ×7 files · ×8 uses
+**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:80-87` · function · ×8 files · ×9 uses
 
 ```ts
 export function liveThread(threadId: string): LiveThread

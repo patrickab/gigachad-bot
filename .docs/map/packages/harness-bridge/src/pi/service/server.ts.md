@@ -22,6 +22,7 @@ The Pi service: one long-lived process per `stateDir` that answers its clients o
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/main.ts`](main.ts.md)
 - [`packages/harness-bridge/src/pi/service/models.ts`](models.ts.md)
+- [`packages/harness-bridge/src/pi/service/moveSession.ts`](moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
@@ -32,7 +33,7 @@ The Pi service: one long-lived process per `stateDir` that answers its clients o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceApi`](#interface-ServiceApi) | type | ×9 | ×12 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:58-72` |
+| [`ServiceApi`](#interface-ServiceApi) | type | ×10 | ×13 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:58-72` |
 | [`ServiceLaunch`](#interface-ServiceLaunch) | type | ×2 | ×5 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/service/server.ts:45-53` |
 | [`ServiceModule`](#interface-ServiceModule) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/server.ts:74` |
 | [`ServiceSettings`](#interface-ServiceSettings) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/server.ts:35-42` |
@@ -42,7 +43,7 @@ The Pi service: one long-lived process per `stateDir` that answers its clients o
 
 <a id="interface-ServiceApi"></a>
 
-**`ServiceApi`** · `packages/harness-bridge/src/pi/service/server.ts:58-72` · type · ×9 files · ×12 uses
+**`ServiceApi`** · `packages/harness-bridge/src/pi/service/server.ts:58-72` · type · ×10 files · ×13 uses
 
 ```ts
 export type ServiceApi

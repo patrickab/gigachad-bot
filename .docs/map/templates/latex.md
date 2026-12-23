@@ -15,3 +15,7 @@
 | [`presentation/`](latex/presentation.md) | ? |
 | [`AGENTS.md`](latex/AGENTS.md.md)        | ? |
 | [`render.py`](latex/render.py.md)        | Render each template set's primitives into example.tex, build example.pdf and one preview PNG per primitive. |
+
+## Imports from
+
+- [`src/lib/`](../src/lib.md)

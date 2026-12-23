@@ -75,20 +75,20 @@
 | --- | --- | --- | --- | --- | --- |
 | [`callFactory`](client/api/factory.ts.md#interface-callFactory) | function | ×18 | ×34 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
 | [`callFactory`](client/api/factory.ts.md#interface-callFactory) | re-export | ×18 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
-| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×13 | ×32 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:21` |
-| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×13 | ×32 |  | `src/frontend/lib/client/state/liveThread.ts:48-59` |
-| [`components`](client/generated/openapi.ts.md#interface-components) | interface | ×11 | ×11 |  | `src/frontend/lib/client/generated/openapi.ts:3271-6062` |
+| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×14 | ×34 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:21` |
+| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×14 | ×34 |  | `src/frontend/lib/client/state/liveThread.ts:48-59` |
+| [`components`](client/generated/openapi.ts.md#interface-components) | interface | ×11 | ×11 |  | `src/frontend/lib/client/generated/openapi.ts:3331-6139` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | re-export | ×10 | ×49 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
-| [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | re-export | ×10 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
-| [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | function | ×10 | ×15 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src. | `src/frontend/lib/client/urls.ts:52-54` |
+| [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | re-export | ×10 | ×14 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
+| [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | function | ×10 | ×14 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
 | [`ApiError`](client/http/request.ts.md#interface-ApiError) | class | ×9 | ×10 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`ApiError`](client/http/request.ts.md#interface-ApiError) | re-export | ×9 | ×10 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:53-56` |
 | [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×9 | ×14 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×14 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×14 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
-| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | re-export | ×7 | ×8 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:21` |
-| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | function | ×7 | ×8 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:80-87` |
+| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | re-export | ×8 | ×9 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:21` |
+| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | function | ×8 | ×9 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:80-87` |
 | [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×6 | ×10 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:26` |
 | [`fetchBytes`](client/http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
 | [`fetchBytes`](client/http/bytes.ts.md#interface-fetchBytes) | re-export | ×6 | ×6 | from src/frontend/lib/client/http/bytes.ts | `src/frontend/lib/client/index.ts:7` |
@@ -154,6 +154,8 @@
 | [`watchDocumentLists`](client/state/resources.ts.md#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:174-234` |
 | [`writeBinaryDocument`](client/api/documents.ts.md#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/documents.ts:66-69` |
 | [`writeBinaryDocument`](client/api/documents.ts.md#interface-writeBinaryDocument) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
+| [`BrowserPage`](client/streams/threadBrowser.ts.md#interface-BrowserPage) | re-export | ×2 | ×3 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:18` |
+| [`BrowserPage`](client/streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:33-38` |
 | [`BrowserStatus`](client/streams/threadBrowser.ts.md#interface-BrowserStatus) | re-export | ×2 | ×4 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:18` |
 | [`BrowserStatus`](client/streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as pi-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:14-22` |
 | [`CanvasEndpoint`](client/api/canvases.ts.md#interface-CanvasEndpoint) | type | ×2 | ×5 | API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's. | `src/frontend/lib/client/api/canvases.ts:16` |
@@ -222,11 +224,11 @@
 | [`writeArchitectureSource`](client/api/architecture.ts.md#interface-writeArchitectureSource) | function | ×2 | ×2 | Replaces `path` with `content`; rejected unless the model then parses without errors. | `src/frontend/lib/client/api/architecture.ts:29-31` |
 | [`writeArchitectureSource`](client/api/architecture.ts.md#interface-writeArchitectureSource) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/index.ts:11` |
 | [`BrowserConnection`](client/streams/threadBrowser.ts.md#interface-BrowserConnection) | re-export | ×1 | ×3 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:18` |
-| [`BrowserConnection`](client/streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:45-49` |
+| [`BrowserConnection`](client/streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:53-57` |
 | [`BrowserFrame`](client/streams/threadBrowser.ts.md#interface-BrowserFrame) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:18` |
 | [`BrowserFrame`](client/streams/threadBrowser.ts.md#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:25-30` |
 | [`BrowserInput`](client/streams/threadBrowser.ts.md#interface-BrowserInput) | re-export | ×1 | ×2 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:18` |
-| [`BrowserInput`](client/streams/threadBrowser.ts.md#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates, the shapes agent-browser's stream takes. | `src/frontend/lib/client/streams/threadBrowser.ts:35-40` |
+| [`BrowserInput`](client/streams/threadBrowser.ts.md#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates, the shapes agent-browser's stream takes. | `src/frontend/lib/client/streams/threadBrowser.ts:43-48` |
 | [`Capability`](domain/threads.ts.md#interface-Capability) | re-export | ×1 | ×3 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`ChangeEvent`](client/streams/changes.ts.md#interface-ChangeEvent) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
 | [`ChangeEvent`](client/streams/changes.ts.md#interface-ChangeEvent) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/changes.ts:12-22` |
@@ -252,7 +254,7 @@
 | [`LiveThread`](client/state/liveThread.ts.md#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:61-67` |
 | [`Model`](domain/threads.ts.md#interface-Model) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`MouseButton`](client/streams/threadBrowser.ts.md#interface-MouseButton) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:18` |
-| [`MouseButton`](client/streams/threadBrowser.ts.md#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:32` |
+| [`MouseButton`](client/streams/threadBrowser.ts.md#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:40` |
 | [`NestedToolCall`](domain/threads.ts.md#interface-NestedToolCall) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`NoticeAction`](domain/threads.ts.md#interface-NoticeAction) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`PendingMessage`](domain/threads.ts.md#interface-PendingMessage) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
@@ -276,7 +278,7 @@
 | [`SharedResource`](client/api/shareLinks.ts.md#interface-SharedResource) | type | ×1 | ×1 | What a link opens and how. Only the resource's name is shown, never the owner's key. | `src/frontend/lib/client/api/shareLinks.ts:17` |
 | [`SharedResource`](client/api/shareLinks.ts.md#interface-SharedResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ThreadBrowserSession`](client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:18` |
-| [`ThreadBrowserSession`](client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:59-68` |
+| [`ThreadBrowserSession`](client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:69-78` |
 | [`ThreadCommand`](domain/threads.ts.md#interface-ThreadCommand) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`ThreadContextFold`](domain/threads.ts.md#interface-ThreadContextFold) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
 | [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | re-export | ×1 | ×4 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:26` |
@@ -303,7 +305,7 @@
 | [`answerThreadSecret`](client/api/threads.ts.md#interface-answerThreadSecret) | function | ×1 | ×1 | Answer with a `bw://` or `op://` reference (resolved by the backend), else with the literal value; a refused answer… | `src/frontend/lib/client/api/threads.ts:258-262` |
 | [`answerThreadSecret`](client/api/threads.ts.md#interface-answerThreadSecret) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`apiWsUrl`](client/urls.ts.md#interface-apiWsUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
-| [`apiWsUrl`](client/urls.ts.md#interface-apiWsUrl) | function | ×1 | ×1 | WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to… | `src/frontend/lib/client/urls.ts:70-72` |
+| [`apiWsUrl`](client/urls.ts.md#interface-apiWsUrl) | function | ×1 | ×1 | WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to… | `src/frontend/lib/client/urls.ts:76-78` |
 | [`applyChatStreamEvent`](client/http/streaming.ts.md#interface-applyChatStreamEvent) | function | ×1 | ×2 | Mutates `msg` in place; the chat store publishes the copy. | `src/frontend/lib/client/http/streaming.ts:70-88` |
 | [`applyChatStreamEvent`](client/http/streaming.ts.md#interface-applyChatStreamEvent) | re-export | ×1 | ×2 | from src/frontend/lib/client/http/streaming.ts | `src/frontend/lib/client/index.ts:10` |
 | [`archiveSessionRow`](client/state/sessionRows.ts.md#interface-archiveSessionRow) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:24` |
@@ -443,7 +445,7 @@
 | [`landThreadWorkspace`](client/api/threadWorkspace.ts.md#interface-landThreadWorkspace) | function | ×1 | ×1 | Land the thread's workspace on its target branch. | `src/frontend/lib/client/api/threadWorkspace.ts:19-21` |
 | [`landThreadWorkspace`](client/api/threadWorkspace.ts.md#interface-landThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`latexPreviewUrl`](client/urls.ts.md#interface-latexPreviewUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
-| [`latexPreviewUrl`](client/urls.ts.md#interface-latexPreviewUrl) | function | ×1 | ×1 | URL of the preview image of slide primitive `id` (`&lt;group>/&lt;name>`) of template set `theme`, `version` changes whenever… | `src/frontend/lib/client/urls.ts:57-59` |
+| [`latexPreviewUrl`](client/urls.ts.md#interface-latexPreviewUrl) | function | ×1 | ×1 | URL of the preview image of slide primitive `id` (`&lt;group>/&lt;name>`) of template set `theme`, `version` changes whenever… | `src/frontend/lib/client/urls.ts:63-65` |
 | [`listDecided`](client/api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/client/api/decisions.ts:21-25` |
 | [`listDecided`](client/api/decisions.ts.md#interface-listDecided) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
 | [`listOpenAsks`](client/api/decisions.ts.md#interface-listOpenAsks) | function | ×1 | ×1 | The open asks, oldest first. | `src/frontend/lib/client/api/decisions.ts:9-12` |
@@ -471,7 +473,7 @@
 | [`moveProjectCard`](client/api/projects.ts.md#interface-moveProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:46-49` |
 | [`moveProjectCard`](client/api/projects.ts.md#interface-moveProjectCard) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`neovimSessionUrl`](client/urls.ts.md#interface-neovimSessionUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
-| [`neovimSessionUrl`](client/urls.ts.md#interface-neovimSessionUrl) | function | ×1 | ×1 | WebSocket for one Neovim terminal session, see `backend/routes/neovim.py`. | `src/frontend/lib/client/urls.ts:75-77` |
+| [`neovimSessionUrl`](client/urls.ts.md#interface-neovimSessionUrl) | function | ×1 | ×1 | WebSocket for one Neovim terminal session, see `backend/routes/neovim.py`. | `src/frontend/lib/client/urls.ts:81-83` |
 | [`objectUrlOf`](client/api/uploads.ts.md#interface-objectUrlOf) | function | ×1 | ×1 | The `blob:` URL of `file`, the same one on every call until `releaseObjectUrl`. | `src/frontend/lib/client/api/uploads.ts:26-32` |
 | [`objectUrlOf`](client/api/uploads.ts.md#interface-objectUrlOf) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`observeSessionThreads`](client/state/sessionRows.ts.md#interface-observeSessionThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:24` |
@@ -493,7 +495,7 @@
 | [`openPdfAnnotations`](client/api/canvases.ts.md#interface-openPdfAnnotations) | function | ×1 | ×1 | Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use. | `src/frontend/lib/client/api/canvases.ts:10-13` |
 | [`openPdfAnnotations`](client/api/canvases.ts.md#interface-openPdfAnnotations) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`openThreadBrowser`](client/streams/threadBrowser.ts.md#interface-openThreadBrowser) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:18` |
-| [`openThreadBrowser`](client/streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. | `src/frontend/lib/client/streams/threadBrowser.ts:107-205` |
+| [`openThreadBrowser`](client/streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. | `src/frontend/lib/client/streams/threadBrowser.ts:125-225` |
 | [`openWorkbenchChat`](client/api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:79-89` |
 | [`openWorkbenchChat`](client/api/workbench.ts.md#interface-openWorkbenchChat) | re-export | ×1 | ×4 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`overruleDecided`](client/api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Stores the overrule, then delivers it to the decider. 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:28-30` |
@@ -550,6 +552,8 @@
 | [`renameProject`](client/api/projects.ts.md#interface-renameProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`renameThreadWorkspace`](client/api/threadWorkspace.ts.md#interface-renameThreadWorkspace) | function | ×1 | ×1 | Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or… | `src/frontend/lib/client/api/threadWorkspace.ts:24-26` |
 | [`renameThreadWorkspace`](client/api/threadWorkspace.ts.md#interface-renameThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
+| [`reportWidgetError`](client/api/threads.ts.md#interface-reportWidgetError) | function | ×1 | ×1 | Hand a script error of a shown widget to the thread's agent, with the next message. | `src/frontend/lib/client/api/threads.ts:282-285` |
+| [`reportWidgetError`](client/api/threads.ts.md#interface-reportWidgetError) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`resetResources`](client/state/resource.ts.md#interface-resetResources) | function | ×1 | ×1 | Forget every resource's value and read in progress without notifying, so one test's values never reach the next. | `src/frontend/lib/client/state/resource.ts:222-225` |
 | [`retryWhenStale`](client/state/resource.ts.md#interface-retryWhenStale) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:22` |
 | [`retryWhenStale`](client/state/resource.ts.md#interface-retryWhenStale) | function | ×1 | ×1 | Run `read` once at the next `revalidateStale`, unless `signal` aborted by then. | `src/frontend/lib/client/state/resource.ts:214-219` |
@@ -568,7 +572,7 @@
 | [`runThreadShell`](client/api/threads.ts.md#interface-runThreadShell) | function | ×1 | ×1 | Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next… | `src/frontend/lib/client/api/threads.ts:126-129` |
 | [`runThreadShell`](client/api/threads.ts.md#interface-runThreadShell) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`sandboxAssetUrl`](client/urls.ts.md#interface-sandboxAssetUrl) | re-export | ×1 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
-| [`sandboxAssetUrl`](client/urls.ts.md#interface-sandboxAssetUrl) | function | ×1 | ×2 |  | `src/frontend/lib/client/urls.ts:61-63` |
+| [`sandboxAssetUrl`](client/urls.ts.md#interface-sandboxAssetUrl) | function | ×1 | ×2 |  | `src/frontend/lib/client/urls.ts:67-69` |
 | [`saveModelDefaults`](client/api/models.ts.md#interface-saveModelDefaults) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:29-31` |
 | [`saveModelDefaults`](client/api/models.ts.md#interface-saveModelDefaults) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
 | [`saveModelProviders`](client/api/models.ts.md#interface-saveModelProviders) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:14-19` |
@@ -624,13 +628,15 @@
 | [`templateSetsResource`](client/state/resources.ts.md#interface-templateSetsResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:23` |
 | [`templateSetsResource`](client/state/resources.ts.md#interface-templateSetsResource) | constant | ×1 | ×1 | The LaTeX template sets a new file can start from. | `src/frontend/lib/client/state/resources.ts:96` |
 | [`terminalSessionUrl`](client/urls.ts.md#interface-terminalSessionUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
-| [`terminalSessionUrl`](client/urls.ts.md#interface-terminalSessionUrl) | function | ×1 | ×1 | WebSocket for one shell terminal session, see `backend/routes/terminal.py`. | `src/frontend/lib/client/urls.ts:80-82` |
+| [`terminalSessionUrl`](client/urls.ts.md#interface-terminalSessionUrl) | function | ×1 | ×1 | WebSocket for one shell terminal session, see `backend/routes/terminal.py`. | `src/frontend/lib/client/urls.ts:86-88` |
 | [`threadListResource`](client/state/threadLists.ts.md#interface-threadListResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/threadLists.ts | `src/frontend/lib/client/index.ts:25` |
 | [`threadListResource`](client/state/threadLists.ts.md#interface-threadListResource) | function | ×1 | ×1 | The user's threads matching `filter`. | `src/frontend/lib/client/state/threadLists.ts:24-26` |
 | [`threadOfSession`](client/state/sessionRows.ts.md#interface-threadOfSession) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:24` |
 | [`threadOfSession`](client/state/sessionRows.ts.md#interface-threadOfSession) | function | ×1 | ×2 | The listed thread of Pi session `sessionId`: the thread with that id or imported from that file. Null when none is… | `src/frontend/lib/client/state/sessionRows.ts:258-262` |
 | [`threadUsageResource`](client/state/threadUsage.ts.md#interface-threadUsageResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/threadUsage.ts | `src/frontend/lib/client/index.ts:27` |
 | [`threadUsageResource`](client/state/threadUsage.ts.md#interface-threadUsageResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/threadUsage.ts:9-11` |
+| [`threadWidgetPageUrl`](client/urls.ts.md#interface-threadWidgetPageUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
+| [`threadWidgetPageUrl`](client/urls.ts.md#interface-threadWidgetPageUrl) | function | ×1 | ×1 | A widget of a thread as a page of its own, in a sandbox without access to the app. | `src/frontend/lib/client/urls.ts:58-60` |
 | [`topicTree`](client/api/memory.ts.md#interface-topicTree) | function | ×1 | ×2 | The topics below `path` with all levels under them, the whole tree without it. | `src/frontend/lib/client/api/memory.ts:25-27` |
 | [`topicTree`](client/api/memory.ts.md#interface-topicTree) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/memory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`transcribeDictation`](client/api/system.ts.md#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:57-61` |
@@ -671,17 +677,17 @@ params: the factory reads it from the CLI's environment, never from params.
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](client/api/factory.ts.md#interface-callFactory)
 
-**`LiveThreadState`** · `src/frontend/lib/client/index.ts:21` · re-export · ×13 files · ×32 uses
+**`LiveThreadState`** · `src/frontend/lib/client/index.ts:21` · re-export · ×14 files · ×34 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md#interface-LiveThreadState)
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:48-59` · interface · ×13 files · ×32 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:48-59` · interface · ×14 files · ×34 uses
 
 ```ts
 export interface LiveThreadState
 ```
 
-**`components`** · `src/frontend/lib/client/generated/openapi.ts:3271-6062` · interface · ×11 files · ×11 uses
+**`components`** · `src/frontend/lib/client/generated/openapi.ts:3331-6139` · interface · ×11 files · ×11 uses
 
 ```ts
 export interface components
@@ -691,17 +697,17 @@ export interface components
 
 Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-ThreadItem)
 
-**`fileViewerRawUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×10 files · ×15 uses
+**`fileViewerRawUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×10 files · ×14 uses
 
 Defined in [`src/frontend/lib/client/urls.ts`](client/urls.ts.md#interface-fileViewerRawUrl)
 
-**`fileViewerRawUrl`** · `src/frontend/lib/client/urls.ts:52-54` · function · ×10 files · ×15 uses
+**`fileViewerRawUrl`** · `src/frontend/lib/client/urls.ts:52-55` · function · ×10 files · ×14 uses
 
 ```ts
-export function fileViewerRawUrl(path: string): string
+export function fileViewerRawUrl(path: string, version = 0): string
 ```
 
-Direct URL to a file's raw bytes (images, PDFs), usable as an `<img>`/PDF src.
+Direct URL to a file's raw bytes (images, PDFs), usable as an `<img>`/PDF src; a new `version` makes the browser read a changed file again.
 
 **`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×9 files · ×10 uses
 
@@ -738,11 +744,11 @@ Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface
 export interface Transcript
 ```
 
-**`liveThread`** · `src/frontend/lib/client/index.ts:21` · re-export · ×7 files · ×8 uses
+**`liveThread`** · `src/frontend/lib/client/index.ts:21` · re-export · ×8 files · ×9 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md#interface-liveThread)
 
-**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:80-87` · function · ×7 files · ×8 uses
+**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:80-87` · function · ×8 files · ×9 uses
 
 ```ts
 export function liveThread(threadId: string): LiveThread
@@ -1125,6 +1131,18 @@ export async function writeBinaryDocument(slug: string, filename: string, blob: 
 **`writeBinaryDocument`** · `src/frontend/lib/client/index.ts:11` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/api/documents.ts`](client/api/documents.ts.md#interface-writeBinaryDocument)
+
+**`BrowserPage`** · `src/frontend/lib/client/index.ts:18` · re-export · ×2 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](client/streams/threadBrowser.ts.md#interface-BrowserPage)
+
+**`BrowserPage`** · `src/frontend/lib/client/streams/threadBrowser.ts:33-38` · interface · ×2 files · ×3 uses
+
+```ts
+export interface BrowserPage
+```
+
+A page the agent has open in its browser; the stream shows the active one.
 
 **`BrowserStatus`** · `src/frontend/lib/client/index.ts:18` · re-export · ×2 files · ×4 uses
 
@@ -1524,7 +1542,7 @@ Defined in [`src/frontend/lib/client/api/architecture.ts`](client/api/architectu
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](client/streams/threadBrowser.ts.md#interface-BrowserConnection)
 
-**`BrowserConnection`** · `src/frontend/lib/client/streams/threadBrowser.ts:45-49` · interface · ×1 files · ×3 uses
+**`BrowserConnection`** · `src/frontend/lib/client/streams/threadBrowser.ts:53-57` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface BrowserConnection
@@ -1546,7 +1564,7 @@ One screencast frame: a base64 JPEG of the page at its device size in CSS pixels
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](client/streams/threadBrowser.ts.md#interface-BrowserInput)
 
-**`BrowserInput`** · `src/frontend/lib/client/streams/threadBrowser.ts:35-40` · type · ×1 files · ×2 uses
+**`BrowserInput`** · `src/frontend/lib/client/streams/threadBrowser.ts:43-48` · type · ×1 files · ×2 uses
 
 ```ts
 export type BrowserInput
@@ -1684,7 +1702,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](client/streams/threadBrowser.ts.md#interface-MouseButton)
 
-**`MouseButton`** · `src/frontend/lib/client/streams/threadBrowser.ts:32` · type · ×1 files · ×1 uses
+**`MouseButton`** · `src/frontend/lib/client/streams/threadBrowser.ts:40` · type · ×1 files · ×1 uses
 
 ```ts
 export type MouseButton
@@ -1812,7 +1830,7 @@ Defined in [`src/frontend/lib/client/api/shareLinks.ts`](client/api/shareLinks.t
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession)
 
-**`ThreadBrowserSession`** · `src/frontend/lib/client/streams/threadBrowser.ts:59-68` · interface · ×1 files · ×1 uses
+**`ThreadBrowserSession`** · `src/frontend/lib/client/streams/threadBrowser.ts:69-78` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadBrowserSession
@@ -1954,7 +1972,7 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#i
 
 Defined in [`src/frontend/lib/client/urls.ts`](client/urls.ts.md#interface-apiWsUrl)
 
-**`apiWsUrl`** · `src/frontend/lib/client/urls.ts:70-72` · function · ×1 files · ×1 uses
+**`apiWsUrl`** · `src/frontend/lib/client/urls.ts:76-78` · function · ×1 files · ×1 uses
 
 ```ts
 export function apiWsUrl(path: string): string
@@ -2763,7 +2781,7 @@ Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](client/api/threadW
 
 Defined in [`src/frontend/lib/client/urls.ts`](client/urls.ts.md#interface-latexPreviewUrl)
 
-**`latexPreviewUrl`** · `src/frontend/lib/client/urls.ts:57-59` · function · ×1 files · ×1 uses
+**`latexPreviewUrl`** · `src/frontend/lib/client/urls.ts:63-65` · function · ×1 files · ×1 uses
 
 ```ts
 export function latexPreviewUrl(theme: string, id: string, version: number): string
@@ -2921,7 +2939,7 @@ Defined in [`src/frontend/lib/client/api/projects.ts`](client/api/projects.ts.md
 
 Defined in [`src/frontend/lib/client/urls.ts`](client/urls.ts.md#interface-neovimSessionUrl)
 
-**`neovimSessionUrl`** · `src/frontend/lib/client/urls.ts:75-77` · function · ×1 files · ×1 uses
+**`neovimSessionUrl`** · `src/frontend/lib/client/urls.ts:81-83` · function · ×1 files · ×1 uses
 
 ```ts
 export function neovimSessionUrl(): string
@@ -3053,7 +3071,7 @@ Defined in [`src/frontend/lib/client/api/canvases.ts`](client/api/canvases.ts.md
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](client/streams/threadBrowser.ts.md#interface-openThreadBrowser)
 
-**`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:107-205` · function · ×1 files · ×1 uses
+**`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:125-225` · function · ×1 files · ×1 uses
 
 ```ts
 export function openThreadBrowser(threadId: string, listener: ThreadBrowserListener): ThreadBrowserSession
@@ -3381,6 +3399,18 @@ Rename the branch of the thread's workspace; the factory refuses a taken or inva
 
 Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](client/api/threadWorkspace.ts.md#interface-renameThreadWorkspace)
 
+**`reportWidgetError`** · `src/frontend/lib/client/api/threads.ts:282-285` · function · ×1 files · ×1 uses
+
+```ts
+export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void>
+```
+
+Hand a script error of a shown widget to the thread's agent, with the next message.
+
+**`reportWidgetError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-reportWidgetError)
+
 **`resetResources`** · `src/frontend/lib/client/state/resource.ts:222-225` · function · ×1 files · ×1 uses
 
 ```ts
@@ -3489,7 +3519,7 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#i
 
 Defined in [`src/frontend/lib/client/urls.ts`](client/urls.ts.md#interface-sandboxAssetUrl)
 
-**`sandboxAssetUrl`** · `src/frontend/lib/client/urls.ts:61-63` · function · ×1 files · ×2 uses
+**`sandboxAssetUrl`** · `src/frontend/lib/client/urls.ts:67-69` · function · ×1 files · ×2 uses
 
 ```ts
 export function sandboxAssetUrl(assetPath: string): string
@@ -3803,7 +3833,7 @@ The LaTeX template sets a new file can start from.
 
 Defined in [`src/frontend/lib/client/urls.ts`](client/urls.ts.md#interface-terminalSessionUrl)
 
-**`terminalSessionUrl`** · `src/frontend/lib/client/urls.ts:80-82` · function · ×1 files · ×1 uses
+**`terminalSessionUrl`** · `src/frontend/lib/client/urls.ts:86-88` · function · ×1 files · ×1 uses
 
 ```ts
 export function terminalSessionUrl(): string
@@ -3845,6 +3875,18 @@ Defined in [`src/frontend/lib/client/state/threadUsage.ts`](client/state/threadU
 ```ts
 export function threadUsageResource(threadId: string): Resource<ThreadUsage>
 ```
+
+**`threadWidgetPageUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/urls.ts`](client/urls.ts.md#interface-threadWidgetPageUrl)
+
+**`threadWidgetPageUrl`** · `src/frontend/lib/client/urls.ts:58-60` · function · ×1 files · ×1 uses
+
+```ts
+export function threadWidgetPageUrl(threadId: string, widget: string): string
+```
+
+A widget of a thread as a page of its own, in a sandbox without access to the app.
 
 **`topicTree`** · `src/frontend/lib/client/api/memory.ts:25-27` · function · ×1 files · ×2 uses
 

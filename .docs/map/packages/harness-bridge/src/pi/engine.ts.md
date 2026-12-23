@@ -32,6 +32,7 @@ Invariants:
 - [`packages/harness-bridge/src/pi/service/injectedContext.ts`](service/injectedContext.ts.md)
 - [`packages/harness-bridge/src/pi/service/marks.ts`](service/marks.ts.md)
 - [`packages/harness-bridge/src/pi/service/modelSwitch.ts`](service/modelSwitch.ts.md)
+- [`packages/harness-bridge/src/pi/service/moveSession.ts`](service/moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/protocol.ts`](service/protocol.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](service/search.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionDeletion.ts`](service/sessionDeletion.ts.md)
@@ -49,11 +50,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:79-234` |
+| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:80-240` |
 
 <a id="interface-PiEngine"></a>
 
-**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:79-234` · class · ×1 files · ×1 uses
+**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:80-240` · class · ×1 files · ×1 uses
 
 ```ts
 export class PiEngine implements Engine

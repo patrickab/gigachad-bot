@@ -13,6 +13,7 @@ Calls back with every changed file of a watch set: disk files through the file w
 
 ## Imported by
 
+- [`src/frontend/features/editor/RawFileView.tsx`](../features/editor/RawFileView.tsx.md)
 - [`src/frontend/features/editor/diff/useDiffNeovim.ts`](../features/editor/diff/useDiffNeovim.ts.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](../features/editor/useWorkbenchEditor.ts.md)
 - [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](../features/mobile/workbench/DocumentScreen.tsx.md)
@@ -23,11 +24,11 @@ Calls back with every changed file of a watch set: disk files through the file w
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFollowFiles`](#interface-useFollowFiles) | function | ×5 | ×5 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:16-34` |
+| [`useFollowFiles`](#interface-useFollowFiles) | function | ×6 | ×6 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:16-34` |
 
 <a id="interface-useFollowFiles"></a>
 
-**`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:16-34` · function · ×5 files · ×5 uses
+**`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:16-34` · function · ×6 files · ×6 uses
 
 ```ts
 export function useFollowFiles(files: readonly string[], onChange: (path: string) => void, folders: readonly string[] = []): void

@@ -22,7 +22,7 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/features/conversation/tools/HtmlFrame.tsx`](HtmlFrame.tsx.md)
+- [`src/frontend/components/content/HtmlFrame.tsx`](../../../components/content/HtmlFrame.tsx.md)
 - [`src/frontend/features/conversation/tools/renderers.ts`](renderers.ts.md)
 
 ## Interfaces

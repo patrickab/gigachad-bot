@@ -20,6 +20,7 @@
 
 ## Imports from
 
+- [`src/frontend/components/content/`](../components/content.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/features/navigation/`](navigation.md)

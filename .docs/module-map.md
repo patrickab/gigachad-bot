@@ -72,7 +72,8 @@
 │       ├── 0031_thread_configs.sql               Each agent thread's configuration record (contract thread-config): its role name and its deviations from the places'…
 │       ├── 0032_thread_workspaces.sql            The factory workspace each agent thread works in (contract thread-workspaces). Written only by…
 │       ├── 0033_adopted_threads.sql              Table of Pi-engine sessions adopted as threads of the owner login.
-│       └── 0034_thread_workspace_follow_ups.sql  What the backend still does by itself after a click on Review (contract workspace-follow-ups), on the row of the thread…
+│       ├── 0034_thread_workspace_follow_ups.sql  What the backend still does by itself after a click on Review (contract workspace-follow-ups), on the row of the thread…
+│       └── 0035_thread_workspace_continuation.sql  True from the moment a thread whose work landed was moved to a fresh workspace until a message that says so reached its…
 ├── deploy/                                       ?
 │   ├── gigachad-bot-pi-engine.service            systemd user unit for the keeper of harness-bridge's Pi engine service.
 │   ├── gigachad-bot-pi-host.service              systemd user unit running production pi-host on port 8301.
@@ -411,6 +412,7 @@
 │   │   │   │   │   ├── marks.ts                  Operation group of `archive` and `pin` (capabilities `archive`, `pin`): setting and clearing a session's marks.
 │   │   │   │   │   ├── modelSwitch.ts            Operation group of the model switch: `setModel`, a session's model and thinking level (capability `modelSwitch`).
 │   │   │   │   │   ├── models.ts                 Lists the models the Pi engine's one harness `pi-bare` offers, asked of a short-lived Pi in the user's agent dir.
+│   │   │   │   │   ├── moveSession.ts            Operation group of `moveSession`: giving an idle session another workspace. No capability gates it.
 │   │   │   │   │   ├── outsideWriters.ts         Which Pi process outside the service holds a session (contract `pi-open-elsewhere`): the decision behind the `conflict`…
 │   │   │   │   │   ├── paths.ts                  Where a Pi service keeps its state inside its `stateDir`, and where its unix socket lies.
 │   │   │   │   │   ├── protocol.ts               The wire between a Pi service and its clients: one JSON frame per line over the service's unix socket.
@@ -584,6 +586,7 @@
 │       │   │   ├── cli/                          ?
 │       │   │   │   ├── affected-tests.ts         `repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] [<changed path>...]`: prints the test…
 │       │   │   │   ├── guidance.ts               `repo-map guidance [<repo-path>]`: prints what a note writer of the repository receives (readWriterGuidance).
+│       │   │   │   ├── populate.ts               `repo-map populate <name or path>`: fills the map through factory scouts, a note per file, then the directory overviews.
 │       │   │   │   ├── render.ts                 `repo-map render <name or path> [--out <dir>]`: writes the map of one repository as markdown (renderMap of the contract…
 │       │   │   │   ├── repository.ts             The repository argument of the commands `repo-map [<name>|<path>]` and `repo-map render <name or path>`.
 │       │   │   │   └── visualize.ts              `repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--allow-host <name>]... [--export <dir>]`: the…
@@ -592,11 +595,12 @@
 │       │   │   ├── git.ts                        The git helpers of repo-map: the only place that starts a git process.
 │       │   │   ├── index.ts                      repo-map: directory pages with structured overviews, the module map, file notes with entry lines (read, write, confirm,…
 │       │   │   ├── module-map/                   ?
+│       │   │   │   ├── default.repomapignore     ?
 │       │   │   │   ├── index.ts                  Module map entry: the tree, the entry of each shown file and rendering, composed into one read.
 │       │   │   │   ├── module-lines.ts           The line of each file of the module map: the first paragraph of its header comment, joined into one line.
 │       │   │   │   ├── render.ts                 Renders the module map text and picks the paths of a narrow map; pure, no I/O.
 │       │   │   │   ├── test-support.ts           Shared test helpers of repo-map: temporary repositories and temporary directories (e.g. a memory-store root), removed…
-│       │   │   │   └── tree.ts                   The tree of the module map: every tracked file and its folders, minus test files and what .repomapignore excludes.
+│       │   │   │   └── tree.ts                   The tree of the module map: every tracked file and its folders, minus test files, submodules and ignored files.
 │       │   │   ├── notes/                        ?
 │       │   │   │   ├── guidance.ts               The texts that tell writers of file notes and directory overviews, and readers of notes, how to use them, for tool…
 │       │   │   │   ├── interfaces.ts             The interface rows of a repository: every name each file offers, with the files importing it.
@@ -612,6 +616,17 @@
 │       │   │   │   ├── page.ts                   The page of a directory at a commit and the writing of its overview: `readPage` and `writeOverview`.
 │       │   │   │   ├── render.ts                 Renders a directory page as compact markdown for agents (tool answers, contexts) and people (the CLI).
 │       │   │   │   └── staleness.ts              The single staleness rule of overviews: the baseline of a page and the reasons between two baselines. Pure, no I/O.
+│       │   │   ├── populate/                     ?
+│       │   │   │   ├── fan-out.ts                The notes pass's scouts: packs each group, runs one scout per group through the scout engine, checks the group's files…
+│       │   │   │   ├── measure.ts                Measure: which files need a note, and how many Repomix tokens each one is.
+│       │   │   │   ├── overview-pass.ts          The overviews pass: writes directory overviews through scouts, depth by depth from the deepest directory up to the root.
+│       │   │   │   ├── overview-views.ts         What the overviews pass knows about directories: which need an overview, the predicted candidates of a run, the view…
+│       │   │   │   ├── pack.ts                   Packs a group's files for a scout: a header of each file's repo-map content hash, then Repomix's xml pack, delivered as…
+│       │   │   │   ├── populate.ts               The run of `repo-map populate`: resolves the repository, checks the preflight, runs the notes pass (measure -> split ->…
+│       │   │   │   ├── report.ts                 Formats what `repo-map populate` prints on stdout: the dry-run listing and the report of a run (pure).
+│       │   │   │   ├── scout-rounds.ts           The scout engine: starts scouts through the factory command, reads each answer into a ScoutRun, checks every job…
+│       │   │   │   ├── split.ts                  Pure split of measured files into scout groups near a token target.
+│       │   │   │   └── types.ts                  Shapes shared by the populate modules (types only, no behaviour).
 │       │   │   ├── render/                       ?
 │       │   │   │   ├── pages.ts                  Build every rendered page of a repository's map from one RepositorySnapshot; pure, no I/O.
 │       │   │   │   └── render.ts                 Render a repository's map as markdown files into an output directory: `renderMap` of the contract repo-map-render.
@@ -718,9 +733,11 @@
 │   │       ├── index.ts                          Registry of the tool factories served by gigachad's MCP tool server; a role may list only tools from these.
 │   │       ├── intercom.ts                       The `intercom` tool of gigachad's MCP tool server (contract gigachad-tool-server): sessions of any harness message each…
 │   │       ├── memory.ts                         The user-memory MCP tools (tree, read, remember, edit) as a thin adapter over memory-store.
+│   │       ├── preview.ts                        The `show_preview` tool of gigachad's MCP tool server: a file of the thread's working directory in the user's file…
 │   │       ├── process.ts                        The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server): long-running and interactive…
 │   │       ├── secrets.ts                        The request_secret and list_secrets MCP tools; neither ever returns a secret value.
-│   │       └── web.ts                            The web_search and web_fetch MCP tools, ported from pi-web-access, configured by the owner's web-search.json.
+│   │       ├── web.ts                            The web_search and web_fetch MCP tools, ported from pi-web-access, configured by the owner's web-search.json.
+│   │       └── widget.ts                         The `show_widget` tool of gigachad's MCP tool server: an HTML page the agent shows the user in the thread's file panel.
 │   └── tsconfig.json                             ?
 ├── pyproject.toml                                ?
 ├── redeploy.sh                                   The one production deploy entry point, from a clean environment (`env -i`), so nothing inherited from the calling shell…
@@ -886,6 +903,7 @@
 │   │   ├── components/                           ?
 │   │   │   ├── content/                          ?
 │   │   │   │   ├── AssistantChat.tsx             A stateless-backend assistant chat: the whole history and system prompt go with every turn, one reply streams at a time.
+│   │   │   │   ├── HtmlFrame.tsx                 Shows an untrusted HTML document from an agent's tool inline in a tool row.
 │   │   │   │   ├── LaTeXMarkdown.tsx             The app's markdown component: Streamdown with KaTeX math, code, diagrams, copy-as-markdown and optional editing. Every…
 │   │   │   │   ├── LazyPdfViewer.tsx             ?
 │   │   │   │   ├── MissingFile.tsx               The one look for a stored file whose bytes cannot be loaded, and media elements that fall back to it.
@@ -1029,7 +1047,6 @@
 │   │   │   │   ├── tools/                        ?
 │   │   │   │   │   ├── CodemodeTool.tsx          The `codemode` tool's row (contract codemode-calls): the default tool row with the script as highlighted JavaScript in…
 │   │   │   │   │   ├── DiffView.tsx              Ported from kahme247/ompweb components/MessageView-diff-view.tsx (MIT, Copyright (c) 2026 agegr).
-│   │   │   │   │   ├── HtmlFrame.tsx             Shows an untrusted HTML document from an agent's tool inline in a tool row.
 │   │   │   │   │   ├── ProcessDetails.tsx        Ported from kahme247/ompweb components/ChatWindow-transcript-group-row.tsx (MIT, Copyright (c) 2026 agegr).
 │   │   │   │   │   ├── ToolCallRow.tsx           Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr). The default tool row of the Pi…
 │   │   │   │   │   ├── format.ts                 Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyright (c) 2026 agegr).
@@ -1330,6 +1347,7 @@
 │   │   │   │   ├── ThreadPreviewPanel.tsx        A thread workspace's live preview as the `Preview` pinned tab of the tab's file panel (`PinnedPanel`, a portal),…
 │   │   │   │   ├── ThreadTranscript.tsx          The one rendering of a thread's items (contract thread-view): turn cards, tool rows and the Pi item renderers. Used by…
 │   │   │   │   ├── ThreadView.tsx                One agent thread's view (docked in a side panel or filling a Pi tab): header, transcript and composer on any harness.
+│   │   │   │   ├── ThreadWidgets.tsx             What a thread's agent shows the user, each a row in the transcript and a tab of the file panel: widgets (tool…
 │   │   │   │   ├── ThreadWorkspaceControls.tsx   A thread's workspace in the Pi tab's composer row, after the repo label (contract thread-workspaces): a branch icon…
 │   │   │   │   ├── VideoPreview.tsx              ?
 │   │   │   │   ├── WaveAnalytics.tsx             The Factory sidebar's Analytics tab: the factory's `insights` answer for all waves or one.
@@ -1664,7 +1682,7 @@
 │       ├── neovim_session.py                     Neovim in a PTY, editing private copies of documents.
 │       ├── neovim_setup.lua                      ?
 │       ├── ollama_models.py                      Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`.
-│       ├── os_theme.py                           The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS…
+│       ├── os_theme.py                           Turns the user's desktop color scheme file into CSS variables that override the app's built-in colors.
 │       ├── pi_host.py                            The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory calls and browser stream.
 │       ├── pi_models.py                          Pi as a model source: chats reach Pi's logins through pi-host's completion gateway.
 │       ├── pi_models_json.py                     Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir.

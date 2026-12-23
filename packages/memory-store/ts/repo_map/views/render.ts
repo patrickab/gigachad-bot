@@ -19,6 +19,7 @@
 import { type TreeNode, renderTree } from "../../plugin-kit.ts";
 import { renderNote, stateMarker } from "../notes/render.ts";
 import type { FileInterface } from "../notes/types.ts";
+import { changeRowLine } from "../pages/page.ts";
 import type { DirectoryPath, Overview, StaleReason } from "../types.ts";
 import type {
   DirectoryFull,
@@ -174,6 +175,7 @@ function overviewLines(overview: Overview | null): string[] {
     ...staleLines,
     ...(parts.description === "" ? [] : ["", parts.description]),
     ...listSection("Boundaries", parts.boundaries),
+    ...listSection("Where to change", parts.whereToChange.map(changeRowLine)),
   ];
 }
 

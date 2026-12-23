@@ -53,7 +53,7 @@ Facts:
 | [`BuiltinTool`](#interface-BuiltinTool) | type | ×5 | ×8 | `browser`: a browser the engine itself gives the session's agent, not a tool of the harness. | `packages/harness-bridge/src/contract.ts:182-192` |
 | [`EngineError`](#interface-EngineError) | class | ×5 | ×19 | The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation the… | `packages/harness-bridge/src/contract.ts:157-173` |
 | [`AgentDefinition`](#interface-AgentDefinition) | type | ×3 | ×3 |  | `packages/harness-bridge/src/contract.ts:197-212` |
-| [`Engine`](#interface-Engine) | interface | ×3 | ×6 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:508-623` |
+| [`Engine`](#interface-Engine) | interface | ×3 | ×6 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:508-630` |
 | [`JsonSchema`](#interface-JsonSchema) | type | ×3 | ×7 |  | `packages/harness-bridge/src/contract.ts:21` |
 | [`Notice`](#interface-Notice) | type | ×3 | ×5 |  | `packages/harness-bridge/src/contract.ts:266` |
 | [`SessionSummary`](#interface-SessionSummary) | type | ×2 | ×3 |  | `packages/harness-bridge/src/contract.ts:214-238` |
@@ -186,7 +186,7 @@ export type AgentDefinition
 
 <a id="interface-Engine"></a>
 
-**`Engine`** · `packages/harness-bridge/src/contract.ts:508-623` · interface · ×3 files · ×6 uses
+**`Engine`** · `packages/harness-bridge/src/contract.ts:508-630` · interface · ×3 files · ×6 uses
 
 ```ts
 export interface Engine

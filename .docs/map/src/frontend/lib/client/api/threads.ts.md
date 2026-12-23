@@ -60,6 +60,7 @@ Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): th
 | [`postThread`](#interface-postThread) | function | ×1 | ×1 | Start a thread, registered to the current user. | `src/frontend/lib/client/api/threads.ts:62-64` |
 | [`putThreadModel`](#interface-putThreadModel) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:135-137` |
 | [`removeThreadTurn`](#interface-removeThreadTurn) | function | ×1 | ×1 | Remove `turn` and every later turn; answers them, oldest first. The engine emits no item removal, so after a non-dry… | `src/frontend/lib/client/api/threads.ts:189-194` |
+| [`reportWidgetError`](#interface-reportWidgetError) | function | ×1 | ×1 | Hand a script error of a shown widget to the thread's agent, with the next message. | `src/frontend/lib/client/api/threads.ts:282-285` |
 | [`rewindThread`](#interface-rewindThread) | function | ×1 | ×1 | Drop every turn after the checkpoint's turn, with `restoreFiles` the workspace changes too. Answers once done; the… | `src/frontend/lib/client/api/threads.ts:174-176` |
 | [`runThreadCommand`](#interface-runThreadCommand) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:157-159` |
 | [`runThreadShell`](#interface-runThreadShell) | function | ×1 | ×1 | Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next… | `src/frontend/lib/client/api/threads.ts:126-129` |
@@ -395,6 +396,16 @@ export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { dryRu
 
 Remove `turn` and every later turn; answers them, oldest first. The engine emits no item removal, so after a
 non-dry run the caller re-reads the items. 409 while a turn runs.
+
+<a id="interface-reportWidgetError"></a>
+
+**`reportWidgetError`** · `src/frontend/lib/client/api/threads.ts:282-285` · function · ×1 files · ×1 uses
+
+```ts
+export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void>
+```
+
+Hand a script error of a shown widget to the thread's agent, with the next message.
 
 <a id="interface-rewindThread"></a>
 

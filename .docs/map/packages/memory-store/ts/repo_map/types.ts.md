@@ -47,9 +47,9 @@ The shapes of repo-map's directory pages: data, write request and result, and th
 | [`Author`](#interface-Author) | interface | ×5 | ×7 | Who wrote a version. Both non-empty, one line. | `packages/memory-store/ts/repo_map/types.ts:13-16` |
 | [`StaleReason`](#interface-StaleReason) | type | ×5 | ×9 | Why an overview is stale; `path` is repository-relative. | `packages/memory-store/ts/repo_map/types.ts:22-24` |
 | [`PageFile`](#interface-PageFile) | interface | ×4 | ×4 |  | `packages/memory-store/ts/repo_map/types.ts:75-83` |
-| [`OverviewParts`](#interface-OverviewParts) | interface | ×3 | ×11 | The parts of a directory overview. | `packages/memory-store/ts/repo_map/types.ts:35-44` |
+| [`OverviewParts`](#interface-OverviewParts) | interface | ×3 | ×10 | The parts of a directory overview. | `packages/memory-store/ts/repo_map/types.ts:35-44` |
 | [`Page`](#interface-Page) | interface | ×3 | ×2 |  | `packages/memory-store/ts/repo_map/types.ts:91-101` |
-| [`ChangeRow`](#interface-ChangeRow) | interface | ×2 | ×2 | One row of where-to-change: a kind of change and the paths that own it; stored and read back in the parts, shown… | `packages/memory-store/ts/repo_map/types.ts:27-32` |
+| [`ChangeRow`](#interface-ChangeRow) | interface | ×2 | ×3 | One row of where-to-change: a kind of change and the paths that own it; stored and read back in the parts, shown… | `packages/memory-store/ts/repo_map/types.ts:27-32` |
 | [`OverviewPartsWrite`](#interface-OverviewPartsWrite) | interface | ×2 | ×1 | The parts of a structured overview write; validated, then stored trimmed and normalised. | `packages/memory-store/ts/repo_map/types.ts:47-56` |
 | [`OverviewVersion`](#interface-OverviewVersion) | type | ×2 | ×2 | Opaque version id of an overview; compare only for equality, never parse. | `packages/memory-store/ts/repo_map/types.ts:19` |
 | [`OverviewWrite`](#interface-OverviewWrite) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/types.ts:109-121` |
@@ -122,7 +122,7 @@ export interface PageFile
 
 <a id="interface-OverviewParts"></a>
 
-**`OverviewParts`** · `packages/memory-store/ts/repo_map/types.ts:35-44` · interface · ×3 files · ×11 uses
+**`OverviewParts`** · `packages/memory-store/ts/repo_map/types.ts:35-44` · interface · ×3 files · ×10 uses
 
 ```ts
 export interface OverviewParts
@@ -140,7 +140,7 @@ export interface Page
 
 <a id="interface-ChangeRow"></a>
 
-**`ChangeRow`** · `packages/memory-store/ts/repo_map/types.ts:27-32` · interface · ×2 files · ×2 uses
+**`ChangeRow`** · `packages/memory-store/ts/repo_map/types.ts:27-32` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface ChangeRow

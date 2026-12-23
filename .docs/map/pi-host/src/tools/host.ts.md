@@ -48,10 +48,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`TOOL_SERVER_STATE_PATH`](#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `pi-host/src/tools/host.ts:37` |
-| [`ToolHost`](#interface-ToolHost) | type | ×1 | ×2 |  | `pi-host/src/tools/host.ts:61-68` |
-| [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:70-126` |
+| [`ToolHost`](#interface-ToolHost) | type | ×1 | ×2 |  | `pi-host/src/tools/host.ts:63-70` |
+| [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `pi-host/src/tools/host.ts:72-135` |
 | [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×0 | ×0 |  | `pi-host/src/tools/host.ts:35` |
-| [`ToolHostOptions`](#interface-ToolHostOptions) | type | ×0 | ×0 |  | `pi-host/src/tools/host.ts:46-59` |
+| [`ToolHostOptions`](#interface-ToolHostOptions) | type | ×0 | ×0 |  | `pi-host/src/tools/host.ts:48-61` |
 
 <a id="interface-TOOL_SERVER_STATE_PATH"></a>
 
@@ -65,7 +65,7 @@ The bound-token state file `startToolHost` uses by default.
 
 <a id="interface-ToolHost"></a>
 
-**`ToolHost`** · `pi-host/src/tools/host.ts:61-68` · type · ×1 files · ×2 uses
+**`ToolHost`** · `pi-host/src/tools/host.ts:63-70` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolHost
@@ -73,7 +73,7 @@ export type ToolHost
 
 <a id="interface-startToolHost"></a>
 
-**`startToolHost`** · `pi-host/src/tools/host.ts:70-126` · function · ×1 files · ×1 uses
+**`startToolHost`** · `pi-host/src/tools/host.ts:72-135` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({
@@ -98,7 +98,7 @@ export const TOOL_SERVER_NAME
 
 <a id="interface-ToolHostOptions"></a>
 
-**`ToolHostOptions`** · `pi-host/src/tools/host.ts:46-59` · type · ×0 files · ×0 uses
+**`ToolHostOptions`** · `pi-host/src/tools/host.ts:48-61` · type · ×0 files · ×0 uses
 
 ```ts
 export type ToolHostOptions

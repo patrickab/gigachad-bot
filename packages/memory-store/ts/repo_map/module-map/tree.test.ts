@@ -88,6 +88,23 @@ describe("readTree", () => {
     expect(tree.paths.filter((path) => tree.excluded.includes(path))).toEqual([]);
   });
 
+  test("leaves out the defaults of every repository and submodules; .repomapignore brings files back", async () => {
+    const root = createRepository();
+    const files = ["bun.lock", "LICENSE", "a.png", "logo.svg", "src/vendor/lib.js", "src/fixtures/a.ts", "generated/api.ts", "src/x.ts"];
+    for (const path of files) writeRepositoryFile(root, path, "x\n");
+    const firstCommit = commitAll(root, "files");
+    git(root, "update-index", "--add", "--cacheinfo", `160000,${firstCommit},submodule`);
+    git(root, "commit", "-q", "-m", "submodule");
+    const commit = git(root, "rev-parse", "HEAD");
+
+    expect((await readTree(root)).paths).toEqual(["src/", "src/x.ts"]);
+    expect((await readTreeAt(root, commit)).paths).toEqual(["src/", "src/x.ts"]);
+
+    writeRepositoryFile(root, ".repomapignore", "!logo.svg\n!vendor/\n");
+    expect((await readTree(root)).paths).toEqual(["logo.svg", "src/", "src/vendor/", "src/vendor/lib.js", "src/x.ts"]);
+    expect(await readGraphFiles(root)).toEqual([...files].sort());
+  });
+
   test("always leaves out test files and test folders", async () => {
     const root = createRepository();
     const testFiles = ["src/a.test.ts", "src/b.spec.js", "src/c_test.go", "src/test_d.py", "test/e.ts", "tests/b.ts", "src/__tests__/c.ts"];

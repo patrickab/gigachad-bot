@@ -67,6 +67,7 @@ Provides:
 - [`src/frontend/features/pi/PiTab.tsx`](../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../features/pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
+- [`src/frontend/features/pi/ThreadWidgets.tsx`](../features/pi/ThreadWidgets.tsx.md)
 - [`src/frontend/features/pi/searchFocus.ts`](../features/pi/searchFocus.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../features/pi/useThreadPreview.tsx.md)
@@ -77,7 +78,7 @@ Provides:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×19 | ×30 |  | `src/frontend/contexts/TabContext.tsx:18-31` |
-| [`useTabActive`](#interface-useTabActive) | function | ×13 | ×15 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:145-147` |
+| [`useTabActive`](#interface-useTabActive) | function | ×14 | ×16 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:145-147` |
 | [`useTab`](#interface-useTab) | function | ×12 | ×12 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:138-142` |
 | [`Tab`](#interface-Tab) | interface | ×5 | ×49 |  | `src/frontend/contexts/TabContext.tsx:62-72` |
 | [`shownItem`](#interface-shownItem) | function | ×5 | ×7 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:75-77` |
@@ -111,7 +112,7 @@ export interface WorkspaceItem
 
 <a id="interface-useTabActive"></a>
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:145-147` · function · ×13 files · ×15 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:145-147` · function · ×14 files · ×16 uses
 
 ```tsx
 export function useTabActive(): boolean

@@ -2,7 +2,7 @@
 
 How coding work runs in the background here: a request becomes a commit that passed checks and review, without anyone
 watching. Read the first three sections for the picture, the rest when you change something.
-Implementation contracts: `.docs/architecture.md` ("Agent factory" rows). Source map: `.docs/module-map.md`.
+Implementation contracts: `.docs/architecture.md` ("Agent factory"). Source map: `.docs/module-map.md`.
 
 ## At a glance
 
@@ -502,16 +502,20 @@ thread-workspaces).
 - **Agreed commit message**: the agent can store the message the user agreed to in the chat
   (`workspaces.commitMessage`, its context file says how); the landing commits exactly that, without one the factory
   writes it
-- **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for, or the
-  factory's own release after the repo's `workspaceIdleDays` without activity
+- **What ends a workspace**: a successful Merge (landing) or archiving or deleting the thread it was opened for. Age never does:
+  unmerged workspaces stay until their owner deals with them
+- **Going on after a Merge**: the folder is gone, the conversation stays. The thread's next message opens a fresh
+  workspace from the target and moves the session there, so every Merge is one self-contained change. `!` commands and
+  side questions work again after that message. A released workspace is not replaced: its branch may hold unmerged work
 - **After a Merge** the factory runs `merge_gates` ([Checks](#checks-the-ci)) on the landed commit in the background; the
   merge stands whatever they say
   - The branch icon's label and popover say how the run ended; a failed one turns the icon red and names the factory's
     fix task, which opens in the agent window
   - A factory release without the full run shows only the merge
-- **An ended workspace's thread takes no further turns**: its folder is a factory slot other work may get; the thread
-  keeps one transcript notice of the landing or release
-  - Refused: sends, `!` commands and harness commands; not guarded: rewind, context reads and dialog answers
+- **No turn runs in an ended workspace**: its folder is a factory slot other work may get; the thread keeps one
+  transcript notice of the landing or release
+  - Refused in a released one: sends. Refused in both: `!` commands and harness commands. Not guarded: rewind, context
+    reads and dialog answers
   - The end is noticed when the thread's workspace is next read, not pushed by the factory
 - **Live preview**: settings in the repo's `factory.yaml` `preview` section; the processes run in the worktree itself, so
   edits hot-reload

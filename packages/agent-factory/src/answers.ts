@@ -841,7 +841,7 @@ export type WorkspaceView = {
   createdAt: string;
   /** Moves on every `workspaces.*` call naming the workspace. */
   lastActiveAt: string;
-  /** The idle expiry. */
+  /** Always null: a workspace never ends by its age. Kept because removing a path raises the answer's version, which an older client refuses. */
   releasesAt: string | null;
   /** Dollars of the agents the workspace caused (commit-message writer, reviewer). */
   cost: number;

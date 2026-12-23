@@ -22,8 +22,8 @@ The shapes of the views on the computed map: the repository index and the views 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`DirectoryMapView`](#interface-DirectoryMapView) | interface | ×6 | ×7 |  | `packages/memory-store/ts/repo_map/views/types.ts:68-80` |
 | [`DirectoryFull`](#interface-DirectoryFull) | interface | ×5 | ×7 |  | `packages/memory-store/ts/repo_map/views/types.ts:54-66` |
-| [`DirectoryMapView`](#interface-DirectoryMapView) | interface | ×5 | ×5 |  | `packages/memory-store/ts/repo_map/views/types.ts:68-80` |
 | [`FileMapView`](#interface-FileMapView) | interface | ×4 | ×6 |  | `packages/memory-store/ts/repo_map/views/types.ts:38-52` |
 | [`IndexDirectory`](#interface-IndexDirectory) | interface | ×4 | ×7 |  | `packages/memory-store/ts/repo_map/views/types.ts:23-31` |
 | [`IndexFile`](#interface-IndexFile) | interface | ×4 | ×8 |  | `packages/memory-store/ts/repo_map/views/types.ts:15-21` |
@@ -34,20 +34,20 @@ The shapes of the views on the computed map: the repository index and the views 
 | [`MapDetail`](#interface-MapDetail) | type | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/views/types.ts:13` |
 | [`UnknownMapPath`](#interface-UnknownMapPath) | interface | ×2 | ×2 | A path of the request that is no directory (resp. file) of the map at the read. | `packages/memory-store/ts/repo_map/views/types.ts:83-86` |
 
+<a id="interface-DirectoryMapView"></a>
+
+**`DirectoryMapView`** · `packages/memory-store/ts/repo_map/views/types.ts:68-80` · interface · ×6 files · ×7 uses
+
+```ts
+export interface DirectoryMapView
+```
+
 <a id="interface-DirectoryFull"></a>
 
 **`DirectoryFull`** · `packages/memory-store/ts/repo_map/views/types.ts:54-66` · interface · ×5 files · ×7 uses
 
 ```ts
 export interface DirectoryFull
-```
-
-<a id="interface-DirectoryMapView"></a>
-
-**`DirectoryMapView`** · `packages/memory-store/ts/repo_map/views/types.ts:68-80` · interface · ×5 files · ×5 uses
-
-```ts
-export interface DirectoryMapView
 ```
 
 <a id="interface-FileMapView"></a>

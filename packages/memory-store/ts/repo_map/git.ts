@@ -6,6 +6,7 @@
  * - `trackedFiles` and `trackedFilesAt` never answer a path inside `.repo-map/` of the top-level, a directory an earlier
  *   `repo-map init` may have left behind, so its files never show in the map; `trackedFiles` is only called
  *   with the top-level, so its paths are top-level-relative
+ * - Neither answers a submodule: git tracks it as a commit of another repository, not as a file
  * - Reading at a commit (ignoredFilesAt, fileContentsAt, fileBytesAt) never writes the repository's index, working tree or refs,
  *   and starts a number of git processes that does not depend on the number of paths
  * - changedPathsSince compares a commit with the working tree (not the index) and adds the untracked files git does not ignore
@@ -23,6 +24,7 @@ const BATCH_FORMAT = "%(objectmode) %(objecttype) %(objectsize)";
 // A found object's header; a missing one reads `<request> missing` and has no content after it.
 const BATCH_OBJECT_HEADER = /^(\d+) (\w+) (\d+)$/;
 const SYMLINK_MODE = "120000";
+const SUBMODULE_MODE = "160000";
 
 interface GitInput {
   stdin?: string;
@@ -70,35 +72,49 @@ const isInLeftOverStoreDirectory = (path: string): boolean => path.startsWith(`$
 /** Answer the top-level-relative `paths` without those inside the left-over `.repo-map/`. */
 const withoutLeftOverStoreFiles = (paths: string[]): string[] => paths.filter((path) => !isInLeftOverStoreDirectory(path));
 
-/** Tracked paths of the index, relative to `repositoryDir`, without left-over store files. */
+/** The paths of `git ls-files --stage` or `git ls-tree` entries (`<mode> ...<TAB><path>`) that are no submodule. */
+function filePathsOf(entries: string[]): string[] {
+  return entries.filter((entry) => !entry.startsWith(`${SUBMODULE_MODE} `)).map((entry) => entry.slice(entry.indexOf("\t") + 1));
+}
+
+/** Tracked files of the index, relative to `repositoryDir`, without submodules and left-over store files. */
 export async function trackedFiles(repositoryDir: string): Promise<string[]> {
-  return withoutLeftOverStoreFiles(splitNul(await runGit(repositoryDir, ["ls-files", "-z"])));
+  return withoutLeftOverStoreFiles(filePathsOf(splitNul(await runGit(repositoryDir, ["ls-files", "-z", "--stage"]))));
 }
 
-/** Tracked paths of the index matching the gitignore patterns of `ignoreFile` (absolute; must exist). */
-export async function ignoredTrackedFiles(repositoryDir: string, ignoreFile: string): Promise<string[]> {
-  return splitNul(await runGit(repositoryDir, ["ls-files", "-z", "-c", "-i", `--exclude-from=${ignoreFile}`]));
+/** Tracked paths of the index matching the gitignore patterns of `ignoreFiles` (absolute; must exist); a later file overrules an earlier one. */
+export async function ignoredTrackedFiles(repositoryDir: string, ignoreFiles: string[], env?: Record<string, string>): Promise<string[]> {
+  if (ignoreFiles.length === 0) return [];
+  const excludeArguments = ignoreFiles.map((ignoreFile) => `--exclude-from=${ignoreFile}`);
+  return splitNul(await runGit(repositoryDir, ["ls-files", "-z", "-c", "-i", ...excludeArguments], { env }));
 }
 
-/** File paths of the tree of `commit`, relative to the repository root, without left-over store files. */
+/** File paths of the tree of `commit`, relative to the repository root, without submodules and left-over store files. */
 export async function trackedFilesAt(repositoryDir: string, commit: string): Promise<string[]> {
-  return withoutLeftOverStoreFiles(splitNul(await runGit(repositoryDir, ["ls-tree", "-r", "--full-tree", "--name-only", "-z", commit])));
+  return withoutLeftOverStoreFiles(filePathsOf(splitNul(await runGit(repositoryDir, ["ls-tree", "-r", "--full-tree", "-z", commit]))));
 }
 
-/** Files of the tree of `commit` that match the gitignore patterns of the file `ignoreFilePath` of that same tree; [] when the tree has no such file. */
-export async function ignoredFilesAt(repositoryDir: string, commit: string, ignoreFilePath: string): Promise<string[]> {
+/**
+ * Files of the tree of `commit` that match the gitignore patterns of `defaultIgnoreFile` (absolute, on disk) or of the
+ * file `ignoreFilePath` of that same tree, which overrules the defaults and may be missing.
+ */
+export async function ignoredFilesAt(
+  repositoryDir: string,
+  commit: string,
+  ignoreFilePath: string,
+  defaultIgnoreFile: string,
+): Promise<string[]> {
   const ignoreFileContents = await fileContentsAt(repositoryDir, commit, [ignoreFilePath]);
   const patterns = ignoreFileContents.get(ignoreFilePath);
-  if (patterns === undefined) return [];
   const root = await repositoryRoot(repositoryDir);
   // A temporary index holds the commit's tree, so git matches the patterns without touching the repository's index.
   const scratchDir = mkdtempSync(join(tmpdir(), "repo-map-index-"));
   try {
     const ignoreFile = join(scratchDir, "ignore");
-    writeFileSync(ignoreFile, patterns);
+    writeFileSync(ignoreFile, patterns ?? "");
     const env = { GIT_INDEX_FILE: join(scratchDir, "index") };
     await runGit(root, ["read-tree", commit], { env });
-    return splitNul(await runGit(root, ["ls-files", "-z", "-c", "-i", `--exclude-from=${ignoreFile}`], { env }));
+    return await ignoredTrackedFiles(root, [defaultIgnoreFile, ignoreFile], env);
   } finally {
     rmSync(scratchDir, { recursive: true, force: true });
   }

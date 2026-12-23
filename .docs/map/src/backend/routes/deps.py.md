@@ -88,7 +88,7 @@ FastAPI dependencies shared by the routes: per-request user stores, services and
 | [`ExtractionPublisher`](#interface-ExtractionPublisher) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:58` |
 | [`Secrets`](#interface-Secrets) | constant | ×2 | ×4 |  | `src/backend/routes/deps.py:88` |
 | [`ToolStatus`](#interface-ToolStatus) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:102` |
-| [`UiParts`](#interface-UiParts) | constant | ×2 | ×3 |  | `src/backend/routes/deps.py:95` |
+| [`UiParts`](#interface-UiParts) | constant | ×2 | ×6 |  | `src/backend/routes/deps.py:95` |
 | [`changes_thread`](#interface-changes_thread) | constant | ×2 | ×15 |  | `src/backend/routes/deps.py:142` |
 | [`get_architecture_store`](#interface-get_architecture_store) | function | ×2 | ×6 | The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy. | `src/backend/routes/deps.py:265-271` |
 | [`get_chat_cleanup`](#interface-get_chat_cleanup) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:219-223` |
@@ -238,7 +238,7 @@ ToolStatus
 
 <a id="interface-UiParts"></a>
 
-**`UiParts`** · `src/backend/routes/deps.py:95` · constant · ×2 files · ×3 uses
+**`UiParts`** · `src/backend/routes/deps.py:95` · constant · ×2 files · ×6 uses
 
 ```python
 UiParts

@@ -440,24 +440,24 @@ describe("writeOverview with parts", () => {
     expect((await read(world, "")).children).toEqual([{ path: "ts", overviewLine: "The sources." }]);
   });
 
-  test("rows are read back in the parts and left out of the text", async () => {
+  test("rows are read back in the parts and shown in the text", async () => {
     const world = createWorld();
     const written = await writeFirstParts(world);
     const overview = (await read(world, "ts")).overview;
 
     expect(overview?.parts.whereToChange).toEqual([{ change: "A new export", paths: ["ts/a.ts", "ts/sub"] }]);
-    expect(overview?.text).toBe("The sources.\n\nAlpha and beta.\n\nBoundaries:\n- No I/O.");
+    expect(overview?.text).toBe("The sources.\n\nAlpha and beta.\n\nBoundaries:\n- No I/O.\n\nWhere to change:\n- A new export: `ts/a.ts`, `ts/sub`");
     expect(written.text).toBe(overview?.text as string);
   });
 
-  test("a version whose stored text holds rows reads without them and its parent written before stays current", async () => {
+  test("a version with rows reads with them and its parent written before stays current", async () => {
     const world = createWorld();
     await write(world, { directory: "ts/sub", base: null, parts: subParts });
     await writeFirstParts(world);
     const storedLog = readFileSync(join(world.storeRoot, STORE, "overviews", "ts", "sub.jsonl"), "utf8");
     expect(storedLog).toContain("Where to change:");
 
-    expect((await read(world, "ts/sub")).overview?.text).toBe("Gamma folder.\n\nHolds gamma.");
+    expect((await read(world, "ts/sub")).overview?.text).toBe("Gamma folder.\n\nHolds gamma.\n\nWhere to change:\n- Gamma: `ts/sub/c.ts`");
     expect((await read(world, "ts")).overview?.stale).toEqual([]);
   });
 

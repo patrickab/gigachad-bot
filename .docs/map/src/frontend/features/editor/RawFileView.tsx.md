@@ -10,6 +10,7 @@ Shows an image or PDF from its raw file URL, the way the file finder previews th
 
 - [`src/frontend/components/content/LazyPdfViewer.tsx`](../../components/content/LazyPdfViewer.tsx.md)
 - [`src/frontend/components/content/MissingFile.tsx`](../../components/content/MissingFile.tsx.md)
+- [`src/frontend/hooks/useFollowFiles.ts`](../../hooks/useFollowFiles.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 
@@ -24,11 +25,11 @@ Shows an image or PDF from its raw file URL, the way the file finder previews th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RawFileView`](#interface-RawFileView) | function | ×4 | ×4 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:9-16` |
+| [`RawFileView`](#interface-RawFileView) | function | ×4 | ×5 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:12-22` |
 
 <a id="interface-RawFileView"></a>
 
-**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:9-16` · function · ×4 files · ×4 uses
+**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:12-22` · function · ×4 files · ×5 uses
 
 ```tsx
 export function RawFileView({ path, kind }: { path: string; kind: "image" | "pdf" })

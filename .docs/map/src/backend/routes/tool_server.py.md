@@ -54,12 +54,14 @@ Provides:
 | [`UNAUTHORIZED`](#interface-UNAUTHORIZED) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:38` |
 | [`UiOnlyPartBody`](#interface-UiOnlyPartBody) | class | ×0 | ×0 | harness-bridge's `UiOnlyPart`; its `session` and `role` are not stored (the path names the thread). | `src/backend/routes/tool_server.py:86-93` |
 | [`UrlAction`](#interface-UrlAction) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:115-118` |
-| [`get_secret_names`](#interface-get_secret_names) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:186-188` |
-| [`get_thread_config`](#interface-get_thread_config) | function | ×0 | ×0 | The thread's role and deviations; 404 when it has no record. | `src/backend/routes/tool_server.py:167-172` |
-| [`post_resolve`](#interface-post_resolve) | function | ×0 | ×0 | The value of an allow-listed name, or of an answered request's handle of that thread. | `src/backend/routes/tool_server.py:192-205` |
+| [`WidgetView`](#interface-WidgetView) | class | ×0 | ×0 | One version of a page `show_widget` shows. | `src/backend/routes/tool_server.py:153-158` |
+| [`get_secret_names`](#interface-get_secret_names) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:203-205` |
+| [`get_thread_config`](#interface-get_thread_config) | function | ×0 | ×0 | The thread's role and deviations; 404 when it has no record. | `src/backend/routes/tool_server.py:184-189` |
+| [`get_widget`](#interface-get_widget) | function | ×0 | ×0 | The widget's newest version, which an edit changes; 404 when the thread has no such widget. | `src/backend/routes/tool_server.py:162-167` |
+| [`post_resolve`](#interface-post_resolve) | function | ×0 | ×0 | The value of an allow-listed name, or of an answered request's handle of that thread. | `src/backend/routes/tool_server.py:209-222` |
 | [`post_secret_request`](#interface-post_secret_request) | function | ×0 | ×0 | Open a request in the thread's secrets card and answer once it settles or times out (then declined). | `src/backend/routes/tool_server.py:137-142` |
-| [`post_thread_config`](#interface-post_thread_config) | function | ×0 | ×0 | Create the record of a thread that has none (adoption); 409 when it has one, which stays unchanged. | `src/backend/routes/tool_server.py:176-182` |
-| [`post_thread_item`](#interface-post_thread_item) | function | ×0 | ×0 | Set or clear a tool server's status line, or relay its notice; subscribed sockets hear of either. | `src/backend/routes/tool_server.py:154-163` |
+| [`post_thread_config`](#interface-post_thread_config) | function | ×0 | ×0 | Create the record of a thread that has none (adoption); 409 when it has one, which stays unchanged. | `src/backend/routes/tool_server.py:193-199` |
+| [`post_thread_item`](#interface-post_thread_item) | function | ×0 | ×0 | Set or clear a tool server's status line, or relay its notice; subscribed sockets hear of either. | `src/backend/routes/tool_server.py:171-180` |
 | [`post_ui_part`](#interface-post_ui_part) | function | ×0 | ×0 | Store a tool call's output for people in the thread; its subscribed sockets hear `ui_parts_changed`. | `src/backend/routes/tool_server.py:146-150` |
 | [`require_pi_host_token`](#interface-require_pi_host_token) | function | ×0 | ×0 | 401 unless the request carries pi-host's full bearer token; without a token file nobody is let in. | `src/backend/routes/tool_server.py:41-48` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:51` |
@@ -196,9 +198,19 @@ harness-bridge's `UiOnlyPart`; its `session` and `role` are not stored (the path
 class UrlAction(ContractModel)
 ```
 
+<a id="interface-WidgetView"></a>
+
+**`WidgetView`** · `src/backend/routes/tool_server.py:153-158` · class · ×0 files · ×0 uses
+
+```python
+class WidgetView(ContractModel)
+```
+
+One version of a page `show_widget` shows.
+
 <a id="interface-get_secret_names"></a>
 
-**`get_secret_names`** · `src/backend/routes/tool_server.py:186-188` · function · ×0 files · ×0 uses
+**`get_secret_names`** · `src/backend/routes/tool_server.py:203-205` · function · ×0 files · ×0 uses
 
 ```python
 async def get_secret_names() -> SecretNames
@@ -206,7 +218,7 @@ async def get_secret_names() -> SecretNames
 
 <a id="interface-get_thread_config"></a>
 
-**`get_thread_config`** · `src/backend/routes/tool_server.py:167-172` · function · ×0 files · ×0 uses
+**`get_thread_config`** · `src/backend/routes/tool_server.py:184-189` · function · ×0 files · ×0 uses
 
 ```python
 async def get_thread_config(thread_id: str, configs: Configs) -> ThreadConfig
@@ -214,9 +226,19 @@ async def get_thread_config(thread_id: str, configs: Configs) -> ThreadConfig
 
 The thread's role and deviations; 404 when it has no record.
 
+<a id="interface-get_widget"></a>
+
+**`get_widget`** · `src/backend/routes/tool_server.py:162-167` · function · ×0 files · ×0 uses
+
+```python
+async def get_widget(thread_id: str, widget_id: str, ui_parts: UiParts) -> WidgetView
+```
+
+The widget's newest version, which an edit changes; 404 when the thread has no such widget.
+
 <a id="interface-post_resolve"></a>
 
-**`post_resolve`** · `src/backend/routes/tool_server.py:192-205` · function · ×0 files · ×0 uses
+**`post_resolve`** · `src/backend/routes/tool_server.py:209-222` · function · ×0 files · ×0 uses
 
 ```python
 async def post_resolve(body: ResolveByName | ResolveByHandle, secrets: Secrets) -> ResolvedSecret
@@ -236,7 +258,7 @@ Open a request in the thread's secrets card and answer once it settles or times 
 
 <a id="interface-post_thread_config"></a>
 
-**`post_thread_config`** · `src/backend/routes/tool_server.py:176-182` · function · ×0 files · ×0 uses
+**`post_thread_config`** · `src/backend/routes/tool_server.py:193-199` · function · ×0 files · ×0 uses
 
 ```python
 async def post_thread_config(thread_id: str, body: ThreadConfig, configs: Configs) -> ThreadConfig
@@ -246,7 +268,7 @@ Create the record of a thread that has none (adoption); 409 when it has one, whi
 
 <a id="interface-post_thread_item"></a>
 
-**`post_thread_item`** · `src/backend/routes/tool_server.py:154-163` · function · ×0 files · ×0 uses
+**`post_thread_item`** · `src/backend/routes/tool_server.py:171-180` · function · ×0 files · ×0 uses
 
 ```python
 async def post_thread_item(thread_id: str, body: ThreadItemBody, tool_status: ToolStatus) -> None

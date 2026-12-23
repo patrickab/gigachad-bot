@@ -20,9 +20,11 @@ Provides:
 - [`pi-host/src/tools/deps.ts`](deps.ts.md)
 - [`pi-host/src/tools/intercom.ts`](intercom.ts.md)
 - [`pi-host/src/tools/memory.ts`](memory.ts.md)
+- [`pi-host/src/tools/preview.ts`](preview.ts.md)
 - [`pi-host/src/tools/process.ts`](process.ts.md)
 - [`pi-host/src/tools/secrets.ts`](secrets.ts.md)
 - [`pi-host/src/tools/web.ts`](web.ts.md)
+- [`pi-host/src/tools/widget.ts`](widget.ts.md)
 
 ## Imported by
 
@@ -32,11 +34,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TOOL_FACTORIES`](#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `pi-host/src/tools/index.ts:11` |
+| [`TOOL_FACTORIES`](#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `pi-host/src/tools/index.ts:13` |
 
 <a id="interface-TOOL_FACTORIES"></a>
 
-**`TOOL_FACTORIES`** · `pi-host/src/tools/index.ts:11` · constant · ×1 files · ×1 uses
+**`TOOL_FACTORIES`** · `pi-host/src/tools/index.ts:13` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_FACTORIES: readonly ToolFactory[]

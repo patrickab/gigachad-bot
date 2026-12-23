@@ -583,7 +583,7 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 | `usage` | `usageMeters.ts` | `usage`: no meters (see "Limits") |
 | `structuredOutput` | `structuredOutput.ts` (reading the result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
 
-Gated by no capability and built: `setAgent` (`setAgent.ts`), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).
+Gated by no capability and built: `setAgent` (`setAgent.ts`), `moveSession` (`moveSession.ts`: an idle session's next turns run in another folder; rewrites the `cwd` of its file's header), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).
 
 Not declared: each operation rejects `EngineError` `unsupported` with the capability.
 

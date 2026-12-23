@@ -843,6 +843,12 @@ async def fork(thread_id: ThreadId, checkpoint_id: str) -> ThreadSummary:
     return await _thread_summary(session)
 
 
+async def move_thread(thread_id: ThreadId, folder: Path) -> ThreadSummary:
+    """Have the idle thread's next turns run in *folder*, its history kept; the old folder may be gone already."""
+    session = await _call_as(_Session, "moveSession", thread_id, str(folder), timeout=HARNESS_TIMEOUT_SECONDS)
+    return await _thread_summary(session)
+
+
 async def rewind(thread_id: ThreadId, checkpoint_id: str, restore_files: bool) -> None:
     """Drop every turn after *checkpoint_id*; with *restore_files* the workspace returns to it too."""
     if restore_files:

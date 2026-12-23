@@ -28,7 +28,7 @@ The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not
 | [`ShellRun`](#interface-ShellRun) | class | ×0 | ×0 | A finished command: `exit_code` is None when it was killed for its timeout. | `src/lib/thread_shell.py:36-41` |
 | [`run_shell`](#interface-run_shell) | function | ×0 | ×0 | Run *command* in *cwd*; `OSError` when the folder is gone or bash cannot start. | `src/lib/thread_shell.py:67-92` |
 | [`shell_part`](#interface-shell_part) | function | ×0 | ×0 | The UI-only part recording *run*; a context run waits for the thread's next send. | `src/lib/thread_shell.py:102-112` |
-| [`with_context`](#interface-with_context) | function | ×0 | ×0 | *text* after the parts' runs, each as Pi gives a `!` run to the model. | `src/lib/thread_shell.py:115-118` |
+| [`with_context`](#interface-with_context) | function | ×0 | ×0 | *text* after the pending parts: `!` runs as Pi gives them to the model, and script errors of widgets. | `src/lib/thread_shell.py:115-118` |
 
 <a id="interface-MAX_OUTPUT_BYTES"></a>
 
@@ -108,4 +108,4 @@ The UI-only part recording *run*; a context run waits for the thread's next send
 def with_context(parts: list[UiPart], text: str) -> str
 ```
 
-*text* after the parts' runs, each as Pi gives a `!` run to the model.
+*text* after the pending parts: `!` runs as Pi gives them to the model, and script errors of widgets.

@@ -604,6 +604,13 @@ export interface Engine {
    */
   setAgent(id: SessionId, agent: AgentDefinition): Promise<void>;
   /**
+   * Gives an idle session another workspace; id, history, agent definition, model and marks stay. The next turn runs there.
+   * - Rejects before anything changes: `not_found`; `invalid_input` unless `workspace` is the absolute path of a
+   *   directory; `conflict` / `running` while a turn runs
+   * - The old workspace need not exist any more. Files are not copied. No capability
+   */
+  moveSession(id: SessionId, workspace: string): Promise<SessionSummary>;
+  /**
    * Gives the session's agent `input.text` and the user one `context_injected` item. Capability `injectContext`.
    * - Rejects before adding anything: `not_found`; `invalid_input` for an empty `text`, an empty `summary` or one with a
    *   line break; `unsupported` / `idleContext` for `react: false` on an idle session of a harness without it;

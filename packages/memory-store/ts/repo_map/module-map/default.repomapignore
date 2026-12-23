@@ -1,0 +1,77 @@
+# What the map of every repository leaves out: files that need no explanation and would cost each reader a line.
+# A repository's own .repomapignore is read after this one: it adds patterns, and `!pattern` brings files back.
+# Test files, submodules and the root's .docs/ are left out by code, not here.
+
+# Lockfiles
+*.lock
+*.lockb
+package-lock.json
+npm-shrinkwrap.json
+pnpm-lock.yaml
+go.sum
+
+# Generated, minified and copied third-party code
+generated/
+__generated__/
+*.min.js
+*.min.css
+*.map
+vendor/
+third_party/
+node_modules/
+
+# Test data
+fixtures/
+__fixtures__/
+__snapshots__/
+
+# Licenses
+LICENSE*
+LICENCE*
+*-LICENSE
+COPYING
+
+# Data tables, arrays and logs: the code that reads them says what they hold
+*.csv
+*.tsv
+*.parquet
+*.jsonl
+*.ndjson
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.pkl
+*.log
+
+# Images, fonts, media, documents and archives
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.avif
+*.bmp
+*.ico
+*.icns
+*.svg
+*.woff
+*.woff2
+*.ttf
+*.otf
+*.eot
+*.mp3
+*.wav
+*.ogg
+*.mp4
+*.webm
+*.mov
+*.pdf
+*.zip
+*.gz
+*.tar
+*.7z
+
+# Maps rendered inside a package: they describe the same code a second time. Hand-written docs there stay
+**/.docs/map/
+**/.docs/module-map.md

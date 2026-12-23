@@ -15,6 +15,7 @@
 
 - [`src/backend/routes/latex.py`](../backend/routes/latex.py.md)
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
+- [`templates/latex/render.py`](../../templates/latex/render.py.md)
 
 ## Interfaces
 

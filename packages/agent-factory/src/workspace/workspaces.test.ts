@@ -11,8 +11,6 @@ import { findWorkspace, updateWorkspace, workspaceView, type FullRun, type Works
 
 useCoreFixture();
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const DEFAULT_IDLE_DAYS = 7;
 
 async function registeredRepo(): Promise<string> {
   const repo = makeRepo();
@@ -58,7 +56,7 @@ test("release commits open work to the kept branch, frees the slot, and a second
 
   const released = await callAction("workspaces.release", { id: workspace.id });
 
-  expect(released).toMatchObject({ state: "released", path: null, releasesAt: null });
+  expect(released).toMatchObject({ state: "released", path: null });
   expect(git(repo, "show", `${workspace.branch}:work.txt`)).toBe("work");
   expect(await slotOwners()).toEqual([null]);
   const { lastActiveAt: _first, ...releasedRest } = released;
@@ -75,20 +73,15 @@ test("release of a workspace without work deletes its branch: the target holds i
   expect(branchExists(repo, workspace.branch)).toBe(false);
 });
 
-test.each(["workspaces.open", "workspaces.list"] as const)("a workspace idle longer than workspaceIdleDays is released at the next %s, its open work committed", async (trigger) => {
+test("an idle workspace stays open however old it is", async () => {
   const repo = await registeredRepo();
   const idle = await open(repo);
-  const active = await open(repo);
-  writeFileSync(join(idle.path!, "work.txt"), "work\n");
-  const longAgo = new Date(Date.now() - (DEFAULT_IDLE_DAYS + 1) * DAY_MS).toISOString();
-  await updateWorkspace(idle.id, (record) => ({ ...record, lastActiveAt: longAgo }));
+  await updateWorkspace(idle.id, (record) => ({ ...record, lastActiveAt: "2020-01-01T00:00:00.000Z" }));
 
-  if (trigger === "workspaces.open") await open(repo);
-  else await callAction("workspaces.list", {});
+  await open(repo);
+  await callAction("workspaces.list", {});
 
-  expect((await findWorkspace(idle.id)).state).toBe("released");
-  expect((await findWorkspace(active.id)).state).toBe("open");
-  expect(git(repo, "show", `${idle.branch}:work.txt`)).toBe("work");
+  expect(await findWorkspace(idle.id)).toMatchObject({ state: "open", path: idle.path });
 });
 
 test("list leaves released workspaces out and narrows by owner", async () => {

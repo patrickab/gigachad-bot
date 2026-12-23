@@ -22,11 +22,11 @@ A message to an agent thread with everything gigachad does before its turn: the 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after a workspace conflict not told yet and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:29-50` |
+| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:30-64` |
 
 <a id="interface-send"></a>
 
-**`send`** · `src/lib/thread_sends.py:29-50` · function · ×0 files · ×0 uses
+**`send`** · `src/lib/thread_sends.py:30-64` · function · ×0 files · ×0 uses
 
 ```python
 async def send(
@@ -35,7 +35,11 @@ async def send(
     text: str,
     images: Iterable[engine.ImageRef] = (),
     mode: engine.SendMode = "prompt",
+    *,
+    continue_after_landing: bool = True,
 ) -> str
 ```
 
-Send *text* after a workspace conflict not told yet and the pending `!` output; the id of its turn.
+Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn.
+
+Without *continue_after_landing* a landed workspace refuses the send like a released one.

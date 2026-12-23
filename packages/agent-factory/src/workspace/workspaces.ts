@@ -12,7 +12,7 @@
  *   the workspace lands
  * - `fullRun` (contract `workspace-full-run`) is written by `workspace-full-run.ts`, whose runner holds `fullRunLockPath`;
  *   the view shows it once `landed`, as `error` when that runner died. A record of an older release has none
- * - Nothing here releases on its own: the namespace calls `releaseIdleWorkspaces` at open and list
+ * - Only a landing or `workspaces.release` ends a workspace, never its age: an idle one may hold the only copy of its work
  */
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { totalmem } from "node:os";
@@ -21,8 +21,8 @@ import { defaultBranch } from "harness-bridge";
 import type { WorkspaceState, WorkspaceView } from "../answers.ts";
 import { git, snapshotTree } from "../base/git.ts";
 import { lockHeld, withLock } from "../base/lock.ts";
-import { isSandboxCall, runCommand } from "../base/run.ts";
-import { factoryHome, loadSettings, registeredRepos, repoDirName, resolveSettings } from "../base/settings.ts";
+import { runCommand } from "../base/run.ts";
+import { factoryHome, registeredRepos, repoDirName } from "../base/settings.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 import { pinSlot, unpinSlot, piSlotCap, type SlotOwner } from "../pool/pi-slots.ts";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
@@ -53,7 +53,6 @@ export interface WorkspaceRecord {
   costs: { role: "committer" | "reviewer"; usd: number; at: string }[];
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const COMMIT_MAX_CHARS = 100;
 const OPEN_WORK_MESSAGE = "chore: the workspace's open work at its release";
 /** States whose workspace holds no worktree any more. */
@@ -116,16 +115,11 @@ export function updateWorkspace(id: string, change: (record: WorkspaceRecord) =>
   return withWorkspace(id, (record, save) => save(change(record)));
 }
 
-async function idleDays(repo: string): Promise<number> {
-  return resolveSettings([await loadSettings(repo)]).workspaceIdleDays;
-}
-
-/** The published view: `base` and `behind` from git, `releasesAt` from `workspaceIdleDays`, `cost` the sum of `costs`, `repo` the primary checkout as `repos.list` names it. */
+/** The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as `repos.list` names it. */
 export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceView> {
   const { costs, ...fields } = record;
-  const releasesAt = isEnded(record) ? null : new Date(Date.parse(record.lastActiveAt) + (await idleDays(record.repo)) * DAY_MS).toISOString();
   const cost = costs.reduce((sum, each) => sum + each.usd, 0);
-  return { ...fields, ...(await branchPosition(record)), fullRun: await fullRunView(record), releasesAt, cost };
+  return { ...fields, ...(await branchPosition(record)), fullRun: await fullRunView(record), releasesAt: null, cost };
 }
 
 /** The full run of a landed workspace; `error` when its runner died before it wrote the end. */
@@ -251,15 +245,4 @@ async function commitOpenWork(repo: string, path: string, branch: string): Promi
 
 async function isHeldByTarget({ repo, branch, target }: WorkspaceRecord): Promise<boolean> {
   return (await git(runCommand, repo, ["rev-list", "--count", `refs/heads/${target}..refs/heads/${branch}`])) === "0";
-}
-
-/** Releases every open workspace idle longer than its repository's `workspaceIdleDays`; one landing or reviewing waits for its job. Nothing for a sandbox. */
-export async function releaseIdleWorkspaces(): Promise<void> {
-  if (isSandboxCall()) return;
-  const now = Date.now();
-  for (const record of await listWorkspaces()) {
-    const isResting = record.state === "open" || record.state === "conflict";
-    const isIdle = now - Date.parse(record.lastActiveAt) > (await idleDays(record.repo)) * DAY_MS;
-    if (isResting && isIdle) await releaseWorkspace(record.id);
-  }
 }

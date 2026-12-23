@@ -41,4 +41,6 @@
 | `.docs/pi-migration.md` | pi-host's completion gateway, lasting Pi decisions, the Pi extensions gigachad relies on |
 | `templates/latex/AGENTS.md` | The LaTeX presentation template sets |
 
-- `system-overview.md`, `architecture.md` and `module-map.md` are regenerated through `/repomix`; the others are maintained by hand.
+- `system-overview.md` and `architecture.md` are refreshed or regenerated through `/repomix`.
+- `module-map.md` and `map/` are rendered by `repo-map render <repository>`: never edit them.
+- The others are maintained by hand.

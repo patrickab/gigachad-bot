@@ -13,6 +13,7 @@ File handling shared by the Pi engine's state files (in `stateDir`) and its read
 - [`packages/harness-bridge/src/pi/service/eventLog.ts`](service/eventLog.ts.md)
 - [`packages/harness-bridge/src/pi/service/lifecycle.ts`](service/lifecycle.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](service/liveSession.ts.md)
+- [`packages/harness-bridge/src/pi/service/moveSession.ts`](service/moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](service/search.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionFiles.ts`](service/sessionFiles.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
@@ -23,7 +24,7 @@ File handling shared by the Pi engine's state files (in `stateDir`) and its read
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeFileByRename`](#interface-writeFileByRename) | function | ×5 | ×5 |  | `packages/harness-bridge/src/pi/files.ts:58-68` |
+| [`writeFileByRename`](#interface-writeFileByRename) | function | ×6 | ×6 |  | `packages/harness-bridge/src/pi/files.ts:58-68` |
 | [`NEWLINE`](#interface-NEWLINE) | constant | ×4 | ×6 | The byte ending each line of a JSONL file. | `packages/harness-bridge/src/pi/files.ts:16` |
 | [`readFileUnlessMissing`](#interface-readFileUnlessMissing) | function | ×4 | ×4 | The file's text; `undefined` when it does not exist. | `packages/harness-bridge/src/pi/files.ts:79-86` |
 | [`readBytes`](#interface-readBytes) | function | ×3 | ×4 | Bytes `[start, end)` of `path`; fewer when the file is shorter by now. | `packages/harness-bridge/src/pi/files.ts:47-56` |
@@ -37,7 +38,7 @@ File handling shared by the Pi engine's state files (in `stateDir`) and its read
 
 <a id="interface-writeFileByRename"></a>
 
-**`writeFileByRename`** · `packages/harness-bridge/src/pi/files.ts:58-68` · function · ×5 files · ×5 uses
+**`writeFileByRename`** · `packages/harness-bridge/src/pi/files.ts:58-68` · function · ×6 files · ×6 uses
 
 ```ts
 export async function writeFileByRename(file: string, content: string): Promise<void>

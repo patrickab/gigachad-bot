@@ -135,7 +135,7 @@ function partsOf(stored: StoredOverview): OverviewParts {
 
 function overviewOf(stored: StoredOverview, pageBaselineNow: Baseline): Overview {
   return {
-    text: stored.parts == null ? stored.text : renderShownText(stored.parts),
+    text: stored.parts == null ? stored.text : renderPartsText(stored.parts),
     parts: partsOf(stored),
     version: stored.version,
     author: stored.author,
@@ -278,29 +278,25 @@ function checkRowPaths(parts: OverviewParts, directoryAt: DirectoryAt): void {
   });
 }
 
-/** The markdown sections readers see: summary, description when not empty, boundaries. */
+/** The markdown sections readers see: summary, description when not empty, boundaries, where-to-change rows. */
 function shownSections(parts: OverviewParts): string[] {
   const sections = [parts.summary ?? ""];
   if (parts.description !== "") sections.push(parts.description);
   if (parts.boundaries.length > 0) {
     sections.push(["Boundaries:", ...parts.boundaries.map((boundary) => `- ${boundary}`)].join("\n"));
   }
+  if (parts.whereToChange.length > 0) sections.push(["Where to change:", ...parts.whereToChange.map((row) => `- ${changeRowLine(row)}`)].join("\n"));
   return sections;
 }
 
-/** The `Overview.text` of a structured overview; its first line is the summary. */
-function renderShownText(parts: OverviewParts): string {
-  return shownSections(parts).join("\n\n");
+/** One where-to-change row as readers see it: the change, then its paths. */
+export function changeRowLine({ change, paths }: ChangeRow): string {
+  return `${change}: ${paths.map((path) => `\`${path}\``).join(", ")}`;
 }
 
-/** The stored text of a structured version: the shown sections plus the where-to-change rows, which baselines compare. */
-function renderStoredText(parts: OverviewParts): string {
-  const sections = shownSections(parts);
-  if (parts.whereToChange.length > 0) {
-    const rows = parts.whereToChange.map((row) => `- ${row.change}: ${row.paths.map((path) => `\`${path}\``).join(", ")}`);
-    sections.push(["Where to change:", ...rows].join("\n"));
-  }
-  return sections.join("\n\n");
+/** The stored and shown text of a structured overview; its first line is the summary. */
+function renderPartsText(parts: OverviewParts): string {
+  return shownSections(parts).join("\n\n");
 }
 
 /** The new version's text and parts, checked before any tree is read; both undefined = confirm. */
@@ -308,7 +304,7 @@ function checkedContent(write: OverviewWrite): { text?: string; parts?: Overview
   if (write.text !== undefined && write.parts !== undefined) throw invalidOverview("write", "gives both text and parts");
   if (write.parts !== undefined) {
     const parts = checkedParts(write.parts);
-    return { text: renderStoredText(parts), parts };
+    return { text: renderPartsText(parts), parts };
   }
   return { text: write.text === undefined ? undefined : checkedText(write.text) };
 }

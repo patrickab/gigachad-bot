@@ -41,6 +41,7 @@ import search from "../../src/pi/service/search";
 import type { ServiceLaunch } from "../../src/pi/service/server";
 import sessionDeletion from "../../src/pi/service/sessionDeletion";
 import type { OperationGroup } from "../../src/pi/service/sessionMethods";
+import moveSession from "../../src/pi/service/moveSession";
 import setAgent from "../../src/pi/service/setAgent";
 import structuredOutput from "../../src/pi/service/structuredOutput";
 import toolHooks from "../../src/pi/service/toolHooks";
@@ -64,6 +65,7 @@ const BUILT_IN_GROUPS: OperationGroup[] = [
   contextEdits,
   injectedContext,
   setAgent,
+  moveSession,
   images,
   lifecycle,
   marks,
