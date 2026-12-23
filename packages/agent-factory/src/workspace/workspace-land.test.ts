@@ -61,6 +61,28 @@ test(
   TEST_TIMEOUT_MS,
 );
 
+test.each([
+  { target: "main", isPublished: true },
+  { target: "feature", isPublished: false },
+])(
+  "landing on $target runs hooks.after_land: $isPublished",
+  async ({ target, isPublished }) => {
+    const repo = await registeredRepo();
+    commitOnMain(repo, "factory.yaml", 'hooks:\n  after_land: [["true"]]\n');
+    git(repo, "branch", "feature");
+    const mainTip = git(repo, "rev-parse", "main");
+    const workspace = await callAction("workspaces.open", { repo, title: "add b", target });
+    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+
+    expect(await land(workspace)).toMatchObject({ state: "landed", lastLand: { ok: true, commit: git(repo, "rev-parse", target) } });
+
+    expect(git(repo, "show", `${target}:b.txt`)).toBe("b");
+    expect(git(repo, "rev-parse", "main") === mainTip).toBe(!isPublished);
+    expect(existsSync(join(factoryHome(), "land-hooks"))).toBe(isPublished);
+  },
+  TEST_TIMEOUT_MS,
+);
+
 test(
   "a stored message survives a refused landing and is exactly the landed commit's, no committer run",
   async () => {
@@ -128,6 +150,34 @@ test(
 
     expect(landed).toMatchObject({ state: "landed", lastLand: { ok: true } });
     expect(git(repo, "show", "main:b.txt")).toBe("repaired");
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "without gates a landing goes ahead of a merge at its gates, which brings it in and lands on top",
+  async () => {
+    const repo = await registeredRepo();
+    const [atGates, opened] = [join(factoryHome(), "at-gates"), join(factoryHome(), "opened")];
+    commitOnMain(repo, "factory.yaml", `gates: []\ntask_gates: [["sh", "-c", "echo >> ${atGates}; until [ -e ${opened} ]; do sleep 0.1; done"]]\n`);
+    const [slow, urgent] = [await open(repo), await open(repo)];
+    writeFileSync(join(slow.path!, "slow.txt"), "slow\n");
+    writeFileSync(join(urgent.path!, "urgent.txt"), "urgent\n");
+    await callAction("workspaces.land", { id: slow.id });
+    await until(async () => existsSync(atGates), LAND_TIMEOUT_MS);
+
+    await callAction("workspaces.land", { id: urgent.id, skipGates: true });
+    const landed = await landEnded(urgent.id);
+    const slowMeanwhile = (await findWorkspace(slow.id)).state;
+    writeFileSync(opened, "");
+    const slowLanded = await landEnded(slow.id);
+
+    expect(landed).toMatchObject({ state: "landed", lastLand: { ok: true } });
+    expect(slowMeanwhile).toBe("landing");
+    expect(slowLanded).toMatchObject({ state: "landed", lastLand: { ok: true, commit: git(repo, "rev-parse", "main") } });
+    expect(git(repo, "show", "main:urgent.txt")).toBe("urgent");
+    // Its gates ran again on the moved target.
+    expect(readFileSync(atGates, "utf8")).toBe("\n\n");
   },
   TEST_TIMEOUT_MS,
 );

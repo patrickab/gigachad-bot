@@ -6,7 +6,7 @@
 // - A session's setup (its agent definition) lives in `<stateDir>/setups/<id>.json` (written by rename), never in the
 //   session file; a session without one (started in a terminal) launches as a terminal Pi would
 // - `createSession` writes a header-only session file plus Pi's own `model_change` (and `thinking_level_change`,
-//   `session_info` where given) at Pi's default location, then tells the catalogue (`fileAdded`). A `toolGate`
+//   `session_info` where given) at Pi's default location (`defaultSessionFile`), then tells the catalogue (`fileAdded`). A `toolGate`
 //   (`beforeTool`) is stored with the setup under the same writer lock, so the session is gated before anyone sees it
 // - Writer lock (contract `pi-engine-internals`, "The service"): every write runs inside `withSessionWriter`; a turn
 //   holds its session's lock from before its marker until it ended. `send` refuses `conflict` / `running` before it
@@ -45,7 +45,7 @@
 //   `onSessionDeleted` listeners, so each group forgets what it keeps in memory for the session. The file goes
 //   first, so a crash midway leaves unused state behind, never a session without its setup
 // Idle close and crash recovery of the Pi processes are `lifecycle.ts`'s, built on these hooks.
-import { mkdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 
 import {
@@ -146,7 +146,7 @@ export class Sessions {
 
     const id = crypto.randomUUID() as SessionId;
     const createdAt = new Date().toISOString();
-    const file = defaultSessionFile(this.catalogue.sessionsDirectory, input.workspace, createdAt, id);
+    const file = await defaultSessionFile(this.catalogue.sessionsDirectory, input.workspace, createdAt, id);
     await this.api.withSessionWriter({ id, file, workspace: input.workspace, createdAt }, async () => {
       await writeSetup(this.api.stateDir, id, input.agent);
       if (input.toolGate !== undefined) await writeToolGate(this.api.stateDir, id, input.toolGate);
@@ -524,10 +524,21 @@ export async function requireWorkspace(workspace: string): Promise<void> {
   if (!isDirectory) throw new EngineError("invalid_input", `The workspace ${workspace} is no absolute path of a directory`);
 }
 
-/** Pi's default location: `<sessions>/--<cwd, / \ : as ->--/<timestamp, : . as ->_<id>.jsonl`. */
-function defaultSessionFile(sessionsDirectory: string, workspace: string, createdAt: string, id: SessionId): string {
-  const workspaceFolder = `--${workspace.replace(/^\//, "").replace(/[/\\:]/g, "-")}--`;
+/**
+ * Pi's default location: `<sessions>/--<folder, / \ : as ->--/<timestamp, : . as ->_<id>.jsonl`. The folder of a git
+ * worktree's session is its main checkout, so Pi's own session list there shows it, also once the worktree is gone; Pi
+ * still resumes it in the `cwd` of its header.
+ */
+async function defaultSessionFile(sessionsDirectory: string, workspace: string, createdAt: string, id: SessionId): Promise<string> {
+  const folder = await mainCheckoutOf(workspace);
+  const workspaceFolder = `--${folder.replace(/^\//, "").replace(/[/\\:]/g, "-")}--`;
   return join(sessionsDirectory, workspaceFolder, sessionFileName(createdAt, id));
+}
+
+/** The main checkout of the git worktree `workspace`, read from the `.git` file git writes there; any other folder is its own. */
+async function mainCheckoutOf(workspace: string): Promise<string> {
+  const gitFile = await readFile(join(workspace, ".git"), "utf8").catch(() => "");
+  return /^gitdir: (\/.+)\/\.git\/worktrees\/[^/]+\s*$/.exec(gitFile)?.[1] ?? workspace;
 }
 
 /** Pi's name of a session file: `<timestamp, : . as ->_<id>.jsonl`. */

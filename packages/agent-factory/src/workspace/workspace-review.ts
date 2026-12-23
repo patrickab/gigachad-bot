@@ -16,7 +16,7 @@ import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { FactoryError, isBusy, nonEmpty, short } from "../base/util.ts";
-import { findWorkspace, listWorkspaces, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
+import { findWorkspace, listWorkspaces, requireTargetBranch, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
 /** The directory of a workspace's review job: its lock, log and the reviewer's session dir. */
 export const reviewDir = (id: string): string => join(factoryHome(), "workspace-reviews", id);
@@ -42,6 +42,7 @@ export const reviewJob: JobKind<WorkspaceRecord> = {
 export async function startReview(id: string, brief: string | undefined, env: RunnerEnv): Promise<WorkspaceRecord> {
   const record = await findWorkspace(id);
   requireOpen(record);
+  await requireTargetBranch(record);
   const givenBrief = nonEmpty(brief);
   const review: WorkspaceRecord["review"] = givenBrief === undefined ? { state: "running" } : { state: "running", brief: givenBrief };
   let reviewing = record;

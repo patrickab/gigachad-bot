@@ -1,0 +1,47 @@
+// The `review_fix_merge` and `merge_now` tools (src/tools/workspace.ts), and which roles offer them.
+import { afterEach, expect, test } from "bun:test";
+import { readdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { resolve } from "node:path";
+import { resolveThreadPlace } from "../../src/engine/roleDefinition";
+import { BackendError } from "../../src/tools/backend";
+import type { WorkspaceActions } from "../../src/tools/deps";
+import { workspaceTools } from "../../src/tools/workspace";
+import { fakeToolDeps, startToolServer, TEST_SESSION, type TestToolServer } from "../support/toolServer";
+
+const ROLES = resolve(import.meta.dir, "../../../roles");
+
+let server: TestToolServer | undefined;
+afterEach(() => server?.close());
+
+async function start(workspaces: Partial<WorkspaceActions>): Promise<TestToolServer> {
+  server = await startToolServer({ tools: workspaceTools(fakeToolDeps({ workspaces })) });
+  return server;
+}
+
+test("review_fix_merge passes the brief on for the calling thread and refuses an empty one", async () => {
+  const calls: unknown[] = [];
+  const { callTool } = await start({
+    review: async (...call) => {
+      calls.push(call);
+      return { number: 2, limit: 3 };
+    },
+  });
+  expect((await callTool("review_fix_merge", { brief: " A form. " })).text).toStartWith("Review 2 of 3 started.");
+  expect(await callTool("review_fix_merge", { brief: " " })).toMatchObject({ isError: true });
+  expect(calls).toEqual([[TEST_SESSION, "A form."]]);
+});
+
+test("merge_now answers a refusal of the backend as an error", async () => {
+  const { callTool } = await start({ mergeNow: () => Promise.reject(new BackendError(409, "still busy")) });
+  expect(await callTool("merge_now")).toEqual({ isError: true, text: "still busy" });
+});
+
+test("exactly the roles that work in a workspace offer the tools", async () => {
+  const roles = (await readdir(ROLES)).filter((file) => file.endsWith(".role.md")).map((file) => file.replace(".role.md", ""));
+  const offers = await Promise.all(roles.map(async (role) => {
+    const place = await resolveThreadPlace(tmpdir(), role, {}, { rolesDirectory: ROLES, globalPlaceFile: null });
+    return [role, ["review_fix_merge", "merge_now"].filter((tool) => place.serverTools.gigachad?.includes(tool))] as const;
+  }));
+  expect(offers.filter(([, tools]) => tools.length > 0)).toEqual([["coding", ["review_fix_merge", "merge_now"]]]);
+});

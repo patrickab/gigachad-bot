@@ -484,7 +484,6 @@ thread-workspaces).
 - **What the thread gets**: its own worktree and branch from the factory, a live preview of that worktree, and a branch
   icon in the composer row whose popover holds the workspace's state, Diff, Review and Merge
   - Diff opens a panel with the branch's diff against its target; its line comments go to the thread as one review
-  - Fix findings, offered while a finished review has findings, sends them to the thread's agent as one message
   - Double-clicking the branch name renames the git branch (`workspaces.rename`, needs a factory release that has it)
   - A folder in no repository registered with the factory starts the thread in the folder as without `worktree`
   - Every other refusal of the factory (no free slot, an older release) fails the thread start, as does a preview that
@@ -494,26 +493,42 @@ thread-workspaces).
 - **Keeping up with the target**: a send that starts a turn on an idle thread first merges the target into the
   workspace; no sync while a turn runs
   - A conflict reaches the agent in that turn's prompt once; told again only when it comes back after being resolved
-- **What Review and Merge do by themselves** (`src/lib/workspace_follow_ups.py`): they work with no browser open and go
-  on after a backend restart
-  - **Review asks the agent for a brief first**: a message in the thread asks what the user wanted and which choices
-    were deliberate; the review starts by itself when that turn ended
-  - It starts without a brief when the agent cannot be asked, or its turn fails, is interrupted, says nothing or is
-    still running 10 minutes after the click
-  - A review the factory refuses to start is told in a transcript notice
+- **Review and merge on request** (`src/lib/workspace_follow_ups.py`): the user says so in the chat, and the agent calls its
+  tools `review_fix_merge` and `merge_now` (`pi-host/src/tools/workspace.ts`), or clicks the popover's buttons. The backend
+  carries on with no browser open and after a restart
+  - Only role `coding` has the tools: factory agents and threads without a workspace do not
+  - **Review, fix & merge**: the agent hands over a brief of what the user wanted; the button only asks it to. The findings
+    come back to it as injected context, never as a user message
+    - Changes requested: it fixes the valid findings and has them reviewed again. After the third review without approval it
+      stops and the user decides; the backend refuses a fourth until the user wrote or clicked again
+    - Approved: it fixes what is left, then the merge follows by itself, with the gates
+  - **Merge now**: no review and no gates, for a change that must go live at once (`workspaces.land` with `skipGates`)
+    - It takes no turn in the merge queue. A merge at its gates finds the target moved, brings it in and runs them again
+    - A conflict still stops it. The full run after the merge is the only check
+  - **No merge starts under a running turn**, because a landing deletes the folder the agent works in. A message by the user
+    before it starts calls it off, also while the review runs or the agent fixes a failed merge, and both are told
+    - While the merge starts or runs a message is refused: send it again once the merge ended
+  - **A deleted target branch**: sync has nothing to merge, review and merge are refused until the branch exists again. A
+    session that continues after its merge goes on from the default branch then, and the user is told
   - **A failed Merge goes to the agent**: when gates or a conflict stop the landing, the thread gets the failure text
-    unchanged; once that turn completed, the landing starts again, at most twice per Merge click
+    unchanged; once that turn completed, the landing starts again, at most twice per merge
   - It stops with a transcript notice when the merge still fails after both fixes, the fix turn fails or is interrupted,
     the agent cannot be asked, or the merge cannot be started again
   - A landing that finds nothing to land, a moved target or git trouble ends it without a notice (nothing the agent
     could fix): only the workspace popover shows it
-  - Review and Merge are refused from a Merge click until its landing is settled, the agent's fixes included, and while a
-    brief is pending
+  - A second review or merge is refused while one is under way, the agent's fixes of a failed merge included
 - **Agreed commit message**: the agent can store the message the user agreed to in the chat
   (`workspaces.commitMessage`, its context file says how); the landing commits exactly that, without one the factory
   writes it
 - **What ends a workspace**: a successful Merge (landing) or archiving or deleting the thread it was opened for. Age never does:
   unmerged workspaces stay until their owner deals with them
+- **Branch of a new session**: picked in the new session's composer, by default the one the main checkout is on; the
+  workspace forks from it and merges back into it, also for every later message
+  - Offered are local branches with a `factory.yaml`, without those running tasks and workspaces hold
+  - Only the default branch is pushed and deployed by a Merge. Any other one stays local, and a failed full run there
+    starts no fix task, whose own merge would push it
+- **Session folder**: a session is shown under its repository, never under its slot. It runs in the slot's folder until
+  its workspace ended, then it is moved to the repository
 - **Going on after a Merge**: the folder is gone, the conversation stays. The thread's next message opens a fresh
   workspace from the target and moves the session there, so every Merge is one self-contained change. `!` commands and
   side questions work again after that message. A released workspace is not replaced: its branch may hold unmerged work

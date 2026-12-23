@@ -3,8 +3,7 @@
 //   `aside`; both read the thread's shared workspace state and show nothing without a workspace
 // - Diff opens the `Diff` tab and reads the workspace's diff again (`readThreadWorkspaceDiff`: its worktree, uncommitted changes
 //   included, against where its branch left the target); closing the tab or the workspace ending drops it
-// - Review comments on the diff and the controls' `Fix findings` go to the thread as one message: steering a running turn, else as
-//   a new prompt
+// - Review comments on the diff go to the thread as one message: steering a running turn, else as a new prompt
 "use client"
 
 import { GitCompare, RefreshCw } from "lucide-react"
@@ -60,7 +59,7 @@ function useWorkspaceDiff(threadId: string, revision: number): { files: BranchDi
 const NO_FILES: BranchDiffFile[] = []
 
 /** Send `text` to the thread's agent: steering its running turn, else as a new prompt. */
-export function useSendToThread(threadId: string): (text: string) => Promise<void> {
+function useSendToThread(threadId: string): (text: string) => Promise<void> {
   const isRunning = useThreadSelector(threadId, selectIsRunning)
   return useCallback((text: string) => sendToThread(threadId, text, [], isRunning ? "steer" : "prompt"), [threadId, isRunning])
 }
@@ -107,8 +106,7 @@ export function useThreadWorkspace(threadId: string): ThreadWorkspace {
   const [diffRevision, setDiffRevision] = useState<number | null>(null)
   const showDiff = useCallback(() => setDiffRevision((revision) => (revision ?? 0) + 1), [])
   const closeDiff = useCallback(() => setDiffRevision(null), [])
-  const send = useSendToThread(threadId)
-  const controls = useMemo(() => <ThreadWorkspaceControls threadId={threadId} onDiff={showDiff} onSend={send} />, [threadId, showDiff, send])
+  const controls = useMemo(() => <ThreadWorkspaceControls threadId={threadId} onDiff={showDiff} />, [threadId, showDiff])
   const panel = diffRevision === null ? null
     : <WorkspaceDiffTab threadId={threadId} revision={diffRevision} onRefresh={showDiff} onClose={closeDiff} />
   return { controls, panel }

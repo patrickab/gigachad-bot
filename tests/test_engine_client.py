@@ -334,14 +334,16 @@ async def test_the_move_check_raises_every_other_refusal(monkeypatch, code, exce
         await engine.require_move(THREAD_ID)
 
 
-async def test_an_unreachable_pi_host_is_unavailable(monkeypatch):
+@pytest.mark.parametrize(("failure", "is_unreached"), [(httpx.ConnectError, True), (httpx.ReadTimeout, False)])
+async def test_a_failed_request_tells_whether_it_may_have_arrived(monkeypatch, failure, is_unreached):
     def refuse(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("refused", request=request)
+        raise failure("no answer", request=request)
 
     monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(refuse))
 
-    with pytest.raises(engine.EngineUnavailable):
+    with pytest.raises(engine.EngineUnavailable) as raised:
         await engine.interrupt(THREAD_ID)
+    assert isinstance(raised.value, engine.EngineUnreached) == is_unreached
 
 
 async def test_context_usage_passes_the_engine_answer_through(monkeypatch):

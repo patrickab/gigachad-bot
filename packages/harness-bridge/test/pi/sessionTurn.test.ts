@@ -7,7 +7,7 @@
 // process left after the service stops.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, open, readFile, rename, rm, writeFile, type FileHandle } from "node:fs/promises";
+import { mkdir, mkdtemp, open, readdir, readFile, rename, rm, writeFile, type FileHandle } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -109,6 +109,19 @@ test("pi-bare is listed with the fake's models", async () => {
   expect(harness!.id).toBe(PI_BARE);
   expect(harness!.capabilities).toBeInstanceOf(Set);
   expect(harness!.models.map((model) => model.id)).toContain(MODEL);
+});
+
+test("the session file of a git worktree lies in its main checkout's folder and names the worktree as its cwd", async () => {
+  const worktree = join(root, "worktrees", "slot-1");
+  await mkdir(worktree, { recursive: true });
+  await writeFile(join(worktree, ".git"), `gitdir: ${workspace}/.git/worktrees/slot-1\n`);
+
+  const created = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace: worktree });
+
+  expect(created.workspace).toBe(worktree);
+  const folder = join(agentDir, "sessions", `--${workspace.slice(1).replaceAll("/", "-")}--`);
+  expect((await readdir(folder)).filter((name) => name.includes(created.id))).toHaveLength(1);
+  await engine.deleteSession(created.id);
 });
 
 test("a created session is listed before it ran", async () => {

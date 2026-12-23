@@ -10,7 +10,7 @@ contextFiles:
   - role:../templates/workbench/markdown.md
 hide:
   serverTools:
-    gigachad: [memory_tree, memory_read, memory_remember, memory_edit]
+    gigachad: [review_fix_merge, merge_now, memory_tree, memory_read, memory_remember, memory_edit]
   harness:
     pi-bare:
       extensions:

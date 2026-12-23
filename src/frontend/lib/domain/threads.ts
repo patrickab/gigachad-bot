@@ -223,6 +223,8 @@ export type ModelRef = WithPresent<Schemas["ModelRef"], "thinking">
 
 /** What a new thread starts on without a model pick: the place resolver's one default, shaped like a `ModelRef`. */
 export type ThreadDefaults = Schemas["NewThreadDefaults"]
+/** The branches a new thread can start from, `current` preselected. */
+export type ThreadBranches = Schemas["WorkspaceTargets"]
 
 /** `waiting`: a dialog or secret request is open. */
 export type ThreadStatus = "idle" | "running" | "failed" | "waiting"

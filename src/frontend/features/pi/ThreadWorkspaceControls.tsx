@@ -1,13 +1,14 @@
 // A thread's workspace in the Pi tab's composer row, after the repo label (contract thread-workspaces): a branch icon whose popover
-// holds the workspace's state, details and the actions Diff, Review, Merge (the factory's "land") and Fix findings.
+// holds the workspace's state, details and the actions Diff, "Review, fix & merge" and "Merge now".
 // - Reads the thread's shared workspace state (`useThreadWorkspaceState`, one poll per thread); renders nothing without a workspace
 // - Diff (`onDiff`) shows the workspace's changes in the file panel (./useThreadWorkspace) until the workspace ended
-// - Offers only what the factory accepts: Review while `open`, Merge while `open` or `conflict`, nothing while a review or landing
+// - "Merge now" skips review and gates; the backend waits for a running turn first
+// - Offers only what the factory accepts: the review while `open`, "Merge now" while `open` or `conflict`, nothing while a review or landing
 //   runs, while a follow-up is pending or once the workspace ended (`landed`, `released`)
 // - A pending follow-up (`follow_up`, contract workspace-follow-ups: the backend goes on by itself) is named in the label and the
 //   details, the fix of a failed merge with its attempt
-// - Fix findings, while `open` with a finished review that has findings, sends them to the thread's agent (`onSend`) and closes
-//   the popover, so a double click sends once
+// - The review is started by the thread's agent (its tool `review_fix_merge`), so the popover closes and the chat shows what follows; the backend
+//   hands the findings to the agent
 // - A double-click on the branch name renames the branch (Enter or leaving the field saves, Escape cancels) while the workspace is
 //   `open` or `conflict`: the factory refuses a taken or invalid name
 // - The icon turns red on a conflict, a failed merge or a failed full run after the merge: the state the owner must act on, not while
@@ -30,7 +31,6 @@ import { cn, describeError } from "@/lib/utils"
 import { useAgentWindow } from "./agentWindow"
 
 type WorkspaceAction = "review" | "merge"
-type PopoverAction = WorkspaceAction | "fix"
 type FullRun = NonNullable<ThreadWorkspace["full_run"]>
 
 const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<ThreadWorkspaceState>> = {
@@ -38,7 +38,7 @@ const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<Thr
   merge: landThreadWorkspace,
 }
 
-const ACTION_LABELS: Record<PopoverAction | "rename", string> = { review: "Review", merge: "Merge", fix: "Fix findings", rename: "Rename" }
+const ACTION_LABELS: Record<WorkspaceAction | "rename", string> = { review: "Review, fix & merge", merge: "Merge now", rename: "Rename" }
 
 /** Why a landing failed, by the factory's `last_land.reason`. */
 const LANDING_FAILURES: Record<string, string> = {
@@ -49,7 +49,7 @@ const LANDING_FAILURES: Record<string, string> = {
   failed: "the landing failed",
 }
 
-/** Fix turns the backend tries per Merge click (contract workspace-follow-ups). */
+/** Fix turns the backend tries per merge (contract workspace-follow-ups). */
 const MAX_FIX_ATTEMPTS = 2
 
 const SHORT_COMMIT_LENGTH = 7
@@ -73,14 +73,14 @@ const FULL_RUN_STATUS: Record<FullRun["state"], WorkspaceStatus> = {
 
 /** A refused action, shown while the workspace is still in the state it was refused in. */
 interface Refusal {
-  action: PopoverAction | "rename"
+  action: WorkspaceAction | "rename"
   message: string
   state: ThreadWorkspace["state"]
 }
 
 /** The one thing the owner must know first, as the bar's short label. */
 function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
-  if (workspace.follow_up) return { label: workspace.follow_up.kind === "brief" ? "writing brief" : "fixing merge", tone: "active" }
+  if (workspace.follow_up) return { label: workspace.follow_up.kind === "merge" ? "merge scheduled" : "fixing merge", tone: "active" }
   switch (workspace.state) {
     case "landed": return workspace.full_run ? FULL_RUN_STATUS[workspace.full_run.state] : { label: "merged", tone: "done" }
     case "released": return { label: "released", tone: "idle" }
@@ -107,41 +107,29 @@ function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[] {
   return []
 }
 
-/** The review findings the agent can be asked to fix: those of a finished review while the workspace is open. */
-function fixableFindings(workspace: ThreadWorkspace): string[] {
-  if (workspace.follow_up || workspace.state !== "open" || workspace.review?.state !== "done") return []
-  return workspace.review.findings
-}
-
-function fixRequest(findings: string[]): string {
-  return `Fix these review findings:\n\n${findings.map((finding) => `- ${finding}`).join("\n")}`
-}
-
 interface ThreadWorkspaceControlsProps {
   threadId: string
   /** Show the workspace's changes. */
   onDiff: () => void
-  /** Send a message to the thread's agent. */
-  onSend: (text: string) => Promise<void>
 }
 
 /** The thread's workspace state and actions; nothing while it has no workspace or before its first read. */
-export function ThreadWorkspaceControls({ threadId, onDiff, onSend }: ThreadWorkspaceControlsProps) {
+export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceControlsProps) {
   const { state } = useThreadWorkspaceState(threadId)
   const popover = usePillPopover()
-  const [pendingAction, setPendingAction] = useState<PopoverAction | null>(null)
+  const [pendingAction, setPendingAction] = useState<WorkspaceAction | null>(null)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const workspace = state?.workspace
   if (!workspace) return null
 
   const status = workspaceStatus(workspace)
   const shownRefusal = refusal?.state === workspace.state ? refusal : null
-  const findings = fixableFindings(workspace)
-  const perform = async (action: PopoverAction, request: () => Promise<void>) => {
+  const run = async (action: WorkspaceAction) => {
     setPendingAction(action)
     setRefusal(null)
     try {
-      await request()
+      threadWorkspaceResource(threadId).set(await ACTION_REQUESTS[action](threadId))
+      if (action === "review") popover.close()
     } catch (error) {
       setRefusal({ action, message: describeError(error), state: workspace.state })
       popover.show()
@@ -149,14 +137,6 @@ export function ThreadWorkspaceControls({ threadId, onDiff, onSend }: ThreadWork
       setPendingAction(null)
     }
   }
-
-  const run = (action: WorkspaceAction) => perform(action, async () => {
-    threadWorkspaceResource(threadId).set(await ACTION_REQUESTS[action](threadId))
-  })
-  const fixFindings = () => perform("fix", async () => {
-    await onSend(fixRequest(findings))
-    popover.close()
-  })
 
   const rename = async (branch: string) => {
     setRefusal(null)
@@ -192,9 +172,6 @@ export function ThreadWorkspaceControls({ threadId, onDiff, onSend }: ThreadWork
             {ACTION_LABELS[action]}
           </button>
         ))}
-        {findings.length > 0 && <button type="button" onClick={fixFindings} disabled={pendingAction !== null} className={ACTION_BUTTON_CLASS}>
-          {ACTION_LABELS.fix}
-        </button>}
       </div>}
     </PillPopover>
   )
@@ -220,7 +197,7 @@ function WorkspaceDetails({ workspace, refusal, onRename }: { workspace: ThreadW
           {conflict.files.map((file) => <li key={file} className="break-all">{file}</li>)}
         </ul>
       </div>}
-      {followUp?.kind === "brief" && <p>The agent is writing the brief; the review starts by itself.</p>}
+      {followUp?.kind === "merge" && <p>The merge starts once the agent&apos;s turn ends; a message to the agent calls it off.</p>}
       {followUp?.kind === "fix" && <p>The agent is fixing the failed merge (attempt {followUp.attempt} of {MAX_FIX_ATTEMPTS}); the merge is tried again by itself.</p>}
       {review?.state === "running" && <p>Review running…</p>}
       {review?.state === "done" && <div>

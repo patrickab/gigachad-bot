@@ -72,6 +72,7 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
 
     for name in ("send", "interrupt", "set_model", "set_pinned", "set_archived", "delete_thread", "command", "answer_dialog"):
         fake_engine(name)
+    fake_engine("inject", "t1")
     fake_engine("rewind")
     fake_engine("remove_turn", ["t1"])
     fake_engine("fork", _summary("forked", tmp_path))

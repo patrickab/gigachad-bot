@@ -62,10 +62,10 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 ## Coding threads
 
 1. Open a Pi tab, or choose a folder in an empty chat, and write the task.
-2. In a repository the factory knows, the thread gets its own workspace: a branch and worktree nobody else edits.
+2. In a repository the factory knows, the thread gets its own workspace: a branch and worktree nobody else edits, started from the branch picked in the composer.
 3. Watch the run: tool calls, subagents, the agent's browser, its factory waves.
 4. Look at the diff and the live preview, which reloads as the agent edits.
-5. Have it reviewed and merge the workspace from the composer row.
+5. Say "review and merge" or click **Review, fix & merge**: findings are fixed and reviewed again, at most three reviews, and an approved change merges by itself. **Merge now** skips review and tests.
 6. Keep writing in the same thread after the merge: it goes on in a fresh workspace.
 
 - While the agent runs you can steer it, hold a follow-up until the turn ends, or interrupt.

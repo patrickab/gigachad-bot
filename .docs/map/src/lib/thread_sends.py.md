@@ -1,6 +1,6 @@
 # `src/lib/thread_sends.py`
 
-A message to an agent thread with everything gigachad does before its turn: the one way to send for user and backend.
+A user's message to an agent thread with everything gigachad does before its turn.
 
 ## Directory
 
@@ -16,17 +16,25 @@ A message to an agent thread with everything gigachad does before its turn: the 
 ## Imported by
 
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
-- [`src/lib/workspace_follow_ups.py`](workspace_follow_ups.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:30-64` |
+| [`MERGE_CALLED_OFF`](#interface-MERGE_CALLED_OFF) | constant | ×0 | ×0 |  | `src/lib/thread_sends.py:32-35` |
+| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:38-72` |
+
+<a id="interface-MERGE_CALLED_OFF"></a>
+
+**`MERGE_CALLED_OFF`** · `src/lib/thread_sends.py:32-35` · constant · ×0 files · ×0 uses
+
+```python
+MERGE_CALLED_OFF
+```
 
 <a id="interface-send"></a>
 
-**`send`** · `src/lib/thread_sends.py:30-64` · function · ×0 files · ×0 uses
+**`send`** · `src/lib/thread_sends.py:38-72` · function · ×0 files · ×0 uses
 
 ```python
 async def send(
@@ -35,11 +43,7 @@ async def send(
     text: str,
     images: Iterable[engine.ImageRef] = (),
     mode: engine.SendMode = "prompt",
-    *,
-    continue_after_landing: bool = True,
 ) -> str
 ```
 
 Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn.
-
-Without *continue_after_landing* a landed workspace refuses the send like a released one.

@@ -45,7 +45,7 @@ HTTP plumbing shared by the routes: exception-to-status mapping, SSE responses, 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`http_errors`](#interface-http_errors) | function | ×23 | ×106 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:29-37` |
+| [`http_errors`](#interface-http_errors) | function | ×23 | ×108 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:29-37` |
 | [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:94-96` |
 | [`stream_completion`](#interface-stream_completion) | function | ×2 | ×2 | Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event. | `src/backend/http_plumbing.py:74-81` |
 | [`REVALIDATE`](#interface-REVALIDATE) | constant | ×1 | ×2 |  | `src/backend/http_plumbing.py:100` |
@@ -58,7 +58,7 @@ HTTP plumbing shared by the routes: exception-to-status mapping, SSE responses, 
 
 <a id="interface-http_errors"></a>
 
-**`http_errors`** · `src/backend/http_plumbing.py:29-37` · function · ×23 files · ×106 uses
+**`http_errors`** · `src/backend/http_plumbing.py:29-37` · function · ×23 files · ×108 uses
 
 ```python
 def http_errors(*rules: Rule) -> Iterator[None]

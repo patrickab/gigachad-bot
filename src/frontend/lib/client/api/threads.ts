@@ -6,7 +6,7 @@
 import type { components } from "../generated/openapi"
 import type {
   Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest,
-  OutgoingImage, PendingMessage, SendMode, ThreadCommand, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
+  OutgoingImage, PendingMessage, SendMode, ThreadBranches, ThreadCommand, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
 import type { UsageGranularity, UsageReport, UsageTimeRange } from "@/lib/domain/usageReport"
@@ -52,6 +52,11 @@ export function fetchHarnesses(signal?: AbortSignal): Promise<Harness[]> {
 /** The harness, model and thinking a new coding thread in `cwd` starts on when created without a model. */
 export function fetchThreadDefaults(cwd: string, signal?: AbortSignal): Promise<ThreadDefaults> {
   return dataOf(apiClient.GET("/api/threads/defaults", { params: { query: { cwd } }, signal }))
+}
+
+/** The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. */
+export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<ThreadBranches | null> {
+  return dataOf(apiClient.GET("/api/threads/branches", { params: { query: { cwd } }, signal })) as Promise<ThreadBranches | null>
 }
 
 export function fetchThreads(filter: ThreadListFilter = {}, signal?: AbortSignal): Promise<ThreadSummary[]> {

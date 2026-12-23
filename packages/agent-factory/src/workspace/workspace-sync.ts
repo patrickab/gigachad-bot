@@ -6,6 +6,7 @@
  *   files where the branch's own commits conflict with the tip (`syncWorktree` merges nothing there, no markers)
  * - Neither found clears `conflict`; the state follows it unless a review runs
  * - The slot's packages are refreshed after every sync, a merge or not: the agent may have edited a lockfile
+ * - A target branch deleted since the open has nothing to merge: the answer has no base, so the work can go on
  * - The whole sync holds the record's lock, so a land or release cannot start while the worktree is merged into
  */
 import type { WorkspaceState, WorkspaceSync } from "../answers.ts";
@@ -15,6 +16,7 @@ import type { RunnerEnv } from "../base/spawn.ts";
 import { FactoryError, short } from "../base/util.ts";
 import { recordedTargetGate, targetGate } from "../plan/sync-facts.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
+import { localBranchExists } from "../task/launch.ts";
 import { syncWorktree, type WorktreeSync } from "../task/worktree-sync.ts";
 import { findWorkspace, restingState, withWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
@@ -30,6 +32,7 @@ export async function syncWorkspace(id: string, env: RunnerEnv): Promise<Workspa
       throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state} and holds no worktree: open a new one with workspaces.open`);
     }
     const path = record.path;
+    if (!(await localBranchExists(record.repo, record.target))) return { merged: 0, base: "", conflict: record.conflict, reinstalled: await refreshSlotPackages(path) };
     const tip = await git(runCommand, record.repo, ["rev-parse", `refs/heads/${record.target}`]);
     const sync = await mergeGreenTip(record, path, tip, env);
     const conflictFiles = await worktreeConflict(path, tip, sync);

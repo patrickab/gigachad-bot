@@ -8,6 +8,7 @@
  * - Never changes the landing: what breaks here ends as `error` in the record, a failed task start in the runner's log
  * - Fix tasks carry the tag `FIX_TASK_TAG`: one of the repository not done nor cancelled is unfinished, and a further
  *   failing run names it. The repository's lock makes the look and the start one step
+ * - None for a target other than the default branch: its merge would push that branch, which a workspace's landing never does
  */
 import { loadTaskFiles } from "../base/config.ts";
 import { withLock } from "../base/lock.ts";
@@ -19,7 +20,7 @@ import { isFinal } from "../task/state.ts";
 import { listTasks, type TaskRecord } from "../task/tasks.ts";
 import { proofRests, proofView, startProof, type ProofView } from "../wave/gates-prove.ts";
 import { startLoneTask } from "../wave/wave-task-steps.ts";
-import { findWorkspace, fixTaskLockPath, fullRunLockPath, updateWorkspace, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
+import { findWorkspace, fixTaskLockPath, fullRunLockPath, isPublishedTarget, updateWorkspace, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
 
 type FixTask = NonNullable<FullRun["fixTask"]>;
 type ProofFailure = NonNullable<ProofView["failing"]>;
@@ -76,9 +77,11 @@ async function restedProof(id: string): Promise<ProofView> {
 
 const lastLine = (text: string): string => text.trimEnd().split("\n").at(-1) ?? "";
 
-/** The repository's unfinished fix task, else a new one; null when its start fails. */
-async function fixTaskOf({ id, repo, target }: WorkspaceRecord, commit: string, failing: ProofFailure, env: RunnerEnv): Promise<FixTask | null> {
+/** The repository's unfinished fix task, else a new one; null when its start fails and for a target that is not published. */
+async function fixTaskOf(record: WorkspaceRecord, commit: string, failing: ProofFailure, env: RunnerEnv): Promise<FixTask | null> {
+  const { id, repo, target } = record;
   try {
+    if (!(await isPublishedTarget(record))) return null;
     return await withLock(fixTaskLockPath(repo), `a fix task of ${repo} is starting`, Infinity, async () => {
       const task = (await unfinishedFixTask(repo)) ?? (await startFixTask(repo, target, commit, failing, env));
       return { id: task.id, title: task.title };

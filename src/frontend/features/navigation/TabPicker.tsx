@@ -15,7 +15,7 @@ import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { useNowMs } from "@/hooks/useNowMs"
 import { PATH_COLLATOR, shortPath } from "@/lib/paths"
 import { compactElapsed, isAltOnly, isEditableTarget } from "@/lib/utils"
-import { piSessionRepository, usePiRepositories, usePiThreadUnread } from "@/features/pi/usePiSidebar"
+import { piSessionFolder, piSessionRepository, usePiRepositories, usePiThreadUnread } from "@/features/pi/usePiSidebar"
 import { useSessionRows } from "@/features/threads/threadSessions"
 import { TabStripContext, tabLocation, type TabStripValue } from "./tabs"
 
@@ -120,7 +120,7 @@ export function TabPicker() {
     // An agent tab belongs to the checkout its thread ran in, other tabs to their project
     // Activity: the last message, model turn or edit in this session; an agent's thread also counts its turns from before it
     const at = Math.max(strip?.activityAt(tab.id) ?? 0, row ? Date.parse(row.updatedAt) : 0) || null
-    if (cwd) return { tab, category, project: piSessionRepository({ cwd }, repositories)?.name ?? shortPath(cwd), title: row?.title ?? file, detail: shortPath(cwd), at }
+    if (cwd) return { tab, category, project: piSessionRepository({ cwd }, repositories)?.name ?? shortPath(cwd), title: row?.title ?? file, detail: shortPath(piSessionFolder({ cwd }, repositories)), at }
     const project = projectName(tab.projectSlug)
     return { tab, category, project, title: file, detail: `${project} · ${category}`, at }
   }

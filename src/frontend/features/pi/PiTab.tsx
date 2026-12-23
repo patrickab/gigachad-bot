@@ -14,13 +14,15 @@
 //   follows later default changes (contract thread-config)
 "use client"
 
+import { GitBranch } from "lucide-react"
 import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import { useMarkTabActivity } from "@/contexts/TabContext"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
+import { CommandPicker } from "@/components/ui/CommandPicker"
 import { useLoaded } from "@/hooks/useLoaded"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { useOpenFile } from "@/features/editor/FilePanel"
-import { createThread, fetchThreadDefaults, type LiveThreadState, type Harness, type ModelRef } from "@/lib/client"
+import { createThread, fetchThreadBranches, fetchThreadDefaults, type LiveThreadState, type Harness, type ModelRef } from "@/lib/client"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { choiceOnServedHarness, firstNamedModel, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
 import { useThreadSelector } from "@/features/threads/useThread"
@@ -44,6 +46,7 @@ import { useThreadRoster } from "./useThreadRoster"
 import { useThreadSideQuestion } from "./useThreadSideQuestion"
 import { useThreadSubagents } from "./useThreadSubagents"
 import { useThreadTurnActions } from "./useThreadTurnActions"
+import { piSessionFolder, usePiRepositories } from "./usePiSidebar"
 import { useThreadWorkspace } from "./useThreadWorkspace"
 import type { PiCommand } from "./types"
 import { describeError } from "@/lib/utils"
@@ -228,6 +231,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
   const browser = useThreadBrowser(threadId)
   const workspace = useThreadWorkspace(threadId)
   const preview = useThreadPreview(threadId)
+  const repositories = usePiRepositories()
   const composerRoster = useMemo(() => <ThreadRoster threadId={threadId} />, [threadId])
   return (
     <ThreadWidgets threadId={threadId}>
@@ -237,7 +241,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
         files={{ repo }}
         layout="tab"
         renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} />}
-        composerLeading={(header) => <span className="flex min-w-0 items-center"><PiRepoLabel repo={repo} tone={header.tone} />{workspace.controls}</span>}
+        composerLeading={(header) => <span className="flex min-w-0 items-center"><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}</span>}
         composerTrailing={() => <ThreadUsageReadout threadId={threadId} factoryCost={factory.header.cost} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}
@@ -266,9 +270,28 @@ function launchModelRef(harnesses: Harness[], launch: Pick<PiLaunch, "model" | "
   return modelRefFor(pi, pi.models[controlModels.indexOf(picked)], launch.thinking || null)
 }
 
+/** The branch a new thread's workspace starts from and merges back into. */
+function BranchSelector({ branches, selected, onSelect }: { branches: string[]; selected: string | null; onSelect: (branch: string) => void }) {
+  return (
+    <CommandPicker
+      triggerLabel={`Branch: ${selected ?? "none"}`}
+      triggerContent={<><GitBranch aria-hidden className="h-3.5 w-3.5 shrink-0" /><span className="max-w-40 truncate">{selected ?? "Branch"}</span></>}
+      label="Start from branch"
+      groups={[{ key: "branches", items: branches }]}
+      itemKey={(branch) => branch}
+      initialKey={selected ?? undefined}
+      renderItem={(branch) => <span className="flex-1 truncate">{branch}</span>}
+      searchPlaceholder="Search branches"
+      searchText={(branch) => branch}
+      onPick={(branch) => { onSelect(branch); return true }}
+      panelClassName="w-80 max-w-[90vw]"
+    />
+  )
+}
+
 /**
  * A Pi tab without a thread: the chat's empty state (greeting over the lifted composer) and the harness, model and thinking level to
- * start on, from the engine's harness catalog. Its draft is kept per repo, a failed start shows with the composer's notices.
+ * start on, from the engine's harness catalog, and where its thread gets a workspace of its own the branch it starts from. Its draft is kept per repo, a failed start shows with the composer's notices.
  *
  * The selector shows the pick, else the launch's model, else the backend's default for `repo` when the project's place sets the model,
  * else the most recently used model, else the backend's default; only a pick or the chat's model is sent.
@@ -283,6 +306,9 @@ function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }
 }) {
   const { harnesses, isSettled: isCatalogSettled } = useHarnessCatalog()
   const { value: threadDefaults } = useLoaded(repo, fetchThreadDefaults)
+  const { value: branches } = useLoaded(repo, fetchThreadBranches)
+  const [pickedBranch, setPickedBranch] = useState<string | null>(null)
+  const repositories = usePiRepositories()
   const [picked, setPicked] = useState<ModelRef | null>(null)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -304,7 +330,10 @@ function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }
     setError(null)
     setStarting(true)
     try {
-      const thread = await createThread(model ? { cwd: repo, model } : { cwd: repo })
+      // Sent before the branches were read: wait for them, so the thread starts on the branch the composer would show
+      const offered = branches === undefined ? await fetchThreadBranches(repo).catch(() => null) : branches
+      const branch = pickedBranch ?? offered?.current
+      const thread = await createThread({ cwd: repo, ...(model && { model }), ...(branch && { branch }) })
       onStarted(thread.threadId, submit)
       return true
     } catch (reason) {
@@ -346,7 +375,10 @@ function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }
           notices={error ? [{ id: "start", text: error, tone: "error" }] : NO_NOTICES}
           statusLines={NO_STATUS_LINES}
           editorText={null}
-          leading={<PiRepoLabel repo={repo} />}
+          leading={<span className="flex min-w-0 items-center">
+            <PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} />
+            {branches && branches.branches.length > 0 && <BranchSelector branches={branches.branches} selected={pickedBranch ?? branches.current} onSelect={setPickedBranch} />}
+          </span>}
           onSubmit={(submit) => start(submit)}
           onAbort={async () => []}
           onAnswerDialog={() => {}}

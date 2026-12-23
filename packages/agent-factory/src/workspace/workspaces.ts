@@ -45,6 +45,8 @@ export interface WorkspaceRecord {
   lastLand: WorkspaceView["lastLand"];
   review: WorkspaceView["review"];
   commitMessage?: WorkspaceView["commitMessage"];
+  /** The last landing started runs no gates (`workspaces.land`); absent before one and in a record of an older release. */
+  skipsGates?: boolean;
   /** Set from the start of a landing on; absent before and in a record of an older release. */
   fullRun?: FullRun | null;
   createdAt: string;
@@ -132,21 +134,63 @@ async function fullRunView({ id, state, fullRun }: WorkspaceRecord): Promise<Ful
   return { ...current, state: "error", failing: "the full run's runner was interrupted" };
 }
 
-/** Where the branch stands on its target; a branch deleted at its release (the target holds it all) has no base and is behind by nothing. */
+/**
+ * Where the branch stands on its target. Without one of the two it has no base and is behind by nothing: a release deletes
+ * a branch its target holds, and anyone may delete a picked target.
+ */
 async function branchPosition({ repo, branch, target }: WorkspaceRecord): Promise<{ base: string; behind: number }> {
   // The tip read once: a release may delete the branch between two reads.
   const tip = await runCommand(["git", "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { cwd: repo, maxStdoutChars: COMMIT_MAX_CHARS });
-  if (tip.exitCode !== 0) return { base: "", behind: 0 };
+  if (tip.exitCode !== 0 || !(await localBranchExists(repo, target))) return { base: "", behind: 0 };
   const base = await git(runCommand, repo, ["merge-base", tip.stdout.trim(), `refs/heads/${target}`]);
   const behind = Number(await git(runCommand, repo, ["rev-list", "--count", `${base}..refs/heads/${target}`]));
   return { base, behind };
 }
 
-/** A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`. */
-export async function openWorkspace(input: { repo: string; title: string; owner?: string }): Promise<WorkspaceRecord> {
-  const { repo } = input;
+/** The branches a workspace can fork from and land on; `current` is the one it takes when none is named. */
+export interface WorkspaceTargets {
+  current: string | null;
+  branches: string[];
+}
+
+/** The folder name of a pi-slot's worktree (`pi-slots.ts`). */
+const SLOT_FOLDER = /\/slot-\d+$/;
+
+/**
+ * The local branches of `repo` that hold a `factory.yaml`, the last committed first, without those a pi-slot has checked
+ * out: they belong to a running task or workspace. `current` is the primary checkout's branch, else the default branch.
+ */
+export async function workspaceTargets(repo: string): Promise<WorkspaceTargets> {
+  await requireRegistered(repo);
+  const format = "--format=%(refname:lstrip=2)%09%(worktreepath)";
+  const listed = await git(runCommand, repo, ["for-each-ref", "--sort=-committerdate", format, "refs/heads"]);
+  const names = listed.split("\n").map((line) => line.split("\t")).filter(([name, worktree]) => name && !SLOT_FOLDER.test(worktree ?? "")).map(([name]) => name!);
+  const landable = await Promise.all(names.map((name) => requireTarget(repo, name).then(() => true, () => false)));
+  const branches = names.filter((_, index) => landable[index]);
+  const candidates = [await git(runCommand, repo, ["branch", "--show-current"]), (await defaultBranch(repo))?.branch];
+  return { current: candidates.find((name) => name !== undefined && branches.includes(name)) ?? null, branches };
+}
+
+/** Whether landing on `target` publishes the work (push, `hooks.after_land`): only the default branch does, any other one stays local. */
+export async function isPublishedTarget({ repo, target }: Pick<WorkspaceRecord, "repo" | "target">): Promise<boolean> {
+  return (await defaultBranch(repo))?.branch === target;
+}
+
+/** Refuses a workspace whose target branch was deleted since it opened: nothing to review against or land on. */
+export async function requireTargetBranch({ id, repo, branch, target }: WorkspaceRecord): Promise<void> {
+  if (await localBranchExists(repo, target)) return;
+  throw new FactoryError("refused", `the target branch ${target} of workspace ${short(id)} is gone from ${repo}: create it again (git branch ${target} <commit>), the work stays on ${branch}`);
+}
+
+async function requireRegistered(repo: string): Promise<void> {
   if (!(await registeredRepos()).includes(repo)) throw new FactoryError("not_found", `${repo} is not registered, add it with repos.add first`);
-  const target = (await defaultBranch(repo))?.branch;
+}
+
+/** A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`, `target` the branch it forks from and lands on. */
+export async function openWorkspace(input: { repo: string; title: string; owner?: string; target?: string }): Promise<WorkspaceRecord> {
+  const { repo } = input;
+  await requireRegistered(repo);
+  const target = input.target ?? (await defaultBranch(repo))?.branch;
   if (target === undefined) throw new FactoryError("refused", `${repo} has no default branch to fork a workspace from`);
   await requireTarget(repo, target);
   const id = crypto.randomUUID();
@@ -243,6 +287,8 @@ async function commitOpenWork(repo: string, path: string, branch: string): Promi
   await git(runCommand, repo, ["update-ref", "-m", "factory: workspace release", branchRef, commit, tip]);
 }
 
+/** Whether the target holds every commit of the branch; a deleted target holds none. */
 async function isHeldByTarget({ repo, branch, target }: WorkspaceRecord): Promise<boolean> {
+  if (!(await localBranchExists(repo, target))) return false;
   return (await git(runCommand, repo, ["rev-list", "--count", `refs/heads/${target}..refs/heads/${branch}`])) === "0";
 }

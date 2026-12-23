@@ -53,10 +53,10 @@ An action as one typed value: `action()` declares its JSON (summary, help, param
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`action`](#interface-action) | function | ×17 | ×63 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:80-92` |
+| [`action`](#interface-action) | function | ×17 | ×64 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:80-92` |
 | [`namespace`](#interface-namespace) | function | ×17 | ×17 | `declared` as it is, its action names and types inferred for `ActionName` and `ActionResult`. | `packages/agent-factory/src/actions/action.ts:104-106` |
-| [`primaryOf`](#interface-primaryOf) | function | ×10 | ×19 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:171-178` |
-| [`REPO`](#interface-REPO) | constant | ×8 | ×16 |  | `packages/agent-factory/src/actions/action.ts:137` |
+| [`primaryOf`](#interface-primaryOf) | function | ×10 | ×20 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:171-178` |
+| [`REPO`](#interface-REPO) | constant | ×8 | ×17 |  | `packages/agent-factory/src/actions/action.ts:137` |
 | [`ActionSpec`](#interface-ActionSpec) | interface | ×3 | ×2 | What an action's JSON holds. | `packages/agent-factory/src/actions/action.ts:45-53` |
 | [`AnyAction`](#interface-AnyAction) | type | ×2 | ×4 | An action as the core and the `factory` tool call it: params checked by the schema, result plain JSON. | `packages/agent-factory/src/actions/action.ts:65` |
 | [`TAG`](#interface-TAG) | constant | ×2 | ×3 |  | `packages/agent-factory/src/actions/action.ts:156` |
@@ -76,7 +76,7 @@ An action as one typed value: `action()` declares its JSON (summary, help, param
 
 <a id="interface-action"></a>
 
-**`action`** · `packages/agent-factory/src/actions/action.ts:80-92` · function · ×17 files · ×63 uses
+**`action`** · `packages/agent-factory/src/actions/action.ts:80-92` · function · ×17 files · ×64 uses
 
 ```ts
 export function action<const P extends Properties, R>(declared: ActionDeclaration<P, R>): Action<StaticObject<P>, R>
@@ -96,7 +96,7 @@ export function namespace<const Actions extends Record<string, AnyAction>>(decla
 
 <a id="interface-primaryOf"></a>
 
-**`primaryOf`** · `packages/agent-factory/src/actions/action.ts:171-178` · function · ×10 files · ×19 uses
+**`primaryOf`** · `packages/agent-factory/src/actions/action.ts:171-178` · function · ×10 files · ×20 uses
 
 ```ts
 export async function primaryOf(repo: string, cwd: string | undefined): Promise<string>
@@ -106,7 +106,7 @@ The primary checkout of the repository `repo` is in.
 
 <a id="interface-REPO"></a>
 
-**`REPO`** · `packages/agent-factory/src/actions/action.ts:137` · constant · ×8 files · ×16 uses
+**`REPO`** · `packages/agent-factory/src/actions/action.ts:137` · constant · ×8 files · ×17 uses
 
 ```ts
 export const REPO

@@ -377,7 +377,7 @@ test("an unknown method answers 400", async () => {
   expect(calls).toEqual([]);
 });
 
-test("the connection passes setAgent and injectContext to the engine; /engine/call refuses both", async () => {
+test("the connection passes setAgent to the engine; /engine/call refuses it but takes injectContext", async () => {
   const calls: Call[] = [];
   const recording = (method: string) => async (...args: unknown[]) => void calls.push({ method, args });
   const engine = fakeEngine(calls, new FakeEventStream(), { setAgent: recording("setAgent"), injectContext: recording("injectContext") });
@@ -387,18 +387,15 @@ test("the connection passes setAgent and injectContext to the engine; /engine/ca
   const context = { text: "t", summary: "s", outcome: "success", source: { kind: "process", name: "build" }, react: true } as const;
 
   await bridge.connection.setAgent("session-1" as SessionId, agent);
-  await bridge.connection.injectContext("session-1" as SessionId, context);
-  const refused = await Promise.all(
-    ["setAgent", "injectContext"].map((method) =>
-      fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args: ["session-1"] }) }),
-    ),
-  );
+  const call = (method: string, args: unknown[]) =>
+    fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args }) });
+  const [injected, refused] = [await call("injectContext", ["session-1", context]), await call("setAgent", ["session-1", agent])];
 
   expect(calls).toEqual([
     { method: "setAgent", args: ["session-1", agent] },
     { method: "injectContext", args: ["session-1", context] },
   ]);
-  expect(refused.map((response) => response.status)).toEqual([400, 400]);
+  expect([injected.status, refused.status]).toEqual([200, 400]);
 });
 
 const THREAD_READS = [
@@ -407,8 +404,9 @@ const THREAD_READS = [
 const THREADLESS_READS = ["harnesses", "usage", "list", "search", "awaitTurn"];
 const THREAD_CHANGES = [
   "send", "interrupt", "archive", "pin", "rewind", "setModel", "runCommand", "removeTurn", "fork", "deleteSession",
+  "injectContext",
 ];
-const CONNECTION_ONLY_CHANGES = ["setAgent", "injectContext"];
+const CONNECTION_ONLY_CHANGES = ["setAgent"];
 
 /**
  * A bridge changing only the threads `ownThreadsFile` lists (undefined: any). `reached` names each engine method and

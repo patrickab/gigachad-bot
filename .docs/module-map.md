@@ -70,7 +70,9 @@
 │       ├── 0032_thread_workspaces.sql            The factory workspace each agent thread works in (contract thread-workspaces). Written only by…
 │       ├── 0033_adopted_threads.sql              Table of Pi-engine sessions adopted as threads of the owner login.
 │       ├── 0034_thread_workspace_follow_ups.sql  What the backend still does by itself after a click on Review (contract workspace-follow-ups), on the row of the thread…
-│       └── 0035_thread_workspace_continuation.sql  True from the moment a thread whose work landed was moved to a fresh workspace until a message that says so reached its…
+│       ├── 0035_thread_workspace_continuation.sql  True from the moment a thread whose work landed was moved to a fresh workspace until a message that says so reached its…
+│       ├── 0036_thread_workspace_review_rounds.sql  Reviews the thread's agent started since the user last had a say (contract workspace-follow-ups): the backend refuses…
+│       └── 0037_thread_workspace_merge_call_off.sql  True from the moment a user's message called off a merge until a message that says so reached the thread's agent…
 ├── deploy/                                       ?
 │   ├── gigachad-bot-pi-engine.service            systemd user unit for the keeper of harness-bridge's Pi engine service.
 │   ├── gigachad-bot-pi-host.service              systemd user unit running production pi-host on port 8301.
@@ -649,7 +651,8 @@
 │   │       ├── process.ts                        The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server): long-running and interactive…
 │   │       ├── secrets.ts                        The request_secret and list_secrets MCP tools; neither ever returns a secret value.
 │   │       ├── web.ts                            The web_search and web_fetch MCP tools, ported from pi-web-access, configured by the owner's web-search.json.
-│   │       └── widget.ts                         The `show_widget` tool of gigachad's MCP tool server: an HTML page the agent shows the user in the thread's file panel.
+│   │       ├── widget.ts                         The `show_widget` tool of gigachad's MCP tool server: an HTML page the agent shows the user in the thread's file panel.
+│   │       └── workspace.ts                      The `review_fix_merge` and `merge_now` tools of gigachad's MCP tool server: the agent of an interactive thread has its…
 │   └── tsconfig.json                             ?
 ├── pyproject.toml                                ?
 ├── redeploy.sh                                   The one production deploy entry point, from a clean environment (`env -i`), so nothing inherited from the calling shell…
@@ -1626,7 +1629,7 @@
 │       ├── thread_imports.py                     Reads and serves the existing imported_threads records: threads made earlier from old Pi/OMP session files.
 │       ├── thread_owners.py                      Records which user owns which agent thread (agent_threads), plus hidden-thread and adoption bookkeeping.
 │       ├── thread_secrets.py                     Per-thread secret requests: store, answer by reference (bw/op CLI) or value, and resolution at use.
-│       ├── thread_sends.py                       A message to an agent thread with everything gigachad does before its turn: the one way to send for user and backend.
+│       ├── thread_sends.py                       A user's message to an agent thread with everything gigachad does before its turn.
 │       ├── thread_shell.py                       The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract…
 │       ├── thread_tool_status.py                 Stores tool-server status lines of threads and relays their notices live over Postgres NOTIFY, never storing notices.
 │       ├── thread_ui_parts.py                    UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context.
@@ -1644,7 +1647,7 @@
 │       │   ├── __init__.py                       Disk layout of workbench documents: one chat directory per kind, one folder per document inside it.
 │       │   ├── links.py                          The agent threads linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json` (G4).
 │       │   └── prompts.py                        The kinds of workbench chat, one per role `workbench-<kind>` (contract workbench-chat).
-│       ├── workspace_follow_ups.py               Carries on by itself what a click on Review or Merge started (contract workspace-follow-ups).
+│       ├── workspace_follow_ups.py               Carries on by itself what a review or merge started, by the agent's tools or a click (contract workspace-follow-ups).
 │       └── workspace_preview.py                  Live previews of factory workspaces (contract thread-workspaces), on `lib.factory_preview`'s machinery.
 └── templates/                                    ?
     ├── latex/                                    ?

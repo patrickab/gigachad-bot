@@ -113,6 +113,7 @@ export async function startToolHost({
       read: (session, widget) => backend.widget(session, widget),
     },
     plugins: { list: backend.pluginActions, call: backend.callPlugin },
+    workspaces: { review: backend.reviewWorkspace, mergeNow: backend.mergeWorkspaceNow },
   };
   const tools: Tool[] = factories.flatMap((factory) => factory(deps));
   const fixedTokens = fixedToken ? [{ token: fixedToken, role: SUPERVISOR_ROLE, tools: tools.map((tool) => tool.name) }] : [];

@@ -8,6 +8,7 @@
  * - A cancel ends the wait for the merge lock or the merge queue, never the update
  * - The merge queue is a one-slot pool (`pool.ts`) under the git common dir: one merge at a time runs
  *   its gates and moves the target; its directory is named apart from older releases' so they never misread it
+ * - `skipsQueue` moves the target without a turn in it: a merge at its gates finds the target moved and brings it in again
  * - `mergeTask` never throws: a failure is a `failed` result; a conflict, a failing gate or a stale note is a result of its own
  * - A move refused by the target checkout's colliding uncommitted changes (`CHECKOUT_RESET_EXIT`) is a `failed` result
  *   naming them (`checkoutCollides`): a plan's landing waits on it, other callers fail as on any refused move; a target
@@ -119,6 +120,8 @@ export interface MergeInput {
   baseEnv?: boolean;
   /** A commit these gates already passed on (a wave's review): they are skipped when the rebased HEAD is that commit. */
   gated?: string | null;
+  /** Move the target at once, whichever merge has its turn: for a merge without gates, which must not wait for theirs. */
+  skipsQueue?: boolean;
   /** Ends a wait for a test slot (a cancel, a stopping runner). */
   stop?: () => boolean;
   /**
@@ -572,6 +575,13 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     return merged(commit, null, true);
   };
 
+  if (input.skipsQueue) {
+    try {
+      return await turn();
+    } finally {
+      await dropRender();
+    }
+  }
   // Owners are unique per merge: two merges of one process queue as two takers.
   const queue = pool<string>({ dir: join(gitDir, MERGE_QUEUE_DIR), size: 1, pollMs: QUEUE_POLL_MS });
   const owner = crypto.randomUUID();

@@ -115,6 +115,27 @@ describe("PiTab", () => {
     await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toEqual([{ text: "hello", images: [], mode: "prompt" }]))
   })
 
+  it("starts on the checkout's branch, or on another one picked beside the repository", async () => {
+    answerRoutes((path) => (path === "/threads/branches" ? Response.json({ current: "work", branches: ["main", "work"] }) : null))
+    const start = async (pick: string | null) => {
+      const view = render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} slots={topBarSlots()} />)
+      const selector = await screen.findByRole("button", { name: "Branch: work" })
+      if (pick) {
+        fireEvent.click(selector)
+        fireEvent.click(await screen.findByText(pick))
+      }
+      sendText("hello")
+      await waitFor(() => expect(bodiesOf("POST", "/threads").length).toBeGreaterThan(0))
+      view.unmount()
+    }
+    await start(null)
+    expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", branch: "work" }])
+    resetFakeThreadBackend()
+    backend.harnesses = [PI, CODEX]
+    await start("main")
+    expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", branch: "main" }])
+  })
+
   it.each([
     { place: "role", posted: [{ cwd: "/w/repo", model: { harness: "pi-bare", model: "openrouter/acme/model-x", thinking: null } }] },
     { place: "project", posted: [{ cwd: "/w/repo" }] },

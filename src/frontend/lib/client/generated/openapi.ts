@@ -2237,6 +2237,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Branches
+         * @description The branches a new thread in *cwd* can start from; null when it would get no workspace of its own.
+         */
+        get: operations["get_branches_api_threads_branches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/search": {
         parameters: {
             query?: never;
@@ -3086,6 +3106,46 @@ export interface paths {
          * @description Set or clear a tool server's status line, or relay its notice; subscribed sockets hear of either.
          */
         post: operations["post_thread_item_api_internal_tools_threads__thread_id__items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/workspace/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Workspace Review
+         * @description Start the review; its result reaches the agent and the merge follows by themselves (`lib.workspace_follow_ups`).
+         */
+        post: operations["post_workspace_review_api_internal_tools_threads__thread_id__workspace_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/workspace/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Workspace Merge
+         * @description Merge the workspace without review and gates once the agent's running turn ended.
+         */
+        post: operations["post_workspace_merge_api_internal_tools_threads__thread_id__workspace_merge_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4340,14 +4400,14 @@ export interface components {
         };
         /**
          * FollowUp
-         * @description What the backend does next by itself: ask for the review's `brief`, or `fix` a failed landing (`attempt` 1 or 2).
+         * @description What the backend does next by itself: `merge` once the agent's turn ended, or `fix` a failed landing (`attempt` 1 or 2).
          */
         FollowUp: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "brief" | "fix";
+            kind: "merge" | "fix";
             /** Attempt */
             attempt: number | null;
         };
@@ -4763,10 +4823,14 @@ export interface components {
         /**
          * NewThreadBody
          * @description `model` None starts on what the places resolve for the role; `role` None is the coding role.
+         *
+         *     `branch` is the one a workspace of its own forks from and merges into; None is the repository's default branch.
          */
         NewThreadBody: {
             /** Cwd */
             cwd: string;
+            /** Branch */
+            branch?: string | null;
             model?: components["schemas"]["ModelRef"] | null;
             /** Role */
             role?: string | null;
@@ -5553,6 +5617,16 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * StartedReview
+         * @description The review's number since the user last had a say, and how many the agent may start.
+         */
+        StartedReview: {
+            /** Number */
+            number: number;
+            /** Limit */
+            limit: number;
+        };
         /** StatusItem */
         StatusItem: {
             /**
@@ -6277,6 +6351,21 @@ export interface components {
             findings: string[];
             /** Has Brief */
             has_brief: boolean;
+        };
+        /** WorkspaceReviewBody */
+        WorkspaceReviewBody: {
+            /** Brief */
+            brief: string;
+        };
+        /**
+         * WorkspaceTargets
+         * @description The branches a workspace can fork from and land on; `current` is the checkout's own, preselected.
+         */
+        WorkspaceTargets: {
+            /** Current */
+            current: string | null;
+            /** Branches */
+            branches: string[];
         };
         /** WorktreeEntry */
         WorktreeEntry: {
@@ -10997,6 +11086,41 @@ export interface operations {
             };
         };
     };
+    get_branches_api_threads_branches_get: {
+        parameters: {
+            query: {
+                cwd: string;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceTargets"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_search_api_threads_search_get: {
         parameters: {
             query: {
@@ -12630,6 +12754,74 @@ export interface operations {
                 "application/json": components["schemas"]["ThreadItemBody"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_workspace_review_api_internal_tools_threads__thread_id__workspace_review_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceReviewBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_workspace_merge_api_internal_tools_threads__thread_id__workspace_merge_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

@@ -31,7 +31,7 @@ The folder side of the pi-slot pool (`pi-slots.ts` calls it while it holds the s
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SlotDependencies`](#interface-SlotDependencies) | type | ×4 | ×10 | The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). | `packages/agent-factory/src/pool/pi-slots-folder.ts:28` |
-| [`refreshSlotPackages`](#interface-refreshSlotPackages) | function | ×3 | ×3 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:59-66` |
+| [`refreshSlotPackages`](#interface-refreshSlotPackages) | function | ×3 | ×4 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:59-66` |
 | [`SlotCheckout`](#interface-SlotCheckout) | type | ×2 | ×4 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:26` |
 | [`prepareSlotFolder`](#interface-prepareSlotFolder) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:41-56` |
 | [`removeSlotFolder`](#interface-removeSlotFolder) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:68-74` |
@@ -48,7 +48,7 @@ The cross-repository dependencies a slot folder links, as shared checkouts of th
 
 <a id="interface-refreshSlotPackages"></a>
 
-**`refreshSlotPackages`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:59-66` · function · ×3 files · ×3 uses
+**`refreshSlotPackages`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:59-66` · function · ×3 files · ×4 uses
 
 ```ts
 export async function refreshSlotPackages(dir: string): Promise<string[]>

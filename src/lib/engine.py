@@ -81,6 +81,7 @@ Cursor = str
 Item = dict[str, JsonValue]
 Event = dict[str, JsonValue]
 SendMode = Literal["prompt", "steer", "followUp"]
+InjectionOutcome = Literal["info", "success", "warning", "error"]
 ThreadStatus = Literal["idle", "running", "waiting", "failed"]
 # A send to a thread in these states starts a turn; one to a running or waiting thread steers or queues.
 TURN_STARTING_STATUSES: frozenset[ThreadStatus] = frozenset({"idle", "failed"})
@@ -89,6 +90,10 @@ DELIVERY_BY_MODE: dict[SendMode, str] = {"prompt": "send", "steer": "steer", "fo
 
 class EngineUnavailable(UpstreamUnavailable):
     """The engine, or pi-host in front of it, does not answer."""
+
+
+class EngineUnreached(EngineUnavailable):
+    """The request never got to pi-host, so it had no effect: it may be repeated."""
 
 
 class EngineOutdated(EngineUnavailable):
@@ -338,6 +343,12 @@ class TurnOutcome:
     text: str | None
 
 
+class _InjectResult(ContractModel):
+    """harness-bridge's `InjectResult` of an injection the agent reacts to: always part of a turn."""
+
+    turn: str
+
+
 class _TurnResult(ContractModel):
     """harness-bridge's `TurnResult`; only a completed turn carries `usage`."""
 
@@ -378,6 +389,8 @@ async def _request(
     """One request to pi-host's engine routes, its failures as the client's exceptions."""
     try:
         return await pi_host._send(method, path, json=json, params=params, timeout=timeout)
+    except pi_host.PiHostUnreached as exc:
+        raise EngineUnreached(str(exc)) from exc
     except pi_host.PiHostUnavailable as exc:
         raise EngineUnavailable(str(exc)) from exc
     except pi_host.PiHostRejected as exc:
@@ -762,6 +775,24 @@ async def send(thread_id: ThreadId, text: str, images: Iterable[ImageRef] = (), 
         "delivery": DELIVERY_BY_MODE[mode],
     }
     return await _call_as(str, "send", thread_id, turn_input, timeout=HARNESS_TIMEOUT_SECONDS)
+
+
+async def inject(thread_id: ThreadId, text: str, summary: str, outcome: InjectionOutcome = "info") -> str:
+    """Give the agent *text* that is no user message, shown to the user as the one line *summary*; the id of its turn.
+
+    A running turn gets it between its steps, an idle thread starts one with it.
+    """
+    source: dict[str, JsonValue] = {"kind": "consumer", "name": "gigachad"}
+    context: dict[str, JsonValue] = {"text": text, "summary": summary, "outcome": outcome, "source": source, "react": True}
+    return (await _call_as(_InjectResult, "injectContext", thread_id, context, timeout=HARNESS_TIMEOUT_SECONDS)).turn
+
+
+async def latest_turn(thread_id: ThreadId) -> str:
+    """The id of the thread's latest turn: the running one while a turn runs."""
+    transcript = await items(thread_id)
+    if not transcript:
+        raise ThreadNotFound(f"thread {thread_id} has no turn")
+    return str(transcript[-1]["turn"])
 
 
 async def turn_outcome(thread_id: ThreadId, turn_id: str) -> TurnOutcome | None:
