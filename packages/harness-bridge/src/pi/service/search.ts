@@ -21,6 +21,7 @@ import type { CatalogueEntry } from "../catalogue";
 import { readFileUnlessMissing } from "../files";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
+import { validLimit } from "../../values";
 
 /** The service method of the `Engine` operation of the same name. */
 export const SEARCH_METHODS = {
@@ -52,7 +53,7 @@ type QueryPatterns = { inFile: RegExp; inText: RegExp };
 
 async function searchSessions(sessions: Sessions, input: SearchInput): Promise<SearchMatch[]> {
   const patterns = patternsOf(validQuery(input.query));
-  const limit = validLimit(input.limit);
+  const limit = Math.min(validLimit(input.limit) ?? MAX_MATCHES, MAX_MATCHES);
   const candidates = await sessionsNewestFirst(sessions, input.workspace);
   const matches: SearchMatch[] = [];
   for (let start = 0; start < candidates.length && matches.length < limit; start += READ_CONCURRENCY) {
@@ -79,13 +80,6 @@ function validQuery(query: string): string {
     );
   }
   return trimmedQuery;
-}
-
-function validLimit(limit: number | undefined): number {
-  if (limit === undefined) return MAX_MATCHES;
-  const isPositiveInteger = Number.isInteger(limit) && limit > 0;
-  if (!isPositiveInteger) throw new EngineError("invalid_input", `The limit must be a positive integer, got ${limit}`);
-  return Math.min(limit, MAX_MATCHES);
 }
 
 function patternsOf(query: string): QueryPatterns {

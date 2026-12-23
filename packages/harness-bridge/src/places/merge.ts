@@ -15,6 +15,7 @@ import type { AgentDefinition, BuiltinTool, HarnessId, Json, McpServer, ModelId,
 import type { Role } from "../roles/role";
 import type { ContextFileRef, PlaceLayer } from "./layer";
 import { PlaceError, type PlaceHide, type PlaceSource, type ProvenanceEntry, type ResolvedPlace } from "./types";
+import { isPlainObject } from "../values";
 
 const WORKSPACE_PREFIX = "workspace:";
 const HIDE_LIST_KINDS = ["tools", "mcpServers", "skills", "contextFiles"] as const;
@@ -155,13 +156,6 @@ export function roleLayer(role: Role): PlaceLayer {
     harnessExtras: { ...role.harnessExtras },
     hide: role.hide ?? {},
   };
-}
-
-/** The definition `runRole` builds from a loaded role (no grants), for callers that hold a `Role`. */
-export async function roleAgentDefinition(role: Role, harness: HarnessId, workspace: string): Promise<AgentDefinition> {
-  const runHarness: PlaceLayer = { ...emptyLayer({ place: "thread" }), harness };
-  const place = await resolveLayers([roleLayer(role), runHarness], workspace);
-  return place.definition;
 }
 
 /** A layer that sets nothing, hides nothing and lists nothing. */
@@ -354,7 +348,7 @@ function mergeHarnessExtras(
   const setters = layers.filter((layer) => Object.hasOwn(layer.harnessExtras, harness));
   const blocks = setters.map((layer) => layer.harnessExtras[harness]!);
   if (blocks.length === 0) return { provenance: [] };
-  if (!blocks.every(isMapping)) return { value: blocks.at(-1)!, provenance: [] };
+  if (!blocks.every((block) => isPlainObject(block))) return { value: blocks.at(-1)!, provenance: [] };
 
   const keys = new Set(blocks.flatMap((block) => Object.keys(block)));
   const value: { [key: string]: Json } = {};
@@ -384,10 +378,6 @@ function mergeHarnessExtras(
     provenance.push(...listProvenance(field, merged));
   }
   return { value, provenance };
-}
-
-function isMapping(value: Json): value is { [key: string]: Json } {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** A string with a leading `~` expanded to home (hide entries are such strings too); any other item its JSON. */

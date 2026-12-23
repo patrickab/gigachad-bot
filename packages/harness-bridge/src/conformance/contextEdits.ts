@@ -6,9 +6,15 @@
 // subject's `foldContext` / `pruneContext` scenarios, and only the fields a scenario sets are asserted.
 // Uses the `Engine` contract only.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, EngineEvent, SessionId, TranscriptItem, TurnId } from "harness-bridge";
+import type { AgentDefinition, SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceScenarios, type ConformanceSubject } from "./subject";
+import {
+  itemEventsUntilEnded,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceScenarios,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -167,15 +173,4 @@ function expectOnlyStoredToolItems(liveItems: TranscriptItem[], storedTurnItems:
 
 function lastLiveVersionOf(liveItems: TranscriptItem[], id: string): TranscriptItem | undefined {
   return liveItems.findLast((item) => item.id === id);
-}
-
-/** Items of `item.added` / `item.updated` events up to the end of `turn`. */
-async function itemEventsUntilEnded(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TranscriptItem[]> {
-  const items: TranscriptItem[] = [];
-  for (;;) {
-    const { value: event, done } = await events.next();
-    if (done) throw new Error("event stream ended before the turn ended");
-    if (event.type === "item.added" || event.type === "item.updated") items.push(event.item);
-    if (event.type === "turn.ended" && event.turn === turn) return items;
-  }
 }

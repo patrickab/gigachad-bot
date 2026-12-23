@@ -91,7 +91,7 @@ export async function defaultBranch(repoRoot: string): Promise<{ branch: string;
 }
 
 /** The commit of the repo's default branch (`defaultBranch`'s rule). */
-export async function defaultBranchCommit(repoRoot: string): Promise<string | null> {
+async function defaultBranchCommit(repoRoot: string): Promise<string | null> {
   return (await defaultBranch(repoRoot))?.commit ?? null;
 }
 

@@ -4,9 +4,9 @@
 // - Busy turns come from `subject.scenarios.busy()` and are interrupted before their test ends
 // Uses the `Engine` contract only.
 import { describe, expect, test } from "bun:test";
-import { EngineError, type AgentDefinition, type SessionId } from "harness-bridge";
+import type { AgentDefinition, SessionId } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import { rejectionOf, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -78,7 +78,6 @@ export function registerCommandSuite(subject: ConformanceSubject): void {
         if (!isCommandsDeclared()) return;
         const session = await createSession();
         const error = await rejectionOf(engine().runCommand(session, { name: UNKNOWN_COMMAND }));
-        expect(error).toBeInstanceOf(EngineError);
         expect(error).toMatchObject({ code: "not_found" });
       },
       TURN_TIMEOUT_MS,
@@ -92,7 +91,6 @@ export function registerCommandSuite(subject: ConformanceSubject): void {
         const busyTurn = await engine().send(session, { message: [{ type: "text", text: subject.scenarios.busy() }] });
         try {
           const error = await rejectionOf(engine().runCommand(session, { name: subjectCommands(subject).turnStarting }));
-          expect(error).toBeInstanceOf(EngineError);
           expect(error).toMatchObject({ code: "conflict" });
         } finally {
           await engine().interrupt(session);
@@ -110,13 +108,4 @@ function subjectCommands(subject: ConformanceSubject): NonNullable<ConformanceSu
     throw new Error(`${subject.name}: the harness declares commands, so subject.commands is required`);
   }
   return subject.commands;
-}
-
-async function rejectionOf(operation: Promise<unknown>): Promise<unknown> {
-  try {
-    await operation;
-  } catch (error) {
-    return error;
-  }
-  throw new Error("Expected the operation to reject, it resolved");
 }

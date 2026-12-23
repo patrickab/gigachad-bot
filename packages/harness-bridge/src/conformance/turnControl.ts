@@ -5,23 +5,12 @@
 // Tests of `steer` and `queue` pass at once when the subject's harness does not declare the capability: the capability suite
 // covers that side.
 import { describe, expect, test } from "bun:test";
-import {
-  EngineError,
-  type AgentDefinition,
-  type Capability,
-  type SessionId,
-  type TurnId,
-  type UserContent,
-} from "harness-bridge";
+import type { AgentDefinition, Capability, SessionId, TurnId } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import { rejectionOf, textMessage, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
-
-function textMessage(text: string): UserContent[] {
-  return [{ type: "text", text }];
-}
 
 export function registerTurnControlSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: turn control`, () => {
@@ -75,7 +64,6 @@ export function registerTurnControlSuite(subject: ConformanceSubject): void {
         const busyTurn = await startBusyTurn(session);
         try {
           const error = await rejectionOf(engine().send(session, { message: textMessage("hello") }));
-          expect(error).toBeInstanceOf(EngineError);
           expect(error).toMatchObject({ code: "conflict" });
         } finally {
           await engine().interrupt(session);
@@ -150,7 +138,6 @@ export function registerTurnControlSuite(subject: ConformanceSubject): void {
         () => engine().interrupt(unknownSession),
       ]) {
         const error = await rejectionOf(operation());
-        expect(error).toBeInstanceOf(EngineError);
         expect(error).toMatchObject({ code: "not_found" });
       }
     });
@@ -173,14 +160,4 @@ export function registerTurnControlSuite(subject: ConformanceSubject): void {
       );
     }
   });
-}
-
-/** The rejection of `operation`; fails the test when it resolves. */
-async function rejectionOf(operation: Promise<unknown>): Promise<unknown> {
-  return operation.then(
-    (value) => {
-      throw new Error(`Expected a rejection, the operation resolved with ${JSON.stringify(value)}`);
-    },
-    (rejection: unknown) => rejection,
-  );
 }

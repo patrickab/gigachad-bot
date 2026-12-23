@@ -12,6 +12,7 @@
 import { AjvJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/ajv";
 import type { JsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/types";
 import { EngineError, type Json, type JsonSchema, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
+import { isPlainObject } from "../values";
 
 const INSTRUCTIONS_SEPARATOR = "\n\n";
 const INSTRUCTIONS_OPENING = [
@@ -79,8 +80,7 @@ function schemaOf(schemaLine: string): JsonSchema | undefined {
   if (schemaLine.includes("\n")) return undefined;
   try {
     const value: unknown = JSON.parse(schemaLine);
-    const isObject = typeof value === "object" && value !== null && !Array.isArray(value);
-    return isObject ? (value as JsonSchema) : undefined;
+    return isPlainObject(value) ? (value as JsonSchema) : undefined;
   } catch {
     return undefined;
   }

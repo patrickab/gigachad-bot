@@ -13,6 +13,7 @@
 // Works with `transcriptItems.ts` (gives items their ids), `service/checkpoints.ts` and the engine's turn and image
 // operations.
 import { EngineError, type CheckpointId, type ImageId, type SessionId, type TurnId } from "harness-bridge";
+import { parsedJson } from "../values";
 
 export type TurnReference = { session: SessionId; key: string };
 /** `key`: the key of the turn the checkpoint lies after. */
@@ -32,15 +33,10 @@ export function encodeTurnId(session: SessionId, key: string): TurnId {
 }
 
 export function decodeTurnId(turn: TurnId): TurnReference {
-  const parts = parsedJson(turn);
+  const parts: unknown = parsedJson(turn);
   const isTurnReference = Array.isArray(parts) && parts.length === 2 && parts.every((part) => typeof part === "string");
   if (!isTurnReference) throw new EngineError("not_found", `Unknown turn ${turn}`);
   return { session: parts[0] as SessionId, key: parts[1] };
-}
-
-/** The session a turn belongs to, without reading any file. */
-export function sessionOfTurn(turn: TurnId): SessionId {
-  return decodeTurnId(turn).session;
 }
 
 export function encodeCheckpointId(session: SessionId, turnKey: string): CheckpointId {
@@ -48,7 +44,7 @@ export function encodeCheckpointId(session: SessionId, turnKey: string): Checkpo
 }
 
 export function decodeCheckpointId(checkpoint: CheckpointId): CheckpointReference {
-  const parts = parsedJson(checkpoint);
+  const parts: unknown = parsedJson(checkpoint);
   const isCheckpointReference =
     Array.isArray(parts) &&
     parts.length === 3 &&
@@ -82,7 +78,7 @@ export function encodeImageId(session: SessionId, itemId: string, imageIndex: nu
 }
 
 export function decodeImageId(image: ImageId): ImageReference {
-  const parts = parsedJson(image);
+  const parts: unknown = parsedJson(image);
   const isImageReference =
     Array.isArray(parts) &&
     parts.length === 3 &&
@@ -91,13 +87,4 @@ export function decodeImageId(image: ImageId): ImageReference {
     Number.isInteger(parts[2]);
   if (!isImageReference) throw new EngineError("not_found", `Unknown image ${image}`);
   return { session: parts[0] as SessionId, itemId: parts[1], imageIndex: parts[2] };
-}
-
-/** The JSON value of `text`; `undefined` when it is no JSON. */
-function parsedJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 }

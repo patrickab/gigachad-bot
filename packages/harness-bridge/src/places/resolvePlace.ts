@@ -16,6 +16,7 @@ import type { ContextFileRef, PlaceLayer } from "./layer";
 import { readRoleChain, parsePlaceFile } from "./layerFile";
 import { emptyLayer, resolveLayers, roleLayer } from "./merge";
 import { findProjectPlaceFile, readCommittedFile, type CommittedFile } from "./projectFile";
+import { isPlainObject } from "../values";
 import {
   PlaceError,
   type ConfigVersion,
@@ -179,8 +180,7 @@ function configVersion(readLayers: ReadLayer[]): ConfigVersion {
 /** JSON with every mapping's keys sorted, so key order never changes the text. */
 function canonicalJson(value: unknown): string {
   return JSON.stringify(value, (_key, nested: unknown) => {
-    const isMapping = typeof nested === "object" && nested !== null && !Array.isArray(nested);
-    if (!isMapping) return nested;
+    if (!isPlainObject(nested)) return nested;
     const sortedEntries = Object.entries(nested).toSorted(([first], [second]) => (first < second ? -1 : 1));
     return Object.fromEntries(sortedEntries);
   });

@@ -4,7 +4,6 @@
 // suite. The calls run on one session of the subject, created for this suite.
 import { beforeAll, describe, expect, test } from "bun:test";
 import {
-  EngineError,
   type AgentDefinition,
   type Capability,
   type CheckpointId,
@@ -16,7 +15,7 @@ import {
   type UserContent,
 } from "harness-bridge";
 
-import { CONNECT_TIMEOUT_MS, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import { CONNECT_TIMEOUT_MS, rejectionOf, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TEXT_MESSAGE: UserContent[] = [{ type: "text", text: "Capability check." }];
@@ -118,20 +117,9 @@ export function registerCapabilitySuite(subject: ConformanceSubject): void {
         if (harnessCapabilities().has(capability)) return;
         for (const call of gatedCalls) {
           const error = await rejectionOf(call(context));
-          expect(error).toBeInstanceOf(EngineError);
           expect(error).toMatchObject({ code: "unsupported", capability });
         }
       });
     }
   });
-}
-
-/** The rejection of `operation`; fails the test when it resolves. */
-async function rejectionOf(operation: Promise<unknown>): Promise<unknown> {
-  return operation.then(
-    (value) => {
-      throw new Error(`Expected a rejection, the operation resolved with ${JSON.stringify(value)}`);
-    },
-    (rejection: unknown) => rejection,
-  );
 }

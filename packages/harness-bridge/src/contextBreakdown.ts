@@ -34,6 +34,7 @@ import type {
   TokenCount,
   TranscriptItem,
 } from "harness-bridge";
+import { isPlainObject, parsedJson } from "./values";
 
 /** Rule of thumb converting characters to estimated tokens. */
 export const CHARACTERS_PER_TOKEN = 4;
@@ -323,7 +324,7 @@ function replacedBy(reported: ReportedItem[] | undefined, estimate: TokenCount):
 
 /** The reserve of a widget's `compaction`; `null` unless compaction is enabled with a valid reserve. */
 function compactionReserveOf(compaction: Json | undefined): number | null {
-  if (!isObject(compaction) || compaction.enabled !== true) return null;
+  if (!isPlainObject(compaction) || compaction.enabled !== true) return null;
   const reserveTokens = compaction.reserveTokens;
   return isCount(reserveTokens) ? reserveTokens : null;
 }
@@ -353,41 +354,30 @@ function reportedItemsOf(category: PiCategory): ReportedItem[] {
 
 /** The widget's breakdown; `null` unless its lines are the extension's one-line `context_usage` event. */
 function recordedBreakdownOf(widgetOutput: Json | undefined): PiBreakdown | null {
-  const lines = isObject(widgetOutput) ? widgetOutput.lines : undefined;
+  const lines = isPlainObject(widgetOutput) ? widgetOutput.lines : undefined;
   if (!Array.isArray(lines) || typeof lines[0] !== "string") return null;
   const event = parsedJson(lines[0]);
   const isContextUsageEvent =
-    isObject(event) && event.type === CONTEXT_USAGE_EVENT_TYPE && event.version === CONTEXT_USAGE_EVENT_VERSION;
-  if (!isContextUsageEvent || !isObject(event.breakdown)) return null;
+    isPlainObject(event) && event.type === CONTEXT_USAGE_EVENT_TYPE && event.version === CONTEXT_USAGE_EVENT_VERSION;
+  if (!isContextUsageEvent || !isPlainObject(event.breakdown)) return null;
   const { categories, compaction } = event.breakdown;
   const hasValidCategories = Array.isArray(categories) && categories.every(isPiCategory);
   return hasValidCategories ? { categories, compaction } : null;
 }
 
 function isPiCategory(value: Json): value is PiCategory {
-  if (!isObject(value)) return false;
+  if (!isPlainObject(value)) return false;
   const hasCounts = typeof value.id === "string" && isCount(value.tokens) && isCount(value.chars);
   const items = value.items;
   const hasValidItems =
     items === undefined ||
-    (Array.isArray(items) && items.every((item) => isObject(item) && typeof item.name === "string" && isCount(item.chars)));
+    (Array.isArray(items) &&
+      items.every((item) => isPlainObject(item) && typeof item.name === "string" && isCount(item.chars)));
   return hasCounts && hasValidItems;
 }
 
 function isCount(value: Json | undefined): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
-}
-
-function isObject(value: Json | undefined): value is { [key: string]: Json } {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function parsedJson(text: string): Json | undefined {
-  try {
-    return JSON.parse(text) as Json;
-  } catch {
-    return undefined;
-  }
 }
 
 function estimatedTokens(characters: number): TokenCount {

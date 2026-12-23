@@ -7,6 +7,7 @@
 // - Declares by hand the Pi fields the engine reads; everything else of an entry passes unread
 // Works with `transcriptItems.ts`, which maps the branch to turns and items, and the catalogue.
 import { EngineError, type Json } from "harness-bridge";
+import { isPlainObject, parsedJson } from "../values";
 
 export type PiSessionHeader = {
   type: "session";
@@ -117,11 +118,11 @@ export type PiSessionFile = { header: PiSessionHeader; entries: PiEntry[] };
 export function parseSessionFile(content: string | Uint8Array): PiSessionFile {
   const text = typeof content === "string" ? content : new TextDecoder().decode(content);
   const lines = text.split("\n");
-  const header = parsedLine(lines[0] ?? "");
+  const header = parsedJson(lines[0] ?? "");
   if (!isHeader(header)) throw new EngineError("invalid_input", "The session file has no valid Pi session header");
   const entries: PiEntry[] = [];
   for (let index = 1; index < lines.length; index++) {
-    const entry = parsedLine(lines[index]!);
+    const entry = parsedJson(lines[index]!);
     if (isEntry(entry)) entries.push(entry);
   }
   return { header, entries };
@@ -146,23 +147,14 @@ export function customMessageOf(entry: PiCustomMessageEntry): PiCustomMessage {
   return { role: "custom", customType, content, display, details, timestamp: Date.parse(entry.timestamp) };
 }
 
-function parsedLine(line: string): unknown {
-  if (line.trim() === "") return undefined;
-  try {
-    return JSON.parse(line);
-  } catch {
-    return undefined;
-  }
-}
-
 function isHeader(value: unknown): value is PiSessionHeader {
-  return isRecord(value) && value.type === "session" && typeof value.id === "string" && typeof value.cwd === "string";
+  return (
+    isPlainObject(value) && value.type === "session" && typeof value.id === "string" && typeof value.cwd === "string"
+  );
 }
 
 function isEntry(value: unknown): value is PiEntry {
-  return isRecord(value) && typeof value.type === "string" && value.type !== "session" && typeof value.id === "string";
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return (
+    isPlainObject(value) && typeof value.type === "string" && value.type !== "session" && typeof value.id === "string"
+  );
 }

@@ -9,24 +9,31 @@ import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 
-import {
-  EngineError,
-  type AgentDefinition,
-  type Engine,
-  type EngineEvent,
-  type RunEnd,
-  type RunEndDecision,
-  type RunHooks,
-  type RunUsage,
-  type SessionId,
-  type ToolCallRequest,
-  type ToolDecision,
-  type TranscriptItem,
-  type TurnId,
-  type UserContent,
+import type {
+  AgentDefinition,
+  Engine,
+  EngineEvent,
+  RunEnd,
+  RunEndDecision,
+  RunHooks,
+  RunUsage,
+  SessionId,
+  ToolCallRequest,
+  ToolDecision,
+  TranscriptItem,
+  TurnId,
 } from "harness-bridge";
 
-import { transcriptWhen, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  pause,
+  rejectionOf,
+  textMessage,
+  transcriptOf,
+  transcriptWhen,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -44,14 +51,6 @@ const LONG_CONTENT = `${"every line of this file must reach decide\n".repeat(200
 /** How long a call without a registered `decide` is watched to stay undecided. */
 const UNDECIDED_WATCH_MS = 1_500;
 const TRANSCRIPT_POLL_MS = 100;
-
-function textMessage(text: string): UserContent[] {
-  return [{ type: "text", text }];
-}
-
-function pause(milliseconds: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
 
 /** Entries recorded by a hook, awaited by count. */
 class Recording<Entry> {
@@ -94,10 +93,6 @@ function pathGuard(root: string, alsoTools?: string[]): { calls: Recording<ToolC
     return isInsideRoot(call.writes, root) ? { allow: true } : { allow: false, reason: OUTSIDE_ROOT_REASON };
   };
   return { calls, beforeTool: { alsoTools, decide } };
-}
-
-async function transcriptOf(engine: Engine, session: SessionId): Promise<TranscriptItem[]> {
-  return (await engine.transcript(session)).items;
 }
 
 function itemsOfCall(items: TranscriptItem[], callId: string) {
@@ -331,7 +326,6 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
           expect((await runEnds.untilCount(1))[0]).toMatchObject({ session, turn });
 
           const unknown = await rejectionOf(second.attachHooks(UNKNOWN_SESSION, { onRunEnd }));
-          expect(unknown).toBeInstanceOf(EngineError);
           expect(unknown).toMatchObject({ code: "not_found" });
         } finally {
           await second.close();
@@ -343,7 +337,6 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
     test("attachHooks with beforeTool on a session created without it fails invalid_input", async () => {
       const session = await newSession();
       const error = await rejectionOf(engine().attachHooks(session, { beforeTool: ALLOW_EVERY_TOOL }));
-      expect(error).toBeInstanceOf(EngineError);
       expect(error).toMatchObject({ code: "invalid_input" });
     });
 
@@ -358,7 +351,6 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         hooks: { beforeTool: ALLOW_EVERY_TOOL },
       });
       const error = await rejectionOf(creation);
-      expect(error).toBeInstanceOf(EngineError);
       expect(error).toMatchObject({ code: "unsupported", capability: "toolHooks" });
       expect((await engine().list({ workspace })).items).toEqual([]);
     });
@@ -469,7 +461,6 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         const second = await subject.connect();
         try {
           const withoutBeforeTool = await rejectionOf(second.attachHooks(session, { onRunEnd: () => ({ action: "done" }) }));
-          expect(withoutBeforeTool).toBeInstanceOf(EngineError);
           expect(withoutBeforeTool).toMatchObject({ code: "invalid_input" });
 
           const { calls, beforeTool } = pathGuard(workspace);
@@ -519,14 +510,4 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
       TURN_TIMEOUT_MS,
     );
   });
-}
-
-/** The rejection of `operation`; fails the test when it resolves. */
-async function rejectionOf(operation: Promise<unknown>): Promise<unknown> {
-  return operation.then(
-    (value) => {
-      throw new Error(`Expected a rejection, the operation resolved with ${JSON.stringify(value)}`);
-    },
-    (rejection: unknown) => rejection,
-  );
 }

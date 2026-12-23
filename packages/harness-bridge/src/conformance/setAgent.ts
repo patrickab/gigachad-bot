@@ -13,14 +13,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import {
-  EngineError,
-  type AgentDefinition,
-  type Json,
-  type RunHooks,
-  type SessionId,
-  type ToolCallRequest,
-} from "harness-bridge";
+import type { AgentDefinition, EngineError, Json, RunHooks, SessionId, ToolCallRequest } from "harness-bridge";
 
 import {
   BUILTIN_TOOLS,
@@ -33,7 +26,7 @@ import {
   writeMarkedDefinition,
   type MarkedDefinition,
 } from "./definitions";
-import { useEngine, useHarnessCapabilities, type ConformanceSubject, type LoadedDefinition } from "./subject";
+import { rejectionOf, useEngine, useHarnessCapabilities, type ConformanceSubject, type LoadedDefinition } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
@@ -185,15 +178,6 @@ export function registerSetAgentSuite(subject: ConformanceSubject): void {
 function expectOnlyLoaded(loaded: LoadedDefinition, loadedOne: MarkedDefinition, replacedOne: MarkedDefinition): void {
   expectLoadedDefinition(loaded, loadedOne);
   for (const marker of replacedOne.markers) expect(loaded.instructions).not.toContain(marker);
-}
-
-async function rejectionOf(operation: Promise<unknown>): Promise<EngineError> {
-  const rejection = await operation.then(
-    () => undefined,
-    (error: unknown) => error,
-  );
-  expect(rejection).toBeInstanceOf(EngineError);
-  return rejection as EngineError;
 }
 
 function refusalOf(error: EngineError): Refusal {

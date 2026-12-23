@@ -1,18 +1,22 @@
-// What a conformance suite is run against, and the per-suite engine connection and event reader every suite file shares.
+// What a conformance suite is run against, and the per-suite engine connection, event reader and helpers every suite
+// file shares; a helper two suite files need lives here, not as a private copy in each.
 // Suites use only the `Engine` contract, never anything of an adapter.
 // A suite gates on the capabilities of the subject's harness as `harnesses()` lists it, never on the engine's whole set.
-import { afterAll, beforeAll } from "bun:test";
-import type {
-  BuiltinTool,
-  Capability,
-  Engine,
-  EngineEvent,
-  HarnessId,
-  Json,
-  ModelId,
-  SessionId,
-  TranscriptItem,
-  UsageMeter,
+import { afterAll, beforeAll, expect } from "bun:test";
+import {
+  EngineError,
+  type BuiltinTool,
+  type Capability,
+  type Engine,
+  type EngineEvent,
+  type HarnessId,
+  type Json,
+  type ModelId,
+  type SessionId,
+  type TranscriptItem,
+  type TurnId,
+  type UsageMeter,
+  type UserContent,
 } from "harness-bridge";
 
 /** Suites start the engine themselves; allow a slow adapter to connect. */
@@ -34,8 +38,53 @@ export async function transcriptWhen(
     if (Date.now() > deadline) {
       throw new Error(`The transcript of ${session} did not complete within ${TRANSCRIPT_WAIT_MS} ms`);
     }
-    await new Promise((resolve) => setTimeout(resolve, TRANSCRIPT_POLL_MS));
+    await pause(TRANSCRIPT_POLL_MS);
   }
+}
+
+export function pause(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+/** A user message of one text part. */
+export function textMessage(text: string): UserContent[] {
+  return [{ type: "text", text }];
+}
+
+/** The rejection of `operation` as an `EngineError`; fails the test when it resolves or rejects otherwise. */
+export async function rejectionOf(operation: Promise<unknown>): Promise<EngineError> {
+  const rejection = await operation.then(
+    (value) => {
+      throw new Error(`Expected a rejection, the operation resolved with ${JSON.stringify(value)}`);
+    },
+    (error: unknown) => error,
+  );
+  expect(rejection).toBeInstanceOf(EngineError);
+  return rejection as EngineError;
+}
+
+export async function transcriptOf(engine: Engine, session: SessionId): Promise<TranscriptItem[]> {
+  return (await engine.transcript(session)).items;
+}
+
+/** The turns the session's transcript holds items of, in transcript order and repeated per item. */
+export async function turnsOfTranscript(engine: Engine, session: SessionId): Promise<TurnId[]> {
+  return (await transcriptOf(engine, session)).map((item) => item.turn);
+}
+
+/** Items of `item.added` / `item.updated` events up to the end of `turn`. */
+export async function itemEventsUntilEnded(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TranscriptItem[]> {
+  const items: TranscriptItem[] = [];
+  for (;;) {
+    const { value: event, done } = await events.next();
+    if (done) throw new Error("event stream ended before the turn ended");
+    if (event.type === "item.added" || event.type === "item.updated") items.push(event.item);
+    if (event.type === "turn.ended" && event.turn === turn) return items;
+  }
+}
+
+export function isAssistantItemAdded(event: EngineEvent): boolean {
+  return event.type === "item.added" && event.item.type === "assistant";
 }
 
 /** The text of one user message per turn shape; sent as `[{ type: "text", text }]` it makes the subject's harness run that turn. */

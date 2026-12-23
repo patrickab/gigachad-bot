@@ -20,6 +20,7 @@ import { dirname, join } from "node:path";
 import type { McpServer } from "harness-bridge";
 
 import type { ResolvedPiDefinition } from "./definition";
+import { isPlainObject } from "../values";
 
 /** What a session's agent dir takes from the user's: the login and the model catalogue. */
 const LINKED_USER_AGENT_FILES = ["auth.json", "models.json", "models-store.json"];
@@ -115,7 +116,6 @@ async function selectedUserSettings(userAgentDir: string, settingsKeys: string[]
 async function readUserSettings(settingsPath: string): Promise<Record<string, unknown>> {
   if (!existsSync(settingsPath)) return {};
   const parsed: unknown = JSON.parse(await readFile(settingsPath, "utf8"));
-  const isSettingsObject = typeof parsed === "object" && parsed !== null && !Array.isArray(parsed);
-  if (!isSettingsObject) throw new Error(`The user's Pi settings ${settingsPath} hold no JSON object`);
-  return parsed as Record<string, unknown>;
+  if (!isPlainObject(parsed)) throw new Error(`The user's Pi settings ${settingsPath} hold no JSON object`);
+  return parsed;
 }

@@ -9,17 +9,17 @@
 //   `idleContext` (keeping context without a turn is that capability): it starts no turn and reaches the next turn once
 // Uses the `Engine` contract only.
 import { describe, expect, test } from "bun:test";
-import {
-  EngineError,
-  type AgentDefinition,
-  type EngineEvent,
-  type InjectedContext,
-  type SessionId,
-  type TranscriptItem,
-  type TurnId,
-} from "harness-bridge";
+import type { AgentDefinition, EngineEvent, InjectedContext, SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
-import { readEvents, transcriptWhen, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  isAssistantItemAdded,
+  readEvents,
+  rejectionOf,
+  transcriptWhen,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -299,19 +299,6 @@ function isInjectedItemAdded(event: EngineEvent): event is InjectedItemAdded {
   return event.type === "item.added" && isInjectedItem(event.item);
 }
 
-function isAssistantItemAdded(event: EngineEvent): boolean {
-  return event.type === "item.added" && event.item.type === "assistant";
-}
-
 function isTurnStarted(event: EngineEvent): event is Extract<EngineEvent, { type: "turn.started" }> {
   return event.type === "turn.started";
-}
-
-async function rejectionOf(operation: Promise<unknown>): Promise<EngineError> {
-  const rejection = await operation.then(
-    () => undefined,
-    (error: unknown) => error,
-  );
-  expect(rejection).toBeInstanceOf(EngineError);
-  return rejection as EngineError;
 }

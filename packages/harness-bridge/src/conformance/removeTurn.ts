@@ -9,16 +9,16 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import {
-  EngineError,
-  type AgentDefinition,
-  type Engine,
-  type SessionId,
-  type SessionSummary,
-  type TurnId,
-} from "harness-bridge";
+import type { AgentDefinition, SessionId, SessionSummary, TurnId } from "harness-bridge";
 
-import { conversationOnlyUnlessFileRestore, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  conversationOnlyUnlessFileRestore,
+  rejectionOf,
+  turnsOfTranscript,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -78,7 +78,7 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
     test("without fileRestore, a removal restoring files rejects unsupported and removes nothing", async () => {
       if (!hasCheckpoints() || hasFileRestore()) return;
       for (const restoringOptions of [undefined, { restoreFiles: true }]) {
-        expect(await rejectionOf(() => engine().removeTurn(session.id, turns[1]!, restoringOptions))).toMatchObject({
+        expect(await rejectionOf(engine().removeTurn(session.id, turns[1]!, restoringOptions))).toMatchObject({
           code: "unsupported",
           capability: "fileRestore",
         });
@@ -124,7 +124,7 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
         () => engine().removeTurn(session.id, UNKNOWN_TURN, removalOptions()),
         () => engine().removeTurn(session.id, turns[2]!, { dryRun: true }),
       ];
-      for (const call of calls) expect(await rejectionOf(call)).toMatchObject({ code: "not_found" });
+      for (const call of calls) expect(await rejectionOf(call())).toMatchObject({ code: "not_found" });
     });
 
     test(
@@ -136,7 +136,7 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
           message: [{ type: "text", text: subject.scenarios.busy() }],
         });
         try {
-          expect(await rejectionOf(() => engine().removeTurn(busySession.id, busyTurn, removalOptions()))).toMatchObject({
+          expect(await rejectionOf(engine().removeTurn(busySession.id, busyTurn, removalOptions()))).toMatchObject({
             code: "conflict",
           });
         } finally {
@@ -146,18 +146,4 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
       TURN_TIMEOUT_MS,
     );
   });
-}
-
-async function rejectionOf(call: () => Promise<unknown>): Promise<EngineError> {
-  const rejection = await call().then(
-    () => undefined,
-    (error: unknown) => error,
-  );
-  expect(rejection).toBeInstanceOf(EngineError);
-  return rejection as EngineError;
-}
-
-/** The turns the session's transcript holds items of, in transcript order and repeated per item. */
-async function turnsOfTranscript(engine: Engine, id: SessionId): Promise<TurnId[]> {
-  return (await engine.transcript(id)).items.map((item) => item.turn);
 }

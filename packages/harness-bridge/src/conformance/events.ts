@@ -4,19 +4,18 @@
 // Item events carry whole items: replacing by id over them ends with exactly the transcript's items of the turns.
 // Never counts item updates: an engine may merge streamed updates of one item.
 import { describe, expect, test } from "bun:test";
-import {
-  EngineError,
-  type AgentDefinition,
-  type Cursor,
-  type Engine,
-  type EngineEvent,
-  type SessionId,
-  type SessionSummary,
-  type TranscriptItem,
-  type TurnId,
+import type {
+  AgentDefinition,
+  Cursor,
+  Engine,
+  EngineEvent,
+  SessionId,
+  SessionSummary,
+  TranscriptItem,
+  TurnId,
 } from "harness-bridge";
 
-import { useEngine, type ConformanceSubject } from "./subject";
+import { rejectionOf, useEngine, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -59,15 +58,6 @@ function itemsReplacedById(events: EngineEvent[]): TranscriptItem[] {
   const itemsById = new Map<string, TranscriptItem>();
   for (const event of events.filter(isItemEvent)) itemsById.set(event.item.id, event.item);
   return [...itemsById.values()];
-}
-
-async function rejectionOf(operation: Promise<unknown>): Promise<EngineError> {
-  const error = await operation.then(
-    () => undefined,
-    (rejection: unknown) => rejection,
-  );
-  expect(error).toBeInstanceOf(EngineError);
-  return error as EngineError;
 }
 
 /** The first event of `stream`, or its rejection. */

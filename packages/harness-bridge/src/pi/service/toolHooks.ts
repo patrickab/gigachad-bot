@@ -40,6 +40,7 @@ import {
   type ToolApprovalAnswer,
   type ToolApprovalRequest,
 } from "../toolHookExtension";
+import { isPlainObject } from "../../values";
 import type { LiveSession } from "./liveSession";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
@@ -230,7 +231,7 @@ function approvalRequestOf(event: PiRecord): ToolApprovalRequest | undefined {
 function writesOf(name: string, input: Json, workspace: string): string[] | "unknown" {
   if (READ_ONLY_BUILTIN_TOOLS.has(name) || name === CODEMODE_TOOL) return [];
   if (!PATH_WRITING_TOOLS.has(name)) return "unknown";
-  const path = isJsonObject(input) ? input.path : undefined;
+  const path = isPlainObject(input) ? input.path : undefined;
   if (typeof path !== "string" || path === "") return "unknown";
   try {
     const expanded = expandPiPath(path);
@@ -246,8 +247,4 @@ function expandPiPath(path: string): string {
   if (path.startsWith("~/")) return join(homedir(), path.slice(2));
   if (path.startsWith("file://")) return fileURLToPath(path);
   return path;
-}
-
-function isJsonObject(value: Json): value is { [key: string]: Json } {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
