@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { caseDir, git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { procStart } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { releaseApps, serveApp } from "./app-claims.ts";
@@ -51,6 +51,27 @@ describe("acquireSlot on temp git repositories", () => {
     expect(git(second.slot.dir, "rev-parse", "HEAD")).toBe(commitY);
     const look = await lookPiSlots();
     expect(look.slots.map(({ slot, owner }) => ({ id: slot.id, owner }))).toEqual([{ id: first.slot.id, owner: { kind: "wave", id: "w1" } }]);
+  });
+
+  test("an orchestrator gets the freed slot before a task that queued earlier", async () => {
+    process.env.FACTORY_PI_SLOTS = "1";
+    const repo = makeRepo(true, "a");
+    const holder = (await acquire(repo, { kind: "task", id: "t1" }))!;
+    const order: string[] = [];
+    const queue = async (owner: SlotOwner): Promise<void> => {
+      const lease = (await acquire(repo, owner))!;
+      order.push(owner.id);
+      await lease.release();
+    };
+    const task = queue({ kind: "task", id: "t2" });
+    await until(async () => (await lookPiSlots()).waiting.length === 1);
+    const wave = queue({ kind: "wave", id: "w1" });
+    await until(async () => (await lookPiSlots()).waiting.length === 2);
+
+    await holder.release();
+    await Promise.all([task, wave]);
+
+    expect(order).toEqual(["w1", "t2"]);
   });
 
   test("a child gets a slot above the cap at once, removed again at its release", async () => {

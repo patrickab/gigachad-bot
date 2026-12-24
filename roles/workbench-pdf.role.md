@@ -10,7 +10,7 @@ contextFiles:
   - role:../templates/workbench/pdf.md
 hide:
   serverTools:
-    gigachad: [review_fix_merge, merge_now, hold_merge, memory_tree, memory_read, memory_remember, memory_edit]
+    gigachad: [review_fix_merge, merge_now, hold_merge, resume_merge, memory_tree, memory_read, memory_remember, memory_edit]
   harness:
     pi-bare:
       extensions:

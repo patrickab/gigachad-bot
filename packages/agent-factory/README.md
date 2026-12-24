@@ -87,7 +87,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `gates` | fast checks (types, lint): after every coder turn of a wave's task and every task's merge |
 | `task_gates` | extra commands at every task's merge, after `gates` |
 | `gates_at_task_merge` | `false`: a wave task's or workspace's merge runs `task_gates` only (default `true`) |
-| `merge_gates` | every check and suite: once per wave at its review (default: `gates`) |
+| `merge_gates` | every check and suite: once per wave, after its review approved (default: `gates`) |
 | `protected` | globs the coder must not touch (default `.factory/**`) |
 | `push` | push a landed target upstream (default `true`) |
 | `render_map` | landings commit the rendered map (default `true`) |

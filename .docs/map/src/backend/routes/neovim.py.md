@@ -19,6 +19,8 @@ Invariants:
 - The first frame must be a valid `open` message, else the socket closes with 1003.
 - Work caused by a control message runs beside the input loop: it can wait for a save whose answer arrives on that same socket.
 - Theme changes are the exception and run in order, so the latest theme wins.
+- File roots are asked in a worker thread, as they can run git per mounted clone.
+- The input loop waits for the path check of an opened or renamed file, so later messages and keys reach Neovim after it.
 
 State:
 - Per connection: the Neovim process, the browser questions still unanswered and a queue of outgoing notices.

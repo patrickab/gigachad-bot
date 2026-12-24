@@ -104,7 +104,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×48 | ×227 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:172` |
+| [`runCommand`](#interface-runCommand) | constant | ×48 | ×230 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:172` |
 | [`Exec`](#interface-Exec) | type | ×12 | ×77 |  | `packages/agent-factory/src/base/run.ts:69` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×17 |  | `packages/agent-factory/src/base/run.ts:53-67` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:174-204` |
@@ -119,7 +119,7 @@ Facts:
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:172` · constant · ×48 files · ×227 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:172` · constant · ×48 files · ×230 uses
 
 ```ts
 export const runCommand: Exec

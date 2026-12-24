@@ -445,7 +445,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── toolServer.ts                 Conformance tests that tools served by harness-bridge work end to end from inside an agent session.
 │   │   │   │   ├── transcript.ts                 Conformance tests for reading a session's stored conversation: order, tool results, ids and paging.
 │   │   │   │   ├── turnControl.ts                Conformance tests for controlling a running turn: interrupting, steering into it and queueing behind it.
-│   │   │   │   ├── turns.ts                      Conformance tests for the basic case: one message runs to completion and reports its token usage.
+│   │   │   │   ├── turns.ts                      Conformance tests for turns run to their end: their result, their token usage and the session's usage sums.
 │   │   │   │   └── usage.ts                      Conformance tests for a harness's subscription meters, the readings of how much of a plan is used.
 │   │   │   ├── contextBreakdown.ts               Works out what fills an agent's context window: prompt, context files, tools, skills and conversation, in tokens.
 │   │   │   ├── contract.ts                       Defines the engine contract: every operation, data type and error apps use to run and follow agent sessions.

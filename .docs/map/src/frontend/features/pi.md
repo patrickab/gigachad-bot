@@ -4,7 +4,7 @@ The coding-agent tab: shows and steers an agent's conversation, with panels for 
 
 Here a person starts a coding agent in a repository, follows its conversation, answers its questions and reviews its changes. Despite the name it serves every harness (the program that runs a model as an agent), not only Pi. It also holds the panel through which the owner follows and steers the agent factory, which runs coding agents in the background, and the session lists of the sidebar and the Alt+A picker.
 
-The first message in an empty tab creates a thread, an agent conversation stored by the backend; the tab then sends that message and hands the thread to `ThreadView.tsx`. That view sorts what the user submits into prompts, commands, shell runs and side questions, while `ThreadTranscript.tsx` groups the thread's live items into turns and draws special items through renderers that register themselves on import. `PiTab.tsx` adds each extra (factory panel, browser, preview, subagents, workspace diff) through a hook of its own. The factory panel reads the factory's answers again whenever the backend announces a change, turns them into cards and tables in pure model files, and keeps the last good answer when a read fails. Conversations and factory records live in the backend; only drafts, view choices and a small cache of factory answers stay in the browser.
+The first message in an empty tab creates a thread, an agent conversation stored by the backend; the tab then sends that message and hands the thread to `ThreadView.tsx`. That view sorts what the user submits into prompts, commands, shell runs and side questions, while `ThreadTranscript.tsx` groups the thread's live items into turns and draws special items through renderers that register themselves on import. While a thread runs in a tab that is not shown, its drawn transcript stands still and catches up once the tab is shown. `PiTab.tsx` adds each extra (factory panel, browser, preview, subagents, workspace diff) through a hook of its own. The factory panel reads the factory's answers again when the backend announces a change, turns them into cards and tables in pure model files, and keeps the last good answer when a read fails. Conversations and factory records live in the backend; only drafts, view choices and a small cache of factory answers stay in the browser.
 
 ## Boundaries
 
@@ -13,6 +13,7 @@ The first message in an empty tab creates a thread, an agent conversation stored
 - What a thread view offers depends on the harness's reported capabilities, never on its name; only the custom messages of Pi extensions are specific to Pi
 - Factory figures are shown as the factory computed them: an unknown (null) figure reads as unknown, never as 0
 - Components that hold the top bar or composer must not read transcript items, else every streamed piece of text re-renders them
+- Code that needs a thread's current items reads the live thread's store, not the drawn transcript, which lags behind in a hidden tab
 
 ## Where to change
 

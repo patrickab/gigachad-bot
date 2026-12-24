@@ -92,7 +92,7 @@ Facts:
 | [`rebuild`](#interface-rebuild) | function | ×7 | ×9 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:309-317` |
 | [`Snapshot`](#interface-Snapshot) | interface | ×6 | ×27 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:136-190` |
 | [`isResting`](#interface-isResting) | constant | ×6 | ×11 |  | `packages/agent-factory/src/task/state.ts:28` |
-| [`GateData`](#interface-GateData) | type | ×5 | ×10 | A gate step of a round (`gates`), a merge (`merge_gates`) or an `after_merge` hook, as the session stores it. | `packages/agent-factory/src/task/state.ts:74` |
+| [`GateData`](#interface-GateData) | type | ×5 | ×8 | A gate step of a round (`gates`), a merge (`merge_gates`) or an `after_merge` hook, as the session stores it. | `packages/agent-factory/src/task/state.ts:74` |
 | [`messageText`](#interface-messageText) | function | ×5 | ×6 | The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines. | `packages/agent-factory/src/task/state.ts:325-329` |
 | [`Spent`](#interface-Spent) | type | ×4 | ×5 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:120` |
 | [`Task`](#interface-Task) | interface | ×4 | ×8 |  | `packages/agent-factory/src/task/state.ts:57-66` |
@@ -184,7 +184,7 @@ export const isResting
 
 <a id="interface-GateData"></a>
 
-**`GateData`** · `packages/agent-factory/src/task/state.ts:74` · type · ×5 files · ×10 uses
+**`GateData`** · `packages/agent-factory/src/task/state.ts:74` · type · ×5 files · ×8 uses
 
 ```ts
 export type GateData

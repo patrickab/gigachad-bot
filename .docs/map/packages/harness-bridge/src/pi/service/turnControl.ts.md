@@ -2,14 +2,15 @@
 
 Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt.
 
-A steer is a message the agent reads during its running turn; a follow-up waits and becomes the next turn. This module decides where each message goes and keeps the list of messages the agent has not read yet.
+A steer is a message the agent reads during its running turn; a follow-up waits and becomes the next turn. This module decides where each message goes and keeps the list of messages the agent has not read yet. It also answers how turns ended and what the ended ones used in total.
 
 Consumes:
-- The shared session state, which runs the turns and tells when one ends
+- The shared session state, which runs the turns, tells when one ends and gives a session's conversation
 - Pi's queue updates, which show which steers were read
 
 Provides:
 - Sending in all three ways, waiting for a turn's result, interrupting and the list of pending messages
+- The token and cost sums of a session's completed turns, from one build of its conversation
 - An event with the new list whenever the pending messages change
 - A signal right before an interrupt empties Pi's queue, so injected context can be kept
 
@@ -17,6 +18,7 @@ Invariants:
 - Follow-ups are held here and never in Pi's own queue, each with its turn id fixed when it was queued
 - A steer is sent between two Pi events, so it cannot race the end of the turn
 - An interrupt drops all pending messages and empties Pi's queue before it aborts, so nothing starts or is read after the stop
+- The session sums leave the running turn out by its key, not by its result: between two steps its messages read as a completed turn
 
 State:
 - Pending messages and dropped turns per session, in memory; a service restart forgets held follow-ups

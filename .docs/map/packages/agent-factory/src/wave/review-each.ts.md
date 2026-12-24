@@ -139,7 +139,7 @@ else the detail that blocks the wave: a verdict whose hand-overs ran out of trie
 **`reviewFit`** · `packages/agent-factory/src/wave/review-each.ts:261-304` · function · ×1 files · ×1 uses
 
 ```ts
-export async function reviewFit(fold: WaveFold, input: { root: string; round: number; diff: TaskDiff; gates: GateData[] }, deps: ReviewEachDeps): Promise<FinalReviewRun | null>
+export async function reviewFit(fold: WaveFold, input: { root: string; round: number; diff: TaskDiff }, deps: ReviewEachDeps): Promise<FinalReviewRun | null>
 ```
 
 The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and

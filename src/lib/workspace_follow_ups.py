@@ -9,10 +9,14 @@
   - After a conflict the target is merged into the worktree first, so the agent finds the markers
   - After the last attempt, or a fix turn that did not complete, the user is told what still fails
   - Every other failure ends it: the workspace's `last_land` shows it, and a notice when the agent was to be woken after it
-- Planned turn (`continue`): after a landing the agent is woken for the work it planned for after the merge, in a fresh workspace.
-  With nothing left it reports to the user what the whole session did, in the repository's folder
+- Planned turn (`continue`): after a landing the agent is woken, where its review request chose (`new_worktree`)
+  - With it: in a fresh workspace, for the work it planned for after the merge
+  - Without: in the repository's folder, to report to the user what the whole session did, with its notes if it left any
   - Tried again while the engine is down or a turn runs, and within `MAX_WAKE_TRIES` without a free slot or when the thread
     cannot be moved. Any other failure ends it and the user is told
+- Parking (`park_unused`, every `PARK_SECONDS`): an open workspace gives its slot back once its threads rested for
+  `PARK_AFTER`. Its work stays on its branch, where the next message goes on. Not with a merge to follow, a conflict or a
+  process at work in the folder
 - What the agent gets is injected context (`engine.inject`), never a user message
 - Target branches (`follow_targets`, every `FOLLOW_SECONDS`): the factory keeps every worktree up to the branch it lands on.
   The backend adds what only a host can
@@ -45,6 +49,7 @@ import asyncio
 from collections.abc import Callable
 import contextlib
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 import logging
 from pathlib import Path
 import re
@@ -78,6 +83,8 @@ log = logging.getLogger(__name__)
 POLL_SECONDS = 2
 MAX_RETRY_SECONDS = 60
 FOLLOW_SECONDS = 30
+PARK_SECONDS = 600
+PARK_AFTER = timedelta(hours=1)
 # One per round while nothing is opened: the factory reports a landing before it frees the landed workspace's slot.
 MAX_WAKE_TRIES = 15
 MOVE_FAILURE_TRIES = 5  # each such try opened a real worktree, so only three of them
@@ -96,6 +103,11 @@ REPORT_TURN = (
     "what this entire session did, every earlier merge included: the outcome first, then what they need to know or decide, such as "
     "review findings left open. Write it from what you know. Change no files and start no other work: your worktree is gone and "
     "you are in the repository's main checkout."
+)
+NOTED_TURN = (
+    "The user did not write: your work landed on `{target}`. Your worktree is gone and you are in the repository's main "
+    "checkout: change no files in it. Do now what your notes below ask for as far as it needs no such change, then report to the "
+    "user with a concise summary: the outcome first, then what is left or needs their decision. Your notes for after the merge:"
 )
 _FINDING_SEVERITY = re.compile(r" (blocker|major|minor): ")
 _ENGINE_CONFLICT = "conflict"
@@ -214,6 +226,8 @@ async def _act_on_review_end(pool: ConnectionPool, thread_id: str, follow_up: Pe
         if conflict is not None:
             await thread_workspaces.untell_conflict(pool, thread_id)
         return
+    # Read again: a hold set or lifted until the step `telling` decides what the text says about the merge.
+    follow_up = (await asyncio.to_thread(thread_workspaces.pending_follow_ups, pool)).get(thread_id, follow_up)
     number = follow_up.attempt or 1
     try:
         is_approved = review.verdict == "approve"
@@ -230,7 +244,7 @@ async def _act_on_review_end(pool: ConnectionPool, thread_id: str, follow_up: Pe
         else:
             await _leave_review_to_user(pool, thread_id, f"the agent could not be given its result: {exc}")
         return
-    if is_approved and await thread_workspaces.merge_after_review(pool, thread_id, turn, follow_up.after_merge):
+    if is_approved and await thread_workspaces.merge_after_review(pool, thread_id, turn, follow_up):
         return
     await thread_workspaces.end_follow_up(pool, thread_id)
 
@@ -368,7 +382,7 @@ async def _ask_for_fix(
 
 
 async def _advance_planned_turn(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
-    """Wake the agent of a landed thread: for the work it planned for after the merge or, with none left, for its report."""
+    """Wake the agent of a landed thread: in a fresh worktree when it asked for one, else for its report."""
     if follow_up.step == "telling":  # its worker died: the agent may have been woken, so it is not woken again
         await _leave_planned_turn_to_user(pool, thread_id, "waking it was interrupted.")
         return
@@ -386,7 +400,7 @@ async def _advance_planned_turn(pool: ConnectionPool, thread_id: str, follow_up:
         return
     if thread.status not in engine.TURN_STARTING_STATUSES:
         return
-    wake = _wake_for_plan if follow_up.after_merge else _wake_for_report
+    wake = _wake_for_plan if follow_up.new_worktree else _wake_for_report
     try:
         await wake(pool, thread_id, follow_up)
     except (WorkspaceEnded, PreviewError, UpstreamContractError, *_ENGINE_FAILURES, *_FACTORY_FAILURES) as exc:
@@ -419,8 +433,8 @@ async def _wake_for_plan(pool: ConnectionPool, thread_id: str, follow_up: Pendin
         await thread_workspaces.mark_continuation_told(pool, thread_id, workspace)
 
 
-async def _wake_for_report(pool: ConnectionPool, thread_id: str, _follow_up: PendingFollowUp) -> None:
-    """The report changes nothing, so it runs in the repository's folder and takes no slot."""
+async def _wake_for_report(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
+    """The report changes no files, so it runs in the repository's folder and takes no slot."""
     workspace = await thread_workspaces.workspace_of(pool, thread_id)
     if workspace is None or workspace.state != "landed":  # a message of the user moved the session on
         await thread_workspaces.end_follow_up(pool, thread_id)
@@ -430,7 +444,10 @@ async def _wake_for_report(pool: ConnectionPool, thread_id: str, _follow_up: Pen
         if not is_locked or (await engine.get_thread(thread_id)).cwd != workspace.repo:
             raise _NotInRepositoryYet
         await thread_workspaces.drop_context_file(pool, thread_id, workspace)
-        await _wake(pool, thread_id, REPORT_TURN.format(target=workspace.target), "Merged, a summary is requested")
+        text = REPORT_TURN.format(target=workspace.target)
+        if follow_up.after_merge:
+            text = f"{NOTED_TURN.format(target=workspace.target)}\n\n{follow_up.after_merge}"
+        await _wake(pool, thread_id, text, "Merged, a summary is requested")
 
 
 async def _wake(pool: ConnectionPool, thread_id: str, text: str, summary: str) -> bool:
@@ -583,6 +600,56 @@ async def _follow_targets_forever(pool: ConnectionPool, is_foreign_thread: IsFor
         await asyncio.sleep(FOLLOW_SECONDS)
 
 
+async def park_unused(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
+    """Give back the slot of every workspace of this backend's threads that nobody uses; a failure leaves the others alone."""
+    for workspace in await asyncio.to_thread(thread_workspaces.resting_workspaces, pool):
+        if is_foreign_thread(workspace.opener):
+            continue
+        try:
+            await _park_if_unused(pool, workspace)
+        except (*_ENGINE_FAILURES, *_FACTORY_FAILURES) as exc:
+            log.warning("The workspace of thread %s was not parked: %s", workspace.opener, exc)
+
+
+async def _park_if_unused(pool: ConnectionPool, resting: RestingWorkspace) -> None:
+    # Under the folder's lock no message starts a turn in it.
+    async with thread_workspaces.folder_lock(pool, resting.workspace_id) as is_locked:
+        if not is_locked or not all([await _is_unused(thread_id) for thread_id in resting.thread_ids]):
+            return
+        workspace = await thread_workspaces.workspace_of(pool, resting.opener)
+        if workspace is None or workspace.path is None or workspace.state != "open" or workspace.follow_up is not None:
+            return
+        if not await asyncio.to_thread(_has_process_in, Path(workspace.path)):
+            await thread_workspaces.park(pool, resting)
+
+
+async def _is_unused(thread_id: str) -> bool:
+    thread = await engine.get_thread(thread_id)
+    is_idle = thread.status in engine.TURN_STARTING_STATUSES
+    return is_idle and datetime.now(UTC) - datetime.fromisoformat(thread.updated_at) > PARK_AFTER
+
+
+def _has_process_in(folder: Path) -> bool:
+    """Whether a process works in *folder* or below: a server or a build the agent or the user left running."""
+    for process in Path("/proc").glob("[0-9]*"):
+        try:
+            cwd = (process / "cwd").readlink()
+        except OSError:  # ended meanwhile, or another user's
+            continue
+        if cwd.is_relative_to(folder):
+            return True
+    return False
+
+
+async def _park_unused_forever(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
+    while True:
+        await asyncio.sleep(PARK_SECONDS)
+        try:
+            await park_unused(pool, is_foreign_thread)
+        except Exception:
+            log.exception("Parking unused workspaces failed")
+
+
 async def _advance_quietly(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
     try:
         await advance(pool, is_foreign_thread)
@@ -595,6 +662,7 @@ async def _advance_quietly(pool: ConnectionPool, is_foreign_thread: IsForeignThr
 async def _advance_forever(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
     async with asyncio.TaskGroup() as rounds:
         rounds.create_task(_follow_targets_forever(pool, is_foreign_thread))
+        rounds.create_task(_park_unused_forever(pool, is_foreign_thread))
         while True:
             rounds.create_task(_advance_quietly(pool, is_foreign_thread))
             await asyncio.sleep(POLL_SECONDS)
@@ -604,7 +672,8 @@ _driver: asyncio.Task[None] | None = None
 
 
 def start(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
-    """Advance the pending follow-ups and follow the target branches in the background, for the backend's lifetime."""
+    """Advance the pending follow-ups, follow the target branches and park unused workspaces in the background, for the backend's
+    lifetime."""
     global _driver
     _driver = asyncio.create_task(_advance_forever(pool, is_foreign_thread), name="workspace-follow-ups")
 

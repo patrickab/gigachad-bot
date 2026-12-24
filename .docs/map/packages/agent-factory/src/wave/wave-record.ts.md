@@ -137,7 +137,7 @@ Facts:
 | [`applyWaveEvent`](#interface-applyWaveEvent) | function | ×1 | ×1 | Applies one event to `fold` in place. | `packages/agent-factory/src/wave/wave-record.ts:348-470` |
 | [`gateStepPassed`](#interface-gateStepPassed) | function | ×1 | ×2 | Whether a gate step passed: exit 0, not killed. | `packages/agent-factory/src/wave/wave-record.ts:328-330` |
 | [`givenTaskCount`](#interface-givenTaskCount) | function | ×1 | ×1 | How many tasks the wave was given: the factory's fix, conflict and minors tasks do not count. | `packages/agent-factory/src/wave/wave-record.ts:299-301` |
-| [`hasClosingMinorsTask`](#interface-hasClosingMinorsTask) | constant | ×1 | ×2 | Whether the wave has its closing minors task: from then on its review runs its gates only and it merges. | `packages/agent-factory/src/wave/wave-record.ts:304` |
+| [`hasClosingMinorsTask`](#interface-hasClosingMinorsTask) | constant | ×1 | ×3 | Whether the wave has its closing minors task: from then on its review runs its gates only and it merges. | `packages/agent-factory/src/wave/wave-record.ts:304` |
 | [`initialFold`](#interface-initialFold) | function | ×1 | ×1 | A declared wave's state: `building` (`orchestrating` with a goal), `queued` with `after`. | `packages/agent-factory/src/wave/wave-record.ts:315-320` |
 | [`isAnsweredAt`](#interface-isAnsweredAt) | constant | ×1 | ×1 | Whether a `message` event follows the event at `index`. | `packages/agent-factory/src/wave/wave-record.ts:521` |
 | [`milestoneEnded`](#interface-milestoneEnded) | function | ×1 | ×1 | Whether a milestone with its waves at `stages` has ended: every one final and one merged (a milestone with nothing… | `packages/agent-factory/src/wave/wave-record.ts:81-83` |
@@ -477,7 +477,7 @@ How many tasks the wave was given: the factory's fix, conflict and minors tasks 
 
 <a id="interface-hasClosingMinorsTask"></a>
 
-**`hasClosingMinorsTask`** · `packages/agent-factory/src/wave/wave-record.ts:304` · constant · ×1 files · ×2 uses
+**`hasClosingMinorsTask`** · `packages/agent-factory/src/wave/wave-record.ts:304` · constant · ×1 files · ×3 uses
 
 ```ts
 export const hasClosingMinorsTask

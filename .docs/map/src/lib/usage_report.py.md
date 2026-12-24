@@ -6,6 +6,7 @@ Pi, OMP, Claude Code and Codex each write their sessions to disk in their own fo
 
 Consumes:
 - Session files under the host user's `~/.pi/agent`, `~/.omp`, `~/.claude/projects` and `~/.codex/sessions`; a missing directory is skipped
+- The shared session file walker of `pi_session_files.py`, which leaves dependency folders out
 - Tables `usage_files`, `usage_records` and `usage_daily`
 
 Provides:
@@ -14,7 +15,9 @@ Provides:
 
 Invariants:
 - A request copied into several files counts once, by its `entry_key`
-- A refresh is one transaction under an advisory lock: refreshes run one after another, and no report sees records without their daily sums
+- Parsing and storing is one transaction under an advisory lock: refreshes run one after another, and no report sees records without their daily sums
+- The stored file list is read before the folders are walked: read afterwards, a file a concurrent refresh stored in between would be taken for a deleted one
+- A changed file's stamp is taken again under the lock, right before it is parsed: the walk's own stamp can be outdated by then
 - A change to a parser or to the price table needs `PARSER_VERSION` raised: costs are fixed when a file is parsed
 - Deleting a file's row in `usage_files` must delete its `usage_records`: nothing here deletes those itself
 - The column order of `usage_daily` must match both the insert and the row type read from it, as neither names columns
@@ -24,10 +27,11 @@ State:
 - Per process: the refresh task and the time of its last refresh
 
 Facts:
-- The file walk has no skip list, so it also descends into dependency folders below the roots, such as those of the factory releases under `~/.pi/agent`
-- The walk and the parsing run inside the refresh's transaction, on one pooled connection held for the whole refresh
-- Every backend process refreshes on its own schedule, previews included; the advisory lock only serialises them and none skips a round another just did
-- The scan time a report shows is that of the answering process's own last refresh
+- The factory's releases folder below the Pi root is skipped here only; other users of the walker still search it
+- The walk holds no database connection; parsing the changed files does
+- Every backend process except a preview's refreshes on its own schedule; the advisory lock only serialises them
+- A preview reads session files only when a user asks for a refresh; on an empty database that parses all of them
+- The scan time a report shows is that of the answering process's own last refresh, or the current time when it had none
 - Cost is what the agent wrote into the file, else an estimate from a built-in price table by model family, else unpriced
 - Prices match the first family name found in the model's name, so the order of the table matters
 - Claude Code repeats a message's usage on every content block's line, and Codex repeats a count without a new request; the parsers drop these repeats

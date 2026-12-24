@@ -7,17 +7,20 @@ Each connection gets its own shell in the tab's working directory, which ends wi
 Consumes:
 - `agent-proc` and tmux on the host; the running view relies on agent-proc naming its tmux session after the git top-level folder
 - The websocket gate that checks origin and host access
+- The page's reports of how many terminal bytes it has processed
 
 Provides:
-- Terminal bytes as binary frames both ways, control messages (open, resize, escape, leave, exit) as JSON text frames
+- Terminal bytes as binary frames both ways, control messages (open, resize, escape, processed, leave, exit) as JSON text frames
+- Flow control: output waits while more than 1 MB is sent but not processed by the page
 
 Invariants:
 - This is code execution on the host: the origin and host-access check must run before the socket is accepted
 - The first message must be a valid `open`, otherwise the socket closes with 1003
 - When either direction ends, both relays are cancelled and the shell is closed
+- A page that never reports progress is not held back: an older desktop app sends no reports and would stop for good
 
 State:
-- One shell process per connection, held only by its handler
+- One shell process and the page's progress per connection, held only by its handler
 
 Facts:
 - Escape is a control message, not a byte: a program in the foreground receives it, at the shell's own prompt the browser is told to leave

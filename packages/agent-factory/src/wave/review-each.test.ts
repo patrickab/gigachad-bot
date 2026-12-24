@@ -256,7 +256,7 @@ describe("the UI check is the final review's", () => {
     const root = join(caseDir, "review-root");
     git(repo, "worktree", "add", "--quiet", "--detach", root, BRANCH);
     const diff = await treeDiff(reviewEachDeps.exec, root, fold.base, git(root, "rev-parse", "HEAD^{tree}"));
-    const run = await reviewFit(withUiTests, { root, round: 1, diff, gates: [] }, { ...reviewEachDeps, env: process.env, log: () => undefined });
+    const run = await reviewFit(withUiTests, { root, round: 1, diff }, { ...reviewEachDeps, env: process.env, log: () => undefined });
     const prompt = noted<Call>("reviewed").find((call) => call.key === "wave")?.prompt ?? "";
     return { run, prompt };
   }

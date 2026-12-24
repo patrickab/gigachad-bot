@@ -258,7 +258,7 @@ export type FinalReviewRun = Omit<WaveReviewerRun, "uiChecks"> & { uiChecks: UiC
  * (`diff`, against the target) behind `read_diff`; with the preview of the wave branch and the wave's UI checks when
  * its change is user-visible. Null when cut short.
  */
-export async function reviewFit(fold: WaveFold, input: { root: string; round: number; diff: TaskDiff; gates: GateData[] }, deps: ReviewEachDeps): Promise<FinalReviewRun | null> {
+export async function reviewFit(fold: WaveFold, input: { root: string; round: number; diff: TaskDiff }, deps: ReviewEachDeps): Promise<FinalReviewRun | null> {
   const isThread = (await agentEngine(deps.log)) !== null;
   // Its session holds no task review: the contracts in full.
   const contracts = await contractsSection(fold, null);
@@ -281,10 +281,10 @@ export async function reviewFit(fold: WaveFold, input: { root: string; round: nu
     goal: fold.goal,
     request: fold.request,
     tasks: done.map((task) => (task.review ? `### ${task.key}: ${task.title} (reviewed)` : `### ${task.key}: ${task.title} (not reviewed)\n\n${taskMarkdown(task)}`)).join("\n\n"),
-    gates: text(gatesSection(input.gates)),
+    gates: "",
     flaky: text(await proofFlakySection(fold)),
     instruction: text([
-      `Review the wave "${fold.title}" (wave review round ${input.round}): every task is done and merged into ${fold.branch}, the wave is rebased onto ${fold.target} and its merge_gates passed.`,
+      `Review the wave "${fold.title}" (wave review round ${input.round}): every task is done and merged into ${fold.branch}, the wave is rebased onto ${fold.target}. Each task passed its own tests; the full suite runs once you approve, so do not run it.`,
       `Its review folder is ${folder}: read its files there by absolute path. read_diff shows the wave's whole change against ${fold.target}; it is the only diff you get.`,
       ...earlier,
       ...judged,

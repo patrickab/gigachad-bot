@@ -1,7 +1,10 @@
 """A workspace thread's life (contract thread-workspaces) over a faked factory CLI, engine and preview module."""
 
 import asyncio
+from contextlib import nullcontext
+from datetime import timedelta
 from pathlib import Path
+import subprocess
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -92,6 +95,8 @@ class FakeFactory:
     async def call(self, action: str, params: dict[str, Any], origin: str | None = None) -> Any:
         self.calls.append((action, params))
         if action == "workspaces.open":
+            if "from" in params and not self.is_workspace_known:
+                raise FactoryCallError("not_found", f"No workspace {params['from']}")
             if self.open_refusal is not None:
                 raise self.open_refusal
             self.view["owner"] = params["owner"]
@@ -397,9 +402,12 @@ def _advance(pool, rounds: int = 1) -> None:
         asyncio.run(workspace_follow_ups.advance(pool, lambda _thread_id: False))
 
 
-def _land_after_review(pool, factory, thread_id: str, after_merge: str) -> None:
-    """Bring the thread's workspace from the agent's review request to its landing, not noticed yet."""
-    asyncio.run(thread_workspaces.start_review(pool, thread_id, "brief", after_merge))
+def _land_after_review(pool, factory, thread_id: str, after_merge: str, *, new_worktree: bool | None = None) -> None:
+    """Bring the thread's workspace from the agent's review request to its landing, not noticed yet.
+
+    Work left goes on in a new worktree unless *new_worktree* says otherwise."""
+    new_worktree = bool(after_merge) if new_worktree is None else new_worktree
+    asyncio.run(thread_workspaces.start_review(pool, thread_id, "brief", after_merge, new_worktree=new_worktree))
     _advance(pool, rounds=2)
     assert factory.view["state"] == "landing"
     factory.end("landed")
@@ -441,6 +449,17 @@ def test_a_landing_with_nothing_left_has_the_agent_report_from_the_repository(cl
     assert thread_workspaces.pending_follow_ups(pool) == {}
     assert _send(client, thread_id, "one more").status_code == 204
     assert _context_file(pool, thread_id).exists()
+
+
+def test_notes_without_a_new_worktree_reach_the_agent_in_the_repository(client, folders, fake_engine, factory, pool):
+    thread_id = _start(client, folders)
+    _land_after_review(pool, factory, thread_id, "Start the waves.", new_worktree=False)
+    _advance(pool, rounds=3)
+
+    assert factory.reopened == 0
+    assert fake_engine.cwd_by_thread[thread_id] == str(folders[0])
+    assert "change no files" in fake_engine.injected[1]
+    assert fake_engine.injected[1].endswith("Start the waves.")
 
 
 @pytest.mark.parametrize("after_merge", ["Build the table.", ""], ids=["plan", "report"])
@@ -624,7 +643,7 @@ def test_a_repository_no_longer_registered_refuses_the_message_with_the_reason(c
     refused = _send(client, thread_id, "go on")
 
     assert refused.status_code == 409
-    assert "no longer registered" in refused.text
+    assert "The factory no longer knows it or" in refused.text
 
 
 def test_a_message_waits_while_the_session_moves_back(client, folders, fake_engine, factory, pool):
@@ -645,13 +664,125 @@ def test_a_message_waits_while_the_session_moves_back(client, folders, fake_engi
     asyncio.run(send_during_the_move())
 
 
-def test_a_released_workspace_takes_no_message(client, folders, fake_engine, factory):
+def test_a_message_after_a_release_goes_on_with_the_released_workspace(client, folders, fake_engine, factory, pool):
     thread_id = _start(client, folders)
     factory.end("released")
 
-    assert _send(client, thread_id, "go on").status_code == 409
+    assert _send(client, thread_id, "go on").status_code == 204
+    [_, reopened] = [params for action, params in factory.calls if action == "workspaces.open"]
+    assert (reopened["from"], reopened["target"]) == (WORKSPACE_ID, "master")
+    assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
+    assert str(factory.fresh_folder) in fake_engine.sent[0]
+    assert fake_engine.sent[0].endswith("go on")
+    assert _context_file(pool, thread_id).exists()
+
+
+def test_a_landed_workspace_is_not_gone_on_with(client, folders, factory):
+    thread_id = _start(client, folders)
+    factory.end("landed")
+
+    assert _send(client, thread_id, "go on").status_code == 204
+    assert all("from" not in params for action, params in factory.calls if action == "workspaces.open")
+
+
+PARK_NOTICE = "Your next message continues there."
+
+
+def _park(pool) -> None:
+    asyncio.run(workspace_follow_ups.park_unused(pool, lambda _thread_id: False))
+
+
+def test_an_unused_workspace_is_parked_once_and_its_thread_told(client, folders, fake_engine, factory, preview, pool):
+    thread_id = _start(client, folders)
+    _park(pool)
+    _park(pool)
+
+    assert factory.actions().count("workspaces.release") == 1
+    assert fake_engine.cwd_by_thread[thread_id] == str(folders[0])
+    assert preview.forgotten == [WORKSPACE_ID]
+    assert [notice for notice in _notices(pool, thread_id) if PARK_NOTICE in str(notice)] == _notices(pool, thread_id)[-1:]
+    assert _send(client, thread_id, "go on").status_code == 204
+
+
+def test_a_message_that_meets_the_parking_goes_on_in_a_new_workspace(client, folders, fake_engine, factory, pool, monkeypatch):
+    thread_id = _start(client, folders)
+    read_workspace = thread_workspaces.workspace_for_turn
+    parked = []
+
+    async def park_after_the_read(pool, thread_id):
+        workspace = await read_workspace(pool, thread_id)
+        if not parked:
+            parked.append(workspace.id)
+            await workspace_follow_ups.park_unused(pool, lambda _thread_id: False)
+        return workspace
+
+    monkeypatch.setattr(thread_workspaces, "workspace_for_turn", park_after_the_read)
+    asyncio.run(thread_sends.send(pool, thread_id, "go on"))
+
+    assert parked == [WORKSPACE_ID]
+    assert {"id": WORKSPACE_ID} not in [params for action, params in factory.calls if action == "workspaces.sync"]
+    assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
+    assert len(fake_engine.sent) == 1
+
+
+def test_a_review_click_that_meets_the_parking_starts_no_turn(client, folders, fake_engine, factory, pool, monkeypatch):
+    thread_id = _start(client, folders)
+    read_workspace = thread_workspaces.workspace_of
+    parked = []
+
+    async def park_after_the_read(pool, thread_id):
+        workspace = await read_workspace(pool, thread_id)
+        if not parked:
+            parked.append(workspace.id)
+            await workspace_follow_ups.park_unused(pool, lambda _thread_id: False)
+        return workspace
+
+    monkeypatch.setattr(thread_workspaces, "workspace_of", park_after_the_read)
+    response = client.post(f"/api/threads/{thread_id}/workspace/review")
+
+    assert (response.status_code, parked) == (409, [WORKSPACE_ID])
+    assert "parked" in response.json()["detail"]
+    assert thread_workspaces.REVIEW_REQUEST not in fake_engine.injected
+
+
+def test_a_message_is_refused_while_the_folder_stays_locked(client, folders, fake_engine, factory, pool, monkeypatch):
+    thread_id = _start(client, folders)
+    monkeypatch.setattr(thread_workspaces, "CONTINUATION_WAIT_SECONDS", 0)
+
+    async def send_during_the_parking() -> None:
+        async with thread_workspaces.folder_lock(pool, WORKSPACE_ID):
+            with pytest.raises(thread_workspaces.WorkspaceEnded, match="Send again"):
+                await thread_sends.send(pool, thread_id, "go on")
+
+    asyncio.run(send_during_the_parking())
     assert fake_engine.sent == []
-    assert factory.actions().count("workspaces.open") == 1
+
+
+@pytest.mark.parametrize("use", ["turn", "recent", "conflict", "review", "process", "message"])
+def test_a_workspace_in_use_is_not_parked(client, folders, fake_engine, factory, pool, monkeypatch, use):
+    _start(client, folders)
+    process = None
+    if use == "turn":
+        fake_engine.status = "running"
+    elif use == "recent":
+        monkeypatch.setattr(workspace_follow_ups, "PARK_AFTER", timedelta(days=36500))
+    elif use in ("conflict", "review"):
+        factory.view["state"] = "conflict" if use == "conflict" else "reviewing"
+    elif use == "process":
+        process = subprocess.Popen(["sleep", "60"], cwd=folders[1])
+
+    async def park() -> None:
+        lock = thread_workspaces.awaited_folder_lock(pool, WORKSPACE_ID) if use == "message" else nullcontext()
+        async with lock:
+            await workspace_follow_ups.park_unused(pool, lambda _thread_id: False)
+
+    try:
+        asyncio.run(park())
+    finally:
+        if process is not None:
+            process.kill()
+            process.wait()
+    assert "workspaces.release" not in factory.actions()
 
 
 def test_a_landing_under_a_running_turn_opens_nothing_until_it_ended(client, folders, fake_engine, factory):
@@ -816,15 +947,17 @@ def test_a_side_question_shares_the_workspace(client, folders):
     assert client.get(f"/api/threads/{side_question_id}/workspace").json()["workspace"]["id"] == WORKSPACE_ID
 
 
-def test_a_side_question_of_an_ended_workspace_takes_no_turns(client, folders, factory):
+def test_a_side_question_of_a_released_workspace_goes_on_in_one_of_its_own(client, folders, factory):
     thread_id = _start(client, folders)
     side_question_id = client.post(f"/api/threads/{thread_id}/side-questions").json()["threadId"]
     factory.end("released")
 
     response = client.post(f"/api/threads/{side_question_id}/send", json={"text": "go"})
 
-    assert response.status_code == 409
-    assert "released" in response.json()["detail"]
+    assert response.status_code == 204
+    assert client.get(f"/api/threads/{side_question_id}/workspace").json()["workspace"]["id"] != WORKSPACE_ID
+    client.get(f"/api/threads/{thread_id}/workspace")
+    assert factory.calls[-1] == ("workspaces.get", {"id": WORKSPACE_ID})  # the thread it was asked on keeps its own
 
 
 def test_a_preview_that_cannot_be_set_up_answers_its_reason_on_select(client, folders, preview):

@@ -17,6 +17,7 @@ Invariants:
 - Every entity needs a stable `id`: mutations, differences and history all match by it
 - An upsert replaces the whole entity; it does not merge fields
 - Unchanged collections keep their array reference; the history difference uses that to skip them
+- Loading keeps top-level fields it does not know: a canvas file is saved whole, so a dropped field would be lost on disk
 
 Facts:
 - Invalid JSON or an unknown version loads as an empty canvas, which a caller cannot tell from a really empty one

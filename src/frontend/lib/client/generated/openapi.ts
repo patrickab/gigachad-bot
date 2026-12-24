@@ -3192,6 +3192,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/internal/tools/threads/{thread_id}/workspace/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Workspace Resume
+         * @description Let the held merge follow the running review again, since the user wants it after all.
+         */
+        post: operations["post_workspace_resume_api_internal_tools_threads__thread_id__workspace_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/internal/tools/threads/{thread_id}/config": {
         parameters: {
             query?: never;
@@ -6448,6 +6468,11 @@ export interface components {
              * @default
              */
             afterMerge: string;
+            /**
+             * Newworktree
+             * @default false
+             */
+            newWorktree: boolean;
         };
         /**
          * WorkspaceTargets
@@ -12971,6 +12996,37 @@ export interface operations {
         };
     };
     post_workspace_hold_api_internal_tools_threads__thread_id__workspace_hold_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_workspace_resume_api_internal_tools_threads__thread_id__workspace_resume_post: {
         parameters: {
             query?: never;
             header?: {
