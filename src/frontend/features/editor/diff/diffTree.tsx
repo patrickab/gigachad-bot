@@ -1,3 +1,8 @@
+// The changed files of a diff as a tree with status, line counts and note counts, and their totals.
+// - Building the tree costs time per changed file, so it is memoized: callers keep `files`, `onSelect` and `notesByPath`
+//   stable across renders, else every arriving patch renders it again
+// - Used by DiffViewer and BranchDiff, drawn by the shared FileTree
+import { memo } from "react"
 import { MessageSquare } from "lucide-react"
 import { FileTree, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { useFileTree } from "@/components/ui/file-tree/useFileTree"
@@ -67,12 +72,13 @@ function folderIds(files: ChangedFile[]): string[] {
   return files.flatMap((file) => file.path.split("/").slice(0, -1).map((_, depth, parts) => `dir:${parts.slice(0, depth + 1).join("/")}`))
 }
 
-export function ChangedFiles({ files, activePath, onSelect, root, notesByPath }: {
+/** Memoized: renders again only when a prop changes, so arriving patches skip the tree. */
+export const ChangedFiles = memo(function ChangedFiles({ files, activePath, onSelect, root, notesByPath }: {
   files: ChangedFile[]; activePath: string | null; onSelect: (path: string) => void; root: string; notesByPath: Map<string, ReviewNote[]>
 }) {
   const controller = useFileTree({ defaultExpanded: folderIds(files) })
   return <FileTree label={`Changes in ${baseName(root)}`} items={buildTree(files, activePath, onSelect, notesByPath)} controller={controller} />
-}
+})
 
 /** Pull-request style totals: changed files, then added and removed lines. */
 export function ChangeSummary({ files }: { files: ChangedFile[] }) {

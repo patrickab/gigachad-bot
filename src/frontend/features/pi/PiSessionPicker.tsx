@@ -1,5 +1,6 @@
 // The Alt+A panel over every Pi coding session: the user's threads (`features/threads/threadSessions`).
-// - Previews read the whole transcript once per row version (`readSessionTranscript`) and draw it with `ThreadTranscript`
+// - Previews take the whole transcript once per row version (`readSessionTranscript`) and draw it with `ThreadTranscript`: a
+//   thread held live and loaded answers from its live state, every other one is requested
 // - Only the highlighted row and its direct neighbours are read, once the highlight rests; leaving them aborts the request
 // - Content search is the engine's thread search; a picked hit opens the thread at it (`focusThreadSearchHit`)
 "use client"

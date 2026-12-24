@@ -31,6 +31,9 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/markdown/Outline.tsx`](../../../components/content/markdown/Outline.tsx.md)
+- [`src/frontend/components/content/markdown/anchors.ts`](../../../components/content/markdown/anchors.ts.md)
+- [`src/frontend/features/chat/answerSegments.ts`](../answerSegments.ts.md)
 - [`src/frontend/features/chat/messages/MessageAttachments.tsx`](MessageAttachments.tsx.md)
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../../conversation/TurnQuestion.tsx.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
@@ -43,24 +46,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssistantMessageContent`](#interface-AssistantMessageContent) | function | ×1 | ×1 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:60-89` |
-| [`ChatMessage`](#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:141` |
+| [`AssistantMessageContent`](#interface-AssistantMessageContent) | function | ×1 | ×1 | An answer: its text with each reasoning block folded where the model wrote it. | `src/frontend/features/chat/messages/ChatMessage.tsx:95-114` |
+| [`ChatMessage`](#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:167` |
 
 <a id="interface-AssistantMessageContent"></a>
 
-**`AssistantMessageContent`** · `src/frontend/features/chat/messages/ChatMessage.tsx:60-89` · function · ×1 files · ×1 uses
+**`AssistantMessageContent`** · `src/frontend/features/chat/messages/ChatMessage.tsx:95-114` · function · ×1 files · ×1 uses
 
 ```tsx
-export function AssistantMessageContent({
-  content,
-  isStreaming,
-  compact,
-}: AssistantMessageContentProps)
+export function AssistantMessageContent({ content, isStreaming = false, compact, headOnly = false, reasoningRevealSeq }: AssistantMessageContentProps)
 ```
+
+An answer: its text with each reasoning block folded where the model wrote it.
 
 <a id="interface-ChatMessage"></a>
 
-**`ChatMessage`** · `src/frontend/features/chat/messages/ChatMessage.tsx:141` · constant · ×1 files · ×2 uses
+**`ChatMessage`** · `src/frontend/features/chat/messages/ChatMessage.tsx:167` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const ChatMessage

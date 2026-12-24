@@ -74,8 +74,8 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×21 | ×34 |  | `src/frontend/contexts/TabContext.tsx:18-33` |
+| [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×14 | ×14 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:146-150` |
 | [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×14 | ×16 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:153-155` |
-| [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×13 | ×13 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:146-150` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×11 | ×11 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:99-101` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×9 | ×8 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:78-80` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:73-75` |
@@ -94,14 +94,15 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`scratchItem`](contexts/TabContext.tsx.md#interface-scratchItem) | function | ×3 | ×3 | A new unsaved canvas of `projectSlug`. | `src/frontend/contexts/TabContext.tsx:94-96` |
 | [`showingItem`](contexts/TabContext.tsx.md#interface-showingItem) | function | ×3 | ×5 | Tab fields that show `item` on its surface, in its project. | `src/frontend/contexts/TabContext.tsx:110-112` |
 | [`useRenameDocument`](contexts/ProjectContext.tsx.md#interface-useRenameDocument) | function | ×3 | ×3 | Rename `path` of project `slug` (a note when empty), read the projects again so every view shows the new name, and… | `src/frontend/contexts/ProjectContext.tsx:40-51` |
+| [`useTabShown`](contexts/TabContext.tsx.md#interface-useTabShown) | function | ×3 | ×3 | Whether the enclosing tab is on screen: in front or previewed by the tab picker; true outside a tab. | `src/frontend/contexts/TabContext.tsx:181-185` |
 | [`DEFAULT_TAB_CONFIG`](contexts/SettingsContext.tsx.md#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | Selected model starts blank and is seeded from the user's most recently used model (`last_model`) by… | `src/frontend/contexts/SettingsContext.tsx:31-45` |
 | [`HostScaleContext`](contexts/HostScaleContext.ts.md#interface-HostScaleContext) | constant | ×2 | ×3 | Effective zoom of the canvas an embedded viewport sits in (1 outside a canvas). Renderers deep inside an attachment… | `src/frontend/contexts/HostScaleContext.ts:6` |
-| [`TabPeekContext`](contexts/TabContext.tsx.md#interface-TabPeekContext) | constant | ×2 | ×3 | Id of the tab the tab picker previews, null while it previews none. | `src/frontend/contexts/TabContext.tsx:178` |
+| [`TabContext`](contexts/TabContext.tsx.md#interface-TabContext) | constant | ×2 | ×4 |  | `src/frontend/contexts/TabContext.tsx:134` |
+| [`TabContextValue`](contexts/TabContext.tsx.md#interface-TabContextValue) | interface | ×2 | ×3 |  | `src/frontend/contexts/TabContext.tsx:128-132` |
 | [`newPiItem`](contexts/TabContext.tsx.md#interface-newPiItem) | function | ×2 | ×2 | A new agent thread in `directory`: any folder, its absolute path is the tab's `repo`. | `src/frontend/contexts/TabContext.tsx:55-58` |
 | [`tabSurface`](contexts/TabContext.tsx.md#interface-tabSurface) | function | ×2 | ×2 | The surface the tab shows: its shown item's, else "chat". | `src/frontend/contexts/TabContext.tsx:88-91` |
 | [`useAnimatedBackground`](contexts/SettingsContext.tsx.md#interface-useAnimatedBackground) | function | ×2 | ×2 | The user's animated background setting, null until a value is known (first visit of a browser, before the load answers). | `src/frontend/contexts/SettingsContext.tsx:83-86` |
 | [`useSettings`](contexts/SettingsContext.tsx.md#interface-useSettings) | function | ×2 | ×2 |  | `src/frontend/contexts/SettingsContext.tsx:68-70` |
-| [`useTabValue`](contexts/TabContext.tsx.md#interface-useTabValue) | function | ×2 | ×2 | The enclosing tab, else in the app's chrome the tab in front: a tab never reads the chrome's context, so it never… | `src/frontend/contexts/TabContext.tsx:141-143` |
 | [`AppSurface`](contexts/TabContext.tsx.md#interface-AppSurface) | type | ×1 | ×1 | Top-level workspace mode of a tab. | `src/frontend/contexts/TabContext.tsx:16` |
 | [`ChromeTabContext`](contexts/TabContext.tsx.md#interface-ChromeTabContext) | constant | ×1 | ×2 | Its own context: React schedules every consumer under an outer provider of the same context, so one shared with the… | `src/frontend/contexts/TabContext.tsx:138` |
 | [`NeovimSetting`](contexts/SettingsContext.tsx.md#interface-NeovimSetting) | interface | ×1 | ×1 |  | `src/frontend/contexts/SettingsContext.tsx:47-53` |
@@ -110,11 +111,11 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`StartupReadProvider`](contexts/StartupReadContext.tsx.md#interface-StartupReadProvider) | function | ×1 | ×2 | Surface failed startup reads without replacing or remounting the workspace. | `src/frontend/contexts/StartupReadContext.tsx:18-47` |
 | [`TabActions`](contexts/TabContext.tsx.md#interface-TabActions) | interface | ×1 | ×1 | Actions bound to one tab; each is stable for the tab's lifetime. | `src/frontend/contexts/TabContext.tsx:115-126` |
 | [`TabActivityContext`](contexts/TabContext.tsx.md#interface-TabActivityContext) | constant | ×1 | ×2 | Records that the user worked in tab `id` now: what orders the tab picker. Null outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:163` |
-| [`TabContext`](contexts/TabContext.tsx.md#interface-TabContext) | constant | ×1 | ×2 |  | `src/frontend/contexts/TabContext.tsx:134` |
-| [`TabContextValue`](contexts/TabContext.tsx.md#interface-TabContextValue) | interface | ×1 | ×2 |  | `src/frontend/contexts/TabContext.tsx:128-132` |
+| [`TabPeekContext`](contexts/TabContext.tsx.md#interface-TabPeekContext) | constant | ×1 | ×2 | Id of the tab the tab picker previews, null while it previews none. | `src/frontend/contexts/TabContext.tsx:178` |
 | [`UndoDeleteProvider`](contexts/UndoDeleteContext.tsx.md#interface-UndoDeleteProvider) | function | ×1 | ×2 | Owns the single undoable deletion and renders its notice (Undo, progress, or the refusal). | `src/frontend/contexts/UndoDeleteContext.tsx:26-96` |
 | [`tabWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-tabWorkingDirectory) | function | ×1 | ×1 | The working directory of tab `tabId`: the folder of the project its surface shows, undefined when it shows none. Read… | `src/frontend/contexts/tabWorkingDirectory.ts:19-21` |
 | [`useStartupRead`](contexts/StartupReadContext.tsx.md#interface-useStartupRead) | function | ×1 | ×1 | Bound one startup read and retry it without resetting its consumer's state. Keep `load` stable. | `src/frontend/contexts/StartupReadContext.tsx:50-121` |
+| [`useTabValue`](contexts/TabContext.tsx.md#interface-useTabValue) | function | ×1 | ×1 | The enclosing tab, else in the app's chrome the tab in front: a tab never reads the chrome's context, so it never… | `src/frontend/contexts/TabContext.tsx:141-143` |
 | [`useWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-useWorkingDirectory) | function | ×1 | ×1 | The working directory of tab `tabId` for rendering: re-renders when it changes, undefined without a tab or a claim. | `src/frontend/contexts/tabWorkingDirectory.ts:24-27` |
 
 **`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:18-33` · interface · ×21 files · ×34 uses
@@ -123,6 +124,14 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 export interface WorkspaceItem
 ```
 
+**`useTab`** · `src/frontend/contexts/TabContext.tsx:146-150` · function · ×14 files · ×14 uses
+
+```tsx
+export function useTab(): TabContextValue
+```
+
+The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`.
+
 **`useTabActive`** · `src/frontend/contexts/TabContext.tsx:153-155` · function · ×14 files · ×16 uses
 
 ```tsx
@@ -130,14 +139,6 @@ export function useTabActive(): boolean
 ```
 
 Whether the enclosing tab is frontmost; true outside a tab.
-
-**`useTab`** · `src/frontend/contexts/TabContext.tsx:146-150` · function · ×13 files · ×13 uses
-
-```tsx
-export function useTab(): TabContextValue
-```
-
-The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`.
 
 **`useUndoDelete`** · `src/frontend/contexts/UndoDeleteContext.tsx:99-101` · function · ×11 files · ×11 uses
 
@@ -282,6 +283,14 @@ export function useRenameDocument(): (slug: string, path: string, name: string) 
 
 Rename `path` of project `slug` (a note when empty), read the projects again so every view shows the new name, and announce a moved file and the files rewritten to follow it.
 
+**`useTabShown`** · `src/frontend/contexts/TabContext.tsx:181-185` · function · ×3 files · ×3 uses
+
+```tsx
+export function useTabShown(): boolean
+```
+
+Whether the enclosing tab is on screen: in front or previewed by the tab picker; true outside a tab.
+
 **`DEFAULT_TAB_CONFIG`** · `src/frontend/contexts/SettingsContext.tsx:31-45` · constant · ×2 files · ×3 uses
 
 ```tsx
@@ -301,13 +310,17 @@ Effective zoom of the canvas an embedded viewport sits in (1 outside a canvas).
 Renderers deep inside an attachment (e.g. a markmap inside a markdown document)
 read it to magnify with their host the way nested canvases and graphs do.
 
-**`TabPeekContext`** · `src/frontend/contexts/TabContext.tsx:178` · constant · ×2 files · ×3 uses
+**`TabContext`** · `src/frontend/contexts/TabContext.tsx:134` · constant · ×2 files · ×4 uses
 
 ```tsx
-export const TabPeekContext
+export const TabContext
 ```
 
-Id of the tab the tab picker previews, null while it previews none.
+**`TabContextValue`** · `src/frontend/contexts/TabContext.tsx:128-132` · interface · ×2 files · ×3 uses
+
+```tsx
+export interface TabContextValue extends TabActions
+```
 
 **`newPiItem`** · `src/frontend/contexts/TabContext.tsx:55-58` · function · ×2 files · ×2 uses
 
@@ -338,14 +351,6 @@ The user's animated background setting, null until a value is known (first visit
 ```tsx
 export function useSettings(): SettingsValue
 ```
-
-**`useTabValue`** · `src/frontend/contexts/TabContext.tsx:141-143` · function · ×2 files · ×2 uses
-
-```tsx
-export function useTabValue(): TabContextValue | null
-```
-
-The enclosing tab, else in the app's chrome the tab in front: a tab never reads the chrome's context, so it never subscribes to it.
 
 **`AppSurface`** · `src/frontend/contexts/TabContext.tsx:16` · type · ×1 files · ×1 uses
 
@@ -409,17 +414,13 @@ export const TabActivityContext
 
 Records that the user worked in tab `id` now: what orders the tab picker. Null outside a `TabManager`.
 
-**`TabContext`** · `src/frontend/contexts/TabContext.tsx:134` · constant · ×1 files · ×2 uses
+**`TabPeekContext`** · `src/frontend/contexts/TabContext.tsx:178` · constant · ×1 files · ×2 uses
 
 ```tsx
-export const TabContext
+export const TabPeekContext
 ```
 
-**`TabContextValue`** · `src/frontend/contexts/TabContext.tsx:128-132` · interface · ×1 files · ×2 uses
-
-```tsx
-export interface TabContextValue extends TabActions
-```
+Id of the tab the tab picker previews, null while it previews none.
 
 **`UndoDeleteProvider`** · `src/frontend/contexts/UndoDeleteContext.tsx:26-96` · function · ×1 files · ×2 uses
 
@@ -444,6 +445,14 @@ export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => 
 ```
 
 Bound one startup read and retry it without resetting its consumer's state. Keep `load` stable.
+
+**`useTabValue`** · `src/frontend/contexts/TabContext.tsx:141-143` · function · ×1 files · ×1 uses
+
+```tsx
+export function useTabValue(): TabContextValue | null
+```
+
+The enclosing tab, else in the app's chrome the tab in front: a tab never reads the chrome's context, so it never subscribes to it.
 
 **`useWorkingDirectory`** · `src/frontend/contexts/tabWorkingDirectory.ts:24-27` · function · ×1 files · ×1 uses
 

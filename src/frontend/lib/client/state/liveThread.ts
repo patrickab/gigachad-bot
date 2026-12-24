@@ -5,6 +5,9 @@
 //   arriving meanwhile are held and applied after them, replacing items by id, so nothing is lost or doubled
 // - Checkpoints are read again after each applied `turn.ended`, so the finished turn's items get their `checkpointId`;
 //   a harness without checkpoints answers 409 and the thread has none
+// - The thread's usage sums (`threadUsage.ts`) count each `turn.ended` on arrival, not with its batch, so a held event is
+//   never added to sums read after it. They are read again after every load but the first (a readout reads them on mount);
+//   a reconnect is told to them, as it replays events of turns they may already hold
 // - The engine emits no item removal: after a rewind the caller `reread`s, which drops the rewound turns
 // - Streamed events are applied in one batch per display frame (a burst of deltas renders once), timed by the platform
 // - An imported thread's history (`/history`, contract imported-threads) is read on the first reload whose summary has
@@ -36,6 +39,7 @@ import type { ConnectionState } from "../streams/connection"
 import { subscribeThread } from "../streams/threadSocket"
 import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withToolStatusLines, withUiParts } from "./transcript"
 import type { ThreadState } from "./threadTypes"
+import { countEndedTurn, markUsageReconnected, threadUsageResource } from "./threadUsage"
 
 /** A notice shown live, as a toast: from the harness or a tool server. */
 export interface LiveNotice {
@@ -50,7 +54,7 @@ export interface LiveThreadState {
   thread: ThreadState
   /** Summary and items of the current subscription are read. */
   isLoaded: boolean
-  /** Counts the loads and applied `turn.ended` events: what reads derived from the thread (usage) re-read on. */
+  /** Counts the loads and applied `turn.ended` events: what reads derived from the thread (context breakdown) re-read on. */
   revision: number
   connection: ConnectionState
   error: string | null
@@ -235,8 +239,11 @@ function createLiveThread(threadId: string): LiveThread {
         if (summary.imported) history ??= historyItems
         const withNewestHistory = history ? withHistory(thread, historyItems, history) : thread
         const placed = withToolStatusLines(withUiParts(withNewestHistory, threadId, uiParts), threadId, toolStatusLines)
-        update({ summary, thread: placed, isLoaded: true, revision: store.get().revision + 1, error: null })
+        const { revision } = store.get()
+        const isFirstLoad = revision === 0
+        update({ summary, thread: placed, isLoaded: true, revision: revision + 1, error: null })
         flush()
+        if (!isFirstLoad) threadUsageResource(threadId).invalidate()
       },
       (error: unknown) => {
         if (generation !== reloadGeneration) return
@@ -318,6 +325,7 @@ function createLiveThread(threadId: string): LiveThread {
     onEvent: (event) => {
       // Shown on arrival, not with its batch, so notices keep the order they arrived in beside `tool_notice` frames
       showNotices(noticesAddedBy(event))
+      if (event.type === "turn.ended") countEndedTurn(threadId, event.result)
       pendingEvents.push(event)
       if (store.get().isLoaded) cancelFlush ??= scheduleFrame(flush)
     },
@@ -330,7 +338,12 @@ function createLiveThread(threadId: string): LiveThread {
       hasStreamError = true
       update({ error: errorLine(message) })
     },
-    onConnection: (connection) => update({ connection }),
+    onConnection: (connection) => {
+      const previous = store.get().connection
+      const isReconnected = connection === "open" && (previous === "reconnecting" || previous === "offline")
+      update({ connection })
+      if (isReconnected) markUsageReconnected(threadId)
+    },
   })
 
   const release = () => {

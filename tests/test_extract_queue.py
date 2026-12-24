@@ -14,6 +14,7 @@ import time
 import pytest
 
 from lib.attachment_materialize import materialize
+from lib.attachments import attach_host_file, attach_library_pdf
 import lib.extract_queue as extract_queue
 from lib.storage_namespace import library_markdown
 from tests.support.documents import documents_root_fixture  # noqa: F401
@@ -55,6 +56,40 @@ async def test_worker_survives_a_failed_parse(asset_store, monkeypatch):
     await extract_queue.stop()
 
     assert asset_store.list("Mineru") == []
+
+
+async def test_a_failed_pdf_is_reported_and_not_extracted_again_until_its_time_is_over(tmp_path, asset_store, monkeypatch):
+    """Mounted and library PDFs alike; other bytes under the same name are extracted at once."""
+    extracted: list[bytes] = []
+    pdf = tmp_path / "damaged.pdf"
+
+    async def failing_parse_pdf(pdf_path: Path, output_dir: Path):
+        extracted.append(pdf_path.read_bytes())
+        raise RuntimeError("MinerU exploded")
+
+    async def attach_and_drain(content: bytes) -> bool:
+        """Attach *content* and let the worker finish, answering whether the attach reported a failure."""
+        pdf.write_bytes(content)
+        attached = attach_host_file(asset_store, pdf)
+        await extract_queue.start()
+        await extract_queue.stop()
+        return attached.extractionFailed
+
+    monkeypatch.setattr(extract_queue.mineru, "parse_pdf", failing_parse_pdf)
+    monkeypatch.setattr(extract_queue, "_queue", asyncio.Queue())  # an earlier test's idle worker bound the old one to its loop
+    monkeypatch.setattr(extract_queue, "_failed_at", {})
+
+    assert not await attach_and_drain(b"%PDF old")
+    assert await attach_and_drain(b"%PDF old")
+    assert attach_library_pdf(asset_store, "PDFs/damaged.pdf").extractionFailed
+    assert extracted == [b"%PDF old"]
+
+    assert not await attach_and_drain(b"%PDF new")
+    assert extracted == [b"%PDF old", b"%PDF new"]
+
+    monkeypatch.setattr(extract_queue, "FAILURE_MEMORY_SECONDS", 0)
+    assert not await attach_and_drain(b"%PDF new")
+    assert extracted == [b"%PDF old", b"%PDF new", b"%PDF new"]
 
 
 async def test_enqueue_from_a_thread_wakes_the_idle_worker(monkeypatch):

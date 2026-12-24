@@ -64,16 +64,15 @@ Facts:
 | [`RenameDocumentRequest`](#interface-RenameDocumentRequest) | class | ×0 | ×0 |  | `src/backend/routes/documents.py:73-76` |
 | [`RenamedDocument`](#interface-RenamedDocument) | class | ×0 | ×0 | The renamed document and the absolute paths of the other files whose content the rename rewrote. | `src/backend/routes/documents.py:79-82` |
 | [`WriteDocumentRequest`](#interface-WriteDocumentRequest) | class | ×0 | ×0 |  | `src/backend/routes/documents.py:63-66` |
-| [`add_document`](#interface-add_document) | function | ×0 | ×0 | Assign an existing document (from the global pool/library) to a project. | `src/backend/routes/documents.py:238-251` |
+| [`add_document`](#interface-add_document) | function | ×0 | ×0 | Assign an existing document (from the global pool/library) to a project. | `src/backend/routes/documents.py:228-241` |
 | [`list_all_documents`](#interface-list_all_documents) | function | ×0 | ×0 | Every document referenced by any project. | `src/backend/routes/documents.py:175-177` |
 | [`list_documents`](#interface-list_documents) | function | ×0 | ×0 | The project's referenced documents plus every architecture source, found from the workspace root downward and named by… | `src/backend/routes/documents.py:152-171` |
 | [`list_notes`](#interface-list_notes) | function | ×0 | ×0 | List non-project canvases/notes. | `src/backend/routes/documents.py:181-184` |
-| [`move_document`](#interface-move_document) | function | ×0 | ×0 | Move a canvas or file between projects, or to/from the unassigned root notes collection (empty slug = notes). | `src/backend/routes/documents.py:281-296` |
-| [`move_document_to_folder`](#interface-move_document_to_folder) | function | ×0 | ×0 | Move a stored project file into a file-root folder, where it then behaves as if it had always been mounted. | `src/backend/routes/documents.py:300-317` |
-| [`remove_document`](#interface-remove_document) | function | ×0 | ×0 | Unassign a document from a project, then delete it with what was derived from it (library PDF copy, extraction,… | `src/backend/routes/documents.py:255-277` |
-| [`rename_document`](#interface-rename_document) | function | ×0 | ×0 | Rename a stored document or a file-root file in place, repointing every reference to it. | `src/backend/routes/documents.py:321-357` |
+| [`move_document`](#interface-move_document) | function | ×0 | ×0 | Move a canvas or file between projects, or to/from the unassigned root notes collection (empty slug = notes). | `src/backend/routes/documents.py:271-286` |
+| [`move_document_to_folder`](#interface-move_document_to_folder) | function | ×0 | ×0 | Move a stored project file into a file-root folder, where it then behaves as if it had always been mounted. | `src/backend/routes/documents.py:290-307` |
+| [`remove_document`](#interface-remove_document) | function | ×0 | ×0 | Unassign a document from a project, then delete it with what was derived from it (library PDF copy, extraction,… | `src/backend/routes/documents.py:245-267` |
+| [`rename_document`](#interface-rename_document) | function | ×0 | ×0 | Rename a stored document or a file-root file in place, repointing every reference to it. | `src/backend/routes/documents.py:311-347` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/documents.py:52` |
-| [`store_drawing`](#interface-store_drawing) | function | ×0 | ×0 | Store a rendered canvas image without creating a Nextcloud copy. | `src/backend/routes/documents.py:228-234` |
 | [`write_binary_document`](#interface-write_binary_document) | function | ×0 | ×0 | Write a binary file (e.g. PDF) to the project's documents/ directory. | `src/backend/routes/documents.py:202-224` |
 | [`write_document`](#interface-write_document) | function | ×0 | ×0 | Create or overwrite a document. Empty slug = non-project note, otherwise the project's documents/ directory. | `src/backend/routes/documents.py:188-198` |
 
@@ -139,7 +138,7 @@ class WriteDocumentRequest(BaseModel)
 
 <a id="interface-add_document"></a>
 
-**`add_document`** · `src/backend/routes/documents.py:238-251` · function · ×0 files · ×0 uses
+**`add_document`** · `src/backend/routes/documents.py:228-241` · function · ×0 files · ×0 uses
 
 ```python
 def add_document(
@@ -193,7 +192,7 @@ List non-project canvases/notes.
 
 <a id="interface-move_document"></a>
 
-**`move_document`** · `src/backend/routes/documents.py:281-296` · function · ×0 files · ×0 uses
+**`move_document`** · `src/backend/routes/documents.py:271-286` · function · ×0 files · ×0 uses
 
 ```python
 def move_document(
@@ -210,7 +209,7 @@ Move a canvas or file between projects, or to/from the unassigned root notes col
 
 <a id="interface-move_document_to_folder"></a>
 
-**`move_document_to_folder`** · `src/backend/routes/documents.py:300-317` · function · ×0 files · ×0 uses
+**`move_document_to_folder`** · `src/backend/routes/documents.py:290-307` · function · ×0 files · ×0 uses
 
 ```python
 def move_document_to_folder(
@@ -229,7 +228,7 @@ Move a stored project file into a file-root folder, where it then behaves as if 
 
 <a id="interface-remove_document"></a>
 
-**`remove_document`** · `src/backend/routes/documents.py:255-277` · function · ×0 files · ×0 uses
+**`remove_document`** · `src/backend/routes/documents.py:245-267` · function · ×0 files · ×0 uses
 
 ```python
 def remove_document(
@@ -250,7 +249,7 @@ note, deleted directly since there's no project to unlink from.
 
 <a id="interface-rename_document"></a>
 
-**`rename_document`** · `src/backend/routes/documents.py:321-357` · function · ×0 files · ×0 uses
+**`rename_document`** · `src/backend/routes/documents.py:311-347` · function · ×0 files · ×0 uses
 
 ```python
 def rename_document(
@@ -279,19 +278,6 @@ Rename a stored document or a file-root file in place, repointing every referenc
 ```python
 router
 ```
-
-<a id="interface-store_drawing"></a>
-
-**`store_drawing`** · `src/backend/routes/documents.py:228-234` · function · ×0 files · ×0 uses
-
-```python
-def store_drawing(
-    file: Annotated[UploadFile, File()],
-    assets: AssetStore = Depends(get_asset_store),
-) -> dict[str, str]
-```
-
-Store a rendered canvas image without creating a Nextcloud copy.
 
 <a id="interface-write_binary_document"></a>
 

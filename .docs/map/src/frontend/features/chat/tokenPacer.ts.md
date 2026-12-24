@@ -38,12 +38,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createTokenPacer`](#interface-createTokenPacer) | function | ×1 | ×1 |  | `src/frontend/features/chat/tokenPacer.ts:56-138` |
-| [`TokenPacer`](#interface-TokenPacer) | interface | ×0 | ×0 |  | `src/frontend/features/chat/tokenPacer.ts:14-20` |
+| [`createTokenPacer`](#interface-createTokenPacer) | function | ×1 | ×1 |  | `src/frontend/features/chat/tokenPacer.ts:59-151` |
+| [`TokenPacer`](#interface-TokenPacer) | interface | ×0 | ×0 |  | `src/frontend/features/chat/tokenPacer.ts:17-23` |
 
 <a id="interface-createTokenPacer"></a>
 
-**`createTokenPacer`** · `src/frontend/features/chat/tokenPacer.ts:56-138` · function · ×1 files · ×1 uses
+**`createTokenPacer`** · `src/frontend/features/chat/tokenPacer.ts:59-151` · function · ×1 files · ×1 uses
 
 ```ts
 export function createTokenPacer(emit: (text: string) => void, scheduler: Scheduler = browserScheduler): TokenPacer
@@ -51,7 +51,7 @@ export function createTokenPacer(emit: (text: string) => void, scheduler: Schedu
 
 <a id="interface-TokenPacer"></a>
 
-**`TokenPacer`** · `src/frontend/features/chat/tokenPacer.ts:14-20` · interface · ×0 files · ×0 uses
+**`TokenPacer`** · `src/frontend/features/chat/tokenPacer.ts:17-23` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface TokenPacer

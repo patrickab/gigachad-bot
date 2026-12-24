@@ -6,18 +6,17 @@
 "use client"
 
 import { useCallback, useMemo, type ReactNode } from "react"
-import { fetchThreadItems, liveThread, loadThreadState, type ThreadItem, type ThreadStatus } from "@/lib/client"
+import { fetchThreadItems, liveThread, loadThreadState, type ThreadItem } from "@/lib/client"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
 import { SubagentRoster, useRoster } from "./SubagentRoster"
 import {
-  INSPECT_COMMAND, inspectCommandArgs, inspectReplyFromThreadItems, inspectReplyInItems, type InspectReply, type SubagentRow,
+  INSPECT_COMMAND, inspectCommandArgs, inspectReplyFromThreadItems, inspectReplyInItems, isTurnInProgress, type InspectReply,
+  type SubagentRow,
 } from "./subagents"
 import { useThreadSubagents } from "./useThreadSubagents"
 import { describeError } from "@/lib/utils"
 
 const INSPECT_TIMEOUT_MS = 15_000
-
-const isTurnInProgress = (status: ThreadStatus) => status === "running" || status === "waiting"
 
 /** Every child thread id the thread's `subagent` items name. */
 function childThreadIdsOf(items: readonly ThreadItem[]): ReadonlySet<string> {

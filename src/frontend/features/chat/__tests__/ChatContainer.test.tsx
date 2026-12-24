@@ -76,6 +76,17 @@ describe("ChatContainer column", () => {
     expect(screen.getByText("Question 0")).toBeTruthy()
   })
 
+  it("announces a collapsed answer without its reasoning while its preview waits to render", () => {
+    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} })
+    try {
+      const answer = { role: "assistant" as const, content: "<thought>\nhidden thinking\n</thought>The answer." }
+      render(chat({ messages: [{ role: "user", content: "First" }, answer, ...pairsOf(1)] }))
+      expect(document.querySelector("[data-preview-pending]")?.textContent).toBe("The answer.")
+    } finally {
+      vi.stubGlobal("IntersectionObserver", undefined)
+    }
+  })
+
   /** Elements scrolled into view while `run` runs. */
   function scrolledDuring(run: () => void): Element[] {
     const scrolled: Element[] = []

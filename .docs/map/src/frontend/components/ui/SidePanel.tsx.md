@@ -40,6 +40,7 @@ Facts:
 - [`src/frontend/features/editor/diff/BranchDiff.tsx`](../../features/editor/diff/BranchDiff.tsx.md)
 - [`src/frontend/features/factory/TaskTimeline.tsx`](../../features/factory/TaskTimeline.tsx.md)
 - [`src/frontend/features/navigation/Sidebar.tsx`](../../features/navigation/Sidebar.tsx.md)
+- [`src/frontend/features/navigation/SidebarBody.tsx`](../../features/navigation/SidebarBody.tsx.md)
 - [`src/frontend/features/pi/BtwPanel.tsx`](../../features/pi/BtwPanel.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](../../features/pi/FactorySidebar.tsx.md)
 
@@ -47,13 +48,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×5 | ×10 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:141-220` |
-| [`SidePanel`](#interface-SidePanel) | function | ×3 | ×6 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:80-120` |
+| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×5 | ×10 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:145-224` |
+| [`SidePanel`](#interface-SidePanel) | function | ×3 | ×6 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:82-124` |
 | [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×2 | ×2 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:22` |
 
 <a id="interface-SidePanelScroll"></a>
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:141-220` · function · ×5 files · ×10 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:145-224` · function · ×5 files · ×10 uses
 
 ```tsx
 export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, children }: {
@@ -72,16 +73,18 @@ The vertical scroll area of a sidebar, without the native scrollbar.
 
 <a id="interface-SidePanel"></a>
 
-**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:80-120` · function · ×3 files · ×6 uses
+**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:82-124` · function · ×3 files · ×6 uses
 
 ```tsx
-export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WIDTH, label, className, children, ref }: {
+export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WIDTH, onShut, label, className, children, ref }: {
   side: Side
   open: boolean
   /** Open width in px. */
   width: number
   onWidthChange?: (width: number) => void
   maxWidth?: number
+  /** Runs once the closing animation ended, when the content can no longer be seen. */
+  onShut?: () => void
   /** Accessible name of the panel landmark. */
   label?: string
   className?: string
@@ -93,7 +96,8 @@ export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WID
 A sidebar card floating at the `side` edge of the window, the app's one sidebar shape.
 
 - Opens and closes by easing its width, the gutter to the edge and its opacity follow, the content slides with the edge
-- Stays mounted while closed (state, scroll position and Neovim survive), then inert and hidden from assistive tech
+- Stays mounted while closed (state, scroll position and Neovim survive), then inert and hidden from assistive tech;
+  `onShut` lets the owner stop costly content once it can no longer be seen
 - `onWidthChange` makes the inner edge a drag handle between `MIN_WIDTH` and `maxWidth`, the owner keeps the width
 - Scrolling content goes in a `SidePanelScroll`
 

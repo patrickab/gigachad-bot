@@ -24,6 +24,8 @@ export interface Attachment {
   thumbUrl?: string
   content?: string
   parsedMd?: string
+  /** The PDF has no `parsedMd` because its extraction failed. True only as of the attach call that answered it. */
+  extractionFailed?: boolean
   /** A PDF the user chose not to extract: it is never parsed and the model gets no text of it. */
   noExtract?: boolean
   active: boolean

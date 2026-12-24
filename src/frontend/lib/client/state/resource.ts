@@ -46,10 +46,15 @@ const ignore = () => {}
 /** The startup read's bound: an outdated request older than this is aborted, it may hang on a dead connection. */
 const HUNG_REQUEST_MS = 15_000
 
-/** Share `read`'s result between every caller and subscriber. An answer `same` as the value keeps the value and notifies nobody. */
+export interface ResourceOptions<T> {
+  /** Whether a re-read's answer equals the held value, which then keeps its identity and notifies nobody. */
+  same?: (current: T, next: T) => boolean
+}
+
+/** Share `read`'s result between every caller and subscriber. */
 export function createResource<T>(
   read: (signal: AbortSignal) => Promise<T>,
-  options?: { same?: (current: T, next: T) => boolean },
+  options?: ResourceOptions<T>,
 ): Resource<T> {
   let value: T | undefined
   // The read whose answer becomes the value. Only its current request counts, an answer begun before a restart is dropped.
@@ -184,13 +189,16 @@ export interface ResourceFamily<T> {
   members: () => Resource<T>[]
 }
 
-/** One resource per key, created on first use, e.g. the reasoning levels of each model. */
-export function resourceFamily<T>(read: (key: string, signal: AbortSignal) => Promise<T>): ResourceFamily<T> {
+/** One resource per key, created on first use with `options`, e.g. the reasoning levels of each model. */
+export function resourceFamily<T>(
+  read: (key: string, signal: AbortSignal) => Promise<T>,
+  options?: ResourceOptions<T>,
+): ResourceFamily<T> {
   const members = new Map<string, Resource<T>>()
   const member = (key: string) => {
     let found = members.get(key)
     if (!found) {
-      found = createResource((signal) => read(key, signal))
+      found = createResource((signal) => read(key, signal), options)
       members.set(key, found)
     }
     return found

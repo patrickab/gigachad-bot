@@ -41,6 +41,7 @@ def attach_file(
     - Idempotent and copy-free, the frontend re-calls it at send time to refresh content
     - A file that moved inside its mount is followed, the returned `path` is where it is now
     - PDFs are synced into the shared library (`PDFs/<name>`), which drops the cached extraction when the file changed
+    - `extractionFailed` tells a PDF whose extraction failed recently from one that is still extracted
     - A library key (`PDFs/<name>`, what older chats stored) is still accepted and reads the library copy
     """
     if kind_of(path) == "pdf" and not Path(path).is_absolute():

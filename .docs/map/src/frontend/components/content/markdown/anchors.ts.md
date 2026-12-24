@@ -29,29 +29,30 @@ Facts:
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/content/markdown/Outline.tsx`](Outline.tsx.md)
+- [`src/frontend/features/chat/messages/ChatMessage.tsx`](../../../features/chat/messages/ChatMessage.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`anchorTarget`](#interface-anchorTarget) | function | ×1 | ×1 | What `href` (`#slug`) names inside `root`. | `src/frontend/components/content/markdown/anchors.ts:32-40` |
-| [`headingSlugs`](#interface-headingSlugs) | function | ×1 | ×1 | Every heading of `root` with its slug. Repeated ones count up as on GitHub: `title`, `title-1`. | `src/frontend/components/content/markdown/anchors.ts:21-29` |
-| [`headingTitle`](#interface-headingTitle) | constant | ×1 | ×1 | The heading's text as shown: KaTeX holds each formula twice, its MathML copy is left out. | `src/frontend/components/content/markdown/anchors.ts:7-8` |
-| [`jumpTo`](#interface-jumpTo) | function | ×1 | ×1 | Smooth unless the user prefers reduced motion. Opens the toggles the element is folded in. | `src/frontend/components/content/markdown/anchors.ts:14-18` |
+| [`followAnchorLink`](#interface-followAnchorLink) | function | ×2 | ×2 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
+| [`headingSlugs`](#interface-headingSlugs) | function | ×1 | ×1 | Every heading of `root` with its slug. Repeated ones count up as on GitHub: `title`, `title-1`. | `src/frontend/components/content/markdown/anchors.ts:33-41` |
+| [`headingTitle`](#interface-headingTitle) | constant | ×1 | ×1 | The heading's text as shown: KaTeX holds each formula twice, its MathML copy is left out. | `src/frontend/components/content/markdown/anchors.ts:11-12` |
+| [`textsOf`](#interface-textsOf) | constant | ×1 | ×1 | The markdown texts `root` stands for: itself, or those directly inside it. | `src/frontend/components/content/markdown/anchors.ts:17-18` |
 
-<a id="interface-anchorTarget"></a>
+<a id="interface-followAnchorLink"></a>
 
-**`anchorTarget`** · `src/frontend/components/content/markdown/anchors.ts:32-40` · function · ×1 files · ×1 uses
+**`followAnchorLink`** · `src/frontend/components/content/markdown/anchors.ts:55-63` · function · ×2 files · ×2 uses
 
 ```ts
-export function anchorTarget(root: Element, href: string): Element | null
+export function followAnchorLink(event: MouseEvent<Element>): boolean
 ```
 
-What `href` (`#slug`) names inside `root`.
+Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the root around it.
 
 <a id="interface-headingSlugs"></a>
 
-**`headingSlugs`** · `src/frontend/components/content/markdown/anchors.ts:21-29` · function · ×1 files · ×1 uses
+**`headingSlugs`** · `src/frontend/components/content/markdown/anchors.ts:33-41` · function · ×1 files · ×1 uses
 
 ```ts
 export function headingSlugs(root: Element): Map<Element, string>
@@ -61,7 +62,7 @@ Every heading of `root` with its slug. Repeated ones count up as on GitHub: `tit
 
 <a id="interface-headingTitle"></a>
 
-**`headingTitle`** · `src/frontend/components/content/markdown/anchors.ts:7-8` · constant · ×1 files · ×1 uses
+**`headingTitle`** · `src/frontend/components/content/markdown/anchors.ts:11-12` · constant · ×1 files · ×1 uses
 
 ```ts
 export const headingTitle
@@ -69,12 +70,12 @@ export const headingTitle
 
 The heading's text as shown: KaTeX holds each formula twice, its MathML copy is left out.
 
-<a id="interface-jumpTo"></a>
+<a id="interface-textsOf"></a>
 
-**`jumpTo`** · `src/frontend/components/content/markdown/anchors.ts:14-18` · function · ×1 files · ×1 uses
+**`textsOf`** · `src/frontend/components/content/markdown/anchors.ts:17-18` · constant · ×1 files · ×1 uses
 
 ```ts
-export function jumpTo(element: Element)
+export const textsOf
 ```
 
-Smooth unless the user prefers reduced motion. Opens the toggles the element is folded in.
+The markdown texts `root` stands for: itself, or those directly inside it.

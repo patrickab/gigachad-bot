@@ -1,5 +1,6 @@
 // A stateless-backend assistant chat: the whole history and system prompt go with every turn, one reply streams at a time.
 // - The reply streams through `@/lib/client`; it is aborted when the owner unmounts, an abort is not an error
+// - `createFlush` paces every streamed text of these panels, the editor's OCR (useOcrStream.ts) included
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
@@ -35,8 +36,8 @@ async function runStream(
   }
 }
 
-/** Throttle flushes to one per FLUSH_MS. `final` flushes immediately and cancels the pending timer. */
-function createFlush(onFlush: () => void) {
+/** Throttle flushes to one per FLUSH_MS. `final` runs a pending flush at once, without one it does nothing. */
+export function createFlush(onFlush: () => void) {
   let last = 0
   let timer: ReturnType<typeof setTimeout> | null = null
   const schedule = () => {
@@ -45,7 +46,12 @@ function createFlush(onFlush: () => void) {
     if (delay <= 0) { last = performance.now(); onFlush(); return }
     timer = setTimeout(() => { timer = null; last = performance.now(); onFlush() }, delay)
   }
-  const final = () => { if (timer) clearTimeout(timer); onFlush() }
+  const final = () => {
+    if (!timer) return
+    clearTimeout(timer)
+    timer = null
+    onFlush()
+  }
   return { schedule, final }
 }
 
@@ -75,6 +81,7 @@ function useReplyStream() {
       await runStream(abortRef, request, (token) => { onToken(token); schedule() })
     } catch (error) {
       onError(error)
+      schedule()
     } finally {
       flush()
       setIsStreaming(false)
@@ -189,20 +196,23 @@ export function AssistantChat({ chat, inputLabel, placeholder = "Message", disab
   return (
     <>
       <div ref={scrollRef} className="flex-1 overflow-y-auto min-h-0 p-3 space-y-3">
-        {messages.map((msg, i) => (
-          <div key={i}>
-            {msg.role === "user" ? (
-              <div className={`rounded-md px-3 py-2 text-xs text-ink-muted ${surfaceClassName}`}>{msg.content}</div>
-            ) : (
-              <div className="space-y-1.5 pt-1">
-                <div className="text-[11px] leading-relaxed overflow-hidden">
-                  <LaTeXMarkdown content={msg.content || "…"} />
+        {messages.map((msg, i) => {
+          const isArriving = isStreaming && i === messages.length - 1
+          return (
+            <div key={i}>
+              {msg.role === "user" ? (
+                <div className={`rounded-md px-3 py-2 text-xs text-ink-muted ${surfaceClassName}`}>{msg.content}</div>
+              ) : (
+                <div className="space-y-1.5 pt-1">
+                  <div className="text-[11px] leading-relaxed overflow-hidden">
+                    <LaTeXMarkdown content={msg.content || "…"} streaming={isArriving} />
+                  </div>
+                  {renderActions && msg.content && !isArriving && renderActions(msg.content)}
                 </div>
-                {renderActions && msg.content && !(isStreaming && i === messages.length - 1) && renderActions(msg.content)}
-              </div>
-            )}
-          </div>
-        ))}
+              )}
+            </div>
+          )
+        })}
       </div>
       <div className="shrink-0 p-3 pt-0">
         <Composer

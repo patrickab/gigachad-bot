@@ -16,7 +16,9 @@
 - Side questions (/btw, contract thread-tab-parts): `POST /{id}/side-questions` forks the thread at its latest
   checkpoint (a new thread in its folder, of its role and deviations, when it has none) and records the fork as
   hidden; thread lists and search read `ThreadOwners.listed()`, so hidden forks never show there, and no
-  `threads_changed` announces them. `GET /{id}/side-questions` lists them for their panel; each stays readable by id
+  `threads_changed` announces them. `GET /{id}/side-questions` lists them for their panel; each stays readable by id.
+  `GET /{id}/items` of a side question holds only the items written after its fork was made: inherited items keep their
+  old times, so `at` against the fork's registration tells them apart. Any other thread, an ordinary fork too, is whole
 - Workspace threads (`lib.thread_workspaces`, contract thread-workspaces): `POST /api/threads` resolves the place
   first and, when it sets `worktree`, starts the thread in a factory workspace's folder with its context file; a send
   that starts a turn syncs the workspace and leads with a conflict not told yet (`lib.thread_sends`); send, `!` and
@@ -868,12 +870,16 @@ async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadS
 
 
 @http_router.get("/{thread_id}/items")
-async def get_items(thread_id: OwnedThread, imports: Imports) -> ItemsAnswer:
+async def get_items(thread_id: OwnedThread, imports: Imports, owners: Owners) -> ItemsAnswer:
     """The persisted transcript, oldest first, without unread extension output."""
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is not None and imported.is_read_only:
         return ItemsAnswer(items=[])
     items = await engine.items(thread_id)
+    forked_at = await asyncio.to_thread(owners.side_question_created_at, thread_id)
+    if forked_at is not None:
+        # The inherited copy can be megabytes, and the panel shows only what was asked in the fork
+        items = [item for item in items if datetime.fromisoformat(str(item["at"])) > forked_at]
     return ItemsAnswer(items=engine.without_unread_output(items))
 
 

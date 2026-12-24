@@ -46,6 +46,7 @@ Facts:
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](useReviewSession.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](useRootDiff.ts.md)
 - [`src/frontend/hooks/useSelectionAction.ts`](../../../hooks/useSelectionAction.ts.md)
+- [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -56,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiffViewer`](#interface-DiffViewer) | function | ×0 | ×0 | Show working-tree changes with optional line notes and batched review delivery. `root` is fixed per mount: key the… | `src/frontend/features/editor/diff/DiffViewer.tsx:34-134` |
+| [`DiffViewer`](#interface-DiffViewer) | function | ×0 | ×0 | Show working-tree changes with optional line notes and batched review delivery. `root` is fixed per mount: key the… | `src/frontend/features/editor/diff/DiffViewer.tsx:38-138` |
 
 <a id="interface-DiffViewer"></a>
 
-**`DiffViewer`** · `src/frontend/features/editor/diff/DiffViewer.tsx:34-134` · function · ×0 files · ×0 uses
+**`DiffViewer`** · `src/frontend/features/editor/diff/DiffViewer.tsx:38-138` · function · ×0 files · ×0 uses
 
 ```tsx
 export function DiffViewer({ root, review }: { root: string; review?: ReviewTarget })

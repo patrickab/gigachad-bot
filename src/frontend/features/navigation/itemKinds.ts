@@ -22,8 +22,8 @@ export interface ItemKind {
   activity: "keystroke" | "edit" | null
   /** Category and name in the tab strip and pickers. */
   location: (item: WorkspaceItem, context: NameContext) => { category: string; file: string }
-  /** Description for screen readers; null shows the tab's latest mode label. */
-  label: (item: WorkspaceItem, context: NameContext) => string | null
+  /** Description for screen readers, known without the item's surface: a restored tab mounts it only when first shown. */
+  label: (item: WorkspaceItem, context: NameContext) => string
 }
 
 /** The name a canvas or document item shows: its project's display name, else its file name. */
@@ -41,7 +41,7 @@ export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind> = {
     holdsFile: false,
     activity: "keystroke",
     location: () => ({ category: "canvases", file: "new.canvas" }),
-    label: () => null,
+    label: () => "new.canvas",
   },
   architecture: {
     holdsFile: false,

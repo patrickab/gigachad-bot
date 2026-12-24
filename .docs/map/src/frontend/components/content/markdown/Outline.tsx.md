@@ -33,16 +33,17 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../LaTeXMarkdown.tsx.md)
+- [`src/frontend/features/chat/messages/ChatMessage.tsx`](../../../features/chat/messages/ChatMessage.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Outline`](#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:28-55` |
+| [`Outline`](#interface-Outline) | function | ×2 | ×2 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
 
 <a id="interface-Outline"></a>
 
-**`Outline`** · `src/frontend/components/content/markdown/Outline.tsx:28-55` · function · ×1 files · ×1 uses
+**`Outline`** · `src/frontend/components/content/markdown/Outline.tsx:30-57` · function · ×2 files · ×2 uses
 
 ```tsx
 export function Outline({ root }: { root: RefObject<HTMLDivElement | null> })

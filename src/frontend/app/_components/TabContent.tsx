@@ -4,7 +4,7 @@
 // - Works with useTabChat (the chat's state), WorkspaceSurface (the item's surface) and TabContext
 "use client"
 
-import { memo, useCallback, useEffect, useState, type RefCallback } from "react"
+import { memo, useCallback, useEffect, useMemo, useState, type RefCallback } from "react"
 import { anchorSceneFallback } from "deepfocus-ambient"
 import { BARRIER_TOP } from "@/components/ui/TopBarFit"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
@@ -19,7 +19,7 @@ import { LazyDocumentEditor } from "@/features/editor/LazyDocumentEditor"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
 import { RawFileView } from "@/features/editor/RawFileView"
-import { newPiItem, threadItem, useMarkTabActivity, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { newPiItem, threadItem, useMarkTabActivity, useTab, useTabShown, type WorkspaceItem } from "@/contexts/TabContext"
 import type { Attachment } from "@/lib/domain/types"
 import { useLaunchHarness, type PiLaunch } from "@/features/pi/PiTab"
 import { useHostAccess } from "@/contexts/SettingsContext"
@@ -42,24 +42,6 @@ interface TabContentProps {
 }
 
 /**
- * Keep `--under-left` and `--under-right` on the tab's main area: the px between it and the app's left edge (the sidebar's share with its gutter, left of the tab stack)
- * and between it and the tab's right edge (the file panel's). A surface running under the sidebars (`runsUnderSidebars`) extends its body by them, the cards float over it.
- */
-export function measureSidebarInsets(main: HTMLElement): (() => void) | undefined {
-  if (typeof ResizeObserver === "undefined") return
-  const tab = main.parentElement!
-  const stack = main.closest<HTMLElement>("[data-tab-stack]")
-  const update = () => {
-    main.style.setProperty("--under-left", `${(stack?.offsetLeft ?? 0) + main.offsetLeft}px`)
-    main.style.setProperty("--under-right", `${tab.clientWidth - main.offsetLeft - main.offsetWidth}px`)
-  }
-  const observer = new ResizeObserver(update)
-  observer.observe(main)
-  observer.observe(tab)
-  return () => observer.disconnect()
-}
-
-/**
  * One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts.
  * Memoized on this hook-free wrapper (see `AppSidebar`), so a tab switch or a history refresh re-renders only the tabs whose context changed.
  */
@@ -67,10 +49,16 @@ export const TabContent = memo(function TabContent(props: TabContentProps) {
   return <FilePanelProvider><ErrorBoundary><TopBarSlotProvider><TabWorkspace {...props} /></TopBarSlotProvider></ErrorBoundary></FilePanelProvider>
 })
 
-/** The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it. */
+/**
+ * The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it.
+ *
+ * While a reply streams into a tab that is not shown, it keeps the messages it had: a hidden tab stays mounted and would render every frame.
+ */
 export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatContainerProps, "messages" | "isStreaming" | "onCancel">) {
-  const messages = useStore(chat, (state) => state.messages)
   const isStreaming = useStore(chat, (state) => state.isStreaming)
+  const isPaused = !useTabShown() && isStreaming
+  const heldMessages = useMemo(() => isPaused ? chat.get().messages : null, [chat, isPaused])
+  const messages = useStore(chat, (state) => heldMessages ?? state.messages)
   return <ChatContainer {...props} messages={messages} isStreaming={isStreaming} onCancel={chat.cancel} />
 }
 
@@ -85,11 +73,9 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
     if (!main) return
     setMainArea(main)
     const unregister = registerContentArea?.(main)
-    const stopMeasuring = measureSidebarInsets(main)
     return () => {
       setMainArea(null)
       unregister?.()
-      stopMeasuring?.()
     }
   }, [registerContentArea])
   // Without a composer anchor the scene sits at the middle of the area between the sidebars, not of the window

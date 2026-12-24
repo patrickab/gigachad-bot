@@ -68,12 +68,13 @@ change log + SSE                    |-- /v1 completion gateway
 
 ### State and rendering
 
-- Every tab stays mounted with its own surface, chat and top bar. The sidebar, the pickers and the prompt editor exist once per app (`AppChrome`) and act on the tab in front.
+- A tab mounts its own surface, chat and top bar when it is first in front or previewed in the tab picker, and keeps them until it closes. A restored tab nobody opened yet is only its record in `TabManager`: renames, moves and deletions must work on that record, not inside the mounted content.
+- The sidebar's content is loaded and rendered only while the sidebar is open. The sidebar, the pickers and the prompt editor exist once per app (`AppChrome`) and act on the tab in front.
 - A chat's messages belong to its tab (`features/chat/chatStore.ts`). A thread's live state belongs to the thread (`liveThread(threadId)`), so two views of one thread show the same run.
 - Both sit on `lib/store.ts`, which changes synchronously: a `send` right after an `update` sees the new list.
 - A streamed frame re-renders only the live turn and the readouts that show it. Nothing handed to a settled turn may change identity because the message list changed.
 - Keep the `memo` on the wrapper around `Sidebar`, not on `Sidebar` itself: React 19.2 kept stale `useEffectEvent` closures in a directly memoized one.
-- Heavy surfaces (PDF, canvas, architecture, diff, workbench, factory, settings) load through their `Lazy*` module. A static import of the target, also from a test mock, defeats the split.
+- Heavy surfaces (PDF, canvas, architecture, diff, workbench, factory, settings) load through their `Lazy*` module or `next/dynamic` at their one use. A static import of the target, also from a test mock, defeats the split; lint refuses it for the panels in `ON_DEMAND_PANELS` (`src/frontend/eslint.config.mjs`), so add a new one there.
 - Conversations of chats and threads share one column and one turn card (`features/conversation/`, `packages/chat-ui`). What only one side has stays on its side.
 - Tool rows render through registries: `features/conversation/tools/renderers.ts` for tool calls, `features/threads/renderers.ts` for extension items. Registration is a side effect of importing the registering module.
 - `features/pi` never imports `features/factory`; shapes both need live in `lib/domain/factory.ts`. Features never import harness-bridge types.
@@ -194,6 +195,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - Text edits save to the source first, then update the chat.
 - The PDF library is keyed by file name, its extraction by the name's stem: a different PDF with the same name, uploaded, mounted or from a project, replaces the PDF and deletes the old extraction.
 - Extraction runs in the backend, one MinerU process per PDF (`lib/mineru.py`). Mounted and project PDFs share one queue per backend process; one uploaded into a chat is parsed inside the send, outside that queue.
+- A PDF that failed in the queue is remembered by name and content hash for 10 minutes, per backend process (`lib/extract_queue.py`). In that time it is not queued again and the attach answer reports it as `extractionFailed`: an open PDF is attached again every few seconds and would otherwise repeat the failure without end.
 - A changed PDF drops its extraction at once. A chat attachment keeps its last text until the new one is there.
 - `MINERU_SERVER_URL` selects a remote parser: [remote inference](remote-inference.md).
 

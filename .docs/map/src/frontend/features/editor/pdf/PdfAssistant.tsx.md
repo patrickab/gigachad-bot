@@ -50,6 +50,7 @@ Facts:
 - [`src/frontend/hooks/usePolling.ts`](../../../hooks/usePolling.ts.md)
 - [`src/frontend/hooks/useSelectionAction.ts`](../../../hooks/useSelectionAction.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -61,11 +62,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfAssistant`](#interface-PdfAssistant) | function | ×0 | ×0 | Wrap a PDF viewer with an LLM assistant grounded in the PDF's MinerU Markdown. | `src/frontend/features/editor/pdf/PdfAssistant.tsx:89-143` |
+| [`PdfAssistant`](#interface-PdfAssistant) | function | ×0 | ×0 | Wrap a PDF viewer with an LLM assistant grounded in the PDF's MinerU Markdown. | `src/frontend/features/editor/pdf/PdfAssistant.tsx:98-156` |
 
 <a id="interface-PdfAssistant"></a>
 
-**`PdfAssistant`** · `src/frontend/features/editor/pdf/PdfAssistant.tsx:89-143` · function · ×0 files · ×0 uses
+**`PdfAssistant`** · `src/frontend/features/editor/pdf/PdfAssistant.tsx:98-156` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderChat, children }: {

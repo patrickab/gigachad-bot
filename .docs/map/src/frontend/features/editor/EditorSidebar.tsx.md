@@ -42,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EditorSidebar`](#interface-EditorSidebar) | function | ×1 | ×1 | Chat sidebar for AI edits of the document. Apply replaces the whole document with a reply. Closed it keeps its… | `src/frontend/features/editor/EditorSidebar.tsx:34-46` |
-| [`InlineEditPanel`](#interface-InlineEditPanel) | function | ×1 | ×1 | Ctrl+I panel: streams a replacement for `selectedText` and applies it on confirm. | `src/frontend/features/editor/EditorSidebar.tsx:56-105` |
+| [`EditorSidebar`](#interface-EditorSidebar) | function | ×1 | ×1 | Chat sidebar for AI edits of the document. Apply replaces the whole document with a reply. Closed it keeps its… | `src/frontend/features/editor/EditorSidebar.tsx:36-48` |
+| [`InlineEditPanel`](#interface-InlineEditPanel) | function | ×1 | ×1 | Ctrl+I panel: streams a replacement for `selectedText` and applies it on confirm. | `src/frontend/features/editor/EditorSidebar.tsx:58-107` |
 
 <a id="interface-EditorSidebar"></a>
 
-**`EditorSidebar`** · `src/frontend/features/editor/EditorSidebar.tsx:34-46` · function · ×1 files · ×1 uses
+**`EditorSidebar`** · `src/frontend/features/editor/EditorSidebar.tsx:36-48` · function · ×1 files · ×1 uses
 
 ```tsx
 export function EditorSidebar({ open, content, model, width, onWidthChange, onApply }: EditorSidebarProps)
@@ -57,7 +57,7 @@ Chat sidebar for AI edits of the document. Apply replaces the whole document wit
 
 <a id="interface-InlineEditPanel"></a>
 
-**`InlineEditPanel`** · `src/frontend/features/editor/EditorSidebar.tsx:56-105` · function · ×1 files · ×1 uses
+**`InlineEditPanel`** · `src/frontend/features/editor/EditorSidebar.tsx:58-107` · function · ×1 files · ×1 uses
 
 ```tsx
 export function InlineEditPanel({ selectedText, model, onApply, onClose }: InlineEditPanelProps)

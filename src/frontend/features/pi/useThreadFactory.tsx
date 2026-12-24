@@ -5,19 +5,25 @@
 //   id (its old waves), taken from the session file's name `<timestamp>_<session id>.jsonl`
 // - `header.cost` is what the factory ran for the thread (under any of these ids) cost, null while no read knows it
 // - Shown only under an agent window host; the panel only while the thread has factory work (brainstorm or waves) or an error
+// - `FactorySidebar` loads when it first shows; it takes `revealKey` on mount, so the click that loads it reveals it too
 // - Consumes `useSessionWaves` (one read per origin), `FactorySidebar`, `callFactory("brainstorm.open")` and the thread's summary
 "use client"
 
+import dynamic from "next/dynamic"
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { type LiveThreadState, callFactory } from "@/lib/client"
 import { useThreadSelector } from "@/features/threads/useThread"
 import type { FactoryAgentRow } from "@/lib/domain/factory"
 import { useAgentWindow } from "./agentWindow"
-import { FactorySidebar } from "./FactorySidebar"
 import type { PiTopBarHeader } from "./PiTopBar"
 import { useSessionWaves, type SessionFactory } from "./useSessionWaves"
 import { describeError } from "@/lib/utils"
+
+const LazyFactorySidebar = dynamic(
+  () => import("./FactorySidebar").then((m) => ({ default: m.FactorySidebar })),
+  { ssr: false },
+)
 
 export interface ThreadFactory {
   /** The Factory panel, null while there is none to show. */
@@ -108,7 +114,7 @@ export function useThreadFactory(threadId: string, repo: string): ThreadFactory 
   const isPanelShown = isFactoryShown && (hasFactoryWork || openError !== null)
   const revealKey = factoryRequests > 0 ? String(factoryRequests) : null
   const aside = isPanelShown
-    ? <ErrorBoundary resetLabel="Reload factory panel"><FactorySidebar factory={{ brainstorm, waves }} origin={origin} otherOwnIds={otherOwnIds} revealKey={revealKey} error={error} /></ErrorBoundary>
+    ? <ErrorBoundary resetLabel="Reload factory panel"><LazyFactorySidebar factory={{ brainstorm, waves }} origin={origin} otherOwnIds={otherOwnIds} revealKey={revealKey} error={error} /></ErrorBoundary>
     : null
   return { aside, header: { activeAgents, cost, onOpenFactory: isFactoryShown ? () => void openFactory() : undefined } }
 }

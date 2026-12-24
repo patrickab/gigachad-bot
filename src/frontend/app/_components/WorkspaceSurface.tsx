@@ -3,11 +3,12 @@
  * - Provides the conversation bar's measured fit (`TopBarFitContext`) to the bar's controls and the chat column
  * - Provides the factory agent window's opener (`AgentWindowContext`) and mounts that one window (`AgentWindow`)
  * - Trap: a card bar (its controls cover the column) moves a conversation's surface below the bar; otherwise it runs under the bar
+ * - A canvas runs on under the floating sidebar cards: `useSidebarInsets` alone sets its `left` and `right`, never a style prop
  * - A notebook or LaTeX file opens its workbench only where the platform hosts it (`platform.hasFeature`), else the document editor
  */
 "use client"
 
-import { useCallback, useRef, useState, type ComponentProps, type ReactNode } from "react"
+import { useCallback, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react"
 import { X } from "lucide-react"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
@@ -78,7 +79,7 @@ interface Surface {
   right: ReactNode
   /** The bar's two modes: endless surfaces (true) run on under the floating TopBar, every other surface starts below it, at the barrier (`BARRIER_TOP`), and its content cannot pass it. */
   runsUnderTopBar: boolean
-  /** Endless surfaces (the canvas) run on under the floating sidebar cards and their gutters, `--under-left`/`--under-right` from `TabContent`. */
+  /** Endless surfaces (the canvas) run on under the floating sidebar cards and their gutters (`useSidebarInsets`). */
   runsUnderSidebars?: boolean
   /** Pills one level above the page, for busy content (canvas, PDF pages) */
   raised?: boolean
@@ -143,6 +144,37 @@ function itemForPlatform(item: WorkspaceItem | null): WorkspaceItem | null {
 function isKeystroke(event: KeyboardEvent): boolean {
   if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(event.key)) return false
   return event.code !== "Space" || isEditableTarget(event.target)
+}
+
+/**
+ * Extend the surface over the tab's whole width while it runs under the sidebars, the cards float over it:
+ * left to the app's edge (past the sidebar, left of the tab stack), right to the tab's edge (past the file panel).
+ * Written as the surface's own `left` and `right`: an inherited custom property would restyle every element in it on each drag frame.
+ */
+export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runsUnderSidebars: boolean) {
+  // Before the canvas's passive effects: its camera is placed by the width it finds on mount
+  useLayoutEffect(() => {
+    const surface = surfaceRef.current
+    if (!surface || !runsUnderSidebars || typeof ResizeObserver === "undefined") return
+    const main = surface.parentElement!
+    const tab = main.parentElement!
+    const stack = main.closest<HTMLElement>("[data-tab-stack]")
+    const update = () => {
+      const underLeft = (stack?.offsetLeft ?? 0) + main.offsetLeft
+      const underRight = tab.clientWidth - main.offsetLeft - main.offsetWidth
+      surface.style.left = `${-underLeft}px`
+      surface.style.right = `${-underRight}px`
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(main)
+    observer.observe(tab)
+    return () => {
+      observer.disconnect()
+      surface.style.left = ""
+      surface.style.right = ""
+    }
+  }, [surfaceRef, runsUnderSidebars])
 }
 
 /** The top bar and the surface of the tab's current mode. */
@@ -281,8 +313,8 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
           left: <TopBarPill>
             <ModelDropdown selectedModel={config.selectedModel} onSelect={(model) => updateConfig({ selectedModel: model })} {...modelProps} />
           </TopBarPill>,
-          // Shown on hover or keyboard focus, pinned while an ink tool is selected (`data-ink-tool`)
-          center: isPdfDocument ? <div className="flex opacity-0 transition-opacity hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-ink-tool]]:opacity-100">
+          // Shown on hover or keyboard focus, pinned while an ink tool is selected (`data-ink-tool`) or a notice shows (`data-pdf-notice`)
+          center: isPdfDocument ? <div className="flex opacity-0 transition-opacity hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-ink-tool]]:opacity-100 has-[[data-pdf-notice]]:opacity-100">
             <TopBarSlot name="pdf">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
           </div> : undefined,
           right: <>
@@ -368,6 +400,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   const conversation = shown?.kind === undefined || shown.kind === "pi"
   // The tab picker's order: a keystroke on a canvas, an edit in a document, notebook or workbench (agent turns mark it in `ThreadView`)
   const bodyRef = useRef<HTMLDivElement>(null)
+  useSidebarInsets(bodyRef, surface.runsUnderSidebars ?? false)
   const markActivity = useMarkTabActivity()
   const activityKind = shown && ITEM_KINDS[shown.kind].activity
   useEventListener(bodyRef, "keydown", (event) => { if (isKeystroke(event)) markActivity() }, { active: activityKind === "keystroke", capture: true })
@@ -388,7 +421,6 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
       // Isolated so its own z-indices stay under the left sidebar card (z-10)
       // A card bar moves a conversation's surface below it, where the column clips its cards (`ConversationColumn`); a clear bar leaves it under the bar
       className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${conversation && barFit.card ? "top-[3.75rem]" : surface.runsUnderTopBar ? "top-0" : BARRIER_TOP} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""}`}
-      style={surface.runsUnderSidebars ? { left: "calc(-1 * var(--under-left, 0px))", right: "calc(-1 * var(--under-right, 0px))" } : undefined}
     >
       {surface.body}
     </div>

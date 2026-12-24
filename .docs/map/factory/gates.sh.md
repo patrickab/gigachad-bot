@@ -8,7 +8,7 @@ Developers, the agent factory (which runs coding agents and merges their work) a
 Consumes:
 - A .venv here or in the main checkout, and node_modules at the root and in src/frontend
 - The import graph of packages/memory-store/ts/repo_map, to find the tests a change affects
-- A development or production PostgreSQL with its password in ~/.secrets, for a throwaway test database; POSTGRES_TEST_DATABASE_URL replaces it
+- Docker with the postgres image compose.yaml names, for a PostgreSQL container per run; POSTGRES_TEST_DATABASE_URL replaces it
 - The factory's test slots and job limits, when the `factory` command offers them
 - The network, mise and the WebKitGTK headers, for the desktop build only
 
@@ -16,29 +16,33 @@ Provides:
 - Exit 0 for passed, 1 for a failed step, 75 for a broken environment, which the factory does not hand to the coder
 - `rerun:` lines at the end of a failed run
 - Full logs of the last 20 runs under check-logs in the shared git directory
+- A run's temp folder, processes and container are gone when it ends, and within seconds after it is killed
 
 Invariants:
 - Steps see only the few variables passed through `env -i`; one a step needs must be added to that list
+- The owner process runs in a session of its own and without TMPDIR, else a kill of the run or another run's clean-up takes it
+- Only the owner starts the container: a `docker run` killed with the run could create one after the clean-up
 - A path no rule knows runs every step but desktop, and an unjudgeable import graph runs the reached steps in full
 - A step whose tests start reading files outside its paths needs a line in `set_reached_steps`, else --changed and --reuse skip it wrongly
 - A pass of a narrowed run never counts for the whole step under --reuse
 - The main checkout's packages are never installed or changed here, only a worktree's own
 
 State:
+- A temp folder gates.<random> per run, the TMPDIR of its steps, which also carries the requests to the owner process
 - Hashes of passed steps in check-passed in the shared git directory, kept seven days and used by --reuse
 - The hash of the installed lockfile inside a worktree's node_modules
 - A Cargo target directory in the shared git directory, used by every worktree
 
 Facts:
+- Every process whose TMPDIR is the run's folder is killed when the run ends: a daemon that must outlive it needs another TMPDIR
 - The clean environment drops FACTORY_SLOTS, PI_CODING_AGENT_DIR and XDG_RUNTIME_DIR: a `factory slot` started from here sizes the test queue by the default rule and uses the factory home below ~/.pi/agent
 - A suite runs on at most 10 workers, fewer on small machines, unless a test slot's FACTORY_TEST_JOBS says otherwise
 - --affected is what blocks a merge; it leaves out lint. With FACTORY_OWN_TESTS=1 only the test files the change holds run
 - Without a merge base, --changed and --affected run every step including desktop and lint, although the header comment excludes desktop
 - Desktop starts after all other steps
-- The packages step runs its packages one after the other
-- A run killed before its exit trap leaves its test databases on the PostgreSQL server; nothing removes them later
-- Failed pytest tests and failed bun test files of a package run once more, alone; a pass then passes the step and prints a `flaky:` line
-- Without PostgreSQL the database tests skip and the step still passes, with a note in its log
+- The packages step runs agent-factory beside the other packages, which run one after the other
+- Failed pytest tests and failed bun test files run once more, alone; a pass then passes the step and prints a `flaky:` line
+- Without Docker or the postgres image the database tests skip and the step still passes, with a note in its log; a container that does not come up is 75
 - Lint checks Python files against the merge base with origin/master only, since older code predates ruff's rules
 - Python files under packages/ are never linted: they are parser fixtures, some invalid on purpose
 - agent-factory's end-to-end scenarios run here only when named; the full, --changed and --affected runs leave them out

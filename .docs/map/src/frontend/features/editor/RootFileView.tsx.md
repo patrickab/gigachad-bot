@@ -52,13 +52,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePreview`](#interface-FilePreview) | function | ×1 | ×1 | `path` to look at, never to edit: image and PDF as such, HTML as an isolated page, other text rendered; follows the… | `src/frontend/features/editor/RootFileView.tsx:54-57` |
+| [`FilePreview`](#interface-FilePreview) | function | ×0 | ×0 | `path` to look at, never to edit: image and PDF as such, HTML as an isolated page, other text rendered; follows the… | `src/frontend/features/editor/RootFileView.tsx:54-57` |
 | [`RootFileView`](#interface-RootFileView) | function | ×0 | ×0 | Show `path` (absolute, inside a file root): image and PDF as such, text in Neovim (setting on) or read-only. | `src/frontend/features/editor/RootFileView.tsx:41-47` |
 | [`RootFileViewProps`](#interface-RootFileViewProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/RootFileView.tsx:32-38` |
 
 <a id="interface-FilePreview"></a>
 
-**`FilePreview`** · `src/frontend/features/editor/RootFileView.tsx:54-57` · function · ×1 files · ×1 uses
+**`FilePreview`** · `src/frontend/features/editor/RootFileView.tsx:54-57` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FilePreview({ path, title }: { path: string; title: string })

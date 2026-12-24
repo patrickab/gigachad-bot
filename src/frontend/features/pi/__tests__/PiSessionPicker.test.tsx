@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TabContext, type Tab } from "@/contexts/TabContext"
-import { ApiError, type PiRepository, resetResources } from "@/lib/client"
-import type { ThreadSearchResult, ThreadSummary } from "@/lib/domain/threads"
+import { ApiError, liveThread, type PiRepository, resetResources } from "@/lib/client"
+import type { ThreadSearchResult, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
 import { PiSessionPicker } from "../PiSessionPicker"
 
 const HOUR = 60 * 60 * 1000
@@ -15,7 +15,7 @@ const pi = vi.hoisted(() => {
     search: vi.fn<(query: string) => Promise<ThreadSearchResult[]>>(),
     archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(),
     remove: vi.fn<(threadId: string) => Promise<void>>(),
-    items: vi.fn<(threadId: string, signal?: AbortSignal) => Promise<never[]>>(async () => []),
+    items: vi.fn<(threadId: string, signal?: AbortSignal) => Promise<TranscriptItem[]>>(async () => []),
     listFailure: null as Error | null,
     focus: vi.fn(),
   }
@@ -42,6 +42,12 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   archiveThread: (threadId: string, archived: boolean) => pi.archive(threadId, archived),
   deleteThread: (threadId: string) => pi.remove(threadId),
   fetchThreadItems: pi.items,
+  fetchThread: async (threadId: string) => pi.threads.find((listed) => listed.threadId === threadId),
+  fetchThreadCheckpoints: async () => [],
+  fetchThreadPending: async () => [],
+  fetchThreadContextUsage: async () => null,
+  fetchThreadUiParts: async () => [],
+  fetchThreadToolStatus: async () => [],
 }))
 /** A socket that never opens: the lists are read over HTTP only. */
 vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
@@ -242,6 +248,28 @@ describe("PiSessionPicker", () => {
     await renderPicker(vi.fn(), tabShowing("three"))
 
     await waitFor(() => expect(requestedIds()).toEqual(["three", "two", "four"]))
+  })
+
+  it("previews a thread held live and loaded without a request, and still reads one that is not held", async () => {
+    pi.threads = [thread("held", HOUR), thread("not-held", 2 * HOUR)]
+    pi.items.mockImplementation(async (threadId) => [
+      { id: "question", turn: "turn", at: new Date().toISOString(), type: "user", content: [{ type: "text", text: `question of ${threadId}` }] },
+    ])
+    const { attach, reread } = liveThread("held")
+    const release = attach()
+    try {
+      await reread()
+      pi.items.mockClear()
+      await renderPicker(vi.fn(), tabShowing("held"))
+
+      expect(await screen.findByText("question of held")).toBeInTheDocument()
+      await waitFor(() => expect(requestedIds()).toEqual(["not-held"]))
+
+      fireEvent.keyDown(searchBox(), { key: "ArrowDown" })
+      expect(await screen.findByText("question of not-held")).toBeInTheDocument()
+    } finally {
+      release()
+    }
   })
 
   it("requests nothing for rows passed by and aborts the reads it moved away from", async () => {

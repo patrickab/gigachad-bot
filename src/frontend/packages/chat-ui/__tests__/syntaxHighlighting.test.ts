@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest"
+/** Tests of the code highlighter: names it colours, failed loads, and streamed markup equal to the markup of a whole highlight. */
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { createIncrementalHighlighter, highlightCode } from "../src/syntaxHighlighting"
+
+/** The highlighter as a freshly loaded page has it, without any grammar registered. */
+async function loadFreshHighlighting() {
+  vi.resetModules()
+  return import("../src/syntaxHighlighting")
+}
 
 describe("highlightCode", () => {
   // An unknown or unloadable grammar falls back to plain text without an error,
@@ -12,6 +19,52 @@ describe("highlightCode", () => {
       expect(html).not.toBe(plain)
       expect(html).toMatch(/--shiki-dark:[^;"]+/)
     }
+  })
+
+  it("colours a language other grammars embed on its own", async () => {
+    const fresh = await loadFreshHighlighting()
+    const source = "local x = 'a'"
+    expect(await fresh.highlightCode(source, "lua")).not.toBe(await fresh.highlightCode(source, "text"))
+  })
+
+  describe("after a failed load", () => {
+    const source = "local x = 'a'"
+    afterEach(() => {
+      vi.doUnmock("../src/shikiBundle.ts")
+    })
+
+    it("loads the highlighter again at the next call", async () => {
+      vi.doMock("../src/shikiBundle.ts", () => {
+        throw new Error("chunk failed")
+      })
+      const fresh = await loadFreshHighlighting()
+      await expect(fresh.highlightCode(source, "lua")).rejects.toThrow()
+
+      vi.doUnmock("../src/shikiBundle.ts")
+      expect(await fresh.highlightCode(source, "lua")).toBe(await highlightCode(source, "lua"))
+    })
+
+    it("shows plain text without the grammar and loads it again at the next call", async () => {
+      let isOffline = true
+      vi.doMock("../src/shikiBundle.ts", async (importOriginal) => {
+        const bundle = await importOriginal<typeof import("../src/shikiBundle")>()
+        const grammarSources = bundle.grammarSources.map((source) => ({
+          ...source,
+          load: () => (isOffline ? Promise.reject(new Error("chunk failed")) : source.load()),
+        }))
+        return { ...bundle, grammarSources }
+      })
+      const fresh = await loadFreshHighlighting()
+      const highlighter = fresh.createIncrementalHighlighter("lua")
+      const code = `${source}\n${source}`
+      const plain = await highlighter.highlight(code)
+      expect(plain?.tail).toBe('<span class="line"><span>local x = \'a\'</span></span>')
+
+      isOffline = false
+      const coloured = await highlighter.highlight(code)
+      expect(coloured).toEqual(await createIncrementalHighlighter("lua").highlight(code))
+      expect(coloured?.settled).not.toBe(plain?.settled)
+    })
   })
 })
 
@@ -33,6 +86,20 @@ describe("createIncrementalHighlighter", () => {
       }
     }
   }, 30_000)
+
+  it("keeps the markup of a whole highlight when a grammar is registered in the middle of a Markdown fence", async () => {
+    const fresh = await loadFreshHighlighting()
+    const source = "# Title\n\n```ts\nconst a = `open\nstill` + 1\n```\n\n**bold**"
+    const registeredAt = source.indexOf("still")
+    const highlighter = fresh.createIncrementalHighlighter("markdown")
+    for (let length = 1; length <= source.length; length++) {
+      if (length === registeredAt) await fresh.highlightCode("let b = 1", "typescript")
+      const code = source.slice(0, length)
+      expect(whole(await highlighter.highlight(code)), `at ${length}`).toBe(markup(await fresh.highlightCode(code, "markdown")))
+    }
+    // The registration reached the fence, so the held state did become stale
+    expect(whole(await highlighter.highlight(source))).toContain(markup(await fresh.highlightCode("const a = `open", "ts")))
+  })
 
   it("starts over when the code is no continuation, and carries Shiki's pre attributes", async () => {
     const highlighter = createIncrementalHighlighter("python")
