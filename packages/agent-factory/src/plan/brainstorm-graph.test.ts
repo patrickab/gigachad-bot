@@ -213,6 +213,15 @@ describe("brainstormGraph", () => {
       expect(nodeOf(running, "coder:t9").span?.end).toBeNull();
     });
 
+    test("an agent still starting has no span, also once facts of its queueing are recorded", () => {
+      const queued = agentIn("coder:t9", 1, { parentId: "t1" }, "coder", "2026-01-01T00:00:00.000Z");
+      const starting = { ...queued, run: { ...queued.run, status: "starting", active: false } };
+      for (const lastFact of [null, "2026-01-01T00:05:00.000Z"]) {
+        const graph = brainstormGraph({ logs, plans: [plan()], waves: [{ ...specificationWave("w1", "specification-1"), tasks: [doneTask] }], tasks: [], agents: [{ ...starting, lastFact }] });
+        expect(nodeOf(graph, "coder:t9").span).toBeNull();
+      }
+    });
+
     test("an orchestrator's and a reviewer's title is empty, another agent's its description", () => {
       expect(["orchestrator:w1", "reviewer:w1", "coder:t1"].map((id) => nodeOf(timeline, id).title)).toEqual(["", "", "coder:t1"]);
     });

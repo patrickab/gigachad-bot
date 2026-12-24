@@ -83,7 +83,7 @@ function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
   if (workspace.follow_up) return { label: workspace.follow_up.kind === "merge" ? "merge scheduled" : "fixing merge", tone: "active" }
   switch (workspace.state) {
     case "landed": return workspace.full_run ? FULL_RUN_STATUS[workspace.full_run.state] : { label: "merged", tone: "done" }
-    case "released": return { label: "released", tone: "idle" }
+    case "released": return { label: "parked", tone: "idle" }
     case "landing": return { label: "merging", tone: "active" }
     case "reviewing": return { label: "reviewing", tone: "active" }
     case "conflict": return { label: "conflict", tone: "error" }
@@ -188,7 +188,7 @@ function WorkspaceDetails({ workspace, refusal, onRename }: { workspace: ThreadW
         {isRenamable ? <BranchName branch={workspace.branch} onRename={onRename} /> : workspace.branch} → {workspace.target}
       </p>
       {refusal && <p role="alert" className="text-danger">{ACTION_LABELS[refusal.action]} refused: {refusal.message}</p>}
-      {workspace.state === "released" && <p>The workspace was released.</p>}
+      {workspace.state === "released" && <p>Its folder was freed. The next message continues on this branch.</p>}
       {workspace.state === "landing" && <p>Merging into {workspace.target}…</p>}
       {!isEnded && workspace.behind > 0 && <p>{workspace.behind} commits behind {workspace.target}</p>}
       {conflict && <div>

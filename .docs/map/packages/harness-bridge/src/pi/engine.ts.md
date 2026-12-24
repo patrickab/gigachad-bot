@@ -18,7 +18,7 @@ Invariants:
 
 Facts:
 - A handoff has no service method: it is a side question (`btw`) with a schema and, unless the caller gives one, a default request to hand off the work
-- An operation an older, still busy service lacks rejects `outdated`, raised by the client; the header comment's `unavailable` is wrong
+- An operation an older, still busy service lacks rejects `outdated`, raised by the client
 - The deletion end of a session stream is made here because the wire protocol has no frame that ends one subscription
 - Capabilities come from this code, not from the running service, so an older service can lack a declared one
 - Messages and side questions join their text parts with line breaks and pass images apart, so the order of text and images is lost

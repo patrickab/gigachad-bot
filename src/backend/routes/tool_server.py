@@ -42,14 +42,22 @@ from lib.thread_owners import ThreadNotOwned
 from lib.thread_secrets import OutcomeState, SecretHandleUnusable, SecretReferenceRefused, SecretRequestNotFound
 from lib.thread_tool_status import NoticeLevel, ToolNotice
 from lib.thread_ui_parts import UiPart
-from lib.thread_workspaces import FollowUpPending, NoMergePending, NoThreadWorkspace, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded
+from lib.thread_workspaces import (
+    FollowUpPending,
+    NoHeldMerge,
+    NoMergePending,
+    NoThreadWorkspace,
+    ReviewLimitReached,
+    WorkspaceBusy,
+    WorkspaceEnded,
+)
 
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 600
 MAX_REQUEST_TIMEOUT_SECONDS = 3600
 UNAUTHORIZED = "genai-host's bearer token is required"
 WORKSPACE_REFUSALS = (
     (NoThreadWorkspace, 409, "This session works in no workspace of its own: there is nothing to review or merge."),
-    ((FollowUpPending, NoMergePending, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded, FactoryCallError), 409, None),
+    ((FollowUpPending, NoHeldMerge, NoMergePending, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded, FactoryCallError), 409, None),
     (FactoryPluginMissing, 503, None),
 )
 
@@ -205,6 +213,7 @@ class WorkspaceMergeBody(ContractModel):
 class WorkspaceReviewBody(WorkspaceMergeBody):
     brief: str = Field(min_length=1)
     after_merge: str = ""
+    new_worktree: bool = False
 
 
 class StartedReview(ContractModel):
@@ -218,7 +227,9 @@ class StartedReview(ContractModel):
 async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> StartedReview:
     """Start the review; its result reaches the agent and the merge follows by themselves (`lib.workspace_follow_ups`)."""
     with http_errors(*WORKSPACE_REFUSALS):
-        number = await thread_workspaces.start_review(get_postgres_pool(), thread_id, body.brief, body.after_merge)
+        number = await thread_workspaces.start_review(
+            get_postgres_pool(), thread_id, body.brief, body.after_merge, new_worktree=body.new_worktree
+        )
         await thread_workspaces.store_changelog(get_postgres_pool(), thread_id, body.changelog)
     return StartedReview(number=number, limit=thread_workspaces.MAX_REVIEWS)
 
@@ -236,6 +247,13 @@ async def post_workspace_hold(thread_id: str) -> None:
     """Hold the merge that is to follow by itself, since the user objects to it."""
     with http_errors(*WORKSPACE_REFUSALS):
         await thread_workspaces.hold_merge(get_postgres_pool(), thread_id)
+
+
+@router.post("/threads/{thread_id}/workspace/resume", status_code=204)
+async def post_workspace_resume(thread_id: str) -> None:
+    """Let the held merge follow the running review again, since the user wants it after all."""
+    with http_errors(*WORKSPACE_REFUSALS):
+        await thread_workspaces.lift_hold(get_postgres_pool(), thread_id)
 
 
 @router.get("/threads/{thread_id}/config", response_model_exclude_unset=True)

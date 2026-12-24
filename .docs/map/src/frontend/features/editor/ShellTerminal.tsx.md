@@ -11,15 +11,18 @@ Consumes:
 
 Provides:
 - Hiding the window keeps the shell running; closing the tab or `exit` ends it
+- Reports of the output processed so far, by which the backend holds a flooding program back
 - A function that opens the active tab's terminal on its running or finished agent processes, from anywhere in the app through a window event
 
 Invariants:
 - A new run key, view or tab id starts a new shell and hangs up the old one
+- The report step stays below the backend's limit of unprocessed bytes, or output stops for good
 
 State:
 - One shell entry per tab (run number, visibility, view) in the component; entries of closed tabs drop out on the next update
 
 Facts:
+- xterm discards writes once 50 MB wait in it, so output must not arrive faster than it is processed
 - Esc is decided by the backend: at the prompt it hides the window, while a program runs the program gets it, and a quick second Esc always hides
 - Copying needs a text field fallback, because the browser clipboard API is missing on plain http
 - Programs such as tmux copy through an escape sequence that is decoded here into the browser clipboard

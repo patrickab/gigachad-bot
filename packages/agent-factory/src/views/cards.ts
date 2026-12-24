@@ -343,6 +343,7 @@ function workspaceNext(state: WorkspaceState): string[] {
   if (state === "conflict") return ["resolve the markers, then workspaces.sync or workspaces.land", "workspaces.commitMessage", "workspaces.rename", "workspaces.release"];
   if (state === "reviewing") return ["tasks.wait {workspaces}", "workspaces.get", "workspaces.commitMessage"];
   if (state === "landing") return ["tasks.wait {workspaces}", "workspaces.get"];
+  if (state === "released") return ["workspaces.open {from} to go on with it"];
   return ["workspaces.open for new work"];
 }
 

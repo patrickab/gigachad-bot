@@ -12,7 +12,8 @@
  *   the workspace lands
  * - `fullRun` (contract `workspace-full-run`) is written by `workspace-full-run.ts`, whose runner holds `fullRunLockPath`;
  *   the view shows it once `landed`, as `error` when that runner died. A record of an older release has none
- * - Only a landing or `workspaces.release` ends a workspace, never its age: an idle one may hold the only copy of its work
+ * - Only a landing or `workspaces.release` ends a workspace, never the factory by its age: its host decides when it is idle
+ * - A released workspace is gone on with by a new one opened `from` it, on the same branch
  */
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { totalmem } from "node:os";
@@ -60,6 +61,8 @@ export interface WorkspaceRecord {
   fullRun?: FullRun | null;
   /** Its agents hold a lock while a turn runs (`workspace-turns.ts`); absent: nobody can tell, so only they sync it. */
   announcesTurns?: true;
+  /** The branch's tip at the release: where its work is found once the branch was renamed; absent before. */
+  releasedTip?: string;
   createdAt: string;
   lastActiveAt: string;
   /** What each agent the workspace caused cost, USD. */
@@ -130,7 +133,7 @@ export function updateWorkspace(id: string, change: (record: WorkspaceRecord) =>
 
 /** The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as `repos.list` names it. */
 export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceView> {
-  const { costs, announcesTurns: _, conflictFiles: __, reviewed: ___, ...fields } = record;
+  const { costs, announcesTurns: _, conflictFiles: __, reviewed: ___, releasedTip: ____, ...fields } = record;
   const cost = costs.reduce((sum, each) => sum + each.usd, 0);
   return { ...fields, ...(await branchPosition(record)), fullRun: await fullRunView(record), releasesAt: null, cost };
 }
@@ -197,16 +200,20 @@ async function requireRegistered(repo: string): Promise<void> {
   if (!(await registeredRepos()).includes(repo)) throw new FactoryError("not_found", `${repo} is not registered, add it with repos.add first`);
 }
 
-/** A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`, `target` the branch it forks from and lands on. */
-export async function openWorkspace(input: { repo: string; title: string; owner?: string; target?: string }): Promise<WorkspaceRecord> {
+/**
+ * A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`, `target` the branch it forks from and lands on.
+ * `from`, a released workspace, is gone on with: see `continuedBranch`.
+ */
+export async function openWorkspace(input: { repo: string; title: string; owner?: string; target?: string; from?: string }): Promise<WorkspaceRecord> {
   const { repo } = input;
   await requireRegistered(repo);
   const target = input.target ?? (await defaultBranch(repo))?.branch;
   if (target === undefined) throw new FactoryError("refused", `${repo} has no default branch to fork a workspace from`);
   await requireTarget(repo, target);
+  const earlier = input.from === undefined ? null : await releasedWorkspace(input.from, repo);
   const id = crypto.randomUUID();
-  const branch = `workspace-${short(id)}`;
-  await git(runCommand, repo, ["branch", branch, `refs/heads/${target}`]);
+  const { branch, start } = await continuedBranch(earlier, { branch: `workspace-${short(id)}`, start: `refs/heads/${target}` });
+  if (start !== null) await git(runCommand, repo, ["branch", branch, start]);
   try {
     const slot = await pinSlot({ repo, checkout: { branch }, owner: slotOwner(id), saveDeadHolderWork: saveDeadTaskWork });
     if (slot === null) {
@@ -226,6 +233,8 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
       conflict: null,
       lastLand: null,
       review: null,
+      ...(earlier?.commitMessage ? { commitMessage: earlier.commitMessage } : {}),
+      ...(earlier?.changelog ? { changelog: earlier.changelog } : {}),
       createdAt: now,
       lastActiveAt: now,
       costs: [],
@@ -234,9 +243,35 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
     return record;
   } catch (error) {
     await unpinSlot(slotOwner(id));
-    await git(runCommand, repo, ["branch", "-D", branch]);
+    if (start !== null) await git(runCommand, repo, ["branch", "-D", branch]);
     throw error;
   }
+}
+
+async function releasedWorkspace(id: string, repo: string): Promise<WorkspaceRecord> {
+  const record = await findWorkspace(id);
+  if (record.repo !== repo) throw new FactoryError("invalid", `workspace ${short(record.id)} belongs to ${record.repo}`);
+  if (record.state !== "released") throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: only a released one is gone on with`);
+  return record;
+}
+
+/**
+ * The branch a new workspace works on and the branch it is created from, null for one that exists.
+ * - The branch of the `earlier` workspace itself, so its name stays and none is left over
+ * - `fresh` from that branch when a worktree has it checked out, as another workspace that went on with it does
+ * - `fresh` from the tip it had at its release when it is gone but the target lacks some of it: another workspace that
+ *   went on with it renamed it
+ * - `fresh` as it is otherwise: its release deleted it, since the target held all of it
+ */
+async function continuedBranch(earlier: WorkspaceRecord | null, fresh: { branch: string; start: string }): Promise<{ branch: string; start: string | null }> {
+  if (earlier === null) return fresh;
+  if (!(await localBranchExists(earlier.repo, earlier.branch))) {
+    const { repo, target, releasedTip } = earlier;
+    const isKept = releasedTip !== undefined && (await runCommand(["git", "cat-file", "-e", `${releasedTip}^{commit}`], { cwd: repo })).exitCode === 0;
+    return isKept && !(await isHeldByTarget({ repo, target, tip: releasedTip })) ? { branch: fresh.branch, start: releasedTip } : fresh;
+  }
+  const worktree = await git(runCommand, earlier.repo, ["for-each-ref", "--format=%(worktreepath)", `refs/heads/${earlier.branch}`]);
+  return worktree === "" ? { branch: earlier.branch, start: null } : { branch: fresh.branch, start: `refs/heads/${earlier.branch}` };
 }
 
 /**
@@ -250,8 +285,9 @@ export async function releaseWorkspace(id: string): Promise<WorkspaceRecord> {
     if (record.path === null) return record;
     if (record.state !== "landed") await commitOpenWork(record.repo, record.path, record.branch);
     await unpinSlot(slotOwner(record.id));
-    if (await isHeldByTarget(record)) await git(runCommand, record.repo, ["branch", "-D", record.branch]);
-    return save({ ...record, path: null, state: record.state === "landed" ? "landed" : "released" });
+    const releasedTip = await git(runCommand, record.repo, ["rev-parse", `refs/heads/${record.branch}`]);
+    if (await isHeldByTarget({ ...record, tip: releasedTip })) await git(runCommand, record.repo, ["branch", "-D", record.branch]);
+    return save({ ...record, releasedTip, path: null, state: record.state === "landed" ? "landed" : "released" });
   });
 }
 
@@ -315,8 +351,8 @@ async function commitOpenWork(repo: string, path: string, branch: string): Promi
   await git(runCommand, repo, ["update-ref", "-m", "factory: workspace release", branchRef, commit, tip]);
 }
 
-/** Whether the target holds every commit of the branch; a deleted target holds none. */
-async function isHeldByTarget({ repo, branch, target }: WorkspaceRecord): Promise<boolean> {
+/** Whether the target holds `tip` and every commit before it; a deleted target holds none. */
+async function isHeldByTarget({ repo, target, tip }: { repo: string; target: string; tip: string }): Promise<boolean> {
   if (!(await localBranchExists(repo, target))) return false;
-  return (await git(runCommand, repo, ["rev-list", "--count", `refs/heads/${target}..refs/heads/${branch}`])) === "0";
+  return (await git(runCommand, repo, ["rev-list", "--count", `refs/heads/${target}..${tip}`])) === "0";
 }

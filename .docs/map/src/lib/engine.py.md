@@ -7,12 +7,13 @@ A thread is one agent conversation, run by the engine behind the separate genai-
 Consumes:
 - genai-host's engine routes: POST /engine/call runs one engine method, WS /engine/events streams events, plus resolve, skills and images
 - genai-host's URL, bearer token and HTTP plumbing from the shared genai-host client
+- The engine's own token and cost sums per session, which it adds up over the ended turns
 
 Provides:
 - Thread operations in the client's own shapes; transcript items and events pass through as plain JSON
 - Errors mapped by the code in the error body, never by HTTP status
 - EngineUnreached tells callers that a request had no effect and may be repeated
-- Token and cost sums over a thread's ended turns
+- Token and cost sums over a thread's ended turns, read in one engine call
 - Transcripts with the unread output of extension records emptied, which is most of a long thread's bytes
 
 Invariants:
@@ -23,7 +24,6 @@ Invariants:
 
 State:
 - In-memory directory of thread summaries per backend process, filled lazily and kept current by the all-threads event stream
-- Usage of each ended turn is cached in the process and never evicted
 
 Facts:
 - While the thread runs any turn, the outcome of an earlier, already ended turn is not answered either, and an unknown turn is not refused
@@ -33,9 +33,9 @@ Facts:
 - Listing every session follows pages of 50, and genai-host reads the engine's whole listing again for each page
 - When the event stream breaks, lists answer from the last state; on reconnect everything is forgotten because changes in between are lost
 - Without the started directory (tests, scripts) a list asks the engine once per thread
-- List and usage calls run in bounded numbers: hundreds at once block the event loop and time out
+- List calls run in bounded numbers: hundreds at once block the event loop and time out
 - A resume cursor goes in the first socket frame: in the URL a long thread's cursor makes genai-host answer 431
-- The last turn of a running thread is left out of the usage sum, since awaiting it would block until it ends
+- Usage sums have no fallback: an older running engine without the operation raises EngineOutdated, a frozen thread CapabilityUnsupported
 - The transcript is read without a page limit because the engine rebuilds it whole for every page
 - A null role would start a thread without tools, extensions or gateway, so a role is always sent
 - Listing all sessions never reports a thread as waiting, because no dialogs are asked

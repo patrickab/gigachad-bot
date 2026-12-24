@@ -5,6 +5,7 @@
  *   host alone), besides the pool's `pool.lock` (every choice and eviction) and `waiting/`
  * - A child (an agent its slot-holding parent waits for) never queues and, when every slot is held, gets a new slot
  *   above the cap
+ * - An orchestrator goes before queued tasks (`COORDINATORS`), which wait for its answers
  * - A pin never consults the queue: it may take a just-freed slot ahead of acquirers already queued
  * - A release that leaves more slots than the cap and nobody queued removes the freed slot, back down to the cap
  * - Before a slot's folder is reset or removed, the work its dead holder left is saved by the acquirer's
@@ -71,7 +72,7 @@ const GIB = 2 ** 30;
 const CAP_BY_MEMORY: MemoryLadder = [
   { fromBytes: 0, size: 2 },
   { fromBytes: 24 * GIB, size: 10 },
-  { fromBytes: 48 * GIB, size: 20 },
+  { fromBytes: 48 * GIB, size: 30 },
 ];
 const SLOT_KEY_LENGTH = 12;
 const POLL_MS = 1000;
@@ -112,6 +113,9 @@ async function saveDeadHolderWork(save: SaveDeadHolderWork, state: SlotState, de
   if (deadHolder !== null) await save(piSlot(state), deadHolder);
 }
 
+/** Who goes before every queued task: tasks hold and wait for slots until their orchestrator answers and merges them. */
+const COORDINATORS: ReadonlySet<SlotOwner["kind"]> = new Set(["wave", "plan"]);
+
 const takeLease = (id: string): Promise<boolean> => tryHold(leaseLock(id));
 
 /**
@@ -134,7 +138,7 @@ export async function acquireSlot(input: {
   const isChild = input.child ?? false;
   const slots = slotPool();
   const choose = (): Promise<Leased | null> => chooseSlot(slots.size, repo, input, isChild);
-  const leased = await slots.take(input.owner, { choose, stop: input.stop, child: isChild });
+  const leased = await slots.take(input.owner, { choose, stop: input.stop, child: isChild, priority: COORDINATORS.has(input.owner.kind) });
   return leased === null ? null : await prepareLeased(leased, input);
 }
 

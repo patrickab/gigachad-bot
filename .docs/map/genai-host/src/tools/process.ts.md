@@ -21,6 +21,7 @@ Invariants:
 - A process is finished only when its exit file exists; quiet output means nothing
 - Each exit is reported at most once: the reported mark is written before the report
 - The watcher reads only runs whose exit is not both recorded and reported; with none it reads no run file and starts no process
+- A watcher pass visits only runs that were open before it listed the windows and still hold their name: one started during a slow exit report is missing from that listing and would be written off as lost
 - The agent never receives output with an exit report; people get the masked last lines as a UI-only part
 
 State:

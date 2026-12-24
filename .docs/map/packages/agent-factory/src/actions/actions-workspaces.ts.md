@@ -49,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WORKSPACES`](#interface-WORKSPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-workspaces.ts:42-209` |
+| [`WORKSPACES`](#interface-WORKSPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-workspaces.ts:42-210` |
 
 <a id="interface-WORKSPACES"></a>
 
-**`WORKSPACES`** · `packages/agent-factory/src/actions/actions-workspaces.ts:42-209` · constant · ×1 files · ×1 uses
+**`WORKSPACES`** · `packages/agent-factory/src/actions/actions-workspaces.ts:42-210` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WORKSPACES

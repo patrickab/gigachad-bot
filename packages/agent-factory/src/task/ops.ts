@@ -273,7 +273,7 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
       };
       const message = session.snapshot?.commitMessage ?? commitMessageFallback(task.title);
       // Every task merges on the repository's `task_gates`: the tests its change reaches, for a wave's task only the
-      // test files it changed (`ownTests`), as the wave runs the suites once, before its reviewer. `gates` (the type check) too, unless `gates_at_task_merge: false` drops them for a wave's
+      // test files it changed (`ownTests`), as the wave runs the suites once, after its review. `gates` (the type check) too, unless `gates_at_task_merge: false` drops them for a wave's
       // task: its rounds ran them and the wave's `merge_gates` catch what integration breaks. A task outside a wave
       // lands on its target, so it keeps them. A fast-lane task's rounds ran no gates, so none of them is skipped.
       const isGatesAtMerge = wave === null || config.gates_at_task_merge;

@@ -20,6 +20,7 @@ Invariants:
 - A preview's backend must not run the preview cleanup, and runs workspace follow-ups only for its own threads
 
 Facts:
+- A preview's backend does not start the periodic usage refresh: on a fresh database it would parse every session file of the host
 - The default thread pool is widened to 64: streaming chats and editor sessions hold threads for long and starved short calls
 - At start it stops child processes that a crashed earlier backend left running
 - A storage conflict answers 412: the client must reload and retry

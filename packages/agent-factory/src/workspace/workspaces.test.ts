@@ -76,7 +76,9 @@ test("a target branch deleted meanwhile leaves the workspace readable, unlandabl
   await expect(callAction("workspaces.review", { id })).rejects.toMatchObject(gone);
   expect(await callAction("workspaces.get", { id })).toMatchObject({ state: "open" });
 
-  expect(await callAction("workspaces.release", { id })).toMatchObject({ state: "released", path: null });
+  const released = await callAction("workspaces.release", { id });
+  expect(released).toMatchObject({ state: "released", path: null });
+  expect(released).not.toHaveProperty("releasedTip");
   expect(git(repo, "show", `${branch}:work.txt`)).toBe("work");
   expect(await slotOwners()).not.toContain(id);
 });
@@ -91,6 +93,51 @@ test("open with every pi-slot held fails as busy and leaves no branch behind", a
   expect(git(repo, "branch", "--list", "workspace-*")).toBe("");
   expect((await callAction("workspaces.list", {})).workspaces).toEqual([]);
   await lease!.release();
+});
+
+test("a released workspace is gone on with on its own branch; a second one forks from it, and only a released one can be named", async () => {
+  const repo = await registeredRepo();
+  const first = await open(repo);
+  await expect(callAction("workspaces.open", { repo, title: "again", from: first.id })).rejects.toMatchObject({ code: "refused" });
+  writeFileSync(join(first.path!, "work.txt"), "work\n");
+  await callAction("workspaces.commitMessage", { id: first.id, message: "fix: the form" });
+  await callAction("workspaces.release", { id: first.id });
+
+  const again = await callAction("workspaces.open", { repo, title: "again", from: first.id });
+  const forked = await callAction("workspaces.open", { repo, title: "again", from: first.id });
+
+  expect(again).toMatchObject({ state: "open", branch: first.branch, commitMessage: "fix: the form" });
+  expect(forked.branch).not.toBe(first.branch);
+  for (const { path } of [again, forked]) expect(git(path!, "show", "HEAD:work.txt")).toBe("work");
+});
+
+test("a released workspace whose branch another one renamed goes on from its work, not from the target", async () => {
+  const repo = await registeredRepo();
+  const first = await open(repo);
+  writeFileSync(join(first.path!, "work.txt"), "work\n");
+  await callAction("workspaces.release", { id: first.id });
+  const again = await callAction("workspaces.open", { repo, title: "again", from: first.id });
+  await callAction("workspaces.rename", { id: again.id, branch: "better-name" });
+
+  const forked = await callAction("workspaces.open", { repo, title: "fork", from: first.id });
+
+  expect(git(forked.path!, "show", "HEAD:work.txt")).toBe("work");
+});
+
+test("a released workspace whose branch is gone goes on from the target, and a failed open keeps an existing branch", async () => {
+  const repo = await registeredRepo();
+  const empty = await open(repo);
+  await callAction("workspaces.release", { id: empty.id });
+  expect(branchExists(repo, empty.branch)).toBe(false);
+  const fresh = await callAction("workspaces.open", { repo, title: "again", from: empty.id });
+  expect(git(fresh.path!, "rev-parse", "HEAD")).toBe(git(repo, "rev-parse", "main"));
+  writeFileSync(join(fresh.path!, "work.txt"), "work\n");
+  await callAction("workspaces.release", { id: fresh.id });
+  process.env.FACTORY_PI_SLOTS = "1";
+  await open(repo);
+
+  await expect(callAction("workspaces.open", { repo, title: "again", from: fresh.id })).rejects.toMatchObject({ code: "busy" });
+  expect(git(repo, "show", `${fresh.branch}:work.txt`)).toBe("work");
 });
 
 test("release commits open work to the kept branch, frees the slot, and a second release answers the same", async () => {
