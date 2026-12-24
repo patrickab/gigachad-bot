@@ -13,6 +13,9 @@
  * - No machine sampler (`FACTORY_MACHINE_SAMPLER`): every runner a test starts would start one beside it
  * - No factory role variables: a test starts as no factory role, so a run from an agent's session inherits none (its
  *   own tests set the ones they need)
+ * - Every test runs as if inside a booked command (`FACTORY_SLOT_HELD` set, `FACTORY_TEST_JOBS` not), whether or not the
+ *   run itself is one: what it starts books, measures and waits for nothing. A test that needs a real booking deletes
+ *   `FACTORY_SLOT_HELD` in its environment
  */
 import { spawn } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
@@ -80,6 +83,8 @@ chmodSync(fakeSystemdRun, 0o755);
 
 process.env.FACTORY_TEST_RUN = runFolder;
 process.env.FACTORY_MACHINE_SAMPLER = "off";
+process.env.FACTORY_SLOT_HELD = "1";
+delete process.env.FACTORY_TEST_JOBS;
 process.env.TMPDIR = runFolder;
 process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
 process.env.PI_CODING_AGENT_DIR = join(runFolder, "agent");

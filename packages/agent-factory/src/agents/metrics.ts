@@ -15,7 +15,7 @@
  *   wave's spans reach `waveTime` already closed (`waveSpentUntil` of `wave-record.ts`)
  */
 import type { AgentRun, AgentType, FiveNumbers, PerTask, State, TaskRole, Unknown, Usage, WaveGate, WaveReview, WaveStage, WaveTable, WaveTime, Window } from "../answers.ts";
-import { addUsage, isRecord, NO_USAGE, piUsage } from "../base/util.ts";
+import { addUsage, isRecord, NO_USAGE, piUsage, quantile } from "../base/util.ts";
 
 type Entry = Record<string, unknown>;
 
@@ -168,15 +168,6 @@ export function waveTime(wave: WaveSpans, tasks: readonly Partial<Record<State |
 
 export function known(values: readonly (number | null)[]): number[] {
   return values.filter((value) => value !== null);
-}
-
-/** The value at `share` (0 to 1) of ascending `sorted`, interpolated linearly at position (n − 1) × share; null for none. */
-export function quantile(sorted: readonly number[], share: number): number | null {
-  if (sorted.length === 0) return null;
-  const position = (sorted.length - 1) * share;
-  const lower = sorted[Math.floor(position)]!;
-  const upper = sorted[Math.ceil(position)]!;
-  return lower + (upper - lower) * (position - Math.floor(position));
 }
 
 /** Min, quartiles (`quantile`) and max of `values`; null for none. */

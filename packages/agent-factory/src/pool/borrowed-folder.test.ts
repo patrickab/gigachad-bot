@@ -1,8 +1,9 @@
 /** Borrowing a prepared folder, on real temporary repositories: the lease of `withBorrowedFolder` and the `factory borrow` command. */
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
+import { readRunFacts } from "../base/run-facts.ts";
 import { assignAgentValues, caseDir, git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 import { withBorrowedFolder } from "./borrowed-folder.ts";
@@ -58,6 +59,9 @@ describe("withBorrowedFolder", () => {
 });
 
 describe("factory borrow", () => {
+  // A suite would book every core, so the machine's real browsers count nothing.
+  beforeEach(() => writeFileSync(join(process.env.PI_CODING_AGENT_DIR!, "factory", "machine.yaml"), "cores: 8\nreserved: 0\nsuiteCores: 8\n"));
+
   /** Runs `factory borrow -- sh -c <script>` in `cwd`. */
   async function borrow(cwd: string, script: string): Promise<{ exitCode: number; stdout: string; stderr: string }> {
     const { FACTORY_SLOT_HELD: _held, ...env } = process.env;
@@ -91,7 +95,7 @@ describe("factory borrow", () => {
     });
   }
 
-  test("runs the command in another folder at the same commit, relative directory and links, holding a test slot; its exit code passes", async () => {
+  test("runs the command in another folder at the same commit, relative directory and links, holding its cores; its exit code passes", async () => {
     const { repo, commit } = repoWithOlderCommit();
     const library = makeRepo(false, "library");
     const worktree = readingWorktree(repo, commit);
@@ -110,6 +114,15 @@ describe("factory borrow", () => {
       owner: null,
     });
     expect(slot.dir).not.toBe(worktree);
+  });
+
+  test("the command leaves one command fact of use probe with its booking", async () => {
+    const { repo, commit } = repoWithOlderCommit();
+    const undo = assignAgentValues({ FACTORY_REVIEW_WAVE: "w1" });
+    await borrow(readingWorktree(repo, commit), "exit 5");
+    undo();
+    const { commands } = await readRunFacts("all");
+    expect(commands).toMatchObject([{ use: "probe", command: "sh -c", exit: 5, booking: { cores: expect.any(Number) } }]);
   });
 
   test("outside a factory agent it is refused, naming factory slot, and borrows nothing", async () => {

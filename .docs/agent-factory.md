@@ -140,7 +140,7 @@ flowchart LR
 
 - **`factory/gates.sh`** is the one pipeline: local runs, the factory's gates and the check before a redeploy
   (`AGENTS.md`, "Testing"). Call the same script from any CI added later, so both judge the same thing.
-  - Test steps run through `factory slot -- <command>` when the `factory` command has `slot` and `FACTORY_SLOT_HELD` is not set (the factory's own gate runs already hold a slot; the variable passes through `env -i`). A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
+  - Test steps run through `factory slot -- <command>` when the `factory` command has `slot` and `FACTORY_SLOT_HELD` is not set (the factory's own gate runs already hold their cores; the variable passes through `env -i`). A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
   - `--changed`: steps, TypeScript projects, eslint files and vitest tests by the paths changed since the merge base
     with the target. Docs alone run nothing. A path outside the known projects runs everything.
   - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
@@ -191,6 +191,14 @@ Deeper behavior from here on.
 - **Measured commands**: each gate step and `factory slot` command runs in a scope of its own in `factory-heavy.slice`
   and records its CPU time, memory and processes. When it ends, whatever it left running
   has 5 s to clean up and is then killed: a step cannot leave a daemon behind.
+- **Core budget**: those commands share one budget of cores per machine; each waits until its cores are free. Uses and
+  sizes: `packages/agent-factory/README.md`, "Core budget"
+  - `<agent dir>/factory/machine.yaml`: `cores` (default the machine's), `reserved` (4, never booked), `suiteCores` (8),
+    `suites` (2 at once); a change acts at once
+  - Checks go first, then merges, then agents, the oldest first in each. `factory slot --use
+    check|suite|probe|measurement -- <command>` names the kind, default `probe`
+  - A browser counts 2 cores, all together at most 8, and never waits: one started while the budget is full runs over it
+    until a command ends
 - **Pi extension** (the package's `src/pi/`): runs the pipeline inside the task's own Pi session, every step a
   `custom` entry in the session file (the task is rebuilt from them after a restart); gives every Pi session the
   `factory` tool and `/factory` commands; delivers notices.

@@ -588,11 +588,12 @@ process.exit(0);`;
 
 /**
  * Starts a runner stand-in with `id` among its arguments and hands it the `lock`, as a poke or `sendCommand` does:
- * `liveWaveRunners` or `liveRunners` finds it. It ends once `$FAKE_RUNNER_END` exists, sending nothing.
+ * `liveWaveRunners` or `liveRunners` finds it. It ends once `$FAKE_RUNNER_END` exists, sending nothing, or runs the
+ * given `script` (`bun -e`) instead.
  */
-export async function runnerHolding(lock: string, id: string, env: Record<string, string | undefined>): Promise<Bun.Subprocess> {
+export async function runnerHolding(lock: string, id: string, env: Record<string, string | undefined>, script = RUNNER_STAND_IN): Promise<Bun.Subprocess> {
   await lockFile(lock, "a runner holds it");
-  const child = Bun.spawn(["bun", "-e", RUNNER_STAND_IN, id], { env });
+  const child = Bun.spawn(["bun", "-e", script, id], { env });
   await handLockFile(lock, child.pid);
   return child;
 }

@@ -18,7 +18,7 @@ import { lastReviewerWrite } from "../task/reviewer.ts";
 import { lockHeld } from "../base/lock.ts";
 import { agentSessionIds, agentSessions, readAgentRecords, type AgentRecord } from "../agents/agent-runs.ts";
 import { runsUsage, taskCount, unknownRuns, waveTime } from "../agents/metrics.ts";
-import { slotWaitingFor } from "../pool/test-slots.ts";
+import { isWaitingForCores } from "../pool/core-budget.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { afterLook, queueStalled } from "./wave-queue.ts";
 import { readWaveOrchestrator, turnsTime, type WaveOrchestrator } from "./orchestrator-session.ts";
@@ -175,7 +175,7 @@ export async function lookWave(id: string, all?: readonly WaveFile[]): Promise<W
   const { states, looks, views, spents, missing } = await waveTaskViews(full);
   const running = runners.length > 0;
   const isWaitingForPiSlot = (await lookPiSlots()).waiting.some((owner) => owner.kind === "wave" && owner.id === id);
-  const waitingForSlot = (await slotWaitingFor(runners)) ?? (isWaitingForPiSlot ? "pi-slot" : null);
+  const waitingForSlot = (await isWaitingForCores(runners)) ? "cores" : isWaitingForPiSlot ? "pi-slot" : null;
   const waves = all ?? (await listWaves());
   const look = full.started || fold.stage === "queued" ? await afterLook(full, waves) : null;
   const stackedOn = full.started && !waveFinal(fold.stage) ? (look?.stackedOn ?? []) : [];

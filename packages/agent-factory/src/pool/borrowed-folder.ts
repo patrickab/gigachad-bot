@@ -5,15 +5,15 @@
  *   cap and is removed at the release
  * - The borrow can land on a dead coder's slot, so the caller passes what saves its work (`saveDeadHolderWork`)
  * - The folder holds the commit alone: nothing uncommitted of the caller's folder comes along
- * - `runInBorrowedFolder` borrows first and waits for its test slot (`test-slots.ts`) inside the borrow
+ * - `runInBorrowedFolder` borrows first and waits for its cores (`core-budget.ts`) inside the borrow
  */
 import { join } from "node:path";
 import { linkedDependencies } from "../base/dependency-checkouts.ts";
 import { git, primaryCheckout } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
+import { runBookedAttached } from "./core-budget.ts";
 import type { SlotDependencies } from "./pi-slots-folder.ts";
 import { acquireSlot, type SaveDeadHolderWork, type SlotOwner } from "./pi-slots.ts";
-import { runInSlot, slotPool } from "./test-slots.ts";
 
 /** Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. */
 export async function withBorrowedFolder<T>(
@@ -30,7 +30,7 @@ export async function withBorrowedFolder<T>(
   }
 }
 
-/** Runs `argv` holding a test slot, in a folder borrowed at the HEAD commit of `cwd`'s worktree, in the same relative directory and with the same `.deps` links; its exit code. */
+/** Runs `argv` booked as a probe, in a folder borrowed at the HEAD commit of `cwd`'s worktree, in the same relative directory and with the same `.deps` links; its exit code. */
 export async function runInBorrowedFolder(
   argv: string[],
   { cwd, owner, saveDeadHolderWork }: { cwd: string; owner: SlotOwner; saveDeadHolderWork: SaveDeadHolderWork },
@@ -40,5 +40,7 @@ export async function runInBorrowedFolder(
   const relativeDir = await git(runCommand, cwd, ["rev-parse", "--show-prefix"]);
   const commit = await git(runCommand, cwd, ["rev-parse", "HEAD"]);
   const dependencies = await linkedDependencies(root);
-  return withBorrowedFolder({ repo, commit, dependencies, owner, saveDeadHolderWork }, (folder) => runInSlot(argv, slotPool(), join(folder, relativeDir)));
+  return withBorrowedFolder({ repo, commit, dependencies, owner, saveDeadHolderWork }, (folder) =>
+    runBookedAttached(argv, { use: "probe", by: "agent" }, join(folder, relativeDir)),
+  );
 }

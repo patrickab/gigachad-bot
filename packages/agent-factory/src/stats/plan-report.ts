@@ -18,7 +18,7 @@ import { lookWave, type WaveLook } from "../wave/wave-views.ts";
 import { isWavesAddCall } from "../wave/orchestrator-session.ts";
 import { planView } from "../plan/plan-views.ts";
 import { readColdResumes, recordColdResumes, type ColdResumeItem } from "./cold-resumes.ts";
-import { insightsOf, type InsightWave } from "./insights.ts";
+import { insightsOf, insightWaveOf } from "./insights.ts";
 import { planSpecifications } from "../plan/plan-store.ts";
 import { planStageFields, planStageText, planWaves, servedSpecifications, specificationState } from "../views/plan-answer.ts";
 import { planPoints, type Point } from "../plan/plan-points.ts";
@@ -45,7 +45,6 @@ import { tasksWithIds } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, dollars, duration, errorText, FactoryError, kiloTokens, oneLine, plural, short, writeAtomic } from "../base/util.ts";
 import type { WaveEvent, WaveFile } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { computeWaveTable } from "../wave/wave-table.ts";
 import { cost, known, runsUsage, sumAll, taskCost, unknownRuns } from "../agents/metrics.ts";
 
 export type TaskReport = {
@@ -292,7 +291,7 @@ async function planMachine(plan: PlanState, waves: readonly LookedWave[]): Promi
   const facts = planFacts(await readRunFacts("all", { samples: window }), plan.plan, waves, to);
   const hasMachineFacts = [...facts.launches, ...facts.commands].some(({ machine }) => machine !== undefined);
   if (!hasMachineFacts) return null;
-  const insightWaves = await Promise.all(waves.map(insightWave));
+  const insightWaves = await Promise.all(waves.map(({ wave, look }) => insightWaveOf(wave.fold, look)));
   const { machine, taskTimes } = insightsOf({ scope: "all", waves: insightWaves, landings: [], at: now, facts, window, failures: null });
   return { ...machine, taskTimes };
 }
@@ -312,13 +311,6 @@ function planFacts(facts: RunFacts, store: string, waves: readonly LookedWave[],
     gates: facts.gates.filter(isEnded),
     spans: facts.spans.filter(isEnded),
   };
-}
-
-/** The wave as the insights read it: from its kept record, else from its look. */
-async function insightWave({ wave: { fold }, look }: LookedWave): Promise<InsightWave> {
-  const { began, ended, table, runs, tasks } = fold.kept ?? { began: look.began ?? look.view.createdAt, ended: look.ended, table: await computeWaveTable(look), runs: look.runs, tasks: look.view.tasks };
-  const titles = Object.fromEntries(fold.tasks.map((task) => [task.key, task.title]));
-  return { id: fold.id, tag: fold.tag, plan: fold.plan ?? "", began, ended, table, runs, tasks, titles, specifications: fold.specifications ?? [] };
 }
 
 /** Read-only numbers of every wave and task of the plan, from what `waves.get` and `tasks.get` compute; writes nothing. */

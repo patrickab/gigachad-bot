@@ -69,7 +69,7 @@ export function fenced(text: string | null | undefined, lang = ""): string | und
 
 const row = (label: string, text: string | null | undefined | false): CardRow[] => (typeof text === "string" && text !== "" ? [{ label, text }] : []);
 /** What a runner waits for (`waitingForSlot`), empty when nothing. */
-export const slotWait = (kind: SlotWait | undefined): string => (kind === undefined ? "" : kind === "pi-slot" ? "waits for a pi-slot" : `waits for a ${kind} slot`);
+export const slotWait = (kind: SlotWait | undefined): string => (kind === undefined ? "" : kind === "cores" ? "waits for cores" : "waits for a pi-slot");
 
 /** The actions valid now, the last row of a card an agent acts on. */
 const next = (actions: readonly string[]): CardRow => ({ label: "next", text: actions.length === 0 ? "none, it runs" : actions.join(", ") });
@@ -119,7 +119,7 @@ export function taskCard(task: TaskView, title: string, tone: CardTone = "quiet"
       ...row("review", review !== null && `${review.round}: ${review.status === "ok" ? "rejected" : `failed (${review.status})`}`),
       ...row("merged", task.merged !== null && short(task.merged)),
       ...row("push", task.push),
-      ...row("slot", slotWait(task.waitingForSlot)),
+      ...row("now", slotWait(task.waitingForSlot)),
       ...row("flaky", task.flaky.join(", ")),
       ...row("tests", task.testSelection && selectionText(task.testSelection)),
       ...timeoutsRow(task.timeouts),
@@ -305,7 +305,7 @@ export function waveCard(view: WaveView, title: string, tone: CardTone = "quiet"
       ...row("gates failed", failedGate?.phase),
       ...row("merged", view.merge !== null && `${short(view.merge.from)}..${short(view.merge.to)} into ${view.target}`),
       ...row("history", view.merge?.ref !== undefined && `${view.merge.ref} (${plural(view.merge.commits ?? 0, "commit")})`),
-      ...row("slot", slotWait(view.waitingForSlot)),
+      ...row("now", slotWait(view.waitingForSlot)),
       ...row("flaky", [...new Set(view.gates.flatMap((gate) => gate.flaky ?? []))].join(", ")),
       ...row("updated", updated(view.updates)),
       ...(view.feedback ?? []).map((entry) => ({

@@ -19,7 +19,7 @@ import { readPlanState } from "../plan/plan-state.ts";
 import type { WaveFold } from "../wave/wave-record.ts";
 import { findWave, listWaves } from "../wave/wave-store.ts";
 import { computeWaveTable } from "../wave/wave-table.ts";
-import { lookWave } from "../wave/wave-views.ts";
+import { lookWave, type WaveLook } from "../wave/wave-views.ts";
 import { errorsOf, failuresOf, probesOf } from "./insights-errors.ts";
 import { machineInsightOf } from "./insights-machine.ts";
 import { contextOf, folderWaitsOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
@@ -106,14 +106,15 @@ export async function insights({ wave, ...asked }: { wave?: string } & Partial<T
   const at = new Date().toISOString();
   if (wave !== undefined) {
     const { fold } = await findWave(wave);
-    const insightWave = fold.kept === undefined ? await liveWave(fold) : keptWave(fold, fold.kept);
+    const insightWave = await insightWaveOf(fold);
     const window = machineWindow(asked, at, insightWave);
     const facts = await readRunFacts({ wave: fold.id }, { samples: window });
     return insightsOf({ scope: "wave", wave: insightWave, at, facts, window, failures: await waveFailures(insightWave, facts) });
   }
   const window = machineWindow(asked, at, null);
   const files = await listWaves({ scope: "all" });
-  const waves = files.flatMap(({ fold }) => (fold.kept === undefined ? [] : [keptWave(fold, fold.kept)]));
+  const keptFolds = files.map(({ fold }) => fold).filter((fold) => fold.kept !== undefined);
+  const waves = await Promise.all(keptFolds.map((fold) => insightWaveOf(fold)));
   const [landings, facts, failures] = await Promise.all([landingsOf(waves), readRunFacts("all", { samples: window }), plansFailures(waves)]);
   return insightsOf({ scope: "all", waves, landings, at, facts, window, failures });
 }
@@ -150,19 +151,17 @@ async function plansFailures(waves: readonly InsightWave[]): Promise<ToolFailure
   return logs.flat();
 }
 
-function keptWave(fold: WaveFold, kept: NonNullable<WaveFold["kept"]>): InsightWave {
-  return { id: fold.id, tag: fold.tag, plan: fold.plan ?? "", began: kept.began, ended: kept.ended, table: kept.table, runs: kept.runs, tasks: kept.tasks, titles: titlesOf(fold), specifications: fold.specifications ?? [] };
+/** The wave from its kept record, else computed now from `look` (read here when the caller has none). */
+export async function insightWaveOf(fold: WaveFold, look?: WaveLook): Promise<InsightWave> {
+  const { began, ended, table, runs, tasks } = fold.kept ?? (await liveFigures(look ?? (await lookWave(fold.id))));
+  const titles = Object.fromEntries(fold.tasks.map((task) => [task.key, task.title]));
+  return { id: fold.id, tag: fold.tag, plan: fold.plan ?? "", began, ended, table, runs, tasks, titles, specifications: fold.specifications ?? [] };
 }
 
-/** A wave without a kept record, computed now; its start as a kept record takes it (its declaration before it started). */
-async function liveWave(fold: WaveFold): Promise<InsightWave> {
-  const look = await lookWave(fold.id);
+/** What a kept record would hold, computed now; the start of a wave not yet started is its declaration. */
+async function liveFigures(look: WaveLook): Promise<Pick<InsightWave, "began" | "ended" | "table" | "runs" | "tasks">> {
   const table = await computeWaveTable(look);
-  return { id: fold.id, tag: fold.tag, plan: fold.plan ?? "", began: look.began ?? look.view.createdAt, ended: look.ended, table, runs: look.runs, tasks: look.view.tasks, titles: titlesOf(fold), specifications: fold.specifications ?? [] };
-}
-
-function titlesOf(fold: WaveFold): Record<string, string> {
-  return Object.fromEntries(fold.tasks.map((task) => [task.key, task.title]));
+  return { began: look.began ?? look.view.createdAt, ended: look.ended, table, runs: look.runs, tasks: look.view.tasks };
 }
 
 /** The landings of the landed plan stores among `waves`' plans. */

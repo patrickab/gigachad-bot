@@ -50,9 +50,10 @@ FACTORY_ROOT = Path.home() / ".pi" / "agent" / "factory"
 MEMORY_STORE_ROOT = Path.home() / ".pi" / "memory_store"
 _SKIPPED_FACTORY_FOLDERS = ("releases", "cache")
 
-# What the factory's log and lock writers leave beside a record; a fold is only a cache of its log.
-_DERIVED_SUFFIXES = (".tmp", ".stale", ".fold")
-# `hold` is the lock of a taken test or gates slot: views show who waits for a slot, not who holds one.
+# What the factory's log and lock writers leave beside a record; a fold is only a cache of its log, the sizes one of
+# the recorded commands. A core booking (`core-budget/bookings/<id>.json`) is no such file: views show who waits for cores.
+_DERIVED_SUFFIXES = (".tmp", ".stale", ".fold", "/core-budget/sizes.json")
+# `hold` is the lock of a taken pi-slot: views show who waits for one, not who holds one.
 _LOCK_ENDINGS = (".lock", "/lock", "/hold")
 # An id holds no dot, which tells `<id>.lock` from `<id>.start.lock` and `<file name>.lock`.
 _RUNNER_LOCK = re.compile(

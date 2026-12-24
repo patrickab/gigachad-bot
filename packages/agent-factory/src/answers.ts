@@ -118,10 +118,8 @@ export interface FeedbackEntry {
 }
 export type ScoutState = "queued" | "running" | "done" | "failed" | "cancelled";
 export const FINAL_SCOUT_STATES: readonly ScoutState[] = ["done", "failed", "cancelled"];
-export const SLOT_NAMES = ["test", "gates"] as const;
-export type SlotName = (typeof SLOT_NAMES)[number];
-/** What a runner waits for: a test-slots queue or a pi-slot. */
-export type SlotWait = SlotName | "pi-slot";
+/** What a runner waits for: cores of the machine's budget (`core-budget.ts`) or a pi-slot. */
+export type SlotWait = "cores" | "pi-slot";
 /** One way to decide an ask; exactly one option of an ask is `recommended: true`. */
 export type DecisionOption = { label: string; implications: string; recommended?: boolean };
 /** The structured fields of an ask to the supervisor. `default`: the label of the option taken when nobody answers. */
@@ -225,7 +223,7 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
   stuck: boolean;
   /** It waits for the supervisor: interrupted, stuck, or in one of `waveAttention`, whatever `running` says. */
   attention: boolean;
-  /** The slot its runner waits for (`test-slots.ts`): a test slot for a merge gate, a pi-slot for its reviewer; absent otherwise. */
+  /** What its runner waits for: cores for a gate, a pi-slot for its reviewer; absent otherwise. */
   waitingForSlot?: SlotWait;
   /** `id`: the task's id, a pending one's too (declared with it). `time`: its wall time so far in ms (`spentUntil`), 0 before it started. `stackedOn`: `stackOf` of a started task neither done nor cancelled, else []. */
   tasks: { key: string; title: string; after: string[]; stackedOn: string[]; model?: Tier; role: TaskRole; taskId: string | null; sessionId: string | null; state: State | "pending"; interrupted: boolean; usage: Usage | null; context: number | null; time: number; id: string; merged: string | null }[];

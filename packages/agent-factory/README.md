@@ -21,7 +21,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **workspace** | A long-lived worktree an outside agent edits itself (below) |
 | **pi-slot** | A folder with installed packages, held by a coder or documenter, a workspace, a wave's rebase, suite and merge (given back while it is reviewed), or a borrow. Cap: `FACTORY_PI_SLOTS`, else by memory (2, from 24 GiB 10, from 48 GiB 40) |
 | **reading folder** | A bare worktree at one commit, nothing installed, for orchestrator, architect, scout, reviewer and committer; never takes or waits for a pi-slot. Cap: `FACTORY_READING_FOLDERS`, else by memory (4, from 24 GiB 20, from 48 GiB 60); `insights` reports the waits for a folder per role |
-| **borrow** | `factory borrow -- <command>`: how a reading role runs a test: in a pi-slot at its HEAD commit, held only for the command, which also takes a test slot. `factory slot -- <command>` takes the test slot alone and runs in the caller's folder |
+| **borrow** | `factory borrow -- <command>`: how a reading role runs a test: in a pi-slot at its HEAD commit, held only for the command, which also books cores as a `probe`. `factory slot [--use check\|suite\|probe\|measurement] -- <command>` books cores alone (default `probe`) and runs in the caller's folder |
 | **thread** | An agent run in the Pi engine: a read-only role child, or a coder or documenter |
 
 ## Invariants every step keeps
@@ -115,6 +115,24 @@ The repository's contract with the factory, read from a target-branch commit, `s
 
 Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (then `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither), a wave task's merge also `FACTORY_OWN_TESTS=1` (only the changed test files); other gate runs run the whole suite.
 
+## Core budget
+
+Every gate step, `factory slot` and `factory borrow` command books cores from one budget per machine (`src/pool/core-budget.ts`), waits until they are free and cannot use more. It gets their number as `FACTORY_TEST_JOBS`; a command inside a booked one books nothing.
+
+| Key of `<home>/machine.yaml` | Default | What |
+|---|---|---|
+| `cores` | the machine's | cores of the machine |
+| `reserved` | 4 | cores never booked |
+| `suiteCores` | 8 | cores of a `suite` or `measurement`, the most a `check` or `probe` books |
+| `suites` | 2 | suites at once |
+
+- The file is optional and read at every look: a change acts at once
+- An invalid file fails every booking, waiting ones too, with an error naming the file and the key; a gate run then throws and gives no verdict
+- **Uses**: `check` a step of `gates`; `suite` the other steps of a wave's or plan's landing and of a proof; `probe` those of a task's merge, and `factory slot` without `--use`; `measurement` runs with no other booked command beside it
+- `--use <use>` counts only as the first argument of `factory slot`; `--use=<use>` is not supported
+- **Order**: checks, then merges, then agents, the oldest first in each. A later one passes only on cores those ahead cannot use now, and not where it would delay an older one that waited over 10 minutes
+- **Browsers** never wait: each live one counts 2 cores, all together at most 8 and never so many that no suite could start. One started while the budget is full runs over it until a command ends
+
 ## Install
 
 ```bash
@@ -142,6 +160,7 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 | `<home>/tool-server/` | the tool server's state |
 | `<home>/agents/<caller>.jsonl` | per agent launch, per task, wave, workspace, plan store or session |
 | `<home>/agents.yaml` | per-machine `agents` override |
+| `<home>/machine.yaml`, `core-budget/` | the core budget's sizes; its bookings, held and waiting |
 | `<home>/run-facts/` | what runs recorded for the statistics: launches, spans, gates, provider events; `machine/` the machine facts (below) |
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |

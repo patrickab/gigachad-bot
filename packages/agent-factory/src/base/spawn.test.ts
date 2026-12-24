@@ -3,14 +3,17 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { until } from "../task/core-test-kit.ts";
-import { AGENTS_SLICE, STANDING_SLICE } from "./control-group.ts";
+import { AGENTS_SLICE, BROWSER_SLICE, STANDING_SLICE } from "./control-group.ts";
 import { lockFile, startRunner } from "./lock.ts";
-import { holdFactoryCpuWeight, spawnDetached } from "./spawn.ts";
+import { browserScope, holdBrowserCpuQuota, holdFactoryCpuWeight, spawnDetached } from "./spawn.ts";
 
 const savedPath = process.env.PATH;
+const savedRuntimeDirectory = process.env.XDG_RUNTIME_DIR;
 const dirs: string[] = [];
 afterEach(() => {
   process.env.PATH = savedPath;
+  if (savedRuntimeDirectory === undefined) delete process.env.XDG_RUNTIME_DIR;
+  else process.env.XDG_RUNTIME_DIR = savedRuntimeDirectory;
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -53,6 +56,64 @@ describe("holdFactoryCpuWeight", () => {
     ["without a user manager nothing is attempted", { weight: null, hasUserManager: false }, null],
   ])("%s", async (_name, world, commandLine) => {
     expect(await holdWith(world)).toBe(commandLine);
+  });
+});
+
+describe("browsers", () => {
+  /** A runtime folder, also the only one on PATH, with stand-ins for the systemd commands; `systemctl` records its command line. */
+  function browserWorld(world: { hasUserManager: boolean; hasSystemdRun: boolean; quota?: string }) {
+    const dir = mkdtempSync(join(tmpdir(), "factory-browsers-"));
+    dirs.push(dir);
+    const called = join(dir, "called");
+    writeFileSync(join(dir, "systemctl"), `#!/bin/sh\necho "$*" > '${called}'\n`, { mode: 0o755 });
+    const systemdRun = join(dir, "systemd-run");
+    if (world.hasSystemdRun) writeFileSync(systemdRun, "#!/bin/sh\n", { mode: 0o755 });
+    mkdirSync(join(dir, "systemd"));
+    if (world.hasUserManager) writeFileSync(join(dir, "systemd", "private"), "");
+    if (world.quota !== undefined) {
+      const dropIns = join(dir, "systemd", "user.control", `${BROWSER_SLICE}.d`);
+      mkdirSync(dropIns, { recursive: true });
+      writeFileSync(join(dropIns, "50-CPUQuota.conf"), `# created via "systemctl set-property"\n[Slice]\nCPUQuota=${world.quota}\n`);
+    }
+    process.env.PATH = dir;
+    process.env.XDG_RUNTIME_DIR = dir;
+    return { called, systemdRun };
+  }
+  const COMMAND = ["agent-browser", "fill", "@e1", "costs $$5 ${HOME}"];
+
+  test("the scope places the command, unchanged, in the browser slice with 2 cores", () => {
+    const { systemdRun } = browserWorld({ hasUserManager: true, hasSystemdRun: true, quota: "800.00%" });
+    const scope = browserScope(COMMAND);
+    const separator = scope.indexOf("--");
+    expect(scope[0]).toBe(systemdRun);
+    expect(scope.slice(1, separator)).toEqual(expect.arrayContaining(["--user", "--scope", "--expand-environment=no", "--slice=factory-browsers.slice", "--property=CPUQuota=200%"]));
+    expect(scope.slice(separator + 1)).toEqual(COMMAND);
+  });
+
+  test.each([
+    ["a user manager", { hasUserManager: false, hasSystemdRun: true }],
+    ["systemd-run", { hasUserManager: true, hasSystemdRun: false }],
+  ])("without %s the command stays as it is", (_name, world) => {
+    browserWorld(world);
+    expect(browserScope(COMMAND)).toEqual(COMMAND);
+  });
+
+  test.each([
+    ["a missing quota", undefined],
+    ["another quota", "400.00%"],
+  ])("%s is set on the slice before a browser is placed", async (_name, quota) => {
+    const { called } = browserWorld({ hasUserManager: true, hasSystemdRun: true, quota });
+    browserScope(COMMAND);
+    await until(() => existsSync(called) && readFileSync(called, "utf8") !== "");
+    expect(readFileSync(called, "utf8")).toBe("--user set-property --runtime factory-browsers.slice CPUQuota=800%\n");
+  });
+
+  test.each([
+    ["a quota that holds", { hasUserManager: true, hasSystemdRun: true, quota: "800.00%" }],
+    ["a missing user manager", { hasUserManager: false, hasSystemdRun: true }],
+  ])("%s starts no process", (_name, world) => {
+    browserWorld(world);
+    expect(holdBrowserCpuQuota()).toBe(false);
   });
 });
 

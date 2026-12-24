@@ -1,6 +1,6 @@
 /**
  * The recorded run facts (contract run-facts): their types and enumerations, the one writer (`recordRunFact`,
- * `storeText`) and the one reader (`readRunFacts`, `readPromptText`); also the tool-failure log's record and location,
+ * `storeText`) and the one reader (`readRunFacts`, `readRecentCommands`, `readPromptText`); also the tool-failure log's record and location,
  * which `stats/tool-failures.ts` builds on, so a failed write here can land in it.
  * - Store under `<factoryHome()>/run-facts/`, outside every session folder: `waves/<wave>.jsonl` (a wave's facts),
  *   `plans/<plan>.jsonl` (spec inputs), `unscoped.jsonl` (facts of no wave), `sessions/<session>` (the wave of a
@@ -16,14 +16,14 @@
  * - Writes never throw: a failure becomes a tool failure of the factory (`by` "factory") and the caller goes on
  */
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, appendFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, appendFile, stat } from "node:fs/promises";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { line, Log, record, text } from "memory-store";
 import { CONTEXT_PART_KINDS, TASK_ROLES, type AgentType, type CommandFact, type ContextPartKind, type GateKind, type MachineSample, type MachineUsage, type MapCoverage, type ProviderEventKind, type Tier, type UsageSubject } from "../answers.ts";
 import { factoryHome } from "./settings.ts";
 import { memoryStoreRoot } from "./store.ts";
-import { errorText, ifMissing, readJsonl, writeAtomic } from "./util.ts";
+import { errorText, ifMissing, jsonLines, readJsonl, writeAtomic } from "./util.ts";
 
 /** agent: launch to exit; slot_wait: before a launch; review_wait: a round before its reviewer; answer_wait: on a question; landing: a wave's landing, gates excluded. */
 export type SpanKind = "agent" | "slot_wait" | "review_wait" | "answer_wait" | "landing";
@@ -323,6 +323,25 @@ async function readSamples(window: TimeWindow): Promise<StoredFact[]> {
   const lines = await Promise.all(touchedDays.map((day) => readJsonl<StoredFact>(join(samplesDir(), `${day}.jsonl`))));
   const [fromMs, toMs] = [Date.parse(window.from), Date.parse(window.to)];
   return lines.flat().filter((sample) => sample.fact === "machine_sample" && Date.parse(sample.at) >= fromMs && Date.parse(sample.at) < toMs);
+}
+
+/** How much of the end of one file `readRecentCommands` reads: some thousand facts. */
+const RECENT_TAIL_BYTES = 2 * 1024 * 1024;
+
+/** The commands of all scopes that ended since `sinceMs`, read only from the ends of the files written since then. */
+export async function readRecentCommands(sinceMs: number): Promise<CommandFact[]> {
+  const waveFiles = await ifMissing(readdir(join(machineDir(), "waves")), [] as string[]);
+  const paths = [scopeFile(machineDir(), null), ...waveFiles.map((name) => join(machineDir(), "waves", name))];
+  const lines = await Promise.all(paths.map((path) => readRecentLines(path, sinceMs)));
+  return foldFacts(lines.flat()).commands.filter((command) => Date.parse(command.endedAt) >= sinceMs);
+}
+
+async function readRecentLines(path: string, sinceMs: number): Promise<StoredFact[]> {
+  const file = await ifMissing(stat(path), null);
+  if (file === null || file.mtimeMs < sinceMs) return [];
+  // A line the cut tears is skipped by `jsonLines`.
+  const tail = Bun.file(path).slice(Math.max(0, file.size - RECENT_TAIL_BYTES));
+  return jsonLines<StoredFact>(await tail.text());
 }
 
 /**

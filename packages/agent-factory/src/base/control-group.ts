@@ -18,6 +18,8 @@ export const AGENTS_SLICE = "factory-agents.slice";
 export const STANDING_SLICE = "factory-agents-standing.slice";
 /** Holds one unit per measured command that runs now, nothing else. */
 export const HEAVY_SLICE = "factory-heavy.slice";
+/** Holds the scope of every agent-browser command that may start a browser; the browser lives on in it (`spawn.ts`). */
+export const BROWSER_SLICE = "factory-browsers.slice";
 /** Holds all of the above, as systemd nests a slice by the dashes of its name: its CPU weight is the whole factory's. */
 export const FACTORY_SLICE = "factory.slice";
 
@@ -61,7 +63,7 @@ export function ownControlGroup(processGroupFile = "/proc/self/cgroup"): string 
 }
 
 /** The group of a factory slice of this user; a unit in it is the subdirectory of the unit's name. */
-export function sliceControlGroup(slice: typeof FACTORY_SLICE | typeof AGENTS_SLICE | typeof HEAVY_SLICE): string {
+export function sliceControlGroup(slice: typeof FACTORY_SLICE | typeof AGENTS_SLICE | typeof HEAVY_SLICE | typeof BROWSER_SLICE): string {
   const uid = process.getuid?.();
   const factoryGroup = join(CONTROL_GROUP_ROOT, "user.slice", `user-${uid}.slice`, `user@${uid}.service`, FACTORY_SLICE);
   return slice === FACTORY_SLICE ? factoryGroup : join(factoryGroup, slice);

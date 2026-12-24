@@ -3,8 +3,8 @@
  * first failing one. Round gates, merge gates, a wave's suite and the gate proof all call it.
  * - A failed step runs once more; failing, then passing, it counts as passed and `flaky`. No rerun after exit
  *   `INFRA_EXIT`, a kill or a timeout, nor for a step whose trailer (`rerunsTrailer`, last output line) says it reran itself
- * - Each run holds a slot: the gates queue for a step of `gatesQueue`, else the test queue (`test-slots.ts`)
- * - Each run is measured (`runMeasured`) for `recordAs`, but not inside a command that holds a test slot: that one is
+ * - Each run books its cores (`coreRequest`) and is measured for `recordAs` through `runBooked` of `pool/core-budget.ts`,
+ *   which alone decides that a run inside a booked command does neither
  * - Before its first step a run refreshes the packages of its root when that is a pi-slot folder (`refreshSlotPackages`),
  *   so a lockfile changed since the folder was prepared never runs the gates on old `node_modules`
  * - Throws only for an empty root, its own git failure or a failed package refresh; a failing command is a verdict
@@ -12,19 +12,19 @@
  *   before the step from the worktree as it is then; a git failure computing them leaves both unset and the step runs
  * - A task gate step's whole output may hold the selection line (`factory-tests: …`, contract task-gate-env): its step
  *   keeps the last valid one as `selection`; it never changes the verdict, which stays the exit code's
- * - Every run with a step records one gate fact (contract run-facts) for its caller's `recordAs`: queue wait before
- *   the first slot, each step's time and exit, the tests counted in the steps' output tails, the flaky names
+ * - Every run with a step records one gate fact (contract run-facts) for its caller's `recordAs`: the wait for
+ *   the first step's cores, each step's time and exit, the tests counted in the steps' output tails, the flaky names
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { git, removeUntracked, worktreeChangedPaths } from "../base/git.ts";
-import { runMeasured } from "../base/machine-usage.ts";
 import { recordRunFact, type GateFact } from "../base/run-facts.ts";
 import type { CommandResult, Exec } from "../base/run.ts";
+import type { CoreBooking } from "../answers.ts";
 import { INFRA_EXIT, OUTPUT_TAIL_CHARS, passed } from "./state.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
-import { slotPool, withSlot } from "../pool/test-slots.ts";
+import { runBooked, type CoreRequest } from "../pool/core-budget.ts";
 
 export type GateVerdict = "passed" | "flaky" | "failed" | "infra";
 
@@ -92,7 +92,7 @@ export interface GateTree {
   base?: () => Promise<string>;
   /** A wave task's merge: steps get `FACTORY_OWN_TESTS=1`, which asks a test gate for the changed test files alone. */
   ownTests?: boolean;
-  /** Steps equal to one of these take the gates queue, every other step a test slot. */
+  /** Steps equal to one of these book their cores as checks, which go before every other command. */
   gatesQueue: readonly string[][];
   /** The worktree was clean before: untracked files after the steps are their output and are removed. */
   clean?: boolean;
@@ -186,7 +186,7 @@ function gateFact(recordAs: GateRecord, run: GateRun, queuedAt: string, startedA
     plan: recordAs.plan,
     task: recordAs.task,
     queuedAt,
-    // A run cut short in the queue never got a slot: its whole time was the wait.
+    // Never started: a run cut short while it waited, whose whole time was the wait.
     startedAt: startedAt ?? endedAt,
     endedAt,
     steps: run.steps.map((step) => ({ name: step.argv.join(" "), durationMs: step.durationMs, exit: step.exitCode ?? KILLED_EXIT })),
@@ -207,19 +207,19 @@ export async function runGates(list: readonly string[][], tree: GateTree): Promi
   if (list.length > 0) await refreshSlotPackages(tree.root);
   const queuedAt = new Date().toISOString();
   let startedAt: string | null = null;
-  const run = await runSteps(list, tree, () => {
-    startedAt ??= new Date().toISOString();
+  const run = await runSteps(list, tree, (at) => {
+    startedAt ??= at;
   });
   if (run.steps.length > 0) await recordRunFact({ fact: "gate", ...gateFact(tree.recordAs, run, queuedAt, startedAt) });
   return run;
 }
 
-/** `runGates` without its fact; `onSlot` is called each time a step got its slot. */
-async function runSteps(list: readonly string[][], tree: GateTree, onSlot: () => void): Promise<GateRun> {
+/** `runGates` without its fact; `onStart` is told each time a step got its cores and each time its command starts. */
+async function runSteps(list: readonly string[][], tree: GateTree, onStart: (at: string) => void): Promise<GateRun> {
   const steps: GateStep[] = [];
   try {
     for (const argv of list) {
-      const { result, flaky } = await runStep(argv, tree, onSlot);
+      const { result, flaky } = await runStep(argv, tree, onStart);
       const step = gateStep(argv, result, flaky);
       const selection = tree.base === undefined ? null : testSelection(result.output);
       if (selection !== null) step.selection = selection;
@@ -246,25 +246,31 @@ function failedVerdict(result: CommandResult): GateVerdict {
   return result.exitCode === INFRA_EXIT && !result.killed ? "infra" : "failed";
 }
 
+/** What the step `argv` books: a check, the full suite of a landing, else the affected tests (`probe`). */
+function coreRequest(argv: string[], { gatesQueue, recordAs: { kind } }: GateTree): CoreRequest {
+  const by = kind === "task" ? "agent" : "merge";
+  const isCheck = gatesQueue.some((gate) => JSON.stringify(gate) === JSON.stringify(argv));
+  if (isCheck) return { use: "check", by };
+  const isFullSuite = kind === "landing" || kind === "plan" || kind === "proof";
+  return { use: isFullSuite ? "suite" : "probe", by };
+}
+
 /** One step, once more when it failed and may (`rerunnable`), did not rerun inside and `stop` allows. */
-async function runStep(argv: string[], tree: GateTree, onSlot: () => void): Promise<{ result: CommandResult; flaky: string[] | null }> {
-  const isGatesQueue = tree.gatesQueue.some((gate) => JSON.stringify(gate) === JSON.stringify(argv));
-  const pool = isGatesQueue ? slotPool("gates") : slotPool();
-  const isInsideMeasured = slotPool().held;
-  const run = (env: Record<string, string>): Promise<CommandResult> => {
-    onSlot();
-    const options = { cwd: tree.root, env };
-    if (isInsideMeasured) return tree.exec(argv, options);
-    const { wave, plan, task } = tree.recordAs;
-    const subject = { wave, plan, task, agent: null };
-    return runMeasured(argv, { ...options, exec: tree.exec, use: isGatesQueue ? "check" : "suite", command: argv.join(" "), subject });
+async function runStep(argv: string[], tree: GateTree, onStart: (at: string) => void): Promise<{ result: CommandResult; flaky: string[] | null }> {
+  const { wave, plan, task } = tree.recordAs;
+  // Inside a booked command nothing is booked: there only the command's own start tells when the step began.
+  const exec: Exec = (...call) => {
+    onStart(new Date().toISOString());
+    return tree.exec(...call);
   };
-  const slotted = () => withChangeEnv(tree, (changeEnv) => withSlot(pool, tree.stop, (slotEnv) => run({ ...slotEnv, ...changeEnv })));
-  const first = await slotted();
+  const onBooked = ({ gotAt }: CoreBooking) => onStart(gotAt);
+  const options = { cwd: tree.root, exec, stop: tree.stop, onBooked, command: argv.join(" "), subject: { wave, plan, task, agent: null } };
+  const run = () => withChangeEnv(tree, (env) => runBooked(argv, coreRequest(argv, tree), { ...options, env }));
+  const first = await run();
   const inner = innerReruns(first.output);
   if (passed(first)) return { result: first, flaky: inner.flaky.length > 0 ? inner.flaky : null };
   if (inner.reran || !rerunnable(first) || tree.stop()) return { result: first, flaky: null };
-  const second = await slotted();
+  const second = await run();
   const result = { ...second, durationMs: first.durationMs + second.durationMs };
   if (!passed(second)) return { result, flaky: null };
   const names = [...new Set([...failingTests(first.output), ...innerReruns(second.output).flaky])].slice(0, MAX_NAMES);

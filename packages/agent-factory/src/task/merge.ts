@@ -147,7 +147,7 @@ export interface MergeInput {
   gated?: string | null;
   /** Move the target at once, whichever merge has its turn: for a merge without gates, which must not wait for theirs. */
   skipsQueue?: boolean;
-  /** Ends a wait for a test slot (a cancel, a stopping runner). */
+  /** Ends a gate's wait for cores (a cancel, a stopping runner). */
   stop?: () => boolean;
   /**
    * Land an `asIs` branch as one commit (every wave's landing): `ref` is set to the gated tip first, `message` gets
@@ -596,7 +596,7 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
         cleanup,
         ...(input.baseEnv ? { base: async () => onto, ownTests: input.ownTests } : {}),
         recordAs: { kind: input.recordAs.kind, wave: input.recordAs.wave, plan: input.recordAs.plan, task: input.recordAs.task },
-        // A type check of `gates` must not queue behind test runs: it takes the gates queue, every other command a test slot.
+        // A type check of `gates` must not queue behind test runs: it books its cores as a check, which goes first.
         gatesQueue: config.gates,
         // Checked clean above: what lies untracked after the gates is their output, which a retry must not see.
         clean: asIs,

@@ -109,6 +109,8 @@ describe.skipIf(!hasUserManager)("with a user manager", () => {
   const heavyGroup = sliceControlGroup(HEAVY_SLICE);
   /** The script's own group, as the control group directory's last part. */
   const WRITE_GROUP = "cat /proc/self/cgroup > group";
+  /** Above bun's default of 5 s: the case waits out the grace that leftover processes get. */
+  const LEFTOVER_TEST_TIMEOUT_MS = 30_000;
   const unitOf = (file: string) => readFileSync(join(home, file), "utf8").trim().split("/").at(-1)!;
 
   /** Whether `pid` runs; a zombie waits for its parent and does nothing. */
@@ -153,7 +155,7 @@ describe.skipIf(!hasUserManager)("with a user manager", () => {
     await measuredProbe(shell(`${WRITE_GROUP}; setsid sh -c 'trap "" TERM; echo $$ > left; while :; do sleep 1; done' >/dev/null 2>&1 & while [ ! -s left ]; do sleep 0.01; done; ${end}`), options);
     expect(isRunning(Number(readFileSync(join(home, "left"), "utf8")))).toBe(false);
     expect(unitsInGroup(heavyGroup) ?? []).not.toContain(unitOf("group"));
-  });
+  }, LEFTOVER_TEST_TIMEOUT_MS);
 
   test("a watcher in a session of its own that outlives the command finishes its clean-up", async () => {
     const watcher = 'while kill -0 "$1" 2>/dev/null; do sleep 1; done; rm folder/file; rmdir folder';

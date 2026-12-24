@@ -8,8 +8,10 @@
  * - A sum or peak of nothing known is null, never 0
  */
 import { TASK_ROLES, type AgentType, type CommandFact, type CommandInsight, type Insights, type MachineInsight, type MachineSample, type MachineUsage, type PressurePoint, type Spread, type SubjectUsage, type UsageSum } from "../answers.ts";
-import { known, quantile, sumKnown } from "../agents/metrics.ts";
+import { known, sumKnown } from "../agents/metrics.ts";
+import { coresUsed } from "../base/machine-usage.ts";
 import type { LaunchFact, RunFacts, TimeWindow } from "../base/run-facts.ts";
+import { quantile } from "../base/util.ts";
 import type { InsightWave } from "./insights.ts";
 
 const HOUR_MS = 3_600_000;
@@ -102,12 +104,6 @@ function commandOf(runs: readonly CommandWork[], window: TimeWindow): CommandIns
   const facts = runs.map((run) => run.fact);
   const windowHours = (Date.parse(window.to) - Date.parse(window.from)) / HOUR_MS;
   return { use, command, runs: count, unmeasured, runsPerHour: count / windowHours, ...usage, coresUsed: spreadOf(facts.map(coresUsed)), coreWaitMs: spreadOf(facts.map(coreWaitMs)) };
-}
-
-function coresUsed({ usage, startedAt, endedAt }: CommandFact): number | null {
-  const runMs = Date.parse(endedAt) - Date.parse(startedAt);
-  if (usage.cpuUserMs === null || usage.cpuSystemMs === null || runMs <= 0) return null;
-  return (usage.cpuUserMs + usage.cpuSystemMs) / runMs;
 }
 
 function coreWaitMs({ booking }: CommandFact): number | null {

@@ -4,9 +4,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { restoreEnv, until } from "./core-test-kit.ts";
 import { failingTests, rerunsTrailer, runGates, testSelection, type GateRecord, type GateTree } from "./gates.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { type CommandResult, runCommand } from "../base/run.ts";
+import { type CoreRequest, isWaitingForCores, lookCores, runBooked } from "../pool/core-budget.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -76,14 +78,22 @@ describe("the gate fact", () => {
 });
 
 describe("the command facts of a gate run", () => {
-  const heldSlot = process.env.FACTORY_SLOT_HELD;
+  const savedEnv = { ...process.env };
+  /** A factory home of the test's own: a check books 2 cores, a probe and a suite all 4, so the machine's real browsers count nothing. */
   beforeEach(() => {
+    const agentDir = mkdtempSync(join(tmpdir(), "factory-gates-home-"));
+    dirs.push(agentDir);
+    mkdirSync(join(agentDir, "factory"));
+    writeFileSync(join(agentDir, "factory", "machine.yaml"), "cores: 4\nreserved: 0\nsuiteCores: 4\n");
+    process.env.PI_CODING_AGENT_DIR = agentDir;
     delete process.env.FACTORY_SLOT_HELD;
+    delete process.env.FACTORY_TEST_JOBS;
   });
-  afterEach(() => {
-    if (heldSlot === undefined) delete process.env.FACTORY_SLOT_HELD;
-    else process.env.FACTORY_SLOT_HELD = heldSlot;
-  });
+  afterEach(() => restoreEnv(savedEnv));
+
+  /** Runs `body` while a probe holds so many cores that no other probe may start. */
+  const whileProbeHeld = (body: () => Promise<void>) =>
+    runBooked(["holder"], { use: "probe", by: "agent" }, { cwd: tmpdir(), exec: async () => (await body(), result(0)) });
 
   const steps = [["sh", "-c", "echo types"], ["sh", "-c", "[ -e ran ] || { touch ran; exit 1; }"]];
   function recordedTree(): GateTree & { recordAs: { wave: string } } {
@@ -97,21 +107,80 @@ describe("the command facts of a gate run", () => {
     const tree = recordedTree();
     expect((await runGates(steps, tree)).verdict).toBe("flaky");
     const { commands, gates } = await readRunFacts({ wave: tree.recordAs.wave });
-    const [check, suite] = steps.map((step) => step.join(" "));
+    const [check, probe] = steps.map((step) => step.join(" "));
     expect(commands.map(({ use, command, exit }) => ({ use, command, exit }))).toEqual([
       { use: "check", command: check, exit: 0 },
-      { use: "suite", command: suite, exit: 1 },
-      { use: "suite", command: suite, exit: 0 },
+      { use: "probe", command: probe, exit: 1 },
+      { use: "probe", command: probe, exit: 0 },
     ]);
     for (const { wave, plan, task } of commands) expect({ wave, plan, task }).toEqual({ wave: tree.recordAs.wave, plan: "plan-a", task: "task-a" });
-    expect(gates.map((gate) => gate.steps.map((step) => step.name))).toEqual([[check, suite]]);
+    expect(gates.map((gate) => gate.steps.map((step) => step.name))).toEqual([[check, probe]]);
   });
 
-  test("none inside a command that holds a slot, which is measured itself", async () => {
-    process.env.FACTORY_SLOT_HELD = "1";
+  test.each<[GateRecord["kind"], CoreRequest, CoreRequest]>([
+    ["task", { use: "check", by: "agent" }, { use: "probe", by: "agent" }],
+    ["merge", { use: "check", by: "merge" }, { use: "probe", by: "merge" }],
+    ["landing", { use: "check", by: "merge" }, { use: "suite", by: "merge" }],
+    ["plan", { use: "check", by: "merge" }, { use: "suite", by: "merge" }],
+    ["proof", { use: "check", by: "merge" }, { use: "suite", by: "merge" }],
+  ])("a gate run of kind %s books a step of the gates queue as %o, another as %o", async (kind, check, other) => {
+    const wave = crypto.randomUUID();
+    const held: CoreRequest[] = [];
+    const exec = async () => {
+      held.push(...(await lookCores()).held.map(({ use, by }) => ({ use, by })));
+      return result(0);
+    };
+    await runGates([["types"], ["tests"]], fakeTree({}, { exec, gatesQueue: [["types"]], recordAs: { kind, wave, plan: null, task: null } }));
+    expect(held).toEqual([check, other]);
+    const { commands } = await readRunFacts({ wave });
+    const booked = (use: CoreRequest["use"], cores: number) => ({ use, booking: { cores, askedAt: expect.any(String), gotAt: expect.any(String) } });
+    expect(commands.map(({ use, booking }) => ({ use, booking }))).toEqual([booked(check.use, 2), booked(other.use, 4)]);
+  });
+
+  test("a check sees the held mark and its cores as test jobs", async () => {
+    const check = ["sh", "-c", '[ "$FACTORY_SLOT_HELD $FACTORY_TEST_JOBS" = "1 2" ]'];
+    expect((await runGates([check], { ...recordedTree(), gatesQueue: [check] })).verdict).toBe("passed");
+  });
+
+  test("the gate starts when its first step holds its cores, not while that step waits", async () => {
     const tree = recordedTree();
-    await runGates(steps, tree);
-    expect((await readRunFacts({ wave: tree.recordAs.wave })).commands).toEqual([]);
+    let gate: ReturnType<typeof runGates> | null = null;
+    let releasedAt = "";
+    await whileProbeHeld(async () => {
+      gate = runGates([["true"]], tree);
+      await until(() => isWaitingForCores([process.pid]));
+      releasedAt = new Date().toISOString();
+    });
+    await gate;
+    const { commands, gates } = await readRunFacts({ wave: tree.recordAs.wave });
+    expect(gates[0].queuedAt <= releasedAt && releasedAt <= gates[0].startedAt).toBe(true);
+    expect(gates[0].startedAt).toBe(commands[0].booking!.gotAt);
+  });
+
+  test("inside a booked command a gate run books and measures nothing, and starts when its first command does", async () => {
+    const tree = recordedTree();
+    await whileProbeHeld(async () => {
+      process.env.FACTORY_SLOT_HELD = "1";
+      const run = await runGates([["sleep", "0.05"]], tree);
+      expect(run.verdict).toBe("passed");
+      expect((await lookCores()).held).toHaveLength(1);
+    });
+    const { commands, gates } = await readRunFacts({ wave: tree.recordAs.wave });
+    expect(commands).toEqual([]);
+    expect(gates).toHaveLength(1);
+    expect(gates[0].startedAt < gates[0].endedAt).toBe(true);
+  });
+
+  test("a stop while the step waits for cores ends the gate without running it", async () => {
+    let isStopped = false;
+    const tree = fakeTree({ t: [result(0)] }, { stop: () => isStopped });
+    await whileProbeHeld(async () => {
+      const gate = runGates([["t"]], tree);
+      await until(() => isWaitingForCores([process.pid]));
+      isStopped = true;
+      expect(await gate).toMatchObject({ verdict: "failed", steps: [{ exitCode: null, killed: true }] });
+    });
+    expect(tree.runs.t).toBeUndefined();
   });
 });
 
@@ -167,7 +236,8 @@ describe("runGates", () => {
   });
 
   test("no rerun when stop says so", async () => {
-    const tree = fakeTree({ t: [result(1), result(0)] }, { stop: () => true });
+    const tree = fakeTree({ t: [result(1), result(0)] });
+    tree.stop = () => tree.runs.t === 1;
     expect((await runGates([["t"]], tree)).verdict).toBe("failed");
     expect(tree.runs.t).toBe(1);
   });

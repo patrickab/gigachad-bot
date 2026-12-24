@@ -1,16 +1,20 @@
 /**
- * The detached spawn of a factory runner, in its own process group, its output appended to a log file.
+ * Where the factory's processes are placed: the detached spawn of a runner, in its own process group, its output
+ * appended to a log file, and the scope of a browser.
  * - `runnerSpawn` is the one place that decides a systemd user scope (when `systemd-run` is on PATH), in the slice of
  *   all runners and agents or, inside it, that of the standing runners
  * - `holdFactoryCpuWeight` makes everything the factory runs yield a busy CPU to the user's own programs
- * - A scope whose `systemd-run` fails at once is not a runner: the plain detached spawn takes its place, so the lock
+ * - `browserScope` limits a browser to its own cores, `holdBrowserCpuQuota` all browsers together: they never wait for
+ *   cores, so their use must not exceed what the core budget counts for them (`pool/core-budget.ts` counts by the same
+ *   `CORES_PER_BROWSER` and `MAX_BROWSER_CORES`)
+ * - A runner's scope whose `systemd-run` fails at once is not a runner: the plain detached spawn takes its place, so the lock
  *   is never handed to a dead pid
  * - Imports only node built-ins and `control-group.ts`, which keeps to them too: a task's runner imports it
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { AGENTS_SLICE, FACTORY_SLICE, STANDING_SLICE, readCpuWeight, sliceControlGroup } from "./control-group.ts";
+import { AGENTS_SLICE, BROWSER_SLICE, FACTORY_SLICE, STANDING_SLICE, readCpuWeight, sliceControlGroup } from "./control-group.ts";
 
 /** The environment of the runners a caller starts (`process.env` when it gives none). */
 export type RunnerEnv = Record<string, string | undefined>;
@@ -25,6 +29,12 @@ export function onPath(binary: string): string | null {
  * else needs. Only the weight of `factory.slice` does that; a runner's own ranks it among the factory's units.
  */
 const RUNNER_CPU_WEIGHT = 20;
+
+/** The most cores one browser, and all browsers together, may use: their CPU quotas, and what the core budget counts. */
+export const CORES_PER_BROWSER = 2;
+export const MAX_BROWSER_CORES = 8;
+const BROWSER_CPU_QUOTA_PERCENT = CORES_PER_BROWSER * 100;
+const ALL_BROWSERS_CPU_QUOTA_PERCENT = MAX_BROWSER_CORES * 100;
 
 /** Where a runner's scope is placed; the machine sampler takes only those outside `STANDING_SLICE` for work. */
 type RunnerSlice = typeof AGENTS_SLICE | typeof STANDING_SLICE;
@@ -46,27 +56,70 @@ function runnerSpawn(command: string[], env: RunnerEnv, hostEnv: RunnerEnv, syst
   return { argv: [systemdRun, "--user", "--scope", "--quiet", "--collect", `--slice=${slice}`, `--property=CPUWeight=${RUNNER_CPU_WEIGHT}`, "--", ...command], env: scopeEnv };
 }
 
-/**
- * Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices.
- * - Answers whether it had to set the weight; a weight that holds costs one file read
- * - Never throws or waits: the weight also reaches a slice that already runs, or that starts later
- */
-export function holdFactoryCpuWeight(env: RunnerEnv = process.env, factoryGroup = sliceControlGroup(FACTORY_SLICE)): boolean {
-  const runtimeDirectory = env.XDG_RUNTIME_DIR;
-  const hasUserManager = runtimeDirectory !== undefined && existsSync(join(runtimeDirectory, "systemd", "private"));
-  if (!hasUserManager || readCpuWeight(factoryGroup) === RUNNER_CPU_WEIGHT) return false;
+function hasUserManager(env: RunnerEnv): boolean {
+  return env.XDG_RUNTIME_DIR !== undefined && existsSync(join(env.XDG_RUNTIME_DIR, "systemd", "private"));
+}
+
+/** Starts the `systemctl` that sets `property` on `slice` until logout, without waiting; answers whether it could. */
+function setSliceProperty(slice: string, property: string, env: RunnerEnv): boolean {
   const systemctl = onPath("systemctl");
   if (systemctl === null) return false;
-  const setWeight = ["--user", "set-property", "--runtime", FACTORY_SLICE, `CPUWeight=${RUNNER_CPU_WEIGHT}`];
   try {
-    const child = spawn(systemctl, setWeight, { cwd: "/", detached: true, env, stdio: "ignore" });
-    // Without the priority a runner still works; the next start tries again.
+    const child = spawn(systemctl, ["--user", "set-property", "--runtime", slice, property], { cwd: "/", detached: true, env, stdio: "ignore" });
+    // Without the property the slice's units still work; the next call tries again.
     child.once("error", () => {});
     child.unref();
   } catch {
     return false;
   }
   return true;
+}
+
+/**
+ * Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices.
+ * - Answers whether it had to set the weight; a weight that holds costs one file read
+ * - Never throws or waits: the weight also reaches a slice that already runs, or that starts later
+ */
+export function holdFactoryCpuWeight(env: RunnerEnv = process.env, factoryGroup = sliceControlGroup(FACTORY_SLICE)): boolean {
+  if (!hasUserManager(env) || readCpuWeight(factoryGroup) === RUNNER_CPU_WEIGHT) return false;
+  return setSliceProperty(FACTORY_SLICE, `CPUWeight=${RUNNER_CPU_WEIGHT}`, env);
+}
+
+/**
+ * Whether the user manager holds the quota of all browsers: read from the drop-in file `set-property --runtime` leaves.
+ * The slice's control group cannot tell: it is gone whenever no browser lives, while the property stays.
+ */
+function isBrowserCpuQuotaHeld(runtimeDirectory: string): boolean {
+  const dropIn = join(runtimeDirectory, "systemd", "user.control", `${BROWSER_SLICE}.d`, "50-CPUQuota.conf");
+  try {
+    const quotaPercent = /^CPUQuota=([\d.]+)%$/m.exec(readFileSync(dropIn, "utf8"))?.[1];
+    return Number(quotaPercent) === ALL_BROWSERS_CPU_QUOTA_PERCENT;
+  } catch {
+    return false;
+  }
+}
+
+/** Makes `BROWSER_SLICE` carry the quota of all browsers, under the rules of `holdFactoryCpuWeight`. */
+export function holdBrowserCpuQuota(env: RunnerEnv = process.env): boolean {
+  if (!env.XDG_RUNTIME_DIR || !hasUserManager(env) || isBrowserCpuQuotaHeld(env.XDG_RUNTIME_DIR)) return false;
+  return setSliceProperty(BROWSER_SLICE, `CPUQuota=${ALL_BROWSERS_CPU_QUOTA_PERCENT}%`, env);
+}
+
+/**
+ * The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the
+ * command as it is without a user manager or `systemd-run`. A browser it starts stays in the scope and keeps it alive.
+ */
+export function browserScope(command: string[]): string[] {
+  const systemdRun = hasUserManager(process.env) ? onPath("systemd-run") : null;
+  if (systemdRun === null) return command;
+  holdBrowserCpuQuota();
+  return [
+    // Without `--expand-environment=no` systemd-run rewrites `${NAME}` and `$$` in text typed into a page.
+    ...[systemdRun, "--user", "--scope", "--quiet", "--collect", "--expand-environment=no"],
+    ...[`--slice=${BROWSER_SLICE}`, `--property=CPUQuota=${BROWSER_CPU_QUOTA_PERCENT}%`],
+    "--",
+    ...command,
+  ];
 }
 
 /** How long a scoped spawn must live to count: `systemd-run` that cannot reach the user manager exits sooner. */
@@ -136,7 +189,10 @@ export async function spawnDetached(command: string[], env: RunnerEnv, logPath: 
   const systemdRun = onPath("systemd-run");
   const runner = runnerSpawn(command, env, process.env, systemdRun, slice);
   const isScoped = runner.argv !== command;
-  if (isScoped) holdFactoryCpuWeight(runner.env);
+  if (isScoped) {
+    holdFactoryCpuWeight(runner.env);
+    holdBrowserCpuQuota(runner.env);
+  }
   let child = await startChild(runner.argv, runner.env, logPath, cwd);
   if (systemdRun !== null && isScoped && (await scopeFails(child, systemdRun))) child = await startChild(command, env, logPath, cwd);
   child.unref();

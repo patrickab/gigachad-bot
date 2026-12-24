@@ -9,13 +9,15 @@
  * - No scope (no user manager, or `systemd-run` failed before the wrapper left its mark): the command runs plainly, every
  *   figure null, and what it leaves behind stays
  * - Work the command hands to a service manager or container daemon runs outside its group, unseen
+ * - What readers of the facts share with it: the name a command is recorded under (`commandName`) and the cores a
+ *   recorded one used (`coresUsed`)
  * - Callers do not call it inside a measured command (`FACTORY_SLOT_HELD`)
  */
 import { randomUUID } from "node:crypto";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CommandUse, CoreBooking, MachineUsage, UsageSubject } from "../answers.ts";
+import type { CommandFact, CommandUse, CoreBooking, MachineUsage, UsageSubject } from "../answers.ts";
 import { countProcesses, HEAVY_SLICE, isUserManagerReachable, readCpuWeight, readGroupUsage, sliceControlGroup, unitsInGroup } from "./control-group.ts";
 import { launchedSubject, recordRunFact } from "./run-facts.ts";
 import { runCommand, type CommandOptions, type CommandResult, type Exec } from "./run.ts";
@@ -42,6 +44,7 @@ const UNMEASURED: Measurement = {
 };
 const NO_SUBJECT: UsageSubject = { wave: null, plan: null, task: null, agent: null };
 const COMMAND_NAME_WORDS = 2;
+const ENV_ASSIGNMENT = /^[A-Za-z_]\w*=/;
 /** How long what a command left running may go on: enough for the clean-up of `test-preload.ts` and `factory/gates.sh`. */
 const LEFTOVER_GRACE_MS = 5000;
 /** How long the end of a killed group is waited for; only a process stuck in the kernel takes longer. */
@@ -86,7 +89,7 @@ export async function runMeasured(argv: string[], options: MeasuredOptions): Pro
       fact: "command",
       ...(subject ?? (await callingAgent())),
       use,
-      command: command ?? argv.slice(0, COMMAND_NAME_WORDS).join(" "),
+      command: command ?? commandName(argv),
       booking: booking ?? null,
       startedAt,
       endedAt,
@@ -94,6 +97,23 @@ export async function runMeasured(argv: string[], options: MeasuredOptions): Pro
       ...measurement,
     });
   }
+}
+
+/**
+ * The name a command without a `command` of its own is recorded under: its first words.
+ * Those after a leading `env NAME=value ...`, whose values can differ on every run.
+ */
+export function commandName(argv: readonly string[]): string {
+  const commandStart = argv[0] === "env" ? argv.findIndex((word, index) => index > 0 && !ENV_ASSIGNMENT.test(word)) : 0;
+  const command = commandStart === -1 ? ["env"] : argv.slice(commandStart);
+  return command.slice(0, COMMAND_NAME_WORDS).join(" ");
+}
+
+/** The cores a recorded command used on average, its CPU time over its run time; null when it was not measured. */
+export function coresUsed({ usage, startedAt, endedAt }: Pick<CommandFact, "usage" | "startedAt" | "endedAt">): number | null {
+  const runMs = Date.parse(endedAt) - Date.parse(startedAt);
+  if (usage.cpuUserMs === null || usage.cpuSystemMs === null || runMs <= 0) return null;
+  return (usage.cpuUserMs + usage.cpuSystemMs) / runMs;
 }
 
 /** Whether the command can be found; one that cannot fails plainly, with the error `runCommand` gives. */

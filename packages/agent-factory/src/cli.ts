@@ -10,9 +10,9 @@
  * `--call` answers as `callAction` for the plugin (`factoryCall`) and for a start from another release
  * (`startInRelease`, contract release-starts): no role check, no view; one JSON line, `{result}` or
  * `{error: {code, message, detail?}}`. Exit codes of both: 0, 1, and 2 for `invalid`. Also `factory actions`,
- * `factory <action> --help`, `--help`, `--core-path` and `factory slot -- <command...>` (a command holding a test slot,
- * `test-slots.ts`) and `factory borrow -- <command...>` (the same in a prepared folder borrowed at the caller's HEAD,
- * `borrowed-folder.ts`, for a reading agent of the factory; its agent values name the lease's owner).
+ * `factory <action> --help`, `--help`, `--core-path` and `factory slot [--use <use>] -- <command...>` (a command on cores
+ * booked by its use, `core-budget.ts`) and `factory borrow -- <command...>` (a probe in a prepared folder borrowed at the
+ * caller's HEAD, `borrowed-folder.ts`, for a reading agent of the factory; its agent values name the lease's owner).
  *
  * - A `FactoryError` goes to stderr as `factory: <code>: <message>`, exit 1 (`invalid`: exit 2)
  */
@@ -30,11 +30,13 @@ import { agentValues, REVIEW_WAVE_ENV } from "./pi/agent-values.ts";
 import { saveDeadTaskWork } from "./task/merge.ts";
 import { REVIEW_WORKSPACE_ENV } from "./task/reviewer.ts";
 import { runInBorrowedFolder } from "./pool/borrowed-folder.ts";
+import { runBookedAttached, type CoreRequest } from "./pool/core-budget.ts";
 import type { SlotOwner } from "./pool/pi-slots.ts";
-import { runInSlot } from "./pool/test-slots.ts";
 import { errorText } from "./base/util.ts";
 
-const USAGE = "usage: factory <action> [<json params> | -] [--json | --tool | --call] | factory actions [<name>] [--json] | factory <action> --help | factory slot -- <command...> | factory borrow -- <command...> | factory --core-path | factory --help";
+const SLOT_USES: readonly CoreRequest["use"][] = ["check", "suite", "probe", "measurement"];
+const USE_FLAG = "--use";
+const USAGE = "usage: factory <action> [<json params> | -] [--json | --tool | --call] | factory actions [<name>] [--json] | factory <action> --help | factory slot [--use check|suite|probe|measurement] -- <command...> | factory borrow -- <command...> | factory --core-path | factory --help";
 const JSON_FLAG = "--json";
 const TOOL_FLAG = "--tool";
 const CALL_FLAG = "--call";
@@ -141,16 +143,28 @@ function borrowOwner(): SlotOwner {
   throw new FactoryError("refused", "only a reading agent of the factory (reviewer, orchestrator, architect, scout) borrows a folder; run the command in your own with `factory slot -- <command>`");
 }
 
-/** `factory slot -- <command...>` and `factory borrow -- <command...>`: the command's exit code, 127 when it could not run. */
-async function commandCall(name: "slot" | "borrow", args: string[]): Promise<number> {
+/** `factory slot [--use <use>] -- <command...>`. */
+async function slotCall(args: string[]): Promise<number> {
+  const [requestedUse, command] = args[0] === USE_FLAG ? [args[1], args.slice(2)] : ["probe", args];
+  const use = SLOT_USES.find((allowed) => allowed === requestedUse);
+  if (use === undefined) return fail(new FactoryError("invalid", `${USE_FLAG} takes one of ${SLOT_USES.join(", ")}, got ${requestedUse ?? "nothing"}`), false);
+  return commandCall("slot", command, (argv) => runBookedAttached(argv, { use, by: "agent" }));
+}
+
+/** `factory borrow -- <command...>`. */
+async function borrowCall(args: string[]): Promise<number> {
+  return commandCall("borrow", args, (argv) => runInBorrowedFolder(argv, { cwd: process.cwd(), owner: borrowOwner(), saveDeadHolderWork: saveDeadTaskWork }));
+}
+
+/** Runs the command of `args` through `run`: its exit code, 127 when it could not run. */
+async function commandCall(name: "slot" | "borrow", args: string[], run: (argv: string[]) => Promise<number>): Promise<number> {
   const argv = args[0] === "--" ? args.slice(1) : args;
   if (argv.length === 0) {
     process.stderr.write(`${USAGE}\n`);
     return 2;
   }
   try {
-    if (name === "slot") return await runInSlot(argv);
-    return await runInBorrowedFolder(argv, { cwd: process.cwd(), owner: borrowOwner(), saveDeadHolderWork: saveDeadTaskWork });
+    return await run(argv);
   } catch (error) {
     process.stderr.write(`factory: ${name}: ${errorText(error)}\n`);
     return 127;
@@ -168,7 +182,8 @@ async function main(args: string[]): Promise<number> {
     return 0;
   }
   if (first === "--tool-spec") return toolSpec();
-  if (first === "slot" || first === "borrow") return commandCall(first, rest);
+  if (first === "slot") return slotCall(rest);
+  if (first === "borrow") return borrowCall(rest);
   const json = rest.includes(JSON_FLAG);
   if (rest.includes("--help") || rest.includes("-h")) {
     if (first !== "actions") return actions(first, json);

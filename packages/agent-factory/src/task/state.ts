@@ -401,7 +401,7 @@ const pathList = (paths: readonly string[]): string => paths.map((path) => `- ${
 const SHELL_SAFE_WORD = /^[\w@%+=:,./-]+$/;
 const shellWord = (word: string): string => (SHELL_SAFE_WORD.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
 
-/** A failed gate: its command, exit and the last lines of its output; the rerun through a test slot shows the rest. */
+/** A failed gate: its command, exit and the last lines of its output; the rerun, which books cores, shows the rest. */
 export function commandFeedback(round: number, argv: string[], result: Pick<CommandResult, "exitCode" | "output">): string {
   const command = argv.join(" ");
   const how = result.exitCode === null ? "was killed" : `failed (exit ${result.exitCode})`;

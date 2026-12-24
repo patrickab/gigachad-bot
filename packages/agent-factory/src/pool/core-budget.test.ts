@@ -1,0 +1,372 @@
+/**
+ * The machine's core budget: who may start as a table over the pure decision, the bookings in a factory home of each
+ * test's own, with a folder there as the browsers' control group.
+ */
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { CoreBooking } from "../answers.ts";
+import { readRunFacts } from "../base/run-facts.ts";
+import { until } from "../task/core-test-kit.ts";
+import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, OVERTAKING_LIMIT_MS, readMachineBudget, runBooked } from "./core-budget.ts";
+
+describe("who may start", () => {
+  /** 16 bookable cores. */
+  const BUDGET: MachineBudget = { cores: 20, reserved: 4, suiteCores: 8, suites: 2 };
+  const NOW = Date.parse("2026-01-01T12:00:00.000Z");
+  const LONG = OVERTAKING_LIMIT_MS / 1000 + 60;
+
+  type NamedClaim = CoreClaim & { name: string };
+  const claim = (name: string, use: CoreRequest["use"], by: CoreRequest["by"], cores: number, waitedSeconds = 0): NamedClaim => ({
+    ...{ name, use, by, cores },
+    askedAt: new Date(NOW - waitedSeconds * 1000).toISOString(),
+  });
+  const held = (use: CoreRequest["use"], cores: number) => claim("held", use, "agent", cores);
+
+  const CASES: { name: string; budget?: Partial<MachineBudget>; browsers?: number; held?: NamedClaim[]; waiting: NamedClaim[]; starting: string[] }[] = [
+    {
+      name: "no more than the bookable cores",
+      held: [held("suite", 8)],
+      waiting: [claim("a", "probe", "agent", 4, 3), claim("b", "probe", "agent", 4, 2), claim("c", "probe", "agent", 4, 1)],
+      starting: ["a 4", "b 4"],
+    },
+    {
+      name: "nothing while more is held than a lowered budget allows",
+      budget: { cores: 8 },
+      held: [held("suite", 8)],
+      waiting: [claim("a", "check", "agent", 1)],
+      starting: [],
+    },
+    {
+      name: "no third suite, though its cores are free",
+      budget: { cores: 40 },
+      held: [held("suite", 8)],
+      waiting: [claim("a", "suite", "merge", 8, 2), claim("b", "suite", "merge", 8, 1)],
+      starting: ["a 8"],
+    },
+    {
+      name: "checks, then merges, then agents, the oldest first in each",
+      waiting: [
+        ...[claim("agent", "probe", "agent", 1, 9), claim("young merge", "probe", "merge", 1, 1), claim("old merge", "suite", "merge", 1, 8)],
+        ...[claim("young check", "check", "merge", 1, 1), claim("old check", "check", "agent", 1, 2)],
+      ],
+      starting: ["old check 1", "young check 1", "old merge 1", "young merge 1", "agent 1"],
+    },
+    {
+      name: "a later one on the cores the one ahead cannot use",
+      held: [held("suite", 8), held("probe", 4)],
+      waiting: [claim("big", "suite", "merge", 8, 5), claim("small", "probe", "agent", 4)],
+      starting: ["small 4"],
+    },
+    {
+      name: "not a later one on cores the one ahead takes",
+      held: [held("suite", 8)],
+      waiting: [claim("big", "suite", "merge", 8, 5), claim("small", "probe", "agent", 4, 9)],
+      starting: ["big 8"],
+    },
+    {
+      name: "no younger check while a suite past the limit waits for cores",
+      held: [held("probe", 10)],
+      waiting: [claim("suite", "suite", "agent", 8, LONG), claim("check", "check", "agent", 2)],
+      starting: [],
+    },
+    {
+      name: "a suite past the limit before the checks that keep arriving",
+      held: [held("probe", 8)],
+      waiting: [claim("suite", "suite", "agent", 8, LONG), claim("check", "check", "agent", 2)],
+      starting: ["suite 8"],
+    },
+    {
+      name: "a younger suite does not take the place of one past the limit",
+      budget: { cores: 40 },
+      held: [held("suite", 8)],
+      waiting: [claim("old", "suite", "agent", 8, LONG), claim("young", "suite", "merge", 8)],
+      starting: ["old 8"],
+    },
+    {
+      name: "a younger check beside a suite past the limit that waits for a suite to end",
+      held: [held("suite", 6), held("suite", 6)],
+      waiting: [claim("suite", "suite", "agent", 8, LONG), claim("check", "check", "agent", 2), claim("next check", "check", "agent", 2)],
+      starting: ["check 2"],
+    },
+    {
+      name: "an older one, though it delays one past the limit",
+      held: [held("probe", 10)],
+      waiting: [claim("suite", "suite", "merge", 8, LONG), claim("probe", "probe", "agent", 4, LONG + 1)],
+      starting: ["probe 4"],
+    },
+    {
+      name: "no measurement beside a command",
+      held: [held("check", 1)],
+      waiting: [claim("measurement", "measurement", "agent", 8, 5), claim("probe", "probe", "agent", 4)],
+      starting: ["probe 4"],
+    },
+    {
+      name: "a measurement once nothing is held, and no command beside it",
+      waiting: [claim("measurement", "measurement", "merge", 8, 5), claim("probe", "probe", "agent", 4), claim("suite", "suite", "agent", 4)],
+      starting: ["measurement 8"],
+    },
+    {
+      name: "no command while a measurement runs",
+      held: [held("measurement", 8)],
+      waiting: [claim("check", "check", "merge", 2), claim("measurement", "measurement", "agent", 2)],
+      starting: [],
+    },
+    {
+      name: "no younger command while a measurement past the limit waits",
+      held: [held("check", 1)],
+      waiting: [claim("measurement", "measurement", "agent", 8, LONG), claim("check", "check", "merge", 1)],
+      starting: [],
+    },
+    {
+      name: "a size above the bookable cores on all of them, with nothing beside it",
+      budget: { cores: 8 },
+      waiting: [claim("suite", "suite", "merge", 8), claim("probe", "probe", "agent", 1)],
+      starting: ["suite 4"],
+    },
+    {
+      name: "a size above the bookable cores only once all are free",
+      budget: { cores: 8 },
+      held: [held("check", 1)],
+      waiting: [claim("suite", "suite", "agent", 8)],
+      starting: [],
+    },
+    {
+      name: "one suite, not two, however many browsers live",
+      browsers: 5,
+      waiting: [claim("a", "suite", "merge", 8, 2), claim("b", "suite", "merge", 8, 1)],
+      starting: ["a 8"],
+    },
+    {
+      name: "commands on the 12 cores two browsers leave",
+      browsers: 2,
+      waiting: [claim("a", "probe", "agent", 4, 4), claim("b", "probe", "agent", 4, 3), claim("c", "probe", "agent", 4, 2), claim("d", "probe", "agent", 1, 1)],
+      starting: ["a 4", "b 4", "c 4"],
+    },
+    {
+      name: "a suite on all bookable cores where they equal one suite, browsers or not",
+      budget: { cores: 12 },
+      browsers: 3,
+      waiting: [claim("suite", "suite", "agent", 8)],
+      starting: ["suite 8"],
+    },
+    {
+      name: "a measurement at its full size beside browsers",
+      browsers: 5,
+      waiting: [claim("measurement", "measurement", "agent", 8)],
+      starting: ["measurement 8"],
+    },
+    { name: "one core when all are reserved", budget: { cores: 4 }, waiting: [claim("suite", "suite", "agent", 8)], starting: ["suite 1"] },
+  ];
+
+  test.each(CASES)("$name", ({ budget, browsers = 0, held = [], waiting, starting }) => {
+    const started = claimsToStart({ ...BUDGET, ...budget }, held, waiting, NOW, browsers);
+    expect(started.map(({ name, cores }) => `${name} ${cores}`)).toEqual(starting);
+  });
+});
+
+describe("the bookings of a factory home", () => {
+  const savedEnv = { ...process.env };
+  const REQUEST = { use: "probe", by: "agent" } as const;
+  let agentDir: string;
+  let machineFile: string;
+  let browserGroup: string;
+
+  beforeEach(() => {
+    agentDir = mkdtempSync(join(tmpdir(), "factory-cores-"));
+    process.env.PI_CODING_AGENT_DIR = agentDir;
+    for (const name of ["FACTORY_SLOT_HELD", "FACTORY_TEST_JOBS", "PI_SESSION_ID"]) delete process.env[name];
+    machineFile = join(agentDir, "factory", "machine.yaml");
+    mkdirSync(join(agentDir, "factory"));
+    browserGroup = join(agentDir, "browsers.slice");
+    setMachine("cores: 4\nreserved: 0\n");
+  });
+
+  afterEach(() => {
+    for (const name of ["PI_CODING_AGENT_DIR", "FACTORY_SLOT_HELD", "FACTORY_TEST_JOBS", "PI_SESSION_ID"]) {
+      if (savedEnv[name] === undefined) delete process.env[name];
+      else process.env[name] = savedEnv[name];
+    }
+    rmSync(agentDir, { recursive: true, force: true });
+  });
+
+  const setMachine = (yaml: string) => writeFileSync(machineFile, yaml);
+  const bookProbe = (argv: string[], options: Partial<Parameters<typeof runBooked>[2]> = {}) => runBooked(argv, REQUEST, { cwd: agentDir, browserGroup, ...options });
+
+  /** Holds a probe's cores in this process until `release`. */
+  async function holdProbe(): Promise<{ release: () => Promise<void> }> {
+    const booked = Promise.withResolvers<void>();
+    const ended = Promise.withResolvers<void>();
+    const run = bookProbe(["true"], {
+      onBooked: () => booked.resolve(),
+      exec: async () => {
+        await ended.promise;
+        return { exitCode: 0, killed: false, timedOut: false, durationMs: 0, stdout: "", stdoutTruncated: false, output: "" };
+      },
+    });
+    await booked.promise;
+    return {
+      release: async () => {
+        ended.resolve();
+        await run;
+      },
+    };
+  }
+
+  /** A process of its own that runs `script`, with the module's exports in scope. */
+  const startScript = (script: string) =>
+    Bun.spawn(["bun", "-e", `import * as budget from ${JSON.stringify(join(import.meta.dir, "core-budget.ts"))};\n${script}`], { cwd: agentDir, stdout: "pipe", stderr: "inherit" });
+
+  test("the booked command gets its cores and the held mark, onBooked and the fact its booking", async () => {
+    const bookings: CoreBooking[] = [];
+    const result = await bookProbe(["sh", "-c", "echo $FACTORY_TEST_JOBS $FACTORY_SLOT_HELD $OWN"], { env: { OWN: "own" }, onBooked: (booking) => bookings.push(booking) });
+    expect(result.output.trim()).toBe("4 1 own");
+    expect(bookings).toEqual([{ cores: 4, askedAt: expect.any(String), gotAt: expect.any(String) }]);
+    const { commands } = await readRunFacts("all");
+    expect(commands.map(({ use, booking }) => ({ use, booking }))).toEqual([{ use: "probe", booking: bookings[0] }]);
+    expect((await lookCores()).held).toEqual([]);
+  });
+
+  test("a waiter shows by its pid and its parent's, and runs once the cores are free", async () => {
+    const holder = await holdProbe();
+    const waiter = bookProbe(["sh", "-c", "exit 3"]);
+    await until(async () => (await lookCores()).waiting.length > 0);
+    expect(await lookCores(browserGroup)).toEqual({
+      cores: 4,
+      reserved: 0,
+      held: [{ ...REQUEST, cores: 4, pid: process.pid, since: expect.any(String) }],
+      waiting: [{ ...REQUEST, pid: process.pid, parentPid: process.ppid, since: expect.any(String) }],
+      browsers: { live: 0, cores: 0 },
+    });
+    expect(await Promise.all([[process.pid], [process.ppid], [1], []].map(isWaitingForCores))).toEqual([true, true, false, false]);
+    await holder.release();
+    expect((await waiter).exitCode).toBe(3);
+    expect(await isWaitingForCores([process.pid])).toBe(false);
+  });
+
+  test("stop ends the wait as a killed command that never ran", async () => {
+    const holder = await holdProbe();
+    let isStopped = false;
+    let hasRun = false;
+    const waiter = bookProbe(["true"], { stop: () => isStopped, onBooked: () => (hasRun = true) });
+    await until(() => isWaitingForCores([process.pid]));
+    isStopped = true;
+    expect(await waiter).toMatchObject({ exitCode: null, killed: true });
+    expect(hasRun).toBe(false);
+    expect((await lookCores()).waiting).toEqual([]);
+    await holder.release();
+  });
+
+  test("each unit of the browsers' group counts as a live browser, a gone one no more at the next booking", async () => {
+    setMachine("cores: 4\nreserved: 0\nsuiteCores: 2\n");
+    const units = ["a.scope", "b.scope"].map((name) => join(browserGroup, name));
+    for (const unit of units) mkdirSync(unit, { recursive: true });
+    expect((await lookCores(browserGroup)).browsers).toEqual({ live: 2, cores: 2 });
+
+    const holder = await holdProbe();
+    const waiter = bookProbe(["sh", "-c", "echo $FACTORY_TEST_JOBS"]);
+    await until(() => isWaitingForCores([process.pid]));
+    for (const unit of units) rmSync(unit, { recursive: true });
+    expect((await waiter).output.trim()).toBe("2");
+    expect((await lookCores(browserGroup)).browsers).toEqual({ live: 0, cores: 0 });
+    await holder.release();
+  });
+
+  test("a dead holder's cores are free at the next booking", async () => {
+    // The command ends with the process that booked it, so the test leaves none behind.
+    const holder = startScript(`await budget.runBooked(["tail", "--pid=" + process.pid, "-f", "/dev/null"], ${JSON.stringify(REQUEST)}, { cwd: ".", onBooked: () => console.log("booked") });`);
+    await holder.stdout.getReader().read();
+    expect((await lookCores()).held.map(({ pid }) => pid)).toEqual([holder.pid]);
+    holder.kill("SIGKILL");
+    await holder.exited;
+    expect((await bookProbe(["true"])).exitCode).toBe(0);
+  });
+
+  test.each<[string, Record<string, string>, Record<string, string> | undefined]>([
+    ["the given env", {}, { FACTORY_SLOT_HELD: "1" }],
+    ["the process env", { FACTORY_SLOT_HELD: "1" }, undefined],
+    ["the process env under additions that do not name it", { FACTORY_SLOT_HELD: "1" }, { OWN: "own" }],
+  ])("with FACTORY_SLOT_HELD in %s it runs at once and books nothing", async (_name, processEnv, env) => {
+    const holder = await holdProbe();
+    Object.assign(process.env, processEnv);
+    let hasBooked = false;
+    const result = await bookProbe(["sh", "-c", "exit 5"], { env, onBooked: () => (hasBooked = true) });
+    expect(result).toMatchObject({ exitCode: 5, usage: { cpuUserMs: null } });
+    expect(hasBooked).toBe(false);
+    expect((await readRunFacts("all")).commands).toEqual([]);
+    await holder.release();
+  });
+
+  test("an empty FACTORY_SLOT_HELD in the additions books inside a booked command", async () => {
+    process.env.FACTORY_SLOT_HELD = "1";
+    let booking: CoreBooking | null = null;
+    await bookProbe(["true"], { env: { FACTORY_SLOT_HELD: "" }, onBooked: (got) => (booking = got) });
+    expect(booking).toMatchObject({ cores: 4 });
+    expect((await readRunFacts("all")).commands).toMatchObject([{ booking }]);
+  });
+
+  describe("attached", () => {
+    const attached = (argv: string[], folder?: string) =>
+      startScript(`process.exit(await budget.runBookedAttached(${JSON.stringify(argv)}, ${JSON.stringify(REQUEST)}, ${JSON.stringify(folder)}));`);
+
+    test("the command runs in the folder on the caller's streams, its exit code is the answer", async () => {
+      const run = attached(["sh", "-c", "echo $PWD $FACTORY_TEST_JOBS; exit 7"], tmpdir());
+      expect(await run.exited).toBe(7);
+      expect((await new Response(run.stdout).text()).trim()).toBe(`${tmpdir()} 4`);
+    });
+
+    test("a signal reaches the command and answers as 128 + signal", async () => {
+      const run = attached(["sh", "-c", "echo begun; exec sleep 30"]);
+      await run.stdout.getReader().read();
+      run.kill("SIGTERM");
+      expect(await run.exited).toBe(128 + 15);
+    });
+
+    test("inside a booked command it books nothing, in a folder of its own too", async () => {
+      const holder = await holdProbe();
+      process.env.FACTORY_SLOT_HELD = "1";
+      expect(await attached(["sh", "-c", "exit 3"], tmpdir()).exited).toBe(3);
+      await holder.release();
+    });
+  });
+
+  test.each<[string, string[], CoreRequest["use"]]>([
+    ["factory slot -- <command>", [], "probe"],
+    ["factory slot --use check -- <command>", ["--use", "check"], "check"],
+  ])("%s passes the exit code on and records its use", async (_name, options, use) => {
+    const cli = join(import.meta.dir, "..", "cli.ts");
+    const run = Bun.spawn(["bun", cli, "slot", ...options, "--", "sh", "-c", "exit 7"], { cwd: agentDir, stdout: "ignore", stderr: "inherit" });
+    expect(await run.exited).toBe(7);
+    const { commands } = await readRunFacts("all");
+    expect(commands.map((command) => ({ use: command.use, exit: command.exit }))).toEqual([{ use, exit: 7 }]);
+  });
+
+  describe("machine.yaml", () => {
+    const DEFAULTS: MachineBudget = { cores: navigator.hardwareConcurrency, reserved: 4, suiteCores: 8, suites: 2 };
+
+    test.each<[string, string | null, Partial<MachineBudget>]>([
+      ["a missing file", null, {}],
+      ["an empty file", "", {}],
+      ["missing keys", "suites: 3\n", { suites: 3 }],
+      ["all keys", "cores: 12\nreserved: 0\nsuiteCores: 6\nsuites: 1\n", { cores: 12, reserved: 0, suiteCores: 6, suites: 1 }],
+    ])("%s", (_name, yaml, expected) => {
+      if (yaml === null) rmSync(machineFile);
+      else setMachine(yaml);
+      expect(readMachineBudget()).toEqual({ ...DEFAULTS, ...expected });
+    });
+
+    test.each([["cores", "0"], ["reserved", "-1"], ["suiteCores", "many"], ["suites", "1.5"]])("an invalid %s fails naming file and key", (key, value) => {
+      setMachine(`${key}: ${value}\n`);
+      const namesFileAndKey = new RegExp(`${RegExp.escape(machineFile)}: ${key} `);
+      expect(readMachineBudget).toThrow(namesFileAndKey);
+    });
+
+    test("a changed file acts on the next booking", async () => {
+      const bookedCores = async () => (await bookProbe(["sh", "-c", "echo $FACTORY_TEST_JOBS"])).output.trim();
+      expect(await bookedCores()).toBe("4");
+      setMachine("cores: 3\nreserved: 0\n");
+      expect(await bookedCores()).toBe("3");
+    });
+  });
+});
