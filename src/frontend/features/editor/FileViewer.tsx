@@ -34,6 +34,12 @@ function sortFiles(paths: string[], nameOf: (path: string) => string): string[] 
   })
 }
 
+/** `sortFiles` that runs on the first call and keeps its result: opening the picker without searching never pays for it. */
+function lazilySortedFiles(paths: string[], nameOf: (path: string) => string): () => string[] {
+  let sorted: string[] | null = null
+  return () => sorted ??= sortFiles(paths, nameOf)
+}
+
 type Row =
   | { type: "dir"; label: string; path: string; node: PathTreeNode }
   | { type: "file"; label: string; path: string }
@@ -106,11 +112,12 @@ export function FileViewer({
   useResetOnChange(tree, (next) => setStack([next]))
   const currentNode = stack[stack.length - 1] ?? tree
 
+  const sortedFiles = useMemo(() => lazilySortedFiles(files, nameOf), [files, nameOf])
   const rows = useMemo<Row[]>(() => {
     const q = query.trim()
     if (q) {
       // Search ignores the directory context: flat fuzzy across every file, name matches rank first
-      return rankByScore(sortFiles(files, nameOf), (path) => fuzzyPathScore(path, q, nameOf(path)))
+      return rankByScore(sortedFiles(), (path) => fuzzyPathScore(path, q, nameOf(path)))
         .slice(0, RESULT_CAP)
         .map((path) => ({ type: "file" as const, label: nameOf(path), path }))
     }
@@ -119,7 +126,7 @@ export function FileViewer({
       .sort((a, b) => a.label.toLowerCase().localeCompare(b.label.toLowerCase()))
     const fileRows: Row[] = sortFiles(currentNode.files, nameOf).map((path) => ({ type: "file" as const, label: nameOf(path), path }))
     return [...dirRows, ...fileRows]
-  }, [files, query, currentNode, nameOf])
+  }, [sortedFiles, query, currentNode, nameOf])
 
   const breadcrumb = stack.map((n, i) => (i === 0 ? baseName(n.path) || n.path || "root" : relativeName(stack[i - 1].path, n.path))).join(" / ")
   const enterDir = (node: PathTreeNode) => {

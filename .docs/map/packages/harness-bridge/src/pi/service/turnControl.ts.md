@@ -16,7 +16,7 @@ Provides:
 
 Invariants:
 - Follow-ups are held here and never in Pi's own queue, each with its turn id fixed when it was queued
-- A steer is sent between two Pi events, so it cannot race the end of the turn
+- A steer is sent between two Pi events, so it cannot race the check that ends the turn
 - An interrupt drops all pending messages and empties Pi's queue before it aborts, so nothing starts or is read after the stop
 - The usage sum leaves the running turn out by its key: between two steps its messages read as a completed turn
 

@@ -33,6 +33,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`FileMountPicker.tsx`](navigation/FileMountPicker.tsx.md)             | Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link. |
 | [`ProviderUsage.tsx`](navigation/ProviderUsage.tsx.md)                 | Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset. |
 | [`Sidebar.tsx`](navigation/Sidebar.tsx.md)                             | The app sidebar's always mounted frame: the panel, the file mount dialog and what must run while it is collapsed. |
+| [`SidebarBody.tsx`](navigation/SidebarBody.tsx.md)                     | The open sidebar's content: one tree of projects, chats, files and code folders, plus agent sessions, usage, settings. |
 | [`SidebarContext.tsx`](navigation/SidebarContext.tsx.md)               | Shares whether the sidebar is open and how wide it is, remembered on this device. |
 | [`TabManager.tsx`](navigation/TabManager.tsx.md)                       | Owns the app's open tabs: opens, closes, switches and restores them, and decides which tab shows an item. |
 | [`TabPicker.tsx`](navigation/TabPicker.tsx.md)                         | The tab switcher opened with Space: searches, previews, switches, opens and closes the open tabs. |
@@ -83,7 +84,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InTopBar`](navigation/TopBarSlots.tsx.md#interface-InTopBar) | function | ×8 | ×24 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:49-52` |
+| [`InTopBar`](navigation/TopBarSlots.tsx.md#interface-InTopBar) | function | ×8 | ×26 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:49-52` |
 | [`TopBarPill`](navigation/TopBar.tsx.md#interface-TopBarPill) | function | ×3 | ×26 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/features/navigation/TopBar.tsx:191-195` |
 | [`TopBarSlotProvider`](navigation/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×3 | ×8 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/features/navigation/TopBarSlots.tsx:20-28` |
 | [`useHasTopBarSlot`](navigation/TopBarSlots.tsx.md#interface-useHasTopBarSlot) | function | ×3 | ×3 | Whether every one of `names` has a mounted slot, for layouts that differ when their controls live in the top bar. | `src/frontend/features/navigation/TopBarSlots.tsx:43-46` |
@@ -91,20 +92,20 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`useTopBarSlot`](navigation/TopBarSlots.tsx.md#interface-useTopBarSlot) | function | ×2 | ×6 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:38-40` |
 | [`BranchProvider`](navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 | Owns chat history list and branch metadata. | `src/frontend/features/navigation/BranchContext.tsx:42-106` |
 | [`ITEM_KINDS`](navigation/itemKinds.ts.md#interface-ITEM_KINDS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/itemKinds.ts:33-97` |
-| [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:77-81` |
-| [`Sidebar`](navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:57-187` |
+| [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:82-86` |
+| [`Sidebar`](navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:35-59` |
 | [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. | `src/frontend/features/navigation/SidebarContext.tsx:18-30` |
-| [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:123-346` |
-| [`TabManagerHandle`](navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:27-38` |
+| [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:138-364` |
+| [`TabManagerHandle`](navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:30-41` |
 | [`TabPicker`](navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: most recently active first, the highlight starting on the tab in front,… | `src/frontend/features/navigation/TabPicker.tsx:102-196` |
 | [`TopBar`](navigation/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/features/navigation/TopBar.tsx:161-186` |
 | [`TopBarTransparent`](navigation/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/features/navigation/TopBar.tsx:198-200` |
 | [`nextTab`](navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×1 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:13-15` |
-| [`tabLabel`](navigation/tabs.ts.md#interface-tabLabel) | function | ×1 | ×1 | Activity description of `tab` for screen readers; a chat and the scratch canvas show their latest mode label. | `src/frontend/features/navigation/tabs.ts:164-167` |
+| [`tabLabel`](navigation/tabs.ts.md#interface-tabLabel) | function | ×1 | ×1 | Activity description of `tab` for screen readers; a chat shows its latest mode label. | `src/frontend/features/navigation/tabs.ts:164-167` |
 | [`useBranchActions`](navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:112-114` |
 | [`useSidebar`](navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarContext.tsx:32-34` |
 
-**`InTopBar`** · `src/frontend/features/navigation/TopBarSlots.tsx:49-52` · function · ×8 files · ×24 uses
+**`InTopBar`** · `src/frontend/features/navigation/TopBarSlots.tsx:49-52` · function · ×8 files · ×26 uses
 
 ```tsx
 export function InTopBar({ name, children }: { name: TopBarSlotName; children: ReactNode })
@@ -170,7 +171,7 @@ Owns chat history list and branch metadata.
 export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind>
 ```
 
-**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:77-81` · function · ×1 files · ×1 uses
+**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:82-86` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsagePoll()
@@ -178,10 +179,10 @@ export function ProviderUsagePoll()
 
 Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it once.
 
-**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:57-187` · function · ×1 files · ×1 uses
+**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:35-59` · function · ×1 files · ×1 uses
 
 ```tsx
-export function Sidebar(props: SidebarProps)
+export function Sidebar(props: SidebarBodyProps)
 ```
 
 **`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:18-30` · function · ×1 files · ×2 uses
@@ -192,13 +193,13 @@ export function SidebarProvider({ children }: { children: ReactNode })
 
 Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.
 
-**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:123-346` · function · ×1 files · ×2 uses
+**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:138-364` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps)
 ```
 
-**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:27-38` · interface · ×1 files · ×1 uses
+**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:30-41` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface TabManagerHandle
@@ -272,7 +273,7 @@ A fresh chat tab with `config` over the default tab config.
 export function tabLabel(tab: Tab, modeLabel: string | undefined, shownName: ShownName): string
 ```
 
-Activity description of `tab` for screen readers; a chat and the scratch canvas show their latest mode label.
+Activity description of `tab` for screen readers; a chat shows its latest mode label.
 
 **`useBranchActions`** · `src/frontend/features/navigation/BranchContext.tsx:112-114` · function · ×1 files · ×1 uses
 

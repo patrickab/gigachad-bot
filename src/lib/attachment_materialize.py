@@ -155,6 +155,7 @@ def materialize(
     """This user's cached MinerU markdown for the PDF *name*, or None on a cache miss.
 
     - A miss queues background extraction unless *enqueue_on_miss* is False (for callers that parse synchronously)
+      or these bytes failed recently (`extract_queue.has_failed`)
     - *on_markdown* receives the markdown once it is cached: now on a hit, after the background extraction otherwise
     - Extraction reads the library copy when its turn comes, so the caller stores it first; *sha256* is that copy's hash
     """

@@ -54,6 +54,7 @@ Facts:
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)
 - [`src/frontend/hooks/useModeLabel.ts`](../../hooks/useModeLabel.ts.md)
+- [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../hooks/useRootFileDocument.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/architecturePaths.ts`](../../lib/domain/architecturePaths.ts.md)
@@ -71,13 +72,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentEditorProps`](#interface-DocumentEditorProps) | interface | ×2 | ×3 |  | `src/frontend/features/editor/TextDocumentEditor.tsx:31-40` |
-| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:60-181` |
-| [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:54-57` |
+| [`DocumentEditorProps`](#interface-DocumentEditorProps) | interface | ×2 | ×3 |  | `src/frontend/features/editor/TextDocumentEditor.tsx:34-43` |
+| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:75-204` |
+| [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:69-72` |
 
 <a id="interface-DocumentEditorProps"></a>
 
-**`DocumentEditorProps`** · `src/frontend/features/editor/TextDocumentEditor.tsx:31-40` · interface · ×2 files · ×3 uses
+**`DocumentEditorProps`** · `src/frontend/features/editor/TextDocumentEditor.tsx:34-43` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface DocumentEditorProps
@@ -85,7 +86,7 @@ export interface DocumentEditorProps
 
 <a id="interface-TextDocumentEditor"></a>
 
-**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:60-181` · function · ×2 files · ×2 uses
+**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:75-204` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model }: DocumentEditorProps)
@@ -95,7 +96,7 @@ Text document editor; `persistOverride` replaces the default document write.
 
 <a id="interface-ArchitectureSourceEditor"></a>
 
-**`ArchitectureSourceEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:54-57` · function · ×1 files · ×1 uses
+**`ArchitectureSourceEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:69-72` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureSourceEditor(props: DocumentEditorProps)

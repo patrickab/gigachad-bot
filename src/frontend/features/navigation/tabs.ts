@@ -160,10 +160,10 @@ export function tabLocation(tab: Tab, shownName: ShownName) {
   return { category: "chats", file: tab.title ?? (tab.historyFile ? baseName(tab.historyFile) : "New chat") }
 }
 
-/** Activity description of `tab` for screen readers; a chat and the scratch canvas show their latest mode label. */
+/** Activity description of `tab` for screen readers; a chat shows its latest mode label. */
 export function tabLabel(tab: Tab, modeLabel: string | undefined, shownName: ShownName): string {
   const item = shownItem(tab)
-  return (item && ITEM_KINDS[item.kind].label(item, { title: tab.title, shownName })) ?? (modeLabel || "Chat")
+  return item ? ITEM_KINDS[item.kind].label(item, { title: tab.title, shownName }) : modeLabel || "Chat"
 }
 
 /** The tab the tab picker previews and the box in its card the tab is scaled into. */

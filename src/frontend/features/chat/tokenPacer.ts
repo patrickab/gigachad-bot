@@ -2,7 +2,8 @@
  *
  *  Each frame drains `backlog / LAG_MS` characters (backlog smoothed by an exponential average), so the
  *  queue settles where the drain speed equals the arrival speed and the display trails by about `LAG_MS`.
- *  A late chunk is covered by the cushion, a burst is absorbed within the lag. */
+ *  A late chunk is covered by the cushion, a burst is absorbed within the lag.
+ *  Text that is slow to draw is emitted less often in larger pieces, so that drawing leaves the main thread room. */
 const LAG_MS = 200
 const FINISH_LAG_MS = 60
 const MIN_CHARS_PER_SECOND = 30
@@ -10,6 +11,8 @@ const BACKLOG_SMOOTHING = 0.2
 const MAX_FRAME_MS = 100
 /** Least time between two emits: a 120 or 144 Hz display would else render the reply twice as often as it reads any smoother. */
 const MIN_FRAME_MS = 12
+/** Least time between two emits as a multiple of what drawing the last one took: 2 leaves half the main thread free. */
+const DRAW_TIME_FACTOR = 2
 
 export interface TokenPacer {
   push(text: string): void
@@ -57,6 +60,8 @@ export function createTokenPacer(emit: (text: string) => void, scheduler: Schedu
   let queue = ""
   let handle: number | null = null
   let last = 0
+  let emittedAt = -Infinity
+  let drawMs = 0
   let credit = 0
   let smoothed = 0
   let lag = LAG_MS
@@ -73,15 +78,23 @@ export function createTokenPacer(emit: (text: string) => void, scheduler: Schedu
     handle = null
   }
 
+  const emitTimed = (text: string) => {
+    emittedAt = performance.now()
+    emit(text)
+    // React commits in a microtask queued during `emit`, so before this one.
+    queueMicrotask(() => (drawMs = performance.now() - emittedAt))
+  }
+
   const frame = () => {
     handle = null
     // Not the rAF argument: its origin differs from `performance.now()` in some environments.
     const time = performance.now()
-    if (time - last < MIN_FRAME_MS && lag === LAG_MS) {
+    const minGapMs = Math.max(MIN_FRAME_MS, DRAW_TIME_FACTOR * drawMs)
+    if (time - emittedAt < minGapMs) {
       handle = scheduler.request(frame)
       return
     }
-    const dt = Math.min(time - last, MAX_FRAME_MS)
+    const dt = Math.min(time - last, Math.max(MAX_FRAME_MS, minGapMs))
     last = time
     smoothed += (queue.length - smoothed) * BACKLOG_SMOOTHING
     const rate = Math.max(MIN_CHARS_PER_SECOND, (smoothed * 1000) / lag)
@@ -92,7 +105,7 @@ export function createTokenPacer(emit: (text: string) => void, scheduler: Schedu
       // Never split a surrogate pair.
       const code = queue.charCodeAt(count - 1)
       if (code >= 0xd800 && code <= 0xdbff && count < queue.length) count += 1
-      emit(queue.slice(0, count))
+      emitTimed(queue.slice(0, count))
       queue = queue.slice(count)
     }
     if (queue.length > 0) {
@@ -120,7 +133,7 @@ export function createTokenPacer(emit: (text: string) => void, scheduler: Schedu
     },
     flush() {
       stop()
-      if (queue) emit(queue)
+      if (queue) emitTimed(queue)
       queue = ""
       credit = 0
       smoothed = 0

@@ -38,35 +38,44 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createHighlighterCore`](#interface-createHighlighterCore) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:3` |
-| [`createJavaScriptRegexEngine`](#interface-createJavaScriptRegexEngine) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:4` |
-| [`hastToHtml`](#interface-hastToHtml) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:3` |
-| [`langs`](#interface-langs) | constant | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:42-74` |
-| [`themes`](#interface-themes) | constant | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:40` |
+| [`GrammarSource`](#interface-GrammarSource) | interface | ×1 | ×2 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:14-18` |
+| [`createHighlighterCore`](#interface-createHighlighterCore) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:8` |
+| [`createJavaScriptRegexEngine`](#interface-createJavaScriptRegexEngine) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:9` |
+| [`grammarSources`](#interface-grammarSources) | constant | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:31-68` |
+| [`hastToHtml`](#interface-hastToHtml) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:8` |
+| [`themes`](#interface-themes) | constant | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:12` |
+
+<a id="interface-GrammarSource"></a>
+
+**`GrammarSource`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:14-18` · interface · ×1 files · ×2 uses
+
+```ts
+export interface GrammarSource
+```
 
 <a id="interface-createHighlighterCore"></a>
 
-**`createHighlighterCore`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:3` · re-export · ×0 files · ×0 uses
+**`createHighlighterCore`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:8` · re-export · ×0 files · ×0 uses
 
 <a id="interface-createJavaScriptRegexEngine"></a>
 
-**`createJavaScriptRegexEngine`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:4` · re-export · ×0 files · ×0 uses
+**`createJavaScriptRegexEngine`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:9` · re-export · ×0 files · ×0 uses
+
+<a id="interface-grammarSources"></a>
+
+**`grammarSources`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:31-68` · constant · ×0 files · ×0 uses
+
+```ts
+export const grammarSources: GrammarSource[]
+```
 
 <a id="interface-hastToHtml"></a>
 
-**`hastToHtml`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:3` · re-export · ×0 files · ×0 uses
-
-<a id="interface-langs"></a>
-
-**`langs`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:42-74` · constant · ×0 files · ×0 uses
-
-```ts
-export const langs
-```
+**`hastToHtml`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:8` · re-export · ×0 files · ×0 uses
 
 <a id="interface-themes"></a>
 
-**`themes`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:40` · constant · ×0 files · ×0 uses
+**`themes`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:12` · constant · ×0 files · ×0 uses
 
 ```ts
 export const themes

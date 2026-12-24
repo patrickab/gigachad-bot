@@ -16,11 +16,14 @@ import { onFileChange, onFileMove, onFileRemoval } from "./fileEvents"
 import { subscribeToChanges, syncCursorReady } from "../streams/changes"
 import { architectureSlug, isArchitecturePath } from "@/lib/domain/architecturePaths"
 import { isNewFileIn } from "@/lib/domain/files"
-import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
+import type { ProjectDocument } from "@/lib/domain/projects"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 import { isInside } from "@/lib/paths"
 
 // Reads call the client at load time, never at import, so tests mocking only part of the client can still import this module.
+
+/** For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. */
+const KEEP_EQUAL = { same: (current: unknown, next: unknown) => JSON.stringify(current) === JSON.stringify(next) }
 
 /** The backend's config for this login: default models, host access, Neovim, the animated background. */
 export const backendConfigResource = createResource((signal) => fetchBackendConfig(signal))
@@ -37,7 +40,7 @@ export const promptsResource = createResource((signal) => fetchPrompts(signal))
 export const reasoningLevelsResource = resourceFamily(async (model, signal) => (await fetchReasoningLevels(model, signal)).levels)
 
 /** The plugins of every project that has one, by project slug; their folders change without an event. */
-export const pluginsResource = createResource((signal) => listPlugins(signal), { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) })
+export const pluginsResource = createResource((signal) => listPlugins(signal), KEEP_EQUAL)
 
 /** Whether any file root is mounted. */
 export const fileRootsEnabledResource = createResource(async (signal) => (await fileRootsEnabled(signal)).enabled)
@@ -64,13 +67,8 @@ export async function refreshProviderUsage(): Promise<void> {
   providerUsageResource.set(await readProviderUsage(true))
 }
 
-/** Whether two project lists hold the same entries, so a refresh that changed nothing keeps the list's identity. */
-function sameProjects(current: ProjectListItem[], next: ProjectListItem[]): boolean {
-  return current.length === next.length && JSON.stringify(current) === JSON.stringify(next)
-}
-
 /** The projects, kept current by `watchDocumentLists`. */
-export const projectsResource = createResource((signal) => listProjects(signal), { same: sameProjects })
+export const projectsResource = createResource((signal) => listProjects(signal), KEEP_EQUAL)
 
 /** Canvases and notes outside any project. */
 export const notesResource = createResource((signal) => listNotes(signal))
@@ -84,16 +82,16 @@ export const projectDocumentsResource = resourceFamily(async (slug, signal) => {
     if (cause instanceof ApiError && cause.status === 404) return []
     throw cause
   }
-})
+}, KEEP_EQUAL)
 
 /** Every document any project references, the document picker's global list. */
 export const allDocumentsResource = createResource(() => listAllDocuments())
 
 /** The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. */
-export const rootTreeResource = resourceFamily(async (worktrees, signal) => (await fileRootTree(worktrees.split("\n").filter(Boolean), signal)).tree)
+export const rootTreeResource = resourceFamily(async (worktrees, signal) => (await fileRootTree(worktrees.split("\n").filter(Boolean), signal)).tree, KEEP_EQUAL)
 
 /** Worktrees of each mount, by mount path. */
-export const worktreesResource = resourceFamily((mount) => fetchWorktrees(mount))
+export const worktreesResource = resourceFamily((mount) => fetchWorktrees(mount), KEEP_EQUAL)
 
 /** The LaTeX template sets a new file can start from. */
 export const templateSetsResource = createResource(() => loadTemplateSets())

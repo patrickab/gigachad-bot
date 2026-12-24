@@ -13,7 +13,12 @@ import time
 
 import pytest
 
+<<<<<<< 65ffc1aed29da5bd1271b4e29bc34334663a4475
 from lib.attachments import sync_pdf
+=======
+from lib.attachment_materialize import materialize
+from lib.attachments import attach_host_file, attach_library_pdf
+>>>>>>> 267fd9c632b336ea53a44c387076e7206b998f4b
 import lib.extract_queue as extract_queue
 from lib.storage_namespace import library_markdown, library_pdf
 from tests.support.documents import documents_root_fixture  # noqa: F401
@@ -61,6 +66,7 @@ async def test_worker_survives_a_failed_parse(asset_store, monkeypatch):
     assert asset_store.list("Mineru") == []
 
 
+<<<<<<< 65ffc1aed29da5bd1271b4e29bc34334663a4475
 async def test_a_waiting_pdf_replaced_or_deleted_in_the_library_is_not_parsed(asset_store, monkeypatch):
     parsed = []
 
@@ -78,6 +84,40 @@ async def test_a_waiting_pdf_replaced_or_deleted_in_the_library_is_not_parsed(as
     await extract_queue.stop()
 
     assert parsed == [("replaced.pdf", b"%PDF new")]
+=======
+async def test_a_failed_pdf_is_reported_and_not_extracted_again_until_its_time_is_over(tmp_path, asset_store, monkeypatch):
+    """Mounted and library PDFs alike; other bytes under the same name are extracted at once."""
+    extracted: list[bytes] = []
+    pdf = tmp_path / "damaged.pdf"
+
+    async def failing_parse_pdf(pdf_path: Path, output_dir: Path):
+        extracted.append(pdf_path.read_bytes())
+        raise RuntimeError("MinerU exploded")
+
+    async def attach_and_drain(content: bytes) -> bool:
+        """Attach *content* and let the worker finish, answering whether the attach reported a failure."""
+        pdf.write_bytes(content)
+        attached = attach_host_file(asset_store, pdf)
+        await extract_queue.start()
+        await extract_queue.stop()
+        return attached.extractionFailed
+
+    monkeypatch.setattr(extract_queue.mineru, "parse_pdf", failing_parse_pdf)
+    monkeypatch.setattr(extract_queue, "_queue", asyncio.Queue())  # an earlier test's idle worker bound the old one to its loop
+    monkeypatch.setattr(extract_queue, "_failed_at", {})
+
+    assert not await attach_and_drain(b"%PDF old")
+    assert await attach_and_drain(b"%PDF old")
+    assert attach_library_pdf(asset_store, "PDFs/damaged.pdf").extractionFailed
+    assert extracted == [b"%PDF old"]
+
+    assert not await attach_and_drain(b"%PDF new")
+    assert extracted == [b"%PDF old", b"%PDF new"]
+
+    monkeypatch.setattr(extract_queue, "FAILURE_MEMORY_SECONDS", 0)
+    assert not await attach_and_drain(b"%PDF new")
+    assert extracted == [b"%PDF old", b"%PDF new", b"%PDF new"]
+>>>>>>> 267fd9c632b336ea53a44c387076e7206b998f4b
 
 
 async def test_enqueue_from_a_thread_wakes_the_idle_worker(monkeypatch):

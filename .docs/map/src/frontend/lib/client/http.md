@@ -46,11 +46,11 @@ Chat replies and text recognition come back as event streams from a POST request
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×20 | ×154 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
-| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×20 | ×152 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
+| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×20 | ×153 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×20 | ×151 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
 | [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×15 | ×17 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
-| [`fileForm`](http/request.ts.md#interface-fileForm) | function | ×6 | ×7 |  | `src/frontend/lib/client/http/request.ts:207-212` |
+| [`fileForm`](http/request.ts.md#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:207-212` |
 | [`currentConnectionPool`](http/request.ts.md#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
 | [`leaveConnectionPool`](http/request.ts.md#interface-leaveConnectionPool) | function | ×3 | ×2 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/client/http/request.ts:60-62` |
 | [`SSEStreamResult`](http/sse.ts.md#interface-SSEStreamResult) | interface | ×2 | ×2 |  | `src/frontend/lib/client/http/sse.ts:7-10` |
@@ -65,7 +65,7 @@ Chat replies and text recognition come back as event streams from a POST request
 | [`request`](http/request.ts.md#interface-request) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/request.ts:178-180` |
 | [`settleRunningToolCalls`](http/streaming.ts.md#interface-settleRunningToolCalls) | function | ×1 | ×1 | Terminal sweep for tool records the turn never resolved (abort, transport failure, SSE error or stream end). Marked… | `src/frontend/lib/client/http/streaming.ts:93-111` |
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×154 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×153 uses
 
 ```ts
 export const apiClient
@@ -73,7 +73,7 @@ export const apiClient
 
 The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`.
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×20 files · ×152 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×20 files · ×151 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
@@ -101,7 +101,7 @@ The bytes behind `url`; rejects with `ApiError` on a non-2xx.
 `url` is absolute as given (asset and media URLs, also `blob:` and `data:`), never prefixed with the API base; a
 root-relative backend path (`/api/assets/...`) resolves against the backend's root.
 
-**`fileForm`** · `src/frontend/lib/client/http/request.ts:207-212` · function · ×6 files · ×7 uses
+**`fileForm`** · `src/frontend/lib/client/http/request.ts:207-212` · function · ×6 files · ×6 uses
 
 ```ts
 export function fileForm(file: File | Blob, filename?: string): FormData

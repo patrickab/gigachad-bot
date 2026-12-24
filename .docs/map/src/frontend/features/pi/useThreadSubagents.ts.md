@@ -20,6 +20,7 @@ Facts:
 
 - [`src/frontend/features/pi/subagents.ts`](subagents.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
 
@@ -30,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSubagents`](#interface-useThreadSubagents) | function | ×2 | ×2 | Hold `threadId` live while mounted and answer its current subagent rows. | `src/frontend/features/pi/useThreadSubagents.ts:8-11` |
+| [`useThreadSubagents`](#interface-useThreadSubagents) | function | ×2 | ×2 | Hold `threadId` live while mounted and answer its current subagent rows. | `src/frontend/features/pi/useThreadSubagents.ts:13-17` |
 
 <a id="interface-useThreadSubagents"></a>
 
-**`useThreadSubagents`** · `src/frontend/features/pi/useThreadSubagents.ts:8-11` · function · ×2 files · ×2 uses
+**`useThreadSubagents`** · `src/frontend/features/pi/useThreadSubagents.ts:13-17` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadSubagents(threadId: string): SubagentRow[]

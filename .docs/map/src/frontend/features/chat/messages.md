@@ -29,6 +29,7 @@ The chat view uses these parts for its history, and the agent view reuses some o
 ## Imports from
 
 - [`src/frontend/components/content/`](../../components/content.md)
+- [`src/frontend/components/content/markdown/`](../../components/content/markdown.md)
 - [`src/frontend/features/chat/`](../chat.md)
 - [`src/frontend/features/chat/preview/`](preview.md)
 - [`src/frontend/features/conversation/`](../conversation.md)
@@ -46,8 +47,8 @@ The chat view uses these parts for its history, and the agent view reuses some o
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MessageAttachments`](messages/MessageAttachments.tsx.md#interface-MessageAttachments) | constant | ×2 | ×2 |  | `src/frontend/features/chat/messages/MessageAttachments.tsx:90` |
-| [`AssistantMessageContent`](messages/ChatMessage.tsx.md#interface-AssistantMessageContent) | function | ×1 | ×1 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:60-89` |
-| [`ChatMessage`](messages/ChatMessage.tsx.md#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:141` |
+| [`AssistantMessageContent`](messages/ChatMessage.tsx.md#interface-AssistantMessageContent) | function | ×1 | ×1 | An answer: its text with each reasoning block folded where the model wrote it. | `src/frontend/features/chat/messages/ChatMessage.tsx:95-114` |
+| [`ChatMessage`](messages/ChatMessage.tsx.md#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:167` |
 | [`SandboxOutputElement`](messages/SandboxOutputElement.tsx.md#interface-SandboxOutputElement) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/SandboxOutputElement.tsx:83` |
 
 **`MessageAttachments`** · `src/frontend/features/chat/messages/MessageAttachments.tsx:90` · constant · ×2 files · ×2 uses
@@ -56,17 +57,15 @@ The chat view uses these parts for its history, and the agent view reuses some o
 export const MessageAttachments
 ```
 
-**`AssistantMessageContent`** · `src/frontend/features/chat/messages/ChatMessage.tsx:60-89` · function · ×1 files · ×1 uses
+**`AssistantMessageContent`** · `src/frontend/features/chat/messages/ChatMessage.tsx:95-114` · function · ×1 files · ×1 uses
 
 ```tsx
-export function AssistantMessageContent({
-  content,
-  isStreaming,
-  compact,
-}: AssistantMessageContentProps)
+export function AssistantMessageContent({ content, isStreaming = false, compact, headOnly = false, reasoningRevealSeq }: AssistantMessageContentProps)
 ```
 
-**`ChatMessage`** · `src/frontend/features/chat/messages/ChatMessage.tsx:141` · constant · ×1 files · ×2 uses
+An answer: its text with each reasoning block folded where the model wrote it.
+
+**`ChatMessage`** · `src/frontend/features/chat/messages/ChatMessage.tsx:167` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const ChatMessage

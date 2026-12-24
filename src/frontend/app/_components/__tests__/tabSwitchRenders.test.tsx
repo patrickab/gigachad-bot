@@ -1,20 +1,28 @@
-// How often the app's chrome mounts, and which tabs a tab switch and a chat save re-render: counted on stubs of each piece.
+// When a restored tab's content mounts, how often the app's chrome mounts, and which tabs a tab switch and a chat save
+// re-render: counted on stubs of each piece.
 // - Trap: every backend read a tab makes on mount is stubbed in the `@/lib/client/api` mock. One left out reaches a running
 //   dev backend, and its answer re-renders every tab in the middle of a count
 // - Works with AppShell, TabManager, TabContent and the sidebar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { useEffect } from "react"
+import { useContext, useEffect } from "react"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { useTab, type Tab } from "@/contexts/TabContext"
+import { newChatDraftKey } from "@/features/chat/composer/useComposerDraft"
 import { useBranches } from "@/features/navigation/BranchContext"
+import { TabStripContext, type TabStripValue } from "@/features/navigation/tabs"
 import type { Resource } from "@/lib/client"
+import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 
-const { renders, mounts, saved, branchMeta, promptLists } = vi.hoisted(() => ({
+const { renders, mounts, openSurfaces, strip, saved, branchMeta, promptLists } = vi.hoisted(() => ({
   /** Renders by piece; the surface's by tab id. */
   renders: new Map<string, number>(),
   /** Instances mounted now, by piece. */
   mounts: new Map<string, number>(),
+  /** Ids of the tabs whose surface is mounted now, in mount order: a remounted one moves to the end. */
+  openSurfaces: new Set<string>(),
+  /** What the tab picker gets from the tab manager. */
+  strip: { current: null as TabStripValue | null },
   saved: vi.fn(async () => {}),
   branchMeta: { current: {} as Record<string, unknown> },
   promptLists: vi.fn(async () => [{ slug: "coder", name: "Coder", includes: [] }]),
@@ -43,6 +51,10 @@ vi.mock("../WorkspaceSurface", () => ({
   WorkspaceSurface: function CountedSurface() {
     const { tab } = useTab()
     useMounted("WorkspaceSurface")
+    useEffect(() => {
+      openSurfaces.add(tab.id)
+      return () => { openSurfaces.delete(tab.id) }
+    }, [tab.id])
     bump(renders, tab.id)
     return null
   },
@@ -63,7 +75,13 @@ vi.mock("@/features/navigation/Sidebar", async (importOriginal) => {
 vi.mock("@/features/settings/SettingsMenu", () => ({
   SettingsMenu: ({ onEditPrompts }: { onEditPrompts: () => void }) => <button onClick={onEditPrompts}>Edit prompts</button>,
 }))
-vi.mock("@/features/navigation/TabPicker", () => ({ TabPicker: counted("TabPicker") }))
+vi.mock("@/features/navigation/TabPicker", () => ({
+  TabPicker: counted("TabPicker", () => {
+    const value = useContext(TabStripContext)
+    useEffect(() => { strip.current = value }, [value])
+    return null
+  }),
+}))
 vi.mock("@/features/chat/ChatPicker", () => ({ ChatPicker: counted("ChatPicker") }))
 vi.mock("@/features/pi/PiSessionPicker", () => ({ PiSessionPicker: counted("PiSessionPicker") }))
 vi.mock("@/features/settings/PromptEditor", async (importOriginal) => ({
@@ -121,11 +139,27 @@ vi.mock("@/lib/client/state/resources", async (importOriginal) => ({
 }))
 
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
+const stored = new Map<string, string>()
+vi.stubGlobal("localStorage", {
+  getItem: (key: string) => stored.get(key) ?? null,
+  setItem: (key: string, value: string) => { stored.set(key, value) },
+  removeItem: (key: string) => { stored.delete(key) },
+})
 
 const { AppShell } = await import("../AppShell")
 
 const tab = (id: string): Tab => ({ id, chatId: `chat-${id}`, historyFile: `${id}.json`, title: id, config: DEFAULT_TAB_CONFIG, projectSlug: null, workspaceItem: null, itemHidden: false })
 const flush = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0)) })
+
+const nextTabKey = () => fireEvent.keyDown(document.body, { key: "Tab" })
+
+/** Bring each of the three tabs to the front once, ending on the first. */
+async function openEveryTab() {
+  for (let i = 0; i < 3; i++) {
+    nextTabKey()
+    await flush()
+  }
+}
 
 /** Renders per tab's surface and of the sidebar, and changes of the branch context, while `action` runs and settles. */
 async function count(action: () => void): Promise<Record<string, number>> {
@@ -135,12 +169,56 @@ async function count(action: () => void): Promise<Record<string, number>> {
   return { a: renders.get("a") ?? 0, b: renders.get("b") ?? 0, c: renders.get("c") ?? 0, sidebar: renders.get("Sidebar") ?? 0, branches: renders.get("branches") ?? 0 }
 }
 
+describe("restored tabs", () => {
+  const newChat: Tab = { ...tab("c"), historyFile: null, title: "Plans" }
+  const start = async () => {
+    render(<AppShell />)
+    await flush()
+  }
+  beforeEach(async () => {
+    sessionStorage.setItem("gigachad:tabs", JSON.stringify({ tabs: [tab("a"), tab("b"), newChat], activeId: "a" }))
+    await start()
+  })
+  afterEach(cleanup)
+
+  it("mount on their first switch and stay", async () => {
+    expect([...openSurfaces]).toEqual(["a"])
+    nextTabKey()
+    await flush()
+    expect([...openSurfaces]).toEqual(["a", "b"])
+  })
+
+  it("mount on their first preview and stay", async () => {
+    act(() => strip.current!.peek({ id: "c", slot: document.body }))
+    await flush()
+    expect([...openSurfaces]).toEqual(["a", "c"])
+    act(() => strip.current!.peek(null))
+    await flush()
+    expect([...openSurfaces]).toEqual(["a", "c"])
+  })
+
+  it("keep order, title and draft while never opened, across another save and restore", async () => {
+    const draftKey = `gigachad:draft:${newChatDraftKey("c")}`
+    writeStorageOrMemory(draftKey, "unsent")
+    nextTabKey()
+    await flush()
+    cleanup()
+    await start()
+    expect(strip.current!.activeTabId).toBe("b")
+    expect([...openSurfaces]).toEqual(["b"])
+    expect(strip.current!.tabs.map(({ id, title }) => [id, title])).toEqual([["a", "a"], ["b", "b"], ["c", "Plans"]])
+    expect(readStorageOrMemory(draftKey)).toBe("unsent")
+    writeStorageOrMemory(draftKey, null)
+  })
+})
+
 describe("chrome mounts, tab switch and chat save renders", () => {
   beforeEach(async () => {
     mounts.clear()
     sessionStorage.setItem("gigachad:tabs", JSON.stringify({ tabs: [tab("a"), tab("b"), tab("c")], activeId: "a" }))
     render(<AppShell />)
     await flush()
+    await openEveryTab()
   })
   afterEach(() => {
     cleanup()
@@ -149,7 +227,7 @@ describe("chrome mounts, tab switch and chat save renders", () => {
 
   // Before the app's chrome every piece mounted 3 times, the sidebar until it joined the chrome.
   // The Save As dialog stays one per tab: it keeps that tab's typed name, and renders nothing while closed
-  it("mounts the sidebar and pickers once, the surface and Save As dialog once per tab", () => {
+  it("mounts the sidebar and pickers once, the surface and Save As dialog once per opened tab", () => {
     expect(Object.fromEntries(mounts)).toEqual({
       Sidebar: 1, TabPicker: 1, ChatPicker: 1, PiSessionPicker: 1, SaveAsModal: 3, WorkspaceSurface: 3,
     })
@@ -160,7 +238,7 @@ describe("chrome mounts, tab switch and chat save renders", () => {
   // a switch changed that context once ({ sidebar: 2, branches: 1 }), twice when a question was revealed. While a failed
   // quiet read retried by turning off for one commit, the real sidebar committed 3 times per switch
   it("a switch renders the two tabs it swaps, nothing else", async () => {
-    expect(await count(() => fireEvent.keyDown(document.body, { key: "Tab" }))).toEqual({ a: 1, b: 1, c: 0, sidebar: 1, branches: 0 })
+    expect(await count(nextTabKey)).toEqual({ a: 1, b: 1, c: 0, sidebar: 1, branches: 0 })
   })
 
   // The sidebar shows the refreshed history list
@@ -171,9 +249,10 @@ describe("chrome mounts, tab switch and chat save renders", () => {
   })
 })
 
-/** The Save As dialog belongs to the tab that opened it; the prompt editor is one window over every tab. */
+/** The Save As dialog belongs to the tab that opened it; the prompt editor, opened from the sidebar, is one window over every tab. */
 describe("dialogs across a tab switch", () => {
   beforeEach(async () => {
+    localStorage.setItem("sidebar-collapsed", "false")
     const untitled = (id: string) => ({ ...tab(id), historyFile: null })
     sessionStorage.setItem("gigachad:tabs", JSON.stringify({ tabs: [untitled("a"), untitled("b")], activeId: "a" }))
     render(<AppShell />)
@@ -181,6 +260,7 @@ describe("dialogs across a tab switch", () => {
   })
   afterEach(() => {
     cleanup()
+    localStorage.removeItem("sidebar-collapsed")
     saved.mockReset()
     promptLists.mockClear()
   })
@@ -230,7 +310,7 @@ describe("dialogs across a tab switch", () => {
   })
 
   it("keeps the prompt editor's draft over the other tab without reading its lists again", async () => {
-    fireEvent.click(screen.getByText("Edit prompts"))
+    fireEvent.click(screen.getByRole("button", { name: "Edit prompts" }))
     fireEvent.click(await screen.findByText("Coder"))
     fireEvent.change(await screen.findByPlaceholderText("Write your prompt..."), { target: { value: "draft" } })
     await switchTab()

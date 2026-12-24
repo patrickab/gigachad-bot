@@ -29,6 +29,7 @@ Facts:
 
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/features/chat/useFilePicker.ts`](../../features/chat/useFilePicker.ts.md)
+- [`src/frontend/features/editor/diff/DiffViewer.tsx`](../../features/editor/diff/DiffViewer.tsx.md)
 - [`src/frontend/features/editor/diff/branchPatch.ts`](../../features/editor/diff/branchPatch.ts.md)
 - [`src/frontend/features/editor/diff/diffTree.tsx`](../../features/editor/diff/diffTree.tsx.md)
 - [`src/frontend/features/editor/diff/useDiffScroll.ts`](../../features/editor/diff/useDiffScroll.ts.md)
@@ -53,7 +54,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileTreeNode`](#interface-FileTreeNode) | type | ×6 | ×13 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:11` |
-| [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×5 | ×7 |  | `src/frontend/lib/domain/files.ts:51` |
+| [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×6 | ×8 |  | `src/frontend/lib/domain/files.ts:51` |
 | [`DiffStatus`](#interface-DiffStatus) | type | ×4 | ×5 |  | `src/frontend/lib/domain/files.ts:46` |
 | [`mountOf`](#interface-mountOf) | constant | ×4 | ×8 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
 | [`RootFile`](#interface-RootFile) | type | ×3 | ×5 |  | `src/frontend/lib/domain/files.ts:8` |
@@ -74,7 +75,7 @@ A file-root node; a root node's `mount` is the registered mount, its `path` diff
 
 <a id="interface-RootDiffFiles"></a>
 
-**`RootDiffFiles`** · `src/frontend/lib/domain/files.ts:51` · type · ×5 files · ×7 uses
+**`RootDiffFiles`** · `src/frontend/lib/domain/files.ts:51` · type · ×6 files · ×8 uses
 
 ```ts
 export type RootDiffFiles

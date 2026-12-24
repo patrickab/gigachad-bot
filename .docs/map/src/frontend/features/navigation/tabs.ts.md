@@ -50,7 +50,7 @@ Facts:
 | [`TabStripContext`](#interface-TabStripContext) | constant | ×2 | ×3 |  | `src/frontend/features/navigation/tabs.ts:193` |
 | [`TabStripValue`](#interface-TabStripValue) | interface | ×2 | ×2 | Tab state and actions shared by the top bar's tab picker. | `src/frontend/features/navigation/tabs.ts:176-192` |
 | [`nextTab`](#interface-nextTab) | function | ×2 | ×6 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:13-15` |
-| [`tabLabel`](#interface-tabLabel) | function | ×2 | ×2 | Activity description of `tab` for screen readers; a chat and the scratch canvas show their latest mode label. | `src/frontend/features/navigation/tabs.ts:164-167` |
+| [`tabLabel`](#interface-tabLabel) | function | ×2 | ×2 | Activity description of `tab` for screen readers; a chat shows its latest mode label. | `src/frontend/features/navigation/tabs.ts:164-167` |
 | [`TabPeek`](#interface-TabPeek) | interface | ×1 | ×1 | The tab the tab picker previews and the box in its card the tab is scaled into. | `src/frontend/features/navigation/tabs.ts:170-173` |
 | [`filesOfTabs`](#interface-filesOfTabs) | function | ×1 | ×1 | The paths of the files `tabs` hold: a tab holds its file item's file whether or not its editor is open, until the tab… | `src/frontend/features/navigation/tabs.ts:116-122` |
 | [`opensBesideWorkbench`](#interface-opensBesideWorkbench) | function | ×1 | ×1 | Whether `item` opens in a new tab, not in `active`: an image from a LaTeX workbench tab, so its Neovim session and… | `src/frontend/features/navigation/tabs.ts:64-67` |
@@ -102,7 +102,7 @@ A fresh chat tab with `config` over the default tab config.
 export function tabLabel(tab: Tab, modeLabel: string | undefined, shownName: ShownName): string
 ```
 
-Activity description of `tab` for screen readers; a chat and the scratch canvas show their latest mode label.
+Activity description of `tab` for screen readers; a chat shows its latest mode label.
 
 <a id="interface-TabPeek"></a>
 

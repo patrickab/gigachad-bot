@@ -47,7 +47,6 @@ Facts:
 | [`moveDocument`](#interface-moveDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:44-47` |
 | [`moveDocumentToFolder`](#interface-moveDocumentToFolder) | function | ×1 | ×1 | Move the stored project file `path` into the file-root `folder`, every project then references the file on disk. | `src/frontend/lib/client/api/documents.ts:50-52` |
 | [`renameDocument`](#interface-renameDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:57-60` |
-| [`storeDrawing`](#interface-storeDrawing) | function | ×1 | ×1 | Store a rendered canvas (.jpg) as a database asset. | `src/frontend/lib/client/api/documents.ts:72-75` |
 
 <a id="interface-writeDocument"></a>
 
@@ -152,13 +151,3 @@ Move the stored project file `path` into the file-root `folder`, every project t
 ```ts
 export async function renameDocument(slug: string, path: string, name: string): Promise<RenamedDocument>
 ```
-
-<a id="interface-storeDrawing"></a>
-
-**`storeDrawing`** · `src/frontend/lib/client/api/documents.ts:72-75` · function · ×1 files · ×1 uses
-
-```ts
-export async function storeDrawing(filename: string, blob: Blob): Promise<void>
-```
-
-Store a rendered canvas (.jpg) as a database asset.

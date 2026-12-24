@@ -1,8 +1,12 @@
+/**
+ * One question and answer of a chat: the open card's content and the collapsed card's preview, rendered by `ConversationColumn`.
+ * Invariant: props stay equal for a settled pair, so a streamed frame skips it.
+ */
 "use client"
 
 import type { ReactNode } from "react"
 import type { Attachment, Message } from "@/lib/domain/types"
-import { previewHead, TurnPreview, TurnSurface, usePreviewInteraction } from "@gigachad/chat-ui"
+import { TurnPreview, TurnSurface, usePreviewInteraction } from "@gigachad/chat-ui"
 import "@gigachad/chat-ui/turn.css"
 import { AssistantMessageContent, ChatMessage } from "@/features/chat/messages/ChatMessage"
 import { MessageAttachments } from "@/features/chat/messages/MessageAttachments"
@@ -23,7 +27,7 @@ export function pairLabel(user: Message): string {
 /** The head of a collapsed answer until the reader scrolls or focuses the preview: a collapsed card then holds a fraction of its elements. */
 function CollapsedAnswer({ content }: { content: string }) {
   const { full, attach } = usePreviewInteraction()
-  return <div ref={attach} className="contents"><AssistantMessageContent content={full ? content : previewHead(content)} compact /></div>
+  return <div ref={attach} className="contents"><AssistantMessageContent content={content} headOnly={!full} compact /></div>
 }
 
 interface ChatPairPreviewProps {
@@ -80,10 +84,12 @@ interface ChatPairBodyProps {
   /** Counts the pairs after the one whose question is at message `index`, removed by an edit: read when an edit is submitted. */
   laterTurnsOf?: (index: number) => number
   onBranch?: (qaIndex: number) => void
+  /** Set while a search hit is revealed in this answer: each new value opens its reasoning. */
+  reasoningRevealSeq?: number
 }
 
 /** An open pair's card content: the question, its tool calls and the answer. Props stay equal for a settled pair, so a streamed frame skips it. */
-export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreaming, onCollapse, onAttachmentClick, onEdit, laterTurnsOf, onBranch }: ChatPairBodyProps) {
+export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreaming, onCollapse, onAttachmentClick, onEdit, laterTurnsOf, onBranch, reasoningRevealSeq }: ChatPairBodyProps) {
   return (
     <>
       <ChatMessage
@@ -112,6 +118,7 @@ export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreamin
           isStreaming={isStreaming}
           index={globalIndex}
           onBranch={onBranch && (() => onBranch(qaIndex))}
+          reasoningRevealSeq={reasoningRevealSeq}
         />
       </TurnSurface>
     </>

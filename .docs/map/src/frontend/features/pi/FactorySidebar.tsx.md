@@ -77,34 +77,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×1 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:169-232` |
 | [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error, the Decide inbox and the brainstorm's groups of cards, or the open document with the way back in their… | `src/frontend/features/pi/FactorySidebar.tsx:332-518` |
 | [`FactoryPanelContent`](#interface-FactoryPanelContent) | type | ×0 | ×0 | What the factory panel shows of the session's factory. | `src/frontend/features/pi/FactorySidebar.tsx:80` |
+| [`FactorySidebar`](#interface-FactorySidebar) | function | ×0 | ×0 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:169-232` |
 | [`PlanGroup`](#interface-PlanGroup) | type | ×0 | ×0 |  | `src/frontend/features/pi/FactorySidebar.tsx:92` |
 | [`isPlanGroupOpenAtFirst`](#interface-isPlanGroupOpenAtFirst) | function | ×0 | ×0 | Whether a group the owner has not toggled shows open: Building always, Planning when it has cards, Landed never. | `src/frontend/features/pi/FactorySidebar.tsx:118-122` |
 | [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed… | `src/frontend/features/pi/FactorySidebar.tsx:151-158` |
-
-<a id="interface-FactorySidebar"></a>
-
-**`FactorySidebar`** · `src/frontend/features/pi/FactorySidebar.tsx:169-232` · function · ×1 files · ×1 uses
-
-```tsx
-export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, revealKey = null, error = null }: {
-  factory: FactoryPanelContent
-  /** The factory session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. */
-  origin?: string | null
-  /** Further ids the session's records and tasks may carry as their owner. */
-  otherOwnIds?: readonly string[]
-  revealKey?: string | null
-  /** Why the panel is not up to date, shown above the tabs. */
-  error?: string | null
-})
-```
-
-The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the panel.
-
-- Plans: the brainstorm; Analytics: the session's waves; Docs: the agents' view of the brainstorm repo's map; each says so
-  when it has nothing to show
 
 <a id="interface-FactoryBrainstorm"></a>
 
@@ -133,6 +111,28 @@ export type FactoryPanelContent
 ```
 
 What the factory panel shows of the session's factory.
+
+<a id="interface-FactorySidebar"></a>
+
+**`FactorySidebar`** · `src/frontend/features/pi/FactorySidebar.tsx:169-232` · function · ×0 files · ×0 uses
+
+```tsx
+export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, revealKey = null, error = null }: {
+  factory: FactoryPanelContent
+  /** The factory session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. */
+  origin?: string | null
+  /** Further ids the session's records and tasks may carry as their owner. */
+  otherOwnIds?: readonly string[]
+  revealKey?: string | null
+  /** Why the panel is not up to date, shown above the tabs. */
+  error?: string | null
+})
+```
+
+The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the panel.
+
+- Plans: the brainstorm; Analytics: the session's waves; Docs: the agents' view of the brainstorm repo's map; each says so
+  when it has nothing to show
 
 <a id="interface-PlanGroup"></a>
 

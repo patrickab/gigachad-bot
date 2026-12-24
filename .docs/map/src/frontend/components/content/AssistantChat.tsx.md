@@ -42,21 +42,23 @@ Facts:
 
 - [`src/frontend/features/editor/EditorSidebar.tsx`](../../features/editor/EditorSidebar.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../../features/editor/pdf/PdfAssistant.tsx.md)
+- [`src/frontend/features/editor/useOcrStream.ts`](../../features/editor/useOcrStream.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssistantChat`](#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies.… | `src/frontend/components/content/AssistantChat.tsx:167-221` |
-| [`SendStopButton`](#interface-SendStopButton) | function | ×2 | ×2 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:146-164` |
-| [`useAssistantChat`](#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:99-123` |
-| [`useOneShotStream`](#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question. `appendErrors` shows a failed stream as an error line, otherwise `ask` rejects. | `src/frontend/components/content/AssistantChat.tsx:126-143` |
-| [`AssistantChatState`](#interface-AssistantChatState) | interface | ×0 | ×0 |  | `src/frontend/components/content/AssistantChat.tsx:91-96` |
-| [`AssistantMessage`](#interface-AssistantMessage) | interface | ×0 | ×0 |  | `src/frontend/components/content/AssistantChat.tsx:13-16` |
+| [`AssistantChat`](#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies.… | `src/frontend/components/content/AssistantChat.tsx:174-231` |
+| [`SendStopButton`](#interface-SendStopButton) | function | ×2 | ×2 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:153-171` |
+| [`useAssistantChat`](#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:106-130` |
+| [`useOneShotStream`](#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question. `appendErrors` shows a failed stream as an error line, otherwise `ask` rejects. | `src/frontend/components/content/AssistantChat.tsx:133-150` |
+| [`createFlush`](#interface-createFlush) | function | ×1 | ×1 | Throttle flushes to one per FLUSH_MS. `final` runs a pending flush at once, without one it does nothing. | `src/frontend/components/content/AssistantChat.tsx:40-56` |
+| [`AssistantChatState`](#interface-AssistantChatState) | interface | ×0 | ×0 |  | `src/frontend/components/content/AssistantChat.tsx:98-103` |
+| [`AssistantMessage`](#interface-AssistantMessage) | interface | ×0 | ×0 |  | `src/frontend/components/content/AssistantChat.tsx:14-17` |
 
 <a id="interface-AssistantChat"></a>
 
-**`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:167-221` · function · ×2 files · ×2 uses
+**`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:174-231` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AssistantChat({ chat, inputLabel, placeholder = "Message", disabled = false, surfaceClassName = "bg-surface", renderActions }: {
@@ -73,7 +75,7 @@ Message list and composer of an assistant chat. `renderActions` adds controls un
 
 <a id="interface-SendStopButton"></a>
 
-**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:146-164` · function · ×2 files · ×2 uses
+**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:153-171` · function · ×2 files · ×2 uses
 
 ```tsx
 export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabel = "Send to assistant", className, iconClassName }: {
@@ -91,7 +93,7 @@ Stop button while streaming, otherwise the send button.
 
 <a id="interface-useAssistantChat"></a>
 
-**`useAssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:99-123` · function · ×2 files · ×2 uses
+**`useAssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:106-130` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useAssistantChat(model: string, systemPrompt: string): AssistantChatState
@@ -101,7 +103,7 @@ Stateless-backend chat: the whole history and `systemPrompt` go with every turn.
 
 <a id="interface-useOneShotStream"></a>
 
-**`useOneShotStream`** · `src/frontend/components/content/AssistantChat.tsx:126-143` · function · ×2 files · ×2 uses
+**`useOneShotStream`** · `src/frontend/components/content/AssistantChat.tsx:133-150` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useOneShotStream(model: string, { appendErrors }: { appendErrors: boolean })
@@ -109,9 +111,19 @@ export function useOneShotStream(model: string, { appendErrors }: { appendErrors
 
 One streamed reply to a single question. `appendErrors` shows a failed stream as an error line, otherwise `ask` rejects.
 
+<a id="interface-createFlush"></a>
+
+**`createFlush`** · `src/frontend/components/content/AssistantChat.tsx:40-56` · function · ×1 files · ×1 uses
+
+```tsx
+export function createFlush(onFlush: () => void)
+```
+
+Throttle flushes to one per FLUSH_MS. `final` runs a pending flush at once, without one it does nothing.
+
 <a id="interface-AssistantChatState"></a>
 
-**`AssistantChatState`** · `src/frontend/components/content/AssistantChat.tsx:91-96` · interface · ×0 files · ×0 uses
+**`AssistantChatState`** · `src/frontend/components/content/AssistantChat.tsx:98-103` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface AssistantChatState
@@ -119,7 +131,7 @@ export interface AssistantChatState
 
 <a id="interface-AssistantMessage"></a>
 
-**`AssistantMessage`** · `src/frontend/components/content/AssistantChat.tsx:13-16` · interface · ×0 files · ×0 uses
+**`AssistantMessage`** · `src/frontend/components/content/AssistantChat.tsx:14-17` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface AssistantMessage

@@ -14,8 +14,12 @@ import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadSta
 /** Database canvas: the collaboration hook owns loading and saving. */
 export function CanvasDocumentEditor({ path, slug, onClose, onModeLabel }: DocumentEditorProps) {
   const { document: canvasDocument, replace, status, retry } = useCollaborativeCanvas(canvasEndpoint(path))
+<<<<<<< 65ffc1aed29da5bd1271b4e29bc34334663a4475
   const filename = baseName(path)
   const shownName = useDisplayName()(slug, path) ?? filename
+=======
+  const shownName = useDisplayName()(slug, path) ?? baseName(path)
+>>>>>>> 267fd9c632b336ea53a44c387076e7206b998f4b
 
   useModeLabel(shownName, true, onModeLabel)
 

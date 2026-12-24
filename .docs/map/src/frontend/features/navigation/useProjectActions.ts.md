@@ -32,7 +32,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/navigation/Sidebar.tsx`](Sidebar.tsx.md)
+- [`src/frontend/features/navigation/SidebarBody.tsx`](SidebarBody.tsx.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](workspaceTree.ts.md)
 
 ## Interfaces

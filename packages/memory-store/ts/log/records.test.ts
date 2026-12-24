@@ -7,8 +7,8 @@ import { mkdtemp, readFile, rm, writeFile, appendFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createMemoryStore, listMemories } from "../store/index.ts";
-import type { ErrorCode, MemoryStoreError } from "../util.ts";
-import { Log, Role, StaleEdit, boolean, choice, json, line, lines as linesField, number, priority, record, schema, text, type Action, type Change, type Fold, type Item, type LogView } from "./index.ts";
+import { MemoryStoreError, type ErrorCode } from "../util.ts";
+import { Log, Role, StaleEdit, boolean, choice, json, line, lines as linesField, number, priority, record, schema, text, type Action, type Change, type Fold, type Item, type LogView, type RecordWrite } from "./index.ts";
 
 const idea = record("idea", {
   describe: "An idea to build.",
@@ -733,4 +733,145 @@ test("the generated tool describes list's id and filter forms and its id and dat
   expect(listLine).toContain("id");
   expect(listLine).toContain("data");
   for (const parameter of ["id", "data"]) expect((tool.parameters.properties[parameter] as { description?: string }).description).toContain("list");
+});
+
+const verdictFields = { title: line(), status: choice(["open", "closed"], { initial: "open" }), why: text() };
+type VerdictWrite = RecordWrite<typeof verdictFields>;
+/** A log whose rule refuses a closed verdict without a why; `writes` collects what the rule was handed. */
+const newVerdictLog = () => {
+  const writes: VerdictWrite[] = [];
+  const verdict = record("verdict", {
+    describe: "A verdict.",
+    fields: verdictFields,
+    validate(write) {
+      writes.push(write);
+      if (write.values.status === "closed" && write.values.why === "") throw new MemoryStoreError("refused", "why is missing");
+    },
+  });
+  const log = new Log(verdict, file, { user: schema({ fields: Object.values(verdict.fields), ops: ["add", "edit", "list"] }) });
+  return { log, writes };
+};
+
+test("validate refuses an add, an edit, a tool call and a whole batch with nothing written", async () => {
+  const { log } = newVerdictLog();
+  const item = await log.add({ title: "a" }, "user");
+  const before = await readFile(file, "utf8");
+  const refused = { code: "refused", message: "why is missing" };
+  const edit = { id: item.id, based_on_seq: item.seq, status: "closed" };
+  const valid: Change<typeof verdictFields> = { op: "add", data: { title: "ok" } };
+  const writes: (() => Promise<unknown>)[] = [
+    () => log.add({ title: "b", status: "closed" }, "user"),
+    () => log.edit(item.id, { status: "closed" }, "user", item.seq),
+    () => log.perform("user", "add", { title: "b", status: "closed" }, "user"),
+    () => log.perform("user", "edit", edit, "user"),
+    () => log.appendWith(() => [valid, { op: "add", data: { title: "b", status: "closed" } }], "user"),
+    () => log.appendWith(() => [valid, { op: "edit", id: item.id, data: { status: "closed" } }], "user"),
+  ];
+  for (const write of writes) await expect(write()).rejects.toMatchObject(refused);
+
+  const tool = new Role("user", [[log, "user"]]).tool("verdicts");
+  const calls = [
+    { op: "add", data: { title: "b", status: "closed" } },
+    { op: "edit", id: item.id, based_on_seq: item.seq, data: { status: "closed" } },
+  ];
+  for (const call of calls) {
+    expect(await tool.execute("call", { record: "verdict", ...call })).toMatchObject({ isError: true, content: [{ text: refused.message }] });
+  }
+  expect(await readFile(file, "utf8")).toBe(before);
+});
+
+test("validate sees the write's id, the values as it would leave them, its changes and the items before it", async () => {
+  const { log, writes } = newVerdictLog();
+  const added = await log.add({ title: "a" }, "user");
+  await log.edit(added.id, { status: "closed", why: "done" }, "user", added.seq);
+  const defaults = { title: "a", status: "open" as const, why: "" };
+  expect(writes).toEqual([
+    { id: added.id, values: defaults, changes: defaults, items: [] },
+    { id: added.id, values: { title: "a", status: "closed", why: "done" }, changes: { status: "closed", why: "done" }, items: [added] },
+  ]);
+});
+
+test("validate sees in a batch the items as the earlier changes leave them", async () => {
+  const { log, writes } = newVerdictLog();
+  const first = await log.add({ title: "a" }, "user");
+  writes.length = 0;
+  await log.appendWith(() => [
+    { op: "add", data: { title: "b" } },
+    { op: "edit", id: "verdict-2", data: { why: "because" } },
+    { op: "edit", id: "verdict-2", data: { status: "closed" } },
+    { op: "remove", id: first.id },
+    { op: "add", data: { title: "c" } },
+  ], "user");
+  expect(writes.map((write) => [write.id, write.values.why, write.items.map((item) => [item.id, item.seq, item.why, item.status])])).toEqual([
+    ["verdict-2", "", [[first.id, 1, "", "open"]]],
+    ["verdict-2", "because", [[first.id, 1, "", "open"], ["verdict-2", 2, "", "open"]]],
+    ["verdict-2", "because", [[first.id, 1, "", "open"], ["verdict-2", 3, "because", "open"]]],
+    ["verdict-3", "", [["verdict-2", 4, "because", "closed"]]],
+  ]);
+});
+
+test("a log written before its rule existed stays readable", async () => {
+  await writeFile(file, `${JSON.stringify({ ...validAction, id: "verdict-1", data: { title: "old", status: "closed", why: "" } })}\n`);
+  const { log, writes } = newVerdictLog();
+  expect(await log.state()).toMatchObject([{ id: "verdict-1", status: "closed", why: "" }]);
+  expect(writes).toEqual([]);
+});
+
+const ticket = record("ticket", {
+  describe: "A ticket.",
+  fields: { title: line({ required: true, editable: false }), status: choice(["open", "closed"], { initial: "open" }), note: line() },
+});
+const { title: ticketTitle, status: ticketStatus, note: ticketNote } = ticket.fields;
+const ticketFields = [ticketTitle, ticketStatus, ticketNote];
+const ticketLog = (): Log<typeof ticket.fields> =>
+  new Log(ticket, file, {
+    finder: schema({ fields: ticketFields, ops: ["add", "list"], writable: { add: [ticketTitle] } }),
+    judge: schema({ fields: ticketFields, ops: ["add", "edit", "list"], writable: { add: [ticketTitle, ticketNote], edit: [ticketStatus, ticketNote] } }),
+    addOnly: schema({ fields: ticketFields, ops: ["add", "edit"], writable: { add: [ticketTitle] } }),
+  });
+const ticketTool = (schemaName: string) => new Role(schemaName, [[ticketLog(), schemaName]]).tool("tickets");
+
+test("writable lets a tool write exactly the named fields per op, an op it does not name the editable ones", async () => {
+  await ticketLog().add({ title: "a" }, "user");
+  const before = await readFile(file, "utf8");
+  const edit = { op: "edit", id: "ticket-1", based_on_seq: 1 };
+  const refusals: [string, { op: string; data: Record<string, unknown> }, string][] = [
+    ["finder", { op: "add", data: { title: "b", status: "open" } }, "status"],
+    ["judge", { op: "add", data: { title: "b", status: "open" } }, "status"],
+    ["judge", { ...edit, data: { title: "b" } }, "title"],
+    ["addOnly", { ...edit, data: { title: "b" } }, "title"],
+  ];
+  for (const [schemaName, call, fieldName] of refusals) {
+    const { op, data, ...target } = call;
+    const refusal = await ticketLog().perform(schemaName, op as "add" | "edit", { ...target, ...data }, "user").catch((error: unknown) => error);
+    expect(refusal).toMatchObject({ code: "invalid", message: expect.stringMatching(new RegExp(`${fieldName}.*${op}`)) });
+    expect((await ticketTool(schemaName).execute("call", { record: "ticket", ...call })).isError).toBe(true);
+  }
+  expect(await readFile(file, "utf8")).toBe(before);
+
+  await ticketTool("finder").execute("call", { record: "ticket", op: "add", data: { title: "b" } });
+  await ticketTool("judge").execute("call", { record: "ticket", ...edit, data: { status: "closed" } });
+  await ticketTool("addOnly").execute("call", { record: "ticket", ...edit, id: "ticket-2", based_on_seq: 2, data: { note: "n" } });
+  expect(await ticketLog().state()).toMatchObject([{ title: "a", status: "closed" }, { title: "b", status: "open", note: "n" }]);
+});
+
+test("a shown field that is not writable still filters the list", async () => {
+  await ticketLog().add({ title: "a" }, "user");
+  await ticketLog().add({ title: "b", status: "closed" }, "user");
+  const listed = await ticketTool("finder").execute("call", { record: "ticket", op: "list", data: { status: "closed" } });
+  expect(listed.content[0].text).toBe("ticket-2 seq 2 | title: b | status: closed");
+});
+
+test("a schema is refused when a writable field is not shown or its add cannot fill a required field", () => {
+  const invalid = expect.objectContaining({ code: "invalid" });
+  expect(() => schema({ fields: [ticketTitle], writable: { add: undefined, edit: [ticketStatus] } })).toThrow(invalid);
+  expect(() => new Log(ticket, file, { user: schema({ fields: ticketFields, ops: ["add"], writable: { add: [ticketNote] } }) })).toThrow(invalid);
+});
+
+test("the generated tool marks each field with the offered ops that write it, without writable as editable", () => {
+  const fieldLines = (description: string): string[] => description.split("\n").filter((entry) => entry.startsWith("  - "));
+  expect(fieldLines(ticketTool("judge").description)).toEqual(["  - title (add)", "  - status (edit)", "  - note (add, edit)"]);
+  expect(fieldLines(ticketTool("finder").description)).toEqual(["  - title (add)", "  - status", "  - note"]);
+  const plain = new Role("user", [[newLog(), "user"]]).tool("ideas");
+  expect(fieldLines(plain.description)).toEqual(["  - title (editable): short name", "  - owner", "  - body (editable)", "  - size (editable)"]);
 });

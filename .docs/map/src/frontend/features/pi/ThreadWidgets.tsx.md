@@ -50,11 +50,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadWidgets`](#interface-ThreadWidgets) | function | ×1 | ×2 | `children` (the thread's view) with its widgets: `panel` tabs for the opened ones, and what the rows open them with. | `src/frontend/features/pi/ThreadWidgets.tsx:82-117` |
+| [`ThreadWidgets`](#interface-ThreadWidgets) | function | ×1 | ×2 | `children` (the thread's view) with its widgets: `panel` tabs for the opened ones, and what the rows open them with. | `src/frontend/features/pi/ThreadWidgets.tsx:88-123` |
 
 <a id="interface-ThreadWidgets"></a>
 
-**`ThreadWidgets`** · `src/frontend/features/pi/ThreadWidgets.tsx:82-117` · function · ×1 files · ×2 uses
+**`ThreadWidgets`** · `src/frontend/features/pi/ThreadWidgets.tsx:88-123` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ThreadWidgets({ threadId, children }: { threadId: string; children: ReactNode })

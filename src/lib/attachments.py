@@ -12,6 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from lib import extract_queue
 from lib.asset_store import AssetStore
 from lib.attachment_materialize import (
     OnMarkdown,
@@ -40,6 +41,8 @@ class AttachResult(BaseModel):
     path: str | None = None
     content: str | None = None
     parsedMd: str | None = None
+    # Set by file-root attaches only: the PDF has no markdown because its extraction failed recently
+    extractionFailed: bool = False
 
 
 def decode_text(content: bytes) -> str | None:
@@ -83,7 +86,9 @@ def attach_host_file(assets: AssetStore, file: Path) -> AttachResult:
     """A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text."""
     result = AttachResult(name=file.name, mime=mime_for(file), path=str(file))
     if kind_of(file.name) == "pdf":
-        result.parsedMd = sync_pdf(assets, file.name, file.read_bytes())
+        content = file.read_bytes()
+        result.parsedMd = sync_pdf(assets, file.name, content)
+        result.extractionFailed = result.parsedMd is None and extract_queue.has_failed(file.name, content)
     else:
         result.content = read_text_or_none(file)
     return result
@@ -96,8 +101,17 @@ def attach_library_pdf(assets: AssetStore, path: str) -> AttachResult:
     stored = assets.stat(key)
     if stored is None:
         raise StorageNotFoundError(key)
+<<<<<<< 65ffc1aed29da5bd1271b4e29bc34334663a4475
     parsed_md = materialize(name, stored.sha256, assets, enqueue_on_miss=True)
     return AttachResult(name=name, mime=mime_for(path), path=key, parsedMd=parsed_md)
+=======
+    result = AttachResult(name=name, mime=mime_for(path), path=key, parsedMd=cached_markdown(assets, name))
+    if result.parsedMd is None:
+        content = assets.read(key).content or b""
+        result.parsedMd = materialize(name, content, assets, enqueue_on_miss=True)
+        result.extractionFailed = result.parsedMd is None and extract_queue.has_failed(name, content)
+    return result
+>>>>>>> 267fd9c632b336ea53a44c387076e7206b998f4b
 
 
 def _sidecar_key(key: str) -> str:

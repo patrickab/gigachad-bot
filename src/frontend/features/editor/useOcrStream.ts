@@ -1,7 +1,9 @@
 // Streams the LaTeX OCR of an image with a model; a new image or model restarts it, unmount aborts it.
+// - The text shows at the pace of the assistants (`createFlush`); a stream that was replaced or unmounted changes nothing any more
 "use client"
 
 import { useEffect, useState } from "react"
+import { createFlush } from "@/components/content/AssistantChat"
 import { createOCRStream } from "@/lib/client"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 
@@ -10,7 +12,7 @@ import { useResetOnChange } from "@/hooks/useResetOnChange"
  *
  * - A new image or model restarts the stream, the effect cleanup aborts the running one (also on unmount)
  * - `streaming` holds while there is an image and its stream has not ended
- * - Callers may edit `output` with `setOutput`, a later token overwrites it with the streamed text
+ * - Callers may edit `output` with `setOutput`, text still arriving overwrites it, an ended stream no longer does
  */
 export function useOcrStream(image: string | null, model: string) {
   const [output, setOutput] = useState("")
@@ -22,30 +24,36 @@ export function useOcrStream(image: string | null, model: string) {
     if (!image) return
     const stream = createOCRStream(image, model)
     let text = ""
+    let isCurrent = true
+    const { schedule, final: flush } = createFlush(() => { if (isCurrent) setOutput(text) })
 
     async function read() {
       try {
         for await (const event of stream) {
           if (event.event === "token") {
             text += event.data
-            setOutput(text)
+            schedule()
           } else if (event.event === "done") {
             break
           } else if (event.event === "error") {
             text += `\n\nError: ${event.data}`
-            setOutput(text)
+            schedule()
             break
           }
         }
       } catch {
         // aborted or error
       } finally {
-        setEnded(true)
+        flush()
+        if (isCurrent) setEnded(true)
       }
     }
     read()
 
-    return () => { stream.abort() }
+    return () => {
+      isCurrent = false
+      stream.abort()
+    }
   }, [image, model])
 
   return { output, setOutput, streaming: image !== null && !ended }

@@ -28,9 +28,9 @@ The app shell places it under everything, so it shows wherever no panel covers i
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AmbientBackdrop`](ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:40-47` |
+| [`AmbientBackdrop`](ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:46-53` |
 
-**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:40-47` · function · ×1 files · ×1 uses
+**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:46-53` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AmbientBackdrop()
@@ -41,6 +41,6 @@ The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colo
 - Drawn in `--ink` and `--paper`: by night in the dark theme, by day in the light theme (a white sun in haze over a darker sea)
 - One fixed canvas under everything: it shows wherever the shell paints no surface of its own
 - The scene follows the newest `anchorScene` on screen (an empty conversation's composer) and stays where that left it
-- Reduced motion gets a still sea
+- Reduced motion gets a still sea. A window without focus too, until the focus is back, to spare CPU and GPU
 - The canvas is hidden while it has no picture (before the first frame, after a lost graphics context), the page color shows. A context that stays lost gets a fresh canvas,
   and a canvas the browser gives no context (WebGL refused after a GPU reset) is retried with a growing wait

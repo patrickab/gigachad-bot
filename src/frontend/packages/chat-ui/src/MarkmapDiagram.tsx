@@ -1,9 +1,17 @@
+/**
+ * Draws a markmap fence as a mind map to pan and zoom, in messages and as a canvas attachment whose host moves its camera.
+ *
+ * - A source that changed is drawn once it rested (`useDrawDelayMs` of `MermaidDiagram.tsx`), the previous map stays meanwhile
+ * - Only new content is fitted to the frame: a canvas resize or theme switch keeps the user's pan and zoom
+ * - `CodeBlock.tsx` shows the source when drawing fails, for as long as the component is mounted
+ */
 "use client"
 
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react"
 import type { Markmap } from "markmap-view"
 import { CodeBlock, type ColorScheme } from "./CodeBlock.tsx"
 import { DIAGRAM_DARK } from "./diagramPalette.ts"
+import { useDrawDelayMs } from "./MermaidDiagram.tsx"
 import { fenceCode } from "./selectionToMarkdown.ts"
 
 const MIN_MARKMAP_SCALE = 0.5
@@ -51,6 +59,7 @@ export function MarkmapDiagram({ code, theme, viewportRef }: { code: string; the
   const [canvasViewportHeight, setCanvasViewportHeight] = useState<number | null>(null)
   const renderedRef = useRef<{ code: string; theme: ColorScheme } | null>(null)
   const userMovedRef = useRef(false)
+  const drawDelayMs = useDrawDelayMs(code)
 
   useImperativeHandle(viewportRef, () => ({
     get element() {
@@ -109,7 +118,7 @@ export function MarkmapDiagram({ code, theme, viewportRef }: { code: string; the
 
   useEffect(() => {
     let cancelled = false
-    void (async () => {
+    const timer = setTimeout(async () => {
       try {
         // Loaded on the first map: markmap and its d3 are large and most messages have none.
         const { Transformer } = await import("markmap-lib")
@@ -156,9 +165,12 @@ export function MarkmapDiagram({ code, theme, viewportRef }: { code: string; the
       } catch {
         if (!cancelled) setFailed(true)
       }
-    })()
-    return () => { cancelled = true }
-  }, [code, theme, canvasViewportHeight])
+    }, drawDelayMs)
+    return () => {
+      clearTimeout(timer)
+      cancelled = true
+    }
+  }, [code, theme, canvasViewportHeight, drawDelayMs])
 
   if (failed) return <CodeBlock codeString={code} language="markdown" theme={theme} />
   return <div ref={containerRef} data-markdown-source={fenceCode("markmap", code)} className="gc-markmap" style={{ height: canvasViewportHeight === null ? "var(--markmap-height, 400px)" : `${canvasViewportHeight}px` }} />

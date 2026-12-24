@@ -40,12 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolveRoot`](#interface-resolveRoot) | function | ×6 | ×10 |  | `packages/memory-store/ts/store/paths.ts:42-44` |
-| [`splitPath`](#interface-splitPath) | function | ×5 | ×10 | Split a relative `/` path into validated segments; leading-dot segments cannot be addressed. | `packages/memory-store/ts/store/paths.ts:52-64` |
-| [`StoreOptions`](#interface-StoreOptions) | interface | ×4 | ×9 | Options of every store call. | `packages/memory-store/ts/store/paths.ts:12` |
-| [`insideRoot`](#interface-insideRoot) | function | ×4 | ×6 | `path` unchanged; refuses it when symlinks take it out of the (resolved) root. | `packages/memory-store/ts/store/paths.ts:99-105` |
+| [`resolveRoot`](#interface-resolveRoot) | function | ×7 | ×11 |  | `packages/memory-store/ts/store/paths.ts:42-44` |
+| [`splitPath`](#interface-splitPath) | function | ×6 | ×11 | Split a relative `/` path into validated segments; leading-dot segments cannot be addressed. | `packages/memory-store/ts/store/paths.ts:52-64` |
+| [`StoreOptions`](#interface-StoreOptions) | interface | ×5 | ×14 | Options of every store call. | `packages/memory-store/ts/store/paths.ts:12` |
+| [`insideRoot`](#interface-insideRoot) | function | ×5 | ×7 | `path` unchanged; refuses it when symlinks take it out of the (resolved) root. | `packages/memory-store/ts/store/paths.ts:99-105` |
+| [`isMemoryStore`](#interface-isMemoryStore) | function | ×4 | ×4 |  | `packages/memory-store/ts/store/paths.ts:74-76` |
 | [`LOCKS_DIR`](#interface-LOCKS_DIR) | constant | ×3 | ×2 |  | `packages/memory-store/ts/store/paths.ts:8` |
-| [`isMemoryStore`](#interface-isMemoryStore) | function | ×3 | ×3 |  | `packages/memory-store/ts/store/paths.ts:74-76` |
 | [`shown`](#interface-shown) | function | ×3 | ×11 | A value as an error message shows it: JSON, `undefined` when absent. | `packages/memory-store/ts/store/paths.ts:47-49` |
 | [`checkDeclared`](#interface-checkDeclared) | function | ×2 | ×3 | Reads and writes reach the memory_store top level or a declared directory, never through a nested memory_store. | `packages/memory-store/ts/store/paths.ts:168-181` |
 | [`defaultRoot`](#interface-defaultRoot) | function | ×2 | ×2 |  | `packages/memory-store/ts/store/paths.ts:37-40` |
@@ -60,7 +60,7 @@ Facts:
 
 <a id="interface-resolveRoot"></a>
 
-**`resolveRoot`** · `packages/memory-store/ts/store/paths.ts:42-44` · function · ×6 files · ×10 uses
+**`resolveRoot`** · `packages/memory-store/ts/store/paths.ts:42-44` · function · ×7 files · ×11 uses
 
 ```ts
 export function resolveRoot(root: string | undefined): string
@@ -68,7 +68,7 @@ export function resolveRoot(root: string | undefined): string
 
 <a id="interface-splitPath"></a>
 
-**`splitPath`** · `packages/memory-store/ts/store/paths.ts:52-64` · function · ×5 files · ×10 uses
+**`splitPath`** · `packages/memory-store/ts/store/paths.ts:52-64` · function · ×6 files · ×11 uses
 
 ```ts
 export function splitPath(path: unknown): string[]
@@ -78,7 +78,7 @@ Split a relative `/` path into validated segments; leading-dot segments cannot b
 
 <a id="interface-StoreOptions"></a>
 
-**`StoreOptions`** · `packages/memory-store/ts/store/paths.ts:12` · interface · ×4 files · ×9 uses
+**`StoreOptions`** · `packages/memory-store/ts/store/paths.ts:12` · interface · ×5 files · ×14 uses
 
 ```ts
 export interface StoreOptions
@@ -88,7 +88,7 @@ Options of every store call.
 
 <a id="interface-insideRoot"></a>
 
-**`insideRoot`** · `packages/memory-store/ts/store/paths.ts:99-105` · function · ×4 files · ×6 uses
+**`insideRoot`** · `packages/memory-store/ts/store/paths.ts:99-105` · function · ×5 files · ×7 uses
 
 ```ts
 export async function insideRoot(root: string, path: string): Promise<string>
@@ -96,20 +96,20 @@ export async function insideRoot(root: string, path: string): Promise<string>
 
 `path` unchanged; refuses it when symlinks take it out of the (resolved) root.
 
+<a id="interface-isMemoryStore"></a>
+
+**`isMemoryStore`** · `packages/memory-store/ts/store/paths.ts:74-76` · function · ×4 files · ×4 uses
+
+```ts
+export async function isMemoryStore(folder: string): Promise<boolean>
+```
+
 <a id="interface-LOCKS_DIR"></a>
 
 **`LOCKS_DIR`** · `packages/memory-store/ts/store/paths.ts:8` · constant · ×3 files · ×2 uses
 
 ```ts
 export const LOCKS_DIR
-```
-
-<a id="interface-isMemoryStore"></a>
-
-**`isMemoryStore`** · `packages/memory-store/ts/store/paths.ts:74-76` · function · ×3 files · ×3 uses
-
-```ts
-export async function isMemoryStore(folder: string): Promise<boolean>
 ```
 
 <a id="interface-shown"></a>

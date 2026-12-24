@@ -33,6 +33,7 @@ memory-store [--root <dir>] create [--brainstorm] <memory_store> [<dir>...]
 memory-store [--root <dir>] ls [<memory_store> [<path>]]
 memory-store [--root <dir>] read [--no-ids] <memory_store> <path>...
 memory-store [--root <dir>] apply <memory_store> [--ops <json>]
+memory-store [--root <dir>] exploration ...
 memory-store -h | --help
 ```
 
@@ -41,6 +42,7 @@ memory-store -h | --help
 - `ls` without a memory_store lists the memory_stores of the root and names the brainstorm ones on a `brainstorms:` line; with one it lists the folder's memories (`.json`), documents (`.md`) and logs (`.jsonl`, a `logs:` section with size and mtime only)
 - `read`: memories with `[id]` per fact (`--no-ids` omits them), documents verbatim
 - `apply`: a JSON list of ops from `--ops`, else stdin; one result line per op
+- `exploration`: findings of an exploration, see [Exploration](#exploration)
 
 | Op | Fields |
 |---|---|
@@ -92,13 +94,13 @@ Then `import { ... } from "memory-store"`.
 - Types: `CreatedMemoryStore`, `Memory`, `MemoryFact`, `MemoryEntry`, `DocumentEntry`, `LogEntry`, `MemoryListing`
 
 **Log primitive**
-- `record`: a record type with named fields
+- `record`: a record type with named fields; the optional `validate(write)` holds rules across fields: it sees every add and edit on every write path, under the log's lock, with the values the write would leave and the live items, and refuses by throwing `MemoryStoreError` (nothing is written, in a batch nothing of the batch); reading never calls it, so logs older than a rule stay readable
 - `line`, `text`, `number`, `lines`, `priority`, `choice`, `boolean`, `json`: field builders; `boolean` holds `true`/`false` (default `false`), `json<T>()` any JSON-round-trippable value (no default unless `initial` or `nullable`, `T` is not checked)
-- `schema`: the operations an agent may run on a record
+- `schema`: the operations an agent may run on a record and the fields it sees; the optional `writable` (`{ add?, edit? }`) names exactly the fields each op may write, so a field can be shown and filtered by without being writable; an op it does not name writes the `editable` fields
 - `Log`: one `.jsonl` log; append actions, `state()` gives the current items; a read throws `corrupt` naming the file and 1-based line number when a newline-terminated line is no action (a JSON object with `seq` number, `at` and `by` strings, `op` one of `add`, `edit`, `remove`, `purge`, `event`; `id`, `based_on_seq`, `data` object and `reason` typed when present), skips blank newline-terminated lines, never writes the file, and ignores only an unterminated last line (a torn or in-progress append), which the next append truncates; optional fourth constructor argument `{ fold }` and `folded()` give the folded state with its seq, kept in `<base>.fold` beside the log, written under the append's lock, rebuilt from the log when missing, of another version or behind; deleting the file is safe; `appendWith(decide, by)` calls `decide({ items, seq, fold })` once under the log's lock and writes the returned `Change[]` (`add`, `edit`, `remove`, `purge`, `event`) all or nothing, each checked against the items as the earlier changes leave them: `null` or `[]` writes nothing, an invalid change or a throwing `decide` writes nothing and throws; `edit` carries no `based_on_seq` (`decide` checks conflicts itself); a batch with a `purge` replaces the file in one atomic write that keeps no line of the purged item but its id-only purge line, a batch without one is one append; resolves the batch's lines as written; `decide` must not write to the same log
 - `Role`: an agent role over logs, described by its generated tool (`Role.tool(name)`); its list answers the index (one line per item: id, seq and the line, number, choice and boolean fields), with `id` that item in full, with `data` field values the index narrowed to the matching items (`id` and `data` together are refused); add and edit answer one line `<op> <id> seq <n>`, remove and purge `removed <id>` / `purged <id>`
 - `StaleEdit`: the conflict error of an outdated edit
-- Types: `Field`, `Item`, `RecordType`, `Op`, `Action`, `Fold`, `Change`, `LogView`, `SchemaOp`, `Schema`, `RecordTool`
+- Types: `Field`, `Item`, `RecordType`, `RecordWrite`, `Op`, `Action`, `Fold`, `Change`, `LogView`, `SchemaOp`, `Schema`, `RecordTool`
 
 **Rendering and syncing**
 - `renderTree`, `TreeNode` (`path`, `label?`, `descriptor?`), `TreeRenderOptions` (`under?`, `depth?`): nested-bullet tree, one line per node in the given order (`- label — descriptor`, two spaces of indent per path level); `under` and `depth` only hide lines; pure; `invalid` for a bad node or `depth`, `not_found` for an unknown `under`
@@ -119,7 +121,7 @@ console.log(await readMemories("my-project", ["map/auth"], { ...options, ids: fa
 
 ## Repo map
 
-A repository's map (notes per file, overviews per directory, the import graph from tree-sitter), its CLI `repo-map`, the explorer server and the explorer desktop app. It has its own entry beside the library's: `import { ... } from "memory-store/repo-map"` (`ts/repo_map/index.ts`); nothing of it is exported from `memory-store`. The plugins (repo-map, user memory, changelog) import the library only through `ts/plugin-kit.ts`: the root entry plus a few internal path helpers, not part of the package's API. `ts/plugin-kit.test.ts` fails on any plugin import that goes around it.
+A repository's map (notes per file, overviews per directory, the import graph from tree-sitter), its CLI `repo-map`, the explorer server and the explorer desktop app. It has its own entry beside the library's: `import { ... } from "memory-store/repo-map"` (`ts/repo_map/index.ts`); nothing of it is exported from `memory-store`. The plugins (repo-map, user memory, changelog, exploration) import the library only through `ts/plugin-kit.ts`: the root entry plus a few internal path helpers, not part of the package's API. `ts/plugin-kit.test.ts` fails on any plugin import that goes around it.
 
 | Path | What |
 |---|---|
@@ -135,6 +137,43 @@ What landed on a repository's default branch, one entry per landing: `import { .
 
 - The log is the source for the app's view; `CHANGELOG.md` of a repository gets its entries inserted, never rebuilt, since a clone on another machine has no log
 - A `CHANGELOG.md` without the marker line of `ts/changelog/index.ts` belongs to someone else and stays untouched
+
+## Exploration
+
+What agents find when they search a repository for problems, each finding judged before it reaches the report: `import { ... } from "memory-store/exploration"` (`ts/exploration/index.ts`). It stores and renders only: it starts no agent and calls no model.
+
+- **exploration**: one run with a goal and a yardstick; **finding**: one entry in it; **report**: the Markdown rendered from it
+- An exploration is a memory_store, by convention `<repository>/explorations/<name>`: `exploration.jsonl` holds the goal and yardstick, `findings.jsonl` the findings
+- `startExploration` creates it and refuses one that exists; `explorationTool` gives an agent the tool of its role; `renderReport` answers the report
+- Roles: a `finder` adds and lists findings; a `judge` can also set a finding's status with the reason for it, its rank and which finding it duplicates
+- The report shows confirmed findings in full, by rank and area, and rejected ones in one line each; proposed and duplicate ones only count
+- Fields, their options and the rules a write must keep are in `ts/exploration/records.ts`
+
+```
+memory-store [--root <dir>] exploration start <exploration> [--data <json>]
+memory-store [--root <dir>] exploration add <exploration> [--data <json>]
+memory-store [--root <dir>] exploration list <exploration> [<finding id>] [--rank <rank>] [--kind <kind>] [--area <area>] [--status <status>]
+memory-store [--root <dir>] exploration judge <exploration> <finding id> --seq <n> [--data <json>]
+memory-store [--root <dir>] exploration report <exploration>
+```
+
+- `start`, `add` and `judge` take one JSON object from `--data`, else stdin; a quoted heredoc keeps backticks and quotes intact
+- `add` and `list` act as the finder, `judge` as the judge
+- `--seq` is the seq the finding was last seen at (`list` shows it): a verdict on a finding changed meanwhile is refused
+- Exit codes as in [CLI](#cli)
+
+```bash
+memory-store exploration add my-project/explorations/locking <<'JSON'
+{"title": "Lock leaks when the write throws", "kind": "bug", "area": "store", "file": "src/store.ts", "line": 42,
+ "evidence": "`unlock()` is not in a `finally`", "proposed_change": "Release the lock in a `finally`",
+ "expected_gain": "A failed write no longer blocks later ones", "added_complexity": "None", "rank": "high"}
+JSON
+# add finding-1 seq 1
+memory-store exploration judge my-project/explorations/locking finding-1 --seq 1 <<'JSON'
+{"status": "confirmed", "status_reason": "Reproduced: a throwing write leaves the lock file behind"}
+JSON
+# edit finding-1 seq 2
+```
 
 ## User memory
 

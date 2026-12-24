@@ -1,6 +1,8 @@
 // The one rendering of a thread's items (contract thread-view): turn cards, tool rows and the Pi item renderers. Used by
 // `ThreadView` (a live thread) and the factory's `TaskSession` (a read-only legacy session file).
 // - Turns start at each user item; reasoning and tool calls (`read` aside) fold into "Process details", the live turn's last run stays open
+// - A turn whose prompt, items and `live` are unchanged stays the same object (`createTurnReader`), so an engine event renders the
+//   one turn it changes; a turn's render may rely on nothing outside it but contexts and stores it subscribes to
 // - Harness items render through the item renderer registry (`features/threads/renderers.ts`); an unregistered Pi `custom/*` item shows
 //   its text when displayed, every other unregistered one nothing (widgets feed the roster)
 // - UI-only parts render through their tool's renderer (`renderUiPart`); an unregistered one shows its content as text
@@ -120,17 +122,38 @@ function turnLabel(prompt: UserItem): string {
   return clip(text) || (skill ? `/skill:${skill.name}` : "(empty)")
 }
 
-function turnsOf(items: ThreadItem[]): Omit<ThreadTurn, "live">[] {
-  const turns: Omit<ThreadTurn, "live">[] = []
+/** The turns of `items`, the last one live while `isLiveTail`. */
+function turnsOf(items: ThreadItem[], isLiveTail: boolean): ThreadTurn[] {
+  const turns: ThreadTurn[] = []
   for (const item of items) {
     if (item.kind === "user") {
-      turns.push({ key: item.itemId, label: turnLabel(item), prompt: item, items: [] })
+      turns.push({ key: item.itemId, label: turnLabel(item), prompt: item, items: [], live: false })
       continue
     }
-    if (turns.length === 0) turns.push({ key: `before-${item.itemId}`, label: "", prompt: null, items: [] })
+    if (turns.length === 0) turns.push({ key: `before-${item.itemId}`, label: "", prompt: null, items: [], live: false })
     turns.at(-1)!.items.push(item)
   }
+  const lastTurn = turns.at(-1)
+  if (lastTurn) lastTurn.live = isLiveTail
   return turns
+}
+
+function isSameTurn(first: ThreadTurn, second: ThreadTurn): boolean {
+  return first.key === second.key && first.live === second.live && first.prompt === second.prompt
+    && first.items.length === second.items.length && first.items.every((item, index) => item === second.items[index])
+}
+
+/** `turnsOf` for one transcript over time: a turn equal to the one of the previous call is that same object, so its memos hold. */
+function createTurnReader(): typeof turnsOf {
+  let previousTurns = new Map<string, ThreadTurn>()
+  return (items, isLiveTail) => {
+    const turns = turnsOf(items, isLiveTail).map((turn) => {
+      const previousTurn = previousTurns.get(turn.key)
+      return previousTurn && isSameTurn(previousTurn, turn) ? previousTurn : turn
+    })
+    previousTurns = new Map(turns.map((turn) => [turn.key, turn]))
+    return turns
+  }
 }
 
 function isActivity(item: ThreadItem): boolean {
@@ -470,7 +493,7 @@ type TurnJump = (isTarget: (item: ThreadItem) => boolean, selector: string) => v
  * The column's reveal: a jump (to a pruned call, a factory notice) opens the folds over its turn and holds until the search
  * reveals another hit, else the search's own reveal.
  */
-function useTurnJumps(turns: readonly Omit<ThreadTurn, "live">[], showTurn: (turnIndex: number) => void, searchReveal: ThreadTranscriptSearch["reveal"]) {
+function useTurnJumps(turns: readonly ThreadTurn[], showTurn: (turnIndex: number) => void, searchReveal: ThreadTranscriptSearch["reveal"]) {
   const navigationRef = useRef({ turns, searchReveal })
   useLayoutEffect(() => { navigationRef.current = { turns, searchReveal } }, [turns, searchReveal])
   const jumpSeq = useRef(0)
@@ -494,7 +517,7 @@ function useTurnJumps(turns: readonly Omit<ThreadTurn, "live">[], showTurn: (tur
 }
 
 /** The transcript's pruned context: its index and the jump from a summary to its first call. */
-function usePrunedStore(turns: readonly Omit<ThreadTurn, "live">[], jumpTo: TurnJump): PrunedStore {
+function usePrunedStore(turns: readonly ThreadTurn[], jumpTo: TurnJump): PrunedStore {
   const [store] = useState(createPrunedStore)
   const index = useMemo(() => prunedIndex(turns), [turns])
   useLayoutEffect(() => store.setIndex(index), [store, index])
@@ -528,7 +551,7 @@ function useFactoryView(items: ThreadItem[], openFile: (path: string, line?: num
 }
 
 /** Counts the turns after the one keyed `key`; stable, reading the turns at call time so settled turns need not re-render. */
-function useLaterTurns(turns: readonly Omit<ThreadTurn, "live">[]): (key: string) => number {
+function useLaterTurns(turns: readonly ThreadTurn[]): (key: string) => number {
   const keysRef = useRef<string[]>([])
   useLayoutEffect(() => { keysRef.current = turns.map((turn) => turn.key) }, [turns])
   return useCallback((key: string) => {
@@ -551,18 +574,15 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
 }) {
   const { items, streaming, status } = transcript
   const isLiveTail = status === "running" || streaming !== null
-  const settledTurns = useMemo(() => turnsOf(items), [items])
-  const turns = useMemo(
-    () => settledTurns.map((turn, index): ThreadTurn => ({ ...turn, live: isLiveTail && index === settledTurns.length - 1 })),
-    [settledTurns, isLiveTail],
-  )
+  const [readTurns] = useState(createTurnReader)
+  const turns = useMemo(() => readTurns(items, isLiveTail), [readTurns, items, isLiveTail])
   const openFile = useCallback((path: string, line?: number) => fileLinks.open(resolveLocalFileHref(path, fileLinks.base) ?? path, line), [fileLinks])
   const [preview, setPreview] = useState<Attachment | null>(null)
   const lastTurn = turns.at(-1)
   const { shownTurns, renderFoldRows, showTurn } = useFoldedTurns(items, turns, search?.reveal)
-  const { reveal, jumpTo } = useTurnJumps(settledTurns, showTurn, search?.reveal)
-  const prunedStore = usePrunedStore(settledTurns, jumpTo)
-  const laterTurnsOf = useLaterTurns(settledTurns)
+  const { reveal, jumpTo } = useTurnJumps(turns, showTurn, search?.reveal)
+  const prunedStore = usePrunedStore(turns, jumpTo)
+  const laterTurnsOf = useLaterTurns(turns)
   const factoryView = useFactoryView(items, openFile, jumpTo, interactive)
   return (
     <PreviewContext.Provider value={setPreview}>
