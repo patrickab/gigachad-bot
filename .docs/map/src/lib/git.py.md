@@ -4,19 +4,27 @@ The common way to run git commands, with a timeout, plain English output and one
 
 Consumes:
 - The `git` executable and the inherited environment
+- The `.git` markers on disk, read directly to notice that a folder's repository changed
 
 Provides:
 - Command output as text, with every failure turned into one error carrying git's own message
 - A yes/no probe for commands that may fail
 - The top of a work tree, and the primary checkout that all worktrees of a repository share
+- The primary checkout from memory, without a git process while the folder still belongs to the same git dir
 
 Invariants:
 - Git runs with `LC_ALL=C`; callers match its English error texts
+- A remembered checkout is used only while the folder exists, its nearest `.git` names the same git dir and that dir has a `HEAD`
+
+State:
+- Remembered primary checkouts per folder, in the memory of each worker process, never evicted
 
 Facts:
 - The default timeout is 10 seconds, so network operations must pass a longer one
 - The raw runner raises subprocess errors; only the text variant converts them to `GitError`
 - The probes answer None or False for any failure, a timeout included, not only outside a repository
+- For that reason a None from git is never remembered; a folder with no `.git` above it answers None without git
+- Remembered answers do not notice an edited `core.bare` or `core.worktree`
 - A bare clone or separate git directory has no primary checkout; the work tree's own top is returned
 
 ## Directory

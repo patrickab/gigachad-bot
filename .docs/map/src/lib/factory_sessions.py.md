@@ -9,6 +9,7 @@ Consumes:
 - The engine's answer about each session left to adopt
 - The host-wide record of threads that backends created
 - The configured owner login, matched against the users table
+- Thread ownership records, whose adoption lets exactly one caller win per thread
 
 Provides:
 - Start and stop for the backend's lifetime, and a single sweep that answers how many sessions it adopted
@@ -17,7 +18,7 @@ Invariants:
 - Threads the engine created for a backend are never adopted: development and production share one engine but not a database, so an unowned one can belong to the other instance's user
 - A session the engine serves under another id than its file's (moved from the retired engine) is never adopted: the app already shows it under its old thread id
 - An unreadable record of created threads means nothing is adopted in that round
-- Only one backend worker sweeps at a time, by a Postgres advisory lock
+- Sweeps of several backend workers may overlap: each thread is still adopted once and announced only by the worker that adopted it
 - No user is created and no other user is chosen when the owner does not resolve
 
 State:
@@ -28,9 +29,7 @@ Facts:
 - A session file the engine does not know is asked about again on every sweep and does not fail it; any other engine error ends the sweep before anything is adopted
 - Sessions younger than 60 seconds are skipped, so a thread just being created or forked can register first
 - A thread created before the record existed, or through a genai-host no backend drove, is adopted like a terminal session
-- A sweep keeps one pooled database connection, in an open transaction, for its whole duration to hold the lock
-- Taking that connection and the lock and unlock queries run on the event loop, so a waiting pool blocks it
-- The lock is free again after each sweep, so every worker still runs its own sweep per interval
+- Database and file work runs in worker threads, and no database connection is held while the engine is asked
 - A failed sweep is logged and tried again at the next interval
 
 ## Directory

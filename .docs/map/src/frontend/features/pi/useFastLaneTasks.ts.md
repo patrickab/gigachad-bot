@@ -6,10 +6,11 @@ The Plans tab shows these tasks as cards beside the plans. The list is the share
 
 Consumes:
 - The shared factory read of `tasks.list`
+- Whether the caller is shown: a hidden one causes no read
 
 Provides:
 - The tasks with the time they were read, the clock from which the tab counts its 7-day window
-- An empty list until the first answer for the repository
+- An empty list until the first answer for the repository, the last answer while hidden
 
 Facts:
 - The read's error is not handed on: a failed read keeps the last tasks and shows nothing to the user

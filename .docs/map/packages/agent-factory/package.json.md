@@ -18,6 +18,7 @@ Provides:
 
 Invariants:
 - Other packages reach the factory only through the three listed exports
+- The `scenarios` script runs with the same `bun test` options as the release check (`passesScenarios` in `src/release.ts`), so a run by hand shows what the release check would
 
 Facts:
 - `bun run test` runs plain `bun test` with the end-to-end scenarios; `factory/gates.sh packages/agent-factory:test` leaves them out

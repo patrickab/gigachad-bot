@@ -21,8 +21,8 @@
     itself (`merge_after_review`), with the gates
   - `merge_now` (the agent's tool) and `land` (a click) merge without review and gates
   - No landing starts under a running turn, for it deletes the folder the agent works in: it waits for the turn's end
-  - Work the agent planned for after the merge (`start_review`'s *after_merge*, empty when none is left) goes along. `_claim_end`
-    turns the landed merge's follow-up into a `continue` one, which wakes the agent for that work or its report.
+  - The agent's notes for after the merge (`start_review`'s *after_merge*) go along. `_claim_end` turns the landed merge's
+    follow-up into a `continue` one, which wakes the agent: to go on in a fresh worktree if it asked for one, else to report.
     It outlives the move to the fresh workspace, a message of the user takes its place (`drop_planned_turn`)
 - The agent may start `MAX_REVIEWS` reviews (`review_rounds`) before the user has a say again: a click, a held merge or a
   message after the last one counts from zero
@@ -33,13 +33,15 @@
 - The context file (deviation `contextFiles`) lives under `$XDG_STATE_HOME/gigachad-bot/thread-workspaces/`, outside
   the worktree, one per workspace; forks share it through their copied config record. It is removed only once the
   workspace ended (or never got a thread): the engine reads it at every turn of an open workspace's threads
-- A thread whose work landed goes on (`workspace_for_turn`): its next message opens a fresh workspace from the target,
+- A thread whose workspace ended goes on (`workspace_for_turn`): its next message opens a fresh workspace from the target,
   moves the engine's session into that folder and makes the thread its opener. A target branch deleted since is replaced
   by the repository's default branch, which the user is told. A fork of a landed thread gets one of its
   own. The binding changes last, so a failure in between leaves the landed one and the next message tries again
   - The agent must learn that its old worktree is gone, for its history is full of paths into it: `continuation_untold`
     is set with the new binding and cleared once a message saying so was sent, so a refused send does not lose the note
-  - A released workspace may hold work its target lacks, on its branch: a fresh one would leave it behind, so it refuses
+  - After a release the fresh one works on the released one's branch, which holds all its work. One the factory no longer
+    knows refuses: nothing tells what its branch held
+- `park` releases a workspace nobody uses, so that its slot serves other work; `lib.workspace_follow_ups` decides when
 - After a landing the factory runs the full gates on the landed commit (`full_run`, contract workspace-full-run); a factory
   release without them answers no `fullRun`, read as None
 - A bound workspace the factory no longer knows (`workspaces.get` answers `not_found`) counts as released, described
@@ -158,6 +160,16 @@ class NoMergePending(Exception):
         super().__init__("No merge is pending that could be held.")
 
 
+class NoHeldMerge(Exception):
+    """No review runs whose merge is on hold."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "No review is running with its merge on hold. Call `review_fix_merge`: while neither the work nor its target "
+            "changed since an approval, it merges without another review."
+        )
+
+
 class FollowUpPending(Exception):
     """The workspace has a pending follow-up: no review or landing starts until it is done."""
 
@@ -217,7 +229,8 @@ class PendingFollowUp(BaseModel):
     - `skips_gates`: its landings run no gates, the ones after a fix included
     - `is_merge_called_off`: the agent held the merge during the review, so none follows it by itself
     - `continue`: `attempt` counts the failed tries to wake the agent
-    - `after_merge`: what the agent goes on with once the merge landed; empty: it reports to the user; None: it is not woken
+    - `after_merge`: the agent's notes for the turn after the landing, empty when it left none; None: it is not woken
+    - `new_worktree`: that turn goes on with the notes in a fresh worktree, instead of reporting from the main checkout
     """
 
     kind: Literal["review", "fix", "continue"]
@@ -227,6 +240,7 @@ class PendingFollowUp(BaseModel):
     skips_gates: bool = False
     is_merge_called_off: bool = False
     after_merge: str | None = None
+    new_worktree: bool = False
 
     @property
     def is_scheduled_merge(self) -> bool:
@@ -340,18 +354,23 @@ async def workspace_targets(cwd: Path) -> WorkspaceTargets | None:
         raise
 
 
-async def open_workspace(cwd: Path, title: str, owner: str, target: str | None = None) -> OpenedWorkspace | None:
+async def open_workspace(
+    cwd: Path, title: str, owner: str, target: str | None = None, released_id: str | None = None
+) -> OpenedWorkspace | None:
     """Open a workspace for a new thread in *cwd*, select its preview and write its context file.
 
-    It forks from and lands on the branch *target*, the repository's default branch without one.
+    It forks from and lands on the branch *target*, the repository's default branch without one. With *released_id* it goes
+    on with that released workspace, on its branch.
 
     None when *cwd* lies in no repository registered with the factory. A failure after the open releases the workspace.
     """
-    params = {"repo": str(cwd), "title": title, "owner": owner} | ({"target": target} if target else {})
+    params = {"repo": str(cwd), "title": title, "owner": owner}
+    params |= {"target": target} if target else {}
+    params |= {"from": released_id} if released_id else {}
     try:
         view = await factory_cli.factory_call("workspaces.open", params)
     except factory_cli.FactoryCallError as exc:
-        if exc.code == UNREGISTERED_REPOSITORY and target is None:
+        if exc.code == UNREGISTERED_REPOSITORY and target is None and released_id is None:
             return None
         raise
     workspace = _thread_workspace(view)
@@ -415,7 +434,7 @@ async def running_workspace_of(pool: ConnectionPool, thread_id: str) -> ThreadWo
 async def workspace_for_turn(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
     """The workspace the thread's next turn runs in; None when it has none.
 
-    A landed workspace is replaced by a fresh one; `WorkspaceEnded` for a released one and while a turn still runs,
+    An ended workspace is replaced by a fresh one; `WorkspaceEnded` while a turn still runs and when that is impossible,
     `MergeUnderway` while its merge starts or runs.
     """
     workspace = await workspace_of(pool, thread_id)
@@ -424,8 +443,6 @@ async def workspace_for_turn(pool: ConnectionPool, thread_id: str) -> ThreadWork
     if not workspace.is_ended:
         await _refuse_while_merging(pool, workspace)
         return workspace
-    if workspace.state != "landed":
-        raise WorkspaceEnded(f"{_end_reason(workspace)} {_way_on(workspace)}")
     async with _awaited_lock(pool, f"{thread_id}{_CONTINUATION_LOCK_SUFFIX}") as is_locked:
         if not is_locked:
             raise WorkspaceEnded("This session is being moved to another folder. Send again in a moment.")
@@ -445,6 +462,11 @@ async def _refuse_while_merging(pool: ConnectionPool, workspace: ThreadWorkspace
 def awaited_folder_lock(pool: ConnectionPool, workspace_id: str) -> AbstractAsyncContextManager[bool]:
     """Keep a conflict from being told while a message starts its turn in the folder; waits as `_awaited_lock`."""
     return _awaited_lock(pool, f"{_FOLDER_LOCK_PREFIX}{workspace_id}")
+
+
+async def is_bound_to_open(pool: ConnectionPool, thread_id: str, workspace_id: str) -> bool:
+    """Whether the thread still works in the workspace and nobody recorded its end; asks the database, not the factory."""
+    return await asyncio.to_thread(_is_bound_to_open, pool, thread_id, workspace_id)
 
 
 def continuation_lock(pool: ConnectionPool, thread_id: str) -> AbstractAsyncContextManager[bool]:
@@ -475,41 +497,46 @@ async def _awaited_lock(pool: ConnectionPool, key: str) -> AsyncIterator[bool]:
         await asyncio.sleep(_CONTINUATION_RETRY_SECONDS)
 
 
-async def _continue_in_fresh_workspace(pool: ConnectionPool, thread_id: str, landed: ThreadWorkspace) -> ThreadWorkspace:
+async def _continue_in_fresh_workspace(pool: ConnectionPool, thread_id: str, ended: ThreadWorkspace) -> ThreadWorkspace:
     summary = await engine.get_thread(thread_id)
     if summary.status not in engine.TURN_STARTING_STATUSES:
-        raise WorkspaceEnded(f"{_end_reason(landed)} Send again once the running turn has ended.")
+        raise WorkspaceEnded(f"{_end_reason(ended)} Send again once the running turn has ended.")
     await engine.require_move(thread_id)  # an outdated engine is asked again and again: no worktree per attempt
     owner = await asyncio.to_thread(thread_owners.owner_of, pool, thread_id)
-    opened = await _open_next_workspace(landed, str(owner))
+    opened = await _open_next_workspace(ended, str(owner))
     if opened is None:
-        raise WorkspaceEnded(f"{_end_reason(landed)} `{landed.repo}` is no longer registered with the factory.")
+        raise WorkspaceEnded(
+            f"{_end_reason(ended)} The factory no longer knows it or `{ended.repo}`: start a new session to continue."
+        )
     try:
         await engine.move_thread(thread_id, opened.folder)
-        contexts = str(_context_file_of(landed.id).parent)
+        contexts = str(_context_file_of(ended.id).parent)
         await asyncio.to_thread(ThreadConfigs(pool).replace_context_file, thread_id, contexts, str(opened.context_file))
-        await asyncio.to_thread(_rebind, pool, thread_id, landed.id, opened.workspace)
+        await asyncio.to_thread(_rebind, pool, thread_id, ended.id, opened.workspace)
     except BaseException:
         await release_unbound(opened.workspace.id)
         raise
     target = opened.workspace.target
-    replacement = "" if target == landed.target else f" `{landed.target}` no longer exists, so merges now go into `{target}`."
-    notice = f"This session continues on branch `{opened.workspace.branch}`, fresh from `{target}`.{replacement}"
+    replacement = "" if target == ended.target else f" `{ended.target}` no longer exists, so merges now go into `{target}`."
+    origin = f"fresh from `{target}`" if ended.state == "landed" else "with its earlier work"
+    notice = f"This session continues on branch `{opened.workspace.branch}`, {origin}.{replacement}"
     await tell(pool, thread_id, notice)
     return opened.workspace
 
 
-async def _open_next_workspace(landed: ThreadWorkspace, owner: str) -> OpenedWorkspace | None:
-    """A workspace on the target of the *landed* one, on the default branch when that target was deleted since.
+async def _open_next_workspace(ended: ThreadWorkspace, owner: str) -> OpenedWorkspace | None:
+    """A workspace on the target of the *ended* one, on the default branch when that target was deleted since.
 
-    None when the repository is no longer registered: the factory answers `not_found` for both.
+    None when the factory no longer knows the repository or the released workspace: it answers `not_found` for all three.
     """
-    try:
-        return await open_workspace(Path(landed.repo), landed.title, owner, landed.target)
-    except factory_cli.FactoryCallError as exc:
-        if exc.code != UNREGISTERED_REPOSITORY:
-            raise
-    return await open_workspace(Path(landed.repo), landed.title, owner)
+    released_id = ended.id if ended.state == "released" else None
+    for target in (ended.target, None):
+        try:
+            return await open_workspace(Path(ended.repo), ended.title, owner, target, released_id)
+        except factory_cli.FactoryCallError as exc:
+            if exc.code != UNREGISTERED_REPOSITORY:
+                raise
+    return None
 
 
 async def conflict_to_tell(pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace) -> WorkspaceConflict | None:
@@ -555,10 +582,14 @@ async def mark_continuation_told(pool: ConnectionPool, thread_id: str, workspace
 
 
 def continuation_message(workspace: ThreadWorkspace) -> str:
-    """The note that tells the agent it works in a fresh worktree now, put before the user's message."""
+    """The note that tells the agent it works in a fresh worktree now, put before the user's message.
+
+    It holds after a landing and after a release: the branch has the earlier work in both cases.
+    """
     return (
-        f"The earlier work of this session landed on `{workspace.target}` and its worktree is gone. "
-        f"You now work in `{workspace.path}` on branch `{workspace.branch}`, forked from the current `{workspace.target}`. "
+        "This session's old worktree is gone. "
+        f"You now work in `{workspace.path}` on branch `{workspace.branch}`, which lands on `{workspace.target}` and holds the "
+        "session's earlier work: what landed, and what was open as its last commit. Files git ignores and processes were not kept. "
         "Never read or write under the old worktree's path: another session may use it. Read files again before you edit them."
     )
 
@@ -582,15 +613,24 @@ async def request_review(pool: ConnectionPool, thread_id: str) -> ThreadWorkspac
         raise NoThreadWorkspace(thread_id)
     if workspace.state != "open":
         raise WorkspaceBusy(workspace)
-    await asyncio.to_thread(_store_review_rounds, pool, thread_id, 0)
-    await engine.inject(thread_id, REVIEW_REQUEST, "Review requested")
+    # As a message does (`thread_sends.send`): no turn starts in a folder that is being parked.
+    async with awaited_folder_lock(pool, workspace.id) as is_locked:
+        if not is_locked:
+            raise WorkspaceEnded("This session's folder is in use. Try again in a moment.")
+        if not await is_bound_to_open(pool, thread_id, workspace.id):
+            raise WorkspaceEnded("This session's workspace was just parked. Send a message to go on with its work.")
+        await asyncio.to_thread(_store_review_rounds, pool, thread_id, 0)
+        await engine.inject(thread_id, REVIEW_REQUEST, "Review requested")
     return workspace
 
 
-async def start_review(pool: ConnectionPool, thread_id: str, brief: str, after_merge: str = "") -> int:
+async def start_review(
+    pool: ConnectionPool, thread_id: str, brief: str, after_merge: str = "", *, new_worktree: bool = False
+) -> int:
     """Start the review of the thread's workspace with the agent's *brief*, its result handed to the agent; its number.
 
-    Once the merge that follows landed, the agent is woken to go on with *after_merge*, or to report when that is empty.
+    Once the merge that follows landed, the agent is woken with its notes *after_merge*: to go on in a fresh worktree with
+    *new_worktree*, else to report from the repository's main checkout, which takes no slot.
 
     `ReviewLimitReached` once the agent used up its reviews, `FollowUpPending` while a review or merge is under way.
     """
@@ -598,7 +638,7 @@ async def start_review(pool: ConnectionPool, thread_id: str, brief: str, after_m
     number = await asyncio.to_thread(_review_rounds, pool, thread_id) + 1
     if number > MAX_REVIEWS:
         raise ReviewLimitReached
-    follow_up = PendingFollowUp(kind="review", attempt=number, step="starting", after_merge=after_merge)
+    follow_up = PendingFollowUp(kind="review", attempt=number, step="starting", after_merge=after_merge, new_worktree=new_worktree)
     async with _starting_follow_up(pool, thread_id, follow_up):
         await factory_cli.factory_call("workspaces.review", {"id": binding.workspace_id, "brief": brief})
         await asyncio.to_thread(_store_review_rounds, pool, thread_id, number)
@@ -621,9 +661,16 @@ async def _store_wording(workspace_id: str, wording: dict[str, str]) -> None:
         log.exception("Storing the wording of workspace %s's landing failed", workspace_id)
 
 
-async def merge_after_review(pool: ConnectionPool, thread_id: str, turn: str, after_merge: str | None) -> bool:
-    """Land the approved workspace, with its gates, once *turn* completed; False when the merge was held."""
-    merge = PendingFollowUp(kind="fix", attempt=None, step="waiting", turn=turn, after_merge=after_merge)
+async def merge_after_review(pool: ConnectionPool, thread_id: str, turn: str, review: PendingFollowUp) -> bool:
+    """Land the workspace *review* approved, with its gates, once *turn* completed; False when the merge was held."""
+    merge = PendingFollowUp(
+        kind="fix",
+        attempt=None,
+        step="waiting",
+        turn=turn,
+        after_merge=review.after_merge,
+        new_worktree=review.new_worktree,
+    )
     return await asyncio.to_thread(_replace_told_review, pool, thread_id, merge)
 
 
@@ -667,6 +714,13 @@ async def hold_merge(pool: ConnectionPool, thread_id: str) -> None:
     if not await asyncio.to_thread(_hold_merge, pool, thread_id):
         raise NoMergePending
     await tell(pool, thread_id, "The merge is on hold. Ask for it again once it should go on.")
+
+
+async def lift_hold(pool: ConnectionPool, thread_id: str) -> None:
+    """The user wants the held merge after all: it follows the running review again; `NoHeldMerge` when none runs with a hold."""
+    if not await asyncio.to_thread(_lift_hold, pool, thread_id):
+        raise NoHeldMerge
+    await tell(pool, thread_id, "The merge is no longer on hold: it follows once the review approved.")
 
 
 async def land(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
@@ -743,6 +797,13 @@ async def release_opened(pool: ConnectionPool, thread_id: str) -> None:
         released = _thread_workspace(view)
     await _reconciled(pool, thread_id, released)
     _context_file_of(binding.workspace_id).unlink(missing_ok=True)
+
+
+async def park(pool: ConnectionPool, resting: RestingWorkspace) -> None:
+    """Release a workspace nobody uses and tell its threads; the next message in one goes on with it (`workspace_for_turn`)."""
+    view = await factory_cli.factory_call("workspaces.release", {"id": resting.workspace_id})
+    for thread_id in resting.thread_ids:
+        await _reconciled(pool, thread_id, _thread_workspace(view))
 
 
 async def tell(pool: ConnectionPool, thread_id: str, text: str) -> None:
@@ -963,7 +1024,7 @@ def _end_reason(workspace: ThreadWorkspace) -> str:
 def _way_on(workspace: ThreadWorkspace) -> str:
     if workspace.state == "landed":
         return f"Your next message continues on a fresh branch from `{workspace.target}`."
-    return "Start a new session to continue."
+    return "Your next message continues there."
 
 
 def _thread_workspace(view: dict[str, Any]) -> ThreadWorkspace:
@@ -1046,8 +1107,8 @@ def _insert_binding(pool: ConnectionPool, thread_id: str, workspace: ThreadWorks
         )
 
 
-def _rebind(pool: ConnectionPool, thread_id: str, landed_id: str, workspace: ThreadWorkspace) -> None:
-    """Make the thread the opener of *workspace*, with nothing told, in place of the landed one; a planned turn stays pending.
+def _rebind(pool: ConnectionPool, thread_id: str, ended_id: str, workspace: ThreadWorkspace) -> None:
+    """Make the thread the opener of *workspace*, with nothing told, in place of the ended one; a planned turn stays pending.
 
     `WorkspaceEnded` when its row is gone: nothing would ever release a workspace no thread is bound to.
     """
@@ -1057,7 +1118,7 @@ def _rebind(pool: ConnectionPool, thread_id: str, landed_id: str, workspace: Thr
             " review_rounds = 0, continuation_untold = true,"
             " title = %s, repo = %s, branch = %s, target = %s"
             " WHERE thread_id = %s AND workspace_id = %s",
-            (workspace.id, workspace.title, workspace.repo, workspace.branch, workspace.target, thread_id, landed_id),
+            (workspace.id, workspace.title, workspace.repo, workspace.branch, workspace.target, thread_id, ended_id),
         )
     if cursor.rowcount != 1:
         raise WorkspaceEnded("This session was removed while its fresh workspace was being opened.")
@@ -1103,6 +1164,15 @@ def _binding_of(pool: ConnectionPool, thread_id: str) -> _Binding | None:
             (thread_id,),
         ).fetchone()
     return None if row is None else _Binding(*row)
+
+
+def _is_bound_to_open(pool: ConnectionPool, thread_id: str, workspace_id: str) -> bool:
+    with pool.connection() as connection:
+        row = connection.execute(
+            "SELECT 1 FROM thread_workspaces WHERE thread_id = %s AND workspace_id = %s AND ended_state IS NULL",
+            (thread_id, workspace_id),
+        ).fetchone()
+    return row is not None
 
 
 def _insert_follow_up(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
@@ -1161,6 +1231,18 @@ def _hold_merge(pool: ConnectionPool, thread_id: str) -> bool:
             (Jsonb({"is_merge_called_off": True}), thread_id),
         )
     return cursor.rowcount + review_cursor.rowcount > 0
+
+
+def _lift_hold(pool: ConnectionPool, thread_id: str) -> bool:
+    """Not once the review's result is being told: that text already says whether the merge follows."""
+    with pool.connection() as connection:
+        cursor = connection.execute(
+            "UPDATE thread_workspaces SET follow_up = follow_up || %s, review_rounds = (follow_up->>'attempt')::int"
+            " WHERE thread_id = %s AND follow_up->>'kind' = 'review' AND follow_up->>'step' IN ('starting', 'reviewing')"
+            " AND follow_up->>'is_merge_called_off' = 'true'",
+            (Jsonb({"is_merge_called_off": False}), thread_id),
+        )
+    return cursor.rowcount == 1
 
 
 def _replace_told_review(pool: ConnectionPool, thread_id: str, merge: PendingFollowUp) -> bool:
@@ -1225,7 +1307,7 @@ def _claim_end(pool: ConnectionPool, thread_id: str, ended: ThreadWorkspace) -> 
         )
         if ended.state == "landed":
             planned_turn = PendingFollowUp(kind="continue", attempt=None, step="landed").model_dump(
-                mode="json", exclude={"after_merge"}
+                mode="json", exclude={"after_merge", "new_worktree"}
             )
             connection.execute(
                 "UPDATE thread_workspaces SET follow_up = follow_up || %s WHERE workspace_id = %s"

@@ -10,23 +10,26 @@ Consumes:
 
 Provides:
 - Summary and transcript of a read-only import, for the thread routes
-- The session ids thread lists leave out because their import already shows them
+- Which of the listed session ids thread lists leave out because their import already shows them
 - The session files under given roots that a user ran in a terminal, never the engine's own files
 
 Invariants:
 - History item ids carry the `history:` prefix so they never collide with engine item ids
 - The `archived` column counts only for read-only imports; a continuable thread is archived in the engine
 - A missing original file yields None, never an error
+- Every recorded path ends in `_<session id>.jsonl` and the id holds no underscore: the database finds an original's imports by that ending
 
 State:
-- Per process: last entry time per original file, reused until the file's size or mtime changes
+- Per process, two caches keyed by path, size and mtime: the last entry time of a continuable import's original, and header and session facts of a read-only one
 
 Facts:
-- Every thread list and search asks which originals to leave out, which reads the record of every import of every user and opens nearly every original file for its header, however few threads the user has
-- A continuable import with a known sync time has its whole original file parsed once per process and after each change
+- Thread lists and search open only originals that are themselves among the user's listed threads; the other imports cost no file access
+- A listed original whose import has a known sync time is read from its end only, once per process and after each change; parsing it whole made the first list after a restart take seconds
+- A read-only import's summary parses the whole file, since name and model can stand anywhere in it
+- The ending is matched with `split_part` and a join on `unnest`: a regular expression over all paths or `= ANY` on a long id list costs tens to hundreds of milliseconds
 - `read_history` answers a continuable import with an empty, complete transcript on purpose: the engine's transcript already holds the whole session
 - An original that got entries after the import's last sync stays listed beside its import; an import with no known sync time counts as synced and hides its original
-- A read-only thread's id holds the original session id after `pi-import:`; for a continuable one that id must be read from the file, so it is unknown once the file is gone
+- When the original file is gone, a read-only import still hides that session id, a continuable one does not
 
 ## Directory
 

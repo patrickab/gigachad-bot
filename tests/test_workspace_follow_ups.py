@@ -3,7 +3,7 @@
 The factory CLI and the engine are faked."""
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 import json
 from pathlib import Path
 import time
@@ -53,6 +53,7 @@ class FakeFactory:
         self.conflict: dict[str, Any] | None = None
         self.reported: list[str] = []
         self.report_failure: FactoryCallError | None = None
+        self.during_sync: Callable[[], Awaitable[None]] | None = None
 
     def view_of(self, workspace_id: str) -> dict[str, Any]:
         opened = {
@@ -100,6 +101,8 @@ class FakeFactory:
                 raise self.changelog_refusal
             self.changelogs.append(params)
         elif action == "workspaces.sync":
+            if self.during_sync is not None:
+                await self.during_sync()
             return {"conflict": self.conflict}
         return dict(view)
 
@@ -340,6 +343,61 @@ def test_a_held_merge_stays_on_hold_when_the_review_requests_changes(client, poo
 
     assert "stays on hold" in fake_engine.texts[0]
     assert "Fix the valid ones" not in fake_engine.texts[0]
+
+
+def test_a_hold_lifted_during_the_review_lets_the_merge_follow(client, pool, factory, fake_engine):
+    fake_engine.outcome = FIXED
+    _start_review(pool)
+    asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    asyncio.run(thread_workspaces.lift_hold(pool, THREAD))
+    with pytest.raises(thread_workspaces.NoHeldMerge):
+        asyncio.run(thread_workspaces.lift_hold(pool, THREAD))
+    factory.finish_review("approve", [])
+    _advance(pool, rounds=3)
+
+    assert "merge starts by itself" in fake_engine.texts[0]
+    assert factory.landing_count == 1
+
+
+@pytest.mark.parametrize("is_lifted", [False, True], ids=["held", "lifted"])
+def test_the_agent_is_told_what_a_hold_or_its_lifting_decided_last(client, pool, factory, fake_engine, is_lifted):
+    """The change comes while the ended review's result is on its way to the agent."""
+    fake_engine.outcome = FIXED
+    _start_review(pool)
+    if is_lifted:
+        asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    change = thread_workspaces.lift_hold if is_lifted else thread_workspaces.hold_merge
+    factory.during_sync = lambda: change(pool, THREAD)
+    factory.finish_review("approve", [])
+    _advance(pool)
+    factory.during_sync = None
+    _advance(pool, rounds=2)
+
+    assert ("merge starts by itself" in fake_engine.texts[0]) is is_lifted
+    assert ("You held the merge" in fake_engine.texts[0]) is not is_lifted
+    assert factory.landing_count == int(is_lifted)
+
+
+def test_a_lifted_hold_keeps_the_count_of_reviews(client, pool, factory, fake_engine):
+    _start_review(pool)
+    asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    asyncio.run(thread_workspaces.lift_hold(pool, THREAD))
+    factory.finish_review()
+    _advance(pool)
+
+    assert _start_review(pool) == 2
+
+
+def test_a_hold_is_not_lifted_once_the_review_ended(client, pool, factory, fake_engine):
+    fake_engine.outcome = FIXED
+    _start_review(pool)
+    asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    factory.finish_review("approve", [])
+    _advance(pool, rounds=2)
+
+    with pytest.raises(thread_workspaces.NoHeldMerge, match="without another review"):
+        asyncio.run(thread_workspaces.lift_hold(pool, THREAD))
+    assert factory.landing_count == 0
 
 
 def test_a_question_during_the_review_leaves_merge_and_count_alone(client, pool, factory, fake_engine):

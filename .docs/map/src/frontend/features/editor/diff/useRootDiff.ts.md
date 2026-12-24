@@ -19,10 +19,12 @@ Invariants:
 
 State:
 - Changes and patches in the component; patches of files that left the diff are kept
+- Patches that arrived but are not shown yet, held by the running load until its batch timer fires
 
 Facts:
 - It polls every 2 seconds only while shown, and loads at most 4 patches at a time
-- A patch still loading when the file list changes is dropped and fetched again by the next run
+- Arrived patches are shown together, 50 ms after the first of them, because every state update compares all file sections
+- When the file list changes, patches still loading and patches that arrived but are not shown yet are dropped; the next run fetches them again
 - A patch that failed to load is not retried until the file's stamp changes, because the failure is stored under the current stamp
 - After a first success, a failing poll keeps the last known changes and reports no error
 

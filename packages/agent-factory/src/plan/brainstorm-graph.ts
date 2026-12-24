@@ -10,7 +10,8 @@
  * read building; ignored when their plan is cancelled), a wave and its tasks (landed when its plan is landed, ignored
  * when cancelled), a standalone task. A cancelled plan's specification without live work below reads cancelled.
  * Timeline: waves and tasks carry the span (and a merged task its commit) their input gives; an agent's span runs from
- * its start to null while active, else to its last recorded fact (`lastFact`), never earlier than its start. A plan's
+ * its start to null while active, else to its last recorded fact (`lastFact`), never earlier than its start; it is null
+ * for a coder still `starting` (queued for a pi-slot), which else reads as ended. A plan's
  * own agents hang under every wave of the plan's specifications, under its plan records while it has none; agent nodes
  * are listed by start, so those of one parent are too. An orchestrator's and a reviewer's title is "".
  * Pure: `brainstormAnswer` (views/brainstorm-answer.ts) gathers the input. `from` may hold cycles: every walk keeps a visited set.
@@ -125,7 +126,8 @@ export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph {
     usageOf(node, [run.id]);
     node.agent = { role: run.type, tier: run.agent?.tier ?? null, model: run.agent?.model ?? null, thinking: run.agent?.thinking ?? null, cacheShare: cacheHitRate(run.firstTurn), handle: run.id, sessionIds: run.sessionIds };
     const isFactBeforeStart = lastFact === null || lastFact < run.started;
-    node.span = { start: run.started, end: run.active ? null : isFactBeforeStart ? run.started : lastFact };
+    const end = run.active ? null : isFactBeforeStart ? run.started : lastFact;
+    node.span = run.status === "starting" ? null : { start: run.started, end };
     draft.push({ node, parents: "planName" in parent ? planAgentParents(parent.planName) : [parent.parentId], work: null });
   }
 

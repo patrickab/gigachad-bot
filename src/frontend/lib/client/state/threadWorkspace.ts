@@ -1,8 +1,8 @@
 // A thread's factory workspace and its preview (contract thread-workspaces) as one shared resource per thread.
 // - Every reader of a thread shares one read and one poll, however many hooks show it; mutations `set` their answer
 // - Polls only while watched (`watchThreadWorkspace`, counted per thread): fast while a landing, a review, a follow-up or the
-//   preview's start is under way, slow otherwise, never for a thread without a workspace or with a released one (nothing changes there);
-//   a landed one is polled for its full run (contract workspace-full-run) and because the next message replaces it
+//   preview's start is under way, slow otherwise, never for a thread without a workspace;
+//   an ended one is polled because the next message replaces it, a landed one for its full run too (contract workspace-full-run)
 // - Timers only, no DOM: the React binding (`features/threads/threadWorkspace.ts`) watches while the page is visible
 import type { ThreadWorkspaceState } from "@/lib/domain/threads"
 import { readThreadWorkspace } from "../api"
@@ -21,8 +21,7 @@ export function threadWorkspaceResource(threadId: string): Resource<ThreadWorksp
 function pollDelayMs(state: ThreadWorkspaceState | undefined): number | null {
   const workspace = state?.workspace
   if (!workspace) return null
-  if (workspace.state === "landed") return SLOW_POLL_MS
-  if (workspace.state === "released") return null
+  if (workspace.state === "landed" || workspace.state === "released") return SLOW_POLL_MS
   const isActionUnderWay = workspace.state === "landing" || workspace.state === "reviewing" || workspace.follow_up !== null
   const isUnderWay = isActionUnderWay || state?.preview?.state === "starting"
   return isUnderWay ? FAST_POLL_MS : SLOW_POLL_MS

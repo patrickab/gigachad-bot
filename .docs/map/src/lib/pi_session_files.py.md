@@ -2,7 +2,7 @@
 
 Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app
 
-Users also run the coding agents Pi and OMP in a terminal, outside the app. This file finds those sessions, lists them, and converts a session's log into the same items the app's thread view shows for its own threads. It serves the read-only transcript routes, the workbench, threads imported from such files and the adoption of terminal sessions as threads.
+Users also run the coding agents Pi and OMP in a terminal, outside the app. This file finds those sessions, lists them, and converts a session's log into the same items the app's thread view shows for its own threads. It serves the read-only transcript routes, the workbench, threads imported from such files and the adoption of terminal sessions as threads; the usage report finds its files with the same folder walk.
 
 Consumes:
 - Pi and OMP session logs in JSON Lines format under the session roots in the home directory; OMP puts a `title` line before the session header
@@ -12,6 +12,7 @@ Provides:
 - A transcript of the active branch, oldest first, flagged incomplete when a line could not be parsed
 - Item ids that stay the same on every read of the same file
 - Image bytes for the `/api/threads/legacy/...` URLs the transcript contains
+- A walk over session folders that leaves out `.git`, `node_modules`, `.venv` and the folders the caller names
 
 Invariants:
 - Session files are only ever opened for reading: a running agent may still be writing them

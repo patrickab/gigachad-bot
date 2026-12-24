@@ -178,6 +178,8 @@ export interface WaveDeclaration {
 }
 export type WaveReview = {
   round: number;
+  /** The commit the wave's final review judged; absent for a task's review and in older records. */
+  commit?: string;
   at: string;
   sessionId: string | null;
   agent: AgentLaunch;
