@@ -1,6 +1,27 @@
 # `src/frontend/lib/answerSegments.ts`
 
-Splits a chat answer into its reasoning and its text, in the order the model wrote them.
+Splits a stored chat answer into the model's reasoning and its answer text, in the order they were written.
+
+The backend stores reasoning inside the answer text, as one `<thought>` block per model round. The chat uses this split to show reasoning apart from the answer, and the history sent back to the model leaves the reasoning out.
+
+Consumes:
+- The `<thought>` block format the backend writes (`src/lib/toolcalling.py`)
+- The chat library's preview length for collapsed answer cards
+
+Provides:
+- The non-empty segments of an answer, also while it streams
+- The start of an answer for a collapsed card, and the answer without its reasoning
+
+Invariants:
+- Segments keep the order of the raw answer: the chat search counts hits there and looks them up in document order
+- While an answer streams, segments are only appended or grown, so their index can serve as a key
+
+Facts:
+- While streaming, a tag that has arrived only in part is hidden instead of shown as text
+- Reasoning blocks with nothing between them become one segment
+- An answer without reasoning is not trimmed, because its leading spaces are markdown
+- A block without its end counts as unfinished reasoning, also in an answer that no longer streams
+- Reasoning does not count towards the length of a collapsed card
 
 ## Directory
 

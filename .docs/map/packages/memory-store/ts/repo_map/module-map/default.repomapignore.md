@@ -8,7 +8,7 @@ Provides:
 - Ignore patterns in gitignore style, applied to every mapped repository
 
 Invariants:
-- It is read before the repository's own `.repomapignore`, so a `!pattern` there brings a file back
+- It is read before the repository's own `.repomapignore`, so a `!pattern` there brings a file back; for a file in a folder excluded here, such as `generated/`, the pattern has to name the folder
 
 Facts:
 - Test files, submodules and the root's `.docs/` are left out by code, so a pattern here neither causes nor undoes that

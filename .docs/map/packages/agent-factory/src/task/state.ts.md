@@ -2,7 +2,7 @@
 
 Defines a task's states and log entries, rebuilds a task from its log and words the coder's feedback.
 
-A task has no database: its session log holds `factory-*` entries, and everything known about the task is folded from them. This file is that contract, used live by the process that runs the task and afterwards by every reader. It does no I/O.
+A task has no database: its session log holds `factory-*` entries, and its state, rounds, reviews and merge are folded from them. This file is that contract, used live by the process that runs the task and afterwards by the readers that rebuild it. It does no I/O.
 
 Consumes:
 - Session entries of type `custom` with a known `factory-*` name and their timestamps
@@ -16,18 +16,18 @@ Provides:
 Invariants:
 - The same reducer tracks a task live and rebuilds it, so both must see every entry in order
 - `SNAPSHOT_VERSION` must be raised with every change of the snapshot or the cached session summary, else old cached summaries are read as current
-- Approval follows only from the findings' severities: a blocker or major one rejects, whatever the reviewer claims
+- Approval needs a review of status `ok` whose findings are all minor: a blocker or major one rejects, whatever the reviewer claims
 - Conflict and map rounds are never charged against the round budget; each kind is counted in a row for a limit of its own
 
 Facts:
-- A conflict round between two map rounds does not reset the map count, else the two uncharged kinds could alternate without end
+- A conflict round between two map rounds of one run does not reset the map count, else the two uncharged kinds could alternate without end; one that opens a run on a resting task does
 - `reviewing` counts as resting although the factory acts next, so watchers must check the factory-turn flag too
 - A merge intent is written before the irreversible merge step and cleared by the next state or merge entry; it is how a resumed session tells whether the merge landed
 - Gate time is moved from the state it ran in to its own `gates` bucket
 - Unknown `factory-*` entries are skipped
 - Feedback is kept short because thread coders pay per token; each shortened text names where the full detail is
-- Only the first line of each finding reaches the coder
-- `isFactoryPrompt` recognises the retry prompts by their exact text, so rewording them turns old ones into user messages
+- Review feedback gives the coder only the first line of each blocker and major finding
+- `isFactoryPrompt` recognises the plain retry prompt by its exact text and the one after a failed merge by its opening words, so rewording those turns old ones into user messages
 
 ## Directory
 

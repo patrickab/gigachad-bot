@@ -8,14 +8,14 @@ Consumes:
 - From its caller: the role and which task, wave and plan the session belongs to
 
 Provides:
-- A stored feedback entry in the plan's feedback log; the call returns at once and wakes nobody
+- A stored feedback entry in the plan's feedback log, when the session works for a plan; the call returns at once and wakes nobody
 - A Pi-free specification and recorder, from which the thread version of the tool is built
 
 Invariants:
 - A session that holds neither task nor wave is refused
 
 Facts:
-- The entry is also kept in the tool result's details, so it survives in the session when there is no plan store
+- In Pi the entry is also kept in the tool result's details, so it survives in the session when there is no plan store; the thread version answers only text, so there an entry without a plan is stored nowhere
 
 ## Directory
 

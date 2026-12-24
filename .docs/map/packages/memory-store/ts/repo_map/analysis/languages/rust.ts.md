@@ -16,8 +16,8 @@ Facts:
 - The crate's sources are assumed under `src/` beside `Cargo.toml`: a crate with another source path gets no `crate::` edges
 - Paths into another crate give no candidate, so there are no edges between workspace crates
 - Items inside an inline `mod x { }` or an `impl` are not listed as definitions
-- Grouped `use` statements are read one nesting level deep; deeper groups are missed
-- Every top-level item is offered even without `pub`, since child modules reach it through `super::`; `exported` reflects `pub` or `#[macro_export]`
+- Grouped `use` statements are read one nesting level deep; deeper groups, and entries with a path of their own inside a nested group (`a::{b::{c::D}}`), are missed
+- Top-level functions, macros, types, traits, constants and statics are offered even without `pub`, since child modules reach them through `super::`; `exported` reflects `pub` or `#[macro_export]`
 - `mod x;` counts the members the file reaches through `x::`
 
 ## Directory

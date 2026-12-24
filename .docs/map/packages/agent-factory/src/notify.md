@@ -27,9 +27,9 @@ A look starts when the factory's Pi plugin sees that something may have changed.
 
 | Name                                         | Description |
 | -------------------------------------------- | --- |
-| [`decisions.ts`](notify/decisions.ts.md)     | Keeps the log of a supervisor's decisions and finds which open notice each one answers. |
+| [`decisions.ts`](notify/decisions.ts.md)     | Logs the decisions of a supervisor and its waves' orchestrators and finds the open notice each one answers. |
 | [`notice-look.ts`](notify/notice-look.ts.md) | Answers a Pi session's regular check for news: what to tell it, retry, draw and watch. |
-| [`notified.ts`](notify/notified.ts.md)       | Remembers which notices were sent, so each event is told once even with several sessions or restarts. |
+| [`notified.ts`](notify/notified.ts.md)       | Remembers which notices were sent, so none is sent twice, even with several sessions or restarts. |
 | [`notify.ts`](notify/notify.ts.md)           | Decides which events of tasks and waves a supervising session is told about, and how each notice reads. |
 
 ## Imports from

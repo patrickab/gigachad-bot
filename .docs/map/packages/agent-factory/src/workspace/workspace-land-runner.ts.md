@@ -3,7 +3,7 @@
 Background process that lands one workspace on its target branch and then follows the full checks to their end.
 Entry: Detached process of one workspace landing
 
-Landing takes longer than the call that asks for it, so the start and the resume of a landing spawn this process with the workspace's id. It outlives the landing itself: it ends only when the full run of the landed commit has ended.
+Landing takes longer than the call that asks for it, so the start and the resume of a landing spawn this process with the workspace's id. It outlives a successful landing: it goes on until the full run of the landed commit has ended. After a refused landing, or in a repository without `merge_gates`, there is no full run to follow.
 
 Consumes:
 - One command-line argument: the workspace id

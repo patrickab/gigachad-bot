@@ -25,3 +25,7 @@ Pi runs both in the app's agent threads and on its own in a terminal. In the app
 
 - [`pi-extensions/files.ts`](pi-extensions/files.ts.md) — Pi command `/files`
 - [`pi-extensions/tool-server-wake.ts`](pi-extensions/tool-server-wake.ts.md) — Pi extension, installed as a user extension of terminal Pi
+
+## Imports from
+
+- [`deploy/`](deploy.md)

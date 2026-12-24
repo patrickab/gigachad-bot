@@ -1,6 +1,27 @@
 # `src/frontend/features/pi/planGraph/PlanGraph.tsx`
 
-The plan graph of the factory panel: the drawing surface and the details strip of the selected card, beside it or below…
+The plan graph of the factory panel: the drawing of plans, waves and tasks with a details strip for the selected card.
+
+Joins the drawing surface with the strip that shows and changes the selected card, side by side or stacked by the width there is. It owns the selection and moves the keyboard focus between the two parts.
+
+Consumes:
+- The factory's work graph and the ids of the plans to show
+- A change function that settles after the re-read and rejects with the factory's refusal
+- An opener for a node's existing details, or null when it has none
+
+Provides:
+- A graph view that fills its parent's box, with a hint when no plan is to be shown
+
+Invariants:
+- The set of shown plan ids must stay the same object while its content does: a new one lays the graph out again
+- A plan's strip stays mounted, hidden when not selected, from the start of a change until the factory accepts one: its lock blocks a second change and its refusal is still there on return
+
+State:
+- The selected card and the plans with an unsettled change, in component state
+
+Facts:
+- After a refusal the plan counts as unsettled until a later change of it is accepted
+- Following a link in the strip replaces the strip, so the focus is moved to the new one; closing it returns the focus to the selected card
 
 ## Directory
 

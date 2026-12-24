@@ -15,7 +15,7 @@ Provides:
 - A sync message with conflicts first, then the served specifications, files, commits and diffs
 
 Invariants:
-- A commit whose proof failed stays failing here and is not proven again
+- A commit whose proof failed is not proven again here and reads failing until a proof started elsewhere runs or passes
 - A commit that a plan landed or a wave merged is green without a new proof, because its merge ran the gates
 
 Facts:

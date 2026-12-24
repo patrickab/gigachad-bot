@@ -35,7 +35,7 @@ from backend.identity import host_access_only
 from backend.routes.deps import get_file_roots, get_thread_imports, get_thread_owners
 from backend.routes.threads import list_user_threads
 import config
-from lib import engine, genai_host, pi_models_json, pi_pastes, repository_index
+from lib import engine, genai_host, pi_pastes, repository_index
 from lib.file_roots import FileRoots
 from lib.file_walk import walk_files
 from lib.thread_imports import ThreadImports
@@ -89,7 +89,7 @@ class InstalledPackage(BaseModel):
 
 
 def _installed_packages() -> list[InstalledPackage]:
-    path = pi_models_json.agent_dir() / "settings.json"
+    path = config.pi_agent_dir() / "settings.json"
     try:
         settings = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:

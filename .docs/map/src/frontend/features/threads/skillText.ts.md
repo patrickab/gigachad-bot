@@ -1,6 +1,22 @@
 # `src/frontend/features/threads/skillText.ts`
 
-The skill block a sent message opens with (`thread_sends._expanded_skill`), split off and shown as the call the user…
+Recognises the skill text a sent message starts with and shows it as the short `/skill:` call the user typed.
+
+When a user calls a skill (a reusable instruction file), the message is sent with the skill's whole text in front. Views use this to show the short call instead of that text, and to keep the original block when a message is edited and sent again.
+
+Consumes:
+- The `<skill name="...">` block format written by the backend (`thread_sends._expanded_skill`)
+
+Provides:
+- A message split into its skill block, if any, and the text after it
+- The message as the user typed it
+
+Invariants:
+- The pattern must match the backend's block format; a message that does not match is shown in full, skill text included
+
+Facts:
+- Only a block at the very start of a message is recognised, and only one
+- A skill body that itself contains a `</skill>` line followed by a blank line is cut there
 
 ## Directory
 

@@ -14,6 +14,7 @@ The factory board, the task view and the Pi tab's factory panel re-read their li
 - Notices are throttled: the first change opens a window of `WINDOW_SECONDS`, its end notifies every listener once.
   Agents' session transcripts grow all the time: their writes alone cause at most one notice per
   `TRANSCRIPT_INTERVAL_SECONDS`, and one that waits for it never holds back the notice of another change
+- The folders are resolved at every scan (`config.pi_agent_dir`, `config.memory_store_root`), unless given to the watch
 - One watch per process, shared by every listener: it starts with the first and stops after the last
 
 Works with `backend.routes.factory` (the socket) and `watchfiles` (the watch thread).
@@ -27,15 +28,17 @@ from dataclasses import dataclass
 from functools import partial
 import logging
 import os
-from pathlib import Path
 import re
 import threading
 from typing import TYPE_CHECKING
 
 from watchfiles import Change, watch
 
+from config import memory_store_root, pi_agent_dir
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+    from pathlib import Path
 
 log = logging.getLogger(__name__)
 
@@ -46,8 +49,6 @@ RETRY_SECONDS = 5.0
 # How long the watch waits for more events before it hands a batch over; the window throttles further.
 BATCH_MS = 50
 
-FACTORY_ROOT = Path.home() / ".pi" / "agent" / "factory"
-MEMORY_STORE_ROOT = Path.home() / ".pi" / "memory_store"
 _SKIPPED_FACTORY_FOLDERS = ("releases", "cache")
 
 # What the factory's log and lock writers leave beside a record; a fold is only a cache of its log, the sizes one of
@@ -80,6 +81,11 @@ class WatchSet:
     @property
     def folders(self) -> frozenset[str]:
         return self.reported | self.structure
+
+
+def factory_home() -> Path:
+    """The factory's state folder in Pi's agent folder, resolved on every call."""
+    return pi_agent_dir() / "factory"
 
 
 def _is_silent(path: str) -> bool:
@@ -123,10 +129,10 @@ def _factory_folders(factory_root: str, allowed_roots: tuple[str, ...]) -> set[s
     return found
 
 
-def scan(factory_root: Path, memory_store_root: Path) -> WatchSet:
+def scan(factory_root: Path, store_root: Path) -> WatchSet:
     """The folders to watch now, as real paths; a missing root contributes none."""
     real_factory = os.path.realpath(factory_root)
-    real_store = os.path.realpath(memory_store_root)
+    real_store = os.path.realpath(store_root)
     allowed_roots = (real_factory, real_store)
     reported = _factory_folders(real_factory, allowed_roots) if os.path.isdir(real_factory) else set()
     structure: set[str] = set()
@@ -147,11 +153,11 @@ class FactoryChanges:
     """The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop."""
 
     def __init__(
-        self, factory_root: Path = FACTORY_ROOT, memory_store_root: Path = MEMORY_STORE_ROOT, window_seconds: float = WINDOW_SECONDS,
+        self, factory_root: Path | None = None, store_root: Path | None = None, window_seconds: float = WINDOW_SECONDS,
         transcript_interval_seconds: float = TRANSCRIPT_INTERVAL_SECONDS,
     ) -> None:
         self._factory_root = factory_root
-        self._memory_store_root = memory_store_root
+        self._store_root = store_root
         self._window_seconds = window_seconds
         self._transcript_interval_seconds = transcript_interval_seconds
         self._listeners: set[Callable[[], None]] = set()
@@ -161,6 +167,10 @@ class FactoryChanges:
         # Whether the next notice tells of transcript writes, and the loop time before which they alone cause none.
         self._has_transcript_write = False
         self._transcripts_rest_until = 0.0
+
+    def watch_set(self) -> WatchSet:
+        """The folders to watch now: below the given roots, else below the machine's."""
+        return scan(self._factory_root or factory_home(), self._store_root or memory_store_root())
 
     def listen(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Run *listener* on every notice until the returned function is called; call from the event loop."""
@@ -189,7 +199,7 @@ class FactoryChanges:
     def _watch(self, loop: asyncio.AbstractEventLoop, stop: threading.Event) -> None:
         """Body of the watch thread: watch the scanned folders, rescan when one is added, until *stop* is set."""
         while not stop.is_set():
-            watch_set = scan(self._factory_root, self._memory_store_root)
+            watch_set = self.watch_set()
             if not watch_set.folders:
                 stop.wait(RETRY_SECONDS)
                 continue

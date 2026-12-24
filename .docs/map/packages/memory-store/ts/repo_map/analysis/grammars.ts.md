@@ -2,26 +2,26 @@
 
 Loads the tree-sitter parser and its language grammars, and hands out syntax trees and compiled queries.
 
-The single place that touches the parser library and finds its WebAssembly files, so the rest of the analysis stays independent of how they are packaged. Everything loads at first use, which keeps commands that parse nothing cheap.
+The single place that touches the parser library and finds its WebAssembly files, so the rest of the analysis stays independent of how they are packaged. The WebAssembly loads at first use, which keeps commands that parse nothing cheap.
 
 Consumes:
 - The installed packages `web-tree-sitter` (runtime) and `tree-sitter-wasms` (one wasm file per grammar)
 
 Provides:
-- Grammars and queries loaded or compiled once per process
+- Grammars and queries loaded or compiled once per thread
 - The installed package versions the parse cache keys its entries by
 
 Invariants:
 - Callers free every tree they get
-- Callers never free a query: all callers share it for the life of the process
+- Callers never free a query: all callers on a thread share it for the life of the thread
 - Packages are resolved from this file's location, so they are found when repo-map is a dependency of another project
 
 State:
-- Per process: the runtime's initialisation, loaded grammars, and compiled queries per grammar
+- Per thread: the runtime's initialisation, loaded grammars, and compiled queries per grammar
 
 Facts:
 - Query compilation dominates a file's extraction time, so compiling per file would make reads far slower
-- A grammar that cannot load raises `grammar_unavailable`, an install defect; the failed attempt is forgotten, so a later call tries again
+- A grammar that cannot load raises `grammar_unavailable`, an install defect; a grammar's failed load is forgotten, so a later call tries again, but a failed start of the runtime is kept and fails later calls too
 - Each worker thread loads and compiles its own copies
 
 ## Directory

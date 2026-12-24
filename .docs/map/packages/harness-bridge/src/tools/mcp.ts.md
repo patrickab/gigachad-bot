@@ -16,7 +16,7 @@ Invariants:
 - Each request gets its own SDK server and transport, with no MCP session id, so clients go on working after a restart of the consumer
 - A tool the token does not name is refused as invalid parameters and never runs
 - UI-only output never enters the MCP result
-- Only modules in this directory may import the MCP SDK, so the package's other entries never load it
+- The root entry `harness-bridge` does not load the MCP SDK; `harness-bridge/pi` does, since the Pi adapter imports the SDK's JSON Schema validator (`src/pi/structuredOutput.ts`)
 
 Facts:
 - A tool that throws becomes an error result for the model, not a protocol error

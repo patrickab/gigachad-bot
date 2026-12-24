@@ -2,7 +2,7 @@
 
 Decides what follows a coder's turn: gates, change checks, feedback round, review or merge.
 
-After each coder turn the factory checks the change and either sends the coder back with feedback or lets the task move on. This file holds that decision flow with every git, gate and merge step handed in from outside, and answers log entries for the caller to record.
+After each coder turn the factory checks the change and either sends the coder back with feedback or lets the task move on. This file holds that decision flow with every git and merge step handed in from outside; it calls the gate runner itself, on a checkout and command runner handed in, and answers log entries for the caller to record.
 
 Consumes:
 - Injected steps for gates' checkout, diff, merge, map gaps and wave facts
@@ -24,7 +24,7 @@ Facts:
 - An empty change ends `done` only if the main checkout is unchanged since the task's start; otherwise it ends `blocked` with the changed paths
 - Missing headers and stale overviews are asked for once per task, stale notes every round, because the merge refuses only stale notes
 - Test-file and map checks are skipped once the task has merged, as a follow-up run diffs against the merged base
-- A user message queued during the round takes priority over review and merge and opens a round of its own
+- A user message the host reports as queued during the round takes priority over review and merge and opens a round of its own; the thread host reports none, so there a passing round goes on to the commit message ask, review or merge
 - A task given a conventional commit title keeps it whatever the coder answers, except on a follow-up run after its merge
 - A failed `after_merge` hook still ends `done`, as the merge cannot be undone
 - Minor review findings never open a round

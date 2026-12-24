@@ -1,28 +1,35 @@
 // Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr).
 // The default tool row of the Pi transcript and the chat: status, tool and preview; expanded the input, the output and
 // the calls the tool made while it ran (`call.nestedCalls`, e.g. a codemode script's), of any tool.
-// - `code` replaces the `$ …` line and the full input by highlighted code (a codemode script, `CodemodeTool.tsx`)
+// - The input shows as what it is: a shell command, a written file or an edit as code, `code` (a codemode script,
+//   `CodemodeTool.tsx`) highlighted, any other input beyond a file's path as one `$ …` line with its
+//   full arguments behind a button
+// - A call still being written shows its command, file text or edit as far as it goes
 // - Memoized by `sameRow`: a new prop must be compared there
 "use client"
 
 import { CodeBlock } from "@gigachad/chat-ui"
-import { memo, useId, useState, type MouseEvent, type ReactNode } from "react"
+import { memo, useId, useMemo, useState, type MouseEvent, type ReactNode } from "react"
 import { Bot, Check, CheckSquare, ChevronDown, CircleAlert, CircleSlash, Code2, FileEdit, FileText, Globe, LoaderCircle, Search, Terminal, Wrench, type LucideIcon } from "lucide-react"
 import type { ToolDisplay } from "./renderers"
 import type { TextContent, ToolCall, ToolRun } from "./types"
-import { getResultDiff, PairedDiffResult, PairedResult } from "./DiffView"
+import { DiffView, FileText as FileTextView, getResultDiff, PairedResult, ShellCommand, TerminalText } from "./DiffView"
 import {
   formatDuration,
   formatToolCommand,
   getTodoSummary,
   getToolCategory,
   getToolFilePath,
+  getToolLabel,
   getToolPreview,
+  getWrittenText,
   hasUrlScheme,
   readTargetWebUrl,
   safeJson,
+  shellOutcome,
   type ToolCategory,
 } from "./format"
+import { diffStats, editPreview, parseToolDiff } from "./patch"
 import { Collapse } from "@/components/ui/Collapse"
 import { useThemeName } from "@/hooks/useThemeName"
 import { nestedCallDepths, nestedCallState, type NestedCallState, type NestedToolCall } from "@/lib/domain/threads"
@@ -95,6 +102,18 @@ function argumentsShallowEqual(a: Record<string, unknown>, b: Record<string, unk
   return keysA.length === Object.keys(b).length && keysA.every((key) => a[key] === b[key])
 }
 
+/** `38 lines` for the text a call writes. */
+function lineCount(text: string): string {
+  const count = text === "" ? 0 : text.replace(/\n$/, "").split("\n").length
+  return `${count} ${count === 1 ? "line" : "lines"}`
+}
+
+/** The number of the first line a `read` call returned. */
+function firstReadLine(call: ToolCall): number {
+  const { offset } = call.arguments
+  return typeof offset === "number" && offset > 0 ? offset : 1
+}
+
 const NESTED_CALL_LABELS: Record<NestedCallState, string> = { succeeded: "succeeded", failed: "failed", unfinished: "not finished" }
 
 function NestedCallIndicator({ state }: { state: NestedCallState }) {
@@ -139,6 +158,41 @@ function InputCode({ code }: { code: NonNullable<ToolCallRowProps["code"]> }) {
   return <div className="pi-tool-call-code"><CodeBlock codeString={code.text} language={code.language} theme={useThemeName()} /></div>
 }
 
+/** The input as one `$ …` line, all its arguments behind a button. */
+function ArgumentsInput({ call }: { call: ToolCall }) {
+  const [isExpanded, setIsExpanded] = useState(false)
+  const inputId = useId()
+  return (
+    <>
+      <div className="pi-tool-call-command">
+        <span className="pi-shell-prompt" aria-hidden>$</span>
+        <code>{formatToolCommand(call)}</code>
+        <button
+          type="button"
+          className="pi-tool-call-input-toggle"
+          aria-expanded={isExpanded}
+          aria-controls={inputId}
+          onClick={() => setIsExpanded((value) => !value)}
+        >
+          {isExpanded ? "Collapse input" : "Show full input"}
+        </button>
+      </div>
+      <div id={inputId} hidden={!isExpanded} className="pi-tool-call-input">
+        {isExpanded && (Object.keys(call.arguments).length > 0 ? (
+          <dl>
+            {Object.entries(call.arguments).map(([key, value]) => (
+              <div key={key}>
+                <dt>{key}</dt>
+                <dd><pre>{typeof value === "string" ? value : safeJson(value)}</pre></dd>
+              </div>
+            ))}
+          </dl>
+        ) : <pre>{safeJson(call.arguments)}</pre>)}
+      </div>
+    </>
+  )
+}
+
 /** One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and nested calls. */
 export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = false, onOpenFile, display, stages, code }: ToolCallRowProps) {
   const isRunning = run?.running === true
@@ -146,12 +200,10 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
   const isDone = run !== undefined && !isRunning
   // Edits and tool images are always shown; a click on the header overrides that.
   const [userToggled, setUserToggled] = useState<boolean | null>(null)
-  const [inputExpanded, setInputExpanded] = useState(false)
   // A call seen running draws its check when it ends; history shows the check at once
   const [ran, setRan] = useState(isRunning)
   if (isRunning && !ran) setRan(true)
   const detailsId = useId()
-  const inputId = useId()
 
   const content = run?.result?.content ?? []
   const resultText = run?.result ? content.filter((block): block is TextContent => block.type === "text").map((block) => block.text).join("\n") : null
@@ -159,11 +211,21 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
   // Images are not shown here: the thread transcript (`lib/client/state/transcript.ts`) carries tool images as result images, shown outside the fold
   const hasImages = content.some((block) => block.type === "image")
   const resultIsEmpty = resultText !== null && (resultText.trim() === "" || resultText.trim() === "(no output)")
-  const alwaysOpen = getToolCategory(call.name) === "edit"
-  const isOpen = userToggled ?? alwaysOpen
-  const resultDiff = isOpen && isDone && !isError ? getResultDiff(run.result?.details) : null
-
   const category = getToolCategory(call.name)
+  const isOpen = userToggled ?? category === "edit"
+
+  const filePath = getToolFilePath(call)
+  const command = category === "terminal" && typeof call.arguments.command === "string" ? call.arguments.command : null
+  const resultDiff = isDone && !isError ? getResultDiff(run.result?.details) : null
+  const changedFiles = useMemo(() => resultDiff === null ? null : parseToolDiff(resultDiff), [resultDiff])
+  const stats = useMemo(() => changedFiles && diffStats(changedFiles), [changedFiles])
+  const writtenText = changedFiles ? null : getWrittenText(call)
+  const isEdit = category === "edit" && !changedFiles && writtenText === null
+  const proposedEdit = useMemo(() => isOpen && isEdit ? editPreview(call.arguments) : null, [isOpen, isEdit, call.arguments])
+  const showsChange = changedFiles !== null || writtenText !== null || proposedEdit !== null
+  // A file call's path is in the header already; anything else it was given must stay readable
+  const showsArguments = filePath === null || (isDone && !showsChange && Object.keys(call.arguments).length > 1)
+  const exit = isError && category === "terminal" ? shellOutcome(resultText ?? "") : null
   const ToolIcon = display?.icon ?? CATEGORY_ICONS[category]
   const todoSummary = category === "todo" ? getTodoSummary(call.arguments) : null
   const preview = getToolPreview(call)
@@ -202,7 +264,7 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
           <span className="pi-activity-tool-icon" data-category={category} aria-hidden>
             <ToolIcon size={12} strokeWidth={1.8} />
           </span>
-          <span className="pi-activity-row-tool" data-error={isError || undefined}>{display?.label ?? call.name}</span>
+          <span className="pi-activity-row-tool" data-error={isError || undefined}>{display?.label ?? getToolLabel(call.name)}</span>
           {stages != null && <span className="pi-activity-row-stages">{stages}</span>}
           {!previewTarget && <span className="pi-activity-row-preview">{preview}</span>}
         </button>
@@ -211,61 +273,40 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
             {preview}
           </button>
         )}
+        {stats && (
+          <span className="pi-activity-row-outcome">
+            {stats.added > 0 && <span data-tone="green">+{stats.added}</span>}
+            {stats.removed > 0 && <span data-tone="red">−{stats.removed}</span>}
+          </span>
+        )}
+        {writtenText !== null && !isError && (
+          <span className="pi-activity-row-outcome">{!isDone && (isRunning || streaming) && "writing · "}{lineCount(writtenText)}</span>
+        )}
+        {exit && <span className="pi-activity-row-outcome" data-tone="red">{exit}</span>}
         {isDone && run.durationMs !== undefined && (
           <span className="pi-activity-row-duration">{formatDuration(run.durationMs)}</span>
         )}
         <ChevronDown size={12} strokeWidth={1.8} aria-hidden className="pi-activity-row-chevron" data-expanded={isOpen || undefined} />
       </div>
-      {!isOpen && liveTail && <pre className="pi-tool-call-live-tail" data-tool-live-tail="true">{liveTail}</pre>}
+      {!isOpen && liveTail && <pre className="pi-tool-call-live-tail" data-tool-live-tail="true"><TerminalText text={liveTail} /></pre>}
       <Collapse open={isOpen} id={detailsId} className="pi-tool-call-details" data-error={isError || undefined}>
-        {code ? <InputCode code={code} /> : (
-          <>
-            <div className="pi-tool-call-command">
-              <span className="pi-tool-call-command-prompt" aria-hidden>$</span>
-              <code>{formatToolCommand(call)}</code>
-              <button
-                type="button"
-                className="pi-tool-call-input-toggle"
-                aria-expanded={inputExpanded}
-                aria-controls={inputId}
-                onClick={() => setInputExpanded((value) => !value)}
-              >
-                {inputExpanded ? "Collapse input" : "Show full input"}
-              </button>
-            </div>
-            <div id={inputId} hidden={!inputExpanded} className="pi-tool-call-input">
-              {inputExpanded && (Object.keys(call.arguments).length > 0 ? (
-                <dl>
-                  {Object.entries(call.arguments).map(([key, value]) => (
-                    <div key={key}>
-                      <dt>{key}</dt>
-                      <dd><pre>{typeof value === "string" ? value : safeJson(value)}</pre></dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : <pre>{safeJson(call.arguments)}</pre>)}
-            </div>
-          </>
-        )}
+        {code ? <InputCode code={code} /> : command !== null ? <ShellCommand command={command} /> : showsArguments && <ArgumentsInput call={call} />}
         {todoSummary && (
           <div className="pi-tool-call-todo-badge">
             <span className="pi-todo-op-tag" data-op={todoSummary.op}>{todoSummary.action}</span>
             <span className="pi-todo-task-name">{todoSummary.task ?? todoSummary.label}</span>
           </div>
         )}
+        {changedFiles ? <DiffView files={changedFiles} path={filePath} />
+          : writtenText !== null ? <FileTextView text={writtenText} path={filePath} keep={isDone ? "start" : "end"} />
+          : proposedEdit && <DiffView key="proposed" files={proposedEdit} path={filePath} />}
         {isRunning && (resultText ?? "").trim() === "" ? (
           // No output yet: say so instead of "(no output)", which would claim the tool finished with nothing.
-          <div className="pi-tool-call-running" data-tool-running="true">Running…</div>
-        ) : run?.result ? (
-          resultDiff ? (
-            <PairedDiffResult text={resultDiff} />
-          ) : (
-            <>
-              {!(resultIsEmpty && hasImages) && (
-                <PairedResult text={resultText ?? ""} isEmpty={resultIsEmpty} isError={isError} />
-              )}
-            </>
-          )
+          !showsChange && <div className="pi-tool-call-running" data-tool-running="true">Running…</div>
+        ) : run?.result && !(showsChange && !isError) && !(resultIsEmpty && hasImages) ? (
+          category === "read" && filePath !== null && !isError && !resultIsEmpty
+            ? <FileTextView text={resultText ?? ""} path={filePath} firstLine={firstReadLine(call)} keep="start" />
+            : <PairedResult text={resultText ?? ""} isEmpty={resultIsEmpty} isError={isError && category !== "terminal"} keep={category === "search" ? "start" : "end"} />
         ) : null}
         {call.nestedCalls && call.nestedCalls.length > 0 && <NestedCalls calls={call.nestedCalls} />}
       </Collapse>

@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Completer, Completion } from "../../src/index";
-import { createOmpBridge } from "../../src/omp/index";
+import { createOmpBridge, type OmpAddresses } from "../../src/omp/index";
 
 export const GATEWAY_TOKEN = "gateway-token";
 
@@ -22,10 +22,12 @@ export type OmpHome = {
   directory: string;
   /** What `createOmpBridge` finds this installation by. */
   environment: Record<string, string>;
+  /** Where its services listen, for `createOmpBridge` too. */
+  addresses: OmpAddresses;
   remove(): void;
 };
 
-export function createOmpHome(binds: { broker: string; gateway: string }): OmpHome {
+export function createOmpHome(addresses: OmpAddresses): OmpHome {
   const directory = mkdtempSync(join(tmpdir(), "completion-bridge-omp-"));
   mkdirSync(join(directory, "agent"));
   mkdirSync(join(directory, "bin"));
@@ -39,9 +41,8 @@ export function createOmpHome(binds: { broker: string; gateway: string }): OmpHo
     environment: {
       PATH: join(directory, "bin"),
       PI_CONFIG_DIR: directory,
-      GENAI_HOST_OMP_BROKER_BIND: binds.broker,
-      GENAI_HOST_OMP_GATEWAY_BIND: binds.gateway,
     },
+    addresses,
     remove: () => rmSync(directory, { recursive: true, force: true }),
   };
 }
@@ -70,7 +71,7 @@ export function startOmpGateway(answer: (request: Request) => Response | Promise
   const bind = `127.0.0.1:${server.port}`;
   // The bridge only asks whether something listens on the broker's address, so the gateway stands in for both.
   const home = createOmpHome({ broker: bind, gateway: bind });
-  const completer = createOmpBridge({ environment: home.environment });
+  const completer = createOmpBridge(home);
   if (!completer) throw new Error("the scratch OMP installation was not found");
   const stop = () => server.stop(true);
   return {

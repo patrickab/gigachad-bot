@@ -12,7 +12,7 @@ Provides:
 
 Invariants:
 - Only releases at least 7 days old are resolved, matching the cooldown in .github/dependabot.yml and .npmrc
-- The `sandbox-plot` group mirrors the packages the sandbox plot tool offers in its prompt (lib/sandbox_plot.py)
+- The `sandbox-plot` group is the list of packages the sandbox plot tool offers in its prompt: lib/sandbox_plot.py reads it from this file
 
 Facts:
 - uv below 0.13 is refused on purpose: 0.12 rewrites uv.lock to an older revision

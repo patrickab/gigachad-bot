@@ -2,7 +2,7 @@
 
 The tool that sends a scout to answer a question about the code, and tracks the report owed to the caller
 
-A scout is a read-only agent that explores a repository for another agent, so the caller need not fill its own context with the reading. The tool starts one and either waits for the report or lets it follow. Its tracker makes sure each report arrives once, by the waiting call, before a coder's turn ends, or as a factory notice.
+A scout is a read-only agent that explores a repository for another agent, so the caller need not fill its own context with the reading. The tool starts one and either waits for the report or lets it follow. Its tracker makes sure each report arrives once, by the waiting call, before a coder's turn ends, or as a factory notice, which goes only to the session that started the scout, not to a supervisor that joined it.
 
 Consumes:
 - The core's scout actions and the claim of a report notice, through the CLI child
@@ -25,7 +25,7 @@ State:
 Facts:
 - A wait is one CLI process for its whole length; a held turn end runs one per scout it is owed, side by side, so reports keep the order in which the scouts ended
 - An abort during the child's startup kills it without an answer: the scout is then read once more, so an abort is never taken for a scout whose record is gone
-- A waiting call gives up after 15 minutes; a supervisor's or coder's report still follows, a factory agent is told to go on without it. A held turn end waits again
+- A waiting call gives up after 15 minutes; the report still follows to a coder and to the supervisor that started the scout, a factory agent is told to go on without it. A held turn end waits again
 - A waiting call whose report the notifier already claimed answers only that it was delivered there
 - The schema is read from the checkout's CLI in a blocking child process at registration
 

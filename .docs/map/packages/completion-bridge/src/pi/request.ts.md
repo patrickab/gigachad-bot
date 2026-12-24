@@ -9,7 +9,7 @@ Consumes:
 - The network, for images given as a plain URL instead of a data URL
 
 Provides:
-- The context and stream options of one pi-ai call; malformed input rejects with status 400
+- The context and stream options of one pi-ai call; messages that are no array, an unknown role, tool call arguments that are no JSON and an image URL that answers an error reject with status 400, other malformed fields with an error that carries no status
 
 Invariants:
 - Earlier assistant messages are marked as coming from the target model: pi-ai drops signed thinking blocks of other models

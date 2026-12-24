@@ -4,10 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { procAlive, procStart } from "../base/lock.ts";
 import { until } from "../task/core-test-kit.ts";
-import { piSlotCap } from "./pi-slots.ts";
 import { pool, poolSize, type Pool } from "./pool.ts";
 
-const GIB = 2 ** 30;
 const POLL_MS = 10;
 const never = (): boolean => false;
 
@@ -118,21 +116,8 @@ describe("the queue", () => {
   });
 });
 
+// The memory ladder is covered by its one user: `reading-folders.test.ts`.
 describe("the size rule", () => {
-  const cases: { rule: string; size: (env: Record<string, string>, memoryBytes: number) => number; memoryBytes: number; env: Record<string, string>; expected: number }[] = [
-    { rule: "pi-slots", size: piSlotCap, memoryBytes: 16 * GIB, env: {}, expected: 2 },
-    { rule: "pi-slots", size: piSlotCap, memoryBytes: 24 * GIB, env: {}, expected: 10 },
-    { rule: "pi-slots", size: piSlotCap, memoryBytes: 47 * GIB, env: {}, expected: 10 },
-    { rule: "pi-slots", size: piSlotCap, memoryBytes: 48 * GIB, env: {}, expected: 40 },
-    { rule: "pi-slots", size: piSlotCap, memoryBytes: 48 * GIB, env: { FACTORY_PI_SLOTS: "3" }, expected: 3 },
-    { rule: "pi-slots", size: piSlotCap, memoryBytes: 48 * GIB, env: { FACTORY_PI_SLOTS: "0" }, expected: 40 },
-  ];
-  for (const { rule, size, memoryBytes, env, expected } of cases) {
-    test(`${rule} ${memoryBytes} bytes ${JSON.stringify(env)} -> ${expected}`, () => {
-      expect(size(env, memoryBytes)).toBe(expected);
-    });
-  }
-
   test("an override is taken only as a positive integer", () => {
     expect([poolSize("5", 1), poolSize("-2", 1), poolSize("1.5", 1), poolSize(undefined, 1)]).toEqual([5, 1, 1, 1]);
   });

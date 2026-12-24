@@ -33,7 +33,7 @@
 import { threadImageUrl } from "../api"
 import {
   processExitOf, TERMINAL_UI_PART_TOOL, type Checkpoint, type EngineEvent, type ImageRef, type Json, type ProcessExit, type ThreadStatus,
-  type NestedToolCall, type ToolStatusLine, type TranscriptItem, type TurnId, type UiPart,
+  type NestedToolCall, type ThreadContextFold, type ToolStatusLine, type TranscriptItem, type TurnId, type UiPart, type WireContextFold,
 } from "@/lib/domain/threads"
 import type { ThreadImage, ThreadItem, ThreadState, TimedStatusText, ToolCallPair } from "./threadTypes"
 
@@ -111,7 +111,6 @@ function isJsonObject(value: Json | undefined): value is { [key: string]: Json }
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-/** `custom/<customType>`, `entry/<customType>` or `widget/<widgetKey>` for a Pi extension tool name, else null. */
 /** The message of a harness's own error item (a provider refusal such as an exhausted plan), none for other items. */
 function nativeErrorMessage(item: Extract<TranscriptItem, { type: "native" }>): string | undefined {
   if (item.kind !== "error" || !isJsonObject(item.data)) return undefined
@@ -121,6 +120,7 @@ function nativeErrorMessage(item: Extract<TranscriptItem, { type: "native" }>): 
   return typeof message === "string" && message.trim() !== "" ? message : undefined
 }
 
+/** `custom/<customType>`, `entry/<customType>` or `widget/<widgetKey>` for a Pi extension tool name, else null. */
 function piExtensionType(toolName: string): string | null {
   const prefix = PI_EXTENSION_TOOL_PREFIXES.find((candidate) => toolName.startsWith(candidate))
   return prefix ? toolName.slice("pi.".length) : null
@@ -137,6 +137,11 @@ function piExtensionPayload(input: Json, output: string | undefined): Json {
     parsed = output
   }
   return { ...inputFields, ...(isJsonObject(parsed) ? parsed : { content: parsed }) }
+}
+
+/** A wire fold and the folds it covers, of all depths, in the shape the views read. */
+function contextFoldOf({ from, to, summary, freedTokens, freedTokensEstimated, title, ledger, children }: WireContextFold): ThreadContextFold {
+  return { fromItemId: from, toItemId: to, summary, freedTokens, freedTokensEstimated, title, ledger, children: children?.map(contextFoldOf) }
 }
 
 function toolCallItem(
@@ -440,10 +445,7 @@ class ThreadDraft {
         return { kind: "harness", itemId: item.id, harness: item.harness, type: item.kind, payload: item.data }
       }
       case "context_folded":
-        return {
-          kind: "contextFolded", itemId: item.id, fromItemId: item.from, toItemId: item.to, summary: item.summary, freedTokens: item.freedTokens,
-          freedTokensEstimated: item.freedTokensEstimated, title: item.title, ledger: item.ledger, children: item.children,
-        }
+        return { kind: "contextFolded", itemId: item.id, ...contextFoldOf(item) }
       case "context_pruned":
         return {
           kind: "contextPruned", itemId: item.id, callIds: item.callIds, summary: item.summary, freedTokens: item.freedTokens,

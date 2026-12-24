@@ -15,7 +15,7 @@ Provides:
 
 Invariants:
 - At most `SCOUT_LIMIT` scouts of one caller run at a time; counting and taking a place happen under the caller's queue lock
-- The snapshot ref is deleted on every way out
+- The runner deletes the snapshot ref when its work ends, after an error or a cancel too; a runner that is killed outright leaves the ref behind
 - The MEMORY section comes from the log of accepted map writes, never from the model
 - A run that settles without a report counts as failed
 

@@ -29,6 +29,7 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
 from config import state_dir
+from lib.addresses import address
 from lib.upstream import (
     TIMEOUT_SECONDS,
     UpstreamClient,
@@ -40,7 +41,7 @@ from lib.upstream import (
     validate_answer,
 )
 
-DEFAULT_URL = "http://127.0.0.1:8300"
+DEFAULT_URL = address("development", "genaiHost").url
 # A genai-host answer slower than this is logged, so a stall names its call.
 SLOW_SECONDS = 5.0
 

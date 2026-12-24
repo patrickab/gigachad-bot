@@ -16,15 +16,19 @@
 - The output of every `!` run since the last send (`lib.thread_shell`) goes before the text, once
 - A text opening with `/skill:<name>` of the user's skill library gets the skill itself, before everything else: the
   transcript folds a skill only at a message's start. A name the library lacks goes out as typed, the harness may know it
-- When the engine refuses the send, conflict and `!` output count as not told and go with the next one
+- When the engine refuses the send, conflict and `!` output count as not told and go with the next one; so does the `!`
+  output of a message taken back before the agent read it
 - Failures escape as the engine's and the factory's own exceptions
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 from typing import TYPE_CHECKING
+
+import psycopg
 
 from lib import engine, thread_shell, thread_workspaces
 from lib.thread_ui_parts import ThreadUiParts
@@ -34,8 +38,11 @@ if TYPE_CHECKING:
 
     from psycopg_pool import ConnectionPool
 
+    from lib.thread_ui_parts import UiPart
     from lib.thread_workspaces import TurnPlace, WorktreeRequest
 
+
+log = logging.getLogger(__name__)
 
 MERGE_FOLLOWS = (
     "A merge of this session's work follows by itself: after your turn, or once the review under way approved. If this message "
@@ -44,6 +51,8 @@ MERGE_FOLLOWS = (
 
 # A skill call and the request after it.
 _SKILL_CALL = re.compile(r"/skill:(\S+)\s*(.*)", re.DOTALL)
+
+_SKILL_END = re.compile(r"</skill>\n\n")
 
 # `thread_workspaces.reading_message` where `_send_from` puts it: first, or after the skill block.
 _READING_NOTE = re.compile(
@@ -72,12 +81,14 @@ async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str
 
 
 async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage:
-    """A message still waiting, taken off the queue, to be changed and sent again: without the notes `send` adds anew.
+    """A message still waiting, taken off the queue, to be changed and sent again: without what `send` adds anew.
+
+    The `!` output that went with it goes with the next send, also when the message is dropped.
 
     The engine ends the message's turn as interrupted, so a merge that waited for it waits for the thread's latest turn.
     A merge never waits for the message of a reading session, and goes on as it was.
     """
-    turn = None
+    turn = message = None
     # Paused before the message is taken: the merge must not read its turn's end as the agent's.
     try:
         is_merge_to_follow = await thread_workspaces.pause_merge(pool, thread_id)
@@ -87,16 +98,46 @@ async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> en
         # Read before too: once the message is off the queue, a failure would lose it.
         is_merge_waiting_for_message = is_merge_to_follow and not (await engine.get_thread(thread_id)).is_read_only
         latest_turn = await engine.latest_turn(thread_id) if is_merge_waiting_for_message else None
+        ui_parts = ThreadUiParts(pool)
+        told_parts = await asyncio.to_thread(ui_parts.told_context, thread_id)
         message = await engine.take_back_pending(thread_id, message_id)
         turn = latest_turn
+        sent_parts, text = _split_sent(told_parts, message.text)
+        if sent_parts:
+            sent_call_ids = [part.call_id for part in sent_parts]
+            try:
+                await asyncio.to_thread(ui_parts.restore_pending_context, thread_id, sent_call_ids)
+            except psycopg.Error:
+                # The message is off the queue: its text must still reach the user.
+                log.exception("`!` output %s of thread %s stays told, though its message was taken back", sent_call_ids, thread_id)
     finally:
-        await thread_workspaces.resume_merge(pool, thread_id, turn)
-    return message.model_copy(update={"text": without_notes(message.text)})
+        try:
+            await thread_workspaces.resume_merge(pool, thread_id, turn)
+        except psycopg.Error:
+            if message is None:
+                raise
+            log.exception("the merge of thread %s was not resumed after message %s was taken back", thread_id, message_id)
+    return message.model_copy(update={"text": text})
 
 
-def without_notes(text: str) -> str:
-    """A message sent to a running turn as the user knows it, without the notes on the reading session or the merge that follows."""
-    return _READING_NOTE.sub(r"\1", text, count=1).removesuffix(f"\n\n{MERGE_FOLLOWS}")
+async def typed_texts(pool: ConnectionPool, thread_id: str, texts: list[str]) -> list[str]:
+    """Messages sent to a running turn as the user knows them, without the notes and the `!` output `send` added."""
+    # Reading every output the thread ever sent is worth it only for a message that may hold one.
+    is_context_likely = any(thread_shell.may_hold_context(text) for text in texts)
+    told_parts = await asyncio.to_thread(ThreadUiParts(pool).told_context, thread_id) if is_context_likely else []
+    return [_split_sent(told_parts, text)[1] for text in texts]
+
+
+def _split_sent(told_parts: list[UiPart], message: str) -> tuple[list[UiPart], str]:
+    """The parts that went with a message to a running turn, and its text without the notes on the reading session or the merge."""
+    text = _READING_NOTE.sub(r"\1", message, count=1).removesuffix(f"\n\n{MERGE_FOLLOWS}")
+    # `_send_from` puts the parts first, or after the skill block, whose content may hold its own end tag.
+    ends = [end.end() for end in _SKILL_END.finditer(text)] if text.startswith("<skill ") else []
+    for start in [0, *ends]:
+        parts, typed = thread_shell.split_context(told_parts, text[start:])
+        if parts:
+            return parts, text[:start] + typed
+    return [], text
 
 
 async def _send_from(

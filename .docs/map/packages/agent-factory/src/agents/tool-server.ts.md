@@ -2,7 +2,7 @@
 
 Client of the machine-wide tool server: starts it when needed and grants or revokes a thread's access to factory tools.
 
-Every engine thread the factory launches needs a grant naming the tools it may call. Launchers and the command line get, bind and revoke such grants here, without caring whether the server process already runs. It also defines the files that say which role a thread has and which threads act as supervisor.
+An engine thread the factory launches needs a grant naming the factory tools it may call; the committer's thread, which has none, works without a bound one. Launchers and the command line get, bind and revoke such grants here, without caring whether the server process already runs. It also defines the files that say which role a thread has and which threads act as supervisor.
 
 Consumes:
 - The tool server process, over a local control socket with one JSON line each way per connection
@@ -15,7 +15,7 @@ Provides:
 Invariants:
 - A grant is obtained from the process before the launch, because the library's issue step is synchronous; the handle issues exactly that grant, once
 - Only one caller starts the process: others who find the lock held wait for it
-- A session has a thread record or a supervisor binding, never both
+- A session is meant to have a thread record or a supervisor binding, not both; binding does not check it, and a tool call of a session with both runs as the thread record's role
 
 State:
 - `<factory home>/tool-server/`: socket, kept ports, bound tokens, lock and log

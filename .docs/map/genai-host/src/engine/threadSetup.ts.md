@@ -2,7 +2,7 @@
 
 Updates an existing agent thread to its role's current settings just before its next turn starts.
 
-Without it a thread would keep the model, tools and instructions of the day it was created. Before a call that may start the thread's agent process, the engine bridge waits for this refresh; it resolves the setup again and applies it only when its version changed.
+Without it a thread would keep the model, tools and instructions of the day it was created. Before a call that may start the thread's agent process, `rewind` and `removeTurn` excepted, the engine bridge waits for this refresh; it resolves the setup again and applies it only when its version changed.
 
 Consumes:
 - The backend's record of each thread's role and deviations
@@ -18,7 +18,7 @@ Invariants:
 - A running thread is left alone, and an unchanged version changes nothing
 - A thread's harness never changes: when its role now names another one, its setup stays
 - Existing tool grants are kept unless their tools differ; a fresh grant is bound before the definition is applied and revoked when that fails
-- The version is stored only after definition and model were applied
+- When the harness is still the thread's, the version is stored only after definition and model were applied
 - Refreshes of one thread run one after another
 
 State:
@@ -28,7 +28,7 @@ State:
 Facts:
 - The definition is never read back from the engine: the last bound token and the last recorded factory grant are what the thread has
 - A thread without a backend record is adopted when it holds a tool token: role from the token, current model settings as deviations
-- A failed refresh shows the thread one notice until a refresh succeeds, and the turn runs with the old setup
+- A failed refresh shows the thread one notice until a refresh succeeds, and the turn runs with the old setup, or with the new definition on the old model when only the model change failed
 - When the harness differs the new version is still stored, so the mismatch is logged once per version
 - Old tool tokens stay valid after a new one is bound, so a running agent process keeps its tools
 

@@ -2,7 +2,7 @@
 
 Marks which agent sessions work in a workspace right now, so no sync, landing or release interferes with them.
 
-Agents that work in a workspace run outside the factory, which cannot see on its own whether one is busy. Each session therefore announces itself and holds a lock file for the length of its turn; a sync, a landing and a release check these locks through the record store before they touch the worktree.
+Agents that work in a workspace run outside the factory, which cannot see on its own whether one is busy. Each session with the factory's Pi extension therefore announces itself and holds a lock file for the length of its turn; a sync, a landing and a release check these locks through the record store before they touch the worktree.
 
 Consumes:
 - The workspace records, to find the workspace of a worktree path and to note that its sessions announce turns
@@ -21,7 +21,7 @@ State:
 - One lock file per session under `<workspace id>.turns/` beside the workspace records
 
 Facts:
-- A workspace whose agents never announced themselves is not synced from outside, because nobody could tell whether they run
+- A workspace whose agents never announced themselves is not synced by the factory on its own, because nobody could tell whether they run; a sync the host asks for still runs
 - The lookup by worktree path also finds a landed workspace whose folder is not freed yet, else a run could start there unguarded
 - Two records can name the same folder: a release cut short after freeing the slot leaves its path on the landed record, so the lookup prefers one that has not landed
 

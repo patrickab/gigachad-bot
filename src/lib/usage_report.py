@@ -33,6 +33,7 @@ from pathlib import Path
 import time
 from typing import TYPE_CHECKING, Any, Literal
 
+from config import pi_agent_dir
 from lib.pi_session_files import session_files
 
 if TYPE_CHECKING:
@@ -50,9 +51,8 @@ Granularity = Literal["daily", "monthly", "projects"]
 PARSER_VERSION = 1
 
 _HOME = Path.home()
-# (root, format); a root that does not exist is skipped.
+# (root, format) besides Pi's agent folder, which `_files_on_disk` resolves; a root that does not exist is skipped.
 _ROOTS: tuple[tuple[Path, str], ...] = (
-    (_HOME / ".pi" / "agent", "pi"),
     (_HOME / ".omp", "pi"),
     (_HOME / ".claude" / "projects", "claude"),
     (_HOME / ".codex" / "sessions", "codex"),
@@ -286,7 +286,7 @@ def _files_on_disk() -> dict[str, _SessionFile]:
     """Every harness's session files by path."""
     return {
         str(path): _SessionFile(kind, stamp)
-        for root, kind in _ROOTS
+        for root, kind in ((pi_agent_dir(), "pi"), *_ROOTS)
         for path in session_files([root], skipped_folders=[root / _FACTORY_RELEASES])
         if (stamp := _stamp_on_disk(path)) is not None
     }

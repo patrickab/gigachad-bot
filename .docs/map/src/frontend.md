@@ -56,3 +56,7 @@ A page in `app/` gives an address its screen and first sets up access to the bac
 ## Entry points
 
 - [`src/frontend/package.json`](frontend/package.json.md) — The web frontend's commands: dev server, static build, lint, tests, API type generation
+
+## Imports from
+
+- [`deploy/`](../deploy.md)

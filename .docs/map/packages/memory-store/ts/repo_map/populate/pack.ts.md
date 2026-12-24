@@ -9,7 +9,7 @@ Consumes:
 - The repomix command, run in the repository
 
 Provides:
-- Part files in reading order, plus the files no other file imports as entry-point candidates
+- Part files in reading order, plus the files no file of the map imports as entry-point candidates
 - Any other text written as numbered part files under a given name, used for the overview views and for what check, decoupling and judge scouts read
 
 Invariants:
@@ -24,7 +24,7 @@ Facts:
 - Packing a group creates its directory; writing any other text as parts needs an existing one
 - Texts delivered into the same directory need different names, or their part files overwrite each other
 - A file without content, or a path that is no file of the map, makes the whole pack fail with an error naming it
-- The map is read once per group because each read analyses the whole repository; one read per file costs seconds and hundreds of MB
+- The map is read once per group because each read needs the analysis of every source file of the repository, not only of the group's
 - The content hashes are read before Repomix packs the files, so a file edited in between is packed with an outdated hash
 
 ## Directory

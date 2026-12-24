@@ -2,7 +2,7 @@
 
 Actions to read, edit and open a repository's brainstorm: its ideas, questions, decisions, plans and specifications
 
-User interfaces read and change the brainstorm through these actions in the user's name, and a session opens it to work on it. Writing an approved plan or specification here is what starts the plan's waves, unless the plan waits for others. It also builds the notice telling a session that the architect turn it started has ended.
+User interfaces read and change the brainstorm through these actions in the user's name, and a session opens it to work on it. Writing an approved plan or specification here also starts the plan's waves, unless the plan waits for others or its architect has yet to write the contracts. It also builds the notice telling a session that the architect turn it started has ended.
 
 Consumes:
 - The brainstorm store of the repository's primary checkout
@@ -19,7 +19,7 @@ Invariants:
 - A write or an opening without a calling session is refused
 
 Facts:
-- An approved plan that waits for others answers `started: null`, as a write that starts nothing does
+- An approved plan that waits for others answers `started: null`, as a purge or a write of another record does; a write of a plan not approved answers empty lists
 - When an approved plan cannot start, the call fails but the written item stays written
 - No notice is made for an architect turn that still runs or has no originating session
 - Opening creates the store when it is missing; reading answers not_found instead

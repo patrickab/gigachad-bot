@@ -2,7 +2,7 @@
 
 Prompt, tools and answer format of the agent that writes the commit message for a change someone else made.
 
-The factory gives this agent the diff of a finished change and commits the change with the message it returns. Where the task asks for it, the message also carries the change's changelog entry. The agent has the repository with the change applied at hand, for the cases where the diff does not tell what a change is for.
+The factory gives this agent the diff of a finished change and commits the change with the message it returns, or with the change's title when the answer is no valid message; a message the user agreed to before wins over both. Where the task asks for it, the message also carries the change's changelog entry. The agent has the repository with the change applied at hand, for the cases where the diff does not tell what a change is for.
 
 Consumes:
 - Model and thinking level from the factory at each run

@@ -2,7 +2,7 @@
 
 The `repo-map populate` command: has agents write and check the map's pages and, on request, explore the code.
 
-It turns the command line into options for the populate run, which sends scouts (read-only agents of the agent factory) over the repository to write missing pages, check existing ones and, with a named exploration, search the code for findings. This file parses arguments, refuses contradictory ones and maps the outcome to an exit code.
+It turns the command line into options for the populate run, which sends scouts (read-only agents of the agent factory) over the repository to write missing or stale pages, check existing ones and, with a named exploration, search the code for findings. This file parses arguments, refuses contradictory ones and maps the outcome to an exit code.
 
 Consumes:
 - Exactly one repository, with optional path limits, single pages, token targets, one pass, an exploration name, a rewrite and a dry-run switch

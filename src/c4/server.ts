@@ -125,7 +125,8 @@ function isEntry(): boolean {
 }
 
 if (isEntry()) {
-  const port = Number(process.env.C4_SERVICE_PORT ?? 8011)
+  if (!process.env.C4_SERVICE_PORT) throw new Error('C4_SERVICE_PORT is not set: the launcher (run-backend.sh) must name the port to listen on')
+  const port = Number(process.env.C4_SERVICE_PORT)
   const host = process.env.C4_SERVICE_HOST ?? '127.0.0.1'
   createC4Server().listen(port, host, () => console.log(JSON.stringify({ event: 'ready', host, port })))
 }

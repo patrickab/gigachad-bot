@@ -20,7 +20,7 @@ normal chats -> gateway
 - Threads store (`~/.local/state/gigachad-bot/threads`, `genai-host/src/engine/threadsStore.ts`): read only by genai-host's engine, written by nothing at runtime
   - Moved thread: an old thread id kept as an alias of the Pi session that continues it
   - Frozen thread: an old thread of a harness the Pi engine does not serve, or without a Pi session; listed and readable, never run or changed
-- Pi credentials are host secrets: `src/lib/host_access.py` blocks `~/.pi/agent/auth.json` and the genai-host token
+- Pi credentials are host secrets: `src/lib/host_access.py` blocks `auth.json` in Pi's agent folder (`PI_CODING_AGENT_DIR`, default `~/.pi/agent`) and the genai-host token
 - Old Pi and OMP session files stay where they are and are never imported: terminal Pi sessions the Pi engine lists become the owner's threads by adoption, factory ones are read as read-only transcripts
 
 ## Decisions

@@ -390,6 +390,28 @@ test("an extension's commands reach the session idle and while a turn runs: appe
   }
 });
 
+test("a command sent while agent_settled is held back runs after it, as Pi defers prompts then", async () => {
+  const extensionPath = join(await mkdtemp(join(root, "extension-")), "probe.ts");
+  await writeFile(extensionPath, PROBE_EXTENSION);
+  const { fakePi, cwd } = await FakePiProcess.native(["--extension", extensionPath]);
+  const release = join(cwd, "settled-release");
+  try {
+    await fakePi.request({ type: "prompt", message: busyUntilAborted({ settledHeldBy: release }) });
+    const aborted = fakePi.request({ type: "abort" });
+    await fakePi.next((record) => record.type === "agent_end");
+
+    const appended = fakePi.request({ type: "prompt", message: "/probe-append late" });
+    expect(await fakePi.state()).toMatchObject({ isStreaming: false });
+    await writeFile(release, "");
+    await Promise.all([appended, aborted]);
+
+    const order = fakePi.buffered().flatMap(({ type }) => (type === "agent_settled" || type === "entry_appended" ? [type] : []));
+    expect(order.slice(-2)).toEqual(["agent_settled", "entry_appended"]);
+  } finally {
+    await fakePi.stop();
+  }
+});
+
 const TREE_EXTENSION = `
 export default function tree(pi) {
   pi.registerCommand("tree-note", { handler: async (args) => pi.sendMessage({ customType: "note", content: args }) });

@@ -15,11 +15,14 @@
 //   in prompt order within one turn, in the records the real Pi emits
 // - `abort` ends a running turn at once as Pi does: assistant `stopReason: "aborted"`, `agent_settled` with `aborted`;
 //   it answers once settled and leaves the queues as they are. `busyUntilAborted` may hold the `agent_settled` back
-//   while the fake is idle already: the moment in which the service still takes the turn for running
+//   while the fake is idle already: the moment in which the service still takes the turn for running. As Pi, it then
+//   takes a `prompt`, an extension command too, only once `agent_settled` is out; the other commands at once
 // - A `prompt` while a turn runs without `streamingBehavior` is refused with Pi's error
 // - `steer` / `follow_up` / a busy prompt's `streamingBehavior` queue user messages (`queue_update`); a turn reads one
 //   steer after each tool result, `revealSteer` reads the oldest, and when the script ends every queued steer, then
 //   follow-up, is read and plays its own directives. `clear_queue` answers the queued user texts and drops them
+// - `heldInput` in a prompt or a steer stands for an extension's slow `input` handler: Pi neither queues nor runs the
+//   message before it is done, and decides only then by whether a run is going; a turn plays it as nothing
 // - `revealPrompt` and `revealSteer` answer the prompt or steer text as received; `revealSteer` may leave its steer
 //   unread for a while first
 // - The `loadedDefinition` directive answers what the process was started with, read from argv: tools from
@@ -259,13 +262,14 @@ type FakePiStep =
   | { kind: "reportUsage"; totalTokens: number[]; pauseMs: number }
   | { kind: "reply"; text: string }
   | { kind: "outsideReply"; text: string; heldBy?: string }
+  | { kind: "heldInput"; heldBy: string }
   | { kind: "loadedDefinition" }
   | { kind: "listServerTools"; server: string }
   | { kind: "revealPrompt" }
   | { kind: "revealConversation" }
   | { kind: "revealInjectedContext" }
   | { kind: "revealActiveTools" }
-  | { kind: "revealSteer"; unreadMs: number }
+  | { kind: "revealSteer"; unreadMs: number; queuedMs: number }
   | { kind: "dialog"; request: PiRecord }
   | { kind: "extensionUi"; request: PiRecord }
   | { kind: "customMessage"; customType: string; content: string; display: boolean; details?: Json }
@@ -353,8 +357,8 @@ export function failingTurn(message: string): string {
 }
 
 /**
- * Keeps the turn running, without settling, until an `abort` request arrives. With `settledHeldBy` the fake is then
- * idle but emits its `agent_settled` only once that file exists.
+ * Keeps the turn running, without settling, until an `abort` request arrives. With `settledHeldBy` (a path) the fake is
+ * then idle, writes `<path>.asked` and emits its `agent_settled` only once the file `<path>` exists.
  */
 export function busyUntilAborted(options: { settledHeldBy?: string } = {}): string {
   return directive({ kind: "busy", ...options });
@@ -406,6 +410,11 @@ export function outsideReply(text: string, options: { heldBy?: string } = {}): s
   return directive({ kind: "outsideReply", text, ...options });
 }
 
+/** The message it is in writes `<heldBy>.asked` and is taken once the file `<heldBy>` exists; see the header. */
+export function heldInput(heldBy: string): string {
+  return directive({ kind: "heldInput", heldBy });
+}
+
 /** One assistant message holding the JSON array of the conversation's texts before this turn; see the header. */
 export function revealConversation(): string {
   return directive({ kind: "revealConversation" });
@@ -426,10 +435,11 @@ export function revealActiveTools(): string {
 
 /**
  * Keeps the turn running until a steer arrives, leaves it unread for `unreadMs`, then reads it and answers one
- * assistant message holding the steer's text.
+ * assistant message holding the steer's text. `queuedMs`: how long the steer then stays in Pi's own queue, as while Pi
+ * compacts; one dropped from it meanwhile is waited for anew.
  */
-export function revealSteer(options: { unreadMs?: number } = {}): string {
-  return directive({ kind: "revealSteer", unreadMs: options.unreadMs ?? 0 });
+export function revealSteer(options: { unreadMs?: number; queuedMs?: number } = {}): string {
+  return directive({ kind: "revealSteer", unreadMs: options.unreadMs ?? 0, queuedMs: options.queuedMs ?? 0 });
 }
 
 /** How long `holdSteer` leaves its steer unread: long enough for a test to see it pending. */
@@ -709,6 +719,12 @@ class DialogAnswers {
   }
 }
 
+/** Tells a test by the file `<heldBy>.asked` that the fake waits, until the file `heldBy` exists. */
+async function untilReleased(heldBy: string): Promise<void> {
+  await writeFile(`${heldBy}.asked`, "");
+  await untilFileExists(heldBy);
+}
+
 async function untilFileExists(path: string): Promise<void> {
   while (!existsSync(path)) await Bun.sleep(FILE_POLL_INTERVAL_MS);
 }
@@ -856,7 +872,7 @@ abstract class TurnPlayer {
   protected abstract finishMessage(message: PiRecord): Promise<void>;
 
   /** Reads the steer a `revealSteer` step waits for; its text, `undefined` when the turn aborts first. */
-  protected abstract readRevealedSteer(unreadMs: number): Promise<string | undefined>;
+  protected abstract readRevealedSteer(unreadMs: number, queuedMs: number): Promise<string | undefined>;
 
   /** Runs once a tool's result message ended, before the next model call. */
   protected abstract afterToolResult(): Promise<void>;
@@ -912,6 +928,7 @@ abstract class TurnPlayer {
         if (step.text === "") return;
         return this.streamText([step.text], 0);
       case "outsideReply":
+      case "heldInput":
         return;
       case "loadedDefinition": {
         const loaded = await readLoadedDefinition(this.setup.launchArguments);
@@ -926,7 +943,7 @@ abstract class TurnPlayer {
       case "revealActiveTools":
         return this.streamText([JSON.stringify(this.setup.activeTools)], 0);
       case "revealSteer": {
-        const steerText = await this.readRevealedSteer(step.unreadMs);
+        const steerText = await this.readRevealedSteer(step.unreadMs, step.queuedMs);
         if (steerText === undefined) return;
         return this.streamText([steerText], 0);
       }
@@ -1665,12 +1682,12 @@ class NativeTurnPlayer extends TurnPlayer {
     return message?.role === "assistant" && message.stopReason !== "toolUse";
   }
 
-  protected async readRevealedSteer(unreadMs: number): Promise<string | undefined> {
+  protected async readRevealedSteer(unreadMs: number, queuedMs: number): Promise<string | undefined> {
     if (unreadMs > 0) await pause(unreadMs, this.signal);
     // Stands for an agent working on step by step: at each step's end it asks for steers.
     while (!this.signal.aborted && !this.host.queues.hasSteer) {
       await this.host.endStep(this.lastFinishedMessage);
-      if (!this.host.queues.hasSteer) await pause(STEP_MS, this.signal);
+      await pause(this.host.queues.hasSteer ? queuedMs : STEP_MS, this.signal);
     }
     if (this.signal.aborted) return undefined;
     await this.endMessage({ stopReason: "stop" });
@@ -1723,10 +1740,7 @@ async function outsideAnswerOf(model: PiModel, messages: PiRecord[]): Promise<Pi
   }
   if (step?.kind !== "revealConversation") {
     const scripted = messages.slice(0, -1).flatMap((message) => stepsOf(contentText(message.content))).findLast((earlierStep) => earlierStep.kind === "outsideReply");
-    if (scripted?.heldBy !== undefined) {
-      await writeFile(`${scripted.heldBy}.asked`, "");
-      await untilFileExists(scripted.heldBy);
-    }
+    if (scripted?.heldBy !== undefined) await untilReleased(scripted.heldBy);
     return answerText(scripted?.text ?? `${FAKE_PI_REPLY_PREFIX}${question}`);
   }
   const earlier = messages.slice(0, -1).filter((message) => message.role !== "system");
@@ -1837,6 +1851,8 @@ class NativeFakePi {
   private readonly nextTurnMessages: PiRecord[] = [];
   /** `sendMessage` with `triggerTurn: false` during a run: appended once the run ends. */
   private readonly pendingCustomMessages: PiRecord[] = [];
+  /** Resolves once the `agent_settled` being emitted is out; `null` when none is. */
+  private settledEmitted: Promise<void> | null = null;
 
   constructor(private readonly argv: string[]) {
     this.session = NativeSession.open(argv);
@@ -1966,9 +1982,12 @@ class NativeFakePi {
   }
 
   private async prompt(request: PiRecord, reply: Reply): Promise<void> {
+    if (this.settledEmitted !== null) await this.settledEmitted;
     const text = String(request.message ?? "");
     if (await this.ranExtensionCommand(text)) return reply.answer({ disposition: "handled" });
     if (isTurnlessCommand(request)) return reply.answer({ disposition: "handled" });
+    const heldInputStep = stepsOf(text).find((step) => step.kind === "heldInput");
+    if (heldInputStep !== undefined) await untilReleased(heldInputStep.heldBy);
     const message = userMessageOf(text, request.images);
     if (this.run === null) {
       reply.answer({ disposition: "started" });
@@ -2101,9 +2120,13 @@ class NativeFakePi {
     emitRecord({ type: "agent_end", messages: [], willRetry: false });
     for (const message of this.pendingCustomMessages.splice(0)) this.appendCustomMessage(message);
     if (this.run === run) this.run = null;
+    const emitted = Promise.withResolvers<void>();
+    this.settledEmitted = emitted.promise;
     await this.runHandlers("agent_settled", { type: "agent_settled", aborted: isAborted });
-    if (settledHeldBy !== undefined) await untilFileExists(settledHeldBy);
+    if (settledHeldBy !== undefined) await untilReleased(settledHeldBy);
     emitRecord({ type: "agent_settled", aborted: isAborted });
+    this.settledEmitted = null;
+    emitted.resolve();
   }
 
   /** As Pi's threshold compaction: its entry is appended between `compaction_start` and `compaction_end`. */

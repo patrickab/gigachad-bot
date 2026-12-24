@@ -2,7 +2,7 @@
 
 Runs the turns of a wave's orchestrator, the agent that turns the wave's goal into tasks and steers its coders.
 
-Each wave with a goal has one orchestrator session, resumed for every turn. The wave's runner calls it to plan the wave, to answer a coder's question, to rule on a blocked task or a rejected wave, to pass changes on while the wave builds, and to write the changelog entry once the review passed. Every turn first tells the agent what happened since its last one; planning, ruling and relay turns can end with a structured closing that the plan report reads.
+Each wave with a goal has one orchestrator session, resumed for every turn. The wave's runner calls it to plan the wave, to answer a coder's question, to rule on a blocked task, a rejected wave or a wave whose full suite failed, to pass changes on while the wave builds, and to write the changelog entry once the review passed. Every turn first tells the agent what happened since its last one; planning, ruling and relay turns can end with a structured closing that the plan report reads.
 
 Consumes:
 - A reading folder (a bare pooled checkout, no pi-slot) at the wave branch's tip as the turn starts, with the wave's cross-repository dependencies linked
@@ -21,7 +21,7 @@ Provides:
 Invariants:
 - One turn at a time per wave, guarded by the turn lock; views read that lock to know a turn runs
 - Items are marked told only after a turn ran to its end; a cut short or failed turn gives them again
-- A coder gets only what the orchestrator sends with tasks.message: neither the turn's reply text nor the factory answers for it
+- The orchestrator's answer to a coder's question reaches the coder only through tasks.message: neither the turn's reply text nor the factory answers for it
 - Every turn kind runs on the same tier and thinking level, since a changed level within a session loses its prompt cache
 - Each closing restates the whole closing in full, because the plan report reads the last one
 
@@ -36,7 +36,7 @@ Facts:
 - An answer turn on the engine uses its own ending, which nothing reads
 - On the engine the changelog entry is first asked outside the conversation, without the turn lock or a launch event, so later turns pay nothing for it; a normal turn runs only when that gives none
 - A closing the recorder refuses is logged and the turn counts as unclosed; other errors propagate
-- A coder's handoff is told as soon as its report holds one, while its checks and review still run; a done task without one is told as having no handoff
+- A coder's handoff is due for the next turn as soon as its report holds one, while its checks and review still run, but need not start a turn at once; a done task without one is told as having no handoff
 - A handoff's time is taken from the first report, so later rounds do not restart how long it has waited
 - A wave stacked on unmerged waves holds their changes in one stack commit, which the brief says because git log does not show their commits
 

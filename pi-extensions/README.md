@@ -8,7 +8,7 @@ Terminal Pi reaches gigachad's MCP tool server (`terminal`, `web_search`, `web_f
 
 **Environment of terminal Pi**
 - `GIGACHAD_TOOLS_TOKEN`: the same value as in genai-host's environment
-- `GIGACHAD_TOOLS_PORT`: only when genai-host's differs from 8320
+- `GIGACHAD_TOOLS_PORT`: only when genai-host's differs from `development.tools` in `deploy/addresses.json` (8320)
 
 **`~/.pi/agent/mcp.json`** (installed through `~/.os`)
 
@@ -30,6 +30,6 @@ Terminal Pi reaches gigachad's MCP tool server (`terminal`, `web_search`, `web_f
 - `GIGACHAD_TOOLS_SESSION` is set by `tool-server-wake.ts` to the current Pi session id at every session start, before `builtin:mcp` connects; Pi reconnects MCP servers per session, so `/new` and `/resume` send the new id
 - Without `tool-server-wake.ts` loaded the variable is unset and Pi reports the `gigachad` server as failed
 
-**`tool-server-wake.ts`** (install it as a user extension of terminal Pi, e.g. a link in `~/.pi/agent/extensions/`)
+**`tool-server-wake.ts`** (install it as a user extension of terminal Pi: a link in `~/.pi/agent/extensions/`, not a copy, because it reads `deploy/addresses.json` of this checkout)
 - Follows the server's event stream of its session: a wake line (a process exited, an intercom message) starts a turn as a follow-up message; a UI-only part (e.g. a process's last lines) shows as a transcript entry the model never sees
 - Replaces the waking of `~/.pi/agent/extensions/agent-proc.ts` (its follow-up messages and its tail entry): once the `terminal` tool is used instead of `agent_terminal`, that extension can go

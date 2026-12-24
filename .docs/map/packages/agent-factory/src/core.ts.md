@@ -1,8 +1,8 @@
 # `packages/agent-factory/src/core.ts`
 
-The factory's public programming interface: the one module clients import to run factory actions.
+The factory's public programming interface: the package's main export, for running factory actions from code.
 
-It holds no logic. It publishes the action table, the function that runs an action, the error type and the types clients read, so callers do not depend on where the factory keeps them.
+It holds no logic. It publishes the action table, the function that runs an action, the error type and some of the types callers read, so callers do not depend on where the factory keeps them.
 
 Consumes:
 - The action table and dispatcher, assembled by the action namespace modules
@@ -16,7 +16,7 @@ Invariants:
 
 Facts:
 - Imports resolve from the checkout's `node_modules`, so the checkout needs its dependencies installed
-- The command line prints this file's path (`factory --core-path`), so moving it breaks callers that locate it that way
+- `factory --core-path` prints this file's path from a file name fixed in cli.ts, so moving it needs that line changed too
 
 ## Directory
 

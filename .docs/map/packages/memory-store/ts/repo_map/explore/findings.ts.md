@@ -1,6 +1,28 @@
 # `packages/memory-store/ts/repo_map/explore/findings.ts`
 
-What every scout of an exploring run is told about findings, how its findings are read, and where they are kept.
+The rules agents get for reporting problems in the code, the reader of their findings, and where these are stored.
+
+These texts decide what an exploration, a recorded search for problems in a repository, ends up containing. Agents that follow workflows, examine folders or, in a run with an exploration, check map pages all get the same rules for what counts as a finding and in which form to report it.
+
+Consumes:
+- The exploration plugin's kinds, ranks and record check, so the kinds and ranks the texts name are those the validation accepts; its other field rules are restated in the texts by hand
+- The repository's map store, below which explorations are kept
+
+Provides:
+- One wording of the finding rules for all finders, and of the ranks for finders and judges
+- The exploration of a run, started when missing and otherwise continued
+
+Invariants:
+- The exploration plugin is imported by its package name, as the plugin boundary forbids a relative import
+- A finding that breaks a rule is reported as a plain error, not as a store error: the recorded scout runs take a store error for a storage fault and end the run
+
+State:
+- Explorations at `<store>/explorations/<name>`; the name must be one path part
+
+Facts:
+- The rules that forbid writing to the map are for scouts that read it; a checking scout corrects pages and must not get them
+- A continued exploration keeps the goal and yardstick it was started with, while requests to scouts use the texts of this file
+- A finding's kind or rank added to the plugin needs its meaning here too
 
 ## Directory
 

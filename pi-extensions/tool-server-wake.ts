@@ -3,7 +3,9 @@
  * the transcript for the user only.
  *
  * - Consumes the kit's `GET /sessions/<sessionId>/events` (harness-bridge contract `tool-server`) of
- *   `127.0.0.1:${GIGACHAD_TOOLS_PORT:-8320}` with the fixed token `GIGACHAD_TOOLS_TOKEN`; unset: the extension stays idle
+ *   development's tool server in `deploy/addresses.json` (`GIGACHAD_TOOLS_PORT` overrides the port) with the fixed
+ *   token `GIGACHAD_TOOLS_TOKEN`; unset: the extension stays idle
+ * - Pi loads a linked extension from its real location, so the relative import of the addresses holds through the link
  * - Provides `GIGACHAD_TOOLS_SESSION` in Pi's own environment: the `Harness-Bridge-Session` header of the `gigachad`
  *   entry in `~/.pi/agent/mcp.json` reads it, so the server knows which session calls (README.md)
  *   - Set first thing in `session_start`: user extensions run before `builtin:mcp`, whose connections resolve their
@@ -15,9 +17,10 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
+import addresses from "../deploy/addresses.json";
 
 export const SESSION_ENV = "GIGACHAD_TOOLS_SESSION";
-const DEFAULT_TOOLS_PORT = "8320";
+const TOOLS_ADDRESS = addresses.development.tools;
 const WAKE_TYPE = "gigachad-tools-wake";
 const UI_ONLY_TYPE = "gigachad-tools-ui-only";
 const RECONNECT_DELAY_MS = 2_000;
@@ -56,8 +59,8 @@ export default function (pi: ExtensionAPI) {
     const token = process.env.GIGACHAD_TOOLS_TOKEN;
     if (!token) return;
     stream = new AbortController();
-    const port = process.env.GIGACHAD_TOOLS_PORT || DEFAULT_TOOLS_PORT;
-    const url = `http://127.0.0.1:${port}/sessions/${encodeURIComponent(session)}/events`;
+    const port = process.env.GIGACHAD_TOOLS_PORT || TOOLS_ADDRESS.port;
+    const url = `http://${TOOLS_ADDRESS.host}:${port}/sessions/${encodeURIComponent(session)}/events`;
     void followEvents(url, token, stream.signal, handle, ctx);
   });
 

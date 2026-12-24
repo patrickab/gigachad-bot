@@ -179,7 +179,7 @@ flowchart LR
     PostgreSQL container with its data in RAM. An owner process in a session of its own removes them however the run
     ends, also when the factory kills its process group. A daemon a step starts for longer needs a `TMPDIR` of its own.
   - Without Docker or the `postgres` image of `compose.yaml` the Postgres-backed tests skip; nothing is downloaded.
-  - Exit 75: missing packages or tools, an empty submodule, a PostgreSQL container that does not come up. Before failing it waits for `node_modules` still being
+  - Exit 75: missing packages or tools, an empty submodule, a refused machine file, a PostgreSQL container that does not come up. Before failing it waits for `node_modules` still being
     copied and refills an empty submodule from the main checkout.
 - **`factory.yaml` is read from the target's commit**, never from the tree the coder edits. It and `.factory/**` are
   protected: a coder that changes them gets a round to restore them. An invalid file, or an unknown key in it, blocks
@@ -214,8 +214,8 @@ Deeper behavior from here on.
   has 5 s to clean up and is then killed: a step cannot leave a daemon behind.
 - **Core budget**: those commands share one budget of cores per machine; each waits until its cores are free. Uses and
   sizes: `packages/agent-factory/README.md`, "Core budget"
-  - `<agent dir>/factory/machine.yaml`: `cores` (default the machine's), `reserved` (4, never booked), `suiteCores` (8),
-    `suites` (2 at once); a change acts at once
+  - Its size comes from the machine file `~/.config/gigachad-bot/machine.yaml`; a change acts at once. Entries and
+    defaults: `packages/machine-settings/README.md`
   - Checks go first, then merges, then agents, the oldest first in each. `factory slot --use
     check|suite|probe|measurement -- <command>` names the kind, default `probe`
   - A browser counts 2 cores, all together at most 8, and never waits: one started while the budget is full runs over it
@@ -277,7 +277,8 @@ Deeper behavior from here on.
       language needs a start command, a sync command and its restart paths, no factory code
     - An agent's app is freed with its folder, at the latest after 30 minutes without use
     - Unused apps are frozen after 5 minutes, compressed into swap when memory gets short, ended after 30 minutes or
-      when memory runs out. Next to an app in use, another starts only while memory and CPU allow
+      when memory runs out. Next to an app in use, another starts only while memory and CPU allow. The memory limits
+      are the machine file's `app...Mb` entries
     - Replacing a running dev server's whole package folder breaks it: packages are synced in place
   - factory change notices (`lib/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
     (without `releases` and `cache`, following symlinks only into the factory folder and the memory store) and the memory
@@ -378,9 +379,11 @@ One per target branch, shared by every task's session through ticket files in
   whose one task had its own review and whose UI check is not due skips it; its prompt carries the earlier verdicts as text, it shares no session with the
   task reviews. Its prompt holds the wave's `request` (the supervisor's instructions and invariants) and, per done task, its
   title, request and the coder's last message. No time limit.
-- **Folders** (caps by memory: below 24 GiB, from 24 GiB, from 48 GiB):
-  - pi-slots, with packages: coders, workspaces, a wave's rebase, suite and merge, borrows; `FACTORY_PI_SLOTS`, else 2, 10, 40
-  - reading folders, bare: reviewer, orchestrator, architect, scout, committer; `FACTORY_READING_FOLDERS`, else 4, 20, 60
+- **Folders**, each kind with a cap per machine:
+  - pi-slots, with packages: coders, workspaces, a wave's rebase, suite and merge, borrows; `agentSlots` of the machine file
+    `~/.config/gigachad-bot/machine.yaml` (`packages/machine-settings/README.md`)
+  - reading folders, bare: reviewer, orchestrator, architect, scout, committer; `FACTORY_READING_FOLDERS`, else by
+    memory: 4, from 24 GiB 20, from 48 GiB 60
   - `factory insights` reports per role how long it waited for a folder, and whether the cap on reading folders was reached
 - **One reviewer agent per wave** in the views: all review sessions of the wave sum up in its row.
 - **UI check**: once per wave, in the final review, on the preview of the wave branch (due when `review_preview` is
@@ -670,8 +673,8 @@ thread-workspaces).
     the comment at `factory.yaml` `preview.live`)
   - Pitfall: live genai-host needs the absolute `{worktree_path}/genai-host` as `--cwd`; `bun --watch` re-applies a relative
     `--cwd` on reload
-  - Warm set: per repository the two most recently selected previews run; selecting a third stops the least recently
-    selected one; previews of different repositories never stop each other
+  - Warm set: per repository the most recently selected previews run, as many as the machine file's `warmPreviews`;
+    selecting a further one stops the least recently selected, the selected one always runs; previews of different repositories never stop each other
   - Idle: a preview not selected for 15 minutes stops, checked every 10, unless an agent's browser has it open. The
     browser selects it again every 5 minutes while its tab is in view, so only previews out of sight stop
   - A stopped preview keeps its address, which the agent was told at thread start

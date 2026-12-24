@@ -10,12 +10,12 @@ Consumes:
 - The exploration plugin of memory-store for the findings' rendered report
 
 Provides:
-- The report text, ending with the exploration's report in an exploring run, and whether the run was complete
+- The report text, ending with the exploration's report in an exploring run that is no dry run, and whether the run was complete
 - A distinct error for usage and prerequisite problems, raised before any scout starts
 
 Invariants:
 - The order is notes, check of notes, overviews, check of overviews, workflows, decoupling, judges
-- The exploration is started before the first pass, because the passes fail on one that does not exist; a dry run never starts one
+- The exploration is started before the first pass, because the exploring passes fail on one that does not exist and a check drops its findings; a dry run never starts one
 - A page whose writing scout of this run may still run gets no check scout: two scouts must not hold the same page
 - The only paths written in the repository are the rendered map under .docs; a dry run writes nothing there
 - What scouts wrote is kept, and the map is rendered, even when some pages were missed or left unchecked

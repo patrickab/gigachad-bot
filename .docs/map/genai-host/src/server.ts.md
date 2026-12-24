@@ -3,7 +3,7 @@
 Starts genai-host, the local service that gives the backend models, agent threads, agent tools and memory.
 Entry: genai-host service
 
-The Python backend cannot run models or agents itself; it talks to this service over the local machine. At start it loads the tokens, opens the tool server on a port of its own, connects that server with the agent engine and then serves every route behind one access check.
+The Python backend reaches models and agents through this service on the local machine. At start it loads the tokens, opens the tool server on a port of its own, connects that server with the agent engine and then serves every route behind one access check.
 
 Consumes:
 - The installed pi command, whose version is read once at start
@@ -14,11 +14,11 @@ Consumes:
 Provides:
 - The model gateway and usage, agent engine routes and events, memory routes, tool secrets and the browser stream
 - A health answer with Pi's version, which redeploy.sh compares with the installed Pi
-- Log lines for requests over five seconds and for a blocked event loop
+- Log lines for requests over five seconds and for an event loop blocked for more than one second
 
 Invariants:
-- Every route, health and sockets included, passes the origin and token check first
-- Factory grants and thread config versions lie beside the tool server's token state, so development and production never share them
+- Every route, health and sockets included, passes the origin and token check first; the gateway token opens the model gateway's `/v1/*` only
+- Factory grants and thread config versions lie beside the tool server's token state; development and production keep them apart because production's unit sets a GIGACHAD_TOOLS_STATE_DIR of its own
 
 State:
 - factory-grants.json and thread-config-versions.pi.json in the tool state directory
@@ -26,6 +26,8 @@ State:
 Facts:
 - It exits with an error at start when pi cannot be run or the tool server cannot open
 - The Pi version is fixed at start: after a Pi update health reports the old one until a restart
+- On shutdown browsers and terminals live on in their systemd scopes; where no scope can be had (a preview) they are ended first, with at most 3 seconds of waiting
+- Slow engine calls are missing from the request log here, because the engine bridge logs them itself by method
 - One websocket handler serves engine events and the browser stream; the socket's data decides which one gets a frame
 - The config versions file is named for Pi so that versions recorded under the retired engine never count as applied
 - Deleting a thread also closes its browser; idle browsers are looked for once a minute
@@ -36,6 +38,7 @@ Facts:
 
 ## Imports
 
+- [`deploy/addresses.json`](../../deploy/addresses.json.md)
 - [`genai-host/src/auth.ts`](auth.ts.md)
 - [`genai-host/src/engine/factoryGrants.ts`](engine/factoryGrants.ts.md)
 - [`genai-host/src/engine/index.ts`](engine/index.ts.md)
@@ -54,15 +57,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:51` |
-| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:53-62` |
-| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `genai-host/src/server.ts:98-103` |
-| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:106-153` |
-| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `genai-host/src/server.ts:85-95` |
+| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:52` |
+| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:54-63` |
+| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `genai-host/src/server.ts:99-104` |
+| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:107-154` |
+| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `genai-host/src/server.ts:86-96` |
 
 <a id="interface-Health"></a>
 
-**`Health`** · `genai-host/src/server.ts:51` · type · ×0 files · ×0 uses
+**`Health`** · `genai-host/src/server.ts:52` · type · ×0 files · ×0 uses
 
 ```ts
 export type Health
@@ -72,7 +75,7 @@ What `GET /health` answers: redeploy.sh compares `piVersion` with the installed 
 
 <a id="interface-ServerOptions"></a>
 
-**`ServerOptions`** · `genai-host/src/server.ts:53-62` · type · ×0 files · ×0 uses
+**`ServerOptions`** · `genai-host/src/server.ts:54-63` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServerOptions
@@ -80,7 +83,7 @@ export type ServerOptions
 
 <a id="interface-piVersion"></a>
 
-**`piVersion`** · `genai-host/src/server.ts:98-103` · function · ×0 files · ×0 uses
+**`piVersion`** · `genai-host/src/server.ts:99-104` · function · ×0 files · ×0 uses
 
 ```ts
 export async function piVersion(piBin: string): Promise<string>
@@ -90,7 +93,7 @@ The version `piBin --version` reports (its last word).
 
 <a id="interface-startServer"></a>
 
-**`startServer`** · `genai-host/src/server.ts:106-153` · function · ×0 files · ×0 uses
+**`startServer`** · `genai-host/src/server.ts:107-154` · function · ×0 files · ×0 uses
 
 ```ts
 export function startServer({
@@ -108,7 +111,7 @@ Serve every route behind the Origin and bearer check (C3, C1).
 
 <a id="interface-watchEventLoop"></a>
 
-**`watchEventLoop`** · `genai-host/src/server.ts:85-95` · function · ×0 files · ×0 uses
+**`watchEventLoop`** · `genai-host/src/server.ts:86-96` · function · ×0 files · ×0 uses
 
 ```ts
 export function watchEventLoop(log: (message: string) => void = console.warn, clock: () => number = () => performance.now()): () => void

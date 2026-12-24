@@ -43,7 +43,6 @@ Facts:
 - [`src/lib/file_roots.py`](../../lib/file_roots.py.md)
 - [`src/lib/file_walk.py`](../../lib/file_walk.py.md)
 - [`src/lib/genai_host.py`](../../lib/genai_host.py.md)
-- [`src/lib/pi_models_json.py`](../../lib/pi_models_json.py.md)
 - [`src/lib/pi_pastes.py`](../../lib/pi_pastes.py.md)
 - [`src/lib/repository_index.py`](../../lib/repository_index.py.md)
 - [`src/lib/thread_imports.py`](../../lib/thread_imports.py.md)

@@ -5,14 +5,14 @@ Decides which engine runs each chat completion: Anthropic models on OMP when pre
 It combines the two adapters into the one bridge genai-host holds, so callers never choose an engine themselves.
 
 Consumes:
-- A Pi bridge, always, and an OMP adapter only when OMP is installed
+- A Pi bridge, always, and an OMP adapter only when OMP is installed with its credential store and not switched off
 - The model id of the request, which comes from an unvalidated body and may be missing or no string
 
 Provides:
 - One bridge whose model catalogue, model check and quota always come from Pi
 
 Invariants:
-- The choice depends on the id prefix `anthropic/` alone: a failing OMP call is never retried on Pi, its error reaches the caller
+- The choice depends only on whether there is an OMP adapter and on the id prefix `anthropic/`: a failing OMP call is never retried on Pi, its error reaches the caller
 
 Facts:
 - A bare Anthropic model id without the provider prefix goes to Pi

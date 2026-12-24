@@ -31,12 +31,12 @@ Editing never touches the rendered output. A click on a block or table cell open
 | [`Outline.tsx`](markdown/Outline.tsx.md)                 | Shows a table of contents beside a long markdown text, with a link to each heading. |
 | [`SortableTable.tsx`](markdown/SortableTable.tsx.md)     | Read-only markdown tables whose rows the reader can sort by clicking a column header. |
 | [`TableCellEditor.tsx`](markdown/TableCellEditor.tsx.md) | Lets the user edit the tables of a rendered markdown document cell by cell and add or remove rows and columns. |
-| [`addresses.ts`](markdown/addresses.ts.md)               | Which link and image addresses of a text without a folder of its own may leave it: the last step after Streamdown's… |
+| [`addresses.ts`](markdown/addresses.ts.md)               | Blocks links and images in rendered markdown whose address is not known to be safe; safe links open in a new tab. |
 | [`anchors.ts`](markdown/anchors.ts.md)                   | Resolves `#heading` links inside a markdown text to the heading they name and scrolls to it. |
 | [`boxGlyphs.ts`](markdown/boxGlyphs.ts.md)               | Shows box characters such as ☐ and ☑ in model-written markdown as real checkboxes. |
 | [`components.tsx`](markdown/components.tsx.md)           | Maps markdown elements to the HTML and components that draw them, including which code blocks become diagrams. |
-| [`formulas.tsx`](markdown/formulas.tsx.md)               | Formulas in rendered markdown: KaTeX's own markup, drawn once per formula however often the text around it is parsed… |
-| [`hast.ts`](markdown/hast.ts.md)                         | The rendered markdown tree (hast) as the app's own steps read it: the fields they use, and the text of a node. |
+| [`formulas.tsx`](markdown/formulas.tsx.md)               | Draws math formulas in rendered markdown with KaTeX and reuses each drawing when the text is parsed again. |
+| [`hast.ts`](markdown/hast.ts.md)                         | Describes the parsed markdown tree for the app's own rendering steps, and reads the plain text of a part of it. |
 | [`literalTags.ts`](markdown/literalTags.ts.md)           | Makes unknown or unclosed HTML tags in markdown show as text instead of vanishing or breaking the formatting. |
 | [`markdownTables.ts`](markdown/markdownTables.ts.md)     | Finds the tables in a markdown source and writes edits of a cell, row or column back into it. |
 | [`math.ts`](markdown/math.ts.md)                         | Decides which dollar signs in markdown are math and which are money or shell variables. |

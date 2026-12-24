@@ -64,6 +64,8 @@ const BUSY_WAIT_MS = 200;
 
 export interface ReviewEachDeps {
   exec: Exec;
+  /** Runs what must also happen after a cancel: it neither prevents nor kills these commands. */
+  cleanup: Exec;
   /** True once the runner stops or the step is cancelled: a review cut short records nothing. */
   cancelled: () => boolean;
   env?: RunnerEnv;

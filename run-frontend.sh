@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Starts the frontend dev server on 127.0.0.1:2999 after installing its Python and frontend dependencies.
+# Starts the frontend dev server after installing its Python and frontend dependencies. Its port is the development
+# frontend's in deploy/addresses.json (2999).
 #
 # FRONTEND_FOLLOW_DEPS=1 (run.sh) also ends it with status 75 once its dependencies changed underneath it: Next keeps the
 # old packages in memory and answers every page with a 500, or crashes on a config that needs the new ones. The restart
@@ -30,21 +31,24 @@ echo "Installing frontend deps"
 sync_python_deps
 install_frontend_deps
 
-echo "Starting frontend on http://127.0.0.1:2999"
+frontend_port="$(address development frontend port)"
+start_dev_server=(.venv/bin/npm --prefix src/frontend run dev -- -p "$frontend_port")
+
+echo "Starting frontend on http://127.0.0.1:$frontend_port"
 # `next dev` restarts itself, and with it reloads the open page, once its heap is 80% full. After the first compile
 # about 3 GB are in use, so a 4 GB heap filled within half an hour of agent edits.
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}"
 if [[ "${FRONTEND_FOLLOW_DEPS:-0}" != 1 ]]; then
-  exec .venv/bin/npm --prefix src/frontend run dev
+  exec "${start_dev_server[@]}"
 fi
 
 # What a crashed Next left on the port
-free_orphaned_port 2999 "$REPO_ROOT"
+free_orphaned_port "$frontend_port" "$REPO_ROOT"
 server_pid=''
 trap '[[ -n "$server_pid" ]] && stop_tree 10 "$server_pid"' EXIT
 trap 'exit 0' INT TERM
 installed_packages="$(package_install)"
-.venv/bin/npm --prefix src/frontend run dev &
+"${start_dev_server[@]}" &
 server_pid=$!
 
 while running "$server_pid"; do

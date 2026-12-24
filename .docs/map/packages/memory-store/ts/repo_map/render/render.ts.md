@@ -6,7 +6,7 @@ The one step that turns the stored map into documentation files: it reads the ma
 
 Consumes:
 - The map snapshot of the working tree, or of `commit` when given
-- memory-store's page sync, the only code here that writes files
+- memory-store's page sync, the only code here that writes into the output directory; reading the snapshot can also write a checkout record and a parse cache into the map's store
 
 Provides:
 - An output directory matching the map, with only changed files written and obsolete pages removed
@@ -18,7 +18,7 @@ Invariants:
 Facts:
 - A relative output path is resolved against the repository directory, not the process's working directory
 - No error is caught: a failure rejects, and running again converges
-- It performs no git action and calls no model
+- It runs git to read the repository but changes nothing in it, and calls no model
 
 ## Directory
 

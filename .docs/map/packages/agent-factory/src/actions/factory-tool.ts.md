@@ -1,9 +1,9 @@
 # `packages/agent-factory/src/actions/factory-tool.ts`
 
 Builds the one `factory` tool agents call: its description, its schema and the text and card of each answer
-Entry: The `factory` tool call of the supervisor and of a wave's orchestrator
+Entry: The `factory` tool call of the supervisor and of every agent role with factory actions, such as coder or orchestrator
 
-Agents do not call the factory's actions directly; they get a single tool whose offer depends on their role. This file derives that tool from the action table, runs each call, and records a call that settles a question, rejection or block as a decision.
+Agents get the factory's actions as a single tool whose offer depends on their role; an action it does not offer can still be run from a shell with the `factory` command. This file derives that tool from the action table, runs each call, and records a call that settles a question, rejection or block as a decision.
 
 Consumes:
 - The action table and the dispatcher that checks and runs an action

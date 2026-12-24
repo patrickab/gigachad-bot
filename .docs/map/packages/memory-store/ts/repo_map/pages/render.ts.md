@@ -1,6 +1,6 @@
 # `packages/memory-store/ts/repo_map/pages/render.ts`
 
-Turns a directory's page into compact markdown for agents and for people on the command line.
+Turns a directory's page into compact markdown; agents see it when their overview write names an outdated base.
 
 Consumes:
 - A directory page that was already read

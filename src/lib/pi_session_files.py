@@ -30,14 +30,8 @@ from urllib.parse import quote
 
 from pydantic import JsonValue
 
-_HOME = Path.home()
-SESSION_ROOTS: tuple[Path, ...] = (
-    _HOME / ".pi" / "agent" / "sessions",
-    _HOME / ".pi" / "agent" / "sessions-archive",
-    _HOME / ".omp" / "agent" / "sessions",
-    _HOME / ".pi" / "agent" / "factory",
-    _HOME / ".pi" / "memory_store",
-)
+from config import memory_store_root, pi_agent_dir
+
 ARCHIVE_DIRECTORY_NAME = "sessions-archive"
 # Directories that never hold session files but may be large (worktrees sit under the factory root).
 _SKIPPED_DIRECTORIES = frozenset({".git", "node_modules", ".venv"})
@@ -110,6 +104,21 @@ class StoredImage:
     mime_type: str
 
 
+def interactive_session_roots() -> tuple[Path, ...]:
+    """The live and the archived Pi sessions."""
+    return (pi_agent_dir() / "sessions", pi_agent_dir() / ARCHIVE_DIRECTORY_NAME)
+
+
+def session_roots() -> tuple[Path, ...]:
+    """Every folder that holds Pi or OMP session files, in search order."""
+    return (
+        *interactive_session_roots(),
+        Path.home() / ".omp" / "agent" / "sessions",
+        pi_agent_dir() / "factory",
+        memory_store_root(),
+    )
+
+
 def read_session_header(path: Path) -> SessionHeader | None:
     """The header of a Pi or OMP session file, None when the file is no session file."""
     title: str | None = None
@@ -128,7 +137,7 @@ def read_session_header(path: Path) -> SessionHeader | None:
     return None
 
 
-def find_session_file(session_id: str, roots: Iterable[Path] = SESSION_ROOTS) -> Path | None:
+def find_session_file(session_id: str, roots: Iterable[Path]) -> Path | None:
     """The session file whose header carries *session_id*, searched recursively under *roots* in order.
 
     The file name usually ends in the id, so those files are checked first; every other header is the fallback.

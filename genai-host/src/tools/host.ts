@@ -3,8 +3,8 @@
  * every factory in `index.ts` (contract gigachad-tool-server, "Where it runs", "Threads get their tools").
  *
  * - Consumes: the engine bridge's lazy connection (`../engine/index.ts`, no second connection), the backend's internal
- *   routes (`backend.ts`), `GIGACHAD_TOOLS_PORT` (default 8320), `GIGACHAD_TOOLS_TOKEN` (terminal Pi's fixed token,
- *   role `supervisor`, every tool), role secret sidecars `roles/<role>.secrets`
+ *   routes (`backend.ts`), `GIGACHAD_TOOLS_PORT` (default: the development tools port of `deploy/addresses.json`),
+ *   `GIGACHAD_TOOLS_TOKEN` (terminal Pi's fixed token, role `supervisor`, every tool), role secret sidecars `roles/<role>.secrets`
  * - Provides: `startToolHost`, whose `server` the bridge issues thread grants on, whose `statePath` names the bound
  *   tokens (the bridge's turn-start refresh adopts a thread without backend record by its token's role, and learns
  *   its gigachad grant's tools there) and whose `handle` serves
@@ -25,6 +25,7 @@
 import { join } from "node:path";
 import { EngineError, type Cursor, type Engine, type SessionId, type SessionSummary } from "harness-bridge";
 import { createToolServer, type ThreadItemPart, type Tool, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
+import addresses from "../../../deploy/addresses.json";
 import { ROLES_DIRECTORY } from "../engine/roleDefinition.ts";
 import { readIfPresent } from "../json.ts";
 import { BackendError, createBackendClient, SecretValues, type BackendClient, type ThreadUiPart } from "./backend.ts";
@@ -37,7 +38,6 @@ export const TOOL_SERVER_NAME = "gigachad";
 export const TOOL_SERVER_STATE_PATH = `${toolsStateDir}/tool-server.json`;
 /** The tool name widgets are stored under (`lib.thread_ui_parts` `WIDGET_TOOL`). */
 const WIDGET_TOOL = "show_widget";
-const DEFAULT_TOOLS_PORT = 8320;
 const SUPERVISOR_ROLE = "supervisor";
 const SECRET_NAME = /^[A-Z_][A-Z0-9_]*$/;
 const ROLE_NAME = /^[a-z][a-z0-9-]*$/;
@@ -74,7 +74,7 @@ export async function startToolHost({
   backendToken,
   backendUrl,
   factories = TOOL_FACTORIES,
-  port = Number(process.env.GIGACHAD_TOOLS_PORT || DEFAULT_TOOLS_PORT),
+  port = Number(process.env.GIGACHAD_TOOLS_PORT || addresses.development.tools.port),
   statePath = TOOL_SERVER_STATE_PATH,
   fixedToken = process.env.GIGACHAD_TOOLS_TOKEN,
   rolesDirectory = ROLES_DIRECTORY,

@@ -17,7 +17,7 @@ Provides:
 - One lock per brainstorm across processes that keeps a plan's start apart from writes of plan links and approvals
 
 Invariants:
-- `from` is the only link of origin between records; nothing derived from it is stored
+- `from` is the only link of origin between records; whether a question is answered is derived from it and not stored
 - No role schema shows or writes `sessions`
 - `factory_plans` is written by the approval only
 - The links of a plan that names a store never change again, nor is its approval withdrawn
@@ -36,7 +36,6 @@ Facts:
 - A plan record older than the field `after` has none; read links through `planLinksOf`
 - A record without `sessions` has no owner until a session's edit adopts it
 - A record written without a session inherits the sessions of the records it links to
-- Each record needs its own `from` field object, because defining a record names the field object it is given
 - A specification that names another one of the same plan in `from` makes its wave wait for that one's
 
 ## Directory
@@ -76,7 +75,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Brainstorm`](#interface-Brainstorm) | type | ×9 | ×20 |  | `packages/agent-factory/src/plan/brainstorm.ts:274-289` |
+| [`Brainstorm`](#interface-Brainstorm) | type | ×9 | ×24 |  | `packages/agent-factory/src/plan/brainstorm.ts:274-289` |
 | [`findBrainstorm`](#interface-findBrainstorm) | function | ×5 | ×5 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:353-355` |
 | [`lookBrainstorm`](#interface-lookBrainstorm) | function | ×5 | ×5 | Every log of the brainstorm as the user sees it. | `packages/agent-factory/src/plan/brainstorm.ts:406-410` |
 | [`openBrainstorm`](#interface-openBrainstorm) | function | ×3 | ×5 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:347-350` |
@@ -97,7 +96,7 @@ Facts:
 
 <a id="interface-Brainstorm"></a>
 
-**`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:274-289` · type · ×9 files · ×20 uses
+**`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:274-289` · type · ×9 files · ×24 uses
 
 ```ts
 export type Brainstorm

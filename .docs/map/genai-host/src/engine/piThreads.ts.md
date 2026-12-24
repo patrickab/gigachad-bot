@@ -2,7 +2,7 @@
 
 Shows threads of a retired agent engine next to the current ones, so every old thread keeps its id.
 
-The app once ran threads on another engine. Some were moved to Pi, the current engine, under a new session id; the rest are frozen and can only be read. This layer wraps the Pi engine and hides the difference: the rest of the system sees one engine and its own thread ids.
+The app once ran threads on another engine. Some were moved to Pi, the current engine, under a new session id; others are frozen and can only be read. This layer wraps the Pi engine and hides the difference: the rest of the system sees one engine and its own thread ids.
 
 Consumes:
 - A connected Pi engine
@@ -13,7 +13,7 @@ Provides:
 - A plain-words refusal for any attempt to continue or change a frozen thread
 
 Invariants:
-- Every place a Pi session id leaves this layer is translated back to the thread id, in summaries, events, transcripts and dialogs
+- Pi session ids are translated back to thread ids in summaries, search matches, events, transcripts and dialogs
 - A moved thread is never listed a second time under its Pi session id; only `harnessSessionId` keeps the Pi id
 - Lists are merged and paged here, newest first with ties by id, each thread once
 
@@ -23,12 +23,15 @@ State:
 Facts:
 - Each list call reads Pi's whole matching listing before it cuts a page, so a list with a limit reads the whole listing once per page
 - A list without a limit answers every thread in one page
-- The token usage of a frozen thread is refused as unsupported: its store holds none, and zeros would be a wrong number
+- A frozen thread answers checkpoints, dialogs and pending messages with an empty list, but token and context usage are refused as unsupported
 - A change to the store shows only after a reconnect or restart
 - With the moved threads unreadable every call fails, because ids cannot be told apart; the next call tries again
-- With the frozen threads unreadable Pi's threads still work, but each call on one costs an extra lookup
+- With the frozen threads unreadable Pi's threads still work, but each call on one that was not moved costs an extra lookup
+- Unreadable frozen threads are not read again until the bridge reconnects; a call for an id Pi does not know fails `unavailable`, which makes the bridge do so
 - An event stream subscribes only once it is iterated, since the thread's route is looked up first
-- A frozen transcript is read and parsed whole for every page asked
+- A frozen thread's event stream stays silent and open: an ended stream would mean the thread was deleted
+- A frozen transcript is read whole from the store for every page asked
+- Results of `btw`, `handoff` and `awaitTurn` pass through untranslated
 - Run hooks get Pi's session ids, not thread ids; genai-host registers none
 
 ## Directory

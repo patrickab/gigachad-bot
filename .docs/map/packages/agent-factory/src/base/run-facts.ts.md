@@ -19,8 +19,8 @@ Provides:
 Invariants:
 - A launch is recorded before its agent process starts, else the session's later facts go to the unscoped file and are never joined in a wave's read
 - One fact is one append of one line, so concurrent processes do not interleave
-- Files are append-only
-- A new fact kind never goes into `waves/`, `plans/` or `unscoped.jsonl`: the release before throws on a kind it does not know, so a rollback would break its reads
+- The fact files are append-only; the file naming a session's wave is replaced at each launch for a wave
+- The kinds `command`, `agent_usage` and `machine_sample` lie under `machine/`, never in the `waves/`, `plans/` or `unscoped.jsonl` beside it
 
 State:
 - `<factory home>/run-facts/`: `waves/`, `plans/`, `unscoped.jsonl`, `sessions/` (the wave of a session's latest launch) and `texts/`
@@ -36,7 +36,7 @@ Facts:
 - A line of an unknown fact kind is skipped
 - A stored line is read as it is: a field added to a fact must be optional, since older lines lack it; a missing machine name means unknown
 - Plan ids contain a slash, so plan files lie in subfolders
-- A task is named by its id in an agent's launch but by its wave key in a gate fact
+- A task is named by its id in an agent's launch but by its wave key in a gate fact, there by its id only outside a wave
 
 ## Directory
 

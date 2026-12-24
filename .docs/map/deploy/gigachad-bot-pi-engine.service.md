@@ -12,15 +12,15 @@ Consumes:
 
 Provides:
 - One engine service for development and production alike
-- Start ordering: a unit placed after this one finds the engine already answering
+- Start ordering: a unit placed after this one finds the engine already answering, unless this unit failed to start
 
 Invariants:
-- KillMode stays `process`: stopping or restarting the unit ends only the keeper, never the engine or its running turns
+- KillMode stays `process`: when the unit stops or restarts, systemd ends only the keeper, never the engine or its running turns
 - NotifyAccess stays `all`, because the readiness signal comes from a child of the main process
 
 Facts:
-- Restarting the unit does not restart the engine; `systemctl --user kill` ends the engine itself and its turns
-- The start timeout is five minutes because the first start after a deploy installs the bun workspace
+- Restarting the unit does not restart the engine, except that the new keeper replaces an idle engine with an older protocol version or missing methods; `systemctl --user kill` ends the engine itself and its turns
+- The start timeout is five minutes because the first start after a deploy installs the bun workspace when its lockfile or a manifest changed
 - The engine's Pi processes inherit the PATH set here
 - NoNewPrivileges, PrivateTmp and UMask are left out on purpose: the agents need the real /tmp, sudo and normal file modes
 

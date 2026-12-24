@@ -6,7 +6,7 @@ Turns one read of the map into the human-readable pages under the output directo
 
 Consumes:
 - One repository snapshot: directories with overviews, files with notes, and the interface rows (exported names with their importers)
-- The map view projections decide what a directory shows and in which order interface rows come; nothing is filtered or re-sorted here
+- The map view projections decide what a directory shows and in which order interface rows come; those rows are not filtered or re-sorted here
 - The language table gives the code-fence tag for each signature
 
 Provides:

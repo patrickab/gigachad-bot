@@ -104,7 +104,7 @@ test("two explorations that examine the same folders send different requests", a
   await exploreDecoupling(await options("second"));
   const secondScouts = startedScouts().slice(firstScouts.length);
 
-  expect(secondScouts.map(({ folders }) => folders)).toEqual(firstScouts.map(({ folders }) => folders));
+  expect(folderGroupsInAnyStartOrder(secondScouts)).toEqual(folderGroupsInAnyStartOrder(firstScouts));
   const concerns = [...firstScouts, ...secondScouts].map(({ concern }) => concern);
   expect(new Set(concerns).size).toBe(concerns.length);
 }, TEST_TIMEOUT_MS);
@@ -186,6 +186,11 @@ function startedScouts(): StartedScout[] {
   const logPath = join(world, "started.jsonl");
   if (!existsSync(logPath)) return [];
   return readFileSync(logPath, "utf8").trim().split("\n").map((line) => JSON.parse(line) as StartedScout);
+}
+
+/** The folders of each scout, sorted by group: the scouts of one run start in parallel, so their order is arbitrary. */
+function folderGroupsInAnyStartOrder(scouts: StartedScout[]): string[] {
+  return scouts.map(({ folders }) => folders.join(", ")).sort();
 }
 
 /** The first scout given `folder`. */

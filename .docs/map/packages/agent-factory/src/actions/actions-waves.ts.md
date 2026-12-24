@@ -2,28 +2,28 @@
 
 Actions on waves, groups of tasks built on one branch: declare, extend, inspect, retry, change, message, cancel
 
-A wave is reviewed and merged once as a whole; it is given its tasks, or a goal from which its orchestrator agent works them out. The file checks the parameters, hands over to the wave steps and shapes the answers. The list action also carries the session overview: tree, costs, agents and brainstorm.
+A wave is reviewed and merged once as a whole; it is given its tasks, or a goal from which its orchestrator agent works them out. The file checks parameters, hands over to the wave steps and shapes the answers. The list action also carries the session overview: tree, costs, agents and brainstorm.
 
 Consumes:
 - The wave domain's steps, one per operation
 - The plan's steps, passed into declaring, updating and retrying a wave
-- The current release's CLI, when this process runs an older release
-- The plan nodes of the work graph the list answer carries, for its card's plan rows
+- The current release's command line, when this process runs an older release
+- The plan nodes of the work graph in the list answer, for the plan rows of its card
 
 Provides:
-- Every wave operation the command line and agents use
-- The overview answer that interfaces draw a session from
+- The `waves.*` operations of the command line and the agents' tool
+- The overview answer from which a session is drawn
 
 Invariants:
-- Declaring and retrying a wave do their work in the current release, every other action in the caller's own
+- Declaring and retrying a wave do their work in the current release, every other action here in the caller's own
 - Retrying a plan's wave first brings the plan's target into its central branch; a conflict there blocks the wave and stops the retry
 
 Facts:
-- Adding tasks is a repair action, so the supervisor's tool does not offer it; it counts as a decision only when it answers a block
+- Adding tasks counts as a decision only when it answers a rejection or a block
 - Changed requirements go through the update action with a new goal, not through a message
 - The full overview is slow on a long session because of the brainstorm; the brief flag leaves its content out
-- Agents see finished waves and plans only as counts and draft plans not at all
-- The list card has plan rows only when the call names an origin with a brainstorm and is not brief
+- The list card shows finished waves and plans only as counts and leaves draft plans out, so a long history does not fill an agent's context
+- The list card has plan rows only when the answer carries a brainstorm: the call names an origin that has one and is not brief
 
 ## Directory
 

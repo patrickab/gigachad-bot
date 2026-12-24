@@ -231,12 +231,12 @@ describe("a Pi tab while its answer streams", () => {
     const { thread } = await streamingTab("t-settled-tool")
     fireEvent.click(screen.getByRole("button", { name: "Prompt 2" }))
     thread.emit("t-settled-tool", { type: "item.added", item: { id: "bash-1", turn: "t-live", at: "", type: "tool_call", callId: "bash-1", name: "bash", input: { command: "make" } } })
-    fireEvent.click(await screen.findByRole("button", { name: /bash.*make/ }))
+    fireEvent.click(await screen.findByRole("button", { name: /Shell.*make/ }))
     const before = settledTurnRenders()
     for (let frame = 0; frame < STREAMED_FRAMES; frame++) {
       const output = `output ${frame}`
       thread.emit("t-settled-tool", { type: "item.updated", item: { id: "bash-1:result", turn: "t-live", at: "", type: "tool_result", callId: "bash-1", output, isError: false } })
-      await waitFor(() => expect(screen.getByText(output)).toBeTruthy())
+      await waitFor(() => expect(document.querySelector(".pi-tool-call-output")?.textContent).toBe(output))
     }
     expect(settledTurnRenders()).toEqual(before)
   })
@@ -273,7 +273,7 @@ describe("a transcript's settled turns", () => {
     {
       change: "a late tool result",
       items: [prompt(0), { ...readCall, result: readResult }, uiPart("old part"), answer(0), ...secondTurn],
-      isApplied: () => within(turnElement("u0")!).queryByRole("button", { name: /done read/ }) !== null,
+      isApplied: () => within(turnElement("u0")!).queryByRole("button", { name: /done Read/ }) !== null,
     },
     {
       change: "a UI part's new content",
@@ -293,7 +293,7 @@ describe("a transcript's settled turns", () => {
     {
       change: "a prune of its call in a later turn",
       items: [...firstTurn, ...secondTurn, { kind: "contextPruned", itemId: "prune-1", callIds: ["c1"], summary: "Kept fact", freedTokens: 1200 }],
-      isApplied: () => screen.queryByRole("button", { name: /\bread\b/ }) === null,
+      isApplied: () => screen.queryByRole("button", { name: /\bRead\b/ }) === null,
     },
     {
       change: "a fold over it",

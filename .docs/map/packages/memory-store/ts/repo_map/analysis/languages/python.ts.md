@@ -12,9 +12,9 @@ Invariants:
 - VERSION must be bumped with any change to the queries or functions, else the parse cache keeps serving old results
 
 Facts:
-- Every direct top-level binding is offered to other files, private ones marked as not exported, since Python can import any of them
+- Top-level functions, classes, assignments to a single plain name, from-import names and `import m as a` aliases are offered to other files, since Python can import any of them; private and imported names are marked as not exported unless `__all__` lists them. Tuple assignments and plain `import m` are not listed
 - Definitions inside a top-level `if` or `try` are not seen; imports are found at any depth
-- Absolute imports try the repository root first, then each directory down to the file's own, then the `src` directory beside each, nearest first
+- Absolute imports try the repository root first, then each directory down to the file's own, then the `src` directory inside each, nearest first
 - The `src` step is what lets tests import `src/lib/x.py` as `lib.x`
 - A from-import both uses its names and hands them on, so the importing module counts as a re-exporter
 - `__all__` counts only as a literal list or tuple of strings

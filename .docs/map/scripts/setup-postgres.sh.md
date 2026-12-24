@@ -10,7 +10,7 @@ Consumes:
 - Docker and the repository's compose file, under project name `gigachad-dev`
 
 Provides:
-- PostgreSQL at `127.0.0.1:5432` with database `gigachad`, checked by a login with the password
+- PostgreSQL at the development address of deploy/addresses.json with database `gigachad`, checked by a login with the password
 - The password saved in `~/.secrets` with mode 600
 
 Invariants:

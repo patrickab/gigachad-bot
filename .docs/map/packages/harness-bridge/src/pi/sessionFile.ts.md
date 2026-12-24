@@ -17,10 +17,13 @@ Invariants:
 - The leaf is the last entry line of the file
 
 Facts:
-- A line that is no JSON entry is skipped, as Pi does with one cut off mid-write; a missing header rejects `invalid_input`
+- A line that is no JSON entry is skipped, as Pi does with one cut off mid-write; a first line that is no valid header rejects `invalid_input`
+- The header's `readOnly` is the engine's own field, not Pi's: it marks a session whose processes see the workspace read-only
 - The branch walk stops at a repeated id, so a file with cyclic parent links still ends
+- A parent id that no entry has ends the walk without an error, so the branch then starts after the gap
 - Entries are checked only for a type and an id; their other fields are trusted as declared
 - A nested call's arguments are absent when Pi kept only their size, and its error text is cut to 500 characters
+- A tool result's `usage` already holds what the tool's nested calls used
 
 ## Directory
 

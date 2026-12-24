@@ -13,7 +13,7 @@ Provides:
 - A notice carrying only the head of the report: the result and the answers
 
 Invariants:
-- A scout cannot start a scout; an environment variable of its process marks it
+- A start is refused when the scout id is in the environment of the process that runs the action; the shell of a scout on Pi lacks it, since its Pi reads the id from its assignment file
 
 Facts:
 - A question a running scout already works on is joined: the new caller's own questions are then not asked

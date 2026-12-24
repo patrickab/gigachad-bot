@@ -2,7 +2,7 @@
 
 Turns the agent engine's items and events into the transcript the thread views show.
 
-Pure functions take a thread's state and a batch of new data and answer the next state. The live thread and the session preview both build their transcripts with them.
+Pure functions take a thread's state and a batch of new data and answer the next state. The live thread and the session lists both build on them.
 
 Consumes:
 - Engine items and events, checkpoints, UI-only tool output and tool-server status lines
@@ -10,6 +10,7 @@ Consumes:
 Provides:
 - The same transcript whether items were read whole, streamed or delivered twice
 - Tool calls merged with their results and nested calls, and items carrying their turn's checkpoint
+- Unchanged items, and an unchanged item list, keep their identity, so views can memoize on them
 
 Invariants:
 - An item is replaced by its id and never appended twice
@@ -17,15 +18,16 @@ Invariants:
 - Imported history leads the items; its ids are prefixed so that events never touch it
 
 Facts:
-- A fold's nested `children` are passed on unmapped with the engine's `from` / `to`, while the views read `fromItemId` / `toItemId`: they drop every child fold, and the mapping test hides it by feeding children in the views' shape
 - No event removes an item: turns dropped by a rewind go only when the items are loaded anew
 - A loaded state starts without an open dialog; only a dialog event sets one
+- The activity and a running call's output come only from live events; a reload keeps them from the previous state, but only while the thread runs
 - While a turn runs, the newest assistant or reasoning text is kept apart as streaming and joins the items when another item follows or the turn ends
 - UI-only parts are taken out and placed again on every change: after their tool call, else by time
 - An ended background process's output is paired with its injected-context item by name and time; output without such an item is not shown
-- Engine notices become no transcript item, except a failed turn's error, which is added only if the turn shows no error yet
+- Engine notices become no transcript item; a failed turn adds an error notice unless the turn already shows one
 - Tools named with a `pi.custom/`, `pi.entry/` or `pi.widget/` prefix are extension output in older transcripts, not real calls
-- Unknown item and event types are dropped without a warning, so a newer engine never breaks loading and a gap in the copied types stays unnoticed
+- Unknown item and event types are dropped without a warning, so a newer engine does not break loading and a gap in the copied types stays unnoticed
+- The `children` of a context fold are passed on unmapped, relying on the wire type already having the views' shape
 - When the engine and a tool server set the same status key, the later one wins
 
 ## Directory

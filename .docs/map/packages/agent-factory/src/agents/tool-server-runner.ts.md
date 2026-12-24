@@ -26,7 +26,7 @@ State:
 - Bound tokens and ports in files under the tool server's folder
 
 Facts:
-- Each tool call runs in a child process of the code on disk: a changed tool works at once, but changed names or schemas need a restart
+- Each tool call runs in a child process of the code in this process's own checkout or release folder: a tool changed there works at once, but changed names or schemas, and a newly promoted release in another folder, need a restart
 - Without an engine the process releases its lock and exits with code 1
 - A wake request reaches only agent threads; supervisors are woken by the notice delivery
 

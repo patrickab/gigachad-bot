@@ -121,7 +121,7 @@ Facts:
 | [`get_architecture_store`](#interface-get_architecture_store) | function | ×2 | ×6 | The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy. | `src/backend/routes/deps.py:265-271` |
 | [`get_chat_cleanup`](#interface-get_chat_cleanup) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:219-223` |
 | [`get_extraction_publisher`](#interface-get_extraction_publisher) | function | ×2 | ×2 | List a finished extraction `(slug, stem, markdown)` in a project's files. | `src/backend/routes/deps.py:237-245` |
-| [`get_pool`](#interface-get_pool) | function | ×2 | ×2 | The backend's Postgres pool, for libraries that take it per call (`lib.thread_workspaces`). | `src/backend/routes/deps.py:67-69` |
+| [`get_pool`](#interface-get_pool) | function | ×2 | ×3 | The backend's Postgres pool, for libraries that take it per call (`lib.thread_workspaces`). | `src/backend/routes/deps.py:67-69` |
 | [`get_references`](#interface-get_references) | function | ×2 | ×3 |  | `src/backend/routes/deps.py:212-216` |
 | [`get_relocate`](#interface-get_relocate) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:233-234` |
 | [`owned_thread`](#interface-owned_thread) | function | ×2 | ×2 | The path's thread id once the request's user owns it; another user's and unknown threads answer the same 404. | `src/backend/routes/deps.py:112-120` |
@@ -319,7 +319,7 @@ Written as no device, so the device that queued the extraction refreshes its sid
 
 <a id="interface-get_pool"></a>
 
-**`get_pool`** · `src/backend/routes/deps.py:67-69` · function · ×2 files · ×2 uses
+**`get_pool`** · `src/backend/routes/deps.py:67-69` · function · ×2 files · ×3 uses
 
 ```python
 def get_pool() -> ConnectionPool

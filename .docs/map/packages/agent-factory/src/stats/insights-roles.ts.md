@@ -11,13 +11,13 @@ Consumes:
 
 Provides:
 - Token use, cache share and launch composition per role
-- Each tool's share of the tokens a role reads
-- Cost and output share of orchestrator, architect and scouts, and each wave's time to its first task
-- Agent time over wall time per wave, and the agents that waited longest per role
+- Each tool's share of the tool result tokens a role reads
+- Cost and output share of the orchestrator and scouts, and each wave's time to its first task; a plan's architect and own scouts have no row in the waves' tables, so the share leaves them out
+- Agent time over wall time per wave, and per role the agents with the highest waiting share
 - Waits for a folder per role, and for reading roles how full the reading folders were against their cap
 
 Invariants:
-- Null means unknown, never 0; tool input and waiting leave out a role without the figures they need
+- An unknown cost or time is null, never 0, but the token and output sums, and with them the output share, count a row without figures as 0; tool input and waiting leave out a role without the figures they need
 - Launch facts count only for waves that are both in scope and covered by the run facts; folder waits need only a wave in scope
 
 Facts:

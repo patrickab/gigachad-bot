@@ -8,7 +8,7 @@
 #                                                            pi-context-prune
 #   redeploy.sh restart-genai-host <report file>                the deferred genai-host restart job
 #
-# Full and landed runs hold $HOME/.local/state/gigachad-bot/deploy.lock and write a report
+# Full and landed runs hold deploy.lock in the state folder (state_dir in deploy/lib.sh) and write a report
 # (deploys/<time>-<mode>.log there, `<status> <step>: <detail>` per step, path printed first).
 #
 # Areas (deploy_areas in deploy/lib.sh):
@@ -47,23 +47,30 @@ set -euo pipefail
 
 unit=gigachad-bot.service
 prod="${GIGACHAD_PROD_DIR:-$HOME/git/gigachad-bot-prod}"
-port=8002
 # Console scripts run-backend.sh calls from the production venv.
 backend_entry_points=(uvicorn)
 main_dir="${GIGACHAD_MAIN_DIR:-$HOME/git/gigachad-bot}"
-state_dir="$HOME/.local/state/gigachad-bot"
-pending_failures="$state_dir/deploy-failures.pending"
 
 genai_host_unit=gigachad-bot-genai-host.service
 # genai-host's unit before its rename; a host that still has it is moved over once (replace_pi_host_unit).
 pi_host_unit=gigachad-bot-pi-host.service
-genai_host_url=http://127.0.0.1:8301
 genai_host_restart_unit=gigachad-bot-genai-host-restart
 
 preview_gate_unit=gigachad-bot-preview-gate.service
-preview_gate_url=http://127.0.0.1:30185
 
 pi_engine_unit=gigachad-bot-pi-engine.service
+
+# A landing started by an agent session has harness-bridge's private agent folder of that session here, without the
+# user's packages and engine: the deploy works on the user's folder it lies in.
+if [[ -n ${PI_CODING_AGENT_DIR:-} ]]; then
+    PI_CODING_AGENT_DIR="${PI_CODING_AGENT_DIR%/harness-bridge/launch/*/agent}"
+fi
+
+# The variables that move a shared home folder, as far as they are set: they outlive the clean environment.
+home_folders=()
+for variable in XDG_STATE_HOME PI_CODING_AGENT_DIR MEMORY_STORE_ROOT; do
+    [[ -z ${!variable:-} ]] || home_folders+=("$variable=${!variable}")
+done
 
 if [[ -z ${GIGACHAD_REDEPLOY_FRESH:-} ]]; then
     exec env -i \
@@ -74,10 +81,17 @@ if [[ -z ${GIGACHAD_REDEPLOY_FRESH:-} ]]; then
         XDG_RUNTIME_DIR="/run/user/$(id -u)" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus" \
         SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-/run/user/$(id -u)/ssh-agent.socket}" \
+        "${home_folders[@]}" \
         bash --noprofile --norc "${BASH_SOURCE[0]}" "$@"
 fi
 script="$(realpath -- "${BASH_SOURCE[0]}")"
 source "$(dirname -- "$script")/deploy/lib.sh"
+
+backend_address="$(address production backend)"
+genai_host_url="http://$(address production genaiHost)"
+preview_gate_url="http://$(address shared previewGate)"
+state_dir="$(state_dir)"
+pending_failures="$state_dir/deploy-failures.pending"
 
 usage() {
     printf "usage: %s\n       %s landed <gigachad|pi-context-prune> <repo dir> <branch> <commit>\n       %s restart-genai-host <report file>\n" \
@@ -103,7 +117,7 @@ fail() {
 }
 
 backend_up() {
-    systemctl --user is-active --quiet "$unit" && curl -s -o /dev/null "http://127.0.0.1:$port/"
+    systemctl --user is-active --quiet "$unit" && curl -s -o /dev/null "http://$backend_address/"
 }
 
 # A setting from the production env file the units read, else the launcher's default.
@@ -238,7 +252,8 @@ request_genai_host_restart() {
         report deferred genai-host "already pending"
         return
     fi
-    if ! systemd-run --user --collect --unit="$genai_host_restart_unit" bash "$script" restart-genai-host "$report_file"; then
+    # The job starts from the user manager's environment, not from this one.
+    if ! systemd-run --user --collect --unit="$genai_host_restart_unit" "${home_folders[@]/#/--setenv=}" bash "$script" restart-genai-host "$report_file"; then
         fail genai-host "systemd-run could not start $genai_host_restart_unit"
     fi
     report deferred genai-host "restart requested"
@@ -301,7 +316,7 @@ restart_backend() {
         systemctl --user --no-pager status "$unit" >&2 || true
         fail backend "$unit did not come up within 30s"
     fi
-    report ran backend "$unit is up on 127.0.0.1:$port at $(git -C "$prod" rev-parse --short HEAD)"
+    report ran backend "$unit is up on $backend_address at $(git -C "$prod" rev-parse --short HEAD)"
 }
 
 restart_preview_gate() {
@@ -429,7 +444,7 @@ deploy_full() {
     new="$(git -C "$prod" rev-parse origin/master)"
     start_report full "$(short "$prod" "$old")..$(short "$prod" "$new")"
     areas=backend
-    if ! git -C "$prod" diff --quiet "$old" "$new" -- genai-host; then
+    if ! git -C "$prod" diff --quiet "$old" "$new" -- genai-host deploy/addresses.json; then
         areas+=$'\ngenai-host'
     fi
     deploy_gigachad "$old" "$new"

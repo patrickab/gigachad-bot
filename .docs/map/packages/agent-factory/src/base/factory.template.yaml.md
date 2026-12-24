@@ -20,7 +20,7 @@ Facts:
 - Roles that only read work in bare folders where `after_create` does not run
 - `changelog` is switched on here although a missing key means off, so drafted repositories get landings written to CHANGELOG.md
 - Settings count only as committed on the default branch's tip
-- Reduced test runs apply only at a task's gates; what a wave or plan lands always runs the whole suite
+- Reduced test runs apply at a task's gates and at a workspace's landing; what a wave or plan lands is judged by `merge_gates` in full
 - Nothing copies packages into the worktree of a gate proof: it gets them only from `after_create`
 
 ## Directory

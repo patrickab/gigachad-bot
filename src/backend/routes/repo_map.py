@@ -10,9 +10,12 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import PlainTextResponse
 
 from backend.identity import host_access_only
+from lib.addresses import address
 from lib.upstream import UpstreamClient, UpstreamRequestFailed, UpstreamUnavailable
 
-explorer = UpstreamClient(env="REPO_MAP_EXPLORER_URL", default="http://127.0.0.1:4350", label="repo-map explorer", timeout=60.0)
+explorer = UpstreamClient(
+    env="REPO_MAP_EXPLORER_URL", default=address("shared", "repoMapExplorer").url, label="repo-map explorer", timeout=60.0,
+)
 
 router = APIRouter(prefix="/api/repo-map", tags=["repo-map"], dependencies=[host_access_only("the repo map")])
 

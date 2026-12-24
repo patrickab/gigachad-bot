@@ -51,12 +51,12 @@ The phone's thread page and the chat sheet of a workbench document both show thi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:78-144` |
+| [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:77-142` |
 | [`AssistantMessage`](thread/transcriptParts.tsx.md#interface-AssistantMessage) | function | ×1 | ×1 | The agent's reply as markdown; `streaming` while it is still being written. | `src/frontend/features/mobile/thread/transcriptParts.tsx:63-69` |
 | [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 | One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. | `src/frontend/features/mobile/thread/transcriptParts.tsx:167-182` |
 | [`UserMessage`](thread/transcriptParts.tsx.md#interface-UserMessage) | function | ×1 | ×1 | The user's message: a right-aligned bubble with its markdown, attached images and context labels. | `src/frontend/features/mobile/thread/transcriptParts.tsx:44-60` |
 
-**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:78-144` · function · ×2 files · ×2 uses
+**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:77-142` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConversationProps)

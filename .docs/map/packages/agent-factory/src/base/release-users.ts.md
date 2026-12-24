@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/base/release-users.ts`
 
-Marks of the processes that loaded the plugin from a release: a Pi session does not name the release in its command…
+Tracks which running processes use which published release of the factory, so none in use is deleted
+
+Publishing a new release removes old ones. A Pi session does not show in its command line which release it loaded, so it leaves a mark file here, and the publishing step keeps each release a living process has marked.
+
+Consumes:
+- Process start times from `/proc`
+
+Provides:
+- A mark that this process uses the release its code was loaded from
+- The set of releases living processes have marked, after removing the marks of dead ones; a runner leaves no mark, the publishing step finds it by its command line
+
+Invariants:
+- Only a promotion, under its publish lock, removes marks
+- A mark holds the pid with its start time, so a reused pid does not revive a dead process's mark
+
+State:
+- `<releases>/users/<commit>/<pid>`, one file per process
+
+Facts:
+- The code path is resolved before the first await: the `current` link may point to another release a moment later
+- Code outside the releases folder, such as a development checkout, marks nothing
+- Marking throws when the own start time cannot be read
 
 ## Directory
 

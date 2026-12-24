@@ -23,7 +23,7 @@ State:
 - Each review's diff is written as `<diffName>.diff.json` in the review's directory
 
 Facts:
-- A Pi reviewer that ends cleanly without a verdict gets one follow-up message; a thread gets none, since it is gone after its run
+- A Pi reviewer that ends cleanly without a verdict gets one follow-up message; a thread gets none from here, since the shared launcher already asked it for a missing handoff and it is gone after its run
 - A failed UI check without a screenshot path makes the whole verdict malformed
 - A finding that claims a file is missing or unchanged is lowered to minor when that file is in the change
 - The last valid verdict call wins; invalid ones are ignored

@@ -23,7 +23,8 @@ import { routeCompletions } from "completion-bridge";
 import { createOmpBridge } from "completion-bridge/omp";
 import { createPiBridge } from "completion-bridge/pi";
 
-const bridge = routeCompletions({ pi: createPiBridge(), omp: createOmpBridge() });
+const addresses = { broker: "<host>:<port>", gateway: "<host>:<port>" }; // of OMP's two services
+const bridge = routeCompletions({ pi: createPiBridge(), omp: createOmpBridge({ addresses }) });
 
 const abort = new AbortController();
 const result = await bridge.complete({ model: "anthropic/<id>", messages, stream: true }, abort.signal);
@@ -63,8 +64,10 @@ OMP's environment:
 |---|---|---|
 | `PI_CONFIG_DIR` | `~/.omp` | OMP's config dir, holds the credential store `agent/agent.db` |
 | `GENAI_HOST_OMP_GATEWAY` | unset | `0` turns the adapter off |
-| `GENAI_HOST_OMP_BROKER_BIND` | `127.0.0.1:8765` | Address of `omp auth-broker` |
-| `GENAI_HOST_OMP_GATEWAY_BIND` | `127.0.0.1:4000` | Address of `omp auth-gateway` |
+| `GENAI_HOST_OMP_BROKER_BIND` | `addresses.broker` | Address of `omp auth-broker` |
+| `GENAI_HOST_OMP_GATEWAY_BIND` | `addresses.gateway` | Address of `omp auth-gateway` |
+
+This package holds no address of its own: genai-host passes in `ompBroker` and `ompGateway` of `deploy/addresses.json`.
 
 ## Adding an adapter
 

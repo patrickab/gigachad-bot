@@ -2,14 +2,14 @@
 
 Drafts a first factory.yaml for a repository from the shipped template.
 
-A repository that already has a `factory/gates.sh` script gets its gate lists filled with calls to it; any other gets the template unchanged. The result is text for a person to review and commit.
+A repository that already has a `factory/gates.sh` script gets its `gates` and `merge_gates` lists filled with calls to it, while `task_gates` stays empty; any other gets the template unchanged. The result is text for a person to review and commit.
 
 Consumes:
 - The template beside this file
 - Whether the checkout has `factory/gates.sh`
 
 Provides:
-- The draft text and the script its gates came from, empty when nothing was filled
+- The draft text and the script its gates came from, empty when the checkout has no such script; it is named also when the fill matched no template line
 
 Facts:
 - Filling matches a whole line such as `gates: []`: a trailing comment or other spacing on that template line makes the fill silently do nothing

@@ -37,17 +37,17 @@ An approved plan starts once every plan it is linked to has landed. `plan-standi
 | [`plan-approval.ts`](plan/plan-approval.ts.md)       | Turns an approved plan into work once its turn comes: its stores, a wave per specification and changed goals. |
 | [`plan-due.ts`](plan/plan-due.ts.md)                 | Starts every approved plan that nothing holds back any more, and tells the owner once about plans that stay behind. |
 | [`plan-landing.ts`](plan/plan-landing.ts.md)         | Lands a finished plan: merges its branch into the target once its checks pass, or starts a wave to fix what stops it. |
-| [`plan-links.ts`](plan/plan-links.ts.md)             | The links between plans: how a plan record's `after` names the plans it waits for, and which written `after` is refused… |
+| [`plan-links.ts`](plan/plan-links.ts.md)             | Reads and checks the links by which one plan waits for others to land before it starts |
 | [`plan-points.ts`](plan/plan-points.ts.md)           | Keeps a plan's list of open review remarks and hands the minor ones to tasks that fix them. |
 | [`plan-stage.ts`](plan/plan-stage.ts.md)             | What happens to a plan when one of its waves ends: start what became possible, or land the finished plan. |
-| [`plan-standing.ts`](plan/plan-standing.ts.md)       | The standing of a brainstorm's plans: whether each is a draft, waits, may start, runs, landed, was cancelled or is… |
-| [`plan-startable.ts`](plan/plan-startable.ts.md)     | What decides whether an approved plan's start is refused: the approved plan as its start sees it… |
+| [`plan-standing.ts`](plan/plan-standing.ts.md)       | Decides where each plan stands: draft, waiting, ready, running, landed, cancelled or stuck, and why |
+| [`plan-startable.ts`](plan/plan-startable.ts.md)     | Checks whether an approved plan may start, and says why not before anything is created for it |
 | [`plan-state.ts`](plan/plan-state.ts.md)             | Records what happened to a plan (declared, landed, failed to land) and answers its current state. |
 | [`plan-store.ts`](plan/plan-store.ts.md)             | Creates and reads a plan's store, branch and specifications, and merges the target branch into the plan's branch. |
 | [`plan-views.ts`](plan/plan-views.ts.md)             | Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost. |
 | [`sync-facts.ts`](plan/sync-facts.ts.md)             | Decides whether a new target commit is safe to merge into running work, which files matter to it, and what to tell it. |
 | [`target-sync.ts`](plan/target-sync.ts.md)           | Keeps plan and wave branches up to date with the branch they came from, and tells a wave when that affects its tasks. |
-| [`work-graph.ts`](plan/work-graph.ts.md)             | The work graph of a brainstorm (contract work-graph): its plans, their waves and those waves' tasks as nodes with one… |
+| [`work-graph.ts`](plan/work-graph.ts.md)             | Builds the graph of a brainstorm's plans, waves and tasks: the state of each, what it waits for and its progress |
 
 ## Entry points
 
@@ -89,7 +89,7 @@ An approved plan starts once every plan it is linked to has landed. `plan-standi
 | [`ArchitectEvent`](plan/architect.ts.md#interface-ArchitectEvent) | type | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts:42-46` |
 | [`GraphAgentInput`](plan/brainstorm-graph.ts.md#interface-GraphAgentInput) | type | ×2 | ×3 | An agent's run belongs to its plan (`planName`) or to the wave or task `parentId`. `lastFact`: the time of the last… | `packages/agent-factory/src/plan/brainstorm-graph.ts:38` |
 | [`GraphTaskInput`](plan/brainstorm-graph.ts.md#interface-GraphTaskInput) | type | ×2 | ×2 | `span` null before the task started; `commit` once its change merged. | `packages/agent-factory/src/plan/brainstorm-graph.ts:25` |
-| [`PlanStanding`](plan/plan-standing.ts.md#interface-PlanStanding) | type | ×2 | ×2 | `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: its links to live plans. | `packages/agent-factory/src/plan/plan-standing.ts:30` |
+| [`PlanStanding`](plan/plan-standing.ts.md#interface-PlanStanding) | type | ×2 | ×2 | `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: its links to live plans. | `packages/agent-factory/src/plan/plan-standing.ts:38` |
 | [`Point`](plan/plan-points.ts.md#interface-Point) | interface | ×2 | ×3 | Something a reviewer or coder noted, as a plan's list keeps it. | `packages/agent-factory/src/plan/plan-points.ts:25-41` |
 | [`brainstormGraph`](plan/brainstorm-graph.ts.md#interface-brainstormGraph) | function | ×2 | ×2 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:60-198` |
 | [`brainstormSession`](plan/brainstorm.ts.md#interface-brainstormSession) | function | ×2 | ×4 | The brainstorm `origin` opened, null for an ordinary session. | `packages/agent-factory/src/plan/brainstorm.ts:382-390` |
@@ -99,8 +99,8 @@ An approved plan starts once every plan it is linked to has landed. `plan-standi
 | [`planNamesByStore`](plan/plan-store.ts.md#interface-planNamesByStore) | function | ×2 | ×2 | The plan name each store in the plan records' `factory_plans` belongs to: that of the first record claiming it. | `packages/agent-factory/src/plan/plan-store.ts:29-35` |
 | [`planPoints`](plan/plan-points.ts.md#interface-planPoints) | function | ×2 | ×3 | The plan's list: every point of its waves but the dropped ones, oldest first. | `packages/agent-factory/src/plan/plan-points.ts:122-126` |
 | [`planSpecifications`](plan/plan-store.ts.md#interface-planSpecifications) | function | ×2 | ×2 | The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan… | `packages/agent-factory/src/plan/plan-store.ts:66-71` |
-| [`planStandings`](plan/plan-standing.ts.md#interface-planStandings) | function | ×2 | ×2 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:105-161` |
-| [`planStoreWaves`](plan/plan-standing.ts.md#interface-planStoreWaves) | function | ×2 | ×2 | The waves of every store the plan records of `look` name, whatever their age or stage, by store. | `packages/agent-factory/src/plan/plan-standing.ts:37-40` |
+| [`planStandings`](plan/plan-standing.ts.md#interface-planStandings) | function | ×2 | ×2 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:164-227` |
+| [`planStoreWaves`](plan/plan-standing.ts.md#interface-planStoreWaves) | function | ×2 | ×2 | The waves of every store the plan records of `look` name, whatever their age or stage, by store. | `packages/agent-factory/src/plan/plan-standing.ts:47-50` |
 | [`readArchitectLog`](plan/architect.ts.md#interface-readArchitectLog) | function | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts:55-58` |
 | [`requireBrainstorm`](plan/brainstorm.ts.md#interface-requireBrainstorm) | function | ×2 | ×2 | The brainstorm of `repo`, its writes as `origin`'s like `openBrainstorm`'s; `not_found` when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:358-361` |
 | [`startApprovedPlan`](plan/plan-approval.ts.md#interface-startApprovedPlan) | function | ×2 | ×3 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm in the current release: its plan stores, the waves… | `packages/agent-factory/src/plan/plan-approval.ts:395-398` |
@@ -133,7 +133,7 @@ An approved plan starts once every plan it is linked to has landed. `plan-standi
 | [`performUserCall`](plan/plan-approval.ts.md#interface-performUserCall) | function | ×1 | ×1 | `brainstorm.call`: one op of the user's schema on `record`, then the approval of a written plan or specification. | `packages/agent-factory/src/plan/plan-approval.ts:481-510` |
 | [`planLook`](plan/plan-views.ts.md#interface-planLook) | function | ×1 | ×1 | `planView` and the time of the last fact its records hold of each agent's run, by handle: the architect's last ended… | `packages/agent-factory/src/plan/plan-views.ts:24-37` |
 | [`planRecordOf`](plan/plan-store.ts.md#interface-planRecordOf) | function | ×1 | ×1 | The plan record of `plan` in the brainstorm of `plan.brainstormRepo`. | `packages/agent-factory/src/plan/plan-store.ts:38-44` |
-| [`planStatusOf`](plan/plan-standing.ts.md#interface-planStatusOf) | function | ×1 | ×1 | A plan's status from its `stores`, each with its waves in `wavesOfStore`. | `packages/agent-factory/src/plan/plan-standing.ts:43-52` |
+| [`planStatusOf`](plan/plan-standing.ts.md#interface-planStatusOf) | function | ×1 | ×1 | The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`. | `packages/agent-factory/src/plan/plan-standing.ts:82-92` |
 | [`recordGraph`](plan/brainstorm-graph.ts.md#interface-recordGraph) | function | ×1 | ×1 | The graph of the brainstorm records alone, without the work they reached. | `packages/agent-factory/src/plan/brainstorm-graph.ts:201-203` |
 | [`recordWavePoints`](plan/plan-points.ts.md#interface-recordWavePoints) | function | ×1 | ×1 | Appends the wave's points to its plan's list, settles the points its done minors tasks were given and carries its open… | `packages/agent-factory/src/plan/plan-points.ts:218-229` |
 | [`recordedTargetGate`](plan/sync-facts.ts.md#interface-recordedTargetGate) | function | ×1 | ×1 | `targetGate` from what is recorded, starting nothing; null when only a new proof can tell. | `packages/agent-factory/src/plan/sync-facts.ts:41-49` |
@@ -209,7 +209,7 @@ export type GraphTaskInput
 
 `span` null before the task started; `commit` once its change merged.
 
-**`PlanStanding`** · `packages/agent-factory/src/plan/plan-standing.ts:30` · type · ×2 files · ×2 uses
+**`PlanStanding`** · `packages/agent-factory/src/plan/plan-standing.ts:38` · type · ×2 files · ×2 uses
 
 ```ts
 export type PlanStanding
@@ -287,7 +287,7 @@ export async function planSpecifications(plan: string): Promise<PlanSpecificatio
 
 The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan record.
 
-**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:105-161` · function · ×2 files · ×2 uses
+**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:164-227` · function · ×2 files · ×2 uses
 
 ```ts
 export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook, wavesOfStore: WavesOfStore): Promise<Map<string, PlanStanding>>
@@ -296,7 +296,7 @@ export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook
 The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of
 every store the records name (`planStoreWaves`).
 
-**`planStoreWaves`** · `packages/agent-factory/src/plan/plan-standing.ts:37-40` · function · ×2 files · ×2 uses
+**`planStoreWaves`** · `packages/agent-factory/src/plan/plan-standing.ts:47-50` · function · ×2 files · ×2 uses
 
 ```ts
 export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, WaveFile[]>>
@@ -578,13 +578,13 @@ export async function planRecordOf(plan: PlanState): Promise<{ brainstorm: Brain
 
 The plan record of `plan` in the brainstorm of `plan.brainstormRepo`.
 
-**`planStatusOf`** · `packages/agent-factory/src/plan/plan-standing.ts:43-52` · function · ×1 files · ×1 uses
+**`planStatusOf`** · `packages/agent-factory/src/plan/plan-standing.ts:82-92` · function · ×1 files · ×1 uses
 
 ```ts
-export async function planStatusOf(stores: readonly string[], wavesOfStore: WavesOfStore): Promise<PlanStatus>
+export async function planStatusOf(brainstorm: Brainstorm, plan: PlanParts, wavesOfStore: WavesOfStore): Promise<PlanStatus>
 ```
 
-A plan's status from its `stores`, each with its waves in `wavesOfStore`.
+The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`.
 
 **`recordGraph`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:201-203` · function · ×1 files · ×1 uses
 

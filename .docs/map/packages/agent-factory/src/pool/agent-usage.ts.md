@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/pool/agent-usage.ts`
 
-Measures one agent launch: its `agent_usage` readings and the marker by which the machine sampler counts it.
+Measures how much CPU, memory and processes one agent run uses, and marks the agent as running meanwhile.
+
+The process that hosts an agent measures itself through its control group, the Linux kernel's accounting unit for a set of processes. The readings go into the factory's recorded run facts, from which its statistics are made. The marker file lets the machine sampler count the agents that run in such a host process; an agent that runs as a thread of the Pi engine has none.
+
+Consumes:
+- The control group of the hosting process, told apart by the scope name `run-p<pid>-...` that `systemd-run --scope` gives it
+- A run-fact writer that does not reject: readings are written one after another, and a rejected write would skip the later ones
+
+Provides:
+- Readings that each hold the use since the launch began, not since the reading before
+- An end that can be called repeatedly: the last reading and the marker's removal happen once, and it resolves when the readings are written
+- A marker file per session, holding the pid of the measuring process
+
+Invariants:
+- The next memory peak tracker starts before the current one ends, so no peak falls between two readings
+- A marker is removed only while it still holds this process's pid: a later launch of the same session may have replaced it
+
+State:
+- Markers lie in `<factory home>/run-facts/machine/running/<session>`; the first reading and the highest memory peak live in memory
+
+Facts:
+- Without a scope of its own the runner shares its caller's group: the readings are still written, with every figure null
+- The control group outlives a launch, so the figures are differences from the launch's start
+- The marker is renamed into place because a half-written one would look like that of a dead process
+- When one interval's memory peak cannot be read, all later readings of the launch use the group's plain usage figure instead of the tracked peak
+- A failure to place the marker is only logged
 
 ## Directory
 

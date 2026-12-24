@@ -49,7 +49,7 @@ A read takes the files from git, analyses their source and attaches the stored n
 | [`git.ts`](repo_map/git.ts.md)                       | All git access of the repository map: lists files, reads them at a commit and finds what changed. |
 | [`index.ts`](repo_map/index.ts.md)                   | Public library surface of the repository map: what other packages can import from it. |
 | [`store.ts`](repo_map/store.ts.md)                   | Finds where a repository's map is stored, remembers which repositories have one and reads its logs safely. |
-| [`types.ts`](repo_map/types.ts.md)                   | Shared data shapes of directory pages and overviews, and the error type the whole repository map throws. |
+| [`types.ts`](repo_map/types.ts.md)                   | Shared data shapes of directory pages and overviews, and the repository map's own error type with its codes. |
 
 ## Entry points
 

@@ -12,10 +12,10 @@ Provides:
 - The events that add a conflict task or a reviewer fix task, or nothing once the wave's limit is used up
 - The branch move for a conflict task and its undo
 - The starting commit of a conflict task: the wave's change on the target's tip with conflict markers left in
-- Capped commit-subject lists for requests, also the model for the plan landing's fix
+- Capped commit-subject lists for requests, also used for the plan landing's fix and for target-sync messages
 
 Invariants:
-- A branch is moved only from the exact tip the conflict recorded; any other tip fails instead of overwriting work
+- A branch is moved only from the exact tip the conflict recorded: the move for the task fails on any other tip but the target tip it moves to, the undo leaves any other tip as it is
 - A branch checked out in a worktree is never moved
 - After a cancelled conflict task the branch must return to the wave's own commits: otherwise a review sees an empty diff and records a merge without the change
 

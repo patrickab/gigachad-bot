@@ -6,7 +6,7 @@ Entry: Package entry `completion-bridge/omp`: creates the OMP adapter
 OMP sends subscription requests as its own client, which Pi's SDK alone does not, so Anthropic models go through it when it is installed. The adapter starts OMP's services on the first call, forwards the request to the local gateway and hands back its answer.
 
 Consumes:
-- The gateway's OpenAI-compatible endpoint on loopback, with the bearer token the services provide
+- The gateway's OpenAI-compatible endpoint at its configured address, on loopback unless `GENAI_HOST_OMP_GATEWAY_BIND` names another host, with the bearer token the services provide
 
 Provides:
 - A completion adapter, or nothing when OMP or its credential store is missing or it is switched off
@@ -33,12 +33,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OmpBridgeOptions`](#interface-OmpBridgeOptions) | type | ×0 | ×0 |  | `packages/completion-bridge/src/omp/index.ts:11-14` |
-| [`createOmpBridge`](#interface-createOmpBridge) | function | ×0 | ×0 | Completions through the OMP gateway, or undefined when `omp` or its credential store is missing or… | `packages/completion-bridge/src/omp/index.ts:46-68` |
+| [`OmpAddresses`](services.ts.md#interface-OmpAddresses) | re-export | ×0 | ×0 | from packages/completion-bridge/src/omp/services.ts | `packages/completion-bridge/src/omp/index.ts:11` |
+| [`OmpBridgeOptions`](#interface-OmpBridgeOptions) | type | ×0 | ×0 |  | `packages/completion-bridge/src/omp/index.ts:13-18` |
+| [`createOmpBridge`](#interface-createOmpBridge) | function | ×0 | ×0 | Completions through the OMP gateway, or undefined when `omp` or its credential store is missing or… | `packages/completion-bridge/src/omp/index.ts:50-72` |
+
+<a id="interface-OmpAddresses"></a>
+
+**`OmpAddresses`** · `packages/completion-bridge/src/omp/index.ts:11` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/completion-bridge/src/omp/services.ts`](services.ts.md#interface-OmpAddresses)
 
 <a id="interface-OmpBridgeOptions"></a>
 
-**`OmpBridgeOptions`** · `packages/completion-bridge/src/omp/index.ts:11-14` · type · ×0 files · ×0 uses
+**`OmpBridgeOptions`** · `packages/completion-bridge/src/omp/index.ts:13-18` · type · ×0 files · ×0 uses
 
 ```ts
 export type OmpBridgeOptions
@@ -46,10 +53,10 @@ export type OmpBridgeOptions
 
 <a id="interface-createOmpBridge"></a>
 
-**`createOmpBridge`** · `packages/completion-bridge/src/omp/index.ts:46-68` · function · ×0 files · ×0 uses
+**`createOmpBridge`** · `packages/completion-bridge/src/omp/index.ts:50-72` · function · ×0 files · ×0 uses
 
 ```ts
-export function createOmpBridge({ environment = process.env }: OmpBridgeOptions = {}): Completer | undefined
+export function createOmpBridge({ addresses, environment = process.env }: OmpBridgeOptions): Completer | undefined
 ```
 
 Completions through the OMP gateway, or undefined when `omp` or its credential store is missing or `GENAI_HOST_OMP_GATEWAY=0`.

@@ -14,7 +14,7 @@ Provides:
 Facts:
 - In a wave with an orchestrator only the orchestrator is told, never its coders directly
 - A one-document contract takes only a whole-document write
-- A contract the plan does not hold is created by the call
+- A contract the plan does not hold is created by an add or a whole-document write; an update or retire of one fails
 
 ## Directory
 

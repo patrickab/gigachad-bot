@@ -1,7 +1,8 @@
 // The service module of the Pi engine's sessions and the registry of its operation groups.
 // - Registers the `SESSION_METHODS` of `protocol.ts`; their inputs and outputs are those of the `Engine` operation of
 //   the same name, except: `harnesses` sends each harness's capabilities as an array (no `Set` crosses the wire) and
-//   `createSession` takes no hooks (they are the client's, `runHooks.ts`)
+//   `createSession` takes no hooks (they are the client's, `runHooks.ts`). `currentCursor` is no `Engine` operation:
+//   it answers the run hooks where the session's events stand now
 // - Operation group: one module under `service/` whose default export is an `OperationGroup`; it names its methods,
 //   registers their handlers and declares the capabilities `pi-bare` has because of it. `OPERATION_GROUPS` lists each
 //   once. A group may name no method: its capabilities then cover what other operations serve
@@ -129,6 +130,7 @@ export function sessionMethods(extraGroups: readonly OperationGroup[] = []): Ser
       SESSION_METHODS.transcript,
       (input: { id: SessionId; cursor?: Cursor; limit?: number }) => sessions.transcript(input.id, input),
     );
+    service.registerMethod(SESSION_METHODS.currentCursor, (input: { id: SessionId }) => service.currentCursor(input.id));
 
     const context: GroupContext = { service, sessions, turnControl: new TurnControl(service, sessions), models };
     for (const group of groups) await registerGroup(group, context);

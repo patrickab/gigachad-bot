@@ -26,6 +26,7 @@ Resolution starts from a working folder plus the thread's own deviations. The gl
 
 | Name                                           | Description |
 | ---------------------------------------------- | --- |
+| [`expandHome.ts`](places/expandHome.ts.md)     | The package's one expansion of a leading `~`, used for place and role files, extras identities, the Pi agent dir and… |
 | [`layer.ts`](places/layer.ts.md)               | Defines the common in-memory shape every source of agent settings is read into before the sources are merged. |
 | [`layerFile.ts`](places/layerFile.ts.md)       | Reads and validates place files and role files, including the base roles a role file includes. |
 | [`merge.ts`](places/merge.ts.md)               | Merges the layered agent settings into one agent definition and records which layer set each value. |
@@ -43,6 +44,7 @@ Resolution starts from a working folder plus the thread's own deviations. The gl
 
 - [`packages/harness-bridge/src/`](../src.md)
 - [`packages/harness-bridge/src/pi/`](pi.md)
+- [`packages/harness-bridge/src/pi/service/`](pi/service.md)
 - [`packages/harness-bridge/src/roles/`](roles.md)
 
 ## Interfaces
@@ -56,8 +58,9 @@ Resolution starts from a working folder plus the thread's own deviations. The gl
 | [`ThreadDeviations`](places/types.ts.md#interface-ThreadDeviations) | type | ×1 | ×1 | A thread's own deviations; paths absolute, same merge rules as a file layer. | `packages/harness-bridge/src/places/types.ts:24-40` |
 | [`defaultBranch`](places/projectFile.ts.md#interface-defaultBranch) | function | ×1 | ×0 | The repo's default branch and its commit: origin/HEAD's branch, else main, else master; the local branch first, else… | `packages/harness-bridge/src/places/projectFile.ts:82-91` |
 | [`emptyLayer`](places/merge.ts.md#interface-emptyLayer) | function | ×1 | ×1 | A layer that sets nothing, hides nothing and lists nothing. | `packages/harness-bridge/src/places/merge.ts:162-174` |
+| [`expandHome`](places/expandHome.ts.md#interface-expandHome) | function | ×1 | ×1 | `path` with a leading `~` or `~/` replaced by the home directory; any other path, `~name` included, as written. | `packages/harness-bridge/src/places/expandHome.ts:9-12` |
 | [`flattenLayers`](places/merge.ts.md#interface-flattenLayers) | function | ×1 | ×1 | Merge a role's chain (base first) into one layer with the last layer's `source`: `hide` is what the chain hides of… | `packages/harness-bridge/src/places/merge.ts:102-136` |
-| [`piAgentDir`](places/piAgentDir.ts.md#interface-piAgentDir) | function | ×1 | ×1 | `PI_CODING_AGENT_DIR` when set and non-empty, else `~/.pi/agent`. | `packages/harness-bridge/src/places/piAgentDir.ts:7-10` |
+| [`piAgentDir`](places/piAgentDir.ts.md#interface-piAgentDir) | function | ×1 | ×1 | `PI_CODING_AGENT_DIR` with a leading `~` expanded as Pi does when set and non-empty, else `~/.pi/agent`. | `packages/harness-bridge/src/places/piAgentDir.ts:9-12` |
 | [`readCommittedFile`](places/projectFile.ts.md#interface-readCommittedFile) | function | ×1 | ×0 | The text of `absolutePath` (a file under `repoRoot`) as committed at `commit`; `null` when it is absent there. | `packages/harness-bridge/src/places/projectFile.ts:56-65` |
 | [`readRoleChain`](places/layerFile.ts.md#interface-readRoleChain) | function | ×1 | ×1 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `packages/harness-bridge/src/places/layerFile.ts:130-162` |
 | [`resolveLayers`](places/merge.ts.md#interface-resolveLayers) | function | ×1 | ×1 | Merge layers given in precedence order (lowest first) and build the definition for the resolved harness. Layers of… | `packages/harness-bridge/src/places/merge.ts:53-99` |
@@ -116,6 +119,14 @@ export function emptyLayer(source: PlaceSource): PlaceLayer
 
 A layer that sets nothing, hides nothing and lists nothing.
 
+**`expandHome`** · `packages/harness-bridge/src/places/expandHome.ts:9-12` · function · ×1 files · ×1 uses
+
+```ts
+export function expandHome(path: string): string
+```
+
+`path` with a leading `~` or `~/` replaced by the home directory; any other path, `~name` included, as written.
+
 **`flattenLayers`** · `packages/harness-bridge/src/places/merge.ts:102-136` · function · ×1 files · ×1 uses
 
 ```ts
@@ -124,13 +135,13 @@ export function flattenLayers(layers: PlaceLayer[]): PlaceLayer
 
 Merge a role's chain (base first) into one layer with the last layer's `source`: `hide` is what the chain hides of lower places. No workspace is known: `workspace` context files compare by their relative path.
 
-**`piAgentDir`** · `packages/harness-bridge/src/places/piAgentDir.ts:7-10` · function · ×1 files · ×1 uses
+**`piAgentDir`** · `packages/harness-bridge/src/places/piAgentDir.ts:9-12` · function · ×1 files · ×1 uses
 
 ```ts
 export function piAgentDir(env: Record<string, string | undefined> = process.env): string
 ```
 
-`PI_CODING_AGENT_DIR` when set and non-empty, else `~/.pi/agent`.
+`PI_CODING_AGENT_DIR` with a leading `~` expanded as Pi does when set and non-empty, else `~/.pi/agent`.
 
 **`readCommittedFile`** · `packages/harness-bridge/src/places/projectFile.ts:56-65` · function · ×1 files · ×0 uses
 

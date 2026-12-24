@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/base/control-group.ts`
 
-The one reader of control groups (cgroup v2) and pressure files, and the one home of the factory's slice names.
+Reads from Linux control groups how much CPU and memory the factory's processes use, and names those groups
+
+The factory sorts its processes into systemd slices, named control groups for agents, heavy commands and browsers. This file holds these names for the factory's code and reads the kernel's figures for them, for command measurement, agent measurement and the machine sampler; genai-host, which imports no factory code, repeats the name of the browser slice.
+
+Consumes:
+- cgroup v2 under `/sys/fs/cgroup` and the pressure files under `/proc`
+- The systemd user manager's socket, to tell whether scopes can be started
+
+Provides:
+- Usage of a group, usage between two readings, and its memory peak from a chosen moment on
+- CPU and memory pressure of a group or the whole machine
+- The names of the factory's slices and where their groups lie
+
+Invariants:
+- A missing, unreadable or malformed file never throws: that figure alone is null
+- Has no runtime import outside node built-ins, because the process starter and through it every task runner import it
+- Slice names nest by their dashes: renaming one moves it in the systemd tree
+
+Facts:
+- A group is gone as soon as its last process ended: read a command's figures before that
+- A missing factory slice means that nothing runs in it only when the user manager is reachable, since systemd removes empty slices
+- A peak between two readings is null unless it rose in between, so it is never an overestimate
+- Resetting the memory peak needs kernel 6.12; on older ones the tracked peak is null
+- The end of a memory peak tracker must be called: it closes the open file
+- Memory figures include the page cache
 
 ## Directory
 

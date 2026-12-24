@@ -23,73 +23,61 @@ Facts:
 ## Imports
 
 - [`src/frontend/lib/diff.ts`](../../../lib/diff.ts.md)
+- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/conversation/tools/DiffView.tsx`](DiffView.tsx.md)
+- [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SplitDiffCell`](#interface-SplitDiffCell) | interface | ×1 | ×2 |  | `src/frontend/features/conversation/tools/patch.ts:6` |
-| [`parsePiDisplayDiff`](#interface-parsePiDisplayDiff) | function | ×1 | ×1 | Split view of Pi's display diff (`details.diff` of the `edit` tool), null when the text is not one. | `src/frontend/features/conversation/tools/patch.ts:73-99` |
-| [`parseUnifiedPatch`](#interface-parseUnifiedPatch) | function | ×1 | ×1 | Split view of a unified patch (`--- a`, `+++ b`, `@@ -1,2 +1,3 @@`) parsed by `lib/diff.ts`, null when the text is no… | `src/frontend/features/conversation/tools/patch.ts:52-65` |
-| [`SplitDiffCellType`](#interface-SplitDiffCellType) | type | ×0 | ×0 |  | `src/frontend/features/conversation/tools/patch.ts:4` |
-| [`SplitDiffFile`](#interface-SplitDiffFile) | interface | ×0 | ×0 |  | `src/frontend/features/conversation/tools/patch.ts:12` |
-| [`SplitDiffRow`](#interface-SplitDiffRow) | type | ×0 | ×0 |  | `src/frontend/features/conversation/tools/patch.ts:8-10` |
+| [`diffStats`](#interface-diffStats) | function | ×1 | ×1 | How many lines a diff adds and removes. | `src/frontend/features/conversation/tools/patch.ts:48-51` |
+| [`editPreview`](#interface-editPreview) | function | ×1 | ×1 | What an edit call's arguments (`edits: [{ oldText, newText }]`, or one pair directly) replace, without line numbers:… | `src/frontend/features/conversation/tools/patch.ts:57-70` |
+| [`parseToolDiff`](#interface-parseToolDiff) | function | ×1 | ×1 | The files of a tool's diff text, a unified patch or Pi's display diff; null when it is neither. | `src/frontend/features/conversation/tools/patch.ts:6-9` |
+| [`parsePiDisplayDiff`](#interface-parsePiDisplayDiff) | function | ×0 | ×0 | Pi's display diff (`details.diff` of the `edit` tool), null when the text is not one. | `src/frontend/features/conversation/tools/patch.ts:21-45` |
 
-<a id="interface-SplitDiffCell"></a>
+<a id="interface-diffStats"></a>
 
-**`SplitDiffCell`** · `src/frontend/features/conversation/tools/patch.ts:6` · interface · ×1 files · ×2 uses
+**`diffStats`** · `src/frontend/features/conversation/tools/patch.ts:48-51` · function · ×1 files · ×1 uses
 
 ```ts
-export interface SplitDiffCell
+export function diffStats(files: readonly PatchFile[]): { added: number; removed: number }
 ```
+
+How many lines a diff adds and removes.
+
+<a id="interface-editPreview"></a>
+
+**`editPreview`** · `src/frontend/features/conversation/tools/patch.ts:57-70` · function · ×1 files · ×1 uses
+
+```ts
+export function editPreview(input: Record<string, unknown>): PatchFile[] | null
+```
+
+What an edit call's arguments (`edits: [{ oldText, newText }]`, or one pair directly) replace, without line numbers:
+shown while the call is written, and for a result without a diff. Null while no text is there yet.
+
+<a id="interface-parseToolDiff"></a>
+
+**`parseToolDiff`** · `src/frontend/features/conversation/tools/patch.ts:6-9` · function · ×1 files · ×1 uses
+
+```ts
+export function parseToolDiff(text: string): PatchFile[] | null
+```
+
+The files of a tool's diff text, a unified patch or Pi's display diff; null when it is neither.
 
 <a id="interface-parsePiDisplayDiff"></a>
 
-**`parsePiDisplayDiff`** · `src/frontend/features/conversation/tools/patch.ts:73-99` · function · ×1 files · ×1 uses
+**`parsePiDisplayDiff`** · `src/frontend/features/conversation/tools/patch.ts:21-45` · function · ×0 files · ×0 uses
 
 ```ts
-export function parsePiDisplayDiff(text: string): SplitDiffFile[] | null
+export function parsePiDisplayDiff(text: string): PatchFile[] | null
 ```
 
-Split view of Pi's display diff (`details.diff` of the `edit` tool), null when the text is not one.
+Pi's display diff (`details.diff` of the `edit` tool), null when the text is not one.
 
 - Lines are `<+|-| ><padded line number> <text>`, a skipped gap is ` <padding> ...`
 - Context lines carry the old line number only, the new one is derived from the running offset
-
-<a id="interface-parseUnifiedPatch"></a>
-
-**`parseUnifiedPatch`** · `src/frontend/features/conversation/tools/patch.ts:52-65` · function · ×1 files · ×1 uses
-
-```ts
-export function parseUnifiedPatch(text: string): SplitDiffFile[] | null
-```
-
-Split view of a unified patch (`--- a`, `+++ b`, `@@ -1,2 +1,3 @@`) parsed by `lib/diff.ts`, null when the text is no unified patch.
-
-<a id="interface-SplitDiffCellType"></a>
-
-**`SplitDiffCellType`** · `src/frontend/features/conversation/tools/patch.ts:4` · type · ×0 files · ×0 uses
-
-```ts
-export type SplitDiffCellType
-```
-
-<a id="interface-SplitDiffFile"></a>
-
-**`SplitDiffFile`** · `src/frontend/features/conversation/tools/patch.ts:12` · interface · ×0 files · ×0 uses
-
-```ts
-export interface SplitDiffFile
-```
-
-<a id="interface-SplitDiffRow"></a>
-
-**`SplitDiffRow`** · `src/frontend/features/conversation/tools/patch.ts:8-10` · type · ×0 files · ×0 uses
-
-```ts
-export type SplitDiffRow
-```

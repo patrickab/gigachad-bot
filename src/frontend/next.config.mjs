@@ -1,11 +1,15 @@
 // Next.js config of the frontend: a build is a static export to `out/` (browser deployment and desktop app alike), `next dev`
-// on :2999 serves the same app with hot reload, under `NEXT_PUBLIC_BASE_PATH` in a factory preview.
+// serves the same app with hot reload, under `NEXT_PUBLIC_BASE_PATH` in a factory preview.
 // Turbopack bundles both, so a library fix goes into the one `turbopack` block.
+// - deploy/addresses.json lies outside Turbopack's root, so this config hands the browser code the address it needs from it
+// - `next dev` needs bun for the machine settings; a build does not read them, the hosted one has no bun
+import { execFileSync } from "node:child_process";
 import { cpSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
+import addresses from "../../deploy/addresses.json" with { type: "json" };
 
 const frontendDir = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -27,6 +31,16 @@ for (const [name, source] of Object.entries(PUBLIC_RUNTIME_FILES)) {
   cpSync(source, path.join(frontendDir, "public", name), { recursive: true });
 }
 
+const localBackend = addresses.development.backend;
+
+/** The pages other than localhost that may load dev assets: this machine's tailnet, through which Tailscale Serve reaches the dev stack. */
+function tailnetDevOrigins() {
+  const machineSettings = path.join(frontendDir, "../../scripts/machine-settings.sh");
+  const tailnet = execFileSync(machineSettings, ["get", "tailnet"], { encoding: "utf8" }).trim();
+  // `*` matches one label
+  return tailnet ? [`*.${tailnet}`] : [];
+}
+
 const jupyterLoader = (name) => require.resolve(`./features/notebook/turbopack/${name}`);
 
 /** @type {import('next').NextConfig} */
@@ -41,8 +55,8 @@ const nextConfig = {
   experimental: { turbopackRustReactCompiler: true },
   // A factory preview is served under a path of the preview gate (factory.yaml sets it), `appPath` reads the same variable.
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
-  // The dev stack is also reached over the tailnet (Tailscale Serve, port 8447): let it load dev assets. `*` matches one label.
-  allowedDevOrigins: ["*.tail8cc40f.ts.net"],
+  // Inlined into the browser code, for `lib/clientSetup.ts`.
+  env: { LOCAL_BACKEND_API_BASE: `http://${localBackend.host}:${localBackend.port}/api` },
   // The notebook editor is client-only (`features/notebook`), these are the build seams `@datalayer/jupyter-react` needs
   // (see its `examples/next-js/next.config.mjs`, written for webpack).
   transpilePackages: ["@jupyterlab/settingregistry", "@jupyterlite/settings"],
@@ -84,5 +98,10 @@ const devExperimental = {
 
 export default function config(phase) {
   if (phase !== PHASE_DEVELOPMENT_SERVER) return nextConfig;
-  return { ...nextConfig, experimental: devExperimental, turbopack: { ...nextConfig.turbopack, resolveAlias: { ...nextConfig.turbopack.resolveAlias, ...devEntry } } };
+  return {
+    ...nextConfig,
+    allowedDevOrigins: tailnetDevOrigins(),
+    experimental: devExperimental,
+    turbopack: { ...nextConfig.turbopack, resolveAlias: { ...nextConfig.turbopack.resolveAlias, ...devEntry } },
+  };
 }

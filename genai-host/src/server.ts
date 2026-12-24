@@ -2,7 +2,7 @@
  * genai-host: completion gateway, usage, engine bridge and tool server for gigachad-bot.
  *
  * - Consumes: the installed `pi` binary (`GENAI_HOST_PI_BIN`, for `/health`'s version), ~/.pi/agent (auth, models),
- *   `GENAI_HOST_BIND_HOST`, `GENAI_HOST_PORT`, the full and gateway token files (`auth.ts`)
+ *   `GENAI_HOST_BIND_HOST`, `GENAI_HOST_PORT` (default: development's in `deploy/addresses.json`), the full and gateway token files (`auth.ts`)
  * - Provides: loopback only, bearer token (C1: the gateway token opens `/v1/*` only): the completion gateway `/v1/*` and
  *   `/usage` (`gateway/index.ts`, over package completion-bridge wired in `gateway/completionBridge.ts`);
  *   the engine bridge routes `/engine/*` (`engine/index.ts`, contract engine-host-api);
@@ -28,6 +28,7 @@
  */
 import type { Server, ServerWebSocket } from "bun";
 import { dirname, join } from "node:path";
+import addresses from "../../deploy/addresses.json";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
 import { CALL_PATH, createEngineBridge, EVENTS_PATH, warnWhenSlow, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
@@ -67,7 +68,7 @@ function isBrowserSocket(ws: ServerWebSocket<SocketData>): ws is ServerWebSocket
   return "browserStream" in ws.data;
 }
 
-const DEFAULT_PORT = 8300;
+const DEFAULT_ADDRESS = addresses.development.genaiHost;
 /** The file the Pi engine's config versions have always been kept in, apart from the retired engine's. */
 const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
 /** How often the event-loop watch ticks, and the lag past a tick that it logs. */
@@ -192,8 +193,8 @@ if (import.meta.main) {
     process.exit(0);
   }
   const server = startServer({
-    hostname: process.env.GENAI_HOST_BIND_HOST ?? "127.0.0.1",
-    port: Number(process.env.GENAI_HOST_PORT || DEFAULT_PORT),
+    hostname: process.env.GENAI_HOST_BIND_HOST ?? DEFAULT_ADDRESS.host,
+    port: Number(process.env.GENAI_HOST_PORT || DEFAULT_ADDRESS.port),
     tokens,
     health,
     engine,

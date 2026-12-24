@@ -9,11 +9,11 @@ Consumes:
 - Workspaces opened by the agent factory
 
 Provides:
-- The workspace's title, repository, branch and target as opened, for when the factory no longer knows it
+- The workspace's title, repository and target as opened and its branch, which follows a rename, for when the factory no longer knows it
 
 Invariants:
-- Only the thread the workspace was opened for releases it
-- The one update that sets the ended state wins the right to post the thread's single notice
+- Of the threads sharing a workspace, only deleting or archiving the one it was opened for releases it; the backend also releases a workspace nobody has used for a while
+- The one update that sets the ended state wins the right to post the thread's single notice; when posting fails the state is emptied again and a later read retries
 - Written only by the thread workspaces library
 
 Facts:

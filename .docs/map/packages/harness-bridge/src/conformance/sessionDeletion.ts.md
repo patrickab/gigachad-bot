@@ -10,7 +10,7 @@ Consumes:
 Provides:
 - Proof that the running turn ends interrupted before the deletion is announced, and the session's stream ends with that announcement
 - Proof that the all-sessions stream carries the deletion and replays it from an earlier cursor
-- Proof that every operation on the deleted id fails `not_found`, while workspace files and forks stay
+- Proof that reading, sending to, interrupting, deleting and following the deleted id fail `not_found`, while workspace files and forks stay
 
 State:
 - The outcome of the one deletion, recorded before the tests

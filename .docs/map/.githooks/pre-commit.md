@@ -20,7 +20,7 @@ Facts:
 - It checks the working tree, not the staged content, so an unstaged regeneration passes
 - It runs only when the staged files touch the backend, src/lib, the Python dependencies, the generated file or the frontend's package files
 - Active only where core.hooksPath points to .githooks, which run.sh sets for all worktrees
-- The check runs in an empty environment, so shell and git variables do not reach the backend's import
+- The check runs with HOME, PATH, LANG and PYTHON as its whole environment, so other shell variables and git's do not reach the backend's import
 
 ## Directory
 

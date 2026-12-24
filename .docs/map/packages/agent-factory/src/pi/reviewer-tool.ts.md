@@ -2,11 +2,11 @@
 
 Gives the reviewer, orchestrator and architect agents their tools and records what each ends its turn with
 
-Beside coders, the factory runs three agents that judge or plan: the reviewer of a wave (a group of tasks built together), its orchestrator, which sets up the tasks, and the plan's architect. Each must end its turn with a structured result the factory can act on, not with prose. This module registers the tools of all three and checks and stores those results.
+Beside coders, the factory runs three agents that judge or plan: the reviewer of a wave (a group of tasks built together), its orchestrator, which sets up the tasks, and the plan's architect. Each must end its turn with a structured result the factory can act on, not with prose. This module registers the tools of all three and checks those results; it stores the orchestrator's decisions itself and hands the rest on as the result of the call.
 
 Consumes:
 - The current agent's values, which tell the three roles apart and name the wave, task and plan store
-- The agent tool table for every tool shared with threads
+- The agent tool table for the tools shared with threads, except `factory`, `scout` and `feedback`, which their own modules register
 - The plan's contracts, the agreements between tasks and waves that orchestrator and architect write
 
 Provides:
@@ -15,7 +15,7 @@ Provides:
 - A single notice to an orchestrator that wrote much without a result
 
 Invariants:
-- The verdict parameters stay identical to the handoff schema of `roles/reviewer.role.md`
+- The verdict parameters and the handoff schema of `roles/reviewer.role.md` are changed together; they differ in that the handoff also refuses an empty `file` or `text`
 - Contract writes and the turn-ending call run in the order of their block: Pi starts a block's calls at once, and a later one can name what an earlier one wrote
 - An architect's result is refused when it names a contract the plan's store lacks
 
@@ -24,7 +24,7 @@ Facts:
 - The `browser` tool is registered even when a review has no preview, so the session's tools stay the same
 - The `factory` tool is registered again at every session start, because its schema follows the assigned role
 - The audience of a closing entry is a plain string checked by hand, so a refusal can name the field and show a valid example
-- A user's own Pi gets only the shell guard and `submit_verdict`
+- A user's own Pi gets only the shell guard, `submit_verdict` and the stubbing of tool results older than the process
 
 ## Directory
 

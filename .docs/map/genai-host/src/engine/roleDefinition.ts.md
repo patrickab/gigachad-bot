@@ -11,12 +11,12 @@ Consumes:
 - The backend's answer whether a project has a plugin
 
 Provides:
-- A resolved place with a version that changes when the setup changes
+- A resolved place with a version that changes with the text of the place and role files, the thread's deviations and whether plugin tools apply, not with the content of files and folders they name
 - The thread's definition without tool access, and the same with fresh grants
 - Checked thread deviations: harness, model, thinking, hidden tools and extra context files
 
 Invariants:
-- All files are read anew on every call, so an edit applies without a restart
+- All files are read anew on every call, so an edit applies to the next resolution without a restart; an existing thread takes it over only when the version changed too
 - A role name must match a strict pattern before it becomes a file path
 - A place may name only the running tool server and `factory` as tool servers
 - Grants are issued last, the factory's first because its call may fail, so an earlier error leaks none; the caller binds or revokes them

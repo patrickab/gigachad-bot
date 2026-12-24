@@ -9,10 +9,10 @@
 // - Context file positions follow the place order (adjacent role layers are one place: their global lists, then
 //   their harness lists), not the layer order
 // Used by `runRole` (one role layer plus the run's own harness/model/thinking) and by `resolvePlace`.
-import { homedir } from "node:os";
 import { resolve } from "node:path";
 import type { AgentDefinition, BuiltinTool, HarnessId, Json, McpServer, ModelId, ThinkingLevel } from "../contract";
 import type { Role } from "../roles/role";
+import { expandHome } from "./expandHome";
 import type { ContextFileRef, PlaceLayer } from "./layer";
 import { PlaceError, type PlaceHide, type PlaceSource, type ProvenanceEntry, type ResolvedPlace } from "./types";
 import { isPlainObject } from "../values";
@@ -382,9 +382,7 @@ function mergeHarnessExtras(
 
 /** A string with a leading `~` expanded to home (hide entries are such strings too); any other item its JSON. */
 function extrasItemIdentity(item: Json): string {
-  if (typeof item !== "string") return JSON.stringify(item);
-  const isHomeRelative = item === "~" || item.startsWith("~/");
-  return isHomeRelative ? homedir() + item.slice(1) : item;
+  return typeof item === "string" ? expandHome(item) : JSON.stringify(item);
 }
 
 function valueProvenance(field: ProvenanceEntry["field"], set: SetValue<unknown> | undefined): ProvenanceEntry[] {

@@ -9,10 +9,10 @@ Consumes:
 - From its caller: how to wake a session and where errors go
 
 Provides:
-- One wake line of limited length per look, with the briefs of all notices claimed in it
+- One wake line of limited length per look that claimed notices, with their briefs, cut off with the number of notices when too long; each retry of interrupted work gets a wake line of its own
 
 Invariants:
-- A notifier runs exactly while its session's binding file exists; a file rewritten in place keeps it
+- A session's notifier starts once its binding file appears and can be read, and stops once the file is gone; a file rewritten in place keeps it
 - Starts and stops run one after another, so a removal during a start is applied by the next pass
 - Nothing reaches a session whose binding is gone, even when a look had already claimed its notices
 

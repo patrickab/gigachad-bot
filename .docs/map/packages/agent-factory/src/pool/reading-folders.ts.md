@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/pool/reading-folders.ts`
 
-The pool of reading folders: where the roles that only read work (orchestrator, architect, scout, reviewer, committer),…
+Hands out bare work folders to agents that only read code, apart from the folders coders work in.
+
+Orchestrators, architects, scouts, reviewers and committers need a repository at a fixed commit but no installed dependencies. A pool of their own keeps them from waiting for a coder's folder, and from taking one except to borrow it for one command or a review's preview. Leasing, queueing and eviction are those of the coders' pool, run over separate state.
+
+Consumes:
+- The lease mechanics of `pi-slots.ts` for any folder pool
+- The machine's total memory, or `FACTORY_READING_FOLDERS`, for the cap
+
+Provides:
+- A lease on a detached worktree at exactly the asked commit, with the asked `.deps/` links
+- A lock-free look at the pool in the same shape as that of the coders' folders
+
+Invariants:
+- Nothing worth keeping may be left in such a folder: what a dead holder left is discarded without being saved
+
+State:
+- Its state, lock and queue lie under `<factory home>/reading-folders/`; its worktrees are named `read-<n>`
+
+Facts:
+- The cap is 4, 20 or 60 by memory (from 24 and 48 GiB) unless `FACTORY_READING_FOLDERS` is a positive integer
+- Tests and other commands that need dependencies do not run here; `borrowed-folder.ts` lends a prepared folder for them
+- A child never queues and may get a folder above the cap
 
 ## Directory
 

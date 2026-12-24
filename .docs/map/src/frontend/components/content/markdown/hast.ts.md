@@ -1,6 +1,16 @@
 # `src/frontend/components/content/markdown/hast.ts`
 
-The rendered markdown tree (hast) as the app's own steps read it: the fields they use, and the text of a node.
+Describes the parsed markdown tree for the app's own rendering steps, and reads the plain text of a part of it.
+
+Consumes:
+- The tree nodes (hast, the HTML form of parsed markdown) that Streamdown, the markdown renderer, builds and hands to components as `node`
+
+Provides:
+- One shared shape of a tree node for the formula, address and sortable table code
+- The joined text of a node and everything inside it, empty for a missing node
+
+Facts:
+- The shape lists only the fields the app uses, not the full hast format
 
 ## Directory
 

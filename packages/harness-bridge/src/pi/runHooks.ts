@@ -4,9 +4,12 @@
 //   a long poll of the service's `runUsage.next` (`service/runUsage.ts`) while a turn runs. Registering resolves once
 //   the service holds the subscription, so no run end after that is missed; earlier ones are not reported
 // - The stream resumes from its last cursor when the connection to the service is lost (the service was replaced or
-//   restarted), so a run end in between is still reported; a `cursor_expired` resumes from now. It gives up after
-//   `MAX_RESUME_ATTEMPTS` failures in a row, or when the session is gone. Reaching a service again ends the row: while
-//   a newer client replaces the services older clients start, a connection is lost several times without any event
+//   restarted), so a run end in between is still reported; a `cursor_expired` resumes from now. Before its first event
+//   that cursor is the position asked of the service ahead of the subscription. Exception: an older busy service that
+//   cannot tell it is followed from now, so there a loss before the first event misses the run ends in between
+// - Following gives up after `MAX_RESUME_ATTEMPTS` failures in a row, or when the session is gone. Reaching a service
+//   again ends the row: while a newer client replaces the services older clients start, a connection is lost several
+//   times without any event
 // - `onRunEnd`: one call per `turn.ended`, in order, one at a time; `result` is the event's (what `awaitTurn`
 //   answers), `finalText` the turn's last non-blank assistant item: from the events when this follower saw the turn
 //   start, else from the transcript. `continue` sends the message, queued behind a turn that started meanwhile;
@@ -51,6 +54,7 @@ import {
 
 import type { ServiceClient } from "./client";
 import type { ToolGate } from "./launch";
+import { SESSION_METHODS } from "./service/protocol";
 import { RUN_USAGE_METHODS, type RunUsagePoll, type RunUsageQuery, type RunUsageReport } from "./service/runUsage";
 import {
   TOOL_HOOK_METHODS,
@@ -224,6 +228,7 @@ class SessionFollower {
   /** Resolves once the service holds the subscription; rejects when the session cannot be followed. */
   readonly started: Promise<void>;
   private events: AsyncIterator<EngineEvent> | null = null;
+  /** Where the stream resumes: the last event taken, before the first one the position the subscription started at. */
   private cursor: Cursor | undefined;
   private isStopped = false;
 
@@ -267,7 +272,7 @@ class SessionFollower {
 
   private async start(): Promise<void> {
     try {
-      this.openEvents();
+      await this.openEvents();
       // Answered after the service took the subscription, which this connection sent first.
       await this.engine.getSession(this.session);
     } catch (error) {
@@ -278,8 +283,20 @@ class SessionFollower {
     }
   }
 
-  private openEvents(): void {
+  private async openEvents(): Promise<void> {
+    this.cursor ??= await this.currentCursor();
+    if (this.isStopped) return;
     this.events = this.engine.events({ session: this.session }, this.cursor)[Symbol.asyncIterator]();
+  }
+
+  /** The position of now in the session's events; `undefined` when an older busy service cannot tell it. */
+  private async currentCursor(): Promise<Cursor | undefined> {
+    try {
+      return await this.connection.call<Cursor>(SESSION_METHODS.currentCursor, { id: this.session });
+    } catch (error) {
+      if (error instanceof EngineError && error.code === "outdated") return undefined;
+      throw error;
+    }
   }
 
   private async follow(): Promise<void> {
@@ -291,7 +308,7 @@ class SessionFollower {
         if (isReopenNeeded) {
           // A call reconnects to the current service; the events are then read on that connection.
           await this.engine.getSession(this.session);
-          this.openEvents();
+          await this.openEvents();
           isReopenNeeded = false;
           failedAttempts = 0;
         }

@@ -3,20 +3,20 @@
 The conformance test kit: registers every test suite an engine adapter must pass to count as compatible.
 Entry: `harness-bridge/conformance`: the test kit an engine adapter's own tests run
 
-An engine adapter connects a coding agent (a harness) to harness-bridge. Its tests call this kit with a description of the adapter, the subject, and get all suites registered under its name in bun's test runner.
+An engine adapter connects a coding agent (a harness) to harness-bridge. Its tests call this kit with a description of the adapter, the subject, and get the suites registered under its name in bun's test runner.
 
 Consumes:
 - A conformance subject: how to connect, which harness and model to use, fresh workspaces and the messages that trigger each turn shape
 
 Provides:
-- One call that registers all suites for a subject
+- One call that registers all suites for a subject, the tool server suite only when the subject has both of its scenarios
 - The subject's types, for adapters that describe themselves
 
 Invariants:
 - A suite file runs only when it is registered here
 
 Facts:
-- Suites skip what the subject's harness does not declare, so a passing run proves only the declared capabilities plus the refusal of the others
+- Suites skip what the subject's harness does not declare, and some skip a declared capability whose optional scenario is missing, so a passing run does not prove every declared capability
 - The tool server suite reaches beyond the engine contract: it also uses `runRole` and `harness-bridge/tools`
 
 ## Directory

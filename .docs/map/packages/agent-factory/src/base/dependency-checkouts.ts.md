@@ -2,7 +2,7 @@
 
 Gives a wave's worktrees read-only checkouts of the other repositories its plan depends on.
 
-A plan can span repositories, so code of one wave may need another repository at an exact commit. Each such commit is checked out once per plan and linked under `.deps/` in every directory where the dependent code is edited, read or gated.
+A plan can span repositories, so code of one wave may need another repository at an exact commit. Each such commit is checked out once per plan and linked under `.deps/` in the folders of the wave's tasks, orchestrator and reviewers, of gate proofs and of the plan's landing; a scout's folder gets no links.
 
 Consumes:
 - A wave's dependencies: repository path and commit each
@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - `<dir>/.deps/<repository folder name>` holding exactly the given dependencies
-- The plan and dependencies of a folder, read back from its links alone
+- The plan and dependencies of a folder, read back from its links; each repository's path is asked of git in the linked checkout, which must still exist
 - Removal of all shared checkouts of a plan
 
 Invariants:

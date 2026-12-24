@@ -9,7 +9,7 @@ Provides:
 - The set of tools the tool host serves by default
 
 Invariants:
-- A tool that a role names must come from a module listed here, otherwise it is not served
+- A tool that a role names under the server `gigachad` must come from a module listed here, otherwise the tool server refuses the grant and a new thread of that role does not start
 
 ## Directory
 

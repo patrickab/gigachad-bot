@@ -13,7 +13,7 @@ Provides:
 - Text output capped at 6000 characters, with the full text retrievable by an id
 
 Invariants:
-- No command may name another session, profile or browser, or change launch settings: such flags and commands are refused
+- The flags and commands on the refusal lists, which would name another session, profile or browser or change launch settings, are refused; a command is compared by the first word only, so one written after a flag is not recognised
 - A command not known as read-only counts as an action, so it is refused while the user holds control
 - A batch stops at its first failing command
 

@@ -11,15 +11,19 @@
   own, this module run as `python -m`, which then starts the preview's processes: so `select` does not wait, and
   the start needs no one to ask for the status. While it works it is the state's process `COPY_PROCESS`: whatever ends
   the preview ends it too, and a state whose copying process is gone reads `failed`
-- Warm set: per repository the `WARM_PREVIEWS_PER_REPOSITORY` most recently selected previews run; a selection stops
-  the least recently selected others of its repository only
+- Warm set: per repository the most recently selected previews run, as many as the machine's `warm_previews`
+  (`lib.machine_settings`) and always the selected one; a selection stops the least recently selected others of its
+  repository only
 - Idle: `stop_idle` stops a running preview nobody selected for `IDLE_SECONDS`, unless an agent's browser holds a
   connection to its own gate; the browser selects again every few minutes while its tab is in view
 - After a preview was ready only a process that ended counts as a crash: one that runs but does not answer is
   reloading and reads `starting`. A crash restarts the preview on the next `status` or `select`, keeping its error;
   a preview that failed before it was ready stays `failed` until `select`
-- `select` raises `PreviewError` when a first selection gets no ports or empty database or the section is invalid; a
-  failed copy, setup or process leaves the preview `failed` instead
+- `select` raises `PreviewError` when a first selection gets no ports or empty database, the section is invalid or the
+  machine's settings cannot be read (nothing is started or stopped then); a failed copy, setup or process leaves the
+  preview `failed` instead. It also raises when the preview gate's address cannot be worked out
+- `status` answers `failed` without a URL and with the reason when a preview that starts or runs has no gate address.
+  It stores nothing then: the preview reads normally again once the address resolves
 - All three may block on subprocesses, the database and HTTP: callers run them with `asyncio.to_thread`
 """
 
@@ -66,9 +70,9 @@ from lib.factory_preview import (
     stop_preview,
     through_gate,
 )
+from lib.machine_settings import MachineFileError, MachineSettingsUnavailable, machine_settings
 
 KEY_PREFIX = "live-"
-WARM_PREVIEWS_PER_REPOSITORY = 2
 IDLE_SECONDS = 15 * 60
 # No process of a section can have this name: a `PortName` holds no dash.
 COPY_PROCESS = "database-copy"
@@ -122,29 +126,47 @@ def select(workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview | 
         config = _preview_config(worktree).live_variant()
     except PreviewNotConfigured:
         return None
+    try:
+        warm_previews = machine_settings().warm_previews
+    except (MachineFileError, MachineSettingsUnavailable) as exc:
+        raise PreviewError(str(exc)) from exc
     with _locked():
         _reap()
         state = _read(key) or _new_live_state(key, config, repo, worktree)
         state.selected_at = time.time()
-        _make_room_for(state)
+        _make_room_for(state, warm_previews)
         if _needs_start(state):
             _start(state, crash=_crash_error(state))
         else:
             _write_state(state)
-    return status(workspace_id)
+    state = _checked_state(key)
+    return None if state is None else _preview_of(state)
 
 
 def status(workspace_id: str) -> WorkspacePreview | None:
     """The workspace's preview; None when it was never selected or was forgotten."""
-    key = _key(workspace_id)
+    state = _checked_state(_key(workspace_id))
+    if state is None:
+        return None
+    try:
+        return _preview_of(state)
+    except PreviewError as exc:  # no gate address: it must not fail the requests that only show the preview
+        return _answer(state, "failed", url=None, error=str(exc))
+
+
+def _checked_state(key: str) -> LiveState | None:
+    """The preview's state, after a crash restarted it or an interrupted copy failed it."""
     _reap()
     state = _read(key)
     if state is not None and _crash_error(state) is not None:
         state = _restarted_after_crash(key)
     if state is not None and _is_copy_interrupted(state):
         state = _failed_after_interrupted_copy(key)
-    if state is None:
-        return None
+    return state
+
+
+def _preview_of(state: LiveState) -> WorkspacePreview:
+    """What *state* reads as now. `PreviewError` when it needs the preview gate's address and there is none."""
     if state.is_stopped:
         return _answer(state, "stopped", url=None)
     if state.is_failed:
@@ -153,7 +175,7 @@ def status(workspace_id: str) -> WorkspacePreview | None:
         return _answer(state, "starting", url=through_gate(state.url))
     preview = _status(state)
     if preview.state == "ready" and not state.was_ready:
-        _mark_ready(key, state.started_at)
+        _mark_ready(state.task_id, state.started_at)
     if preview.state == "failed" and state.was_ready:
         # Its processes run but do not all answer: one is reloading an edit.
         return _answer(state, "starting", url=through_gate(state.url))
@@ -238,14 +260,18 @@ def _new_live_state(key: str, config: PreviewConfig, repo: Path, worktree: Path)
     )
 
 
-def _make_room_for(selected: LiveState) -> None:
-    """Stop the running previews of *selected*'s repository beyond the most recently selected others it leaves room for."""
+def _make_room_for(selected: LiveState, warm_previews: int) -> None:
+    """Stop the running previews of *selected*'s repository beyond the most recently selected others it leaves room for.
+
+    *selected* takes one of the *warm_previews* and runs also when there are none.
+    """
     others = [
         state for state in _live_states()
         if state.repo == selected.repo and state.task_id != selected.task_id and not state.is_stopped
     ]
     others.sort(key=lambda state: state.selected_at, reverse=True)
-    for state in others[WARM_PREVIEWS_PER_REPOSITORY - 1 :]:
+    kept_count = max(warm_previews - 1, 0)
+    for state in others[kept_count:]:
         _stop(state)
 
 

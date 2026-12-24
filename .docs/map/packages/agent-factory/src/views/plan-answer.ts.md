@@ -7,7 +7,7 @@ A plan is a set of waves that lands on the target branch together. This computes
 Consumes:
 - The plan's recorded state and its brainstorm specifications
 - The plan's standing (waiting, running, stuck and why) as the plan domain judges it; no second rule here
-- The waves' folded logs; a final wave's kept run record is used for its cost instead of a fresh look
+- The waves' folded logs and a fresh look at each wave, final ones too; a wave's kept run record, once it has one, is used for its cost instead of the look's runs
 - The registered repositories, whose brainstorms are searched for a plan without a store
 
 Provides:

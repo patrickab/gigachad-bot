@@ -1,6 +1,6 @@
 # `packages/memory-store/ts/repo_map/analysis/cache.ts`
 
-On-disk cache of what parsing a source file yielded, so unchanged files are never parsed twice.
+On-disk cache of what parsing a source file yielded, so an unchanged file is not parsed again while its entry is kept.
 
 Parsing a file costs milliseconds and a WebAssembly load, while a map read touches thousands of files. The analysis asks this cache first and parses only what it lacks. Each result is written as soon as it is known, so a killed read resumes near where it stopped.
 
@@ -15,7 +15,7 @@ Provides:
 Invariants:
 - CORE_EXTRACTION_VERSION must be bumped whenever the generic extraction changes what a result holds, else old results keep being served
 - The entries directory's number must be bumped when the entry layout changes
-- Entries the running analysis read or wrote are never trimmed, so a read cannot evict its own results
+- Entries the running analysis read or wrote are never trimmed by that analysis, so a read cannot evict its own results; another process's trim can remove them
 - An entry is written to a temporary file and renamed, so a concurrent process never reads a half-written one
 
 State:

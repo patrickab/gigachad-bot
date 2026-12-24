@@ -13,11 +13,11 @@ Provides:
 
 Invariants:
 - Only listed subcommands run; `branch`, `tag`, `remote` and `worktree` only in their listing forms
-- Options that write a file or start a program are refused, also when abbreviated, since git accepts any unambiguous prefix of a long option
+- The options `--output`, `--open-files-in-pager`, `--upload-pack` and `--exec`, which write a file or start a program, are refused, also when abbreviated, since git accepts any unambiguous prefix of a long option
 
 Facts:
 - Shell metacharacters are refused although no shell runs: a model writing them expects chaining it would not get. This also refuses a search pattern that holds `|`, `<` or `;`
-- Every option starting with `-O` is refused for grep's pager, whichever the subcommand
+- Every option starting with `-O` is refused for grep's pager, whichever the subcommand; an `O` inside a cluster of short options (`-nO<pager>`) passes and starts the pager
 - Optional locks are switched off so that `git status` does not refresh the index
 
 ## Directory

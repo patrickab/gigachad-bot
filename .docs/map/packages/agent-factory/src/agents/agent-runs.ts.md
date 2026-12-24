@@ -15,7 +15,7 @@ Provides:
 Invariants:
 - A record is appended with a single write, so launches from different processes never tear a line
 - A rerun or follow-up in the same session appends another record; readers that want sessions must deduplicate
-- A session's threads are listed oldest first and a run resumes the last one
+- A session's threads are listed oldest first and a run resumes the last one, except that a scout, reviewer, architect or committer call resumes only a thread it started itself, and a thread the engine deleted is replaced by a new one
 - The module stays light: the runner, the slot host and scripts load it, so it imports no views, waves or scouts
 
 State:

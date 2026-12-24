@@ -2,7 +2,7 @@
 
 Actions on single coding tasks: list, inspect, start, message, retry, change, cancel, remove and wait for them
 
-A task is one piece of work an agent codes on its own branch, alone or as part of a wave. The file checks the parameters, hands over to the task and wave steps and shapes the answers for agents. Its wait action is how callers outside a Pi session learn that work has finished.
+A task is one piece of work an agent codes on its own branch, alone or as part of a wave. The file checks the parameters, hands over to the task and wave steps and shapes the answers for agents. Its wait action lets a caller that gets no notices, such as one outside a Pi session, block until work has finished.
 
 Consumes:
 - Task records and their steps, for lone tasks and tasks of a wave

@@ -14,10 +14,10 @@ Provides:
 
 Invariants:
 - The completion gateway's address and token are exported before the start: the service keeps the environment of whoever started it, and its Pi processes inherit it
-- Started before genai-host, whose own connection attempt would otherwise start the service inside genai-host
+- Started before genai-host, which does not start the service itself but waits for a running one
 
 Facts:
-- Production's environment file is read only when the unit names one, so development never picks it up
+- The environment file is read only when GIGACHAD_ENV_FILE names one: the systemd unit does, also when development uses it, while run.sh starts the script without one
 - Plain `bun` is required: `bun run` would put node_modules/.bin first on the PATH the Pi processes inherit
 - Missing bun is an error here, unlike in run-genai-host.sh
 

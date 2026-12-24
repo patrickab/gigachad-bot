@@ -2,7 +2,7 @@
 
 Computes the failure part of the factory's statistics: failed tool calls, probes and model provider incidents.
 
-A probe is a command that fails as a normal way of looking something up, such as listing a missing path; it is counted apart so that failure figures show real trouble.
+A probe is a tool call that fails as a normal way of looking something up, such as listing a missing path; it is counted apart so that failure figures show real trouble.
 
 Consumes:
 - Tool-failure entries and provider events that insights.ts has already read and limited to the scope
@@ -13,10 +13,10 @@ Provides:
 - The provider error log, oldest first, with counts per kind and per provider
 
 Invariants:
-- No covering log or no covered wave gives null (unknown), never an empty list or 0
+- Failures and probes are null (unknown) when insights.ts passes no entries, the error log when no wave is covered; a plan whose log file does not exist gives an empty list, not null
 
 Facts:
-- One provider incident records several events, so incidents are counted from `stop_reason` and `slow_response` only; summing the kinds overcounts
+- One provider incident can record several events, so incidents are counted from `stop_reason` and `slow_response` only; summing the kinds overcounts
 - Entries of roles that are no agent type, such as the supervisor, are left out of the tool counts
 - Over all waves every provider event is listed, those outside any wave included
 

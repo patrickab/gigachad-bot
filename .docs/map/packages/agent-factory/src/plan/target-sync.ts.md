@@ -2,7 +2,7 @@
 
 Keeps plan and wave branches up to date with the branch they came from, and tells a wave when that affects its tasks.
 
-Work on a branch that falls behind its target meets its conflicts late. Wave runners and target moves call this step, which merges the target into the open plans' central branches and those into the waves still building. A wave's orchestrator hears of it only when the move touches files of its unmerged tasks.
+Work on a branch that falls behind its target meets its conflicts late. Wave runners and target moves call this step, which merges the target into the open plans' central branches and those into the waves still building. A wave's orchestrator hears of it only when the move changes files its unmerged tasks touch or import.
 
 Consumes:
 - The gate state of the target's tip
@@ -14,7 +14,7 @@ Provides:
 - One sync record per new wave branch tip, with a message when a task is affected; only then is the wave's runner poked
 
 Invariants:
-- Only the target is gated: plan and wave branches move by factory merges alone and are merged ungated
+- Only the target is gated: plan and wave branches are merged ungated, also when an agent moved a central branch by hand to resolve a conflict
 - A wave whose review has begun takes no merge
 - One sync per repository and target at a time; a second caller returns at once instead of waiting
 

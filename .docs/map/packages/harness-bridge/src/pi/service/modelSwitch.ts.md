@@ -15,7 +15,7 @@ Invariants:
 - A passed thinking level is set after the model, because switching the model can move the level
 
 Facts:
-- No Pi process is started for a switch: the next one reads the change from the file
+- No Pi process of the session is started for a switch: the next one reads the change from the file
 - A model alone behaves differently by case: a running Pi applies its configured level for that model, without a process the recorded level stays
 - A switch through a running Pi takes no writer lock, so the check for a Pi outside the service does not apply to it
 - The entries appended directly hang on the file's last entry

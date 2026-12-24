@@ -1,15 +1,15 @@
 # `packages/agent-factory/src/workspace/target-moved-runner.ts`
 
-Background process started when a target branch moved; syncs everything that lands on that branch.
-Entry: Detached process that syncs all dependents of a moved target branch
+Background process started when a target branch moved; syncs the plans, waves and workspaces that land on it.
+Entry: Detached process that syncs the dependents of a moved target branch
 
-Syncing all dependents can take long, so whoever moved the branch starts this process and goes on. It takes a repository and a branch name and hands them to the pass that syncs plans, waves and workspaces.
+Syncing the dependents can take long, so the factory starts this process and goes on: after a landing, a passed proof or a reported move, or when a workspace comes to rest behind its target. Without an open or conflicting workspace in the repository it starts none. It takes a repository and a branch name and hands them to the pass that syncs plans, waves and workspaces.
 
 Consumes:
 - Two command-line arguments: the repository path and the target branch
 
 Provides:
-- A serialized sync per repository and target; a failure is written to stderr with exit code 1
+- A serialized sync per repository and target; an error outside the single syncs is written to stderr with exit code 1, a failing sync of a plan, wave or workspace is only logged
 
 Invariants:
 - Runs of one repository and target wait for each other without a timeout, so the last run always sees the last tip

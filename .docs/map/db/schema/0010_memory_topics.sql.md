@@ -2,7 +2,7 @@
 
 Rewrites stored memory files from `category` to `topic`: file names and JSON fields.
 
-Memory (facts about the user or a project) was stored as JSON documents when this step was written. It converts the content in place, so code that reads the new names finds the old data.
+Memory (facts about the user or a project) was stored as JSON documents when this step was written. It converts the content in place. No code reads these documents any more: memory lives in genai-host's user memory.
 
 Consumes:
 - The global and per-project memory documents, as UTF-8 JSON arrays

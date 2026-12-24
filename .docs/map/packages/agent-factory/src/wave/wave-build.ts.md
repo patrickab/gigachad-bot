@@ -14,22 +14,22 @@ Provides:
 - One look at an orchestrating or building wave, answering whether to look again, wait for a poke or rest
 - The ruling turn of the orchestrator on a blocked task, or with no task on the wave's own rejection or failed suites
 - The decision when queued handoffs, syncs, messages and contract changes are worth waking the orchestrator for
-- The changelog entry of a reviewed wave, recorded in its log before the merge
+- The changelog entry of a reviewed wave that has an orchestrator, recorded in its log before the merge
 
 Invariants:
-- A wave goes to review only when no background job runs, nothing was handed over or started in the look, and every wave it is stacked on has merged
+- A building wave goes to review only when no background job runs, nothing was handed over or started in the look, and every wave it is stacked on has merged; a retry of a blocked wave can send it there directly
 - Orchestrator turns are picked in a fixed order: a coder's question, a ruling, the orchestrating turn, a relay turn
 - No turn is picked when the recorded stage differs from the look's stage: a turn that ended meanwhile may have moved the wave
 - An orchestrating wave never blocks on a failed proof or a failed launch; that is left to its building stage
 - A ruling's closing is logged before the ruling event, so the plan report reads the closing as it stands after the ruling
-- Writing the changelog entry never holds back the merge: a failure is recorded as an empty entry, which is not tried again
+- Failing to write the changelog entry does not stop the merge: it is recorded as an empty entry, which is not tried again; the merge waits while the entry is written
 
 Facts:
 - The factory never answers a coder's question itself: one the orchestrator left open gets a note to the supervisor
 - A task still in waiting_answer while a runner delivers the answer counts as answered: the message call returns before the state changes
 - Supervisor messages and contract changes wake the orchestrator at once; handoffs wait until a decision nears, 10 minutes at most; syncs have no time limit
 - Started tasks stacked on a cancelled task are cancelled too; the note about it doubles as the marker that stops a second cancel
-- A turn that ends without tasks keeps the wave orchestrating and resting until waves.message answers the orchestrator's question
+- A turn that ends with a closing while the wave holds no task keeps the wave orchestrating and resting until waves.message answers the orchestrator's question or a task is added
 - A goal changed during a turn keeps the wave orchestrating instead of letting it build on the old goal
 - An orchestrating turn that changed files in its folder blocks the wave, even when it ended with a closing
 

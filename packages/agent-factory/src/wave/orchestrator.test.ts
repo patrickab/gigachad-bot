@@ -7,7 +7,7 @@ import { beforeEach, expect } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ORCHESTRATION_DONE_TOOL, ORCHESTRATOR_TURN_LOCK, orchestrationClosing, orchestratorHome, answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation } from "./orchestrator.ts";
-import { caseDir, caseTests, commitSettings, fakePiEngine, git, makeRepo, noted, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { caseDir, caseTests, commitSettings, fakePiEngine, git, makeRepo, noted, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { writeStore } from "../base/store-test-kit.ts";
@@ -265,7 +265,7 @@ test("the brief puts the parts shared by the plan's waves first and the wave's o
   for (const text of ["OWN-GOAL", "The wave serves the specifications: g1", "## What runs now", "## The plan's scouts", "The wave's own contract"]) expect(brief.indexOf(text)).toBeGreaterThan(waveStart);
 }, 30_000);
 test("the brief's free pi-slots count no slot for the orchestrator's own turn", async () => {
-  process.env.FACTORY_PI_SLOTS = "3";
+  setMachine({ agentSlots: 3 });
   const { id, repo } = await orchestrateableWave("GOAL", []);
   await orchestrate(id, repo);
   expect(briefOf(id)).toContain("Free pi-slots: 3 of 3.\n");

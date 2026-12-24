@@ -12,7 +12,7 @@ Consumes:
 Provides:
 - The due plans of a brainstorm with the waves each start declared or why it failed
 - A variant for landings and wave runners that never throws: its failure becomes a tool failure of the factory
-- One attention note per waiting plan and cancelled or stuck plan it waits for, and one per plan whose due start was refused
+- One attention note per waiting plan and cancelled or stuck plan it waits for, and one per plan with links to other plans whose due start was refused
 
 Invariants:
 - Notes are looked up and written under one lock, so runs at the same time write each once

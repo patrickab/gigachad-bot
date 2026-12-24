@@ -1,5 +1,5 @@
 # Backend settings read from the environment: storage roots, CORS origins, production checks, the session sweep,
-# a preview's own threads.
+# a preview's own threads, the home folders shared with other programs (Pi's agent folder, the memory store).
 # Invariants: CORS_ORIGINS is the owner's list only. The desktop origin tauri://localhost is always trusted, unlisted: no web
 # page can send that Origin, so only the desktop app can, and access to the host stays Tailscale-only.
 
@@ -22,6 +22,16 @@ CORS_ORIGINS = [origin.strip() for origin in os.environ.get("GIGACHAD_CORS_ORIGI
 def state_dir() -> Path:
     """Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call."""
     return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "gigachad-bot"
+
+
+def pi_agent_dir() -> Path:
+    """Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every call."""
+    return Path(os.environ.get("PI_CODING_AGENT_DIR") or "~/.pi/agent").expanduser()
+
+
+def memory_store_root() -> Path:
+    """The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call."""
+    return Path(os.environ.get("MEMORY_STORE_ROOT") or "~/.pi/memory_store").expanduser()
 
 
 def is_production() -> bool:

@@ -9,15 +9,15 @@ Consumes:
 - The worktree pool, for a review folder with the wave's cross-repository dependencies
 
 Provides:
-- The one way the runner changes a wave's stage, which also saves the kept record at a final stage
+- The stage change with which the runner's build, review and merge steps end, which also saves the kept record at a final stage; a queued wave's start and the automatic retry append their stage events themselves
 - The review folder: leased when a step needs it, the held one reused until it is released
 - Background jobs that poke the wave when they changed something
 - A clean stop: running commands and agents are cancelled, and jobs can be awaited before the process ends
 
 Invariants:
-- A stage change is recorded only if the wave is still at the stage it leaves: tasks added meanwhile win
-- A stopping runner records nothing but a merge that already landed: a step cut short says nothing about the wave
-- No filesystem path reaches a stage's stored detail; the text with its paths goes only to the process log
+- A stage change is recorded only if the wave is still at the stage it leaves: tasks added to a reviewing wave win, tasks added to a building one do not stop its change to reviewing
+- While the runner stops, this stage change records nothing but a merge that already landed: a step cut short says nothing about the wave
+- This stage change stores its detail without absolute paths, those in the repository made relative; the text with its paths goes only to the process log
 - At most one orchestrator turn and one review per task run at a time
 
 State:
@@ -71,7 +71,7 @@ Facts:
 | [`isJobRunning`](#interface-isJobRunning) | function | ×2 | ×4 | Whether the background job `kind` runs; without `kind`, whether any does. | `packages/agent-factory/src/wave/wave-process.ts:152-154` |
 | [`moveStage`](#interface-moveStage) | function | ×2 | ×6 | The one stage change of the runner: a compare-and-append on `from` (`appendWaveEvents`), the change chosen under the… | `packages/agent-factory/src/wave/wave-process.ts:70-90` |
 | [`releaseReviewSlot`](#interface-releaseReviewSlot) | function | ×2 | ×4 | Releases the held review folder, its HEAD detached so the branch is free; idempotent. | `packages/agent-factory/src/wave/wave-process.ts:130-134` |
-| [`reviewEachDeps`](#interface-reviewEachDeps) | constant | ×2 | ×2 | The review queue's process-wide part (`review-each.ts`). | `packages/agent-factory/src/wave/wave-process.ts:183-187` |
+| [`reviewEachDeps`](#interface-reviewEachDeps) | constant | ×2 | ×2 | The review queue's process-wide part (`review-each.ts`). | `packages/agent-factory/src/wave/wave-process.ts:183-188` |
 | [`targetConfig`](#interface-targetConfig) | function | ×2 | ×3 | The rules of the target's tip. | `packages/agent-factory/src/wave/wave-process.ts:110-113` |
 | [`FactoryToolCall`](#interface-FactoryToolCall) | type | ×1 | ×3 | The `factory` tool (`callFactoryTool`) called as the supervisor by the wave's modules (plan stage: `plans.finish`,… | `packages/agent-factory/src/wave/wave-process.ts:50` |
 | [`MARKER_POLL_MS`](#interface-MARKER_POLL_MS) | constant | ×1 | ×1 | How often the wait looks for the poke marker. | `packages/agent-factory/src/wave/wave-process.ts:24` |
@@ -173,7 +173,7 @@ Releases the held review folder, its HEAD detached so the branch is free; idempo
 
 <a id="interface-reviewEachDeps"></a>
 
-**`reviewEachDeps`** · `packages/agent-factory/src/wave/wave-process.ts:183-187` · constant · ×2 files · ×2 uses
+**`reviewEachDeps`** · `packages/agent-factory/src/wave/wave-process.ts:183-188` · constant · ×2 files · ×2 uses
 
 ```ts
 export const reviewEachDeps: Omit<ReviewEachDeps, "log" | "env">

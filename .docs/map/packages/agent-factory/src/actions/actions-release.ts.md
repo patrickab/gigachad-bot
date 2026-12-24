@@ -2,7 +2,7 @@
 
 Actions to check whether the factory's own installed release is out of date and to promote a newer one
 
-The factory runs from a released copy of its own repository, not from the working checkout. These actions compare that copy with master and switch it in the background once the scenario tests pass.
+The factory runs from a released copy of its own repository, not from the working checkout. These actions compare that copy with master and switch it in the background once the scenario tests and the promotion's later steps pass.
 
 Consumes:
 - The factory's own repository; any other one is refused
@@ -12,7 +12,7 @@ Provides:
 - A promotion started in the background
 
 Facts:
-- Promotion is refused while any task, wave or other promotion runs
+- Promotion is refused while any task or wave runs, while another promotion started by this action runs, and when master has no commit for the factory that the release lacks; one started by the release script itself is not seen
 - The start answers at once; the outcome is read from the status
 - Open Pi sessions keep the release they started with until reloaded
 

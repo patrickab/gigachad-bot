@@ -2,7 +2,7 @@
 
 Stores, opens, renames and releases workspaces: long-lived worktrees for agents outside the factory.
 
-A workspace gives an outside agent its own branch and prepared folder, forked from the branch it will later land on. This file owns the record of each one, which the sync, review, landing and full-run steps read and update. A workspace ends only by a landing or an explicit release, never by age, because it may hold the only copy of its work.
+A workspace gives an outside agent its own branch and prepared folder, forked from the branch it will later land on. This file owns the record of each one, which the sync, review, landing and full-run steps read and update. The factory ends a workspace only by a landing or an explicit release, never on its own by age, because it may hold the only copy of its work; the app's backend asks for the release of one that rests unused.
 
 Consumes:
 - The slot pool: a workspace's folder is a slot pinned to it, within the machine's cap
@@ -12,17 +12,17 @@ Consumes:
 Provides:
 - Locked read and write of a workspace record, and lookup by id or unique prefix
 - The published view of a workspace, with its branch position, summed cost and full-run state
-- The branches a workspace can fork from and land on, and whether a landing on its target is pushed
+- The branches a workspace can fork from and land on, and whether a landing on its target is published (pushed unless the repository sets `push: false`, and the after-land hook)
 - Storage of the commit message, the changelog entry and the thread to ask, for the coming landing
 - Whether any session, or any other than a given one, is in a turn, and the refusal as `busy` while one is
 
 Invariants:
 - A record is written only under its lock; steps that must not meet a starting landing or review hold the lock throughout
-- A release without a landing first commits all open work onto the branch, then frees the slot
-- The branch is deleted only when the target holds every commit of it
+- A release without a landing first commits all open work but git-ignored files onto the branch, then frees the slot
+- A release deletes the branch only when the target holds every commit of it
 - The commit message and changelog entry cannot change while the workspace lands or after it ended
 - A failed open unpins the slot and deletes the new branch
-- No release while an agent's turn runs in the worktree: it fails as `busy` and changes nothing
+- No release while a session holds a turn lock of the workspace: it fails as `busy` and changes nothing; an agent that announces no turns is not seen
 - Whether a turn runs must be read under the record's lock
 
 State:
@@ -33,7 +33,7 @@ Facts:
 - A release frees the slot before it clears the record's path: one cut short in between leaves a path another workspace can then hold
 - A full run recorded as `running` whose lock is free is shown as `error`; the record is read again after the lock check, as the runner writes the end before it gives up the lock
 - Only the default branch is published (push and after-land hook); any other target stays local
-- Open work is committed from a tree snapshot without touching index or files, so nothing is lost even in the middle of a rebase
+- Open work is committed from a tree snapshot without touching index or files, so the commit holds it even in the middle of a rebase
 - A new branch name is checked as a full ref, because git's branch check would expand `@{-N}` to another branch
 - Records of older releases lack some optional fields, so absence has a meaning of its own
 

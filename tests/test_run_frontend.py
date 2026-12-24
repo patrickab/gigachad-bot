@@ -1,6 +1,7 @@
-"""run-frontend.sh under run.sh (FRONTEND_FOLLOW_DEPS=1), against a real git repository and a fake npm."""
+"""run-frontend.sh, mostly under run.sh (FRONTEND_FOLLOW_DEPS=1), against a real git repository and a fake npm."""
 
 from collections.abc import Callable
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -23,8 +24,11 @@ def _git(root: Path, *arguments: str) -> None:
     subprocess.run(["git", *identity, *arguments], cwd=root, check=True, capture_output=True)
 
 
-def _start(root: Path, npm: str) -> subprocess.Popen[str]:
-    """Start the launcher in a repository at *root* whose dev server runs the bash script *npm*."""
+def _start(root: Path, npm: str, *, follow_deps: str = "1", frontend_port: int | None = None) -> subprocess.Popen[str]:
+    """Start the launcher in a repository at *root* whose dev server runs the bash script *npm*.
+
+    *frontend_port* replaces the development frontend's port in its deploy/addresses.json.
+    """
     frontend = root / "src/frontend"
     (frontend / "node_modules").mkdir(parents=True)
     (frontend / "node_modules/.package-lock.json").write_text("{}")
@@ -32,6 +36,11 @@ def _start(root: Path, npm: str) -> subprocess.Popen[str]:
         (frontend / name).write_text("old\n")
     shutil.copy(REPOSITORY / "run-frontend.sh", root)
     shutil.copytree(REPOSITORY / "deploy", root / "deploy")
+    if frontend_port is not None:
+        addresses_file = root / "deploy/addresses.json"
+        addresses = json.loads(addresses_file.read_text())
+        addresses["development"]["frontend"]["port"] = frontend_port
+        addresses_file.write_text(json.dumps(addresses))
     _git(root, "init", "-q")
     _git(root, "add", "src/frontend/package.json", "src/frontend/package-lock.json", "src/frontend/.npmrc")
     _git(root, "commit", "-qm", "start")
@@ -42,7 +51,7 @@ def _start(root: Path, npm: str) -> subprocess.Popen[str]:
     fake_command(binaries, "sleep", SLEEP)
     environment = environment_with(
         binaries,
-        FRONTEND_FOLLOW_DEPS="1",
+        FRONTEND_FOLLOW_DEPS=follow_deps,
         GIGACHAD_DEPS_SYNCED="1",
         XDG_CONFIG_HOME=str(root / "config"),
         WATCH_ROUNDS=str(root / "watch-rounds"),
@@ -82,6 +91,15 @@ def _replace_packages(launcher: subprocess.Popen[str], root: Path) -> None:
     assert _is_kept_running(launcher, root), "an install under way is no change yet"
     (root / "src/frontend/node_modules").mkdir()
     (root / "src/frontend/node_modules/.package-lock.json").write_text("{}")
+
+
+@pytest.mark.parametrize("follow_deps", ["0", "1"])
+def test_the_dev_server_gets_the_port_of_the_addresses_file(tmp_path: Path, follow_deps: str) -> None:
+    npm = f'printf "%s\\n" "$@" >{tmp_path}/npm-arguments\n'
+    _start(tmp_path, npm, follow_deps=follow_deps, frontend_port=45999).wait(timeout=20)
+    arguments = (tmp_path / "npm-arguments").read_text().splitlines()
+    # What follows `--` npm passes on to `next dev`.
+    assert arguments[arguments.index("--") + 1 :] == ["-p", "45999"]
 
 
 @pytest.mark.parametrize("change", [_commit_lock, _replace_packages])

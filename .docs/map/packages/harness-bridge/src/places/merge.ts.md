@@ -2,14 +2,14 @@
 
 Merges the layered agent settings into one agent definition and records which layer set each value.
 
-Settings for an agent thread come from several layers: global, role, project and the thread itself. This is the only place that decides which wins, so running a role and resolving a thread's place give the same result. It also flattens a role and the base roles it includes into a single layer.
+Settings for an agent thread come from several layers: global, role, project and the thread itself. Running a role and resolving a thread's place both merge their layers here, so they follow the same rules; which layer's role pick wins is decided while resolving the place, and a loaded role's defaults and handoff while reading its chain. It also flattens a role and the base roles it includes into a single layer.
 
 Consumes:
 - Parsed layers with resolved paths, ordered lowest precedence first
 - The workspace on disk, only to check whether `workspace:` context files exist
 
 Provides:
-- The agent definition for one harness, plus the origin of every value and of every hidden item
+- The agent definition for one harness, plus the origin of the values the layers set, except harness extras that are no mapping, and of every hidden item
 - A role chain flattened to one layer whose hides still apply to the places below it
 
 Invariants:
@@ -32,6 +32,7 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
+- [`packages/harness-bridge/src/places/expandHome.ts`](expandHome.ts.md)
 - [`packages/harness-bridge/src/places/layer.ts`](layer.ts.md)
 - [`packages/harness-bridge/src/places/types.ts`](types.ts.md)
 - [`packages/harness-bridge/src/roles/role.ts`](../roles/role.ts.md)

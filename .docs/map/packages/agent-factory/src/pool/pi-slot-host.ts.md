@@ -5,14 +5,14 @@ Launches an agent in a work folder's warm Pi process and records the launch, its
 This is the caller's side of the per-folder host process that keeps Pi running between agents. It starts the host or replaces an outdated one, hands over the assignment and gives the launcher a handle to message, abort and close the agent. It also writes the facts about each launch that the factory's statistics are built from.
 
 Consumes:
-- A lease on a pi-slot: its folder, its host lock and the release to call at the end
+- A lease on a pi-slot or a reading folder: its folder, its host lock and the release to call at the end
 - The configured factory extensions: one that is missing makes the launch fail and is named
 - Pi's event stream, for retries, abnormal stops and response times
 
 Provides:
 - The socket protocol and file layout that the host process in pi-slot-host-runner.ts implements
 - Reading a socket's lines so that a reset connection only ends the lines, for both sides of the protocol
-- A running agent whose close also releases the slot
+- A running agent whose close also calls the release it was given; the task runner and the role child pass one that does nothing and free the folder themselves
 - A code stamp (Pi binary, factory release, extension versions) that decides whether a running host is outdated
 - Run facts of a launch: the launch itself, slot wait and agent time spans, provider events
 

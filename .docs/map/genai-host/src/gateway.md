@@ -24,10 +24,14 @@ A request arrives at the routes in `index.ts`, which hand its body on unchanged 
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`completionBridge.ts`](gateway/completionBridge.ts.md) | Chooses which coding harness runs model completions here: Anthropic through OMP when installed, the rest through Pi. |
-| [`extension.ts`](gateway/extension.ts.md)               | Locates the Pi extension that makes a Pi child process use this genai-host as its model provider. |
+| [`completionBridge.ts`](gateway/completionBridge.ts.md) | Chooses which coding harness runs model completions here: Anthropic via OMP if set up and enabled, the rest via Pi. |
+| [`extension.ts`](gateway/extension.ts.md)               | Locates the Pi extension that offers a Pi child process this genai-host's models for providers it has no login for. |
 | [`index.ts`](gateway/index.ts.md)                       | Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota. |
-| [`previewModel.ts`](gateway/previewModel.ts.md)         | Pins every model call of a genai-host to one model named in the environment, so review previews stay cheap. |
+| [`previewModel.ts`](gateway/previewModel.ts.md)         | Pins a genai-host's chat completions and agent threads to one model from the environment, so review previews stay cheap. |
+
+## Imports from
+
+- [`deploy/`](../../deploy.md)
 
 ## Imported by
 
@@ -39,7 +43,7 @@ A request arrives at the routes in `index.ts`, which hand its body on unchanged 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PREVIEW_MODEL`](gateway/previewModel.ts.md#interface-PREVIEW_MODEL) | constant | ×1 | ×1 | This genai-host's pinned model, undefined when not pinned. | `genai-host/src/gateway/previewModel.ts:34` |
-| [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi. | `genai-host/src/gateway/completionBridge.ts:15` |
+| [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi. | `genai-host/src/gateway/completionBridge.ts:23-26` |
 | [`handleGateway`](gateway/index.ts.md#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:110` |
 
 **`PREVIEW_MODEL`** · `genai-host/src/gateway/previewModel.ts:34` · constant · ×1 files · ×1 uses
@@ -50,7 +54,7 @@ export const PREVIEW_MODEL: string | undefined
 
 This genai-host's pinned model, undefined when not pinned.
 
-**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:15` · constant · ×1 files · ×1 uses
+**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:23-26` · constant · ×1 files · ×1 uses
 
 ```ts
 export const completionBridge: CompletionBridge

@@ -9,7 +9,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { homedir } from "node:os";
 
-export const stateDir = `${process.env.XDG_STATE_HOME ?? `${homedir()}/.local/state`}/gigachad-bot`;
+/** An empty `XDG_STATE_HOME` counts as unset, as in `state_dir()` of `src/config.py`: both sides must find the same token files. */
+export const stateDir = `${process.env.XDG_STATE_HOME || `${homedir()}/.local/state`}/gigachad-bot`;
 export const tokenPath = process.env.GENAI_HOST_TOKEN_FILE ?? `${stateDir}/genai-host.token`;
 export const gatewayTokenPath = process.env.PI_GATEWAY_TOKEN_FILE ?? `${stateDir}/pi-gateway.token`;
 

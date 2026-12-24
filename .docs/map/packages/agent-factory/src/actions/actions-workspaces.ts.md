@@ -2,7 +2,7 @@
 
 Actions on workspaces, long-lived worktrees outside agents work in: open, sync, review, land, rename, release
 
-A workspace lets an agent the factory does not run, such as a chat thread, work on its own branch and still land through the factory's checks. Landing and review run in the background; the caller waits for them with the tasks' wait action.
+A workspace lets an agent the factory does not run, such as a chat thread, work on its own branch and still land through the factory's checks. Landing and review run in the background; a caller can wait for them with the tasks' wait action or, as gigachad's backend does, watch the records.
 
 Consumes:
 - Workspace records and the jobs that sync, land and review them
@@ -21,7 +21,7 @@ Invariants:
 Facts:
 - Reading one or listing restarts a landing or review interrupted by a restart, which is why both count as mutating
 - No code decides anything by the last activity time; it is only part of the answer
-- Only a released workspace can be gone on with; the new one gets an id of its own and works on the released one's branch, or on a fresh branch from it while another worktree has it checked out
+- Only a released workspace can be gone on with; the new one gets an id of its own and works on the released one's branch, or on a fresh branch from it while another worktree has it checked out; when that branch is gone, on a fresh one from its last commit if the target lacks it, else from the target
 - Syncing belongs at the agent's turn boundary, never while its tool runs; it merges, so conflicts are left as markers in the files
 - Landing on a branch other than the default neither pushes nor runs the after-landing commands, and records no changelog entry
 - Skipping the gates lands ahead of the merge queue and is meant only for an explicit request of the user

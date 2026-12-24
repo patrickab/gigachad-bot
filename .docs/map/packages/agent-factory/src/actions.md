@@ -45,7 +45,7 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 | [`actions-scouts.ts`](actions/actions-scouts.ts.md)         | Actions to send a read-only scout that answers a question about the code, and to read its report |
 | [`actions-settings.ts`](actions/actions-settings.ts.md)     | Actions for setting the factory up: allowed models, registered repositories, branches, settings and factory.yaml |
 | [`actions-tasks.ts`](actions/actions-tasks.ts.md)           | Actions on single coding tasks: list, inspect, start, message, retry, change, cancel, remove and wait for them |
-| [`actions-test-kit.ts`](actions/actions-test-kit.ts.md)     | What the tests of the actions share beside `core-test-kit.ts`: a stub of the task runners, for tests of what an action… |
+| [`actions-test-kit.ts`](actions/actions-test-kit.ts.md)     | Test helper that replaces the process running a factory task, so action tests start no real agent |
 | [`actions-waves.ts`](actions/actions-waves.ts.md)           | Actions on waves, groups of tasks built on one branch: declare, extend, inspect, retry, change, message, cancel |
 | [`actions-workspaces.ts`](actions/actions-workspaces.ts.md) | Actions on workspaces, long-lived worktrees outside agents work in: open, sync, review, land, rename, release |
 | [`factory-tool.ts`](actions/factory-tool.ts.md)             | Builds the one `factory` tool agents call: its description, its schema and the text and card of each answer |
@@ -53,7 +53,7 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 
 ## Entry points
 
-- [`packages/agent-factory/src/actions/factory-tool.ts`](actions/factory-tool.ts.md) — The `factory` tool call of the supervisor and of a wave's orchestrator
+- [`packages/agent-factory/src/actions/factory-tool.ts`](actions/factory-tool.ts.md) — The `factory` tool call of the supervisor and of every agent role with factory actions, such as coder or orchestrator
 - [`packages/agent-factory/src/actions/namespaces.ts`](actions/namespaces.ts.md) — Every factory action, called by name with JSON parameters
 
 ## Imports from

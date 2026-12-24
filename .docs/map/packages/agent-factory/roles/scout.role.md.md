@@ -19,7 +19,7 @@ Invariants:
 
 Facts:
 - Designs and proposals are kept out of the map: what the caller has to decide goes into the report
-- The answer schema holds the report as one text, so its sections are fixed by the prompt alone
+- The answer schema holds the report as one text, so it does not check the sections; the prompt has to name each section listed in `src/agents/prompts.ts`, or that module fails to load
 - The model named in the file is a placeholder the role file format requires, never the one used
 
 ## Directory

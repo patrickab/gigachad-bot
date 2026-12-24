@@ -1,6 +1,25 @@
 # `packages/memory-store/ts/exploration/cli.ts`
 
-The command line of the exploration plugin, reached as `memory-store exploration ...` through `ts/cli/main.ts`.
+The `memory-store exploration` command: start a search for problems in a repository, record, judge and report findings.
+
+It lets a person or an agent with a shell work on an exploration, a shared collection of problems found in one repository. Adding, listing and judging go through the same tool that agents get, so shell and tool give the same answers and refusals.
+
+Consumes:
+- The exploration plugin's role tools: `add` and `list` act as a finder, `judge` acts as a judge
+- Data for start, add and judge as one JSON object, from `--data` or else from stdin
+
+Provides:
+- One invocation as exit code, stdout and stderr, which the memory-store command line passes on
+- Exit 2 with the usage text for a wrong call, exit 1 for invalid JSON, a refusal of the tool or an error of the store
+
+Invariants:
+- An option a command does not take is refused, not ignored
+
+Facts:
+- Data is one JSON object instead of a flag per field, because evidence holds backticks and quotes that break in a shell
+- `judge` needs `--seq`, the sequence number at which `list` last showed the finding
+- Errors other than usage, command and memory-store errors are thrown to the caller
+- `-h` or `--help` anywhere in the arguments shows the usage and runs nothing
 
 ## Directory
 

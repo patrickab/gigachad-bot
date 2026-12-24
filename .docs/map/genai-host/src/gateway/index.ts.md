@@ -19,7 +19,7 @@ Invariants:
 
 Facts:
 - Cancelling the response does not end the chunk iterator itself: the bridge has to stop on the abort signal
-- An upstream's own error body is passed through unchanged; only without one is an OpenAI-style error built
+- On the completion routes an upstream's own error body is passed through unchanged, and only without one is an OpenAI-style error built; /usage answers its own {message, status} error and drops such a body
 - An error of unknown status answers 500 on the completion routes but 502 on /usage
 
 ## Directory

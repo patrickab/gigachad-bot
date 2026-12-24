@@ -139,17 +139,17 @@ def client(owner_id: UUID, postgres_pool, monkeypatch: pytest.MonkeyPatch):
 
 
 async def test_an_unowned_settled_terminal_session_is_adopted_once_and_a_fresh_one_is_left_to_its_creator(
-    postgres_pool, owners, fake, tmp_path
+    postgres_pool, owners, fake, scratch_pi_agent_dir
 ) -> None:
     for session_id in ("terminal", "theirs", "being-created"):
-        _terminal_session(tmp_path, session_id)
+        _terminal_session(scratch_pi_agent_dir, session_id)
     other_user = ThreadOwners(postgres_pool, create_user(postgres_pool, "other@example.test"))
     other_user.register("theirs")
     just_now = datetime.now(UTC).isoformat()
     fake.sessions = [_summary("terminal"), _summary("theirs"), _summary("being-created", created_at=just_now)]
 
-    first = await factory_sessions.sweep(postgres_pool, tmp_path)
-    again = await factory_sessions.sweep(postgres_pool, tmp_path)
+    first = await factory_sessions.sweep(postgres_pool)
+    again = await factory_sessions.sweep(postgres_pool)
     other_user.register("being-created")
 
     assert (first, again) == (1, 0)
@@ -161,23 +161,23 @@ async def test_an_unowned_settled_terminal_session_is_adopted_once_and_a_fresh_o
 
 @pytest.mark.parametrize("configured_login", [None, OWNER_LOGIN])
 async def test_until_the_owner_resolves_the_sweep_adopts_nothing_and_warns_once(
-    postgres_pool, fake, tmp_path, caplog, monkeypatch: pytest.MonkeyPatch, configured_login
+    postgres_pool, fake, scratch_pi_agent_dir, caplog, monkeypatch: pytest.MonkeyPatch, configured_login
 ) -> None:
     """A configured login without a user row yet, or no login at all: nothing is adopted, one warning per reason."""
     if configured_login is None:
         monkeypatch.delenv("GIGACHAD_SESSION_OWNER_LOGIN")
     create_user(postgres_pool)
-    _terminal_session(tmp_path, "terminal")
+    _terminal_session(scratch_pi_agent_dir, "terminal")
     fake.sessions = [_summary("terminal")]
 
     with caplog.at_level("WARNING", logger=factory_sessions.log.name):
-        unresolved = [await factory_sessions.sweep(postgres_pool, tmp_path) for _ in range(2)]
+        unresolved = [await factory_sessions.sweep(postgres_pool) for _ in range(2)]
         warnings_while_unresolved = _sweep_warnings(caplog)
         monkeypatch.setenv("GIGACHAD_SESSION_OWNER_LOGIN", OWNER_LOGIN)
         owners = ThreadOwners(postgres_pool, create_user(postgres_pool, OWNER_LOGIN))
-        resolved = await factory_sessions.sweep(postgres_pool, tmp_path)
+        resolved = await factory_sessions.sweep(postgres_pool)
         monkeypatch.delenv("GIGACHAD_SESSION_OWNER_LOGIN")
-        unresolved_again = [await factory_sessions.sweep(postgres_pool, tmp_path) for _ in range(2)]
+        unresolved_again = [await factory_sessions.sweep(postgres_pool) for _ in range(2)]
 
     assert (unresolved, resolved, unresolved_again) == ([0, 0], 1, [0, 0])
     assert owners.listed() == ["terminal"]
@@ -196,52 +196,52 @@ def _record_created_by_another_backend(*thread_ids: str) -> None:
 
 
 async def test_a_nested_session_another_backend_created_is_not_adopted_but_a_terminal_one_is(
-    postgres_pool, owners, fake, tmp_path
+    postgres_pool, owners, fake, scratch_pi_agent_dir
 ) -> None:
     """The Pi engine writes the threads it creates nested under `--<cwd>--/` like terminal Pi: only the record of
     created ids tells them apart."""
-    _terminal_session(tmp_path, "created-elsewhere")
-    _terminal_session(tmp_path, "terminal")
+    _terminal_session(scratch_pi_agent_dir, "created-elsewhere")
+    _terminal_session(scratch_pi_agent_dir, "terminal")
     _record_created_by_another_backend("created-elsewhere")
     fake.sessions = [_summary("created-elsewhere"), _summary("terminal")]
 
-    adopted = await factory_sessions.sweep(postgres_pool, tmp_path)
+    adopted = await factory_sessions.sweep(postgres_pool)
 
     assert adopted == 1
     assert _adopted(postgres_pool) == {"terminal"}
 
 
 async def test_an_unowned_engine_thread_is_not_adopted_unless_it_is_a_terminal_session_file(
-    postgres_pool, owners, fake, tmp_path
+    postgres_pool, owners, fake, scratch_pi_agent_dir
 ) -> None:
     """An earlier engine wrote its threads flat into the session root; the engine also lists sessions with no file here."""
-    _session_file(tmp_path / "sessions" / "2026-01-01T10-00-00-000Z_flat.jsonl", "flat", LONG_AGO)
+    _session_file(scratch_pi_agent_dir / "sessions" / "2026-01-01T10-00-00-000Z_flat.jsonl", "flat", LONG_AGO)
     fake.sessions = [_summary("flat"), _summary("unknown-to-disk")]
 
-    adopted = await factory_sessions.sweep(postgres_pool, tmp_path)
+    adopted = await factory_sessions.sweep(postgres_pool)
 
     assert adopted == 0
     assert _adopted(postgres_pool) == set()
 
 
-async def test_a_sweep_with_no_session_left_to_adopt_makes_no_engine_call(postgres_pool, owners, fake, tmp_path) -> None:
+async def test_a_sweep_with_no_session_left_to_adopt_makes_no_engine_call(postgres_pool, owners, fake, scratch_pi_agent_dir) -> None:
     for session_id in ("registered", "created-elsewhere"):
-        _terminal_session(tmp_path, session_id)
+        _terminal_session(scratch_pi_agent_dir, session_id)
     owners.register("registered")
     _record_created_by_another_backend("created-elsewhere")
     fake.sessions = [_summary("registered"), _summary("created-elsewhere"), _summary("unknown-to-disk")]
 
-    adopted = await factory_sessions.sweep(postgres_pool, tmp_path)
+    adopted = await factory_sessions.sweep(postgres_pool)
 
     assert (adopted, fake.calls) == (0, [])
 
 
 async def test_known_sessions_are_adopted_newest_first_past_an_unknown_and_a_moved_one(
-    postgres_pool, owner_id, fake, tmp_path
+    postgres_pool, owner_id, fake, scratch_pi_agent_dir
 ) -> None:
     """A session moved from the retired engine is served under its old thread id, never under its file's."""
     for session_id in ("oldest", "unknown", "newest", "moved", "middle"):
-        _terminal_session(tmp_path, session_id)
+        _terminal_session(scratch_pi_agent_dir, session_id)
     fake.sessions = [
         _summary("oldest"),
         _summary("newest", updated_at="2026-01-03T10:00:00.000Z"),
@@ -251,7 +251,7 @@ async def test_known_sessions_are_adopted_newest_first_past_an_unknown_and_a_mov
     announced: list[tuple[UUID, str]] = []
 
     adopted = await factory_sessions.sweep(
-        postgres_pool, tmp_path, announce=lambda user_id, thread_id: announced.append((user_id, thread_id))
+        postgres_pool, announce=lambda user_id, thread_id: announced.append((user_id, thread_id))
     )
 
     assert adopted == 3
@@ -259,12 +259,12 @@ async def test_known_sessions_are_adopted_newest_first_past_an_unknown_and_a_mov
     assert _adopted(postgres_pool) == {"newest", "middle", "oldest"}
 
 
-async def test_an_unreadable_record_of_created_threads_adopts_nothing(postgres_pool, owners, fake, tmp_path) -> None:
-    _terminal_session(tmp_path, "terminal")
+async def test_an_unreadable_record_of_created_threads_adopts_nothing(postgres_pool, owners, fake, scratch_pi_agent_dir) -> None:
+    _terminal_session(scratch_pi_agent_dir, "terminal")
     thread_owners.created_threads_path().mkdir(parents=True)
     fake.sessions = [_summary("terminal")]
 
-    adopted = await factory_sessions.sweep(postgres_pool, tmp_path)
+    adopted = await factory_sessions.sweep(postgres_pool)
 
     assert adopted == 0
     assert _adopted(postgres_pool) == set()

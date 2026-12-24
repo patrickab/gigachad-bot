@@ -25,7 +25,7 @@ Facts:
 - The claim file and screenshots are deleted even when the pool's release fails; the pool is relied on to take the app back by itself
 - A visit asks the pool again only when the last check is 5 minutes old, well below the pool's 30 minute expiry
 - A claim may take up to 8 minutes, to cover a cold start and the pool's own wait for memory and CPU
-- Agents are shown only an app's name and description
+- The list of apps shows agents each app's name and description; a claim or refresh also answers its URL
 
 ## Directory
 

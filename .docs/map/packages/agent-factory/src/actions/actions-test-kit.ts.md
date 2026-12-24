@@ -1,6 +1,21 @@
 # `packages/agent-factory/src/actions/actions-test-kit.ts`
 
-What the tests of the actions share beside `core-test-kit.ts`: a stub of the task runners, for tests of what an action…
+Test helper that replaces the process running a factory task, so action tests start no real agent
+
+Tests of an action often check only what it records, answers or sends. With this stub a started task becomes `blocked` at once, and the test can read which command each start was given.
+
+Consumes:
+- The order of a task runner's arguments: the task's id, its session directory and its session id come right after the script, the command comes last
+
+Provides:
+- A stub that leaves the task's session file with a `blocked` state and releases the runner's lock
+- The task id and command of each start the stub received
+
+Invariants:
+- A test file using the stub registers `afterEach(() => mock.restore())`: the stub is process-wide and otherwise reaches the test files after it
+
+Facts:
+- A task whose session file does not exist yet gets a made-up one; an existing file only gets the state appended
 
 ## Directory
 

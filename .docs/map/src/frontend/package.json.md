@@ -8,7 +8,7 @@ Consumes:
 - GitHub releases, for the ambient video a build downloads and the notebook library
 
 Provides:
-- The development server on port 2999 and the static build
+- The development server and the static build; the `dev` script names no port, run-frontend.sh passes it
 - The command that regenerates the TypeScript API types from the backend's schema
 
 Invariants:

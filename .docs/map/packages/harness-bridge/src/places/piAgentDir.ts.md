@@ -9,11 +9,17 @@ Provides:
 - The configured folder, else `~/.pi/agent`; an empty variable counts as unset
 
 Facts:
-- The configured value is returned as written: a leading `~` is not expanded and the folder's existence is not checked
+- A leading `~` or `~/` is expanded to the home directory, as Pi does; `~name` is returned as written
+- Unlike Pi's own `getAgentDir`, a `file://` value is returned as written
+- The folder's existence is not checked
 
 ## Directory
 
 - [`packages/harness-bridge/src/places/`](../places.md)
+
+## Imports
+
+- [`packages/harness-bridge/src/places/expandHome.ts`](expandHome.ts.md)
 
 ## Imported by
 
@@ -24,14 +30,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`piAgentDir`](#interface-piAgentDir) | function | ×1 | ×1 | `PI_CODING_AGENT_DIR` when set and non-empty, else `~/.pi/agent`. | `packages/harness-bridge/src/places/piAgentDir.ts:7-10` |
+| [`piAgentDir`](#interface-piAgentDir) | function | ×1 | ×1 | `PI_CODING_AGENT_DIR` with a leading `~` expanded as Pi does when set and non-empty, else `~/.pi/agent`. | `packages/harness-bridge/src/places/piAgentDir.ts:9-12` |
 
 <a id="interface-piAgentDir"></a>
 
-**`piAgentDir`** · `packages/harness-bridge/src/places/piAgentDir.ts:7-10` · function · ×1 files · ×1 uses
+**`piAgentDir`** · `packages/harness-bridge/src/places/piAgentDir.ts:9-12` · function · ×1 files · ×1 uses
 
 ```ts
 export function piAgentDir(env: Record<string, string | undefined> = process.env): string
 ```
 
-`PI_CODING_AGENT_DIR` when set and non-empty, else `~/.pi/agent`.
+`PI_CODING_AGENT_DIR` with a leading `~` expanded as Pi does when set and non-empty, else `~/.pi/agent`.

@@ -15,11 +15,11 @@ Provides:
 
 Invariants:
 - A view without interface rows renders exactly as if the key were absent, because the factory embeds this text
-- A full file view renders exactly as the note renderer does, and a full directory view shows the overview's version: writers pass these back
+- A full file view renders as the note renderer does, followed by its interface rows when it has any, and a full directory view shows the overview's version: writers pass these back
 - The output is never parsed
 
 Facts:
-- Imports, importers and use counts are deliberately left out of the text; the data and the rendered pages still have them
+- A directory's imports and importers and the import and use counts of interface rows are deliberately left out of the text; the data and the rendered pages still have them, and a full file view lists the file's imports and importers
 - Directory markers are `?` unexplored and `!` stale; a directory has no check state
 - The tree puts every path under an artificial `root` segment, because the tree renderer has no empty path for the root directory
 

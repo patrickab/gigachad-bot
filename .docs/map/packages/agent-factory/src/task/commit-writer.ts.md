@@ -2,10 +2,10 @@
 
 Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff.
 
-When a workspace (a long-lived branch and folder for an agent outside the factory) lands, there is no factory coder to ask for a commit message. This starts one fresh committer agent on the diff and returns its message, or nothing, in which case the caller falls back to a plain title.
+When a workspace (a long-lived branch and folder for an agent outside the factory) lands, there is no factory coder to ask for a commit message. Where the user agreed to no message, or a changelog entry is missing, and the workspace's own thread gave none, this starts one fresh committer agent on the diff and returns its message, or nothing, in which case the caller falls back to a plain title.
 
 Consumes:
-- A pi-slot (a leased agent folder) the caller holds, already at a detached checkout of the change
+- A reading folder (a leased folder for read-only agents) the caller holds, already at a detached checkout of the change
 - The repository's resolved model settings: the committer runs on the scout role's tier, it has no setting of its own
 - The role-child runner for the agent record, the rerun after a rate limit and the thread revoke
 
@@ -19,7 +19,7 @@ Invariants:
 Facts:
 - The diff in the prompt is cut at 100,000 characters, so the message for a larger change rests on part of it
 - The answer comes from the thread's handoff when there is one, else from the last non-empty assistant text
-- A null message is a normal outcome, not an error: usage is still reported when a run took place
+- A null message is a normal outcome, not an error: usage is still reported, but only that of the last run after rate-limit reruns, and none when cancelled during the wait for a rerun
 
 ## Directory
 

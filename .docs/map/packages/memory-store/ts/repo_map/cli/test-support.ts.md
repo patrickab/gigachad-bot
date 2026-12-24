@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/repo_map/cli/test-support.ts`
 
-Shared test helpers of the command repo-map: run ../cli.ts as a process of its own, or within the test's process.
+Test helpers that run the `repo-map` command, as a separate process or inside the test, and capture its output.
+
+Running inside the test's process is the cheap way to test what a command answers. A run as a process of its own is what shows the entry, the exit code and the real output streams.
+
+Consumes:
+- The command line of repo-map, as a script and as a function that answers an exit code
+
+Provides:
+- Exit code, stdout and stderr of one call in the same form for both ways
+
+Invariants:
+- After an in-process run, the working directory, exit code, named environment variables and output streams are as before, also when the command throws
+
+Facts:
+- An in-process run changes process-wide state (working directory, environment, stdout, stderr) while it lasts, so two at once would mix
+- A command that serves until a signal has to be run as a process
+- A process that ended without an exit code is reported as -1
 
 ## Directory
 

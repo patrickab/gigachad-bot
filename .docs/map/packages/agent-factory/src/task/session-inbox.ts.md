@@ -24,7 +24,7 @@ Facts:
 - A missing or invalid offset file counts as 0, so every line is unsent again
 - With an entry type given, only lines containing its quoted name are parsed, because most of a session is tool output and state is read often
 - Withdrawing takes back only the caller's own last matching line, and does nothing once it was sent
-- A broken inbox line is logged and passed over, never retried
+- A broken inbox line is logged and passed over; one with no valid line after it stays unsent when a line is taken for a new runner's prompt, so a later read logs it again
 - The tool outbox of thread coders uses the same offset file format
 
 ## Directory

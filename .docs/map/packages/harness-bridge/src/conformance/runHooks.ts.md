@@ -1,6 +1,6 @@
 # `packages/harness-bridge/src/conformance/runHooks.ts`
 
-Conformance tests for callbacks on a run: at its end, on token usage and before each tool call.
+Conformance tests for callbacks on a run: at its end, on token usage and before tool calls that can write.
 
 Run hooks let a consumer continue or stop an agent, end it on usage, and allow or deny tool calls. The suite checks them on sessions created with hooks and on hooks attached later from another connection, with a guard on file paths as the example.
 
@@ -10,7 +10,7 @@ Consumes:
 Provides:
 - Proof that a tool hook fails closed: a throwing decision denies the call, and a call without a registered decision waits
 - Proof that run-end and usage hooks fail open: a throw counts as done or continue
-- Proof that the hook sees each tool call whole, with absolute paths of what it writes
+- Proof that the hook sees a file-writing call whole, with absolute paths of what it writes
 
 Invariants:
 - Whether tool calls are gated is fixed when a session is created: attaching a tool hook to an ungated session, or hooks without one to a gated session, rejects `invalid_input`

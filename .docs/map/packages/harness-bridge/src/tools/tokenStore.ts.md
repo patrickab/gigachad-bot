@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - An issued token resolves to nothing until it is bound to a session
-- State file writes run one after another and replace the file by rename, so it always holds the latest state
+- State file writes run one after another and replace the file by rename, so it holds the state of the last write that succeeded
 - The state file is readable only by its owner (mode 0600), since it holds live tokens
 
 State:

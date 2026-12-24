@@ -33,6 +33,7 @@
       "dependencies": {
         "@earendil-works/pi-schema": "*",
         "harness-bridge": "workspace:*",
+        "machine-settings": "workspace:*",
         "memory-store": "workspace:*",
       },
       "devDependencies": {
@@ -61,6 +62,13 @@
         "@earendil-works/pi-coding-agent": "*",
         "@modelcontextprotocol/sdk": "^1.32.3",
       },
+      "devDependencies": {
+        "@types/bun": "latest",
+        "typescript": "^5.9.0",
+      },
+    },
+    "packages/machine-settings": {
+      "name": "machine-settings",
       "devDependencies": {
         "@types/bun": "latest",
         "typescript": "^5.9.0",
@@ -394,6 +402,8 @@
     "lovely-mermaid": ["lovely-mermaid@0.3.3", "", {}, "sha512-EMLJS934qwt2MLO/a5o+T/89HGbuXZPwmCpHIhHO+DVrm+y5tHlEHgpZzlC2o4yW/rFPHRFO9xSMafzqH4wH5A=="],
 
     "lru-cache": ["lru-cache@11.5.3", "", {}, "sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg=="],
+
+    "machine-settings": ["machine-settings@workspace:packages/machine-settings"],
 
     "marked": ["marked@18.0.11", "", { "bin": { "marked": "bin/marked.js" } }, "sha512-HnslJfsZkRPBDJRHvVtAaWlZHEpSu7u8LgQuJCELjRKuWR+hpq4A7sLq3p8HaI9ypVoXDXxV34CsQJEe1+J5Aw=="],
 

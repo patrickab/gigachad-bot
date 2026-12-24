@@ -14,15 +14,15 @@ Provides:
 
 Invariants:
 - The fixture must be set up once at the top of a test file, and tests use the test function it returns
-- Fixed ids carry a random part per run, so a concurrent run in another worktree never matches these runners
+- The ids of the ready-made wave, its tasks and their sessions carry a random part per run, so a concurrent run in another worktree never matches these runners; those of uuid and read carry none
 - Wave runners are stopped before task runners: a living wave runner would start new tasks
-- A session written by hand needs an agent record too, since readers find sessions only through records
+- An orchestrator's, reviewer's or scout's session written by hand needs an agent record too, since readers find those sessions only through records; a task's is found through its task record
 
 State:
 - The current case directory and a counter of waves, as module variables; files in a temporary directory removed after the test file
 
 Facts:
-- The first 8 characters of a wave's id name its home, so ids made here must differ there
+- The first 8 characters of a wave's id name its home, so the ids read counts up differ there; the ready-made wave's are the same in every test, each of which has a factory home of its own
 - The sessions' recorded folder does not exist on purpose, as an earlier run would have left it: the runner moves the session to its own folder
 
 ## Directory

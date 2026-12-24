@@ -579,7 +579,7 @@ async def factory_view(workspace_id: str) -> dict[str, Any]:
 
 def _view_sources(workspace_id: str) -> _ViewSources | None:
     """None when they cannot be read, e.g. without a record file: the factory is asked then."""
-    record_file = factory_changes.FACTORY_ROOT / "workspaces" / f"{workspace_id}.json"
+    record_file = factory_changes.factory_home() / "workspaces" / f"{workspace_id}.json"
     try:
         identity = record_file.stat()
         record = json.loads(record_file.read_text(encoding="utf-8"))

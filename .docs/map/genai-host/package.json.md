@@ -7,7 +7,7 @@ Consumes:
 - The root bun workspace, which holds the lockfile and installs the packages
 
 Provides:
-- The dependencies that genai-host, its Pi extensions and the repository's pi-extensions compile against
+- The dependencies that genai-host, its Pi extensions and the repository's pi-extensions compile against, except `@earendil-works/pi-tui`, which pi-extensions imports and packages/agent-factory declares
 
 Facts:
 - The Pi packages are declared as `*`: this file does not decide their version

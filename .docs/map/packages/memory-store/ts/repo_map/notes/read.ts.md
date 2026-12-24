@@ -11,15 +11,15 @@ Consumes:
 - The stored note versions, including those under paths that no longer exist
 
 Provides:
-- Entries of some paths, or some or all files with their importers; for all files also headers, interface rows and parse diagnostics
+- Entries of some paths, or some or all files with their importers and interface rows; for all files also headers and parse diagnostics
 - The header comments of all files alone, without opening a store or analysing source
 - The current content and import hashes a note write or confirm is stored against
 - The analyses of the whole tree without notes, for the import graph of affected tests
 
 Invariants:
-- The working tree and a commit differ only in where bytes come from; every later rule is the same
+- The working tree and a commit differ only in where the file list and the bytes come from; every later rule is the same
 - Each file is read at most once per call and in a fixed number of batches, so the number of git processes does not grow with the files
-- A tracked file that is missing or no regular file (symlink, submodule) has no content and is no failure; any other read error rejects naming the file
+- A tracked file that is missing or no regular file (a symlink) has no content and is no failure; any other failed read from disk rejects naming the file, a failed git call rejects with git's message
 - Reads create nothing in the store but the checkout record, its directory and the parse cache
 
 State:
@@ -32,7 +32,7 @@ Facts:
 - A moved file carries an old note only when exactly one orphan note has its content hash; with several matches it carries none
 - Disk files are read one after the other so that a large tree does not open every file at once
 - Hashing a file that was only read up to its header throws: files to hash must be loaded whole first
-- An import without content is left out of the stored baseline, so the importing file shows as check until that import has content again and the note is confirmed
+- An import without content is left out of the stored baseline, so the importing file shows as check until that import has content again and the note is confirmed, or until the import no longer resolves to it
 
 ## Directory
 

@@ -6,7 +6,7 @@ Consumes:
 - Pi's own command listing, asked of the session's Pi process, which is started when none runs
 
 Provides:
-- The command list without the engine's internal commands, so those can be neither seen nor run by a client
+- The command list without the engine's internal commands, so running one by name is refused as unknown; a message whose text starts with such a command is not filtered
 - A prompt template or skill runs as a turn of its own and answers that turn; it is refused while a turn runs
 - An extension command runs at once, also during a turn, and answers no turn
 
@@ -15,8 +15,9 @@ Invariants:
 - During a running turn it is sent directly: that turn already holds the lock for the same Pi process
 
 Facts:
-- An extension command whose handler starts a run of its own runs it without a turn the service tracks
-- Even listing can be refused as open elsewhere, because starting a Pi process may append to the session file
+- Listing can be refused as open elsewhere when no Pi process runs yet, because starting one may append to the session file
+- While a Pi process lives, listing asks it directly and does not wait for a running turn
+- A run that an extension command's handler starts is a turn of its own, tracked by the shared session state, not answered here
 - Each run costs one listing first, to reject an unknown name
 
 ## Directory

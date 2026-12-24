@@ -1,6 +1,26 @@
 # `packages/memory-store/ts/exploration/report.ts`
 
-The report of an exploration: its confirmed findings as Markdown by rank and area, its rejected ones as one line each.…
+Renders the findings of a repository search as a Markdown report: confirmed ones in full, rejected ones in one line.
+
+The report is what people plan work from. Findings about the code are ordered by rank and area; findings about a boundary between folders and errors in the repository's map stand in sections of their own.
+
+Consumes:
+- Findings in the order they were added, with texts written by models and therefore untrusted as Markdown
+
+Provides:
+- A Markdown text in which one finding's headings, code fences or raw HTML cannot spill into the next
+
+Invariants:
+- Multi-line texts stand in a block quote, whose end closes what was opened inside it
+- `<` outside code is escaped, since raw HTML such as an open comment ignores the end of a block quote
+- Escaping uses entities, not backslashes: a backslash already in the text would cancel an added one
+
+Facts:
+- Proposed and duplicate findings appear in the counts at the top and nowhere else
+- Code fences are moved to the start of their line, so that a surrounding list cannot end them early
+- A code span holding a pipe is escaped as prose, because a table splits its cells there
+- A link whose target is not plain and complete is escaped, since a backtick in it would shift later code spans
+- Folders are compared with separators sorting before name characters, so a folder comes right before those inside it
 
 ## Directory
 

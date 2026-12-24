@@ -16,7 +16,7 @@ Invariants:
 - A running turn refuses the move, checked before and again inside the lock
 
 Facts:
-- A read-only move is a service method of its own, so an older running service answers `outdated` instead of ignoring the option and leaving the session writable
+- A read-only move is a service method of its own, so the engine's client rejects it `outdated` while an older service that lacks the method still runs, instead of that service ignoring the option and leaving the session writable
 - A move without the option clears the mark, also when the folder stays the same
 - The file stays at its old path although Pi names folders after workspaces: forks refer to their parent by that path
 

@@ -21,9 +21,12 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/features/conversation/tools/patch.ts`](patch.ts.md)
+- [`src/frontend/features/conversation/tools/format.ts`](format.ts.md)
+- [`src/frontend/features/conversation/tools/terminalText.ts`](terminalText.ts.md)
 - [`src/frontend/features/conversation/tools/tools.css`](tools.css.md)
+- [`src/frontend/lib/diff.ts`](../../../lib/diff.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
+- [`src/frontend/packages/chat-ui/src/useHighlightedHtml.ts`](../../../packages/chat-ui/src/useHighlightedHtml.ts.md)
 
 ## Imported by
 
@@ -34,33 +37,66 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PairedResult`](#interface-PairedResult) | function | ×2 | ×2 | Plain tool output text, red when the tool failed. | `src/frontend/features/conversation/tools/DiffView.tsx:81-87` |
-| [`PairedDiffResult`](#interface-PairedDiffResult) | function | ×1 | ×1 | Side-by-side view of a diff, falling back to coloured patch lines when the text does not parse. | `src/frontend/features/conversation/tools/DiffView.tsx:20-47` |
-| [`getResultDiff`](#interface-getResultDiff) | function | ×1 | ×1 | Diff text a tool result carries: `details.patch` (unified) first, else `details.diff` (unified or Pi's display diff). | `src/frontend/features/conversation/tools/DiffView.tsx:10-15` |
+| [`PairedResult`](#interface-PairedResult) | function | ×2 | ×2 | A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first. | `src/frontend/features/conversation/tools/DiffView.tsx:170-182` |
+| [`DiffView`](#interface-DiffView) | function | ×1 | ×2 | A file change, line by line: removed and added lines tinted, gaps between its parts marked. `path` names the file when… | `src/frontend/features/conversation/tools/DiffView.tsx:102-113` |
+| [`FileText`](#interface-FileText) | function | ×1 | ×2 | A file's text with line numbers and syntax colours. | `src/frontend/features/conversation/tools/DiffView.tsx:86-99` |
+| [`ShellCommand`](#interface-ShellCommand) | function | ×1 | ×1 | A shell command behind its prompt, in full. | `src/frontend/features/conversation/tools/DiffView.tsx:137-145` |
+| [`TerminalText`](#interface-TerminalText) | function | ×1 | ×1 | Terminal text in its colours, `start` to `end` of its lines. | `src/frontend/features/conversation/tools/DiffView.tsx:161-167` |
+| [`getResultDiff`](#interface-getResultDiff) | function | ×1 | ×1 | Diff text a tool result carries: `details.patch` (unified) first, else `details.diff` (unified or Pi's display diff). | `src/frontend/features/conversation/tools/DiffView.tsx:15-20` |
 
 <a id="interface-PairedResult"></a>
 
-**`PairedResult`** · `src/frontend/features/conversation/tools/DiffView.tsx:81-87` · function · ×2 files · ×2 uses
+**`PairedResult`** · `src/frontend/features/conversation/tools/DiffView.tsx:170-182` · function · ×2 files · ×2 uses
 
 ```tsx
-export function PairedResult({ text, isEmpty, isError }: { text: string; isEmpty: boolean; isError: boolean })
+export function PairedResult({ text, isEmpty, isError, keep = "end" }: { text: string; isEmpty: boolean; isError: boolean; keep?: "start" | "end" })
 ```
 
-Plain tool output text, red when the tool failed.
+A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first.
 
-<a id="interface-PairedDiffResult"></a>
+<a id="interface-DiffView"></a>
 
-**`PairedDiffResult`** · `src/frontend/features/conversation/tools/DiffView.tsx:20-47` · function · ×1 files · ×1 uses
+**`DiffView`** · `src/frontend/features/conversation/tools/DiffView.tsx:102-113` · function · ×1 files · ×2 uses
 
 ```tsx
-export function PairedDiffResult({ text }: { text: string })
+export function DiffView({ files, path }: { files: readonly PatchFile[]; path: string | null })
 ```
 
-Side-by-side view of a diff, falling back to coloured patch lines when the text does not parse.
+A file change, line by line: removed and added lines tinted, gaps between its parts marked. `path` names the file when the diff does not.
+
+<a id="interface-FileText"></a>
+
+**`FileText`** · `src/frontend/features/conversation/tools/DiffView.tsx:86-99` · function · ×1 files · ×2 uses
+
+```tsx
+export function FileText({ text, path, firstLine = 1, keep }: { text: string; path: string | null; firstLine?: number; keep: "start" | "end" })
+```
+
+A file's text with line numbers and syntax colours.
+
+<a id="interface-ShellCommand"></a>
+
+**`ShellCommand`** · `src/frontend/features/conversation/tools/DiffView.tsx:137-145` · function · ×1 files · ×1 uses
+
+```tsx
+export function ShellCommand({ command }: { command: string })
+```
+
+A shell command behind its prompt, in full.
+
+<a id="interface-TerminalText"></a>
+
+**`TerminalText`** · `src/frontend/features/conversation/tools/DiffView.tsx:161-167` · function · ×1 files · ×1 uses
+
+```tsx
+export function TerminalText({ text, start = 0, end }: { text: string; start?: number; end?: number })
+```
+
+Terminal text in its colours, `start` to `end` of its lines.
 
 <a id="interface-getResultDiff"></a>
 
-**`getResultDiff`** · `src/frontend/features/conversation/tools/DiffView.tsx:10-15` · function · ×1 files · ×1 uses
+**`getResultDiff`** · `src/frontend/features/conversation/tools/DiffView.tsx:15-20` · function · ×1 files · ×1 uses
 
 ```tsx
 export function getResultDiff(details: unknown): string | null

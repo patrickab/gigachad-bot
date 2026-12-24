@@ -7,7 +7,11 @@
  * borrows nothing.
  * - `start` and `stop` get `FACTORY_TASK_ID` = the wave's id: a repository's script may rely only on it being unique
  *   to the reviewed checkout
- * - `stop` runs after every `start`, also a failed or timed-out one; the review's browser is closed before it
+ * - `stop` runs after every `start`, also a failed, timed-out or cancelled one, beside the close of the review's
+ *   browser; both end before the folder is given back
+ * - A cancel cuts `start` and the wait for its URL short and skips the review; the clean-up goes through an executor it
+ *   does not reach. A stopped wave runner is killed after 10 s, so the clean-up must start at once: `stop` never waits
+ *   for the browser
  * - `start` runs on the folder's packages refreshed first (`refreshSlotPackages`); a failed refresh fails the review
  * - Ready = `start` exited 0, its last non-empty stdout line is an http(s) URL, and one request to it answers < 500
  * - A UI review is never silently skipped: a preview that did not come up, or a verdict without a UI check, is
@@ -28,6 +32,7 @@ import { saveDeadTaskWork } from "../task/merge.ts";
 import { REVIEW_BROWSER_SESSION_VALUE, REVIEW_PREVIEW_URL_VALUE, REVIEW_SCREENSHOTS_VALUE } from "../task/review-browser.ts";
 
 const READY_REQUEST_TIMEOUT_MS = 30_000;
+const CANCEL_POLL_MS = 200;
 const STOP_TIMEOUT_MS = 120_000;
 const START_STDOUT_KEEP_CHARS = 64_000;
 const REASON_TAIL_CHARS = 1_000;
@@ -52,6 +57,15 @@ export interface WavePreviewRequest {
 /** A user-visible review's preview: ready with its URL and the reviewer's browser values, or why not. */
 export type PreviewState = { isReady: true; url: string; values: Record<string, string> } | { isReady: false; reason: string };
 
+export interface WavePreviewDeps {
+  /** Runs `start`; a cancel may prevent or kill it. */
+  exec: Exec;
+  /** Runs `stop` and the browser's close; a cancel must neither prevent nor kill it. */
+  cleanup: Exec;
+  cancelled: () => boolean;
+  log: (text: string) => void;
+}
+
 /** Whether a changed path matches one of the declared user-visible globs. */
 export function isUserVisibleChange(userVisible: readonly string[], changed: readonly string[]): boolean {
   const globs = userVisible.map((pattern) => new Bun.Glob(pattern));
@@ -73,17 +87,22 @@ function printedUrl(stdout: string): URL | null {
   return url.protocol === "http:" || url.protocol === "https:" ? url : null;
 }
 
-/** Why the preview at `url` does not serve, null when one request answers below 500. */
-async function unservedReason(url: URL): Promise<string | null> {
+/** Why the preview at `url` does not serve, null when one request answers below 500; a cancel ends the request. */
+async function unservedReason(url: URL, cancelled: () => boolean): Promise<string | null> {
+  const cancel = new AbortController();
+  const cancelPoll = setInterval(() => cancelled() && cancel.abort(new Error("the review was cancelled")), CANCEL_POLL_MS);
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(READY_REQUEST_TIMEOUT_MS), redirect: "manual" });
+    const signal = AbortSignal.any([AbortSignal.timeout(READY_REQUEST_TIMEOUT_MS), cancel.signal]);
+    const response = await fetch(url, { signal, redirect: "manual" });
     return response.status < SERVER_ERROR_STATUS ? null : `the preview at ${url.href} answered ${response.status}`;
   } catch (error) {
     return `the preview at ${url.href} did not answer: ${errorText(error)}`;
+  } finally {
+    clearInterval(cancelPoll);
   }
 }
 
-async function startPreview(exec: Exec, request: WavePreviewRequest, declaration: ReviewPreview, folder: string, env: Record<string, string>): Promise<PreviewState> {
+async function startPreview({ exec, cancelled }: WavePreviewDeps, request: WavePreviewRequest, declaration: ReviewPreview, folder: string, env: Record<string, string>): Promise<PreviewState> {
   await refreshSlotPackages(folder);
   const timeoutMs = declaration.ready_timeout_s * 1000;
   const result = await exec(declaration.start, { cwd: folder, env, timeoutMs, maxStdoutChars: START_STDOUT_KEEP_CHARS });
@@ -92,7 +111,7 @@ async function startPreview(exec: Exec, request: WavePreviewRequest, declaration
   if (result.exitCode !== 0) return { isReady: false, reason: `review_preview start exited ${result.exitCode}: ${tail}` };
   const url = result.stdoutTruncated ? null : printedUrl(result.stdout);
   if (url === null) return { isReady: false, reason: `review_preview start printed no preview URL as its last line: ${tail}` };
-  const unserved = await unservedReason(url);
+  const unserved = await unservedReason(url, cancelled);
   if (unserved !== null) return { isReady: false, reason: unserved };
   await mkdir(request.screenshots, { recursive: true });
   const values = { [REVIEW_PREVIEW_URL_VALUE]: url.href, [REVIEW_BROWSER_SESSION_VALUE]: request.session, [REVIEW_SCREENSHOTS_VALUE]: request.screenshots };
@@ -101,9 +120,10 @@ async function startPreview(exec: Exec, request: WavePreviewRequest, declaration
 
 /**
  * Runs `review` with the wave's preview when its UI check is due (null: no preview applies), then closes the review's
- * browser and stops the preview; a failing close or stop is logged, the verdict stays.
+ * browser and stops the preview; a failing close or stop is logged, the verdict stays. Null when cancelled before the
+ * review began.
  */
-export async function withWavePreview<T>(request: WavePreviewRequest, deps: { exec: Exec; log: (text: string) => void }, review: (preview: PreviewState | null) => Promise<T>): Promise<T> {
+export async function withWavePreview<T>(request: WavePreviewRequest, deps: WavePreviewDeps, review: (preview: PreviewState | null) => Promise<T>): Promise<T | null> {
   const { declaration } = request;
   if (!isUiCheckDue(declaration, request.changed)) return review(null);
   const env = { FACTORY_TASK_ID: request.waveId };
@@ -111,12 +131,14 @@ export async function withWavePreview<T>(request: WavePreviewRequest, deps: { ex
   const owner: SlotOwner = { kind: "wave", id: request.waveId };
   return withBorrowedFolder({ repo, commit, dependencies, owner, saveDeadHolderWork: saveDeadTaskWork }, async (folder) => {
     try {
-      const preview = await startPreview(deps.exec, request, declaration, folder, env);
+      const preview = await startPreview(deps, request, declaration, folder, env);
       deps.log(preview.isReady ? `review preview ready at ${preview.url}` : `review preview not ready: ${oneLine(preview.reason)}`);
+      if (deps.cancelled()) return null;
       return await review(preview);
     } finally {
-      await closeBrowser(deps.exec, request.session).catch((error: unknown) => deps.log(`closing the review browser: ${errorText(error)}`));
-      const stopped = await deps.exec(declaration.stop, { cwd: folder, env, timeoutMs: STOP_TIMEOUT_MS });
+      const browserClosed = closeBrowser(deps.cleanup, request.session).catch((error: unknown) => deps.log(`closing the review browser: ${errorText(error)}`));
+      const previewStopped = deps.cleanup(declaration.stop, { cwd: folder, env, timeoutMs: STOP_TIMEOUT_MS });
+      const [stopped] = await Promise.all([previewStopped, browserClosed]);
       if (stopped.exitCode !== 0) deps.log(`review_preview stop exited ${stopped.exitCode}: ${oneLine(tailOf(stopped.output))}`);
     }
   });

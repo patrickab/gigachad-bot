@@ -25,10 +25,10 @@ Invariants:
 
 Facts:
 - A scope's own CPU weight only ranks it among the units of its slice: the priority against the user's programs comes from `factory.slice` alone
-- A runner's scope that fails before running the command is replaced by the plain spawn, so a lock never goes to a dead pid
+- A runner's scope that fails before running the command is replaced by the plain spawn when it does so within 250 ms, so the lock does not go to the dead `systemd-run`
 - A browser's scope has no such replacement: when `systemd-run` fails, the browser command fails
 - A scope still starting after 250 ms counts as working: falling back then would run the command twice
-- A spawn returns only once the child shows its own command line, because Bun reports the start while it can still show the parent's
+- A spawn returns only once the child shows its own command line or has ended, because Bun reports the start while it can still show the parent's
 - The browsers' quota is not read from the slice's control group: that is gone whenever no browser lives, while the property stays
 - Without `--expand-environment=no` systemd-run rewrites `${NAME}` and `$$` in the arguments, such as text typed into a page
 - A browser stays in the scope of the command that started it and keeps that scope alive

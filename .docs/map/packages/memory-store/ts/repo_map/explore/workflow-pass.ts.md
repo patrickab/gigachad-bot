@@ -1,6 +1,30 @@
 # `packages/memory-store/ts/repo_map/explore/workflow-pass.ts`
 
-The workflow pass: one scout lists the workflows that matter most, then one fresh scout per workflow follows it through…
+Has agents list a repository's main workflows and follow each through all modules, recording problems they find.
+
+Following a workflow from trigger to result shows duplication and slow paths that nobody sees who reads one folder. `repo-map populate` runs this pass as part of an exploration, a recorded search for problems: one agent lists the workflows, then a fresh one follows each.
+
+Consumes:
+- The scout log, its only memory of lists and explored workflows
+- The recorded scout runs, which survive an abort and retry a refused job once
+- An exploration the caller has started, which takes the findings
+
+Provides:
+- Explored, already explored and unexplored workflows with reasons, and the number of findings added
+- A plan by the log as it is now, in which null workflows mean that an agent lists them first
+
+Invariants:
+- A workflow's name is its identity in an exploration: it keys the jobs, the log and the outcome
+- Scouts left open by an aborted run are collected first; a workflow or list whose scout may still run gets no other one
+- The request names its exploration, so that the factory does not join it to the same request of another exploration, whose log would then keep the result
+
+State:
+- None of its own: lists and progress live in the scout log, findings in the exploration
+
+Facts:
+- The last usable list of the same scope is kept and reused, also an empty one, so a later run of the exploration makes no new list
+- A workflow counts as explored once a scout of it was settled without a failure, whatever scope it was started for
+- A list is refused as a whole when it has more than 20 entries, a repeated name, an untracked file or an entry with no file in the scope
 
 ## Directory
 

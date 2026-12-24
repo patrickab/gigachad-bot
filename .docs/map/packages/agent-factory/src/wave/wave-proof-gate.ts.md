@@ -18,7 +18,7 @@ Invariants:
 
 Facts:
 - Proving again reads the plan store's dependencies of now, not those stored on the wave's declaration
-- The new event carries no proof when the tip is already known green
+- The new event carries no proof when the tip has no merge gates or a wave's merge produced it; a tip with a passed proof carries that proof
 
 ## Directory
 

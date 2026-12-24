@@ -182,6 +182,7 @@ export async function settleJobs(): Promise<void> {
 /** The review queue's process-wide part (`review-each.ts`). */
 export const reviewEachDeps: Omit<ReviewEachDeps, "log" | "env"> = {
   exec: (argv, options) => runner.run(argv, options),
+  cleanup: runner.cleanup,
   cancelled: () => stopping || runner.cancelled,
   delivered: new Map(),
 };

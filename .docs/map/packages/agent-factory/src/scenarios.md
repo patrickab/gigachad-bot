@@ -12,7 +12,7 @@ Scenario tests exercise the real background processes and the real Pi (the codin
 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
-| [`scenario-kit.ts`](scenarios/scenario-kit.ts.md) | Test kit that runs the whole factory end to end in a temporary folder, with only the language model faked. |
+| [`scenario-kit.ts`](scenarios/scenario-kit.ts.md) | Test kit that runs the whole factory end to end in a temporary folder, with the language model faked. |
 
 ## Imports from
 

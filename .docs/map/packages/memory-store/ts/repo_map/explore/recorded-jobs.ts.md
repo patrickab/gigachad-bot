@@ -1,6 +1,29 @@
 # `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts`
 
-Runs exploring scouts whose jobs survive an abort: each is recorded before it is waited for and settled once its report…
+Runs exploring agents so that their work survives an aborted run: a later run collects what was left open.
+
+Exploring a repository takes many agent runs, and an abort would otherwise waste those already started. The passes that follow workflows, examine folders and judge findings all run their agents through this file, and supply the request and what a report is worth.
+
+Consumes:
+- The scout engine, which starts and awaits agents and gives missed paths one retry
+- The scout log of the map's store
+- From each pass: the request, the job to record and an accept step that bears the same report twice
+
+Provides:
+- What was done and what was missed with reasons, and which of the missed may still be worked on
+
+Invariants:
+- A report is accepted before its scout is settled: an abort in between repeats the acceptance and loses nothing
+- A scout that may still run stays open, and the caller must give its paths to no other scout in this run
+- A scout is settled in the exploration it was recorded for, also when the factory joined another exploration's start to it
+
+State:
+- None of its own: open and settled scouts live in the scout log
+
+Facts:
+- A store or system error while a report is accepted ends the run and leaves the scout open; other errors count as an unusable report
+- A pass must therefore report a fault of the report as a plain error, not as a memory-store error
+- The factory can answer a start with a scout it already runs on the same request; one that is recorded already is not recorded again
 
 ## Directory
 

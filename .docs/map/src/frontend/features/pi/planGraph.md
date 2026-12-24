@@ -18,15 +18,15 @@ The panel loads `PlanGraph.tsx` on demand through `LazyPlanGraph.ts`; it holds t
 
 | Name                                                              | Description |
 | ----------------------------------------------------------------- | --- |
-| [`LazyPlanGraph.ts`](planGraph/LazyPlanGraph.ts.md)               | The plan graph's client-only entry point, loaded on first render. |
-| [`PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)                     | The plan graph of the factory panel: the drawing surface and the details strip of the selected card, beside it or below… |
-| [`PlanGraphCard.tsx`](planGraph/PlanGraphCard.tsx.md)             | A card of the plan graph as a React Flow node: one look for plans, waves and tasks, closed as a box, open as the header… |
-| [`PlanGraphConnection.tsx`](planGraph/PlanGraphConnection.tsx.md) | A connection of the plan graph as a React Flow edge, from a dependency to the card waiting for it. |
-| [`PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)       | The strip of the plan graph's selected card: what the card may shorten in full, its links in both directions, and for a… |
-| [`PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md)       | The plan graph's drawing surface: plans from left to right, each opening in place into its waves and tasks, on a… |
-| [`StateDot.tsx`](planGraph/StateDot.tsx.md)                       | The dot of a node's state in the plan graph, shared by the card and the details strip so that a state has one colour. |
-| [`planGraphLayout.ts`](planGraph/planGraphLayout.ts.md)           | Places the cards of the plan graph (plans, their waves, their tasks): dependencies run left to right, an open card… |
-| [`planGraphModel.ts`](planGraph/planGraphModel.ts.md)             | The plan graph's model: what of the factory's `work` graph (lib/domain/workGraph.ts) is drawn, and what belongs to a… |
+| [`LazyPlanGraph.ts`](planGraph/LazyPlanGraph.ts.md)               | Loads the factory panel's plan graph only when it is first shown, and only in the browser. |
+| [`PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)                     | The plan graph of the factory panel: the drawing of plans, waves and tasks with a details strip for the selected card. |
+| [`PlanGraphCard.tsx`](planGraph/PlanGraphCard.tsx.md)             | Draws one card of the plan graph: a plan, wave or task with its title, state and progress. |
+| [`PlanGraphConnection.tsx`](planGraph/PlanGraphConnection.tsx.md) | Draws one connection of the plan graph, from a dependency to the card that waits for it. |
+| [`PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)       | The details strip of the plan graph's selected card: full text, links both ways, and the changes allowed on a plan. |
+| [`PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md)       | The drawing surface of the plan graph: shows plans left to right, opens them in place, pans and zooms. |
+| [`StateDot.tsx`](planGraph/StateDot.tsx.md)                       | The coloured dot for the state of a plan, wave or task, shared by the plan graph's cards and details strip. |
+| [`planGraphLayout.ts`](planGraph/planGraphLayout.ts.md)           | Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents. |
+| [`planGraphModel.ts`](planGraph/planGraphModel.ts.md)             | The rules of the plan graph: which plans, waves and tasks are shown, what connects them, and how states are worded. |
 
 ## Imports from
 

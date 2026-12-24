@@ -10,10 +10,11 @@ Consumes:
 
 Provides:
 - Writes that throw naming each failed operation
-- Reads that answer null or an empty list for something that does not exist
+- Reads that answer null or an empty list for an entry that does not exist; in a missing store the read of several entries throws, while facts and a listing answer empty
 
 Invariants:
-- Only a missing store, path or undeclared directory counts as not there; a corrupt file is an error
+- A missing store or path counts as not there when facts are read or a store is listed, an undeclared directory only in a listing
+- A corrupt memory is an error when its facts are read, but a listing still names it and the read of several entries answers an empty text for it
 - No heavy imports: the task runner and the scout's Pi process load this file
 
 Facts:

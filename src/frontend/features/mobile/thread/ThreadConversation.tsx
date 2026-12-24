@@ -19,7 +19,6 @@ import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
 import { PendingMessages } from "@/features/threads/PendingMessages"
 import { typedPrompt } from "@/features/threads/skillText"
-import { ThreadActivityLine } from "@/features/threads/ThreadActivityLine"
 import { isEngineOutdated, useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import type { ConnectionState, LiveThreadState, ModelRef, TakenBackMessage } from "@/lib/client"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
@@ -129,10 +128,9 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
         isRunning={isRunning}
         disabled={!isLoaded}
         canSendWhileRunning
-        above={(addToDraft) => <>
-          <ThreadActivityLine threadId={threadId} />
+        above={(addToDraft) => (
           <PendingMessages threadId={threadId} held={followUps.texts} onEdit={(message) => draftTexts([message]).forEach(addToDraft)} touch />
-        </>}
+        )}
         waiting={followUps.waiting}
         isSendingQueued={followUps.isSending}
         onSend={send}

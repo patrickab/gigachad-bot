@@ -9,7 +9,7 @@ Consumes:
 - The capabilities `checkpoints`, `fork` and `fileRestore` of the subject's harness
 
 Provides:
-- Proof that a rewind drops later turns from both the checkpoint list and the transcript and leaves the session idle
+- Proof that a rewind drops later turns from both the checkpoint list and the transcript, and that a file-restoring one leaves the session idle
 - Proof that a fork names its source as parent and its turns never show in the source
 - Proof that without `fileRestore` a file-restoring rewind, also the default one, rejects `unsupported` and changes nothing
 

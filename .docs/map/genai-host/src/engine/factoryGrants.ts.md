@@ -12,7 +12,7 @@ Provides:
 - The last grant bound to a thread with its connection entry, for the setup refresh
 
 Invariants:
-- The recorded entry, token included, is the only copy: neither the factory command nor the engine gives it back
+- genai-host can read an entry, token included, only from this record: neither the factory command nor the engine gives it back
 - A token never appears in a log or an error message; a malformed answer is reported by its field names only
 - A thread whose engine session id differs from its own id (a moved thread) is bound and looked up with both ids
 - Deleting a thread without a recorded grant never runs the factory command

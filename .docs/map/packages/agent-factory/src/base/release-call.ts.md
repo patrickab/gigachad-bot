@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/base/release-call.ts`
 
-The one step into the CLI of a factory root (contract release-starts): a fresh process with that root's code.
+Runs a factory action in a fresh process with the code of a chosen factory release
+
+A long-running session keeps the release of the factory it was started with, while newer ones are published. Work that starts something new is handed through this file to the current release, a retry of a wave's task to the release its live wave runner runs, and the Pi extension calls its own release's command line the same way.
+
+Consumes:
+- The command line of the target release, called as `<action> - <mode>` with its parameters as JSON on stdin
+- `bun` on PATH
+
+Provides:
+- The result of an action done in another release, with that release's error code, message and detail thrown as if local
+- A direct call without a child process when the target release is the running code
+
+Invariants:
+- The `--call` form, its parameters and its answer must stay readable for older releases, as releases of different ages call each other
+
+Facts:
+- Parameters go in as a blob, not a pipe, so a child that dies early fails with its own error and not with EPIPE
+- The child's session id is set to the caller's, or cleared: else it would take the one this process inherited
+- A child that prints a JSON object counts as answered whatever its exit code
+- An abort sends SIGINT to the child
+- Errors name the release by its commit instead of its path, since paths are scrubbed from an agent's text
 
 ## Directory
 

@@ -1,6 +1,6 @@
 # `packages/memory-store/ts/log/records.ts`
 
-Append-only logs of typed records: every change is kept as a line and the current state is replayed from it.
+Append-only logs of typed records: changes are kept as lines and the current state is replayed from them.
 
 A log keeps who changed what and why, for data that several agents edit, such as a plan's brainstorm. Consumers describe a record's fields, the rules its writes must meet, and what each audience may see and do; from that the module also generates the one tool an agent uses to list and change the records.
 
@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - Current items, changes since a point and a rendered view per audience
-- Batches of changes decided under the lock and written all or nothing
+- Batches of changes decided under the lock and all checked before any is written, then written in one append or, with a purge, one atomic rewrite
 - A generated agent tool over all logs an actor may see
 - An optional folded state a consumer computes from the log's actions
 - Optional rules of a record across fields and items, enforced on every add and edit whichever way it is written
@@ -18,8 +18,8 @@ Provides:
 Invariants:
 - The log file alone is the truth: the folded state beside it is a cache, safe to delete and rebuilt when stale
 - Sequence numbers and item ids are never reused, not even after an item is erased
-- An edit names the last change the caller saw and is refused when the item changed since
-- A complete line that is no valid action fails the read as `corrupt`, with file and line number
+- An edit outside a batch names the last change the caller saw and is refused when the item changed since
+- A complete non-blank line that is no valid action fails a read of the whole log as `corrupt`, with file and line number; reading a folded state that is current parses the last line alone
 - A fold's step is pure, and its version changes whenever the step or the state's shape does
 - A new write path for adds or edits must run the record's rule under the lock, before anything is written
 
@@ -34,7 +34,7 @@ Facts:
 - A record's rule is never run on reading, so items older than the rule can violate it
 - Write limits per audience bind the generated tool and `perform` only; direct adds, edits and batches may write any field
 - A record field named `id`, `based_on_seq` or `reason` cannot be set through the generated tool, whose own parameters overwrite it
-- Events change no item; they show only in diffs and folds
+- Events change no item; they show in the changes since a point, in diffs and in folds
 
 ## Directory
 

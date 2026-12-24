@@ -92,7 +92,7 @@ const TURN_SETTLED_WITHOUT_RESULT: TurnResult = {
 };
 
 /** What Pi did with a prompt (`data.disposition` of its response): `handled` started no run. */
-type PromptDisposition = "started" | "queued" | "handled";
+export type PromptDisposition = "started" | "queued" | "handled";
 
 /** What a user message gives Pi: its text and its images. */
 export type TurnPrompt = { text: string; images: PiImageBlock[] };

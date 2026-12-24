@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - The public contract of place resolution, exported whole from the package entry
-- The error for a missing, invalid or unreadable place, listing every problem
+- The error for a missing, invalid or unreadable place, listing the problems found
 
 Invariants:
 - Paths in a thread's deviations are absolute, except context files written `workspace:<path>`

@@ -3,7 +3,7 @@
 Public entry of the Pi engine: checks the given directories and connects a program to the Pi service.
 Entry: Package entry `harness-bridge/pi`: `connectPi` opens the Pi engine
 
-Programs that want to run or read Pi sessions start here. It fills in defaults for Pi's agent dir, the state dir and the Pi command, then connects to the long-lived service of that state dir, which the calling process starts when none runs.
+Programs that want to run or read Pi sessions start here. It fills in defaults for Pi's agent dir, the state dir and the Pi command, then connects to the long-lived service of that state dir. By default the calling process starts that service when none runs and replaces an older idle one; a caller can ask to use only a service another process starts.
 
 Consumes:
 - Pi's agent dir, whose `sessions/` holds the session files
@@ -15,9 +15,11 @@ Invariants:
 - The state dir must not lie inside Pi's sessions directory
 
 Facts:
+- A service started here lives in the calling process's cgroup; `runningServiceOnly` is for a process that must not own it
+- With `runningServiceOnly` the call waits the given time for a service and then rejects `unavailable`, and it uses an older service as it is
 - The agent dir defaults to `PI_CODING_AGENT_DIR`, else `~/.pi/agent`; it must exist
 - The state dir defaults to `harness-bridge` inside the agent dir and decides which service is shared
-- The Pi command only takes effect when this call starts the service; a running service keeps the one it was started with
+- The Pi command only takes effect when this client starts the service; a running service keeps the one it was started with
 
 ## Directory
 

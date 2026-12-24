@@ -2,7 +2,7 @@
 
    Pi tool call rows and the folded "Process details" group, on gigachad tokens (light and dark follow the theme).
    - Every selector is `pi-` prefixed so nothing collides with app CSS
-   - Monochrome chrome: only status (done, failed) and diff lines carry hue */
+   - Monochrome chrome: only status, diff lines, code and terminal output carry hue */
 
 .pi-process-details,
 .pi-activity-row {
@@ -181,6 +181,19 @@
   text-align: right;
   white-space: nowrap;
 }
+.pi-activity-row-outcome {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+  flex: 0 0 auto;
+  color: var(--ink-subtle);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pi-activity-row-outcome + .pi-activity-row-duration {
+  margin-left: 0;
+}
 .pi-activity-row-chevron:not([data-expanded]) {
   transform: rotate(-90deg);
 }
@@ -230,32 +243,34 @@
   .pi-activity-row-chevron { transition: none; }
 }
 
-/* Expanded tool call: `$ command` bar, full input, todo badge, output or diff */
+/* Expanded tool call: its input, then its output, the changed or the written file */
 .pi-tool-call-details {
-  width: min(calc(100% - 21px), 760px);
-  margin: 3px 0 4px 21px;
+  width: min(calc(100% - 21px), 780px);
+  margin: 3px 0 8px 21px;
   overflow: hidden;
   border: 1px solid var(--divider);
   border-radius: var(--pi-radius);
-  background: var(--pi-subtle);
+  background: var(--paper);
+  font-size: 12px;
+}
+/* The global `pre` card (radius, shadow): the panel is the card */
+.pi-activity-row .pi-tool-call-details pre,
+.pi-activity-row pre.pi-tool-call-live-tail {
+  border-radius: 0;
+  box-shadow: none;
 }
 .pi-tool-call-command {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
-  padding: 5px 8px;
+  padding: 4px 6px 4px 12px;
   border-bottom: 1px solid var(--divider);
-  background: var(--pi-panel);
   color: var(--ink-muted);
-  font-size: 10.5px;
   line-height: 1.35;
 }
-.pi-tool-call-command-prompt {
-  flex: 0 0 auto;
-  color: var(--ink);
-}
 .pi-tool-call-command code {
+  font-size: inherit;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -263,6 +278,26 @@
   font-family: var(--pi-mono);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* A shell command, whole and wrapped, on the same sheet as its output */
+.pi-shell-command {
+  display: flex;
+  gap: 8px;
+  padding: 9px 12px 3px;
+  line-height: 1.55;
+}
+.pi-shell-command code {
+  font-size: inherit;
+  min-width: 0;
+  color: var(--ink);
+  font-family: var(--pi-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pi-shell-prompt {
+  flex: 0 0 auto;
+  color: var(--diff-added);
+  user-select: none;
 }
 .pi-tool-call-input-toggle {
   flex: 0 0 auto;
@@ -358,28 +393,58 @@
   overflow-wrap: anywhere;
 }
 .pi-tool-call-running {
-  padding: 7px 8px;
+  padding: 6px 12px 9px;
   color: var(--ink-subtle);
-  font-size: 12px;
+}
+.pi-tool-call-scroll {
+  max-height: 480px;
+  overflow: auto;
 }
 .pi-tool-call-output {
-  max-height: 260px;
-  overflow: auto;
-  background: var(--paper);
-}
-.pi-tool-call-output-text {
   margin: 0;
-  padding: 7px 8px;
+  padding: 6px 12px 9px;
   color: var(--ink-muted);
   font-family: var(--pi-mono);
-  font-size: 10.5px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.pi-tool-call-output[data-error] .pi-tool-call-output-text {
+.pi-tool-call-output[data-empty] {
+  color: var(--ink-subtle);
+}
+.pi-tool-call-output[data-error] {
   color: var(--danger);
 }
+.pi-tool-call-more {
+  display: block;
+  width: 100%;
+  padding: 4px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-subtle);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+}
+.pi-tool-call-more:hover {
+  background: var(--hover-overlay);
+  color: var(--ink);
+}
+/* Colours of terminal output (`terminalText.ts`), the code's own hues for what is no status */
+.pi-activity-row [data-tone="red"] { color: var(--diff-removed); }
+.pi-activity-row [data-tone="green"] { color: var(--diff-added); }
+.pi-activity-row [data-tone="yellow"] { color: var(--warning); }
+.pi-activity-row [data-tone="blue"] { color: var(--nb-syn-type); }
+.pi-activity-row [data-tone="magenta"] { color: var(--nb-syn-keyword); }
+.pi-activity-row [data-tone="cyan"] { color: color-mix(in oklab, var(--nb-syn-type) 65%, var(--diff-added)); }
+.pi-activity-row [data-tone="number"] { color: var(--nb-syn-constant); }
+.pi-activity-row [data-tone="dim"] { color: var(--ink-subtle); }
+.pi-activity-row [data-dim] { opacity: 0.7; }
+.pi-activity-row [data-bold] { font-weight: 650; }
+.pi-activity-row [data-italic] { font-style: italic; }
+.pi-activity-row [data-underline] { text-decoration: underline; }
 .pi-tool-call-todo-badge {
   display: flex;
   align-items: center;
@@ -409,127 +474,61 @@
   font-weight: 500;
 }
 
-/* Paired diff: side-by-side split view, or coloured patch lines when the text does not parse */
-.pi-diff {
-  max-height: 560px;
-  overflow: hidden auto;
-  border-top: 1px solid color-mix(in oklab, var(--diff-added) 15%, transparent);
-  background: var(--paper);
+/* Code with line numbers: a file's text or a file change, tinted by line */
+.pi-code {
+  padding: 6px 0;
   font-family: var(--pi-mono);
   font-size: 12px;
-  line-height: 1.55;
+  line-height: 1.6;
 }
-.pi-diff-file {
-  min-width: 0;
-}
-.pi-diff-file + .pi-diff-file {
-  border-top: 1px solid var(--divider);
-}
-.pi-diff-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-.pi-diff-row {
-  display: contents;
-}
-.pi-diff-file-header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  border-bottom: 1px solid var(--divider);
-  background: var(--pi-panel);
-}
-.pi-diff-file-title {
-  padding: 5px 10px;
-  overflow: hidden;
-  color: var(--ink-subtle);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pi-diff-file-title:first-child,
-.pi-diff-cell:first-child {
-  border-right: 1px solid var(--divider);
-}
-.pi-diff-cell {
+.pi-code-line {
   display: flex;
   min-width: 0;
 }
-.pi-diff-cell[data-type="added"],
-.pi-patch-line[data-type="added"] {
+.pi-code-line[data-kind="added"] {
   background: color-mix(in oklab, var(--diff-added) 12%, transparent);
 }
-.pi-diff-cell[data-type="removed"],
-.pi-patch-line[data-type="removed"] {
-  background: color-mix(in oklab, var(--diff-removed) 13%, transparent);
+.pi-code-line[data-kind="removed"] {
+  background: color-mix(in oklab, var(--diff-removed) 12%, transparent);
 }
-.pi-diff-cell[data-type="empty"] {
-  background: var(--pi-subtle);
-}
-.pi-diff-lineno {
-  width: 42px;
-  flex-shrink: 0;
-  padding: 0 6px;
-  border-right: 1px solid var(--divider);
-  background: var(--pi-panel);
+.pi-code-number {
+  flex: 0 0 auto;
+  min-width: 46px;
+  padding-right: 10px;
   color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
   text-align: right;
   user-select: none;
 }
-.pi-diff-marker {
-  width: 18px;
-  flex-shrink: 0;
-  padding: 0 5px;
-  color: var(--ink-subtle);
+.pi-code-marker {
+  flex: 0 0 16px;
   user-select: none;
 }
-.pi-diff-cell[data-type="added"] .pi-diff-marker {
-  color: var(--diff-added);
-  font-weight: 700;
-}
-.pi-diff-cell[data-type="removed"] .pi-diff-marker {
-  color: var(--diff-removed);
-  font-weight: 700;
-}
-.pi-diff-text {
+.pi-code-line[data-kind="added"] .pi-code-marker { color: var(--diff-added); }
+.pi-code-line[data-kind="removed"] .pi-code-marker { color: var(--diff-removed); }
+.pi-code-text {
   flex: 1;
   min-width: 0;
-  padding: 0 10px 0 0;
+  min-height: 1.6em;
+  padding-right: 12px;
   color: var(--ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.pi-diff-cell[data-type="empty"] .pi-diff-text {
+/* Shiki carries its colours as variables; one theme serves both schemes */
+.pi-code-text span[style],
+.pi-shell-command code span[style] {
+  color: var(--shiki-dark);
+}
+.pi-code-gap {
+  padding-left: 30px;
   color: var(--ink-subtle);
+  user-select: none;
 }
-.pi-patch-line {
-  display: flex;
-  border-left: 3px solid transparent;
-}
-.pi-patch-line .pi-diff-lineno {
-  width: 48px;
-  padding: 0 8px;
-}
-.pi-patch-line .pi-diff-text {
-  padding: 0 10px;
-}
-.pi-patch-line[data-type="added"] {
-  border-left-color: var(--diff-added);
-}
-.pi-patch-line[data-type="added"] .pi-diff-text {
-  color: var(--diff-added);
-}
-.pi-patch-line[data-type="removed"] {
-  border-left-color: var(--diff-removed);
-}
-.pi-patch-line[data-type="removed"] .pi-diff-text {
-  color: var(--diff-removed);
-}
-.pi-patch-line[data-type="hunk"] {
-  border-left-color: var(--ink-subtle);
-  background: var(--pi-subtle);
-}
-.pi-patch-line[data-type="hunk"] .pi-diff-text {
-  color: var(--ink-muted);
+.pi-code-file {
+  padding: 4px 12px;
+  color: var(--ink-subtle);
+  overflow-wrap: anywhere;
 }
 
 .pi-tool-call-live-tail {

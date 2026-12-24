@@ -11,7 +11,7 @@ Provides:
 - The same zoom behaviour on the app's own page and on the explorer
 
 Invariants:
-- Zoom events are caught before the page and stopped, so the page never sees them
+- Once the app has answered with the stored zoom, zoom events are caught before the page and stopped; until then they reach the page
 - It is bundled as one self-contained script to `dist/shell.js`, which the Rust build embeds
 
 Facts:

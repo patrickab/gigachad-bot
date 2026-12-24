@@ -189,6 +189,8 @@ describe("outside writer decision", () => {
 
 const STAND_IN_CODE = "setInterval(() => {}, 1000)";
 const STAND_IN_PI_COMMAND = [process.execPath, "-e", STAND_IN_CODE];
+/** Longer than any read buffer worth having, below Linux's limit of 128 KiB for one argument. */
+const LONG_ARGUMENT_LENGTH = 100_000;
 const PROCESS_POLL_INTERVAL_MS = 20;
 const PROCESS_POLL_LIMIT = 250;
 
@@ -258,6 +260,38 @@ describe("withWriter with a session on disk", () => {
     await waitFor(async () => (await commandLineOf(standInPid)) === "", "the stand-in ended");
     await locks.withWriter(sessionOnDisk, () => writeCount++);
     expect(writeCount).toBe(1);
+  });
+
+  test("finds an outside Pi that names the session at the end of a long command line", async () => {
+    const sessionOnDisk = await sessionOnDiskInNewWorkspace();
+    const longArgument = "x".repeat(LONG_ARGUMENT_LENGTH);
+    const argv = [...STAND_IN_PI_COMMAND, "--append-system-prompt", longArgument, "--session", sessionOnDisk.file];
+    const standInPid = await startOrphan(argv, root);
+    await waitFor(async () => (await commandLineOf(standInPid)).includes("--session"), "the stand-in runs");
+
+    const locks = new SessionWriterLocks(STAND_IN_PI_COMMAND, join(sessionOnDisk.workspace, "own-writes.json"));
+    const refusal = await refusalOf(locks.withWriter(sessionOnDisk, () => {}));
+    expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
+  });
+
+  test("finds an outside Pi that runs below a shell", async () => {
+    const sessionOnDisk = await sessionOnDiskInNewWorkspace();
+    const { file, workspace } = sessionOnDisk;
+    // The command after Pi keeps the shell from replacing itself with Pi.
+    const shellRunningPi = ["sh", "-c", '"$@"; true', "sh", ...STAND_IN_PI_COMMAND, "--session", file];
+    const shellPid = await startOrphan(shellRunningPi, workspace);
+    let piPid: number | undefined;
+    await waitFor(async () => {
+      const processes = await listProcesses(STAND_IN_PI_COMMAND);
+      piPid = processes.find(({ parentPid, cwd }) => parentPid === shellPid && cwd === workspace)?.pid;
+      return piPid !== undefined;
+    }, "the Pi below the shell runs");
+    standInPids.push(piPid!);
+
+    const locks = new SessionWriterLocks(STAND_IN_PI_COMMAND, join(workspace, "own-writes.json"));
+    const refusal = await refusalOf(locks.withWriter(sessionOnDisk, () => {}));
+    expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
+    expect((refusal as EngineError).message).toContain(`pid ${piPid},`);
   });
 
   test("the service's own Pi under bwrap does not count as one open elsewhere", async () => {

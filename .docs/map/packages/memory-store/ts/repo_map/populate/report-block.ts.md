@@ -1,6 +1,19 @@
 # `packages/memory-store/ts/repo_map/populate/report-block.ts`
 
-The JSON block a scout ends its report with: the rules that ask for it, and the readers of the block and its values.
+Asks agents to end their report with a JSON block, and reads that block with errors that name the faulty place.
+
+Agents answer in text, but the programs that check and explore a repository need data. This file holds the rules that ask for the block and generic readers for its values; each user describes and reads its own content on top.
+
+Provides:
+- The parsed last `json` block of a report
+- Readers for objects, lists, filled texts and choices whose errors name the value's place, so that a retry can be told the fault
+
+Invariants:
+- It knows no block's content; the form of a block is described by the pass that asks for it
+
+Facts:
+- The last fenced `json` block counts, because an agent may show other blocks before it
+- A block without a closing fence is an error; text after the closing fence is ignored, though the rules forbid it
 
 ## Directory
 

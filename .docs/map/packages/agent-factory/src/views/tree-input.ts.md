@@ -14,7 +14,7 @@ Provides:
 - The agents of a task outside a wave
 
 Invariants:
-- A session's own work is what it started plus the plan waves declared without an origin in its repository
+- For the notifier and its panel a session's own work is what it started plus the plan waves declared without an origin in its repository; a wave listing by origin and the ended waves outside the listing's window take only what the session declared itself
 - Every plan store of the waves, ended waves and plans gets an identity: the tree reads it without a check
 - Waves settled by the notifier are not looked at again, but their plans still join the tree
 - Looked and ended waves join the tree's input with only the fields its types name, because the input goes to the plugin as JSON on every look
@@ -24,7 +24,7 @@ Facts:
 - A plan store no brainstorm plan claims counts as a plan of its own
 - Without a repository every open workspace joins, not only those of the session's repositories
 - For the notifier a looked wave's tasks take their views from that look; any other task's wave is read at most once per look
-- The brainstorm joins with its whole records: it is the largest part of a long session's input
+- The brainstorm joins with its whole records
 
 ## Directory
 

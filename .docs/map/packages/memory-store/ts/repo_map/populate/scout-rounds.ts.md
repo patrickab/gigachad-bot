@@ -18,7 +18,7 @@ Provides:
 Invariants:
 - Within one round at most four scouts are awaited at once: one queued inside the factory would use up its time limit before it ran
 - A failed scout run does not stop the others, and its job is still checked, since it may have written part of its work
-- A job whose scout may still run gets no retry: the factory cannot cancel a scout, and two must not write the same paths
+- A job whose scout may still run gets no retry: the factory offers no command that cancels a single scout, and two must not write the same paths
 - Retries start after all first runs were checked, and ask for the missed paths alone
 - All material of a round is prepared before its first scout starts, so a preparation error costs no scout of that round
 

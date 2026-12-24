@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from tests.shell import REPOSITORY
+from tests.shell import REPOSITORY, bash_output
 
 
 def _gone(pid: int) -> bool:
@@ -44,6 +44,7 @@ AREA_CASES = [
     ("gigachad", ["packages/agent-factory/src/cli.ts"], ["factory"]),
     ("gigachad", ["src/backend/server.py"], ["backend"]),
     ("gigachad", ["uv.lock"], ["backend"]),
+    ("gigachad", ["deploy/addresses.json"], ["backend", "genai-host"]),
     ("gigachad", ["pi-extensions/x.ts"], ["backend"]),
     ("gigachad", ["genai-host/a.ts", "src/frontend/b.tsx", "src/lib/c.py", "genai-host/d.ts"], ["backend", "genai-host"]),
     ("gigachad", [], []),
@@ -73,6 +74,24 @@ def test_deploy_areas_refuses_an_unknown_kind():
     )
 
     assert done.returncode == 2
+
+
+HOME_FOLDER_CASES = [
+    ("state_dir", {}, "/home/user/.local/state/gigachad-bot"),
+    ("state_dir", {"XDG_STATE_HOME": ""}, "/home/user/.local/state/gigachad-bot"),
+    ("state_dir", {"XDG_STATE_HOME": "/elsewhere"}, "/elsewhere/gigachad-bot"),
+    ("pi_agent_dir", {}, "/home/user/.pi/agent"),
+    ("pi_agent_dir", {"PI_CODING_AGENT_DIR": ""}, "/home/user/.pi/agent"),
+    ("pi_agent_dir", {"PI_CODING_AGENT_DIR": "/elsewhere"}, "/elsewhere"),
+    ("pi_agent_dir", {"PI_CODING_AGENT_DIR": "~/agent"}, "/home/user/agent"),
+]
+
+
+@pytest.mark.parametrize(("helper", "variables", "folder"), HOME_FOLDER_CASES)
+def test_home_folders_follow_their_variables(helper: str, variables: dict[str, str], folder: str):
+    environment = {"PATH": "/usr/bin:/bin", "HOME": "/home/user", **variables}
+
+    assert bash_output(f'source {REPOSITORY / "deploy/lib.sh"}; {helper}', environment) == f"{folder}\n"
 
 
 def test_descendants_lists_the_whole_tree_children_first():

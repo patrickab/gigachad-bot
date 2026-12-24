@@ -2,7 +2,7 @@
 
 Reads and validates place files and role files, including the base roles a role file includes.
 
-Role files and place files are markdown files whose frontmatter sets tools, servers, skills and defaults and whose body is the system prompt. This is the one parser for both kinds, so a field follows the same rule wherever it is written. Its result goes to the merge step, or back to the caller as a loaded role.
+Role files and place files are markdown files whose frontmatter sets tools, servers, skills and defaults and whose body is the system prompt. Both kinds go through the same field readers here, so a field follows the same rule wherever it is written. Its result goes to the merge step, or back to the caller as a loaded role.
 
 Consumes:
 - The frontmatter format of the `places` and `role-files` contracts
@@ -12,7 +12,7 @@ Consumes:
 Provides:
 - A parsed layer per place file and an ordered chain per role file, base role first
 - Each role file's text as read: the bytes the config version hashes
-- All problems of one file in a single error, each naming its field
+- The problems of one file in a single error, each naming its field; a missing or unparsable frontmatter ends the check at once
 
 Invariants:
 - Role file problems throw `RoleError`, place file problems `PlaceError`
@@ -25,7 +25,7 @@ Facts:
 - The replaceable text reader covers only the role files themselves: `role:` context files and a handoff schema file are always read from disk
 - `defaults.thinking` written empty is refused, unlike an empty harness or model in a file with optional defaults
 - A `harness.<id>` block that is not a mapping is kept as opaque extras without checks
-- Unknown fields are errors, so a new frontmatter field must be added to the field lists here
+- Unknown fields are errors, except inside a `harness.<id>` block, where they are kept as extras, so a new frontmatter field must be added to the field lists here
 - Workspace context files are not checked for existence here
 
 ## Directory
@@ -35,6 +35,7 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
+- [`packages/harness-bridge/src/places/expandHome.ts`](expandHome.ts.md)
 - [`packages/harness-bridge/src/places/layer.ts`](layer.ts.md)
 - [`packages/harness-bridge/src/places/types.ts`](types.ts.md)
 - [`packages/harness-bridge/src/roles/role.ts`](../roles/role.ts.md)

@@ -81,7 +81,7 @@ describe("ThreadTranscript codemode call", () => {
     fireEvent.click(screen.getByRole("button", { name: /done codemode/ }))
 
     expect(container.querySelector(".pi-tool-call-code")?.textContent).toContain(SCRIPT)
-    expect(screen.getByText("Script completed: 3 files")).toBeTruthy()
+    expect(container.querySelector(".pi-tool-call-output")?.textContent).toBe("Script completed: 3 files")
     const nestedEntries = [...container.querySelectorAll("[data-nested-call]")].map((entry) => entry.textContent)
     expect(nestedEntries).toEqual([
       expect.stringMatching(/^succeeded\s*ls/),

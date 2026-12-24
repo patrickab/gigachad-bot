@@ -2,7 +2,7 @@
 
 The map viewer's base stylesheet: light and dark design tokens, page layout, top bar, start page and messages.
 
-Gives the viewer the look of gigachad-bot's own interface. It covers the tokens and the frame around the regions; what a panel draws inside its region is styled in that panel's own stylesheet.
+Gives the viewer the look of gigachad-bot's own interface. It covers the tokens and the frame around the regions; what a panel draws inside its region is styled in that panel's own stylesheet, apart from the empty message and the state colour classes, which are shared and styled here.
 
 Consumes:
 - State colour variables `--state-<state>-color`, set at runtime by the browser code
@@ -14,10 +14,10 @@ Provides:
 
 Invariants:
 - The variables the graph canvas reads must stay plain `oklch()` literals: the canvas cannot resolve `var()` or `color-mix()`
-- The colour values copy the frontend's `chat-ui/src/palette.css`; both change together
+- The ink, paper, surface, shadow and error base colours copy the frontend's `chat-ui/src/palette.css` and change together with it; the light theme's edge and shadow strengths differ from it
 
 Facts:
-- The page panel's width is limited only here, so the canvas keeps its minimum width; a drag reads the resulting width back from the layout
+- The page panel's width is limited only here, so the canvas keeps its minimum width unless the window is too narrow for both minimums, where the panel's wins; a drag reads the resulting width back from the layout
 - While dragging the splitter, the canvas ignores the pointer, otherwise it would react to the drag and its release
 - Panel stylesheets are appended after this file, so they win at equal specificity
 - View switching uses `display: none !important` keyed on the body's `data-view`

@@ -8,7 +8,7 @@ Provides:
 - The library's public surface and the store's path helpers, for the plugins
 
 Invariants:
-- A plugin imports the core only through this file; `plugin-kit.test.ts` fails on any import that goes around it
+- A plugin's source imports the core only through this file; `plugin-kit.test.ts` fails on a relative import that goes around it, but does not check the plugins' own test files
 - A name is added only when a plugin needs it
 
 Facts:

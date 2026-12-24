@@ -1,6 +1,28 @@
 # `factory/suite_times.py`
 
-The test times of factory/gates.sh: measures a suite while it runs, and prints the report of `factory/gates.sh --times`.
+Measures how long each test suite of a check run takes and prints a report of the slowest tests and files.
+
+The repository's check script, factory/gates.sh, wraps each suite's test command in it to record duration and CPU time. `factory/gates.sh --times` then prints the report of one run, which shows where test time goes and how much is spent outside the tests.
+
+Consumes:
+- The JUnit report the test runner writes beside the record, under the same name with `.xml`
+- vitest's own log, for the time it spent on environment, setup and imports
+- The name of the suite, from which the report derives the folder of its test paths
+
+Provides:
+- One time record per suite (`times-<suite>.json`) in the run's check-logs folder
+- A report per suite: totals, load, share of the slowest tests, and the 40 slowest files and tests
+
+Invariants:
+- Measuring keeps the test command's exit code (128 plus the signal when it was killed); a record that cannot be written is only a note
+- It uses the standard library only, because the report runs with whichever python3 is on PATH
+
+Facts:
+- Without a run name the newest run with records is chosen by the folder's name, not by its modification time
+- Only a run of a whole suite records times; asking for a run without records ends with an error message
+- A record or JUnit report that cannot be read is named and left out; the other suites are still reported
+- File times are not comparable across runners: pytest gives none, so its files show the sum of their tests; vitest's include hooks but not environment, setup or imports; bun's include hooks and imports
+- CPU time misses processes that tests detach, and for the Python suite also the PostgreSQL container
 
 ## Directory
 

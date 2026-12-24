@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from config import pi_agent_dir
+
 # Credential stores host access never opens outside the roots.
 _SECRET_DIRECTORIES = frozenset({
     ".ssh", ".gnupg", ".secrets", ".aws", ".azure", ".kube", ".docker", ".password-store", ".pki", ".mozilla",
@@ -27,8 +29,13 @@ _PI_SECRET_NAMES = frozenset({"auth.json", "auth.json.lock"})
 _GIGACHAD_SECRET_NAMES = frozenset({"env", "genai-host.token"})
 
 
+def _is_in_pi_folder(path: Path) -> bool:
+    """Whether the resolved *path* lies in a `.pi` folder or in Pi's agent folder, wherever that was moved."""
+    return ".pi" in path.parts or path.is_relative_to(pi_agent_dir().resolve())
+
+
 def is_secret_path(path: Path) -> bool:
-    """Whether *path* is a credential store: SSH/GPG/cloud keys, browser profiles, token files, env files, omp/Pi keys."""
+    """Whether the resolved *path* is a credential store: SSH/GPG/cloud keys, browser profiles, token files, env files, omp/Pi keys."""
     name = path.name.lower()
     pairs = zip(path.parts, path.parts[1:], strict=False)
     if _SECRET_DIRECTORIES.intersection(path.parts) or _SECRET_SUBDIRECTORIES.intersection(pairs):
@@ -37,7 +44,7 @@ def is_secret_path(path: Path) -> bool:
         return True
     if name in _GIGACHAD_SECRET_NAMES and path.parent.name == "gigachad-bot":
         return True
-    if ".pi" in path.parts and name in _PI_SECRET_NAMES:
+    if name in _PI_SECRET_NAMES and _is_in_pi_folder(path):
         return True
     return ".omp" in path.parts and name.startswith(_OMP_SECRET_NAMES)
 

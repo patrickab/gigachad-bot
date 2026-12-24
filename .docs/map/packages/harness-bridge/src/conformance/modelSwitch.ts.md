@@ -7,7 +7,7 @@ Consumes:
 
 Provides:
 - Proof that a switch is answered, stored and announced on the session's stream
-- Proof that a switch during a running turn is accepted, keeps the transcript and applies to the next turn
+- Proof that a switch during a running turn is accepted, keeps the transcript and is still the session's model after the next turn completed; which model answered is not checked
 - Proof that an empty change, an unlisted model or an unlisted thinking level rejects `invalid_input` and changes nothing
 
 Invariants:

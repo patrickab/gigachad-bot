@@ -31,6 +31,10 @@ A request from the frontend reaches a route in `backend/`, which checks who is a
 | [`lib/`](src/lib.md)            | The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents. |
 | [`config.py`](src/config.py.md) | Backend settings from the environment: storage folders, allowed browser origins, deployment mode and model keys. |
 
+## Imports from
+
+- [`deploy/`](deploy.md)
+
 ## Imported by
 
 - [`templates/latex/`](templates/latex.md)

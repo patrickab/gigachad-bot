@@ -23,7 +23,7 @@ Facts:
 - The `settings` section is only validated here; the settings that apply are read from the default branch's tip by the settings module
 - `preview` belongs to the backend; only app names and descriptions are read from it, and only when `app_slots` is set
 - This module and the settings module import each other, so neither may call the other while loading
-- `after_create` hooks come from the worktree's file on disk, not from a commit
+- `after_create` hooks come from the worktree's file on disk unless the caller passes them: a gate proof passes those of the commit it proves
 - A new top-level key must be added to the known-keys list as well as to the parser
 
 ## Directory

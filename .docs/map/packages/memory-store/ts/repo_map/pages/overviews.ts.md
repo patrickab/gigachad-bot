@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - The latest overview of given directories
-- An append that stores only when the named base is still the latest version, and otherwise answers the newer one
+- An append that stores only when the named base is still the latest version, and otherwise answers the newer one; without any version yet, a confirm or a named base fails with no_overview
 
 Invariants:
 - The base is compared under the directory log's own lock, so of concurrent writes on one base exactly one is stored

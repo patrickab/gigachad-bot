@@ -22,7 +22,7 @@ The check script works out which steps a change needs and runs them in a clean e
 | --------------------------------------------- | --- |
 | [`gates.sh`](factory/gates.sh.md)             | The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory. |
 | [`preview.sh`](factory/preview.sh.md)         | Starts and stops the running copy of the app that the factory's final review checks for a wave of tasks. |
-| [`suite_times.py`](factory/suite_times.py.md) | The test times of factory/gates.sh: measures a suite while it runs, and prints the report of `factory/gates.sh --times`. |
+| [`suite_times.py`](factory/suite_times.py.md) | Measures how long each test suite of a check run takes and prints a report of the slowest tests and files. |
 
 ## Entry points
 

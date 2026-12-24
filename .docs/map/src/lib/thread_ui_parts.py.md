@@ -52,8 +52,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UiPart`](#interface-UiPart) | class | ×4 | ×7 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:46-53` |
-| [`ThreadUiParts`](#interface-ThreadUiParts) | class | ×3 | ×5 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:69-159` |
+| [`UiPart`](#interface-UiPart) | class | ×5 | ×12 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:46-53` |
+| [`ThreadUiParts`](#interface-ThreadUiParts) | class | ×3 | ×7 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:69-171` |
 | [`PENDING_CONTEXT_KEY`](#interface-PENDING_CONTEXT_KEY) | constant | ×1 | ×1 |  | `src/lib/thread_ui_parts.py:35` |
 | [`WIDGET_ERROR_TOOL`](#interface-WIDGET_ERROR_TOOL) | constant | ×1 | ×1 |  | `src/lib/thread_ui_parts.py:37` |
 | [`CHANNEL`](#interface-CHANNEL) | constant | ×0 | ×0 |  | `src/lib/thread_ui_parts.py:34` |
@@ -63,7 +63,7 @@ Facts:
 
 <a id="interface-UiPart"></a>
 
-**`UiPart`** · `src/lib/thread_ui_parts.py:46-53` · class · ×4 files · ×7 uses
+**`UiPart`** · `src/lib/thread_ui_parts.py:46-53` · class · ×5 files · ×12 uses
 
 ```python
 class UiPart
@@ -73,7 +73,7 @@ One tool call's output for people; `tool_call_id` is the harness's id of the cal
 
 <a id="interface-ThreadUiParts"></a>
 
-**`ThreadUiParts`** · `src/lib/thread_ui_parts.py:69-159` · class · ×3 files · ×5 uses
+**`ThreadUiParts`** · `src/lib/thread_ui_parts.py:69-171` · class · ×3 files · ×7 uses
 
 ```python
 class ThreadUiParts

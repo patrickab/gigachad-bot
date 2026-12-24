@@ -1,11 +1,12 @@
 # `genai-host/src/gateway/completionBridge.ts`
 
-Chooses which coding harness runs model completions here: Anthropic through OMP when installed, the rest through Pi.
+Chooses which coding harness runs model completions here: Anthropic via OMP if set up and enabled, the rest via Pi.
 
 genai-host shares this one completion backend between its HTTP routes, the check of the preview model and its shutdown. OMP and Pi are the two agent harnesses the completion-bridge package has adapters for.
 
 Consumes:
 - The completion-bridge package, whose routing decides per request between the two adapters
+- The addresses of OMP's broker and gateway in deploy/addresses.json, handed to the package, which holds none itself
 
 Provides:
 - One shared bridge instance for completions, model catalogue and provider quota
@@ -24,6 +25,10 @@ Facts:
 
 - [`genai-host/src/gateway/`](../gateway.md)
 
+## Imports
+
+- [`deploy/addresses.json`](../../../deploy/addresses.json.md)
+
 ## Imported by
 
 - [`genai-host/src/gateway/index.ts`](index.ts.md)
@@ -34,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`completionBridge`](#interface-completionBridge) | constant | ×3 | ×3 | Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi. | `genai-host/src/gateway/completionBridge.ts:15` |
+| [`completionBridge`](#interface-completionBridge) | constant | ×3 | ×3 | Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi. | `genai-host/src/gateway/completionBridge.ts:23-26` |
 
 <a id="interface-completionBridge"></a>
 
-**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:15` · constant · ×3 files · ×3 uses
+**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:23-26` · constant · ×3 files · ×3 uses
 
 ```ts
 export const completionBridge: CompletionBridge

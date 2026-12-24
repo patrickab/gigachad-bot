@@ -16,7 +16,7 @@ Provides:
 - Release of idle browsers: closed after 10 minutes unused and unwatched, logins kept
 
 Invariants:
-- This is the only code that knows agent-browser's command line, session names and stream port
+- This is the only code in genai-host that starts agent-browser and names its sessions; the browser tool builds the commands it runs, and the agent factory runs agent-browser with code of its own
 - An action command is refused while a person holds control
 - A browser with a viewer or a running agent action is not released as idle
 - Releasing keeps the Chrome profile; only closing for a deleted thread removes it

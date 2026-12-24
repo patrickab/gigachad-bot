@@ -7,7 +7,7 @@ import { lockHeld } from "../base/lock.ts";
 import { registerRepo } from "../base/settings.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
-import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { git, makeRepo, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { landJob } from "./workspace-land.ts";
 import { workspaceOfRoot } from "./workspace-turns.ts";
 import { findWorkspace, updateWorkspace, workspacesDir, workspaceView, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
@@ -87,7 +87,7 @@ test("a target branch deleted meanwhile leaves the workspace readable, unlandabl
 });
 
 test("open with every pi-slot held fails as busy and leaves no branch behind", async () => {
-  process.env.FACTORY_PI_SLOTS = "1";
+  setMachine({ agentSlots: 1 });
   const repo = await registeredRepo();
   const lease = await acquireSlot({ repo, checkout: { commit: git(repo, "rev-parse", "HEAD") }, owner: { kind: "task", id: "t1" }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork });
 
@@ -136,7 +136,7 @@ test("a released workspace whose branch is gone goes on from the target, and a f
   expect(git(fresh.path!, "rev-parse", "HEAD")).toBe(git(repo, "rev-parse", "main"));
   writeFileSync(join(fresh.path!, "work.txt"), "work\n");
   await callAction("workspaces.release", { id: fresh.id });
-  process.env.FACTORY_PI_SLOTS = "1";
+  setMachine({ agentSlots: 1 });
   await open(repo);
 
   await expect(callAction("workspaces.open", { repo, title: "again", from: fresh.id })).rejects.toMatchObject({ code: "busy" });

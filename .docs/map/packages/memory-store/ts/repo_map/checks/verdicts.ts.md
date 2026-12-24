@@ -1,6 +1,21 @@
 # `packages/memory-store/ts/repo_map/checks/verdicts.ts`
 
-Reads the verdicts of a checking scout: the last fenced `json` block of its report, as typed values.
+Reads a checking agent's report on map pages into typed verdicts and refuses a malformed one.
+
+Consumes:
+- The last fenced `json` block of the report, with the lists `pages` and `documentation` and optionally `findings`
+
+Provides:
+- Typed verdicts, or an error naming the place of the first fault, which a retry can be told
+
+Invariants:
+- One fault refuses the whole block, so nothing half read is recorded
+- It checks the shape; whether a verdict fits the stored page is decided by the check pass
+
+Facts:
+- The report names the root overview `.`, which is answered as the empty string, the map's own path for it
+- A missing `findings` list is answered as null, because whether it is required depends on the run
+- A correction may be empty, which means the wrong claim was deleted; an error or wrong documentation needs at least one evidence line
 
 ## Directory
 

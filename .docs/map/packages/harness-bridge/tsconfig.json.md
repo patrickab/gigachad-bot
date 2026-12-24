@@ -3,7 +3,7 @@
 TypeScript settings for type-checking harness-bridge's source and tests.
 
 Consumes:
-- Bun's type definitions, the only ambient types loaded
+- Bun's type definitions, the one type package its `types` setting names
 
 Provides:
 - Strict type checking of `src` and `test` together for the package's `types` script

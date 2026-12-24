@@ -1,6 +1,15 @@
 # `src/frontend/features/pi/planGraph/StateDot.tsx`
 
-The dot of a node's state in the plan graph, shared by the card and the details strip so that a state has one colour.
+The coloured dot for the state of a plan, wave or task, shared by the plan graph's cards and details strip.
+
+Consumes:
+- The state tones of the plan graph's model
+
+Provides:
+- One colour per state tone, the same in the card and the strip
+
+Facts:
+- The dot is hidden from screen readers, so the state's words must stand beside it
 
 ## Directory
 

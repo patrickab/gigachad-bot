@@ -35,9 +35,16 @@ def run_setup(environment, answer):
     return run_script(SCRIPT, environment, input=answer)
 
 
-def fake_python(environment, body: str) -> None:
-    """Shadow python3 for the launcher with a bash *body*."""
-    fake_command(Path(environment["PATH"].split(os.pathsep)[0]), "python3", body)
+def stop_at_dependency_installation(environment) -> None:
+    """End the launcher with status 79 before any application service can launch."""
+    fake_command(
+        Path(environment["PATH"].split(os.pathsep)[0]),
+        "python3",
+        'if [[ "$1" == */src/backend/install_deps.py ]]; then\n'
+        '    exit 79\n'
+        'fi\n'
+        f'exec "{sys.executable}" "$@"\n',
+    )
 
 
 @pytest.mark.parametrize("answer", ["n\n", "\n", ""])
@@ -111,8 +118,7 @@ def test_app_startup_reuses_database_credentials_without_setup(setup_environment
     else:
         (home / ".secrets").write_text("export POSTGRES_PASSWORD_DEV=existing-password\n")
 
-    # Stop at dependency installation, before any application service can launch.
-    fake_python(environment, "exit 79\n")
+    stop_at_dependency_installation(environment)
 
     result = run_script(LAUNCHER, environment, input="", timeout=10)
 
@@ -123,13 +129,7 @@ def test_app_startup_reuses_database_credentials_without_setup(setup_environment
 
 def test_app_startup_creates_missing_database_credentials(setup_environment):
     home, environment = setup_environment
-    fake_python(
-        environment,
-        'if [[ "$1" == */src/backend/install_deps.py ]]; then\n'
-        '    exit 79\n'
-        'fi\n'
-        f'exec "{sys.executable}" "$@"\n',
-    )
+    stop_at_dependency_installation(environment)
 
     result = run_script(LAUNCHER, environment, input="y\n", timeout=10)
 

@@ -1,6 +1,29 @@
 # `packages/memory-store/ts/repo_map/explore/coupling.ts`
 
-Reads the facts about how the folders of a repository are coupled, from which scouts look for potential to decouple:…
+Computes how a repository's folders depend on each other, from imports and from files that change together in git.
+
+The facts are the starting point for agents that look for parts to separate. They state what is, such as import cycles across folders or imports past a folder's entry file, and leave the judgement to the agent.
+
+Consumes:
+- The repository snapshot: the files of the map, their imports and the names they offer
+- The changed paths of each commit in the history of HEAD
+
+Provides:
+- Import cycles across folders, imports between folders, imports past an entry file and file pairs that change together, in a stable order
+
+Invariants:
+- Files outside the map, such as tests and deleted files, appear in no fact
+- A file's folder is the directory that holds it directly
+
+State:
+- None: each call reads imports and history anew
+
+Facts:
+- Commits changing more than 30 files are left out of the pairs, counted with tests and files outside the map
+- A pair needs 4 common commits that make up half of the changes of its less often changed file; the limits were chosen against gigachad-bot's history
+- An entry file (`index.*`, `__init__.py`, `mod.rs`) counts when it offers at least one name
+- A renamed file starts a new history, so its changes under the old path do not count
+- The graph search is iterative because import chains can be deep
 
 ## Directory
 

@@ -2,7 +2,7 @@
 
 Conformance tests for the engine's list of available harnesses, their models and capabilities.
 
-The other suites read the harness's capabilities from this list to decide what to test.
+Most of the other suites read the harness's capabilities from this list to decide what to test.
 
 Consumes:
 - The harness and model ids the subject names

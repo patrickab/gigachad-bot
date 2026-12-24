@@ -1,6 +1,17 @@
 # `src/frontend/features/pi/planGraph/PlanGraphConnection.tsx`
 
-A connection of the plan graph as a React Flow edge, from a dependency to the card waiting for it.
+Draws one connection of the plan graph, from a dependency to the card that waits for it.
+
+Consumes:
+- A finished route in absolute coordinates from the drawing surface
+- The `.plan-graph-connection` styles in `app/globals.css`, which hold its looks and motion
+
+Provides:
+- A React Flow edge with two independent signs: the line tells whether the dependency is fulfilled, dots tell that its source is running
+
+Facts:
+- React Flow's own end points are ignored: where the line meets a card follows from the route
+- The arrow head takes its direction from the route's last two points, so a route needs at least two
 
 ## Directory
 

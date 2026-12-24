@@ -14,7 +14,7 @@ Invariants:
 - Only regular files inside the working directory are shown, checked after symlinks are resolved
 
 Facts:
-- A session that is no gigachad thread still gets a success answer: its part is dropped by the host
+- A session the engine knows but the backend has no thread for still gets a success answer: its part is dropped by the host. A session the engine does not know, as a terminal Pi's, is refused for lack of a working directory
 - The file's content is not sent and no size limit applies here
 
 ## Directory

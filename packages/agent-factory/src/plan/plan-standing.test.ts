@@ -3,13 +3,14 @@
  * written by hand in the wave fixture's home (`wave-test-kit.ts`): nothing starts.
  */
 import { expect } from "bun:test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { WaveStage, WorkLink, WorkState } from "../answers.ts";
+import { lockFile } from "../base/lock.ts";
 import { git } from "../task/core-test-kit.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
 import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
-import { appendArchitectEvent } from "./architect.ts";
+import { appendArchitectEvent, architectJob } from "./architect.ts";
 import { lookBrainstorm, openBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { planStandings, planStoreWaves } from "./plan-standing.ts";
 import { appendPlanEvent } from "./plan-state.ts";
@@ -41,8 +42,36 @@ class World {
     return (await this.brainstorm.logs.plan.add({ plan_name: planName, approved: "yes", ...record }, "user")).id;
   }
 
-  async specification(planName: string): Promise<string> {
-    return (await this.brainstorm.logs.specification.add({ plan_name: planName, title: `feat: ${planName}` }, "user")).id;
+  async specification(planName: string, repo = ""): Promise<string> {
+    return (await this.brainstorm.logs.specification.add({ plan_name: planName, title: `feat: ${planName}`, repo }, "user")).id;
+  }
+
+  /** Adds a store in the new repository `other` to the started plan `id`, without a wave or a specification. */
+  async otherStore(id: string): Promise<{ repo: string; store: string }> {
+    const repo = join(caseDir, "other");
+    mkdirSync(repo);
+    git(repo, "init", "--quiet", "-b", "main");
+    const { plan } = this.brainstorm.logs;
+    const record = (await plan.get(id))!;
+    const planName = String(record.plan_name);
+    const store = `other/${planName}`;
+    await appendPlanEvent(store, { kind: "declared", repo, planName, branch: planName, worktree: repo, target: "main", brainstormRepo: this.repo, origin: null });
+    await plan.edit(id, { factory_plans: [...(record.factory_plans as string[]), store] }, "factory", record.seq);
+    return { repo, store };
+  }
+
+  /** A started plan with an unmerged specification, that asks for the architect its `other` store still needs. */
+  async unmergedPlanBesideArchitect(planName: string): Promise<{ id: string; store: string; otherStore: string }> {
+    const { id, store } = await this.startedPlan(planName);
+    await this.wave(store, "merged", { specifications: [] });
+    await this.wave(store, "cancelled");
+    await appendArchitectEvent(store, { kind: "turn", id: "turn-1", origin: null });
+    await appendArchitectEvent(store, { kind: "end", id: "turn-1", state: "done", decisions: [], specifications: [] });
+    const { repo, store: otherStore } = await this.otherStore(id);
+    await this.specification(planName, repo);
+    const { plan } = this.brainstorm.logs;
+    await plan.edit(id, { architect: "yes" }, "user", (await plan.get(id))!.seq);
+    return { id, store, otherStore };
   }
 
   /** An approved plan that has started, with its store. */
@@ -222,6 +251,89 @@ const CASES: Case[] = [
       return id;
     },
   },
+  {
+    name: "an unmerged specification while another store's architect waits for its first turn",
+    state: "running",
+    isStarted: true,
+    arrange: async (world) => (await world.unmergedPlanBesideArchitect("p")).id,
+  },
+  {
+    name: "an unmerged specification while another store's architect runs",
+    state: "running",
+    isStarted: true,
+    async arrange(world) {
+      const { id, otherStore } = await world.unmergedPlanBesideArchitect("p");
+      await appendArchitectEvent(otherStore, { kind: "turn", id: "turn-1", origin: null });
+      await lockFile(architectJob.files(otherStore).lock, "the architect is busy"); // this process stands in for the runner
+      return id;
+    },
+  },
+  {
+    name: "an unmerged specification after another store's architect failed",
+    state: "stuck",
+    why: ["specification-1"],
+    isStarted: true,
+    async arrange(world) {
+      const { id, otherStore } = await world.unmergedPlanBesideArchitect("p");
+      await appendArchitectEvent(otherStore, { kind: "turn", id: "turn-1", origin: null });
+      await appendArchitectEvent(otherStore, { kind: "end", id: "turn-1", state: "failed", error: "no agent slot" });
+      return id;
+    },
+  },
+  {
+    name: "an unmerged specification after the runner of another store's architect died",
+    state: "stuck",
+    why: ["specification-1"],
+    isStarted: true,
+    async arrange(world) {
+      const { id, otherStore } = await world.unmergedPlanBesideArchitect("p");
+      await appendArchitectEvent(otherStore, { kind: "turn", id: "turn-1", origin: null });
+      return id;
+    },
+  },
+  {
+    name: "landed beside a store without waves and specifications",
+    state: "done",
+    isStarted: true,
+    async arrange(world) {
+      const { id } = await world.landedPlan("p");
+      await world.otherStore(id);
+      return id;
+    },
+  },
+  {
+    name: "landed beside a store without waves and specifications whose repository is gone",
+    state: "done",
+    isStarted: true,
+    async arrange(world) {
+      const { id } = await world.landedPlan("p");
+      rmSync((await world.otherStore(id)).repo, { recursive: true });
+      return id;
+    },
+  },
+  {
+    name: "its only store has neither waves nor specifications",
+    state: "running",
+    isStarted: true,
+    async arrange(world) {
+      const { id } = await world.startedPlan("p");
+      await world.brainstorm.logs.specification.purge("specification-1", "user");
+      return id;
+    },
+  },
+  {
+    name: "a specification still to land in a repository that is gone",
+    state: "stuck",
+    why: ["/other"],
+    isStarted: true,
+    async arrange(world) {
+      const { id } = await world.landedPlan("p");
+      const { repo } = await world.otherStore(id);
+      await world.specification("p", repo);
+      rmSync(repo, { recursive: true });
+      return id;
+    },
+  },
   { name: "landed", state: "done", isStarted: true, arrange: async (world) => (await world.landedPlan("p")).id },
   {
     name: "reopened after its landing",
@@ -263,6 +375,16 @@ const CASES: Case[] = [
     async arrange(world) {
       await world.landedPlan("dependency");
       return world.plan("p", { after: ["plan-1: its store"] });
+    },
+  },
+  {
+    name: "behind a landed plan with a store without waves and specifications",
+    state: "ready",
+    after: [link("plan-1", true)],
+    async arrange(world) {
+      const { id } = await world.landedPlan("dependency");
+      await world.otherStore(id);
+      return world.plan("p", { after: ["plan-1"] });
     },
   },
   {

@@ -40,14 +40,14 @@ if [[ "$profile" == production && "$tailscale" == true ]]; then
 fi
 
 project="gigachad-dev"
-port=8001
-c4_port=8011
-postgres_profile "$profile"
 if [[ "$profile" == production ]]; then
     project="gigachad-prod"
-    port=8002
-    c4_port=8012
 fi
+host="$(address "$profile" backend host)"
+port="$(address "$profile" backend port)"
+c4_host="$(address "$profile" c4 host)"
+c4_port="$(address "$profile" c4 port)"
+postgres_profile "$profile"
 
 compose() {
     docker compose --project-directory "$root_dir" --project-name "$project" "$@"
@@ -191,10 +191,10 @@ fi
 
 # The C4 service parses and edits LikeC4 sources for the architecture routes.
 # Loopback only, stateless, owned by this script's lifetime.
-printf 'Starting C4 service on http://127.0.0.1:%s\n' "$c4_port"
-C4_SERVICE_HOST=127.0.0.1 C4_SERVICE_PORT="$c4_port" node "$root_dir/src/c4/server.ts" &
+export C4_SERVICE_URL="http://$c4_host:$c4_port"
+printf 'Starting C4 service on %s\n' "$C4_SERVICE_URL"
+C4_SERVICE_HOST="$c4_host" C4_SERVICE_PORT="$c4_port" node "$root_dir/src/c4/server.ts" &
 c4_pid=$!
-export C4_SERVICE_URL="http://127.0.0.1:${c4_port}"
 # True once the C4 service answers its health check, and exits when it died during startup.
 c4_ready() {
     curl -sf -o /dev/null "$C4_SERVICE_URL/health" && return 0
@@ -268,13 +268,13 @@ fi
 
 if [[ "$profile" == production ]]; then
     workers="${GIGACHAD_UVICORN_WORKERS:-2}"
-    printf 'Starting production backend on http://127.0.0.1:%s (%s workers)\n' "$port" "$workers"
-    uvicorn src.backend.server:app --host 127.0.0.1 --port "$port" --workers "$workers" &
+    printf 'Starting production backend on http://%s:%s (%s workers)\n' "$host" "$port" "$workers"
+    uvicorn src.backend.server:app --host "$host" --port "$port" --workers "$workers" &
 else
-    printf 'Starting development backend on http://127.0.0.1:%s\n' "$port"
+    printf 'Starting development backend on http://%s:%s\n' "$host" "$port"
     # Watch only Python packages: src/ also holds frontend/ and c4/ with node_modules and .next build output.
     # Open websockets (editor file watches, terminals) would hold a reload until the worker is killed
-    uvicorn src.backend.server:app --host 127.0.0.1 --port "$port" --reload --reload-dir src/backend --reload-dir src/lib --timeout-graceful-shutdown 1 &
+    uvicorn src.backend.server:app --host "$host" --port "$port" --reload --reload-dir src/backend --reload-dir src/lib --timeout-graceful-shutdown 1 &
 fi
 backend_pid=$!
 

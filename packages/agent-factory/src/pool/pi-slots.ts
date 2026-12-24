@@ -7,6 +7,7 @@
  *   `host/` of the slot's host alone), besides the pool's `pool.lock` (every choice and eviction) and `waiting/`
  * - A child (an agent its slot-holding parent waits for) never queues and, when every slot is held, gets a new slot
  *   above the cap
+ * - The cap is `agentSlots` of the machine file (package `machine-settings`); an invalid file fails every use of the pool
  * - The queue is first come, first served
  * - A pin never consults the queue: it may take a just-freed slot ahead of acquirers already queued
  * - A release that leaves more slots than the cap and nobody queued removes the freed slot, back down to the cap
@@ -21,14 +22,14 @@
  * - Freeing a slot frees the apps its agent claimed (`app-claims.ts`); a failure there is logged, the slot is freed
  */
 import { createHash } from "node:crypto";
-import { totalmem } from "node:os";
 import { readdir, readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { machineSettings } from "machine-settings";
 import { releaseApps } from "./app-claims.ts";
 import { git, worktreePath } from "../base/git.ts";
 import { lockHeld, unlockFile } from "../base/lock.ts";
 import { prepareSlotFolder, removeSlotFolder, type SlotCheckout, type SlotDependencies } from "./pi-slots-folder.ts";
-import { pool, poolSize, sizeByMemory, tryHold, type MemoryLadder, type Pool } from "./pool.ts";
+import { pool, tryHold, type Pool } from "./pool.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome, repoDirName } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";
@@ -77,7 +78,7 @@ export interface FolderPool {
   stateDirName: string;
   /** Its folders are the worktrees `<folderPrefix>-<n>` of their repository. */
   folderPrefix: string;
-  /** How many folders it keeps on the machine; read at each use, since the environment may change between calls. */
+  /** How many folders it keeps on the machine; read at each use, since the machine file or the environment may change between calls. */
   cap: () => number;
   /** Brings a leased folder to its checkout. */
   prepareFolder: typeof prepareSlotFolder;
@@ -95,24 +96,13 @@ export interface FolderRequest {
   saveDeadHolderWork: SaveDeadHolderWork;
 }
 
-const GIB = 2 ** 30;
-const CAP_BY_MEMORY: MemoryLadder = [
-  { fromBytes: 0, size: 2 },
-  { fromBytes: 24 * GIB, size: 10 },
-  { fromBytes: 48 * GIB, size: 40 },
-];
 const SLOT_KEY_LENGTH = 12;
 const POLL_MS = 1000;
-
-/** The machine-wide number of pi-slot folders: `FACTORY_PI_SLOTS` when a positive integer, else by memory. */
-export function piSlotCap(env: Record<string, string | undefined>, memoryBytes: number): number {
-  return poolSize(env.FACTORY_PI_SLOTS, sizeByMemory(memoryBytes, CAP_BY_MEMORY));
-}
 
 const PI_SLOTS: FolderPool = {
   stateDirName: "pi-slots",
   folderPrefix: "slot",
-  cap: () => piSlotCap(process.env, totalmem()),
+  cap: () => machineSettings().agentSlots,
   prepareFolder: prepareSlotFolder,
 };
 

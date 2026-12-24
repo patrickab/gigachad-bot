@@ -12,7 +12,7 @@ Consumes:
 Provides:
 - A repository's newest landings as markdown, grouped by day, newest first
 - The text of a changelog file with new landings on top of today's section; the caller writes the file
-- Cleaning of a model-written text so that it cannot break the headings or hide the entries below it
+- Cleaning of a model-written text: a line starting with `#` or `##` becomes a `###` heading, an open code fence or `<details>` is closed, an HTML comment shows as text; indented or underlined headings and other unclosed HTML pass unchanged
 
 Invariants:
 - The changelog file is only added to, never rebuilt from the log: a fresh clone has the file without the log

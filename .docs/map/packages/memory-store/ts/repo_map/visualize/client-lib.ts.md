@@ -8,7 +8,7 @@ Consumes:
 - The viewer's graph shape and the known-repository listing
 
 Provides:
-- The fragment format and its reader, each the inverse of the other
+- The fragment format and its reader: reading a written fragment gives back its target, except a selection without a repository, which is dropped
 - One colour, label and display order per file state for every panel and the start page
 - The HTML of a start page entry, with repository names, paths, summaries and messages escaped
 
@@ -19,7 +19,7 @@ Invariants:
 Facts:
 - An absent fragment opens the static copy's preset repository, while `#/` always means the start page
 - The root selection gives a double slash (`#/repo//`): it is intended, not a duplicate separator
-- A fragment part that does not decode is kept as written, so it fails later as an unknown repository or node
+- A fragment part that does not decode is kept as written, so unless a repository or node bears exactly that text it fails later as unknown
 - A helper used by one panel only belongs in that panel's own `client/*-lib.ts`
 - Start page counts cover files only, not directories
 

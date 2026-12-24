@@ -1,25 +1,31 @@
 # `src/frontend/features/threads/useThread.ts`
 
-Connects a view to one agent thread: its live transcript and status, and every action a user can take on it.
+Connects a view to one agent thread: its live transcript and status, and the actions a user can take on it.
 
-Views of an agent thread read and control it through this file. Actions such as sending, interrupting or rewinding are requests to the backend; their effect comes back as live events on the thread, not as return values.
+Views of an agent thread read and control it through this file. Actions such as sending or changing the model are requests to the backend; their effect comes back as live events on the thread, not as return values.
 
 Consumes:
 - The shared live state of a thread, fed by the backend's events
 - The harness catalog, for what the thread's harness can do
+- The backend's 404 and 409 on a waiting message: gone, or just being taken by the agent
 
 Provides:
 - The thread stays live while a component using it is mounted
 - Reading a single part of the state, so that a header or composer does not re-render on every streamed piece of text
-- The capabilities of the thread's harness, empty until both the catalog and the thread are read
+- The capabilities of the thread's harness, empty until both the catalog and the thread's summary are read
+- An interrupt that returns the waiting messages for the composer, also when the interrupt itself failed
 
 Invariants:
 - A selector must return the same value for unchanged state: a field or a primitive, never a new object
 - Features decide on optional controls by capability, never by harness name
+- Waiting messages are taken off the queue before the interrupt, because the interrupt drops them
 
 Facts:
-- Rewinding and removing turns re-read the thread themselves, because the engine announces no removed items
+- A real turn removal re-reads the thread itself, because the engine announces no removed items
 - Forking answers the new thread; removing turns answers the dropped ones, and a dry run changes nothing
+- When a waiting message could not be taken back before a successful interrupt, only its text is returned: its images are lost
+- Such a returned text can be a duplicate if the agent read the message just before the stop
+- Taking back or steering a message the agent already has answers null or false instead of throwing
 
 ## Directory
 
@@ -50,13 +56,12 @@ Facts:
 - [`src/frontend/features/pi/useThreadTurnActions.ts`](../pi/useThreadTurnActions.ts.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/threads/PendingMessages.tsx`](PendingMessages.tsx.md)
-- [`src/frontend/features/threads/ThreadActivityLine.tsx`](ThreadActivityLine.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](#interface-useThreadSelector) | function | ×18 | ×40 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:100-105` |
+| [`useThreadSelector`](#interface-useThreadSelector) | function | ×17 | ×38 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:100-105` |
 | [`useThreadActions`](#interface-useThreadActions) | function | ×6 | ×6 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:108-111` |
 | [`useThreadCapabilities`](#interface-useThreadCapabilities) | function | ×2 | ×2 | The capabilities of the thread's harness; empty until both the harness catalog and the thread's summary are read. | `src/frontend/features/threads/useThread.ts:117-124` |
 | [`ThreadActions`](#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:17-39` |
@@ -64,7 +69,7 @@ Facts:
 
 <a id="interface-useThreadSelector"></a>
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:100-105` · function · ×18 files · ×40 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:100-105` · function · ×17 files · ×38 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T

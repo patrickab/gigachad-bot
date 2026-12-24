@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { caseDir, git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, git, makeRepo, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { procStart } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { releaseApps, serveApp } from "./app-claims.ts";
@@ -38,7 +38,7 @@ const workspace: SlotOwner = { kind: "workspace", id: "ws1" };
 
 describe("acquireSlot on temp git repositories", () => {
   test("a released slot of the repository is reused at the new commit", async () => {
-    process.env.FACTORY_PI_SLOTS = "2";
+    setMachine({ agentSlots: 2 });
     const repo = makeRepo(true, "a");
     commit(repo, "x");
     const first = (await acquire(repo, { kind: "task", id: "t1" }))!;
@@ -54,7 +54,7 @@ describe("acquireSlot on temp git repositories", () => {
   });
 
   test("a freed slot goes to the task that queued first, before a later orchestrator", async () => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 });
     const repo = makeRepo(true, "a");
     const holder = (await acquire(repo, { kind: "task", id: "t1" }))!;
     const order: string[] = [];
@@ -75,7 +75,7 @@ describe("acquireSlot on temp git repositories", () => {
   });
 
   test("a child gets a slot above the cap at once, removed again at its release", async () => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 });
     const repo = makeRepo(true, "a");
     const holder = (await acquire(repo, { kind: "task", id: "t1" }))!;
 
@@ -92,7 +92,7 @@ describe("acquireSlot on temp git repositories", () => {
   });
 
   test("at the cap a free slot of another repository is evicted, its host ended", async () => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 });
     const repoA = makeRepo(true, "a");
     const repoB = makeRepo(true, "b");
     const slotA = (await acquire(repoA, { kind: "task", id: "t1" }))!;
@@ -110,7 +110,7 @@ describe("acquireSlot on temp git repositories", () => {
   });
 
   test("evicting a dead holder's slot frees the app claimed from its folder", async () => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 });
     const repoA = makeRepo(true, "a");
     const repoB = makeRepo(true, "b");
     writeFileSync(join(repoA, "factory.yaml"), `app_slots: [sh, -c, 'echo "$0" >> calls; echo "{\\"url\\": \\"u\\"}"']\npreview:\n  apps:\n    main: {description: The app}\n`);
@@ -128,7 +128,7 @@ describe("acquireSlot on temp git repositories", () => {
   });
 
   test("a child's slot above the cap is removed although its detach fails", async () => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 });
     const repo = makeRepo(true, "a");
     const holder = (await acquire(repo, { kind: "task", id: "t1" }))!;
     const child = (await acquireSlot({ repo, checkout: { commit: git(repo, "rev-parse", "HEAD") }, owner: { kind: "scout", id: "s1" }, child: true, stop: never, saveDeadHolderWork: saveDeadTaskWork }))!;
@@ -141,7 +141,7 @@ describe("acquireSlot on temp git repositories", () => {
   });
 
   test("detachOrphanedBranch skips a registered slot whose folder is missing", async () => {
-    process.env.FACTORY_PI_SLOTS = "2";
+    setMachine({ agentSlots: 2 });
     const repo = makeRepo(true, "a");
     const lease = (await acquire(repo, { kind: "task", id: "t1" }))!;
     rmSync(lease.slot.dir, { recursive: true, force: true });
@@ -150,7 +150,7 @@ describe("acquireSlot on temp git repositories", () => {
   });
 
   test("a pinned slot is neither leased, evicted nor removed by later acquires at the cap", async () => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 });
     const repoA = makeRepo(true, "a");
     const repoB = makeRepo(true, "b");
     const pinned = (await pin(repoA, workspace))!;
@@ -168,7 +168,7 @@ describe("acquireSlot on temp git repositories", () => {
   });
 
   test("pinSlot answers null when every slot within the cap is held or pinned", async () => {
-    process.env.FACTORY_PI_SLOTS = "2";
+    setMachine({ agentSlots: 2 });
     const repo = makeRepo(true, "a");
     await pin(repo, workspace);
     const holder = (await acquire(repo, { kind: "task", id: "t1" }))!;
@@ -180,7 +180,7 @@ describe("acquireSlot on temp git repositories", () => {
   });
 
   test("unpinSlot frees the slot for the next acquire and is a no-op without a pin", async () => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 });
     const repo = makeRepo(true, "a");
     await unpinSlot(workspace);
     const pinned = (await pin(repo, workspace))!;
@@ -195,7 +195,7 @@ describe("acquireSlot on temp git repositories", () => {
   });
 
   test("a slot pinned without an owner is leased again, also after that holder died", async () => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 });
     const repo = makeRepo(true, "a");
     const { slot, release } = (await acquire(repo, { kind: "task", id: "t1" }))!;
     await release();
@@ -214,7 +214,7 @@ describe("acquireSlot on temp git repositories", () => {
   });
 
   test("a dead task holder's work is committed on its branch before another owner gets the slot", async () => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 });
     const repo = makeRepo(true, "a");
     const baseSha = git(repo, "rev-parse", "HEAD");
     const mainBranch = git(repo, "branch", "--show-current");

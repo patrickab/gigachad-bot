@@ -12,7 +12,7 @@ Provides:
 - The guard on Pi's `bash`, and a `bash` tool for threads that have none
 
 Invariants:
-- Every simple command of a line is checked, also behind wrappers such as `env`, `timeout`, `xargs` and `bash -c`, and behind `find -exec`
+- The simple commands of a line are checked by name, also behind the listed wrappers such as `env`, `timeout`, `xargs` and `bash -c`, and behind the first `-exec` of a `find`; a later `-exec`, a command given by its path (`/bin/rm`) and one behind an unlisted wrapper (`eval`) pass
 
 Facts:
 - It guards against a slip and is no sandbox: scripts and tests it lets through can still write; the check of the worktree after a reviewer's or orchestrator's run is what holds the rule

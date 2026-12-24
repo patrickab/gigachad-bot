@@ -2,31 +2,31 @@
 
 Actions to start approved plans, land a finished one, read its state and cost report, and settle its open points
 
-A plan is a set of specifications built by waves on a central branch. Once the owner approves, finishing it brings the target branch in, proves the result and lands it. The file also turns each answer into a card and tells a session how the push and the after-landing commands ended.
+A plan is a set of specifications built by waves, groups of coding tasks, on a central branch. Once the owner approves, finishing it brings the target branch in, proves the result and lands it. The file hands each call to the plan's domain, turns the answer into a card, and tells a session how the push and the after-landing commands ended.
 
 Consumes:
-- The plan's store, named `<repository directory>/<plan name>`; starting takes the plan's name and the brainstorm's repository instead
+- The plan's store, named `<repository directory>/<plan name>`; starting takes the plan's name and a path in the brainstorm's repository instead
 - The plan domain's approval, due plans, landing, answer, report and points steps
 - Ended landing hooks, for the notices
 
 Provides:
-- The start of an approved plan, for a process of another release
-- Without a plan name, the start of every due plan, which the backend's regular sweep calls
-- A landing that answers one of four outcomes: landed, waiting for a proof, waiting for colliding files, or waiting for a fix wave
-- The plan by specification with its waves, optionally as one markdown document
+- The start of an approved plan, also for a process of another release
+- Without a plan name, the start of every due plan, which the backend's sweep calls too
+- A landing that answers landed, waiting for a proof, waiting for colliding files, or waiting for a fix wave; other stops are thrown
+- The plan by specification with its waves and its standing over all its repositories, optionally as one markdown document
 - A read-only cost and quality report for the retrospective
 - Points closed, or dropped so they never come back
 
 Invariants:
-- The report writer and the plan card are passed into the landing step from here
-- `plans.start` has no view, so no agent is offered it; other releases and the backend call it, so its params and both answers stay readable for them
+- The report writer and the plan card are passed into the landing step from here, because they lie above the plan code
+- `plans.start` has no view, so no agent is offered it; other releases and the backend call it, so its params and both answers must stay readable for them
 
 Facts:
 - `plans.start` answers a different shape with and without a plan name
 - A successful call to finish does not mean the plan landed: the answer's optional fields say what it still waits for
-- Finishing is a repair action, so the supervisor's tool does not offer it
 - A wave serving several specifications counts whole in each, so specification costs do not add up to the plan's
-- A failed push or hook makes a notice that needs an answer
+- `plans.get` finds nothing for a plan without a store; for an approved one the error says what it waits for or why its start is refused
+- A failed push or hook makes a notice that needs an answer; a successful one is a single line
 
 ## Directory
 

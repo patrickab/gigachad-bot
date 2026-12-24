@@ -1,8 +1,8 @@
 # `src/lib/file_roots.py`
 
-Guards and serves every access to the folders a user has mounted: listing, reading, writing and renaming their files.
+Guards and serves access to the folders a user has mounted: listing, reading, writing and renaming their files.
 
-A file root is a folder on the host that a user registered, such as a git clone or an Obsidian vault. The app works on the real files there instead of copies, so every path coming from the UI has to pass one check that it lies inside a root. The sidebar tree, the file picker, chat attachments and saves all rely on that check.
+A file root is a folder on the host that a user registered, such as a git clone or an Obsidian vault. The app works on the real files there instead of copies, so a path coming from the UI has to pass one check that it lies inside a root. The sidebar tree, the file picker, chat attachments and saves rely on that check.
 
 Consumes:
 - The user's list of root paths from a file root repository, loaded once when the object is created
@@ -10,14 +10,16 @@ Consumes:
 - The host access rules, which let some logins reach their home directory minus credential stores
 
 Provides:
-- A path check (roots, their worktrees, optionally home) that raises ValueError for anything outside
-- Ignore-aware flat lists and trees of the mounted files, always with absolute paths
+- A path check (roots, their worktrees, with host access also home) that raises ValueError for anything outside
+- Ignore-aware flat lists and trees of the mounted files, with absolute paths
 - Following a moved file by its name inside the root that held it
-- Automatic mounting of the primary checkout of git repositories that hold given folders
+- Mounting the primary checkout of the git repositories that hold given folders, one mount per repository
+- Wiki links, embeds and relative images in markdown rewritten to links to root files
 
 Invariants:
-- Every read, write, create and rename resolves symlinks first and checks the resolved path
-- Explicit paths are checked against the roots only; `.gitignore` filters listings, never direct access
+- Read, write and create resolve symlinks first and check and use the resolved path
+- Rename checks the resolved folder and the new path, then renames the entry itself, so a symlink is renamed and not its target
+- `.gitignore` filters listings and folder expansion, never access to an explicitly named path
 - Relocation answers only when exactly one visible file has the name; several matches count as not found
 
 State:
@@ -25,11 +27,13 @@ State:
 - The worktree listing is cached per instance, so worktrees created later are not seen by the same object
 
 Facts:
+- A path inside a mounted root is admitted even where the host access rules would refuse it
+- Adding a root by hand checks only that it is a folder; mounting repositories skips checkouts host access cannot read
 - The picker lists a file under nested roots once, but every root is still walked: an outer root's `.gitignore` can hide files the inner root shows
 - The tree shows nested roots in full, so a file appears under each of them
-- The tree can show a worktree's files in place of the clone's; the node's `mount` still names the registered root
+- The tree can show an active worktree's files in place of the clone's; the node's `mount` still names the registered root
 - `create` fails on an existing file, `write` overwrites it without any revision check
-- Worktrees are looked up only when no registered root holds the path, which keeps git calls rare
+- The path check looks up worktrees only when no registered root holds the path, which keeps git calls rare
 - A clone whose worktrees git cannot list is treated as having none, without an error
 
 ## Directory

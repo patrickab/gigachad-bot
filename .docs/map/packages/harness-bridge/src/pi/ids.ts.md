@@ -1,13 +1,13 @@
 # `packages/harness-bridge/src/pi/ids.ts`
 
-The only place that encodes and decodes the Pi engine's ids for turns, checkpoints, transcript items and images.
+Encodes and decodes the Pi engine's ids for turns, checkpoints and images, and makes the ids of message items.
 
 Turn, checkpoint and image ids carry their session inside them, so no index is needed to find what they name. Live streaming and later reading of the session file must give the same item ids, which is why those count positions instead of using Pi's own entry ids.
 
 Provides:
 - Turn, checkpoint and image ids that name their session
 - Item ids that are equal for streamed and stored messages
-- A `not_found` rejection for a turn, checkpoint or image id these functions did not make
+- A `not_found` rejection for a turn, checkpoint or image id that does not have the form these functions give it
 
 Invariants:
 - An item's position never comes from a Pi entry id, since a streamed message has none yet
@@ -15,7 +15,7 @@ Invariants:
 Facts:
 - An engine-started turn has a UUID as key, so it never collides with Pi's 8-hex entry ids; a terminal Pi's turn has its user message's entry id
 - Calls made by a tool while it ran get `call:` and `result:` ids without a position, so they cannot clash with message ids
-- Fold items append `#fold-<n>` to an item id; that suffix is made in the context edit mapping, not here
+- The folds of a record after its first append `#fold-<n>` to an item id; that suffix is made in the context edit mapping, not here
 
 ## Directory
 
@@ -43,7 +43,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`encodeTurnId`](#interface-encodeTurnId) | function | ×8 | ×13 |  | `packages/harness-bridge/src/pi/ids.ts:31-33` |
+| [`encodeTurnId`](#interface-encodeTurnId) | function | ×8 | ×12 |  | `packages/harness-bridge/src/pi/ids.ts:31-33` |
 | [`decodeTurnId`](#interface-decodeTurnId) | function | ×4 | ×6 |  | `packages/harness-bridge/src/pi/ids.ts:35-40` |
 | [`newTurnKey`](#interface-newTurnKey) | function | ×3 | ×4 | A key for a turn the engine starts, chosen before the turn runs. | `packages/harness-bridge/src/pi/ids.ts:27-29` |
 | [`decodeImageId`](#interface-decodeImageId) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/ids.ts:80-90` |
@@ -60,7 +60,7 @@ Facts:
 
 <a id="interface-encodeTurnId"></a>
 
-**`encodeTurnId`** · `packages/harness-bridge/src/pi/ids.ts:31-33` · function · ×8 files · ×13 uses
+**`encodeTurnId`** · `packages/harness-bridge/src/pi/ids.ts:31-33` · function · ×8 files · ×12 uses
 
 ```ts
 export function encodeTurnId(session: SessionId, key: string): TurnId

@@ -1,10 +1,11 @@
 /** The cores a check or probe books: the size as a table over recorded commands, and one booking by the facts of a factory home. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CommandFact, CoreBooking } from "../answers.ts";
 import { recordRunFact } from "../base/run-facts.ts";
+import { setMachine } from "../task/core-test-kit.ts";
 import { runBooked } from "./core-budget.ts";
 import { coreFiguresOf, MIN_COMMAND_RUNS, type RecordedUse, sizeOf } from "./core-sizes.ts";
 
@@ -54,7 +55,7 @@ describe("the size of the command `tests`", () => {
 });
 
 describe("a booking in a factory home", () => {
-  const ENV_NAMES = ["PI_CODING_AGENT_DIR", "FACTORY_SLOT_HELD", "PI_SESSION_ID"];
+  const ENV_NAMES = ["PI_CODING_AGENT_DIR", "GIGACHAD_MACHINE_FILE", "FACTORY_SLOT_HELD", "PI_SESSION_ID"];
   const savedEnv = { ...process.env };
   let agentDir: string;
 
@@ -62,8 +63,7 @@ describe("a booking in a factory home", () => {
     agentDir = mkdtempSync(join(tmpdir(), "factory-sizes-"));
     for (const name of ENV_NAMES) delete process.env[name];
     process.env.PI_CODING_AGENT_DIR = agentDir;
-    mkdirSync(join(agentDir, "factory"));
-    writeFileSync(join(agentDir, "factory", "machine.yaml"), "cores: 16\nreserved: 0\n");
+    setMachine({ cores: 16, reserved: 0 }, agentDir);
   });
 
   afterEach(() => {

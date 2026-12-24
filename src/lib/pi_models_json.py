@@ -1,6 +1,6 @@
 """Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent dir.
 
-- Consumes `$PI_CODING_AGENT_DIR` (default `~/.pi/agent`) like Pi resolves it
+- Consumes `config.pi_agent_dir`, the folder Pi itself reads
 - Provides `update`, a locked read-change-write of the file's `providers` that keeps every other key, and
   `write_json`, the atomic write it uses
 
@@ -10,15 +10,15 @@ genai-host's gateway reloads `models.json` when it changes, Pi sessions pick it 
 from __future__ import annotations
 
 import json
-import os
-from pathlib import Path
 import threading
 from typing import TYPE_CHECKING, Any
 
+from config import pi_agent_dir
 from lib.atomic_write import write_atomically
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
 # The sync reads, changes and rewrites the whole file: one at a time.
 lock = threading.RLock()
@@ -28,14 +28,8 @@ class ModelsJsonError(RuntimeError):
     """`models.json` cannot be read as Pi's config (left untouched) or cannot be written."""
 
 
-def agent_dir() -> Path:
-    """Pi's agent dir, `$PI_CODING_AGENT_DIR` or `~/.pi/agent`."""
-    configured = os.environ.get("PI_CODING_AGENT_DIR")
-    return Path(configured).expanduser() if configured else Path.home() / ".pi" / "agent"
-
-
 def models_json_path() -> Path:
-    return agent_dir() / "models.json"
+    return pi_agent_dir() / "models.json"
 
 
 def write_json(path: Path, data: object) -> None:

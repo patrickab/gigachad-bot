@@ -2,7 +2,7 @@
 
 The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in.
 
-Review and merge do for the agent what the buttons in the workspace menu do for the user. The backend owns the limits and carries on after the call: a review's result comes back to the agent by itself, and a merge or a requested worktree follows once the agent's turn has ended. During and after a merge a thread only reads the repository's main checkout; from there the agent asks for a worktree when the user's task needs changed files.
+Review and merge do for the agent what the buttons in the workspace menu do for the user. The backend owns the limits and carries on after the call: a review's result comes back to the agent by itself, and a merge or a requested worktree follows once the agent's turn has ended. During a merge, and after one unless its review asked for a new worktree, a thread only reads the repository's main checkout; from there the agent asks for a worktree when the user's task needs changed files.
 
 Consumes:
 - The backend's review, merge, hold and worktree request of the workspace the thread works in
@@ -22,7 +22,7 @@ Facts:
 - Both rules are only text for the model: the code does not check what the user asked
 - The tools are offered whether or not the thread is reading: the backend refuses a worktree request of one that is not
 - Holding a merge does not stop a review under way, only the merge after it
-- The input schema requires a changelog entry and the plan for afterwards, but a call without them still goes through as empty
+- The input schema requires a changelog entry and the plan for afterwards, but a call without them still goes through as empty, except that a review asking for a new worktree is refused without the plan
 - The merge waits for the end of the turn because it deletes the folder the agent works in
 - A refusal by the backend becomes the tool's error result; other errors are thrown
 

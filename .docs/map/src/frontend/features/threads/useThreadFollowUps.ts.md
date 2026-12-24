@@ -1,12 +1,13 @@
 # `src/frontend/features/threads/useThreadFollowUps.ts`
 
-Queues messages written while an agent is still working and sends them one by one as its turns end.
+Holds messages the agent engine could not take in the browser and sends them one by one as the agent's turns end.
 
-The queue lives in the browser, not on the server. It belongs to the thread rather than to a view, so held messages still go out after the user switches tabs, as long as the page stays open.
+The engine normally queues waiting messages itself. This queue is for the case that it cannot take one, because it must be replaced first or was unreachable. It belongs to the thread rather than to a view, so held messages still go out after the user switches tabs, as long as the page stays open.
 
 Consumes:
 - The live thread's status and revision, which show when a turn has ended
 - The thread's items on the backend, to check whether an unanswered send arrived after all
+- The backend's error code `engine_outdated` and the statuses 502, 503 and 504
 
 Provides:
 - One held message per ended turn, oldest first, never while the thread runs or waits for an answer
@@ -21,10 +22,12 @@ State:
 - One queue per thread in a module-level map, lost on a page reload
 
 Facts:
-- Automatic repeats happen only when the engine must be replaced first or a service was unreachable; after any other failure the message waits for the next turn end or to be taken back
+- Automatic repeats, every 10 s, happen only when the engine must be replaced first or a service was unreachable; after any other failure the message waits for the next turn end or to be taken back
 - A turn's end is recognised by a changed revision, not by a status change, so a turn that ends within one batch of events still counts
+- A message held on an idle, loaded thread is sent at once
 - The arrival check compares message text, so another new user message containing the same text counts as arrived
 - A message whose send is in flight cannot be taken back
+- Taking back returns the texts only: images held with them are dropped
 
 ## Directory
 

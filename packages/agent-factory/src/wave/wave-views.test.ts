@@ -3,7 +3,7 @@ import { describe, expect } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { caseDir, caseTests, commitSettings, fakeRecord, getWave, makeRepo, runnerHolding, taskId, TASK_AGENTS, TASK_ENTRY, until, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
+import { caseDir, caseTests, commitSettings, fakeRecord, getWave, makeRepo, runnerHolding, setMachine, taskId, TASK_AGENTS, TASK_ENTRY, until, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
 import { orchestratorHome } from "./orchestrator.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { sessionAgents } from "../views/tree-input.ts";
@@ -182,7 +182,7 @@ describe("waves", () => {
     writeSession(record, [TASK_ENTRY]);
 
     // As many cores as a suite books: the machine's live browsers take none of them.
-    writeFileSync(join(caseDir, "agent", "factory", "machine.yaml"), "cores: 4\nreserved: 0\nsuiteCores: 4\n");
+    setMachine({ cores: 4, reserved: 0, suiteCores: 4 });
     delete process.env.FACTORY_SLOT_HELD;
     const request = { use: "measurement", by: "agent" } as const;
     const bookingRunner = `import { runBooked } from ${JSON.stringify(join(import.meta.dir, "..", "pool", "core-budget.ts"))};

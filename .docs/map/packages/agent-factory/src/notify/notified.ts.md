@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/notify/notified.ts`
 
-Remembers which notices were sent, so each event is told once even with several sessions or restarts.
+Remembers which notices were sent, so none is sent twice, even with several sessions or restarts.
 
 Consumes:
 - memory-store's append log with its compare-and-append
@@ -10,14 +10,14 @@ Provides:
 - How often and when each notice was sent
 
 Invariants:
-- A notice is recorded before it is sent: a crash can lose one sending but never doubles it
+- A notice is recorded before it is sent: a crash can lose every notice claimed and not yet sent, but never doubles one
 - A notice that covers others is claimed together with all of them or not at all
 
 State:
 - `<factory home>/notified.jsonl`, one line per sending, shared by all sessions
 
 Facts:
-- A key's first line is its delivery, later ones are reminders; claiming a reminder needs the exact number of sendings so far
+- A key's first line is its delivery; claiming it again needs the exact number of sendings so far, and no caller passes one, so no reminders are sent
 
 ## Directory
 

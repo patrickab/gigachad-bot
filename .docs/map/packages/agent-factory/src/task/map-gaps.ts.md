@@ -9,12 +9,12 @@ Consumes:
 - repo-map's note states, read at a commit or on the working tree
 
 Provides:
-- The gaps of a change: code files without a header comment, overviews it made stale, files whose note is stale
+- The gaps of a change: code files without a header comment, overviews stale for a reason on its paths, files whose note is stale
 - The stale-note check that the merge step refuses a task by
 - Confirmation of notes carried along by moved files, stored under the new path
 
 Invariants:
-- An overview counts only when the change itself made it stale, through a changed path or a directory holding one
+- An overview counts only for a stale reason on a changed path or a directory holding one; a reason an earlier change left on the same path counts too
 - Files outside the module tree (tests, ignored, deleted) are never a gap
 
 Facts:

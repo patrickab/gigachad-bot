@@ -12,10 +12,13 @@ from websockets.asyncio.server import ServerConnection, serve
 from backend import preview_gate
 from backend.identity import HOST_CAPABILITY
 from lib import factory_preview
+from lib.addresses import address, tailnet_port
 
 OWNER = "owner@example.com"
 GRANTED = f'{{"{HOST_CAPABILITY}":[{{}}]}}'
-HOST = "gigachad-backend.tail.ts.net:8445"
+HOST = f"gigachad-backend.tail.ts.net:{tailnet_port('previewGate')}"
+GATE_PORT = address("shared", "previewGate").port
+BACKEND = address("development", "backend")
 TAILNET = {"host": HOST, "origin": f"https://{HOST}", "tailscale-user-login": OWNER, "tailscale-app-capabilities": GRANTED}
 
 
@@ -57,9 +60,9 @@ def test_lets_the_local_dev_login_through_without_tailnet_headers(upstream, monk
     monkeypatch.setenv("GIGACHAD_ENV", "development")
     monkeypatch.setenv("GIGACHAD_DEV_USER", "dev")
 
-    assert _request("GET", "/preview/8101/", {"host": "127.0.0.1:30185"}).status_code == 200
+    assert _request("GET", "/preview/8101/", {"host": f"127.0.0.1:{GATE_PORT}"}).status_code == 200
     # DNS rebinding: a foreign name that resolves to loopback.
-    assert _request("GET", "/preview/8101/", {"host": "evil.example:30185"}).status_code == 403
+    assert _request("GET", "/preview/8101/", {"host": f"evil.example:{GATE_PORT}"}).status_code == 403
 
 
 @pytest.mark.parametrize(
@@ -79,7 +82,7 @@ def test_lets_the_local_dev_login_through_without_tailnet_headers(upstream, monk
 def test_other_sites_may_only_navigate_to_a_preview(upstream, method, headers, status):
     login = {name: value for name, value in TAILNET.items() if name != "origin"}
 
-    assert _request(method, "/preview-api/8100/api/chats", login | headers).status_code == status
+    assert _request(method, "/preview-api/8101/api/chats", login | headers).status_code == status
     assert len(upstream) == (status == 200)
 
 
@@ -97,15 +100,15 @@ def test_frontend_paths_keep_their_base_path_and_reach_the_preview_as_its_own_or
 
 
 def test_backend_paths_lose_their_prefix(upstream):
-    _request("POST", "/preview-api/8100/api/chats?x=1", TAILNET, json={"title": "Fourier"})
+    _request("POST", "/preview-api/8101/api/chats?x=1", TAILNET, json={"title": "Fourier"})
 
     forwarded = upstream[0]
-    assert forwarded.url.netloc == b"127.0.0.1:8100"
+    assert forwarded.url.netloc == b"127.0.0.1:8101"
     assert forwarded.url.raw_path == b"/api/chats?x=1"
     assert forwarded.content == b'{"title":"Fourier"}'
 
 
-@pytest.mark.parametrize("path", ["/", "/preview/8001/api/config", "/preview-api/22/", "/preview/8101x/", "/api/config"])
+@pytest.mark.parametrize("path", ["/", f"/preview/{BACKEND.port}/api/config", "/preview-api/22/", "/preview/8101x/", "/api/config"])
 def test_reaches_nothing_but_preview_ports(upstream, path):
     response = _request("GET", path, TAILNET)
 
@@ -192,5 +195,5 @@ def test_preview_urls_move_onto_the_gate(monkeypatch):
     assert factory_preview.through_gate("http://127.0.0.1:8101/preview/8101") == f"https://{HOST}/preview/8101"
     assert factory_preview.through_gate("http://127.0.0.1:8101/preview/8101/?open=abc") == f"https://{HOST}/preview/8101/?open=abc"
     # Not a preview port, and a preview that never got a URL.
-    assert factory_preview.through_gate("http://127.0.0.1:8001/api") == "http://127.0.0.1:8001/api"
+    assert factory_preview.through_gate(f"{BACKEND.url}/api") == f"{BACKEND.url}/api"
     assert factory_preview.through_gate("") == ""

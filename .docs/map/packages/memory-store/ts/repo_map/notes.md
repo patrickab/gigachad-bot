@@ -29,9 +29,9 @@ A read takes the files of the module tree from disk or from a commit, analyses t
 | [`guidance.ts`](notes/guidance.ts.md)     | The instruction texts that tell agents how to write and read file notes and directory overviews. |
 | [`interfaces.ts`](notes/interfaces.ts.md) | Works out which names each file offers to others, who imports each one and how often it is used. |
 | [`read.ts`](notes/read.ts.md)             | Reads files of the map with their notes, freshness state and import links, from the working tree or a commit. |
-| [`render.ts`](notes/render.ts.md)         | Turns a file note into compact markdown for agents and for people on the command line. |
+| [`render.ts`](notes/render.ts.md)         | Turns a file note into compact markdown for agents and for the rendered map pages people read. |
 | [`snapshot.ts`](notes/snapshot.ts.md)     | Reads the whole map of a repository in one call, or only its directories with their overviews. |
-| [`status.ts`](notes/status.ts.md)         | The one rule that decides whether a file's note is current, stale, to be checked or missing. |
+| [`status.ts`](notes/status.ts.md)         | Decides whether a file's own note is current, stale, to be checked or missing; a moved file's note skips this rule. |
 | [`types.ts`](notes/types.ts.md)           | The data shapes of file notes: states, notes, file views, interface rows, whole-map snapshots and write requests. |
 | [`versions.ts`](notes/versions.ts.md)     | Stores every version of each file's note in an append-only log per file, and reads them back. |
 | [`write.ts`](notes/write.ts.md)           | Checks and stores new file notes, one or many per call, and confirms existing ones against a file's present content. |

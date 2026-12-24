@@ -33,11 +33,11 @@ A run first finds the files that need a note, measures their size and divides th
 | [`overview-views.ts`](populate/overview-views.ts.md) | Decides which directories need an overview and prepares the text a scout reads to write one. |
 | [`pack.ts`](populate/pack.ts.md)                     | Packs the source of a group of files into text parts small enough for an agent to read one per call. |
 | [`populate.ts`](populate/populate.ts.md)             | Runs `repo-map populate`: has a map's pages written and checked, the code explored on request, and the map rendered. |
-| [`report-block.ts`](populate/report-block.ts.md)     | The JSON block a scout ends its report with: the rules that ask for it, and the readers of the block and its values. |
+| [`report-block.ts`](populate/report-block.ts.md)     | Asks agents to end their report with a JSON block, and reads that block with errors that name the faulty place. |
 | [`report.ts`](populate/report.ts.md)                 | Formats what `repo-map populate` prints: the preview of a dry run and the final report of a run. |
 | [`scout-rounds.ts`](populate/scout-rounds.ts.md)     | Starts scouts (read-only agents) through the factory, awaits and checks them, and retries once what they missed. |
 | [`split.ts`](populate/split.ts.md)                   | Divides the files of a populate run into groups of related files, each about the size one scout can handle. |
-| [`test-support.ts`](populate/test-support.ts.md)     | Shared test helpers of populate: a fake `factory` command, and the notes and overviews its fake scouts write. |
+| [`test-support.ts`](populate/test-support.ts.md)     | Test helpers that replace the agent factory with a fake command and play the agents that write and check a map. |
 | [`types.ts`](populate/types.ts.md)                   | The data shapes the steps of a populate run hand to each other: sizes, groups, packs and scout outcomes. |
 
 ## Imports from
@@ -57,7 +57,7 @@ A run first finds the files that need a note, measures their size and divides th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScoutRun`](populate/types.ts.md#interface-ScoutRun) | interface | ×5 | ×14 | One started scout. failure: null when the factory answered a scout in state done, else the reason as text. costDollars:… | `packages/memory-store/ts/repo_map/populate/types.ts:37-43` |
+| [`ScoutRun`](populate/types.ts.md#interface-ScoutRun) | interface | ×6 | ×15 | One started scout. failure: null when the factory answered a scout in state done, else the reason as text. costDollars:… | `packages/memory-store/ts/repo_map/populate/types.ts:37-43` |
 | [`REPORT_SHAPE_RULES`](populate/report-block.ts.md#interface-REPORT_SHAPE_RULES) | constant | ×4 | ×5 | Lines of a scout's concern: the shape of a report `lastJsonBlock` reads; the form of the block follows them. | `packages/memory-store/ts/repo_map/populate/report-block.ts:13-18` |
 | [`ScoutRequest`](populate/scout-rounds.ts.md#interface-ScoutRequest) | interface | ×4 | ×4 | What one scout is asked for. writes: the `writes` param of scouts.start, left out of the params when undefined. length:… | `packages/memory-store/ts/repo_map/populate/scout-rounds.ts:33-37` |
 | [`isInScope`](populate/measure.ts.md#interface-isInScope) | function | ×4 | ×5 | Whether `path` is one of `scope` or lies below one; an empty scope holds everything. | `packages/memory-store/ts/repo_map/populate/measure.ts:37-39` |
@@ -90,7 +90,7 @@ A run first finds the files that need a note, measures their size and divides th
 | [`writeGroupPack`](populate/pack.ts.md#interface-writeGroupPack) | function | ×1 | ×1 | Packs exactly `paths` into `packDirectory` (created). | `packages/memory-store/ts/repo_map/populate/pack.ts:56-66` |
 | [`wrongValue`](populate/report-block.ts.md#interface-wrongValue) | constant | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/populate/report-block.ts:62-63` |
 
-**`ScoutRun`** · `packages/memory-store/ts/repo_map/populate/types.ts:37-43` · interface · ×5 files · ×14 uses
+**`ScoutRun`** · `packages/memory-store/ts/repo_map/populate/types.ts:37-43` · interface · ×6 files · ×15 uses
 
 ```ts
 export interface ScoutRun

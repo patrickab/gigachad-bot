@@ -8,7 +8,7 @@ import { ACTIONS } from "./namespaces.ts";
 import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { summarize, type TaskView, type TimelineEntry } from "../task/task-views.ts";
-import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, runnerEnded, runnerHolding, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, runnerEnded, runnerHolding, setMachine, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { taskInboxPath } from "../task/launch.ts";
 import { lastFactoryState, takeInboxLine } from "../task/session-inbox.ts";
 import { listTasks, lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -298,7 +298,7 @@ describe("task actions", () => {
   }, 30_000);
 
   test("with one pi-slot a start waits its turn, shown on the task; a cancelled waiting one frees nothing", async () => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 });
     process.env.FAKE_PI_HOLD = "1";
     const repo = makeRepo();
     const holder = (await acquireSlot({ repo, checkout: { commit: git(repo, "rev-parse", "main") }, owner: { kind: "plan", id: "holder" }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork }))!;

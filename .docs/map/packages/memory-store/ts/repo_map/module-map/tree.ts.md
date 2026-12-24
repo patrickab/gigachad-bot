@@ -13,9 +13,9 @@ Provides:
 - The rule for what counts as a test file
 
 Invariants:
-- The repository's own ignore file is read last, so its `!pattern` can bring back a file the defaults exclude
+- The repository's own ignore file is read last, so its `!pattern` can bring back a file the defaults exclude; for a file in an excluded folder the pattern has to name the folder
 - The import graph's list keeps test files and skips the default ignores, and must never change what the map shows
-- `.docs/` stays out of the map, so a committed render never changes a read
+- `.docs/` stays out of the map, so a render committed there never changes a read
 
 Facts:
 - An untracked file is not in the map until git's index holds it

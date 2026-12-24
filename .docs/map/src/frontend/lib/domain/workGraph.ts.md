@@ -1,6 +1,24 @@
 # `src/frontend/lib/domain/workGraph.ts`
 
-The factory's one graph of plans, waves and tasks (contract work-graph): `work` of the `brainstorm.get` answer.
+Types of the agent factory's work graph: its plans, waves and tasks, their states and what each waits for.
+
+The agent factory groups background coding work into plans, which hold waves (groups of tasks sharing a branch), which hold tasks. The factory answers them as one graph with a plan's details; the plan graph and the factory sidebar draw it from these types.
+
+Consumes:
+- The `work` part of the factory's `brainstorm.get` answer (contract work-graph)
+
+Provides:
+- What each state means, among them which work starts by itself and which is stuck
+- The actions the owner may take on a plan now
+
+Invariants:
+- The shape stays exactly the contract's, because an import of the factory's own published types is meant to replace it
+- A node waits only for siblings of the same kind and parent, never in a loop
+
+Facts:
+- The types are a hand-written copy: nothing here notices when the factory changes its answer
+- A newer factory release may send a state or action not named here, because answers are checked by kind only
+- A node's cost, time and agents are not here but under the same id in the answer's `graph.nodes`
 
 ## Directory
 

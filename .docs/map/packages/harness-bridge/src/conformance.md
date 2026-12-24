@@ -33,7 +33,7 @@ An adapter's own tests pass in a subject: how to connect, which harness and mode
 | [`contextBreakdown.ts`](conformance/contextBreakdown.ts.md) | Conformance tests for how a session's used context tokens are split into prompt, tools, skills and conversation. |
 | [`contextEdits.ts`](conformance/contextEdits.ts.md)         | Conformance tests for transcript entries recording that a harness folded or pruned its context. |
 | [`contextUsage.ts`](conformance/contextUsage.ts.md)         | Conformance tests for how many context tokens a session uses, read on demand and announced live. |
-| [`definitions.ts`](conformance/definitions.ts.md)           | Conformance tests that a session's harness starts with exactly the agent definition it was created from. |
+| [`definitions.ts`](conformance/definitions.ts.md)           | Conformance tests that a session's harness starts with the agent definition it was created from. |
 | [`dialogs.ts`](conformance/dialogs.ts.md)                   | Conformance tests for questions a harness extension asks the user: asking, answering, cancelling, replaying. |
 | [`events.ts`](conformance/events.ts.md)                     | Conformance tests for the live event stream: order, resuming from a cursor, and ending cleanly. |
 | [`harnesses.ts`](conformance/harnesses.ts.md)               | Conformance tests for the engine's list of available harnesses, their models and capabilities. |
@@ -43,7 +43,7 @@ An adapter's own tests pass in a subject: how to connect, which harness and mode
 | [`notices.ts`](conformance/notices.ts.md)                   | Conformance tests that a warning, error or info notice from a harness shows as a notice in the transcript. |
 | [`pendingMessages.ts`](conformance/pendingMessages.ts.md)   | Conformance tests for messages waiting to be read: queued follow-ups and steers sent into a running turn. |
 | [`removeTurn.ts`](conformance/removeTurn.ts.md)             | Conformance tests for removing a turn, and every later one, from a session. |
-| [`runHooks.ts`](conformance/runHooks.ts.md)                 | Conformance tests for callbacks on a run: at its end, on token usage and before each tool call. |
+| [`runHooks.ts`](conformance/runHooks.ts.md)                 | Conformance tests for callbacks on a run: at its end, on token usage and before tool calls that can write. |
 | [`sessionDeletion.ts`](conformance/sessionDeletion.ts.md)   | Conformance tests for deleting a session while a turn runs, and what must survive the deletion. |
 | [`sessionListing.ts`](conformance/sessionListing.ts.md)     | Conformance tests for finding sessions: listing, paging, filtering, archiving, pinning and searching. |
 | [`setAgent.ts`](conformance/setAgent.ts.md)                 | Conformance tests for replacing the agent definition of an existing session. |

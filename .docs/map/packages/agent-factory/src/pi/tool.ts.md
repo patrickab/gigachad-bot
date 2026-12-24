@@ -5,17 +5,17 @@ The factory tool in Pi, and the way every Pi module runs factory actions: in a f
 Agents look up and steer factory work through one tool that takes an action name. Every action runs in a new child process of the factory's CLI, from the release the session loaded. The other modules of this directory make their own action calls the same way.
 
 Consumes:
-- The CLI of the factory root this module was loaded from, run through the one spawn in base/release-call.ts
+- The CLI of the factory root this module was loaded from; action calls run through the one spawn in base/release-call.ts, the schema reads through a blocking spawn of this module
 - The current agent's values, for the caller's role and the child's environment
 
 Provides:
-- The `factory` tool with the description and schema of the caller's role
+- The `factory` tool with the description and schema of the role assigned at registration, the supervisor's when none is; the role itself is checked at each call
 - Typed calls of core actions for the plugin's own modules, which throw the core's error
 - The card and text of an action's result, as the session's own release renders them
 - The caller's role: the assigned one, else coder in a session holding a task, else supervisor
 
 Invariants:
-- No module of this directory runs a core action in its own process
+- The modules of this directory run core actions through the CLI child; the brainstorm tool's start of an approved plan, the work of `plans.start`, runs in the session's own process when that runs the current release
 - A call never follows a promotion to another release; only a starting action goes on into the release its start runs on, inside the child
 - Each tool call passes the session id as origin: notices of the work it starts go there
 - A tool failure is always an error result without details

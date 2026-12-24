@@ -1,19 +1,21 @@
 // Model listing and lookup of the Pi adapter, limited to the providers the bridge may serve.
-// - Consumes a pi-ai `Models` collection (Pi's `ModelRuntime` in production) and the Vibe plan's model list.
+// - Consumes a pi-ai `Models` collection (Pi's `ModelRuntime` in production) and the Vibe plan's model list in Pi's
+//   agent dir.
 // - Provides `listedModels`, `findServedModel` and `resolveModel` (404 on unknown or unlisted).
 // - Listing needs a usable login, lookup does not: an Anthropic model resolves without one.
 import { type Api, getSupportedThinkingLevels, type Model, type Models } from "@earendil-works/pi-ai";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { join } from "node:path";
 import { CompletionError, type CompletionModel } from "../contract";
 
 /**
  * Mistral ids on the user's Vibe plan, written by `~/.os/scripts/sync-vibe-models.mjs`.
  * Absent file means no restriction; Pi cannot hide built-in models, so the adapter filters.
  */
-function vibePlanModels(path = `${homedir()}/.pi/agent/vibe-plan-models.json`): Set<string> | undefined {
+function vibePlanModels(): Set<string> | undefined {
   try {
-    return new Set<string>(JSON.parse(readFileSync(path, "utf8")));
+    return new Set<string>(JSON.parse(readFileSync(join(getAgentDir(), "vibe-plan-models.json"), "utf8")));
   } catch {
     return undefined;
   }

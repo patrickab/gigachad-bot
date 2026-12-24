@@ -7,8 +7,8 @@
 //     that ends before its run began does not take it: interrupted, it is kept without a turn, else delivered anew
 //   - Interrupt on its way (`RunningTurn.isInterruptRequested`): never sent into that turn, kept without a turn once it
 //     ended. Trap: Pi may be idle again before the service took its `agent_settled`, and the inject command then
-//     starts a new run of the stopped turn. An injection is judged by the turn running when it arrived, since the
-//     reads before its delivery can outlast the whole interrupt
+//     starts a new run of the stopped turn. An injection into a running turn is judged as it arrives, without a read
+//     before: a read could outlast the whole interrupt, and the injection would find an idle session
 //   - Idle, `react: true`: a turn of its own (`Sessions.runTurn`) whose marker is followed by the injection, no user
 //     message. Idle, `react: false`: appended without a run through `Sessions.writeThroughPi`, so refused `conflict` /
 //     `open_elsewhere` as a turn start is; answers once its item is announced
@@ -99,10 +99,9 @@ class InjectedContexts {
   }
 
   async inject(id: SessionId, input: InjectedContext): Promise<InjectResult> {
-    const runningOnArrival = this.sessions.runningTurnOf(id);
-    await this.sessions.getSession(id);
-    const context = validInjection(input);
-    return this.deliver(id, context, { isKept: runningOnArrival?.isInterruptRequested === true });
+    // A running turn proves the session exists
+    if (this.sessions.runningTurnOf(id) === undefined) await this.sessions.getSession(id);
+    return this.deliver(id, validInjection(input), { isKept: false });
   }
 
   /** Delivers into the session as it is now: its running turn, else a turn of its own or the idle conversation. */

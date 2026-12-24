@@ -1,9 +1,9 @@
 # `packages/agent-factory/src/pi/index.ts`
 
 The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks
-Entry: The agent factory's extension in a Pi session, for users and coders
+Entry: The agent factory's extension, loaded by Pi into a session
 
-The same extension serves two very different sessions: one in which an agent works on a factory task, and one in which a user directs the factory. This file tells them apart, registers every Pi event once and passes it to the right side. In a supervising session it keeps the factory's tools out of the model's sight until the user asks for the factory.
+The same extension serves two very different sessions: one in which an agent works on a factory task, and one in which a user directs the factory. This file tells them apart, registers every Pi event once and passes it to the right side. In a supervising session it keeps the `factory` tool and the supervisor's `map_read` out of the model's sight until the user asks for the factory; the `scout` tool is visible from the start.
 
 Consumes:
 - Whether the process is a factory Pi, and whether the session branch holds a task
@@ -12,11 +12,13 @@ Consumes:
 Provides:
 - The `/factory` command, split by verb between the supervisor's and the task's session
 - The `factory` tool and the card rendering for both kinds of session
+- The app and browser tools, in a factory Pi only
 - A mark that this process uses the release it loaded the extension from, which keeps promotions from deleting it
 
 Invariants:
-- Each Pi event is registered here once and reaches only the current kind; workspace hooks run only beside the supervisor
-- A session that gets a task through `/factory start` stops being a supervisor: notices and widget end
+- Each Pi event is registered here once and goes to the current kind's handler; the task side also gets `session_start` in a supervisor session
+- Workspace hooks run beside the supervisor only, except the one at shutdown
+- A session that gets a task through `/factory start` stops being a supervisor for good
 - A release mark that cannot be written never stops a session from starting, and is shown at its start
 
 State:
@@ -26,6 +28,7 @@ Facts:
 - The kind is decided again at every `session_start`, because Pi can switch sessions within one process
 - A tool turns from hidden to visible by registering it again
 - The skill call must be recognised both as typed and as the expanded `<skill name=...>` block, the form gigachad sends
+- After the skill call the tools stay visible for the rest of the session
 
 ## Directory
 

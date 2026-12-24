@@ -12,12 +12,12 @@ Consumes:
 Provides:
 - Each claimed notice handed to the session, with at most one turn started per look
 - The retry of interrupted work the core claimed, told to the session
-- The input of the waves widget after each look
+- The input of the waves widget after each look, except one that failed or made retries
 
 Invariants:
 - Looks never overlap; a change during a look causes another one
 - A file is stamped before the read that finds its work final: a stamp taken afterwards would hide a write in between for good
-- Finished work is skipped only while its file still has that stamp
+- The session's finished tasks and waves are skipped only while their file still has that stamp; reported scouts and other sessions' settled tasks are skipped for good
 
 State:
 - In memory per session: watchers, finished tasks and waves with their file stamps, reported scouts and settled tasks of other sessions
@@ -26,7 +26,7 @@ Facts:
 - A slow periodic look is needed besides the watchers: a runner that died changes no file
 - Runner `.log` files are ignored, since they are written all the time
 - A failed retry is not repeated; the next look reports the interruption instead
-- Work first found finished is read once more before it is skipped, because no earlier stamp exists
+- A task already finished at its first read, and a wave first found finished, is read once more before it is skipped, because no earlier stamp exists
 
 ## Directory
 

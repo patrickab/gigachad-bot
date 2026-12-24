@@ -1,5 +1,5 @@
 """Which steps and tests factory/gates.sh selects for a change, read from its dry run, how it judges flaky tests, that
-a run leaves nothing behind, and the test times a full run records.
+a run leaves nothing behind, what it takes from the machine file, and the test times a full run records.
 
 Runs in a committed copy of this working tree, so the import graph and the selected test files are the real ones. Only
 the sources of UNREAD_PARTS are emptied there: no test may expect an import between them.
@@ -63,7 +63,7 @@ def gates_result(repository: Path, *arguments: str, **variables: str) -> subproc
     home.mkdir(exist_ok=True)
     fake_command(home, "docker", "echo 'No such image' >&2; exit 1")
     fake_command(home, "bun", f'REPO_MAP_PARSE_WORKERS=0 exec {shutil.which("bun")} "$@"')
-    environment = environment_with(home, HOME=str(home), FACTORY_SLOT_HELD="1", **variables)
+    environment = environment_with(home, **{"HOME": str(home), "FACTORY_SLOT_HELD": "1", **variables})
     command = ["bash", "factory/gates.sh", *arguments]
     return subprocess.run(command, cwd=repository, env=environment, text=True, capture_output=True, check=False)
 
@@ -180,6 +180,25 @@ def test_a_change_of_no_known_part_checks_every_package(selected_steps) -> None:
     assert "packages/memory-store" in selected_steps("pyproject.toml", "--changed")["packages"]
 
 
+def test_a_change_to_the_machine_settings_runs_the_python_tests_that_read_them(repository_copy, selected_steps) -> None:
+    changed = selected_steps("packages/machine-settings/src/reader.ts", "--changed")
+    affected = selected_steps("packages/machine-settings/src/reader.ts", "--affected")
+
+    assert "-m pytest" in changed["python"]
+    assert "packages/machine-settings" in changed["packages"]
+    assert "tests/test_gates_selection.py" in pytest_files(affected["python"])
+    assert "./test/machineSettings.test.ts" in affected["packages"]
+
+
+@pytest.mark.parametrize("mode", ["--changed", "--affected"])
+def test_a_change_to_the_machine_settings_script_runs_every_python_and_package_test(selected_steps, mode) -> None:
+    steps = selected_steps("scripts/machine-settings.sh", mode)
+
+    assert "-m pytest" in steps["python"]
+    assert pytest_files(steps["python"]) == set()
+    assert "./test/machineSettings.test.ts" in steps["packages"]
+
+
 @pytest.fixture(scope="module")
 def passed_test(repository_copy: Path) -> str:
     """A test whose pass on the committed files is recorded. A named test is the only step quick enough to really run."""
@@ -257,6 +276,77 @@ def test_a_flaky_file_does_not_hide_one_that_ends_its_worker(repository_copy, sa
 
     assert run.returncode == 1
     assert rerun_target in run.stderr.splitlines()[-1].split()
+
+
+SEES_NO_MACHINE_FILE_TEST = """
+import { expect, test } from "bun:test";
+test("reads no machine file", () => {
+  const settings = Bun.spawnSync(["../../scripts/machine-settings.sh", "--json"]);
+  expect(JSON.parse(settings.stdout.toString()).cores.source).toBe("hardware");
+});
+"""
+
+
+@pytest.fixture
+def machine_file(tmp_path: Path) -> Path:
+    """A machine file of four cores, where XDG_CONFIG_HOME=tmp_path has it."""
+    path = tmp_path / "gigachad-bot/machine.yaml"
+    path.parent.mkdir()
+    path.write_text("cores: 4\n")
+    return path
+
+
+@pytest.mark.parametrize("variable", ["GIGACHAD_MACHINE_FILE", "XDG_CONFIG_HOME"])
+def test_a_run_takes_its_workers_from_the_machine_file_its_tests_do_not_see(
+    repository_copy, sample_package, machine_file, variable
+) -> None:
+    (sample_package / "a.test.ts").write_text(SEES_NO_MACHINE_FILE_TEST)
+    caller = {"GIGACHAD_MACHINE_FILE": str(machine_file)}
+    if variable == "XDG_CONFIG_HOME":
+        # Empty counts as not set: tests/__init__.py names a file, which would win.
+        caller = {"GIGACHAD_MACHINE_FILE": "", "XDG_CONFIG_HOME": str(machine_file.parents[1])}
+
+    assert "--parallel=3 " in run_gates(repository_copy, "--dry-run", "packages/sample:test", **caller)
+    run_gates(repository_copy, "packages/sample:test", **caller)
+
+
+def test_factory_slot_books_by_the_machine_file_its_command_does_not_see(repository_copy, sample_package, machine_file) -> None:
+    (sample_package / "a.test.ts").write_text(SEES_NO_MACHINE_FILE_TEST)
+    seen_by_slot = machine_file.with_name("seen-by-slot")
+    slot_command = machine_file.with_name("slot-command")
+    home = repository_copy.parent / "home"
+    home.mkdir(exist_ok=True)
+    slot = f"""
+        [[ $1 == slot ]] || {{ echo "factory slot"; exit; }}
+        echo "$GIGACHAD_MACHINE_FILE" >{seen_by_slot}
+        shift 2
+        printf '%s\\n' "$@" >{slot_command}
+        exec "$@"
+    """
+    fake_command(home, "factory", slot)
+
+    run_gates(repository_copy, "packages/sample:test", FACTORY_SLOT_HELD="", GIGACHAD_MACHINE_FILE=str(machine_file))
+
+    (home / "factory").unlink()
+    assert seen_by_slot.read_text().strip() == str(machine_file)
+    # The core budget names a command by what follows `env NAME=value ...`: an option of env would become the name.
+    env, *words = slot_command.read_text().splitlines()
+    command_words = [word for word in words[: words.index("bun")] if not re.match(r"[A-Za-z_]\w*=", word)]
+    assert (env, command_words) == ("env", [])
+
+
+def test_a_refused_machine_file_is_a_broken_environment_unless_the_workers_are_booked(
+    repository_copy, sample_package, machine_file
+) -> None:
+    machine_file.write_text("cores: many\n")
+    arguments = ["--dry-run", "packages/sample:test"]
+
+    run = gates_result(repository_copy, *arguments, GIGACHAD_MACHINE_FILE=str(machine_file))
+    booked = gates_result(repository_copy, *arguments, GIGACHAD_MACHINE_FILE=str(machine_file), FACTORY_TEST_JOBS="2")
+
+    assert run.returncode == 75
+    assert run.stderr.splitlines()[-1].startswith(f"{machine_file}: cores: ")
+    assert booked.returncode == 0
 
 
 @pytest.fixture

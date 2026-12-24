@@ -24,10 +24,14 @@ Starting an exploration creates a memory store with two logs, one for the goal a
 
 | Name                                      | Description |
 | ----------------------------------------- | --- |
-| [`cli.ts`](exploration/cli.ts.md)         | The command line of the exploration plugin, reached as `memory-store exploration ...` through `ts/cli/main.ts`. |
-| [`index.ts`](exploration/index.ts.md)     | Library entry of the exploration plugin, published as `memory-store/exploration`: many agents record and judge findings… |
-| [`records.ts`](exploration/records.ts.md) | The records of the exploration plugin: an exploration is one run with a goal and a yardstick, a finding one entry in… |
-| [`report.ts`](exploration/report.ts.md)   | The report of an exploration: its confirmed findings as Markdown by rank and area, its rejected ones as one line each.… |
+| [`cli.ts`](exploration/cli.ts.md)         | The `memory-store exploration` command: start a search for problems in a repository, record, judge and report findings. |
+| [`index.ts`](exploration/index.ts.md)     | Library through which many agents record and judge problems found in one repository, and get a report of them. |
+| [`records.ts`](exploration/records.ts.md) | Defines what an exploration and a finding consist of, and the rules a finding and its verdict must keep. |
+| [`report.ts`](exploration/report.ts.md)   | Renders the findings of a repository search as a Markdown report: confirmed ones in full, rejected ones in one line. |
+
+## Entry points
+
+- [`packages/memory-store/ts/exploration/index.ts`](exploration/index.ts.md) — Library `memory-store/exploration`
 
 ## Imports from
 

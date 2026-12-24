@@ -14,7 +14,7 @@ Provides:
 - Proof that a session's tool-call hook survives the replacement
 
 Facts:
-- A running harness process, also an idle one, keeps its old setup until it ends; without `closeIdleProcess` the check on a session that already ran is skipped
+- A harness process running a turn keeps its old setup until it ends; an idle one may too, though the Pi engine closes it itself; without `closeIdleProcess` the check on a session that already ran is skipped
 - The new definition must fully replace the old: none of the old markers may remain
 
 ## Directory

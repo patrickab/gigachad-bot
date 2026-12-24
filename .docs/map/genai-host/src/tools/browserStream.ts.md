@@ -22,7 +22,7 @@ State:
 
 Facts:
 - The pause works by holding back the client's acknowledgement once the agent has been idle for 10 s; an agent action, control change or resize sends it on
-- Close code 1011 means the browser did not start, 1012 that a running stream ended (idle shutdown or crash)
+- Close code 1011 means the browser did not start or its stream port could not be reached, 1012 that a running stream ended (idle shutdown or crash)
 - Viewport sizes outside the limits are ignored silently
 - Client messages of unknown type are dropped
 

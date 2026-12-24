@@ -12,7 +12,7 @@ Provides:
 - One error for a missing or invalid role file, another for a run that ends without a valid handoff
 
 Invariants:
-- Consumers rely only on a role's name, path, defaults, worktree and handoff flag; the other fields are for the runner
+- A role's name, path, defaults, worktree and handoff flag are meant for consumers, the other fields for the runner; the agent factory also reads the handoff schema and server tools of a loaded role and replaces the schema before a run
 - Skill paths are absolute
 
 Facts:

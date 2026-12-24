@@ -14,7 +14,7 @@ Provides:
 - The menu item to change the server, which works on every page, error pages included
 
 Invariants:
-- Only the app's page and pages of the stored server's origin are shown; every other link opens in the system browser
+- Only the app's page and pages of the stored server's origin are shown; another http(s) link, or one that asks for a new window, opens in the system browser, a link of any other scheme nowhere
 - The zoom commands check that the calling page is trusted now, so a server stored earlier loses access after an address change
 - A stored address counts only when it is http or https, ends with `/` and has no query or fragment
 

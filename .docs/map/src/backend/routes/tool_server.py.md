@@ -2,20 +2,20 @@
 
 Internal API that gives agents' tools what only the backend has: secrets, widgets, plugins, thread settings and merging.
 
-Agent threads run in genai-host, a separate service whose tool server offers them the app's own tools. When such a tool needs the user, stored data or a workspace action, genai-host calls these routes; people and browsers never do.
+Agent threads run through genai-host, a separate service whose tool server offers them the app's own tools. When such a tool needs the user, stored data or a workspace action, genai-host calls these routes; they are not meant for people or browsers.
 
 Consumes:
 - genai-host's bearer token from its token file, the only accepted authentication
 - Thread stores for secret requests, UI-only parts, tool status and configuration
 - The owner's allow list of secrets that may be resolved by name
 - The plugins of the projects a workspace folder belongs to, run by the plugin service
-- Review, merge, hold and worktree request of a thread's workspace, through `lib.thread_workspaces`
+- Review, merge, hold, resume and worktree request of a thread's workspace, through `lib.thread_workspaces`
 
 Provides:
 - Secret requests that wait until the user answers, declines or the timeout passes
 - A thread's configuration record, which genai-host reads before every turn
 - The newest version of a widget page the thread showed, which an edit changes
-- Review, merge and hold of the workspace the calling agent works in, with refusals worded so the agent can act on them
+- Review and merge of the calling agent's workspace, and holding or resuming a merge that is to follow, with refusals worded so the agent can act on them
 - The agent's changelog entry and its plan for after the merge, passed on with the review
 - Listing and calling the project's plugins for a thread
 
@@ -30,12 +30,14 @@ Facts:
 - The two resolve bodies forbid extra keys, so a body naming both a secret and a handle is refused
 - A status item sets or clears a stored line, while a notice is only relayed live and never stored
 - The plain plugin list runs no plugin code; the list with actions starts each plugin's server
+- A plugin whose actions cannot be listed appears with its error, and the other plugins are still listed
 - Plugins are looked up from the workspace's main checkout, so a thread in a worktree gets its project's plugins
 - UI-only parts arrive already masked by genai-host and are stored as sent
 - The review and merge calls answer once the job is started or scheduled; the result reaches the agent later through `lib.workspace_follow_ups`
+- The changelog entry is stored only after the review or merge was accepted; a refused call drops it
 - Only a review takes a plan for after the merge; the direct merge takes none and skips review and gates
-- The changelog entry is optional, and a merge called without a body still goes through
-- A worktree request is refused with 409 unless the session is reading; the refusal says that the change can be made where the agent is
+- A merge called without a body still goes through
+- A worktree request is refused with 409 unless the session is reading; a session without a workspace is told to make the change where it is
 
 ## Directory
 

@@ -27,7 +27,7 @@ Facts:
 - A point with a reason is never given to a fix task again
 - A wave whose review has begun takes no carried task; without a suitable wave the points stay open
 - The closing task asks for a review of its own, because no final review follows it
-- The caller must check that the wave has no closing task yet
+- The caller checks that the wave has no closing task yet; without that check a second one is still not made, because its key is taken
 
 ## Directory
 

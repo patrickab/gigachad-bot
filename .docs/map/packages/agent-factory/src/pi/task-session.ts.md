@@ -16,21 +16,21 @@ Provides:
 - The wave of a task session with the reason its merge must not land, and the retitling of a task, both used by the task runner too
 
 Invariants:
-- Once a wave's review began, none of its tasks merges: the reviewed tree is what lands
+- Once a wave's review began, none of its tasks merges until the wave builds or is orchestrated again: the reviewed tree is what lands
 - The target branch is merged into the worktree only when no tool runs
-- A file-writing tool is refused a path outside the worktree; the shell is not guarded, the round's check of the main checkout catches its changes
+- `write`, `edit` and `hashline_edit` are refused a path outside the worktree; the shell and other tools are not guarded, and the round's check of the main checkout looks for their changes only when the worktree has none
 - After an output stop every tool call is refused and the round ends blocked without its checks
 
 State:
-- In memory per session: the task's snapshot, the pending message route, the open commit message ask and how the last round ended; the session branch is the durable copy
+- In memory per session: the task's snapshot, the pending message route, the open commit message ask and how the last round ended; the session branch is the durable copy of the snapshot, the others are lost with the process
 
 Facts:
 - The merge starts when the run has settled and is not awaited there: Pi holds back every prompt, a cancel included, until that handler returns
 - A question to the supervisor is refused beside other tool calls or with a message queued, because Pi would then not end the turn
 - The system prompt names the session folder unresolved, never its slot: a slot path would make a resume in another slot rewrite the session file
-- A task found in a state that does not rest at session start was interrupted and is resumed
+- A task found in a state that does not rest at session start was interrupted: it ends blocked, unless its merge had already landed, which is then recorded
 - The model is not set again when it is already current: the switch event could make an extension persist it into the worktree
-- The coder's turn end waits for its scouts' reports, which carry the run on
+- The coder's turn end waits for its scouts' reports, which carry the run on, except after an error, an abort or an output stop and while a commit message is asked for
 
 ## Directory
 

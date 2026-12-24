@@ -1,8 +1,8 @@
 # `packages/harness-bridge/src/pi/service/writerLock.ts`
 
-Lets only one writer at a time change a session file and refuses sessions open in another Pi.
+Makes those who write a session file under its lock take turns and refuses sessions open in another Pi.
 
-Turns, forks, moves and deletions of one session would otherwise overlap in its file. The lock makes them wait for each other, and it checks for a Pi outside the service before each write.
+Turns, moves and deletions of one session would otherwise overlap in its file. The lock makes those who take it wait for each other, a fork too unless a turn runs here, and it checks for a Pi outside the service before each write that names the session on disk.
 
 Consumes:
 - The decision which outside Pi process holds a session
@@ -13,12 +13,12 @@ Provides:
 - A refusal that names the outside process and its folder
 
 Invariants:
-- The check runs once the lock is held, and anew for every writer
+- The check runs once the lock is held, and anew for every writer that names the session on disk
 - A failing writer releases the lock like a succeeding one; its error reaches only its own caller
 
 State:
 - The queue of writers per session, in memory
-- The modification time after each of the service's own writes, in own-writes.json in the state directory, so a restart still knows them
+- The modification time after each write made under the lock with the session on disk named, in own-writes.json in the state directory, so a restart still knows them
 
 Facts:
 - The lock is not reentrant: a writer that waits for the same session's lock inside its own write never finishes

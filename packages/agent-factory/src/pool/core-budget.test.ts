@@ -9,7 +9,7 @@ import { join } from "node:path";
 import type { CoreBooking } from "../answers.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { until } from "../task/core-test-kit.ts";
-import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, OVERTAKING_LIMIT_MS, readMachineBudget, runBooked } from "./core-budget.ts";
+import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, OVERTAKING_LIMIT_MS, runBooked } from "./core-budget.ts";
 
 describe("who may start", () => {
   /** 16 bookable cores. */
@@ -177,14 +177,14 @@ describe("the bookings of a factory home", () => {
     agentDir = mkdtempSync(join(tmpdir(), "factory-cores-"));
     process.env.PI_CODING_AGENT_DIR = agentDir;
     for (const name of ["FACTORY_SLOT_HELD", "FACTORY_TEST_JOBS", "PI_SESSION_ID"]) delete process.env[name];
-    machineFile = join(agentDir, "factory", "machine.yaml");
-    mkdirSync(join(agentDir, "factory"));
+    machineFile = join(agentDir, "machine.yaml");
+    process.env.GIGACHAD_MACHINE_FILE = machineFile;
     browserGroup = join(agentDir, "browsers.slice");
     setMachine("cores: 4\nreserved: 0\n");
   });
 
   afterEach(() => {
-    for (const name of ["PI_CODING_AGENT_DIR", "FACTORY_SLOT_HELD", "FACTORY_TEST_JOBS", "PI_SESSION_ID"]) {
+    for (const name of ["PI_CODING_AGENT_DIR", "GIGACHAD_MACHINE_FILE", "FACTORY_SLOT_HELD", "FACTORY_TEST_JOBS", "PI_SESSION_ID"]) {
       if (savedEnv[name] === undefined) delete process.env[name];
       else process.env[name] = savedEnv[name];
     }
@@ -342,24 +342,16 @@ describe("the bookings of a factory home", () => {
     expect(commands.map((command) => ({ use: command.use, exit: command.exit }))).toEqual([{ use, exit: 7 }]);
   });
 
-  describe("machine.yaml", () => {
-    const DEFAULTS: MachineBudget = { cores: navigator.hardwareConcurrency, reserved: 4, suiteCores: 8, suites: 2 };
-
-    test.each<[string, string | null, Partial<MachineBudget>]>([
-      ["a missing file", null, {}],
-      ["an empty file", "", {}],
-      ["missing keys", "suites: 3\n", { suites: 3 }],
-      ["all keys", "cores: 12\nreserved: 0\nsuiteCores: 6\nsuites: 1\n", { cores: 12, reserved: 0, suiteCores: 6, suites: 1 }],
-    ])("%s", (_name, yaml, expected) => {
-      if (yaml === null) rmSync(machineFile);
-      else setMachine(yaml);
-      expect(readMachineBudget()).toEqual({ ...DEFAULTS, ...expected });
-    });
-
-    test.each([["cores", "0"], ["reserved", "-1"], ["suiteCores", "many"], ["suites", "1.5"]])("an invalid %s fails naming file and key", (key, value) => {
-      setMachine(`${key}: ${value}\n`);
-      const namesFileAndKey = new RegExp(`${RegExp.escape(machineFile)}: ${key} `);
-      expect(readMachineBudget).toThrow(namesFileAndKey);
+  describe("the machine file", () => {
+    test("an invalid one fails a new booking and a waiting one, naming file and entry", async () => {
+      const holder = await holdProbe();
+      const waiter = bookProbe(["true"]);
+      await until(() => isWaitingForCores([process.pid]));
+      setMachine("suites: 1.5\n");
+      const failure = { name: "MachineFileError", message: expect.stringContaining(`${machineFile}: suites: `) };
+      await expect(waiter).rejects.toMatchObject(failure);
+      await expect(bookProbe(["true"])).rejects.toMatchObject(failure);
+      await holder.release();
     });
 
     test("a changed file acts on the next booking", async () => {

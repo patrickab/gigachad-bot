@@ -50,12 +50,15 @@ To run services separately, use `./run-frontend.sh` or `./run-backend.sh`. Optio
 
 `./run.sh` also starts the factory preview gate on `127.0.0.1:30185`, the one address a browser reaches factory previews through. Factory tasks run as genai-host sessions. Set `GIGACHAD_FACTORY=0` to skip the gate.
 
+Ports and loopback addresses are defined in `deploy/addresses.json`, the same on every machine. What differs per machine goes in an optional file, see [`packages/machine-settings`](packages/machine-settings/README.md).
+
 ## Further reading
 
 - [System overview](.docs/system-overview.md): purpose, concepts, and main workflows.
 - [Architecture](.docs/architecture.md): components, data flow, persistence, and integration contracts.
 - [Module map](.docs/module-map.md): ASCII source tree, ownership, and implementation entry points.
 - [Repository documentation index](AGENTS.md#documentation): task-specific operational runbooks.
+- [Bring up a new machine](.docs/deployment.md#bring-up-a-new-machine): checkouts, machine file, secrets, units and Tailscale routes.
 - Prefer one private HTTPS origin for the UI and `/api` in production. The existing split Vercel/Tailscale setup remains documented for current deployments.
 
 The local launchers are for development, not production. Keep the backend private rather than exposing it directly to the internet.

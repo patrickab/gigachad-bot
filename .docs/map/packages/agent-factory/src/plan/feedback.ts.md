@@ -17,7 +17,7 @@ Invariants:
 
 Facts:
 - Feedback of work without a plan is not stored: it stays only in the task's session
-- A missing plan record reads as no plan, while any other failure is thrown
+- A missing plan record or brainstorm store reads as no plan, while any other failure is thrown
 - Empty strings stand for absent values in the log and are turned back into null when read
 
 ## Directory

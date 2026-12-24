@@ -16,7 +16,7 @@
 import { chmodSync, mkdirSync, rmSync } from "node:fs";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
 
-import { EngineError, type LiveEvent, type SessionId } from "harness-bridge";
+import { EngineError, type Cursor, type LiveEvent, type SessionId } from "harness-bridge";
 
 import { EventLog, type LoggedEvent } from "./eventLog";
 import { servicePaths, type ServicePaths } from "./paths";
@@ -62,6 +62,8 @@ export type ServiceApi = ServiceSettings & {
   registerMethod<Input, Output>(name: string, handler: MethodHandler<Input, Output>): void;
   /** Stores `event` durably and delivers it to every subscriber of its scopes. */
   appendEvent(event: LoggedEvent): void;
+  /** The position of now in the session's events: a subscription from it misses none appended after this call. */
+  currentCursor(session: SessionId): Cursor;
   /** Delivers the live value `event` to the session's subscribers, now and as they join; never stored. */
   publishLive(session: SessionId, event: LiveEvent): void;
   /** Ends every live value of the session. */
@@ -135,6 +137,7 @@ class PiService {
       ...settings,
       registerMethod: (name, handler) => this.registerMethod(name, handler as MethodHandler<unknown, unknown>),
       appendEvent: (event) => this.eventLog.append(event),
+      currentCursor: (session) => this.eventLog.currentCursor({ session }),
       publishLive: (session, event) => this.eventLog.publish(session, event),
       clearLive: (session) => this.eventLog.clearLive(session),
       withSessionWriter: (session, write) => this.writerLocks.withWriter(session, write),

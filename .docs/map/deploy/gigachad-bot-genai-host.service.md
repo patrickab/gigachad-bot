@@ -3,7 +3,7 @@
 Systemd user unit that keeps production's genai-host running, the service for model calls, agent threads and tools.
 Entry: Production genai-host service
 
-The production backend reaches models, agent threads and agent tools only through genai-host. This unit gives production its own instance, apart from the one a developer runs on the same machine, and starts it after the Pi engine, the service that runs the agent threads.
+The production backend reaches models, agent threads and agent tools through genai-host. This unit gives production its own instance, apart from the one a developer runs on the same machine, and starts it after the Pi engine, the service that runs the agent threads.
 
 Consumes:
 - The production worktree at ~/git/gigachad-bot-prod and its deploy/run-production-genai-host.sh
@@ -13,12 +13,12 @@ Consumes:
 
 Provides:
 - genai-host on port 8301 and its tool server on 8321, talking to the production backend on 8002
-- A tool-server state directory of production's own (~/.local/state/gigachad-bot/prod-tools)
+- A tool-server state directory of production's own: gigachad-bot/prod-tools in the user's state folder (systemd's %S)
 
 Invariants:
 - Ports and tool state differ from development's genai-host (8300, 8320, backend 8001), since both run on one host
-- The port here equals the one gigachad-bot.service names in GIGACHAD_GENAI_HOST_URL and PI_GATEWAY_PORT
-- It starts after the Pi engine unit: genai-host's own connect would otherwise start the engine in genai-host's cgroup, and the next genai-host restart would end running agent turns
+- Its literal ports equal the production entries of deploy/addresses.json (tests/test_deploy_units.py), and the backend unit names the same genai-host port
+- It is ordered after the Pi engine unit, so the engine answers before genai-host's first connect: genai-host only uses a running engine and never starts one
 
 Facts:
 - The engine is wanted, not required, so the completion gateway keeps serving chats while the engine is down

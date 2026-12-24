@@ -2,7 +2,7 @@
 
 Works out the full agent setup for a folder from the global, role, project and per-thread settings.
 
-This is what turns a working folder plus a thread's own deviations into a ready agent definition. It gathers the layers, lets the merge step combine them and stamps the result with a version, so a caller can tell whether the configuration behind a thread changed. Running a role inside a project goes through it too.
+This is what turns a working folder plus a thread's own deviations into a ready agent definition. It gathers the layers, lets the merge step combine them and stamps the result with a version, so a caller can tell whether the configuration behind a thread changed. Running a role goes through it too when the caller asks for the places; otherwise a role is merged without them.
 
 Consumes:
 - The global place file, by default `~/.config/agents/place.md`
@@ -11,13 +11,13 @@ Consumes:
 
 Provides:
 - The resolved harness, model, definition, tool server tools, provenance and list of layers read
-- A config version that changes only when a layer's bytes change
+- A config version that changes only when a layer is added, dropped or changes its bytes
 
 Invariants:
 - Layers from lowest to highest: global, role chain, project, thread
 - The role is picked by the highest of thread, project and global that names one
 - A role picked by the project file is read as committed for every chain file inside that repository; any other role comes from disk
-- The version hashes no paths and no referenced file's content, so a linked worktree shares its main checkout's version
+- The version hashes neither the paths of the layers' files nor any referenced file's content, so a linked worktree shares its main checkout's version unless its deviations differ, such as in a path they name
 
 Facts:
 - Empty deviations are a layer and missing deviations are none: the two give different versions

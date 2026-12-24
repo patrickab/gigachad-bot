@@ -13,7 +13,7 @@ Consumes:
 Provides:
 - One table of settings with schema, default and the scopes each may be given in
 - Resolution of a role to its tier and model
-- The list of extensions every factory agent loads, checked to exist before a launch
+- The list of extensions each Pi of a pi-slot host loads, checked to exist before a launch except for a `builtin:` one; agents run as engine threads do not load them
 - The register of repositories the factory works for
 - The factory root (package folder of one release) a new runner starts from: the current release's, for a wave's task the live wave runner's
 
@@ -25,7 +25,7 @@ Invariants:
 
 State:
 - `<factory home>/repos/`: one empty file per registered repository, named by its URI-encoded path
-- `<factory home>/releases/`: links `current` and `previous` name the release that runs
+- `<factory home>/releases/`: the link `current` names the release that runs, `previous` the one a rollback returns to
 - Shipped model defaults are cached per process; the agent configuration is read on every call
 
 Facts:
@@ -116,7 +116,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryHome`](#interface-factoryHome) | function | ×35 | ×44 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/settings.ts:255-258` |
+| [`factoryHome`](#interface-factoryHome) | function | ×35 | ×43 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/settings.ts:255-258` |
 | [`resolveSettings`](#interface-resolveSettings) | function | ×12 | ×14 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:375-386` |
 | [`loadSettings`](#interface-loadSettings) | function | ×10 | ×10 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/settings.ts:367-369` |
 | [`roleTier`](#interface-roleTier) | function | ×7 | ×7 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:390-396` |
@@ -158,7 +158,7 @@ Facts:
 
 <a id="interface-factoryHome"></a>
 
-**`factoryHome`** · `packages/agent-factory/src/base/settings.ts:255-258` · function · ×35 files · ×44 uses
+**`factoryHome`** · `packages/agent-factory/src/base/settings.ts:255-258` · function · ×35 files · ×43 uses
 
 ```ts
 export function factoryHome(): string

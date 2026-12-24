@@ -22,13 +22,13 @@ Invariants:
 Facts:
 - Workflows explored before are listed whatever the scope of the run, folders examined before only within it
 - Confirmed, rejected and duplicate findings can lie outside the scope, when a judge of an aborted run settled them; unjudged ones cannot
-- Finding counts hold only what this run added to the exploration
+- Finding counts hold only what this run added; a check's count includes findings of a scout collected from an earlier run, which go to the exploration that scout was started for
 - A check shows its number of findings only in an exploring run, or when it stored some for a scout collected from an earlier run
 - A scout counts as started only when the factory answered with its id
 - The scout count of a check or exploring pass includes scouts collected from an earlier, aborted run
 - The cost line appears only when at least one scout reported a cost, and sums only those that did
 - When overviews were asked for and none was written, the report names an outdated factory on PATH as the likely cause
-- In a dry run every pass but the notes pass is planned from the map and the exploration as they are now
+- In a dry run every pass is planned from the map and the exploration as they are now
 - Texts written by scouts, such as claims, reasons and workflow names, are put on one line each, because line breaks in them would break the layout
 - An empty correction is shown as a deleted claim
 

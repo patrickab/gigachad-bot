@@ -2,7 +2,7 @@
 
 Decides which events of tasks and waves a supervising session is told about, and how each notice reads.
 
-A supervisor starts work and goes on with other things; these rules turn state into the few messages it needs: a question, a block, a merge, a long silence. They do no I/O. The look that calls them claims the notices, and the Pi plugin delivers them.
+A supervisor starts work and goes on with other things; these rules turn state into the few messages it needs: a question, a block, a merge, a long silence. They do no I/O. The look that calls them claims the notices, and a notifier delivers them, in the Pi plugin or in the tool server for bound supervisor threads.
 
 Consumes:
 - Views of tasks and waves with their event logs
@@ -14,17 +14,18 @@ Provides:
 - Grouping of tasks blocked by one cause and folding of outdated information into one line per plan
 
 Invariants:
-- A key names one event: the same event always gives the same key, a new event always a new one
+- A key names one event, with exceptions: a wave stuck again on the same names keeps its key, so it is not told again, and `waves.message` to an interrupted wave that reviews or merges gives the same interruption a new key
 - Event-based keys hold the event's position in the wave's log, so logs must stay append-only
-- While a wave is not building, or is interrupted, its notice speaks for its tasks
-- In an orchestrated wave the questions and first rulings go to the orchestrator; the supervisor hears of them only when passed on
+- A wave's task has notices of its own only while the wave is in stage building; in an interrupted wave the interrupted tasks have none, the wave's notice names them
+- In an orchestrated wave a coder's question reaches the supervisor only as an orchestrator note in the wave's log
+- A block after its rounds or at the output limit, a rejection and failed suites of an orchestrated wave await its orchestrator's ruling turn; left standing after it, or after two earlier rulings, they go to the supervisor
 
 Facts:
 - Stuck waves are keyed by task or wave names, not a log position, because the event saying why lands after the state is seen
 - The end of a milestone starts a turn only for waves without a plan; a plan has its own landing note
-- A cancel by the supervisor is not told unless it ends a milestone; one by the factory carries a detail and is
+- A cancelled wave is told when its cancel carries a detail or ends a milestone of waves without a plan; `waves.cancel` writes no detail, nor does the factory when every task was cancelled, only when a wave it is stacked on was
 - A blocked group waits up to three minutes, only while another task of its repository is at work
-- An agent at work is reported silent after 20 minutes without a write; nothing is stopped
+- A task's agent or a wave's reviewer at work is reported silent after 20 minutes without a write, an orchestrator or scout is not; nothing is stopped
 - Work without an originating session goes to the given receiver, or to nobody when there is none
 
 ## Directory

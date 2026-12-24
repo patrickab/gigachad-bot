@@ -10,9 +10,9 @@ Consumes:
 - The runner's inbox, and the outbox the coder's tools write notes and questions to
 
 Provides:
-- A task run that returns once the task rests, with the inbox's messages sent meanwhile
-- The same `factory-*` entries in the session file that a Pi coder leaves
-- The Pi-shaped events of each ended run, with its usage, for the runner
+- A task run that returns once the task rests, its command was refused or the runner is stopped, with the inbox's messages sent meanwhile
+- The same `factory-*` entries in the session file that a Pi coder leaves, but for the request to report after much output (`factory-output-report`), which a thread is not sent
+- The Pi-shaped events of each ended run for the runner, with its usage when the run completed and reported one
 
 Invariants:
 - Only this process writes the task log, and synchronously, so an entry is on disk before any reader is told of it
@@ -25,16 +25,16 @@ State:
 - Outgoing texts, the open commit message ask and the count of rate-limit reruns are in memory only and end with the runner
 
 Facts:
-- A shell command's writes cannot be named, so the guard lets them pass; the round's check of the main checkout catches misplaced work
+- A shell command's writes cannot be named, so the guard lets them pass; the round's check of the main checkout catches misplaced work only when the worktree has no change
 - After the output limit stops a run, the coder gets one more run for its handoff, and that run's end blocks the round
 - The commit message is asked outside the conversation so later rounds do not pay for it; it becomes a turn of the thread when that gives no answer or a message is waiting
-- A run end carries the round on before its steps after a rate limit, with a growing wait, or when a sync of the worktree must be read by the coder
-- A failing run end ends the task `blocked`, because a task left `running` would keep the runner waiting
+- A run end carries the round on before its steps after a rate limit, at most five times in a row with a growing wait, or when a sync of the worktree must be read by the coder
+- A failing run end ends a task still `running` as `blocked`, because a task left `running` would keep the runner waiting
 - The exit code is 0 even when the command was refused: the refusal is only logged
 - A task found in a state that does not rest was interrupted, since a run is active only inside the runner that started it
 - `coder.role.md` is loaded for a documenter too; the factory's system parts that the role file lacks go into the briefing
 - Model, thinking level and places are set at the thread's start only; later messages do not resolve places again
-- A message that arrives at a run's end becomes that run's continuation, one during a run is steered into it
+- A message that arrives at a run's end becomes that run's continuation, unless the coder asked a question in that run: then it stays in memory. One during a run is steered into it
 
 ## Directory
 

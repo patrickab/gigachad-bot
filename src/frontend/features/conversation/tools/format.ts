@@ -8,9 +8,44 @@ export interface TodoSummary { op: string; action: string; label: string; task?:
 
 const PREVIEW_LIMIT = 120
 
+/** The tool's own name: an MCP tool's (`mcp__<server>__<tool>`) without its server. */
+export function toolBaseName(name: string): string {
+  return name.startsWith("mcp__") ? name.split("__").slice(2).join("__") || name : name
+}
+
+const TOOL_LABELS: Record<string, string> = {
+  bash: "Shell", exec: "Shell", cmd: "Shell", ls: "List", grep: "Search", glob: "Find files", find: "Find files", ast_edit: "Edit",
+}
+
+/** The name a row shows: `Shell` for `bash`, `Web search` for `mcp__gigachad__web_search`. */
+export function getToolLabel(toolName: string): string {
+  const name = toolBaseName(toolName)
+  const label = TOOL_LABELS[name.toLowerCase()] ?? name.replace(/[_.-]+/g, " ").trim()
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+/** How a failed shell command ended, from the status line Pi puts last in its output; null when it says nothing. */
+export function shellOutcome(output: string): string | null {
+  const status = output.slice(-300).match(/Command (?:exited with code (\d+)|(timed out)|(aborted))/)
+  if (!status) return null
+  return status[1] !== undefined ? `exit ${status[1]}` : status[2] ? "timed out" : "stopped"
+}
+
+/** The text a `write` call puts into its file, as far as it is written; null for every other call. */
+export function getWrittenText(call: ToolCall): string | null {
+  const isWrite = /(?:^|[._])write$/i.test(toolBaseName(call.name))
+  return isWrite && typeof call.arguments.content === "string" ? call.arguments.content : null
+}
+
+/** The highlighter's language for a file: its extension, or its name without one (`Dockerfile`). */
+export function languageOfPath(path: string | null | undefined): string {
+  const name = (path ?? "").replace(/:\d+$/, "").split("/").pop() ?? ""
+  return name.slice(name.lastIndexOf(".") + 1).toLowerCase() || "text"
+}
+
 /** Icon and wording group of a tool, from Pi's built-in names and omp's conventions. */
 export function getToolCategory(toolName: string): ToolCategory {
-  const name = toolName.toLowerCase()
+  const name = toolBaseName(toolName).toLowerCase()
   if (name === "read" || name === "ls" || name.endsWith(".read") || name.endsWith("_read")) return "read"
   if (name === "grep" || name === "glob" || name === "find" || name.includes("search") || name.endsWith(".grep") || name.endsWith(".glob")) return "search"
   if (name === "edit" || name === "write" || name === "ast_edit" || name.endsWith(".edit") || name.endsWith(".write")) return "edit"
@@ -54,6 +89,7 @@ export function getTodoSummary(input: unknown): TodoSummary | null {
 /** One-line rendering of an argument value. */
 function formatPreviewValue(value: unknown): string {
   if (typeof value === "string") return value
+  if (Array.isArray(value) && value.every((entry) => typeof entry === "string")) return value.join(", ")
   if (value === null || value === undefined) return ""
   if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value)
   return safeJson(value)
@@ -76,20 +112,21 @@ export function getToolPreview(call: ToolCall): string {
     const todo = getTodoSummary(input)
     if (todo) return todo.label
   }
-  const key = ["command", "path", "file_path", "pattern", "query"].find((name) => name in input) ?? Object.keys(input)[0]
+  const key = ["command", "commands", "path", "file_path", "pattern", "query", "queries", "url"].find((name) => name in input) ?? Object.keys(input)[0]
   return key === undefined ? "" : formatPreviewValue(input[key]).slice(0, PREVIEW_LIMIT)
 }
 
 /** The `$ …` line of the expanded row. */
 export function formatToolCommand(call: ToolCall): string {
   const input = call.arguments
-  if (!isRecord(input)) return call.name
+  const name = toolBaseName(call.name)
+  if (!isRecord(input)) return name
   if (typeof input.command === "string") return input.command
   for (const key of ["path", "file_path", "pattern", "query"]) {
-    if (typeof input[key] === "string") return `${call.name} ${input[key]}`
+    if (typeof input[key] === "string") return `${name} ${input[key]}`
   }
   const json = safeJson(input).replace(/\s*\n\s*/g, " ")
-  return json ? `${call.name} ${json}` : call.name
+  return json ? `${name} ${json}` : name
 }
 
 /** Path a read/edit/write call targets, null for other tools or a missing path. */

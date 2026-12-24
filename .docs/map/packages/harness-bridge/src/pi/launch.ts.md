@@ -2,7 +2,7 @@
 
 Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources.
 
-A session with an agent definition must run with exactly that definition and nothing from the user's own Pi setup, while a session started in a terminal must keep loading what a terminal Pi loads. This file decides the arguments for both cases and prepares the session's launch files; the caller spawns the process. For a read-only session it wraps the launch in bubblewrap (`bwrap`, a sandbox tool), so Pi and all its children see the workspace as a read-only mount.
+A session with an agent definition must run with exactly that definition and nothing from the user's own Pi setup but the login, model files and managed binaries, while a session started in a terminal must keep loading what a terminal Pi loads. This file decides the arguments for both cases and prepares the session's launch files; the caller spawns the process. For a read-only session it wraps the launch in bubblewrap (`bwrap`, a sandbox tool), so Pi and all its children see the workspace as a read-only mount.
 
 Consumes:
 - The session's stored agent definition, resolved again at every launch

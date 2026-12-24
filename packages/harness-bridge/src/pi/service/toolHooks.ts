@@ -24,7 +24,6 @@
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; builds on `sessions.ts` (sessions, turn ends, new live
 // sessions) and `liveSession.ts` (Pi's events, the active turn, `send`).
 import { rmSync } from "node:fs";
-import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -40,6 +39,7 @@ import {
   type ToolApprovalAnswer,
   type ToolApprovalRequest,
 } from "../toolHookExtension";
+import { expandHome } from "../../places/expandHome";
 import { isPlainObject } from "../../values";
 import type { LiveSession } from "./liveSession";
 import type { ServiceApi } from "./server";
@@ -243,8 +243,5 @@ function writesOf(name: string, input: Json, workspace: string): string[] | "unk
 
 /** Pi's tool-path expansion: `~`, `~/` and `file://` URLs (Pi's `normalizePath`); nothing else, `@` included. */
 function expandPiPath(path: string): string {
-  if (path === "~") return homedir();
-  if (path.startsWith("~/")) return join(homedir(), path.slice(2));
-  if (path.startsWith("file://")) return fileURLToPath(path);
-  return path;
+  return path.startsWith("file://") ? fileURLToPath(path) : expandHome(path);
 }

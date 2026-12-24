@@ -3,7 +3,7 @@
 Background process that keeps one Pi agent program warm in a work folder and runs one agent assignment at a time in it.
 Entry: Host process of one pi-slot: `bun pi-slot-host-runner.ts <slot dir> <host lock>`
 
-Starting Pi with all extensions takes seconds, so each reusable work folder (a pi-slot) has a host process that keeps Pi running between agents. A launch connects over a local socket and hands over role, prompt, session and model; the host switches the running Pi to them, streams its events back and measures what the launch uses.
+Starting Pi with all extensions takes seconds, so a reusable work folder (a pi-slot or a reading folder) gets a host process that keeps Pi running between agents, unless its agents run as threads of the Pi engine. A launch connects over a local socket and hands over role, prompt, session and model; the host switches the running Pi to them, streams its events back and measures what the launch uses.
 
 Consumes:
 - Two arguments: the slot folder and the path of the host's lock, which the starter already took
@@ -29,7 +29,7 @@ State:
 Facts:
 - A round rejected by its checks goes on into the next without `agent_settled`: only the reading at `agent_end` separates the CPU time of the two
 - The 30 s bound on settling after an abort starts only once Pi answered the abort command; the request itself has no timeout
-- A Pi that answers the abort but does not settle within 30 s (`FACTORY_PI_SETTLE_MS`) ends the whole host; the next launch starts a fresh one
+- When an assignment closes, a Pi that answers the abort but does not settle within 30 s (`FACTORY_PI_SETTLE_MS`) ends the whole host, and the next launch starts a fresh one; an abort the caller sends without closing has no such bound
 - Agent values are removed from Pi's environment and reach the extensions through the assignment file, since one Pi serves many agents
 - A command's run can start after Pi answered the command, so a run may be active while the host does not count as busy; such prompts are sent as follow-ups
 - The host ends after 30 minutes without a connection, on SIGTERM, or when its Pi exits

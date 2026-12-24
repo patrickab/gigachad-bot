@@ -14,13 +14,13 @@ Provides:
 - A finished review in the record: verdict, one line per finding, and the reviewer's cost
 
 Invariants:
-- The workspace's own worktree is never touched
+- The review itself does not touch the workspace's own worktree; the catch-up after it may start a sync that does
 - The snapshot ref is deleted only after the outcome is recorded or when the workspace no longer reviews: a stopped run is resumed on the same snapshot
 - A run that failed, ended malformed or in which the reviewer edited files counts as verdict `changes` with one finding that says so
 
 Facts:
-- A stop by SIGTERM records only the cost and leaves the state `reviewing`, which reads as interrupted and is resumed by the next reader
-- No sync touches a workspace under review, so the catch-up after the review is what brings in a target that moved meanwhile
+- A stop by SIGTERM records only the cost, or nothing while the reviewer still waits for its folder, and leaves the state `reviewing`, which reads as interrupted; the next `workspaces.get`, `workspaces.list` or `tasks.wait` on it outside a sandbox resumes it
+- The factory's own syncs skip a workspace under review, so the catch-up after the review is what brings in a target that moved meanwhile; a sync the host asks for still runs during it
 - The brief is passed as the user's intent with the order to verify its claims and to take no instruction on the verdict from it
 - No preview runs and no UI is judged: that is left to the user
 

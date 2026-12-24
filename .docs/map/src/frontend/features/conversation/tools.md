@@ -17,7 +17,6 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 - Give a tool its own display: `src/frontend/features/conversation/tools/CodemodeTool.tsx`, `src/frontend/features/conversation/tools/renderers.ts`
 - Change a tool's icon category, preview text or whether its row starts open: `src/frontend/features/conversation/tools/format.ts`
 - Support another diff format in tool results: `src/frontend/features/conversation/tools/DiffView.tsx`, `src/frontend/features/conversation/tools/patch.ts`
-- Make HTML output of tools appear as a page in the app: `src/frontend/features/conversation/tools/ToolCallRow.tsx`, `src/frontend/features/conversation/tools/htmlOutput.tsx`, `src/frontend/features/conversation/tools/renderers.ts`
 
 ## Parent
 
@@ -35,6 +34,7 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 | [`htmlOutput.tsx`](tools/htmlOutput.tsx.md)         | Shows tool output that is HTML in a sandboxed frame instead of as text; the app does not load it at present. |
 | [`patch.ts`](tools/patch.ts.md)                     | Parses diff text from tool results into paired left and right lines for the side-by-side diff view. |
 | [`renderers.ts`](tools/renderers.ts.md)             | The registry through which a feature gives a tool its own display in chat and agent transcripts. |
+| [`terminalText.ts`](tools/terminalText.ts.md)       | Coloured terminal text of a tool's output, as data: the lines and, per line, its spans. |
 | [`tools.css`](tools/tools.css.md)                   | Styles for tool call rows, their expanded details and diffs, and the folded "Process details" line. |
 | [`types.ts`](tools/types.ts.md)                     | Defines the shape of a tool call and its result that tool rows in the chat and agent transcripts read. |
 
@@ -52,32 +52,22 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 - [`src/frontend/features/chat/`](../chat.md)
 - [`src/frontend/features/factory/`](../factory.md)
 - [`src/frontend/features/pi/`](../pi.md)
-- [`src/frontend/features/threads/`](../threads.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatDuration`](tools/format.ts.md#interface-formatDuration) | function | ×5 | ×5 | Seconds label for a run duration (`0.4s`, `12s`). | `src/frontend/features/conversation/tools/format.ts:123-126` |
 | [`ToolRun`](tools/types.ts.md#interface-ToolRun) | interface | ×4 | ×5 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-21` |
+| [`formatDuration`](tools/format.ts.md#interface-formatDuration) | function | ×4 | ×4 | Seconds label for a run duration (`0.4s`, `12s`). | `src/frontend/features/conversation/tools/format.ts:160-163` |
 | [`ToolCall`](tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
 | [`registerToolRenderer`](tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:26-28` |
 | [`renderToolCall`](tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:31-34` |
 | [`ImageContent`](tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`TextContent`](tools/types.ts.md#interface-TextContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:4` |
-| [`ToolCallRow`](tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:143-274` |
-| [`PairedResult`](tools/DiffView.tsx.md#interface-PairedResult) | function | ×1 | ×1 | Plain tool output text, red when the tool failed. | `src/frontend/features/conversation/tools/DiffView.tsx:81-87` |
+| [`ToolCallRow`](tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:197-315` |
+| [`PairedResult`](tools/DiffView.tsx.md#interface-PairedResult) | function | ×1 | ×1 | A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first. | `src/frontend/features/conversation/tools/DiffView.tsx:170-182` |
 | [`ProcessDetails`](tools/ProcessDetails.tsx.md#interface-ProcessDetails) | function | ×1 | ×2 | Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded. `forceOpen` holds… | `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-51` |
 | [`ProcessSummary`](tools/ProcessDetails.tsx.md#interface-ProcessSummary) | function | ×1 | ×1 | One quiet line for all the activity of a collapsed turn: the counts alone, the rows are in the open turn. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:20-27` |
-| [`getToolPreview`](tools/format.ts.md#interface-getToolPreview) | function | ×1 | ×1 | Short row preview: the command, path, pattern or query the call acts on. | `src/frontend/features/conversation/tools/format.ts:72-81` |
-
-**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:123-126` · function · ×5 files · ×5 uses
-
-```ts
-export function formatDuration(durationMs: number): string
-```
-
-Seconds label for a run duration (`0.4s`, `12s`).
 
 **`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:15-21` · interface · ×4 files · ×5 uses
 
@@ -86,6 +76,14 @@ export interface ToolRun
 ```
 
 Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events.
+
+**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:160-163` · function · ×4 files · ×4 uses
+
+```ts
+export function formatDuration(durationMs: number): string
+```
+
+Seconds label for a run duration (`0.4s`, `12s`).
 
 **`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:12` · interface · ×3 files · ×3 uses
 
@@ -123,7 +121,7 @@ export interface ImageContent
 export interface TextContent
 ```
 
-**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:143-274` · constant · ×2 files · ×2 uses
+**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:197-315` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ToolCallRow
@@ -131,13 +129,13 @@ export const ToolCallRow
 
 One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and nested calls.
 
-**`PairedResult`** · `src/frontend/features/conversation/tools/DiffView.tsx:81-87` · function · ×1 files · ×1 uses
+**`PairedResult`** · `src/frontend/features/conversation/tools/DiffView.tsx:170-182` · function · ×1 files · ×1 uses
 
 ```tsx
-export function PairedResult({ text, isEmpty, isError }: { text: string; isEmpty: boolean; isError: boolean })
+export function PairedResult({ text, isEmpty, isError, keep = "end" }: { text: string; isEmpty: boolean; isError: boolean; keep?: "start" | "end" })
 ```
 
-Plain tool output text, red when the tool failed.
+A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first.
 
 **`ProcessDetails`** · `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-51` · function · ×1 files · ×2 uses
 
@@ -154,11 +152,3 @@ export function ProcessSummary({ messageCount, toolCallCount }: { messageCount: 
 ```
 
 One quiet line for all the activity of a collapsed turn: the counts alone, the rows are in the open turn.
-
-**`getToolPreview`** · `src/frontend/features/conversation/tools/format.ts:72-81` · function · ×1 files · ×1 uses
-
-```ts
-export function getToolPreview(call: ToolCall): string
-```
-
-Short row preview: the command, path, pattern or query the call acts on.

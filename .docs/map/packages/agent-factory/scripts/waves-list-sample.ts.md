@@ -3,14 +3,14 @@
 Prints a realistic sample of the factory's progress listing as JSON, for the tests of apps that display it.
 Entry: Command that prints a sample waves listing for other repositories' tests
 
-Apps such as gigachad-bot draw a panel from the factory's listing of waves (planned sets of tasks). Their tests run this script to get an answer made by the factory's own code, so a mismatch with their types shows up. It fills a temporary home with invented plans, waves and tasks, asks the real core for the listing and prints it.
+Apps such as gigachad-bot draw a panel from the factory's listing of waves (planned sets of tasks). Their tests can run this script to get an answer made by the factory's own code, so a mismatch with their types shows up; gigachad-bot's own tests use the committed samples of `src/answer-samples.ts` instead. It fills a temporary home with invented plans, waves and tasks, asks the real core for the listing and prints it.
 
 Consumes:
 - The factory's own functions for writing plans, brainstorms, waves and tasks
 - Pi's session file format, which it imitates by hand for the agents' costs and states
 
 Provides:
-- One full listing for a session with an open plan, a landed plan and a task outside a wave, so every field a renderer reads is present
+- One full listing for a session with an open plan, a landed plan and a task outside a wave; its `orchestrators`, `plans` and `workspaces` lists are empty: the script seeds no plan agent and no workspace, and writes no agent record for the orchestrator and reviewer sessions it makes up
 
 Invariants:
 - It never touches a real home: all home variables point into a temporary directory before any factory module is imported

@@ -2,7 +2,7 @@
 
 Actions with which the Pi plugin fetches the notices due to a session, each delivered only once
 
-Notices tell a session that background work ended or needs an answer. The plugin inside the agent's process keeps none itself: it asks here, sends what it is given, retries the interrupted work it is told of and asks again.
+Notices tell a session that background work ended or needs an answer. The plugin's notifier runs inside the agent's process or, for a supervisor thread of another program, in the factory's tool server, and keeps none itself: it asks here, sends what it is given, retries the interrupted work it is told of and asks again.
 
 Consumes:
 - The notices of all namespaces, handed in as a function by the module that assembles them

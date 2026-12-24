@@ -7,19 +7,22 @@ An agent starts servers, builds or watchers here, and the user can attach to the
 Consumes:
 - tmux, mkfifo and bash, and systemd-run where available
 - Secrets resolved by name or handle for the calling role
-- The engine's context injection, with the wake line as a fallback where the engine cannot inject
+- Whether the calling session only reads its workspace
+- The engine's context injection, with the wake line as a fallback where the engine cannot inject or a terminal Pi holds the session
 
 Provides:
 - Start, logs, send, keys, stop and list for the calling session's processes
 - Reports of an exit or of output matching a pattern, without the output itself
+- A notice to the user for a failed or lost process, none for success or a stop
 - The number of running processes as the thread's status line
 - The state directory setting shared by the tool host and the browser sessions
 
 Invariants:
 - Secret values reach the runner only over a one-shot, owner-only socket, never through arguments, files or tmux's environment
 - Output is masked before it reaches the log on disk
+- A session that only reads its workspace may not start, send or press keys: tmux runs outside its read-only mount, so a process could change the checkout
 - A process is finished only when its exit file exists; quiet output means nothing
-- Each exit is reported at most once: the reported mark is written before the report
+- Each exit is reported at most once: the reported mark is written before the report, so a report that fails is logged and not repeated
 - After its first pass, which visits every run on disk, the watcher reads only runs whose exit is not both recorded and reported; with none it reads no run file and starts no process
 - A watcher pass visits only runs that were open before it listed the windows and still hold their name: one started during a slow exit report is missing from that listing and would be written off as lost
 - The agent never receives output with an exit report; people get the masked last lines as a UI-only part
@@ -35,7 +38,7 @@ Facts:
 - That shell writes one newline first; the runner holds the FIFO open until it reads it and keeps it out of the log
 - Copying with a read-write descriptor alone would hang too: a full FIFO whose only reader is the copier never reports a broken pipe
 - A finished run's window, and with it its name, stays taken for about 2 s after the exit code: the runner's drain timeout still keeps it alive
-- Nothing in genai-host deletes a finished run's files, also not the deletion of its thread; only a new run of the same name in the session replaces them
+- This file deletes a finished run's files only when a new run of the same name starts in the session
 - The runner loads this file with a filtered environment that lacks GIGACHAD_TOOLS_STATE_DIR: it must take its directory from its arguments, not from the module's default
 - A failed secret lookup repeats the given name or handle in the error to the model, so a value passed there by mistake is echoed
 - A process whose window is gone without an exit code counts as lost, but only 5 s after its start

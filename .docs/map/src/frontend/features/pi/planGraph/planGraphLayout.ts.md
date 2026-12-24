@@ -1,6 +1,25 @@
 # `src/frontend/features/pi/planGraph/planGraphLayout.ts`
 
-Places the cards of the plan graph (plans, their waves, their tasks): dependencies run left to right, an open card…
+Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents.
+
+A pure calculation from ids, connections and fixed sizes, so the graph is final in its first frame without measuring anything on screen. Cards joined by connections are drawn as columns, groups stack below each other, and unconnected cards follow in a compact block.
+
+Consumes:
+- The visible cards, each parent before its children, and the connections between them
+
+Provides:
+- Absolute position and size of every card given
+- The card and frame sizes that the card drawing and the connection routing rely on
+
+Invariants:
+- Children may be passed only for an open parent listed before them: otherwise the layout throws
+- Connections between siblings must have no loop
+- Order and columns follow from ids and connections, never from sizes, so opening a card moves its siblings but does not reorder them
+
+Facts:
+- A connection to an absent card or between cards of different parents is ignored
+- A connection that skips a column reserves a card-high lane there, so its line does not run behind a card; connections of one source share their lanes
+- Crossings are reduced by a heuristic with a fixed number of rounds, not eliminated
 
 ## Directory
 

@@ -17,8 +17,8 @@ Invariants:
 
 Facts:
 - Candidates are read only up to the first that exists, since this runs for every import on every read: a language with long candidate lists yields them lazily
-- Re-exports and use counts exist only for imports that resolve to a file
-- An imported name that is itself a module (Python `from pkg import a`) becomes its own whole-module record at the same line
+- Re-exports and use counts of imported names exist only for imports that resolve to a file; counts of members reached through a module binding stay on an unresolved import's record too
+- An imported name that is itself a module with a file in the repository (Python `from pkg import a`) becomes its own whole-module record at the same line
 - When a file defines a name twice, only the first definition is kept
 
 ## Directory

@@ -8,9 +8,9 @@ Provides:
 - The reasons behind the colour system: base role tokens, blended derivations, then component classes
 
 Invariants:
-- No accent hue anywhere: interactive states are shown by surface shifts, red is reserved for destructive actions
-- Dark and light themes share the same token names and elevation logic; only polarity and warmth change
-- Components use role tokens, never raw hex or raw zinc values
+- The brief rules out an accent hue: interactive states are shown by surface shifts, red is reserved for destructive actions; the stylesheet still defines a yellow warning colour and green and red diff colours
+- Dark and light themes share the same token names and elevation logic; the values behind the names differ
+- Components use role tokens instead of raw hex or raw zinc values; the pen colours of the canvas are raw hex
 
 Facts:
 - No formal accessibility target is set; readable text, visible focus, visible dividers and respect for reduced motion are the stated minimum

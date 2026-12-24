@@ -6,22 +6,22 @@ The backend never talks to the agent engine directly; it calls this bridge. Beyo
 
 Consumes:
 - harness-bridge's Pi engine, extended with the stored moved and frozen threads
-- A running engine service, which only the keeper process (`piService.ts`) starts or replaces
+- A running engine service, which the keeper process (`piService.ts`) starts or replaces, and the factory too when its machine settings (`agents.yaml`) configure an engine
 - The place resolver, which combines role, project and user settings into a thread's setup
 - The gigachad tool server and the factory grants, for a thread's tool access
-- GIGACHAD_PREVIEW_MODEL and GIGACHAD_OWN_THREADS_FILE, set for preview copies of the app
+- GIGACHAD_PREVIEW_MODEL, set for task and review previews of the app, and GIGACHAD_OWN_THREADS_FILE, set for a workspace's live preview
 
 Provides:
 - Engine calls, setup resolution, skill lookup and images over HTTP, live events over a websocket
 - The same guarded and refreshed connection for genai-host's own tool server, so there is no second one
-- A notice to one listener for each deleted thread
+- A notice to one listener for each thread deleted through the HTTP call route
 - A log line for each engine call slower than 5 seconds, by method and outcome
 
 Invariants:
 - A new engine method reaches the backend only when it is added to the callable list; setting a thread's definition is never open to HTTP
-- A method that may start a thread's agent process must be on the process-starting list too, or it runs with an outdated setup
+- A method whose agent process needs the thread's current setup must be on the process-starting list too; one off it that starts a process, such as `rewind`, runs with the setup last applied
 - A thread started with a role takes harness, model and thinking from the resolved setup; naming them at top level is refused
-- Every call from outside or from the tool server passes the own-threads guard before the refresh and the engine
+- Every engine call through the HTTP call route or from the tool server passes the own-threads guard, when one is set, before the refresh and the engine; the image route and the event sockets pass none
 - Tool grants are issued before the thread is created and revoked when creating or binding fails
 - The event cursor travels in the first websocket frame, never in the URL
 - This process never starts or replaces the engine service: its turns would end with genai-host's next restart
@@ -31,18 +31,19 @@ State:
 - The lazy engine connection, dropped after an `unavailable` error so the next use reconnects
 
 Facts:
-- One call that fails `unavailable`, for whatever thread, closes the shared connection: every other open event socket then closes normally, without an error frame
+- The internal connection skips what the HTTP call route adds: role resolution, tool grants, the preview model pin, base64 image decoding, and on a deletion the token revocation and the notice
+- One call that fails `unavailable`, for whatever thread, closes the shared connection: every other open event socket then closes normally, without an error frame, unless the connection itself was lost, which sends each an `unavailable` frame
 - The result of a websocket send is not checked and no backpressure limit is set, so Bun's default holds: past 16 MB buffered for a socket, events are dropped without a sign
 - While no engine service runs, a call waits up to 8 seconds for the keeper to bring one up; the wait stays below the backend's 10 second request timeout
 - `awaitTurn` is left out of the slow-call log, since it waits for a turn's end by design
 - `server.ts` leaves the call route out of its own slow-request log, because the call is logged here by method
-- Arguments and results are passed on without a check of their shape: only the method name and that the arguments are a list are validated
+- Arguments and results are passed on with little check of their shape: beyond thread creation, only the method name and that the arguments are a list are validated
 - An error body carries capability, field and harness but never the conflict reason; an error frame on the socket carries only code and message
 - Without GIGACHAD_OWN_THREADS_FILE there is no own-threads guard: every thread of the shared engine may be changed
 - Images leave as bytes under their id, but the images of a sent message arrive as base64; only `send` decodes them, so an image in a `btw` or `handoff` message reaches the engine as a string
 - When binding a grant fails, the grants are revoked and the call fails, but the thread already created stays in the engine
-- Calls that may start an agent process, listing commands included, first wait for the setup refresh; frozen threads skip it
-- With a preview model set, every thread start and model change uses that model, whatever was asked
+- Sending, injecting context, running or listing commands, `btw` and `handoff` first wait for the setup refresh; `rewind` and `removeTurn` may start an agent process without it; frozen threads skip it
+- With a preview model set, thread starts and model changes over HTTP and the setup refresh use that model, whatever was asked
 - With `resume=1` no event is sent until the client's first frame; without it events start from now
 - An engine without a listed method fails as a broken install, never as an unsupported feature
 - A wrong engine token answers 502, since that is genai-host's fault and not the caller's

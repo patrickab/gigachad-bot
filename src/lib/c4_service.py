@@ -7,12 +7,16 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, ConfigDict
 
+from lib.addresses import address
 from lib.architecture_workspace import ArchitectureError
 from lib.upstream import UpstreamClient, UpstreamRequestFailed, UpstreamUnavailable
 
 # A cold LikeC4 parse plus Graphviz layout takes ~1s; multi-operation batches re-parse per step.
 _client = UpstreamClient(
-    env="C4_SERVICE_URL", default="http://127.0.0.1:8011", label="architecture service", timeout=httpx.Timeout(60.0, connect=2.0),
+    env="C4_SERVICE_URL",
+    default=address("development", "c4").url,
+    label="architecture service",
+    timeout=httpx.Timeout(60.0, connect=2.0),
 )
 
 

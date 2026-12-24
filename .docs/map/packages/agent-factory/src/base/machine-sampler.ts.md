@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/base/machine-sampler.ts`
 
-The machine sampler: what one reading of the machine holds, the sample two successive readings make, and the start of…
+Defines what a sample of the machine's load holds and starts the one background process that takes them
+
+The factory runs many agents and heavy commands on one machine; samples show how much of the time work had to wait for CPU or memory. Starting a factory runner that holds a lock also starts the sampler unless one runs, so nobody has to think of it; the runner that brings worktrees up to a moved branch holds none and does not start it.
+
+Consumes:
+- Control group and pressure figures, null where they cannot be read
+- Marker files, one per measured agent launch, each with the pid of the process that measures it
+
+Provides:
+- A reading of the machine now, and the sample two successive readings make
+- The start of the sampler, which never throws: a failure goes to its log and the next runner tries again
+
+Invariants:
+- One sampler per factory home, held by a lock
+- Standing processes such as the sampler and the tool server never count as work, else the sampler would run forever
+- `lock.ts` and this file import each other: nothing of either may run while the modules load
+
+State:
+- `<factory home>/run-facts/machine/`: the sampler's lock and log, and the markers of running agents
+
+Facts:
+- `FACTORY_MACHINE_SAMPLER=off` keeps a sampler from starting; tests set it so that none outlives them
+- By default it samples every 10 s and ends after 5 minutes without factory work
+- Starting the sampler calls itself again through the runner start; the lock held by then ends that second call
+- The first sample has no stalled shares, as a share needs two readings
+- The heavy commands' figures are null without a systemd user manager, not zero
 
 ## Directory
 

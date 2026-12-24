@@ -7,7 +7,7 @@ Consumes:
 
 Provides:
 - An image's bytes by id
-- The images capability, without which the engine refuses messages with images
+- The images capability, which tells clients that messages may hold images; the engine does not check it when it sends one
 
 Facts:
 - An image id names its session, so there is no index and nothing is stored beside the session file

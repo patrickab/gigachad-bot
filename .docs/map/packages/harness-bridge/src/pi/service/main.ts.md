@@ -10,7 +10,7 @@ Consumes:
 - Extra modules named in those settings, which can add operation groups or service modules
 
 Provides:
-- An orderly stop on SIGTERM and SIGINT
+- An orderly stop on SIGTERM and SIGINT once it serves; the signals are not handled while it still starts
 
 Facts:
 - Exit code 0 also means that another service already serves the state directory, which is no failure

@@ -2,7 +2,7 @@
 
 Turns a thread's items into the list of subagents it started, with their status, cost, times and details.
 
-An agent can start child agents in three ways: in the background, in the foreground of a tool call, or as a child of its harness (agent runtime). Each leaves different traces in the transcript; this file reads all three into one kind of row for the subagent roster. It also builds and reads the request for a background child's details, and formats durations, tokens and costs for other factory tables.
+An agent can start child agents in three ways: in the background, in the foreground of a tool call, or as a child of its harness (the agent program that runs it). Each leaves different traces in the transcript; this file reads all three into one kind of row for the subagent roster. It also builds and reads the request for a background child's details, and formats durations, tokens and costs for other factory tables.
 
 Consumes:
 - Items `widget/subagent-async` and `widget/subagent-inspect` of the pi-subagents extension: one line with a fixed prefix followed by JSON
@@ -16,16 +16,16 @@ Provides:
 - Duration, token and cost texts that show the unknown mark for a missing number
 
 Invariants:
-- Row ids must stay stable between reads (`async:…`, `fg:…`, the child thread id): updating and dismissing go by id
-- Extension data is read leniently: a missing or unknown field never throws
+- Row ids must stay stable between reads (`async:…`, `fg:…`, a harness child's thread id or else its item id): updating and dismissing go by id
+- Extension data is read leniently: a missing or unknown field does not throw
 
 Facts:
 - Background children carry no tokens or cost; harness children carry only label and status
-- A harness child counts as running for as long as the turn that started it runs, since its item tells no end
+- A harness child counts as running for as long as the turn that started it runs, and as done afterwards; its item's own status is not read
 - A row that was active and disappears from its source is shown as done, with the time it was noticed as its end
 - Only leaves of a background run become rows; host monitor steps are skipped
 - An unknown background state is shown as running
-- A foreground call without a result has no details to read, so its children appear only once the result arrived
+- From thread items, a foreground call's children appear only once its result arrived: a call without one has no details to read
 - Of a harness child's messages only the latest 20 are shown, with tool arguments cut to 200 characters
 
 ## Directory

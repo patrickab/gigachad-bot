@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - Parameter, result and view types inferred from one declaration, on which the action name and result types are built
-- One shared description per parameter key that several actions declare, used in the merged schema of the agents' tool
+- One shared description for most parameter keys that several actions declare, used in the merged schema of the agents' tool; for a key without one, such as `from` or `message`, that schema shows the first action's own description
 - A `repo` parameter resolved against the caller's directory: invalid when relative without one, not_found outside a git repository
 
 Invariants:

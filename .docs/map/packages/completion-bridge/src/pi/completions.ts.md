@@ -15,7 +15,7 @@ Invariants:
 
 Facts:
 - The upstream status is parsed from pi-ai's error text and only the form `<status> <body>` (Anthropic's) matches; anything else becomes 502
-- pi-ai words the errors of OpenAI-compatible providers as `<status>: <body>`, Mistral's as `Mistral API error (<status>): ...` and Google's without a status, so their refusals reject with 502
+- pi-ai words the errors of OpenAI-compatible providers that answer an `error` object as `<status>: <body>`, Mistral's as `Mistral API error (<status>): ...` and Google's as plain JSON, so these refusals reject with 502
 
 ## Directory
 

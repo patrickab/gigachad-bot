@@ -1,5 +1,6 @@
 // The two OMP services completions run through: `omp auth-broker` (holds the credentials) and `omp auth-gateway` (serves them).
 // - Both start on first use; a service already listening on its port is reused, never restarted and never stopped.
+// - Their addresses come from the caller; `GENAI_HOST_OMP_BROKER_BIND` and `GENAI_HOST_OMP_GATEWAY_BIND` win over them.
 // - Consumes the `omp` binary and its credential store: `agent/agent.db` and `auth-gateway.token` (written by the gateway).
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -10,6 +11,9 @@ const STARTUP_POLL_MS = 250;
 
 /** The variables OMP is found and configured by; the services inherit them all. */
 export type OmpEnvironment = Record<string, string | undefined>;
+
+/** Where the two services listen, each as `<host>:<port>`. */
+export type OmpAddresses = { broker: string; gateway: string };
 
 export type OmpInstallation = {
   executable: string;
@@ -22,7 +26,7 @@ export type OmpInstallation = {
 };
 
 /** The installed OMP, or undefined when `omp` or its credential store is missing or `GENAI_HOST_OMP_GATEWAY=0`. */
-export function findOmp(environment: OmpEnvironment): OmpInstallation | undefined {
+export function findOmp(addresses: OmpAddresses, environment: OmpEnvironment): OmpInstallation | undefined {
   if (environment.GENAI_HOST_OMP_GATEWAY === "0") return undefined;
   const executable = Bun.which("omp", { PATH: environment.PATH ?? "" });
   const home = environment.PI_CONFIG_DIR ?? join(homedir(), ".omp");
@@ -30,8 +34,8 @@ export function findOmp(environment: OmpEnvironment): OmpInstallation | undefine
   return {
     executable,
     gatewayTokenPath: join(home, "auth-gateway.token"),
-    brokerBind: environment.GENAI_HOST_OMP_BROKER_BIND ?? "127.0.0.1:8765",
-    gatewayBind: environment.GENAI_HOST_OMP_GATEWAY_BIND ?? "127.0.0.1:4000",
+    brokerBind: environment.GENAI_HOST_OMP_BROKER_BIND ?? addresses.broker,
+    gatewayBind: environment.GENAI_HOST_OMP_GATEWAY_BIND ?? addresses.gateway,
     environment,
   };
 }

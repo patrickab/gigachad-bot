@@ -18,21 +18,21 @@ Provides:
 
 Invariants:
 - `cwd` and session id come from the call, never from the model
-- A coder thread's tools never write the task log: asks and notes go to the task's tool outbox, since the task runner is the log's one writer
+- A coder thread's tools never write the task log: asks and notes go to the task's tool outbox, since the task runner is the log's one writer; a handover note goes to the receiving task at once instead
 - The turn-ending tools (`submit_verdict`, `orchestration_done`, `architect_done`) stay out of the table: on a thread they are the role's typed handoff
 - A supervisor digest is marked as told only after the tool answered without throwing
 
 State:
-- Process-wide: the schemas read from the CLI, cached on first use, and one scout tracker for all thread calls
+- Process-wide: the schemas read from the CLI, cached on first use, and one scout tracker; each thread call runs in a child process of its own, so calls do not share the tracker
 
 Facts:
 - Wrap a tool over its prototype, never by spreading it: a spread runs the lazy schema getters at import and starts the CLI
 - Ids are getters because a warm Pi serves another agent at its next assignment; copying them at registration would freeze the first agent's
 - `factory` cannot be registered in Pi from this table: Pi's version has its role's own schema and cards
-- A thread's `factory` shows the orchestrator's schema to every role; the CLI child is what refuses an action outside the caller's role
+- A thread's `factory` shows the orchestrator's schema to every role but a bound supervisor, whose own table has the supervisor's; the CLI child is what refuses an action outside the caller's role
 - A thread coder's ask cannot end its run, so the answer tells the coder to end its turn
 - In Pi a tool of this table runs in the process's cwd, not in the context's cwd
-- A coder's map tools work at a snapshot commit of its working tree, because a coder never commits
+- A coder's map tools work at a snapshot commit of its working tree, because the factory commits a coder's work only after its turn
 
 ## Directory
 

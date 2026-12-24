@@ -10,9 +10,9 @@ Consumes:
 - The session's used tokens and its transcript items
 
 Provides:
-- A breakdown in the contract's shape, each count marked as estimated or reported
+- A breakdown in the contract's shape, the count of each part and row marked as estimated or reported; used tokens, window and compaction reserve carry no mark
 - The package's rule for converting characters to tokens, 4 characters per token, also used for folded and pruned context
-- A reader of the widget that answers `null` for anything malformed, so a bad report falls back to estimates
+- A reader of the widget that answers `null` when its event, version or categories are malformed, so a bad report falls back to estimates; a malformed compaction reserve is left out and the rest of the report still counts
 
 Invariants:
 - `conversation` is the used tokens minus all other parts, never below 0, and counts as estimated when any other part is

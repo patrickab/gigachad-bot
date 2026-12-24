@@ -2,9 +2,11 @@
 
 - The app is a server that reads `page.txt` per request (hot reload) and one that reads `api.txt` at its start
 - State goes to a scratch `XDG_STATE_HOME`, ports are free ones; no database
+- The machine file of a memory test differs from the defaults so far that these would give another outcome
 - Only the test that freezes an app runs its processes in a systemd slice, the others start them directly
 """
 
+from collections.abc import Callable
 import os
 from pathlib import Path
 import signal
@@ -98,6 +100,14 @@ def slots(tmp_path, monkeypatch):
 
 
 @pytest.fixture
+def set_machine(tmp_path, monkeypatch) -> Callable[..., None]:
+    """Gives the machine a file with the passed entries."""
+    machine_file = tmp_path / "machine.yaml"
+    monkeypatch.setenv("GIGACHAD_MACHINE_FILE", str(machine_file))
+    return lambda **entries: machine_file.write_text(yaml.safe_dump(entries))
+
+
+@pytest.fixture
 def worktrees(tmp_path) -> tuple[Path, Path]:
     """Two worktrees of one repository, `page.txt` naming each."""
     repo = tmp_path / "repo"
@@ -186,16 +196,27 @@ def test_two_claimants_at_once_get_an_app_each(worktrees):
 
 
 @pytest.mark.parametrize(
-    ("probe", "value", "reason"), [("_available_memory_mb", 9_000, "memory"), ("_cpu_wait_percent", 90.0, "CPU")],
+    ("probe", "value", "reason"), [("_available_memory_mb", 19_000, "memory"), ("_cpu_wait_percent", 90.0, "CPU")],
 )
-def test_under_load_only_the_first_app_starts_and_a_freed_one_is_shared(worktrees, monkeypatch, probe, value, reason):
+def test_under_load_only_the_first_app_starts_and_a_freed_one_is_shared(
+    worktrees, monkeypatch, set_machine, probe, value, reason,
+):
     a, b = worktrees
+    set_machine(appStartMb=15_000, appReserveMb=5_000)
     monkeypatch.setattr(app_slots, probe, lambda: value)
     first = claim("main", "agent-a", a)
     with pytest.raises(PreviewError, match=f"agent-a.*{reason}"):
         claim("main", "agent-b", b)
     release("agent-a")
     assert claim("main", "agent-b", b).slot == first.slot
+
+
+def test_a_refused_machine_file_fails_the_claim_and_takes_no_slot(worktrees, set_machine):
+    a, _ = worktrees
+    set_machine(appStartMb=0)
+    with pytest.raises(PreviewError, match=r"machine\.yaml: appStartMb: "):
+        claim("main", "agent-a", a)
+    assert app_slots._states() == []
 
 
 def test_the_app_of_a_dead_claimant_is_free_and_an_unused_one_ends(worktrees):
@@ -222,7 +243,9 @@ def _age(seconds: float) -> None:
 
 
 @pytest.mark.skipif(not find_user_manager(), reason="needs a systemd user manager")
-def test_an_idle_app_is_frozen_compressed_when_memory_is_short_and_wakes_for_the_next_claimant(worktrees, monkeypatch):
+def test_an_idle_app_is_frozen_compressed_when_memory_is_short_and_wakes_for_the_next_claimant(
+    worktrees, monkeypatch, set_machine,
+):
     monkeypatch.setattr(app_slots, "_manager_environment", find_user_manager)
     a, b = worktrees
     first = claim("main", "agent-a", a)
@@ -230,17 +253,19 @@ def test_an_idle_app_is_frozen_compressed_when_memory_is_short_and_wakes_for_the
     web = _pids()["web"]
     _age(301)
     assert maintain() == {first.slot: "frozen"}
-    monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: app_slots.COMPRESS_BELOW_MB - 1)
+    set_machine(appCompressBelowMb=20_000)
+    monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: 19_000)
     assert maintain() == {first.slot: "compressed"}
     assert maintain() == {}
     second = claim("main", "agent-b", b)
     assert (_page(second.url), _pids()["web"]) == ("b", web)
 
 
-def test_without_memory_unused_apps_end_but_never_one_in_use(worktrees, monkeypatch):
+def test_without_memory_unused_apps_end_but_never_one_in_use(worktrees, monkeypatch, set_machine):
     a, _ = worktrees
+    set_machine(appStopBelowMb=20_000)
     first = claim("main", "agent-a", a)
-    monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: 1)
+    monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: 19_000)
     assert maintain() == {}
     release("agent-a")
     assert maintain() == {first.slot: "stopped"}

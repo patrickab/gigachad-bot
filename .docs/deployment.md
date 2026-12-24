@@ -16,7 +16,7 @@
 
 | Placeholder | Meaning |
 | --- | --- |
-| `<tailnet-hostname>` | Host's stable MagicDNS name, e.g. `gigachad-backend.example.ts.net` |
+| `<tailnet-hostname>` | `<name>.<tailnet>` of the [machine file](#2-describe-the-machine), e.g. `gigachad-backend.example-1234.ts.net` |
 | `<vercel-production-origin>` | Exact HTTPS production origin, no path or trailing slash |
 | `<vercel-preview-origin>` | Exact preview origin, authorized only while testing |
 
@@ -29,6 +29,127 @@ PROD="$HOME/git/gigachad-bot-prod"
 ENV="${XDG_CONFIG_HOME:-"$HOME/.config"}/gigachad-bot/env"
 ```
 
+- Ports and loopback addresses: `deploy/addresses.json` defines them, the same on every machine. The numbers in this runbook are copies for reading; change one there, then in the systemd units, which keep literals (a test compares them).
+
+## Bring up a new machine
+
+Follow the steps in order. Each says what is specific to a new machine and links to the section with the details.
+
+### 1. Join the tailnet
+
+- [Install and join Tailscale](#install-and-join-tailscale-arch--omarchy). The name given to `--hostname` is the machine's node name.
+- Without a tailnet, skip this step and step 6: the app then answers on loopback only.
+
+### 2. Describe the machine
+
+- File: `${XDG_CONFIG_HOME:-$HOME/.config}/gigachad-bot/machine.yaml`. It and each of its entries are optional: what is missing has a default.
+- For a machine in a tailnet:
+
+  ```yaml
+  name: gigachad-backend
+  tailnet: example-1234.ts.net
+  ```
+
+  - `tailnet`: the tailnet's DNS name without the node. Unset means the machine has no tailnet address.
+  - `name`: must be the node name in the tailnet. Leave it out only when the host name (up to its first dot, lower-cased) is that name.
+  - `tailscale status --self --json | jq -r .Self.DNSName` prints both as `<name>.<tailnet>.`
+- Derived from the two, so not to be set anywhere:
+  - The address of the factory previews; `GIGACHAD_PREVIEW_URL` only overrides it
+  - The host name the repo map's explorer accepts; `REPO_MAP_ALLOW_HOST` only overrides it
+  - The origins from which the development frontend loads its assets
+- Not derived: `GIGACHAD_CORS_ORIGINS` (step 4).
+- Check the result, every setting with its value and source: `scripts/machine-settings.sh`, from a checkout (step 3). It needs `bun`.
+- After a change of `name` or `tailnet`, restart the units of step 5.
+- The other entries (cores, agent slots, app memory): [`packages/machine-settings/README.md`](../packages/machine-settings/README.md).
+
+### 3. Create the two checkouts
+
+| Checkout | Path | Runs |
+| --- | --- | --- |
+| Main | `~/git/gigachad-bot` | Development, the explorer |
+| Production | `~/git/gigachad-bot-prod` | Production |
+
+- The paths are a fixed convention on every machine, not a setting: the units and `redeploy.sh` rely on them.
+- Clone the main checkout, then [create the production worktree](#create-the-production-worktree) from it:
+
+  ```bash
+  git clone https://github.com/patrickab/gigachad-bot.git "$REPO"
+  ```
+
+### 4. Provide secrets and configuration
+
+| File | Holds | Format | Loaded by |
+| --- | --- | --- | --- |
+| `~/.secrets` | Every credential | `export NAME=value`, sourced by Bash | Backend and genai-host, before `$ENV`: its values win, without a message |
+| `$ENV` | Configuration, and the provider keys agent threads need | Literal `NAME=value` | Backend, genai-host, and the Pi engine's unit |
+
+- **A key belongs in `~/.secrets`.** The one exception: the Pi engine, which runs the agent threads, never loads that file (`run-pi-engine.sh`). A provider key that threads take from the environment must be in `$ENV` too.
+  - Change such a key in both files: with two different values, chats and threads use different keys.
+  - A login stored in Pi's `auth.json` needs neither file.
+- `$ENV` must exist: the production units name it and do not start without it. Keys and rules: [Create the shared runtime configuration file](#create-the-shared-runtime-configuration-file).
+- `GIGACHAD_CORS_ORIGINS` is the owner's explicit list of pages that may act on the host. It needs `https://<tailnet-hostname>:8447` for development over the tailnet: without it that page's changes and terminals are refused.
+- Databases: `"$REPO/scripts/setup-postgres.sh"` creates the development one and saves `POSTGRES_PASSWORD_DEV`. Add a `POSTGRES_PASSWORD_PROD` of your choice before production's first start. See [Database setup](database-setup.md).
+- Agents need the [code sandbox](#provision-the-code-sandbox) and the dependencies of the [agent factory](#provision-the-agent-factory).
+
+### 5. Install the units
+
+| Units | Installed from | With |
+| --- | --- | --- |
+| `gigachad-bot`, `gigachad-bot-genai-host`, `gigachad-bot-pi-engine`, `gigachad-bot-preview-gate` | Production checkout | `deploy/install-systemd-service.sh` |
+| `gigachad-bot-dev` (runs `run.sh`) | Main checkout | `deploy/install-systemd-service.sh --development` |
+| `repo-map-explorer` | Main checkout | A link to the unit file |
+
+1. Production: [Provision the systemd services](#provision-the-systemd-services), then `systemctl --user start gigachad-bot-preview-gate.service`. Start it before development: `run.sh` starts a gate of its own when none listens yet, and both use the same port.
+2. Development. The drop-in names the Tailscale login that owns the terminal sessions the development backend adopts. It stays on the machine, never in the repository, and wins over a `GIGACHAD_SESSION_OWNER_LOGIN` in `$ENV`:
+
+   ```bash
+   "$REPO/deploy/install-systemd-service.sh" --development
+   dropin="${XDG_CONFIG_HOME:-"$HOME/.config"}/systemd/user/gigachad-bot-dev.service.d"
+   mkdir -p "$dropin"
+   printf '[Service]\nEnvironment=GIGACHAD_SESSION_OWNER_LOGIN=%s\n' '<your Tailscale login>' > "$dropin/session-owner.conf"
+   systemctl --user daemon-reload
+   systemctl --user start gigachad-bot-dev.service
+   ```
+
+3. Explorer (its behaviour and logs: [`repo_map/README.md`](../packages/memory-store/ts/repo_map/README.md), "Explorer service on the tailnet"):
+
+   ```bash
+   ln -s "$REPO/packages/memory-store/ts/repo_map/deploy/repo-map-explorer.service" "${XDG_CONFIG_HOME:-"$HOME/.config"}/systemd/user/"
+   systemctl --user daemon-reload
+   systemctl --user enable --now repo-map-explorer.service
+   ```
+
+### 6. Publish the Tailscale Serve routes
+
+The HTTPS ports are `tailnetPorts` in `deploy/addresses.json`. Serve keeps the routes across reboots.
+
+| Route | HTTPS port | Target |
+| --- | --- | --- |
+| Production backend | 443 | `127.0.0.1:8002` |
+| Preview gate | 8445 | `127.0.0.1:30185` |
+| Development, `/` | 8447 | Frontend, `127.0.0.1:2999` |
+| Development, `/api` | 8447 | Backend, `127.0.0.1:8001/api` |
+| Repo map explorer | 8448 | `127.0.0.1:4350` |
+
+```bash
+"$PROD/deploy/tailscale-serve.sh" 8002
+"$PROD/deploy/tailscale-serve.sh" 30185 8445
+"$PROD/deploy/tailscale-serve.sh" 4350 8448
+# Development has two paths on one port, which the helper cannot make
+tailscale serve --bg --https=8447 http://127.0.0.1:2999
+tailscale serve --bg --https=8447 --set-path=/api --accept-app-caps=gigachad.local/cap/host http://127.0.0.1:8001/api
+tailscale serve status
+```
+
+- Permit port 8447 in the tailnet's ACLs to your own devices only: the development backend treats a request without a Tailscale login as the local user, with host access.
+- Grant your login [host access](#host-access).
+
+### 7. Verify
+
+- Production: [Verify the deployed path](#5-verify-the-deployed-path).
+- Development: `https://<tailnet-hostname>:8447` opens the app and its chats load.
+- Explorer: `https://<tailnet-hostname>:8448` opens. A 403 means that `<name>.<tailnet>` of the machine file is not the host name in the URL.
+
 ## 1. Prepare the private host
 
 ### Install and join Tailscale (Arch / Omarchy)
@@ -40,12 +161,12 @@ Use the Arch package; the universal installer may not recognize Omarchy.
    ```bash
    sudo pacman -Syu tailscale
    sudo systemctl enable --now tailscaled
-   sudo tailscale up --hostname=gigachad-backend
+   sudo tailscale up --hostname=<name>
    sudo tailscale status
    ```
 
 2. Complete login. Permit intended devices through Tailnet ACLs.
-3. Record the MagicDNS hostname. Enable HTTPS certificates when prompted.
+3. Enter the node name and the tailnet in the [machine file](#2-describe-the-machine). Enable HTTPS certificates when prompted.
 
 ### Create the production worktree
 
@@ -94,7 +215,7 @@ Use the Arch package; the universal installer may not recognize Omarchy.
 
 | File | Contents |
 | --- | --- |
-| `$ENV` | Shared development/production nonsecret configuration |
+| `$ENV` | Shared development/production configuration. Nonsecret, except [provider keys agent threads need](#4-provide-secrets-and-configuration) |
 | `~/.secrets` | Backend credentials as `export NAME=value`: provider keys, `BRAVE_API_KEY`, `POSTGRES_PASSWORD_DEV`, `POSTGRES_PASSWORD_PROD` |
 
 ```bash
@@ -107,20 +228,19 @@ chmod 0600 "$ENV"
 - `$ENV` format: literal, untrimmed `NAME=value` records. `=` allowed inside values; whitespace-only lines and `#` comments allowed.
 - **No** `export`, quotes, expansion or command substitution in `$ENV`.
 - Loader semantics: no evaluation, malformed records rejected, inherited variables win.
-- `~/.secrets` is sourced first; its values win without entering the systemd manager.
+- The backend and genai-host source `~/.secrets` first; its values win without entering the systemd manager. The Pi engine loads `$ENV` only.
 
 Example (substitute your production origin):
 
 ```dotenv
 GIGACHAD_CORS_ORIGINS=<vercel-production-origin>,http://127.0.0.1:2999,http://localhost:2999
-NEXT_PUBLIC_API_BASE=http://127.0.0.1:8001/api
 OLLAMA_BASE_URL=http://127.0.0.1:11434
 ```
 
 | Variable | Rule |
 | --- | --- |
 | `GIGACHAD_CORS_ORIGINS` | Required, exact origins. Production rejects `*` and empty lists. Exact origins enable credentialed CORS: a startup read timing out (15 s) switches later API calls to credentialed requests on a separate Chrome connection pool, recovering from a dead HTTP/2 connection Tailscale Serve dropped (tailscaled logs `packet was not handled`) |
-| `NEXT_PUBLIC_API_BASE` | Public, build-time. The example is for local development; configure Vercel's private HTTPS value separately |
+| `NEXT_PUBLIC_API_BASE` | Public, build-time: set it in Vercel (section 3), not here. Development finds its backend without it, and a loopback value breaks the page when it is opened over the tailnet |
 | `OLLAMA_BASE_URL` | Only for Ollama |
 | `MINERU_SERVER_URL` | Optional remote OCR |
 | `GIGACHAD_SESSION_OWNER_LOGIN` | The Tailscale login whose user owns the threads the sweep adopts: unowned terminal sessions the Pi engine lists, in development and production; never engine-created threads, which may be the other instance's: every backend appends the ids of the threads it creates to `~/.local/state/gigachad-bot/created-threads`, shared by both instances, and adoption skips them; threads created before that file existed are adopted. Development defaults it to `GIGACHAD_DEV_USER`; production never defaults it, so it must be in the environment file for terminal sessions to appear. Unset or without a user row yet, nothing is adopted and the backend warns once |
@@ -254,6 +374,7 @@ A moved supervisor thread gets no factory notices:
 - Production never installs dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `src/c4/node_modules`, `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. A commit whose lockfiles differ from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. genai-host still installs on start.
   - The `agent-venv` overlay holds no console scripts: the main venv's are added to it, shebang pointed at the overlay's python.
   - After the switch production checks `.venv/bin/uvicorn --version`; when one fails it installs its own (`uv sync --frozen`) and reports it, and fails the run before any restart when that fails too.
+- `XDG_STATE_HOME`, `PI_CODING_AGENT_DIR` and `MEMORY_STORE_ROOT` of the caller act on the deploy when set, also on its deferred job. An agent session's private agent folder (`<agent dir>/harness-bridge/launch/<id>/agent`) counts as the user's `<agent dir>`.
 - Every mode takes `~/.local/state/gigachad-bot/deploy.lock` (waits), except `restart-genai-host`.
 - Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, genai-host, pi engine). The deferred job appends its lines.
 - The factory runs as a promoted release, not from a checkout. The running factory is `~/.pi/agent/factory/releases/current`, moved by `bun run promote` in `packages/agent-factory` (`rollback`, `release-status` beside it; `src/release.ts`). A landing that changes the package promotes it.
@@ -358,7 +479,7 @@ Factory CLI:
 
 | Concern | Contract |
 | --- | --- |
-| Previews | `gigachad-bot-preview-gate.service` runs `run-preview-gate.sh --prod` on loopback `:30185`. Serve `:8445` points at it; `GIGACHAD_PREVIEW_URL` names that address for the backend. Preview processes stay on loopback ports 8100–8199 |
+| Previews | `gigachad-bot-preview-gate.service` runs `run-preview-gate.sh --prod` on loopback `:30185`. Serve `:8445` points at it. The backend derives that address from the [machine file](#2-describe-the-machine), the loopback address without a `tailnet`; `GIGACHAD_PREVIEW_URL` overrides it. Preview processes stay on loopback ports 8100–8199 |
 | Preview database | Each preview gets a throwaway database on the development server, never production's: `run-backend.sh --prod` sets `GIGACHAD_PREVIEW_DATABASE_URL` to it from `POSTGRES_PASSWORD_DEV`. Without that password, or with the development PostgreSQL down, a preview with a database fails to connect. The role needs `CREATEDB`. The role `scripts/setup-postgres.sh` creates (the image's `POSTGRES_USER`) is a superuser and has it. A live preview can copy the development database instead, which takes disk on this host ([Agent factory](agent-factory.md), Live preview). First production deploy of this: stop running previews before it, as afterwards previews are dropped on the development server and the `gigachad_preview_*` databases of still running ones would stay on production's server |
 | Worktrees | `agent-worktree` must be on the backend's `PATH` |
 
@@ -372,13 +493,7 @@ Once per production host, before service startup:
    "$PROD/deploy/tailscale-serve.sh" 30185 8445
    ```
 
-2. Add to `$ENV`, then restart the backend:
-
-   ```dotenv
-   GIGACHAD_PREVIEW_URL=https://<tailnet-hostname>:8445
-   ```
-
-3. Check: `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:30185/` prints `403` (no Tailnet login).
+2. Check: `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:30185/` prints `403` (no Tailnet login).
 
 - Repository contracts: [Agent factory](system-overview.md#agent-factory).
 
@@ -402,7 +517,7 @@ Once per production host, before service startup:
    ```
 
 - Serve publishes the backend only (`/api`, `/healthz`); the UI is the static export Vercel serves (section 3).
-- The frame gate gets its own HTTPS port with the same helper: factory previews `30185 8445`. Serve accepts any HTTPS port; only Funnel is limited to 443, 8443 and 10000.
+- The other routes, development's among them: [Publish the Tailscale Serve routes](#6-publish-the-tailscale-serve-routes). Serve accepts any HTTPS port; only Funnel is limited to 443, 8443 and 10000.
 
 ### Host access
 
@@ -436,13 +551,14 @@ Once per production host, before service startup:
 | Setting | Value |
 | --- | --- |
 | Framework | Next.js |
-| Root Directory | `src/frontend` |
+| Root Directory | `src/frontend`, with files outside it included in the build: `next.config.mjs` reads `deploy/addresses.json` |
 | Install / build | `npm ci` / `npm run build` (static export, `output: "export"` in `next.config.mjs`) |
 | Output Directory | Vercel default: the Next.js preset detects the export and serves `out/` |
 | Production/Preview environment | `NEXT_PUBLIC_API_BASE=https://<tailnet-hostname>/api` |
 
 - The build writes `out/`: the three pages (`/`, `/present`, `/share` as `index.html`, `present.html`, `share.html`) and every file they load. No functions, rewrites or `next start`: any server-side Next feature fails the build.
 - Redeploy after changing the API base (baked into the bundle).
+- Only `next dev` reads the machine file: its `tailnet` is allowed to load dev assets. A build needs neither the file nor bun.
 - Tailnet access goes to browsers, not Vercel: browsers make the API requests.
 - Keep exact production/local origins in `$ENV`'s `GIGACHAD_CORS_ORIGINS`.
 - Restart after backend configuration changes:
@@ -463,7 +579,7 @@ systemctl --user restart gigachad-bot.service
 ## 4. Deployment sequence
 
 1. Update the production worktree and install locked dependencies.
-2. Confirm nonsecret `$ENV` and separate `~/.secrets`. `GIGACHAD_BASE_DIR` unset; `MINERU_SERVER_URL` unset when using local OCR.
+2. Confirm `$ENV` and `~/.secrets` ([what goes where](#4-provide-secrets-and-configuration)). `GIGACHAD_BASE_DIR` unset; `MINERU_SERVER_URL` unset when using local OCR.
 3. Provision sandbox/genai-host/factory services; pass sandbox doctor.
 4. Start or restart the backend; verify loopback health.
 5. Publish private Serve ingress; verify from another permitted device.

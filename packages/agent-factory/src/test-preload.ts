@@ -4,6 +4,8 @@
  * - An agent dir of its own (`PI_CODING_AGENT_DIR`) as the default of every file: a test, hook or leftover of a timed
  *   out one that restores the environment it started with never lists, nor stops, the real factory's tasks and waves;
  *   a memory-store root of its own (`MEMORY_STORE_ROOT`) likewise
+ * - No machine file (`GIGACHAD_MACHINE_FILE` names one that does not exist): the developer's own never sizes a test. One
+ *   that needs a size writes its own (`setMachine` of `task/core-test-kit.ts`)
  * - A default test timeout of 30 s (a test's own timeout wins): beside other test runs on a loaded machine, a test that
  *   takes 2 s alone passes 5 s, and a timed-out body runs on into the next test of its file
  * - A folder of the run's own as `TMPDIR`: everything a test creates in the temp dir lies in it and goes with it
@@ -16,8 +18,9 @@
  * - No factory role variables: a test starts as no factory role, so a run from an agent's session inherits none (its
  *   own tests set the ones they need)
  * - Every test runs as if inside a booked command (`FACTORY_SLOT_HELD` set, `FACTORY_TEST_JOBS` not), whether or not the
- *   run itself is one: what it starts books, measures and waits for nothing. A test that needs a real booking deletes
- *   `FACTORY_SLOT_HELD` in its environment
+ *   run itself is one: the commands it starts book, measure and wait for nothing. A test that needs a real booking deletes
+ *   `FACTORY_SLOT_HELD` in its environment. A runner a test starts inherits no booking: it books in the factory home of
+ *   its test, so it waits only for what the same test holds
  */
 import { spawn } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
@@ -95,5 +98,6 @@ process.env.TMPDIR = runFolder;
 process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
 process.env.PI_CODING_AGENT_DIR = join(runFolder, "agent");
 process.env.MEMORY_STORE_ROOT = join(runFolder, "memory_store");
+process.env.GIGACHAD_MACHINE_FILE = join(runFolder, "machine.yaml");
 Bun.spawn = withCurrentEnv(Bun.spawn);
 Bun.spawnSync = withCurrentEnv(Bun.spawnSync);

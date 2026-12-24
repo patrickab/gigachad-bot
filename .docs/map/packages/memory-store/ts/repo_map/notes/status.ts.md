@@ -1,6 +1,6 @@
 # `packages/memory-store/ts/repo_map/notes/status.ts`
 
-The one rule that decides whether a file's note is current, stale, to be checked or missing.
+Decides whether a file's own note is current, stale, to be checked or missing; a moved file's note skips this rule.
 
 Readers trust or distrust a note by this state. It compares contents and never commits, so a rebase or amend that leaves the content alone changes no state.
 

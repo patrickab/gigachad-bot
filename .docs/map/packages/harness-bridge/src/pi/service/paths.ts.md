@@ -11,7 +11,7 @@ Provides:
 - A check by path alone whether one path lies inside another
 
 Facts:
-- A socket path too long for the operating system is replaced by a hashed name in /tmp
+- A socket path longer than 100 bytes, a limit set below those of Linux and macOS, is replaced by a hashed name in /tmp
 - That directory is fixed instead of the system's temporary directory, because consumers can differ in that setting
 - The inside check does not follow symlinks
 

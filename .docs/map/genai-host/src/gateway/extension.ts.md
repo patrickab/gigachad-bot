@@ -1,6 +1,6 @@
 # `genai-host/src/gateway/extension.ts`
 
-Locates the Pi extension that makes a Pi child process use this genai-host as its model provider.
+Locates the Pi extension that offers a Pi child process this genai-host's models for providers it has no login for.
 
 Consumes:
 - The gateway-provider extension file in genai-host's extensions folder

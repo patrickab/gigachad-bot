@@ -2,13 +2,13 @@
 
 Marks which old factory rows have moved from the database into the factory's own store.
 
-Rows move one at a time, so an interrupted or partly failed move can go on later. The tables stay, which keeps rows readable that could not be moved.
+No code moves rows any more. The tables stay, which keeps rows readable that could not be moved.
 
 Consumes:
 - The factory tables, or their renamed copies left by an earlier build
 
 Provides:
-- A mark per row that the factory migration library reads and sets
+- A mark per row, which no code reads or sets any more
 
 Facts:
 - An empty mark means still to move; a set one means moved or logged as never movable

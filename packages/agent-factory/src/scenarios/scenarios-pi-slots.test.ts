@@ -2,6 +2,7 @@
 import { expect } from "bun:test";
 import { existsSync } from "node:fs";
 import { lookPiSlots, type PiSlot } from "../pool/pi-slots.ts";
+import { setMachine } from "../task/core-test-kit.ts";
 import { scenario, write, type Script } from "./scenario-kit.ts";
 
 /** A coder held at its first model call until its gate opens: `HOLD <name>` in the request names the gate. */
@@ -33,7 +34,7 @@ scenario(
   "S14 at the cap a second task queues for the pi-slot and runs in the same one once the first rests",
   queueing.script,
   async (c) => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 }, c.dir);
     const first = await c.act("tasks.start", { title: "feat: add one", request: "HOLD one" });
     await c.until(async () => (await slotOf(first.id)) !== undefined);
     const firstSlot = (await slotOf(first.id))!;
@@ -62,7 +63,7 @@ scenario(
   "S15 a full pool evicts the least recently used free slot for another repository",
   eviction.script,
   async (c) => {
-    process.env.FACTORY_PI_SLOTS = "2";
+    setMachine({ agentSlots: 2 }, c.dir);
     const repoB = await c.addRepo("repo-b");
     let mostSlots = 0;
     const countSlots = async () => {

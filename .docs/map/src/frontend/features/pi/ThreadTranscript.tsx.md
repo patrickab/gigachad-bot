@@ -2,7 +2,7 @@
 
 Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness.
 
-The one rendering of a thread's items, used for live threads and for the factory's read-only session files. It groups items into turns, folds reasoning and tool work away behind the answer, and shows where context was folded, pruned or injected. The features that draw single item types plug in through registries.
+The one rendering of a thread's items, used for live threads and for the factory's read-only session files; a harness is the agent program that runs a thread. It groups items into turns, folds reasoning and tool work away behind the answer, and shows where context was folded, pruned or injected. The features that draw single item types plug in through registries.
 
 Consumes:
 - The harness-neutral transcript: items, the item being streamed and the thread's status
@@ -13,25 +13,24 @@ Consumes:
 Provides:
 - The whole conversation column with search reveal, fork and edit of settled turns
 - Registration of the Pi item, shell, widget, memory, factory and codemode renderers by importing this module
-- A prompt's text as the user typed it, with an expanded skill block turned back into its /skill call
 
 Invariants:
 - Only the newest turn receives the streamed item
 - A turn whose prompt, items and live flag are unchanged stays the same object across transcripts, whether or not the items array is a new one
-- Turn bodies and cards are memoized on the turn object: a settled turn is skipped only while its turn object and every other prop keep their identity
+- A settled turn's body is skipped only while its turn object and every other prop keep their identity
 - Fork and edit are offered on settled turns only; fork also needs a checkpoint on one of the turn's items
 - Jumps use negative sequence numbers, so they never collide with a search hit's, which count up from 1
 
 State:
-- Open folds, open pruned summaries, the current jump, the attachment preview and the previous turn objects are kept per mounted transcript, in memory only
+- Open folds, the pruned-context store, the current jump, the attachment preview and the previous turn objects are kept per mounted transcript, in memory only
 
 Facts:
-- What a settled turn shows from outside its own items must come from a context or a subscribed store: an event elsewhere no longer renders it
+- What a settled turn shows from outside its own items must come from a context or a subscribed store: an event elsewhere does not render it
 - The fold index, the pruned index and the notice keys are recomputed from the whole transcript on each new items array
-- A tool call's run object is created on every render of its turn, so the tool row's memo, which compares the run by identity, never skips a row of a finished call
+- A tool call's run object is created on every render of its turn, so a memo comparing it by identity cannot skip a finished call's row
 - Thread items carry no message id: which reasoning belongs to a pruned call is inferred from the order of the items
 - A read call is never folded into the process details
-- An unregistered harness item shows nothing, except a displayed Pi custom message, which shows its text
+- An unregistered harness item shows nothing, except a Pi custom message not marked as hidden, which shows its text
 - A fold the user closes again stays closed: folds open for a revealed turn only when the reveal moves to another turn
 - Answer and prompt text sit in a wrapper element that the chat-ui turn styles match on to place the turn's actions
 - Editing a prompt that loaded a skill sends the skill block again before the new text

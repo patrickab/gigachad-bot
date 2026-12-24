@@ -11,8 +11,8 @@ Consumes:
 - The factory root of the task's release: the live runner's of its wave, else the current release's
 
 Provides:
-- A started task whose runner wrote its first state, or an undone launch with the reason
-- Message delivery without loss: a line put in the inbox goes out with this runner or the next
+- A started task whose runner wrote its first state, waits for a pi-slot or is still alive after 15 s, or an undone launch with the reason
+- Message delivery at most once: a line put in the inbox goes out with this runner or the next, unless the task ended for good meanwhile, when it is taken back and refused; a line the task refuses as it goes out is lost
 - The coder's first message: file map, contracts and request
 - A stack commit: passed but unmerged changes put on a branch's tip without touching a worktree or ref
 - Git helpers used across the factory: branch check, target check, worktree creation

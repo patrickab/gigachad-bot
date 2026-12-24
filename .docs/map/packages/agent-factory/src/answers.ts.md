@@ -6,22 +6,23 @@ Clients such as gigachad-bot read these answers and need their types without pul
 
 Provides:
 - One type definition per published answer, shared by the factory's modules and outside clients
-- The version number of each published answer, by which a client recognises a break
+- The version number of the versioned answers, by which a client recognises a break
 - The closed lists of states, roles, model tiers and event kinds, several as runtime constants
 
 Invariants:
 - It imports nothing, so a client type-checks it without Bun, node or Pi types
 - A removed or retyped key path of an answer raises its version; answer-shapes.json holds the committed shapes
 - A break of brainstorm.get raises waves.list too, which nests it
-- In the insights answer an unknown figure is null, never 0
+- In the insights answer an unknown cost or wall time is null, not 0; a role's token and call counts read 0 when its agents have no session figures
 
 Facts:
+- waves.list also nests the workspace view of workspaces.get, though the comment on the versions names only brainstorm.get as nested
 - The answer of workspaces.get carries no `version` field although it is versioned; workspaces.list carries that version
-- The answer of map.agentView has no version at all
+- The answer of map.agentView has no version at all, although the header comment says each answer carries one
 - An answer without a version counts as version 1
-- A workspace's `releasesAt` is always null and stays only because removing the path would raise the version, which older clients refuse
-- A workspace's `landed` state is not its last change: the full gates on the landed commit go on and may start a fix task
-- A wave's parts of time can exceed its total because parallel tasks sum; the runtime breakdown of insights instead counts every instant once
+- A workspace's `releasesAt` is documented as always null and stays only because removing the path would raise the version, which older clients refuse
+- A workspace's `landed` state is not its last change when the repository has `merge_gates`: the full gates on the landed commit go on and may start a fix task
+- A wave's parts of time can exceed its total because parallel tasks sum; the `parts` of a wave's runtime breakdown in insights instead count every instant once, while its gate and step sums can overlap
 - `Usage.input` is uncached input only; cache reads and writes are counted beside it
 
 ## Directory

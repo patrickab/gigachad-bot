@@ -13,14 +13,14 @@ Provides:
 - The one mapping from a session id to its session file
 - Per-session facts read along the active branch, so abandoned branches never show
 - Hooks to take in a file the engine wrote or forget one it removed
-- A lookup of a known session costs one file stat, however many sessions exist
+- A lookup of a known session whose file is unchanged costs one file stat, however many sessions exist
 
 Invariants:
 - Never writes below the sessions directory; a state dir inside it is refused
 - Only lines ending in a newline are scanned, so a line Pi is still writing is read once complete
-- Appended lines are taken incrementally only when they chain onto the last scanned entry; else the whole file is reread
+- Appended lines are taken incrementally only when they chain onto the last scanned entry, or when no entry of the file, old or appended, names a parent; else the whole file is reread
 - Raise the index version when the stored scan state or its meaning changes: unchanged files are otherwise never reread
-- Every change of a record schedules an index write; no answer waits for one
+- Until the catalogue is closed, every change of a record schedules an index write and no answer waits for one
 
 State:
 - Per-file records in memory with the paths of each session id, persisted to `<stateDir>/catalogue-index.json`; an index of another version or sessions directory is discarded

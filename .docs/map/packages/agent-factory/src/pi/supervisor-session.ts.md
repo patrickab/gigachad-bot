@@ -16,7 +16,7 @@ Provides:
 Invariants:
 - A notice reaches the model only as its brief in a hidden message; the whole notice is a transcript entry Pi never sends to the model
 - The widget exists only in the interactive terminal, not in RPC, JSON or print mode
-- Every look replaces the widget's input object: the built tree and table are reused by the input's identity
+- Every look that delivers widget data replaces the widget's input object: the built tree and table are reused by the input's identity
 
 State:
 - In memory per session: the notifier, the widget's data, the tree and table built from it, its folding and size, and the spinner timer

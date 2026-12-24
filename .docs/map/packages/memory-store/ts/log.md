@@ -19,7 +19,7 @@ A change is decided under a file lock and appended to the log file as a line, a 
 | Name                              | Description |
 | --------------------------------- | --- |
 | [`index.ts`](log/index.ts.md)     | Entry of the append-only log part of memory-store. |
-| [`records.ts`](log/records.ts.md) | Append-only logs of typed records: every change is kept as a line and the current state is replayed from it. |
+| [`records.ts`](log/records.ts.md) | Append-only logs of typed records: changes are kept as lines and the current state is replayed from them. |
 
 ## Imports from
 

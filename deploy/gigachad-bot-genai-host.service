@@ -17,8 +17,9 @@ Environment=GENAI_HOST_PORT=8301
 # GIGACHAD_TOOLS_TOKEN comes from ~/.secrets (run-production-genai-host.sh), never from this unit
 Environment=GIGACHAD_TOOLS_PORT=8321
 Environment=GIGACHAD_BACKEND_URL=http://127.0.0.1:8002
-# Its own tool-server state (bound thread tokens, terminal runs): development's lives in ~/.local/state/gigachad-bot
-Environment=GIGACHAD_TOOLS_STATE_DIR=%h/.local/state/gigachad-bot/prod-tools
+# Its own tool-server state (bound thread tokens, terminal runs): development's lives in the gigachad-bot folder itself.
+# %S is the state folder: XDG_STATE_HOME, else ~/.local/state
+Environment=GIGACHAD_TOOLS_STATE_DIR=%S/gigachad-bot/prod-tools
 ExecStart=%h/git/gigachad-bot-prod/deploy/run-production-genai-host.sh
 Restart=on-failure
 RestartSec=5s

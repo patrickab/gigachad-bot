@@ -8,9 +8,9 @@ Provides:
 - The provider steps the suite can script (answer, refuse, break, hang) and the record of each call received
 
 Invariants:
-- A stub fails the way the real provider does, so that the adapter's own error mapping is tested
+- A stub fails the way the real provider does, so that the adapter's own error mapping is tested; OMP's stub departs from it for a refused stream, which it answers with the HTTP status while the real gateway answers 200 first
 - A subject reaches loopback at most: no `omp` binary, model, login or network
-- The subject's model is an `anthropic/<id>` one that reasons up to level `high`, takes images and calls tools
+- The subject's model is an `anthropic/<id>` one that reasons at least up to level `high`, takes images and calls tools
 
 ## Directory
 

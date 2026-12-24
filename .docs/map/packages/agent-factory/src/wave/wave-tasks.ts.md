@@ -8,9 +8,9 @@ Consumes:
 - The wave's folded state and its tasks' states, handed in by the caller
 
 Provides:
-- A pending task may start once every unfinished task it waits for has passed its review; those need not be merged yet
+- A pending task may start once every task it waits for, directly or through others, is done or has passed (its own review, or its round when it has none); those that passed need not be merged yet
 - Validated specs with unique keys, no waiting cycle, conventional titles and a fresh task id each
-- A refusal of tasks that may change the same files in parallel without one waiting for the other
+- A refusal of tasks whose declared files overlap without one waiting for the other; a task without a files list is not checked
 
 Invariants:
 - Reads nothing from disk
@@ -19,10 +19,10 @@ Invariants:
 - A task's model must be a tier, never a concrete model: the wave's settings name those
 
 Facts:
-- Validating specs does not check file overlaps: the caller must run that check over the whole wave
-- The file overlap check assumes an acyclic graph and would not end on a cycle, so the graph check comes first
-- In a files list only a path ending in / covers what lies below it
-- The scheduling walks tolerate a cycle, which only a hand-edited log can hold
+- Validating specs does not check file overlaps: the caller must run that check over the wave's open tasks and the added ones
+- The file overlap check assumes an acyclic graph and would not end on a cycle; validating specs checks the graph first, but not the order waves.add then gives the tasks that waited for a replaced one
+- For the overlap check only a path ending in / covers what lies below it
+- The scheduling walks tolerate a cycle, which a hand-edited log can hold, or a waves.add whose replacing task waits for one that waited for the replaced task
 - A started task without a known state counts as running; a key no task has counts as cancelled when judging what can never start
 
 ## Directory

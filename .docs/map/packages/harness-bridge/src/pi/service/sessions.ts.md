@@ -2,7 +2,7 @@
 
 Holds the state of all Pi sessions: creates and lists them, runs their turns and owns their Pi processes.
 
-It is the shared core every session feature of the service builds on. A turn enters here, takes the session's writer lock, gets a Pi process and is announced when it ends. Features hook into these steps instead of managing processes or files themselves.
+It is the shared core the session features of the service build on. A turn enters here, takes the session's writer lock, gets a Pi process and is announced when it ends. Features hook into these steps instead of starting a session's process themselves; the lifecycle feature and moving a session do close an idle one.
 
 Consumes:
 - The session catalogue, which reads summaries from the session files alone
@@ -17,7 +17,7 @@ Provides:
 
 Invariants:
 - A session runs one turn at a time: the check and the recording of the new turn are one synchronous step
-- A turn holds the writer lock from before its marker until it ended
+- A turn the service starts holds the writer lock from before its marker until it ended
 - At a turn's end the listeners are told synchronously, then the session is announced, then the result resolves
 - The end listeners must stay synchronous, so the next queued turn starts before the session reads as idle
 
@@ -26,14 +26,15 @@ State:
 - Each session's agent setup as a file in the state directory, never in the session file
 
 Facts:
-- The live conversation is used only while a turn runs; an idle session is read from its file, so another writer's entries show at once
-- A transcript answer names no position in the event log, so a reader who wants later events must subscribe before reading it
-- A turn that cannot start for a reason other than an engine error rejects `unavailable`, the same code as a lost service
+- A run Pi started by itself takes the writer lock only once its marker is read, when Pi is already writing
+- Transcripts and turn results come from the live conversation only while a turn runs; an idle session is read from its file, so another writer's entries show at once
+- A turn that cannot start for a reason other than an engine error rejects as unavailable
+- A turn cancelled before it reached its Pi process ends interrupted, or failed when its start is refused meanwhile, and leaves nothing in the file
 - A process whose file got outside entries is closed before the next turn, and the new one loads the file
 - Locking by bare id skips the check for an outside Pi
 - A new session's file goes where Pi would put it, for a git worktree under its main checkout, so Pi's own list there shows it
-- Deletion removes the session file first, so a crash midway never leaves a session without its setup
-- A session whose last turn has no end reads as failed
+- Deletion removes the session file before the setup, so a crash midway never leaves a session without its setup; marks and event log are not removed here
+- A session whose last turn failed or has no end reads as failed
 
 ## Directory
 
@@ -81,7 +82,7 @@ Facts:
 | [`Sessions`](#interface-Sessions) | class | ×14 | ×31 |  | `packages/harness-bridge/src/pi/service/sessions.ts:122-548` |
 | [`CreateSessionInput`](#interface-CreateSessionInput) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/sessions.ts:90-99` |
 | [`ListOptions`](#interface-ListOptions) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/sessions.ts:101` |
-| [`RunningTurn`](#interface-RunningTurn) | type | ×1 | ×3 | A turn running in this service, from its `send` until it ended. | `packages/harness-bridge/src/pi/service/sessions.ts:104-110` |
+| [`RunningTurn`](#interface-RunningTurn) | type | ×2 | ×4 | A turn running in this service, from its `send` until it ended. | `packages/harness-bridge/src/pi/service/sessions.ts:104-110` |
 | [`SESSION_FORMAT_VERSION`](#interface-SESSION_FORMAT_VERSION) | constant | ×1 | ×1 | The header `version` of the session files Pi 1.11 writes. | `packages/harness-bridge/src/pi/service/sessions.ts:84` |
 | [`requireWorkspace`](#interface-requireWorkspace) | function | ×1 | ×1 | Rejects `invalid_input` unless `workspace` is the absolute path of a directory. | `packages/harness-bridge/src/pi/service/sessions.ts:558-561` |
 | [`sessionFileName`](#interface-sessionFileName) | function | ×1 | ×1 | Pi's name of a session file: `&lt;timestamp, : . as ->_&lt;id>.jsonl`. | `packages/harness-bridge/src/pi/service/sessions.ts:581-583` |
@@ -112,7 +113,7 @@ export type ListOptions
 
 <a id="interface-RunningTurn"></a>
 
-**`RunningTurn`** · `packages/harness-bridge/src/pi/service/sessions.ts:104-110` · type · ×1 files · ×3 uses
+**`RunningTurn`** · `packages/harness-bridge/src/pi/service/sessions.ts:104-110` · type · ×2 files · ×4 uses
 
 ```ts
 export type RunningTurn

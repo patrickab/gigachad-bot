@@ -2,7 +2,7 @@
 
 The factory's git layer: reads branches, diffs and task state, snapshots work and removes worktrees.
 
-Tasks, waves and plans all work in git worktrees and need the same answers: what a task changed, what it is based on, whether a rebase is stuck. Keeping these here fixes one answer to each, independent of the user's git configuration.
+Tasks, waves and plans all work in git worktrees and need the same answers: what a task changed, what it is based on, whether a rebase is stuck. Keeping these here fixes one answer to each.
 
 Consumes:
 - A command executor passed by the caller, which decides whether a cancel can stop the call
@@ -10,20 +10,20 @@ Consumes:
 
 Provides:
 - Snapshots of a working tree, untracked files included, as a tree or commit without touching its index, branch or files
-- A task's base: the stack commit it started on while that is not on the target, else the merge base
+- A task's base: the stack commit it started on while the branch still builds on it and it is not on the target, else the merge base
 - Diffs with lockfiles last and renames listed as two paths
-- A patch id that stays the same across a conflict-free rebase
+- A patch id that ignores line numbers: a rebase keeps it unless the lines around the change differ
 
 Invariants:
-- Staging goes through a scratch index, never the checkout's own
-- Worktrees are removed only through this file, so package snapshots are always dropped first
+- Snapshots stage in a scratch index, never the checkout's own; a task's merge stages into the checkout's own index with the arguments built here
+- The factory's code removes worktrees only through this file, so package snapshots are dropped first
 - A repository's main working tree is never removed, and a task never runs in it
-- Ignored files are never cleaned
+- Cleaning here leaves ignored files alone; the reset of a pi-slot folder runs a clean of its own that deletes them but for the paths it keeps
 
 Facts:
 - The scratch index must keep the original's mtime: with a fresh one git misses a same-size edit made within that time
 - Untracked nested repositories are left out of staging: one without a commit makes `git add` fail, one with a commit would become a gitlink
-- A git call whose stdout exceeds 4 million characters throws, while a patch is silently cut at 1 million
+- A git call whose stdout exceeds 4 million characters throws, except the tree merge, whose list of conflicts is cut silently there, while a patch is silently cut at 1 million
 - Aborting a leftover rebase needs an executor that a cancel does not stop
 - A failed `git worktree remove` is not final: the folder is deleted and the entry pruned afterwards
 

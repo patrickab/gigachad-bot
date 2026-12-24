@@ -18,16 +18,16 @@
  * - A released workspace is gone on with by a new one opened `from` it, on the same branch
  */
 import { mkdir, readdir, readFile } from "node:fs/promises";
-import { totalmem } from "node:os";
 import { join } from "node:path";
 import { defaultBranch } from "harness-bridge";
+import { machineSettings } from "machine-settings";
 import type { WorkspaceState, WorkspaceView } from "../answers.ts";
 import { git, snapshotTree } from "../base/git.ts";
 import { lockHeld, withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome, registeredRepos, repoDirName } from "../base/settings.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
-import { pinSlot, unpinSlot, piSlotCap, type SlotOwner } from "../pool/pi-slots.ts";
+import { pinSlot, unpinSlot, type SlotOwner } from "../pool/pi-slots.ts";
 import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
@@ -241,8 +241,8 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
   try {
     const slot = await pinSlot({ repo, checkout: { branch }, owner: slotOwner(id), saveDeadHolderWork: saveDeadTaskWork });
     if (slot === null) {
-      const cap = piSlotCap(process.env, totalmem());
-      throw new FactoryError("busy", `no free pi-slot within the machine's cap of ${cap}: open the workspace again once a task, wave or workspace frees one`);
+      const { agentSlots } = machineSettings();
+      throw new FactoryError("busy", `no free pi-slot within the machine's cap of ${agentSlots}: open the workspace again once a task, wave or workspace frees one`);
     }
     const now = new Date().toISOString();
     const record: WorkspaceRecord = {

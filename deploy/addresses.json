@@ -1,0 +1,25 @@
+{
+  "development": {
+    "frontend": { "host": "127.0.0.1", "port": 2999 },
+    "backend": { "host": "127.0.0.1", "port": 8001 },
+    "c4": { "host": "127.0.0.1", "port": 8011 },
+    "genaiHost": { "host": "127.0.0.1", "port": 8300 },
+    "tools": { "host": "127.0.0.1", "port": 8320 },
+    "postgres": { "host": "127.0.0.1", "port": 5432 }
+  },
+  "production": {
+    "backend": { "host": "127.0.0.1", "port": 8002 },
+    "c4": { "host": "127.0.0.1", "port": 8012 },
+    "genaiHost": { "host": "127.0.0.1", "port": 8301 },
+    "tools": { "host": "127.0.0.1", "port": 8321 },
+    "postgres": { "host": "127.0.0.2", "port": 5433 }
+  },
+  "shared": {
+    "previewGate": { "host": "127.0.0.1", "port": 30185 },
+    "repoMapExplorer": { "host": "127.0.0.1", "port": 4350 },
+    "ompBroker": { "host": "127.0.0.1", "port": 8765 },
+    "ompGateway": { "host": "127.0.0.1", "port": 4000 }
+  },
+  "previewPorts": { "first": 8100, "last": 8199 },
+  "tailnetPorts": { "backend": 443, "previewGate": 8445, "developmentFrontend": 8447, "repoMapExplorer": 8448 }
+}

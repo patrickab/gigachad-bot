@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/pi/cli-test-kit.ts`
 
-`useKeptCliSpecs()`, called once at the top of a test file: the plugin reads its tools' specs from a CLI child at every…
+Test helper that speeds up tests of the Pi extension by reading its tool descriptions once per test file
+
+The extension asks the factory's command line for its tools' descriptions in a child process at every registration, and each child loads the whole factory. With this helper the first read per command runs that child and later ones get the same answer.
+
+Consumes:
+- The extension reading its descriptions through `Bun.spawnSync` with the command line's path as second word
+
+Provides:
+- Kept answers for the length of one test file; other synchronous child processes run as usual
+
+Invariants:
+- Called once at the top of a test file: it replaces `Bun.spawnSync` before the tests and restores it after them
+
+State:
+- In memory: one kept child result per command
+
+Facts:
+- Only the command and, for `--tool-spec`, the agent role tell reads apart: a test that varies another environment variable gets the first answer again
 
 ## Directory
 

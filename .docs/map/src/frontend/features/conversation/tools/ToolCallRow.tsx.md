@@ -2,7 +2,7 @@
 
 The default row for one tool call in a conversation: status and preview, expandable to its input and output.
 
-The chat and the agent thread transcript show every tool call this way unless the tool has a renderer of its own, and such renderers can reuse this row. Expanded, it also lists the calls a tool made while it ran, for example those of a codemode script.
+The chat and the agent thread transcript show tool calls this way unless the tool has a renderer of its own, and such renderers can reuse this row. Expanded, it also lists the calls a tool made while it ran, for example those of a codemode script.
 
 Consumes:
 - A tool call and its run in Pi's protocol shapes; the chat adapts its own calls to them
@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - Status of a call: running, done, failed or not run (no result and not streaming)
 - A clickable preview that opens a workspace file through the caller or a web page in a new tab
-- The last output line under a collapsed row while the tool runs
+- The last five output lines under a collapsed row while the tool runs
 - Highlighted code in place of the command line and full input, when the caller passes it
 
 Invariants:
@@ -26,6 +26,7 @@ Facts:
 - A diff shows only for a finished call that did not fail and whose result carries `details`, in place of the text output
 - The agent thread transcript passes a result without `details`, so an edit in a thread shows its one-line text and no diff
 - Images in a result are not shown here; the thread transcript shows them outside the fold. An otherwise empty output with images shows nothing instead of "(no output)"
+- A running call without output says "Running…", because "(no output)" would claim it had finished
 - A file preview opens only when the caller passes a file opener; URL schemes other than http(s) are never clickable
 - Arguments are compared shallowly because streaming re-parses them on every frame
 
@@ -38,6 +39,7 @@ Facts:
 - [`src/frontend/components/ui/Collapse.tsx`](../../../components/ui/Collapse.tsx.md)
 - [`src/frontend/features/conversation/tools/DiffView.tsx`](DiffView.tsx.md)
 - [`src/frontend/features/conversation/tools/format.ts`](format.ts.md)
+- [`src/frontend/features/conversation/tools/patch.ts`](patch.ts.md)
 - [`src/frontend/features/conversation/tools/renderers.ts`](renderers.ts.md)
 - [`src/frontend/features/conversation/tools/tools.css`](tools.css.md)
 - [`src/frontend/features/conversation/tools/types.ts`](types.ts.md)
@@ -56,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolCallRow`](#interface-ToolCallRow) | constant | ×3 | ×3 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:143-274` |
+| [`ToolCallRow`](#interface-ToolCallRow) | constant | ×3 | ×3 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:197-315` |
 
 <a id="interface-ToolCallRow"></a>
 
-**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:143-274` · constant · ×3 files · ×3 uses
+**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:197-315` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const ToolCallRow

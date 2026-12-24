@@ -2,7 +2,7 @@
 
 Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands
 
-A workspace is a long-lived worktree in which an agent works outside the factory's tasks, while other work keeps landing on the target branch. This module merges that branch in at safe moments and tells the agent when it must resolve a conflict or when files its work touches changed. While a turn runs it holds a lock, so nothing outside changes files under the agent's tools. A run that starts while the workspace lands is ended, because its files would be merged and deleted under it.
+A workspace is a long-lived worktree in which an agent works outside the factory's tasks, while other work keeps landing on the target branch. This module merges that branch in at safe moments and tells the agent when it must resolve a conflict or when files its work touches changed. While a turn runs it holds a lock, so no sync, landing or release from outside changes files under the agent's tools. A run that starts while the workspace lands is ended, because its files would be merged and deleted under it.
 
 Consumes:
 - The workspace whose root is the session's directory, if there is one
@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - The turn lock is held from the run's start until Pi settled
-- It syncs only at the end of a completed step, when no tool runs
+- During a run it syncs only at the end of a completed step, when no tool runs
 - A run whose turn lock is refused is aborted before its first model request and holds no lock
 
 State:

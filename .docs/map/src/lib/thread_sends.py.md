@@ -56,23 +56,32 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MERGE_FOLLOWS`](#interface-MERGE_FOLLOWS) | constant | ×0 | ×0 |  | `src/lib/thread_sends.py:40-43` |
-| [`run_command`](#interface-run_command) | function | ×0 | ×0 | Run harness command *name* where the thread's next turn belongs; `WorkspaceEnded` after a release. | `src/lib/thread_sends.py:68-71` |
-| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:54-65` |
-| [`take_back`](#interface-take_back) | function | ×0 | ×0 | A message still waiting, taken off the queue, to be changed and sent again: without the notes `send` adds anew. | `src/lib/thread_sends.py:74-94` |
-| [`without_notes`](#interface-without_notes) | function | ×0 | ×0 | A message sent to a running turn as the user knows it, without the notes on the reading session or the merge that… | `src/lib/thread_sends.py:97-99` |
+| [`MERGE_FOLLOWS`](#interface-MERGE_FOLLOWS) | constant | ×0 | ×0 |  | `src/lib/thread_sends.py:47-50` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/thread_sends.py:45` |
+| [`run_command`](#interface-run_command) | function | ×0 | ×0 | Run harness command *name* where the thread's next turn belongs; `WorkspaceEnded` after a release. | `src/lib/thread_sends.py:77-80` |
+| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:63-74` |
+| [`take_back`](#interface-take_back) | function | ×0 | ×0 | A message still waiting, taken off the queue, to be changed and sent again: without what `send` adds anew. | `src/lib/thread_sends.py:83-120` |
+| [`typed_texts`](#interface-typed_texts) | function | ×0 | ×0 | Messages sent to a running turn as the user knows them, without the notes and the `!` output `send` added. | `src/lib/thread_sends.py:123-128` |
 
 <a id="interface-MERGE_FOLLOWS"></a>
 
-**`MERGE_FOLLOWS`** · `src/lib/thread_sends.py:40-43` · constant · ×0 files · ×0 uses
+**`MERGE_FOLLOWS`** · `src/lib/thread_sends.py:47-50` · constant · ×0 files · ×0 uses
 
 ```python
 MERGE_FOLLOWS
 ```
 
+<a id="interface-log"></a>
+
+**`log`** · `src/lib/thread_sends.py:45` · constant · ×0 files · ×0 uses
+
+```python
+log
+```
+
 <a id="interface-run_command"></a>
 
-**`run_command`** · `src/lib/thread_sends.py:68-71` · function · ×0 files · ×0 uses
+**`run_command`** · `src/lib/thread_sends.py:77-80` · function · ×0 files · ×0 uses
 
 ```python
 async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> None
@@ -82,7 +91,7 @@ Run harness command *name* where the thread's next turn belongs; `WorkspaceEnded
 
 <a id="interface-send"></a>
 
-**`send`** · `src/lib/thread_sends.py:54-65` · function · ×0 files · ×0 uses
+**`send`** · `src/lib/thread_sends.py:63-74` · function · ×0 files · ×0 uses
 
 ```python
 async def send(
@@ -98,23 +107,25 @@ Send *text* after what the agent was not told yet of its workspace and the pendi
 
 <a id="interface-take_back"></a>
 
-**`take_back`** · `src/lib/thread_sends.py:74-94` · function · ×0 files · ×0 uses
+**`take_back`** · `src/lib/thread_sends.py:83-120` · function · ×0 files · ×0 uses
 
 ```python
 async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage
 ```
 
-A message still waiting, taken off the queue, to be changed and sent again: without the notes `send` adds anew.
+A message still waiting, taken off the queue, to be changed and sent again: without what `send` adds anew.
+
+The `!` output that went with it goes with the next send, also when the message is dropped.
 
 The engine ends the message's turn as interrupted, so a merge that waited for it waits for the thread's latest turn.
 A merge never waits for the message of a reading session, and goes on as it was.
 
-<a id="interface-without_notes"></a>
+<a id="interface-typed_texts"></a>
 
-**`without_notes`** · `src/lib/thread_sends.py:97-99` · function · ×0 files · ×0 uses
+**`typed_texts`** · `src/lib/thread_sends.py:123-128` · function · ×0 files · ×0 uses
 
 ```python
-def without_notes(text: str) -> str
+async def typed_texts(pool: ConnectionPool, thread_id: str, texts: list[str]) -> list[str]
 ```
 
-A message sent to a running turn as the user knows it, without the notes on the reading session or the merge that follows.
+Messages sent to a running turn as the user knows them, without the notes and the `!` output `send` added.

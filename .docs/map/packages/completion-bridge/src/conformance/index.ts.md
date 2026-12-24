@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - Only what holds for every adapter is tested here; behaviour of a single adapter belongs in that adapter's own tests
-- Every test starts and closes its own subject and waits on events, never on a fixed time
+- Every test starts and closes its own subject and waits on what the provider or the stream does, polling for the provider's first call, never on a fixed time
 
 Facts:
 - Text may arrive in any number of chunks with other chunks between, so tests compare joined text

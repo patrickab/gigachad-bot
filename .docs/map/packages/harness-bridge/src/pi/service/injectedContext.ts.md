@@ -11,7 +11,8 @@ Consumes:
 
 Provides:
 - Delivery of a validated injection, answering whether it went into a running turn, started one or was added idle
-- A second delivery of everything a run left unread when its turn ended
+- A second delivery of what a run left unread when its turn ended
+- Word to turn control that Pi holds an unread injection, during which the user's steers stay held
 
 Invariants:
 - An injection is steered only after Pi's run of that turn began; earlier it would land before the turn's user message
@@ -27,7 +28,8 @@ Facts:
 - Pi can be idle again before the service took its settled event; the inject command then starts a new run inside the stopped turn
 - The running turn is read on arrival, before any await: the reads before delivery can outlast a whole interrupt
 - Injections with equal details are interchangeable when matching what Pi read
-- After a turn that ended without an interrupt, Pi's queue may still hold an unread injection, so an idle Pi's queue is emptied before redelivery
+- After a turn that ended without an interrupt, Pi's queue may still hold an unread injection: a turn already running again reads it, else the queue is emptied before redelivery
+- A redelivery that fails is only logged to stderr, so that injection and those of the same turn still to be redelivered after it are lost
 - An idle append is refused while a Pi outside the service holds the session, as a turn start is
 - The summary must be one line; empty text or summary is rejected
 

@@ -15,12 +15,12 @@ Provides:
 
 Invariants:
 - Workspaces in the answer are those of the tree input, so answer and tree agree
-- A wave removed while the listing runs is left out; any other error fails the call
+- A listed wave removed before its look is left out, and an ended wave whose kept record cannot be computed is reported as unknown; another error fails the call, also a wave of the embedded brainstorm removed before its look
 
 Facts:
 - A listing narrowed by id, plan or tag still reads the default wave scope, because what waits on a listed wave would be missed otherwise
 - Only a listing by origin without id or plan adds the session's ended waves outside the window
-- `brief` leaves the brainstorm's content out and names only its store: building it takes most of a long session's listing
+- `brief` leaves the brainstorm's content out and names only its repository and store, so the brainstorm answer is not built
 - An orchestrator appears only for a wave with a plan and after its first turn
 
 ## Directory

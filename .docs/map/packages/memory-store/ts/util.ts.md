@@ -3,7 +3,7 @@
 Shared basics of the memory-store library: its error type, tolerant JSON-lines reading and safe file writes.
 
 Provides:
-- The library's one error class, whose code tells callers what went wrong
+- The library's base error class, whose code tells callers what went wrong; the log's `StaleEdit` extends it
 - File writes that readers see either whole or not at all
 - A fallback value for missing files, with every other error passed on
 

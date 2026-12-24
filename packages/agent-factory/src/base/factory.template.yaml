@@ -17,13 +17,15 @@ hooks:
   # after_create:
   #   - [bun, install, --frozen-lockfile]   # or [npm, ci], [uv, sync, --frozen]
   after_merge: []
-# Every gate command waits for cores of the machine's one budget (machine.yaml in the factory home; README, "Core budget"), `gates`
+# Every gate command waits for cores of the machine's one budget (README, "Core budget"), sized by the machine file
+# ~/.config/gigachad-bot/machine.yaml (its entries: packages/machine-settings/README.md of gigachad-bot), `gates`
 # commands first. It cannot use more than it booked and gets that number as FACTORY_TEST_JOBS, its parallelism; hooks book none.
 # Run tests by hand with `factory slot [--use check|suite|probe|measurement] -- <cmd>` (default probe),
 # from a reading role's folder with `factory borrow -- <cmd>`.
-# Coders, workspaces and a wave's rebase, suite and merge run in pi-slot folders, prepared by after_create: at most FACTORY_PI_SLOTS
-# across all repositories (default by memory: 2 below 24 GB, 10 below 48 GB, else 40). Roles that only read (reviewer, orchestrator,
-# architect, scout) get bare folders without after_create: at most FACTORY_READING_FOLDERS (default 4, 20, else 60).
+# Coders, workspaces and a wave's rebase, suite and merge run in pi-slot folders, prepared by after_create: at most `agentSlots`
+# of the machine file across all repositories. Roles that only read (reviewer, orchestrator,
+# architect, scout) get bare folders without after_create: at most FACTORY_READING_FOLDERS (default by
+# memory: 4 below 24 GB, 20 below 48 GB, else 60).
 # gates: after every turn of a wave's task and at every task's merge
 # (see gates_at_task_merge).
 # Fast checks only: lint, types, format.

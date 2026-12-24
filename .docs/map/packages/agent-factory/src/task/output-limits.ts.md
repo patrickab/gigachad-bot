@@ -14,7 +14,7 @@ Provides:
 - The general span count, also used for the orchestrator's own output notice
 
 Invariants:
-- Counts derive only from the session's entries, so a restarted runner continues the same count
+- Counts derive from the session's entries, plus the active run's tokens a thread's host passes in, so a restarted runner continues the same count
 - Each message is told once per span: a new round, and for the report also a file change or a report call, opens a new span
 - After the stop was told nothing further fires in that round
 

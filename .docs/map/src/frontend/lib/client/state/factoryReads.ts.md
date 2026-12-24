@@ -1,6 +1,32 @@
 # `src/frontend/lib/client/state/factoryReads.ts`
 
-The factory lists views share (contract factory-read-client): one value, one read and one failure per action and…
+Shares the agent factory's lists of tasks, waves, plans and releases between views and keeps them current.
+
+Every read of the agent factory starts a process on the host, so views must not each read for themselves. Views asking for the same list share one value, one running read and one failure. A change notice from the factory leads to a new read only while a view showing the list is visible; the hook `hooks/useFactoryRead.ts` binds this to React.
+
+Consumes:
+- The factory's list actions, called through the backend
+- The factory's change notices from the live stream
+- The answer parser, which rejects answers of an unexpected shape
+
+Provides:
+- One shared read per action and parameters, whatever the parameters' order
+- The last good answer, kept through failed reads and while nobody watches
+- A refresh that never rejects and settles once a read begun after the call has ended
+
+Invariants:
+- A list is read again only through its `refresh`: loading or invalidating the resource directly bypasses the pacing and the recorded failure
+- Mounted readers observe notices even while hidden, so a reader that shows again knows whether it missed one
+
+State:
+- All reads asked for so far, in module-level maps per action, emptied when the resources are reset
+
+Facts:
+- The shortest rest any visible reader asks for paces the reads after notices
+- Calls during a running read share one further read
+- A failed read is not repeated by itself: the next notice, a reader that shows again or a refresh does it
+- Each read observes the notices separately, because the stream waits per observer and a slow read would hold back the others
+- Of a listed task only the fields of `FactoryListedTask` are checked; its other fields may be missing at run time
 
 ## Directory
 

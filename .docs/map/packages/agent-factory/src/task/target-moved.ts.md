@@ -2,7 +2,7 @@
 
 Starts the background sync of open worktrees after the branch they land on moved or turned green.
 
-Agents outside the factory work in long-lived workspaces that later land on a target branch. When that branch gets a new commit or a commit passes its checks, this starts a separate process that brings those workspaces up to it.
+Agents outside the factory work in long-lived workspaces that later land on a target branch. When a factory landing, a passed proof or the action `workspaces.targetMoved` reports a move of that branch, or a workspace comes to rest behind it, this starts a separate process that merges the branch's green tip into the workspaces whose agents announce their turns and rest.
 
 Consumes:
 - Workspace records under `<factoryHome>/workspaces`, read as plain JSON
@@ -12,7 +12,7 @@ Provides:
 - A fire-and-forget trigger: any failure is logged and never reaches the caller
 
 Invariants:
-- Call it only after the new commit is recorded as mergeable, else the sync proves that commit again
+- After a factory landing, call it only once the new commit is recorded as mergeable, else the sync proves that commit again; a commit made outside the factory gets its proof through this call
 
 State:
 - The started process logs to `<factoryHome>/target-syncs/runner.log`

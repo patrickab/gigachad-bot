@@ -29,16 +29,17 @@ from collections.abc import Callable
 import contextlib
 from datetime import UTC, datetime, timedelta
 import logging
-from pathlib import Path
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from config import session_owner_login
+from config import pi_agent_dir, session_owner_login
 from lib import engine
 from lib.thread_imports import terminal_sessions
 from lib.thread_owners import ThreadOwners, created_thread_ids
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from psycopg_pool import ConnectionPool
 
 log = logging.getLogger(__name__)
@@ -46,7 +47,6 @@ log = logging.getLogger(__name__)
 SWEEP_SECONDS = 30
 # A create, fork or side question registers its thread right after the engine made it; adoption waits this long.
 ADOPTION_GRACE_SECONDS = 60
-_AGENT_DIR = Path.home() / ".pi" / "agent"
 
 # Tells an owner's sockets that the thread's summary changed.
 Announce = Callable[[UUID, str], None]
@@ -56,9 +56,9 @@ _warned_owner_problem: str | None = None
 _warned_record_problem: str | None = None
 
 
-def terminal_session_roots(agent_dir: Path = _AGENT_DIR) -> tuple[Path, ...]:
+def terminal_session_roots() -> tuple[Path, ...]:
     """The live terminal Pi sessions the sweep adopts."""
-    return (agent_dir / "sessions",)
+    return (pi_agent_dir() / "sessions",)
 
 
 def _owner(pool: ConnectionPool) -> UUID | None:
@@ -95,7 +95,7 @@ def _created_thread_ids() -> set[str] | None:
     return created
 
 
-async def sweep(pool: ConnectionPool, agent_dir: Path = _AGENT_DIR, announce: Announce | None = None) -> int:
+async def sweep(pool: ConnectionPool, announce: Announce | None = None) -> int:
     """Makes every settled terminal session the engine knows and no user owns the owner's thread; the number adopted."""
     owner = await asyncio.to_thread(_owner, pool)
     if owner is None:
@@ -104,7 +104,7 @@ async def sweep(pool: ConnectionPool, agent_dir: Path = _AGENT_DIR, announce: An
     if created is None:
         return 0
     owners = ThreadOwners(pool, owner)
-    listings = await asyncio.to_thread(terminal_sessions, terminal_session_roots(agent_dir))
+    listings = await asyncio.to_thread(terminal_sessions, terminal_session_roots())
     registered = await asyncio.to_thread(owners.registered)
     candidate_ids = {listing.header.session_id for listing in listings} - created - registered
     sessions = await _known_sessions(candidate_ids)

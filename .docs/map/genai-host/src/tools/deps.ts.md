@@ -17,7 +17,7 @@ Facts:
 - The implementation is host.ts in this directory, although the header comment names the engine folder
 - A tool that goes on working after its call returned must wake or inform its agent through these dependencies, not through the call's own context
 - UI-only parts and notices are for people and never enter the model's context; injected context is for the agent and is no user message
-- Secret requests and widgets reject for a session that is no gigachad thread, while UI-only parts are dropped silently
+- Requesting a secret and saving a widget reject for a session that is no gigachad thread, while reading a widget answers undefined and UI-only parts are dropped silently
 - A refused plugin or workspace call rejects with `BackendError`, which the tool has to turn into its own error result
 
 ## Directory

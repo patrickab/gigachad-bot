@@ -1,13 +1,16 @@
 /**
- * The judge pass: scouts that found nothing themselves try to refute each proposed finding in the current source and
- * settle it as confirmed, rejected or duplicate, with a reason and its final rank.
+ * The judge pass: scouts that found nothing themselves try to refute each finding whose judgement is due in the current
+ * source and settle it as confirmed, rejected or duplicate, with a reason and its final rank. Due are proposed findings
+ * and duplicates whose original is rejected.
  *
  * - Consumes ./recorded-jobs.ts (recorded scouts, one retry), the rule texts of ./findings.ts, the block's readers of
  *   ../populate/report-block.ts and the findings of memory-store/exploration
  * - Provides `judgeFindings` and `planJudgement` to `repo-map populate`
  * - Invariants:
- *   - What is left to judge follows from the findings' status, never from the scout log: a report that missed single
+ *   - What is left to judge follows from the stored findings, never from the scout log: a report that missed single
  *     findings is settled there like any other
+ *   - Judges run in rounds until nothing is due, as a judge can reject the original of a duplicate another one settled.
+ *     A finding its judges missed gets no further round, so the run ends
  *   - Judges an aborted run left open are collected before the groups are made; a finding whose judge may still run gets
  *     no other one in this run
  *   - A judge settles only findings of its own group; what it says about any other one is ignored
@@ -17,40 +20,46 @@
  */
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { RANKS, readFindings, settleFindings, type Finding, type FindingVerdict } from "memory-store/exploration";
+import { isJudgementDue, RANKS, readFindings, settleFindings, type Finding, type FindingVerdict } from "memory-store/exploration";
 import { MemoryStoreError } from "../../plugin-kit.ts";
 import { isInScope } from "../populate/measure.ts";
 import { writeParts } from "../populate/pack.ts";
 import { choiceAt, lastJsonBlock, listAt, objectAt, REPORT_SHAPE_RULES, textAt } from "../populate/report-block.ts";
 import type { ScoutRequest } from "../populate/scout-rounds.ts";
+import type { ScoutRun } from "../populate/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { EXPLORATION_GOAL, EXPLORATION_YARDSTICK, MAP_RULES, RANK_RULES } from "./findings.ts";
 import { collectOpenJobs, pathsOfJob, runRecordedJobs } from "./recorded-jobs.ts";
-import type { AcceptedReport, ExplorationJob, ExplorePassOptions, JudgeOutcome, JudgePlan, RecordedPass } from "./types.ts";
+import type { AcceptedReport, ExplorationJob, ExplorePassOptions, JudgeOutcome, JudgePlan, RecordedOutcome, RecordedPass } from "./types.ts";
 
 const MAX_FINDINGS_PER_JUDGE = 10;
 const VERDICT_STATUSES = ["confirmed", "rejected", "duplicate"] as const satisfies readonly FindingVerdict["status"][];
 
-/** Has every proposed finding in the scope judged; the outcome also holds what judges of an aborted run settled. */
+/** What the judges started in this run left. */
+interface JudgeRounds {
+  judgedIds: Set<string>;
+  /** Finding id -> reason. */
+  missed: Map<string, string>;
+  scoutRuns: ScoutRun[];
+}
+
+/** Has every due finding in the scope judged; the outcome also holds what judges of an aborted run settled. */
 export async function judgeFindings(options: ExplorePassOptions): Promise<JudgeOutcome> {
-  const { repositoryDir, workDirectory, scope, exploration } = options;
+  const { repositoryDir, scope, exploration } = options;
   const store = await resolveStore(repositoryDir);
   const readAll = (): Promise<Finding[]> => readFindings(exploration, { root: store.root });
-  const proposedBefore = new Set((await readAll()).filter(isProposed).map(({ id }) => id));
+  const dueBefore = dueFindings(await readAll()).map(({ id }) => id);
 
   const collected = await collectOpenJobs(judgePass(options, store, new Map()), ["judge"]);
-  const heldIds = new Set(collected.stillRunning);
-  const unheldFindings = (await readAll()).filter(({ id }) => !heldIds.has(id));
-  const jobs = judgeGroups(unheldFindings, scope).map((findingIds, groupIndex) => ({
-    paths: pathsOfJob({ kind: "judge", findingIds }),
-    deliveryDirectory: join(workDirectory, `judge-${groupIndex + 1}`),
-  }));
-  const judged = await runRecordedJobs(judgePass(options, store, collected.missed), jobs);
+  const judged = await judgeUntilNoneIsDue(options, store, collected);
 
+  const findings = await readAll();
+  const stillDue = dueFindings(findings);
+  const involvedIds = new Set([...dueBefore, ...judged.judgedIds]);
+  const settledFindings = findings.filter((finding) => involvedIds.has(finding.id) && !stillDue.includes(finding));
+  const idsWithStatus = (status: Finding["status"]): string[] => settledFindings.filter((finding) => finding.status === status).map(({ id }) => id);
   const missedReasons = new Map([...collected.missed, ...judged.missed]);
-  const findings = (await readAll()).filter(({ id }) => proposedBefore.has(id));
-  const idsWithStatus = (status: Finding["status"]): string[] => findings.filter((finding) => finding.status === status).map(({ id }) => id);
-  const unjudgedFindings = findings.filter((finding) => isProposed(finding) && isInScope(finding.file, scope));
+  const unjudgedFindings = stillDue.filter(({ id, file }) => missedReasons.has(id) && isInScope(file, scope));
   return {
     confirmed: idsWithStatus("confirmed"),
     rejected: idsWithStatus("rejected"),
@@ -60,11 +69,36 @@ export async function judgeFindings(options: ExplorePassOptions): Promise<JudgeO
   };
 }
 
+/** Starts judges in rounds for what is due in the scope, except for findings a collected judge may still settle. */
+async function judgeUntilNoneIsDue(options: ExplorePassOptions, store: ResolvedStore, collected: RecordedOutcome): Promise<JudgeRounds> {
+  const { workDirectory, scope, exploration } = options;
+  const pass = judgePass(options, store, collected.missed);
+  const heldIds = new Set(collected.stillRunning);
+  const rounds: JudgeRounds = { judgedIds: new Set(), missed: new Map(), scoutRuns: [] };
+  let judgeCount = 0;
+
+  const nextGroups = async (): Promise<string[][]> => {
+    const findings = dueFindings(await readFindings(exploration, { root: store.root }));
+    return judgeGroups(findings.filter(({ id }) => !heldIds.has(id) && !rounds.missed.has(id)), scope);
+  };
+  for (let groups = await nextGroups(); groups.length > 0; groups = await nextGroups()) {
+    const jobs = groups.map((findingIds) => ({
+      paths: pathsOfJob({ kind: "judge", findingIds }),
+      deliveryDirectory: join(workDirectory, `judge-${++judgeCount}`),
+    }));
+    const { missed, scoutRuns } = await runRecordedJobs(pass, jobs);
+    for (const id of groups.flat()) rounds.judgedIds.add(id);
+    for (const [id, reason] of missed) rounds.missed.set(id, reason);
+    rounds.scoutRuns.push(...scoutRuns);
+  }
+  return rounds;
+}
+
 /** The groups judges would get now; judges an aborted run left open are not waited for. */
 export async function planJudgement(options: Omit<ExplorePassOptions, "factoryCommand" | "workDirectory">): Promise<JudgePlan> {
   const store = await resolveStore(options.repositoryDir);
   const findings = await findingsIfStarted(options.exploration, store);
-  return { groups: judgeGroups(findings, options.scope) };
+  return { groups: judgeGroups(dueFindings(findings), options.scope) };
 }
 
 async function findingsIfStarted(exploration: string, store: ResolvedStore): Promise<Finding[]> {
@@ -79,16 +113,19 @@ async function findingsIfStarted(exploration: string, store: ResolvedStore): Pro
 
 // Choosing findings
 
-const isProposed = (finding: Finding): boolean => finding.status === "proposed";
+/** Those of all `findings` whose judgement is due. */
+function dueFindings(findings: readonly Finding[]): Finding[] {
+  return findings.filter((finding) => isJudgementDue(finding, findings));
+}
 
 /**
- * The ids of the proposed findings in the scope, one group per judge.
+ * The ids of those of the due findings that lie in the scope, one group per judge.
  *
  * - Areas next to each other in path order share a group while they fit; only an area too large for one judge is divided
  * - Within an area, findings about one boundary stay next to each other
  */
-function judgeGroups(findings: readonly Finding[], scope: readonly string[]): string[][] {
-  const candidates = findings.filter((finding) => isProposed(finding) && isInScope(finding.file, scope));
+function judgeGroups(due: readonly Finding[], scope: readonly string[]): string[][] {
+  const candidates = due.filter(({ file }) => isInScope(file, scope));
   const areas = [...new Set(candidates.map(({ area }) => area))].sort();
   const areaChunks = areas.flatMap((area) => {
     const findingsOfArea = candidates.filter((finding) => finding.area === area);
@@ -133,14 +170,25 @@ function judgePass(options: ExplorePassOptions, store: ResolvedStore, missedBefo
     exploration,
     prepare: async (findingIds, deliveryDirectory, refusedBefore) => {
       const findings = await readFindings(exploration, { root: store.root });
-      return prepareRequest(findings, findingIds, new Map([...missedBefore, ...refusedBefore]), deliveryDirectory);
+      const reasons = new Map([...missedBefore, ...lostOriginalReasons(findings), ...refusedBefore]);
+      return prepareRequest(findings, findingIds, reasons, deliveryDirectory);
     },
     jobOf: (findingIds) => ({ kind: "judge", findingIds: [...findingIds] }),
     accept: (job, report, scoutId) => acceptVerdicts(exploration, store, job, report, scoutId),
   };
 }
 
-/** Settles the job's findings by the report's verdicts; missed are those that stay proposed. */
+/** Duplicate -> why its verdict no longer counts, for each one whose original is rejected. */
+function lostOriginalReasons(findings: readonly Finding[]): Map<string, string> {
+  const orphanedDuplicates = dueFindings(findings).filter(({ status }) => status === "duplicate");
+  return new Map(orphanedDuplicates.map(({ id, duplicate_of: originalId }) => [id, rejectedOriginalReason(originalId)]));
+}
+
+function rejectedOriginalReason(originalId: string): string {
+  return `duplicate_of names ${originalId}, which is rejected: judge this finding on its own`;
+}
+
+/** Settles the job's findings by the report's verdicts; missed are those whose judgement stays due. */
 async function acceptVerdicts(
   exploration: string,
   store: ResolvedStore,
@@ -162,17 +210,20 @@ async function acceptVerdicts(
   const rejectedIds = rejectedIdsAfter(findingsBefore, soundVerdicts);
   for (const { id, duplicate_of: originalId } of soundVerdicts) {
     const isOriginalRejected = originalId !== undefined && rejectedIds.has(originalId);
-    if (isOriginalRejected) refusals.set(id, `duplicate_of names ${originalId}, which is rejected: judge this finding on its own`);
+    if (isOriginalRejected) refusals.set(id, rejectedOriginalReason(originalId));
   }
-  const usableVerdicts = soundVerdicts.filter(({ id }) => !refusals.has(id));
+  // Originals first: one that is itself a due duplicate can be named only after its new verdict is stored.
+  const usableVerdicts = soundVerdicts
+    .filter(({ id }) => !refusals.has(id))
+    .sort((left, right) => Number(left.status === "duplicate") - Number(right.status === "duplicate"));
 
   const refusedVerdicts = await settleFindings(exploration, usableVerdicts, `scout:${scoutId}`, { root: store.root });
   for (const { id, refusal } of refusedVerdicts) refusals.set(id, refusal);
 
   // A report accepted a second time can be refused on findings that were settled meanwhile.
   const findings = await readFindings(exploration, { root: store.root });
-  const proposedIds = new Set(findings.filter(isProposed).map(({ id }) => id));
-  const missed = new Map([...refusals].filter(([id]) => proposedIds.has(id)));
+  const dueIds = new Set(dueFindings(findings).map(({ id }) => id));
+  const missed = new Map([...refusals].filter(([id]) => dueIds.has(id)));
   return { missed, workflows: [] };
 }
 
@@ -185,11 +236,11 @@ function refusalOf([verdict, ...furtherVerdicts]: readonly FindingVerdict[]): st
   return null;
 }
 
-/** The findings that are rejected once `verdicts` are applied; a verdict changes only a proposed finding. */
+/** The findings that are rejected once `verdicts` are applied; a verdict changes only a due finding. */
 function rejectedIdsAfter(findings: readonly Finding[], verdicts: readonly FindingVerdict[]): Set<string> {
   const newlyRejectedIds = new Set(verdicts.filter(({ status }) => status === "rejected").map(({ id }) => id));
   const isRejectedAfter = (finding: Finding): boolean =>
-    finding.status === "rejected" || (isProposed(finding) && newlyRejectedIds.has(finding.id));
+    finding.status === "rejected" || (isJudgementDue(finding, findings) && newlyRejectedIds.has(finding.id));
   return new Set(findings.filter(isRejectedAfter).map(({ id }) => id));
 }
 
@@ -224,7 +275,7 @@ async function prepareRequest(
   const findingById = new Map(findings.map((finding) => [finding.id, finding]));
   const findingTexts = findingIds.map((id) => findingText(findingById.get(id)!));
   const findingParts = await writeParts(deliveryDirectory, "findings", findingTexts.join("\n"));
-  const indexParts = await writeParts(deliveryDirectory, "index", [INDEX_HEADER, ...findings.map(indexLine), ""].join("\n"));
+  const indexParts = await writeParts(deliveryDirectory, "index", [INDEX_HEADER, ...indexLines(findings), ""].join("\n"));
 
   const concern = [
     ...taskLines(findingIds, findingParts, indexParts),
@@ -262,10 +313,18 @@ function findingText(finding: Finding): string {
 
 const INDEX_HEADER = ["id", "status", "kind", "area", "boundary", "title", "place"].join("\t");
 
-function indexLine(finding: Finding): string {
-  const status = finding.status === "duplicate" ? `duplicate of ${finding.duplicate_of}` : finding.status;
-  const place = `${finding.file}:${finding.line}`;
-  return [finding.id, status, finding.kind, finding.area, boundaryLabel(finding) || "-", finding.title, place].join("\t");
+function indexLines(findings: readonly Finding[]): string[] {
+  return findings.map((finding) => {
+    const place = `${finding.file}:${finding.line}`;
+    const status = shownStatus(finding, findings);
+    return [finding.id, status, finding.kind, finding.area, boundaryLabel(finding) || "-", finding.title, place].join("\t");
+  });
+}
+
+/** A duplicate that is judged anew shows as proposed, so that the rules for proposed findings hold for it. */
+function shownStatus(finding: Finding, findings: readonly Finding[]): string {
+  if (isJudgementDue(finding, findings)) return "proposed";
+  return finding.status === "duplicate" ? `duplicate of ${finding.duplicate_of}` : finding.status;
 }
 
 function taskLines(findingIds: readonly string[], findingParts: readonly string[], indexParts: readonly string[]): string[] {

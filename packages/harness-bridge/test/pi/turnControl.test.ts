@@ -1,10 +1,10 @@
 // Turn control of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: a steer
 // read inside the running turn, a queued message run as a turn of its own, an interrupt that drops what is pending
-// and starts nothing after it, `send` refused on a running session, `sessionUsage` between two steps of a running turn,
+// and starts nothing after it, steers that arrive or are taken by Pi only after it, `send` refused on a running session, `sessionUsage` between two steps of a running turn,
 // and no process left after the service stops.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, open, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -31,8 +31,10 @@ import {
   FAKE_PI_MODEL,
   fakePiNativeCommand,
   fakePiPrompt,
+  heldInput,
   holdSteer,
   reply,
+  revealSteer,
   sendCustomMessage,
   streamedText,
 } from "../support/fakePi";
@@ -340,6 +342,99 @@ test(
     } finally {
       await events.close();
     }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a message steered in right after an interrupt opens the next turn, also when the interrupt's reads are slower",
+  async () => {
+    const session = await newSession();
+    const events = readEvents(session);
+    try {
+      const stoppedTurn = await send(session, busyUntilAborted());
+      // Announced after the last read of the turn's start
+      await events.until((event) => event.type === "session.updated" && event.summary.status === "running");
+      // Every read of a session reads its marks; from a FIFO the first one waits until the writer closes it.
+      const marksFile = join(stateDir, "marks.json");
+      await execFileAsync("mkfifo", [marksFile]);
+      const interrupted = engine.interrupt(session);
+      const marksWriter = await open(marksFile, "w");
+      await rm(marksFile);
+
+      const steered = send(session, STEER_TEXT, "steer");
+      // Twice what the steer may read: the second starts once the first is done, so the steer had its turn.
+      await engine.pendingMessages(session);
+      await engine.pendingMessages(session);
+      await marksWriter.write("{}");
+      await marksWriter.close();
+      await interrupted;
+
+      expect(await engine.awaitTurn(stoppedTurn)).toEqual({ status: "interrupted" });
+      const steeredTurn = await steered;
+      expect(steeredTurn).not.toBe(stoppedTurn);
+      expect((await engine.awaitTurn(steeredTurn)).status).toBe("completed");
+      const { items } = await engine.transcript(session);
+      expect(userItemsHolding(items, STEER_TEXT).map((item) => item.turn)).toEqual([steeredTurn]);
+    } finally {
+      await events.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a steer Pi takes only after the interrupt has its run stopped, and the next message is answered",
+  async () => {
+    const session = await newSession();
+    const events = readEvents(session);
+    try {
+      const inputRelease = join(root, "input-release");
+      const stoppedTurn = await send(session, revealSteer());
+      await send(session, `${heldInput(inputRelease)}${slowReply()}`, "steer");
+      while (!(await Bun.file(`${inputRelease}.asked`).exists())) await Bun.sleep(10);
+
+      await engine.interrupt(session);
+      expect(await engine.awaitTurn(stoppedTurn)).toEqual({ status: "interrupted" });
+      await writeFile(inputRelease, "");
+      const isLateStart = (event: EngineEvent) => event.type === "turn.started" && event.turn !== stoppedTurn;
+      const { turn: lateTurn } = (await events.until(isLateStart)) as Extract<EngineEvent, { type: "turn.started" }>;
+      expect(await engine.awaitTurn(lateTurn)).toEqual({ status: "interrupted" });
+
+      const laterTurn = await send(session, "hello");
+      expect((await engine.awaitTurn(laterTurn)).status).toBe("completed");
+    } finally {
+      await events.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a late steer dropped from Pi's queue leaves the next turn's own steer to be read",
+  async () => {
+    const session = await newSession();
+    const lateRelease = join(root, "late-release");
+    const nextRelease = join(root, "next-release");
+    const isAsked = (release: string) => Bun.file(`${release}.asked`).exists();
+    const stoppedTurn = await send(session, revealSteer());
+    await send(session, `${heldInput(lateRelease)}too late`, "steer");
+    while (!(await isAsked(lateRelease))) await Bun.sleep(10);
+    await engine.interrupt(session);
+    expect(await engine.awaitTurn(stoppedTurn)).toEqual({ status: "interrupted" });
+
+    const nextTurn = await send(session, revealSteer({ queuedMs: 1_000 }));
+    // Released already: once Pi asked, it queues the steer
+    await writeFile(nextRelease, "");
+    await send(session, `${heldInput(nextRelease)}${STEER_TEXT}`, "steer");
+    while (!(await isAsked(nextRelease))) await Bun.sleep(10);
+    await writeFile(lateRelease, "");
+
+    expect((await engine.awaitTurn(nextTurn)).status).toBe("completed");
+    const { items } = await engine.transcript(session);
+    expect(userItemsHolding(items, STEER_TEXT).map((item) => item.turn)).toEqual([nextTurn]);
+    expect(userItemsHolding(items, "too late")).toEqual([]);
+    expect(await engine.pendingMessages(session)).toEqual([]);
   },
   TURN_TIMEOUT_MS,
 );

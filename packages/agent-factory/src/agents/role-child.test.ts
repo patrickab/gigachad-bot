@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { caseDir, git, makeRepo, noted, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, git, makeRepo, noted, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
 import { acquireSlot, lookPiSlots, type PiSlot, type SlotOwner } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
@@ -60,7 +60,7 @@ describe("role children in reading folders, with the host's fake pi", () => {
   test(
     "works in a reading folder at the asked commit with every pi-slot held; its slot_wait counts its own folder against the cap",
     async () => {
-      process.env.FACTORY_PI_SLOTS = "1";
+      setMachine({ agentSlots: 1 });
       const asked = head();
       git(repo, "commit", "--quiet", "--allow-empty", "-m", "later");
       const owner = { kind: "wave" as const, id: "w1" };

@@ -4,7 +4,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Completer, CompletionChunk, CompletionRequest, StreamFailure } from "../../src/index";
-import { createOmpBridge } from "../../src/omp/index";
+import { createOmpBridge, type OmpAddresses } from "../../src/omp/index";
 import { createOmpHome, type OmpHome, OWN_GATEWAY_COMPLETION, type RunningOmpGateway, startOmpGateway } from "./ompHome";
 
 const REQUEST: CompletionRequest = { model: "anthropic/claude", messages: [{ role: "user", content: "hello" }] };
@@ -129,30 +129,33 @@ test("a stream that ends without its end marker is one last failure", async () =
 
 // Finding OMP
 
-function ompHome(binds = { broker: "127.0.0.1:1", gateway: "127.0.0.1:1" }): OmpHome {
-  const home = createOmpHome(binds);
+const UNUSED_ADDRESSES: OmpAddresses = { broker: "127.0.0.1:1", gateway: "127.0.0.1:1" };
+
+function ompHome(addresses = UNUSED_ADDRESSES): OmpHome {
+  const home = createOmpHome(addresses);
   cleanups.push(() => home.remove());
   return home;
 }
 
 test("a complete installation gives a bridge", () => {
-  expect(createOmpBridge({ environment: ompHome().environment })).toBeDefined();
+  expect(createOmpBridge(ompHome())).toBeDefined();
 });
 
 test("no bridge without the omp executable", () => {
   const home = ompHome();
   rmSync(join(home.directory, "bin", "omp"));
-  expect(createOmpBridge({ environment: home.environment })).toBeUndefined();
+  expect(createOmpBridge(home)).toBeUndefined();
 });
 
 test("no bridge without the credential store", () => {
   const home = ompHome();
   rmSync(join(home.directory, "agent", "agent.db"));
-  expect(createOmpBridge({ environment: home.environment })).toBeUndefined();
+  expect(createOmpBridge(home)).toBeUndefined();
 });
 
 test("no bridge when switched off", () => {
-  expect(createOmpBridge({ environment: { ...ompHome().environment, GENAI_HOST_OMP_GATEWAY: "0" } })).toBeUndefined();
+  const { addresses, environment } = ompHome();
+  expect(createOmpBridge({ addresses, environment: { ...environment, GENAI_HOST_OMP_GATEWAY: "0" } })).toBeUndefined();
 });
 
 // Starting, reusing and stopping the services
@@ -162,6 +165,12 @@ function freeBind(): string {
   server.stop(true);
   return `127.0.0.1:${server.port}`;
 }
+
+const isAnswering = (address: string) =>
+  fetch(`http://${address}`).then(
+    () => true,
+    () => false,
+  );
 
 const pidPath = (home: OmpHome, service: string) => join(home.directory, `${service}.pid`);
 
@@ -188,19 +197,40 @@ async function untilEnded(pids: number[]): Promise<void> {
 
 function bridgeStartingOmp(): { completer: Completer; home: OmpHome } {
   const home = ompHome({ broker: freeBind(), gateway: freeBind() });
-  const completer = createOmpBridge({ environment: home.environment })!;
+  const completer = createOmpBridge(home)!;
   cleanups.push(() => completer.close());
   return { completer, home };
 }
 
 const OWN_ANSWER = { type: "completion", completion: OWN_GATEWAY_COMPLETION } as const;
 
-test("the first call starts both services, close stops them", async () => {
+test("the environment variables win over the addresses passed in", async () => {
+  const passedIn = { broker: freeBind(), gateway: freeBind() };
+  const fromEnvironment = { broker: freeBind(), gateway: freeBind() };
+  const home = ompHome(passedIn);
+  const environment = {
+    ...home.environment,
+    GENAI_HOST_OMP_BROKER_BIND: fromEnvironment.broker,
+    GENAI_HOST_OMP_GATEWAY_BIND: fromEnvironment.gateway,
+  };
+  const completer = createOmpBridge({ addresses: passedIn, environment })!;
+  cleanups.push(() => completer.close());
+
+  expect(await completer.complete(REQUEST, NO_ABORT)).toEqual(OWN_ANSWER);
+  const pids = [pidOf(home, "auth-broker"), pidOf(home, "auth-gateway")];
+  expect(await Promise.all(Object.values(fromEnvironment).map(isAnswering))).toEqual([true, true]);
+  expect(await Promise.all(Object.values(passedIn).map(isAnswering))).toEqual([false, false]);
+  completer.close();
+  await untilEnded(pids);
+});
+
+test("the first call starts both services at the addresses passed in, close stops them", async () => {
   const { completer, home } = bridgeStartingOmp();
   expect(existsSync(pidPath(home, "auth-broker"))).toBe(false);
   expect(await completer.complete(REQUEST, NO_ABORT)).toEqual(OWN_ANSWER);
   const pids = [pidOf(home, "auth-broker"), pidOf(home, "auth-gateway")];
   expect(pids.map(isRunning)).toEqual([true, true]);
+  expect(await Promise.all(Object.values(home.addresses).map(isAnswering))).toEqual([true, true]);
   completer.close();
   completer.close();
   await untilEnded(pids);
@@ -223,7 +253,7 @@ test("listening services are reused and survive close", async () => {
   await owner.completer.complete(REQUEST, NO_ABORT);
   const pids = [pidOf(owner.home, "auth-broker"), pidOf(owner.home, "auth-gateway")];
 
-  const guest = createOmpBridge({ environment: owner.home.environment })!;
+  const guest = createOmpBridge(owner.home)!;
   expect(await guest.complete(REQUEST, NO_ABORT)).toEqual(OWN_ANSWER);
   guest.close();
   expect([pidOf(owner.home, "auth-broker"), pidOf(owner.home, "auth-gateway")]).toEqual(pids);

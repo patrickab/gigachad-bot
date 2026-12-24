@@ -31,6 +31,10 @@ change log + SSE                    |-- /v1 completion gateway
 | Pi engine | One per machine, shared by both | Same | `gigachad-bot-pi-engine.service`; runs the agent threads |
 | Preview gate | `127.0.0.1:30185` | Same, behind Tailscale Serve | `src/backend/preview_gate.py`; the only browser path to previews |
 
+- **`deploy/addresses.json` is the home of every port and loopback address**, also of the preview ports and the HTTPS ports in the tailnet; the table above is a copy for reading. Shell reads it with `address` (`deploy/lib.sh`), Python with `lib.addresses`, TypeScript by importing the file. Environment variables such as `GIGACHAD_BACKEND_URL` override single addresses.
+  - Packages under `packages/` never import it: genai-host passes them what they need. Browser code gets its value from `next.config.mjs` at build time.
+  - systemd units keep literals, compared with the file by a test.
+- What differs per machine (its name, its tailnet, its capacity) comes from the optional machine file, read only through `packages/machine-settings`. Tailnet addresses are derived from it; without a `tailnet` the loopback address or nothing takes their place.
 - `run.sh` starts all of them. Only the backend ending ends the run: the frontend and genai-host are started again.
 - `run-backend.sh` starts LikeC4, the Jupyter service and the plugin service before the workers. LikeC4 failing its health check fails the launch.
 - **Never block the event loop**: store, file and git IO blocks, so its handler is a plain `def` or uses `asyncio.to_thread`. One blocking `async def` stalls every request and stream of the worker (`tests/test_route_concurrency.py`).
@@ -126,6 +130,17 @@ A new setting goes into exactly one registry:
 | Project plugins | Disk, `~/.config/gigachad/plugins/<project>/<plugin>/`: one set per host, no user |
 | Decision asks | PostgreSQL, host-wide: no user column |
 | Diff notes, drafts, device settings | The browser |
+
+Three folders in the home directory are shared by several programs. Each can be moved; paths in this document name the defaults.
+
+| Folder | Moved by | Default | Resolved by |
+| --- | --- | --- | --- |
+| Pi's agent folder, the factory's home `factory/` in it | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | `pi_agent_dir()` (`src/config.py`), `piAgentDir()` (harness-bridge), `pi_agent_dir` (`deploy/lib.sh`) |
+| Memory store | `MEMORY_STORE_ROOT` | `~/.pi/memory_store` | `memory_store_root()` (`src/config.py`), memory-store itself |
+| State folder `gigachad-bot/` | `XDG_STATE_HOME` | `~/.local/state` | `state_dir()` (`src/config.py`), `stateDir` (`genai-host/src/auth.ts`), `state_dir` (`deploy/lib.sh`) |
+
+- Never build these paths elsewhere. Python resolves them at every call: a module constant would miss a test's environment.
+- `completion-bridge` imports no harness-bridge and uses `getAgentDir` of the Pi SDK.
 
 - Stores are scoped to the authenticated user at construction. No store operation takes a user id.
 - A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture. Chats, notes, project documents and assets are unguarded: the last writer wins.

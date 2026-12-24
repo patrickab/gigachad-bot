@@ -1,8 +1,8 @@
 # `packages/agent-factory/src/agents/metrics.ts`
 
-Computes every cost, time and count the factory shows about its agents, tasks, waves and plans.
+Computes the costs, times and counts the factory shows about its agent runs, tasks, waves and plans.
 
-All views take their sums from here so that the same figure never comes out differently in two places. It also defines what counts as a model call in a session file, which everything about cost rests on.
+Views take the cost sums of agent runs, tasks, waves and plans from here so that the same figure does not come out differently in two places; tokens, tool calls, workspace costs and the statistics' own times are added up in other modules. It also defines what counts as a model call in a session file, which everything about cost rests on.
 
 Consumes:
 - Session entries in Pi's shape
@@ -15,8 +15,8 @@ Provides:
 - Quartiles of a set of values
 
 Invariants:
-- No other module adds up costs, times or counts
-- Unknown is null, never 0; runs of unknown usage are named separately
+- Cost sums of agent runs, tasks, waves and plans belong here; the session figures, the workspaces and the statistics add up their own tokens, costs and times
+- A run's unknown usage is null, never 0, and such runs are named separately; inside a session a call without usage is left out of the sum
 - Costs are unrounded dollars and times are milliseconds
 - A model call is an assistant message with usage or a separate `usage` entry (cache warming); both count towards cost, only messages count as turns
 - It imports at run time only the base helpers, so modules loaded by detached runners may use it
@@ -24,7 +24,7 @@ Invariants:
 Facts:
 - Two sums exist on purpose: a displayed total skips unknown members, while a total behind an average turns null when any member is unknown
 - A plan-count window takes the first plans of the list, so callers must pass plans newest first
-- A wave's merge time is what remains of its reviewing and merging stages after its gates and reviews
+- A wave's merge time is its tasks' merging time plus what remains of its own reviewing and merging stages after its gates and reviews
 - Time a wave spends queued counts nowhere; cancelled tasks are left out of task totals
 - A review entry handed to a task's session is not that session's own model call
 

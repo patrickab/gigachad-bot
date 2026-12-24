@@ -1,6 +1,6 @@
 # `packages/harness-bridge/src/pi/service/setAgent.ts`
 
-Replaces a session's agent setup, such as its prompt and tools, from the next turn on.
+Replaces a session's agent setup, such as its prompt and tools, for the Pi processes started from then on.
 
 Consumes:
 - The same definition check that creating a session uses

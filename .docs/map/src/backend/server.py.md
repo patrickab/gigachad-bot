@@ -3,10 +3,10 @@
 The backend application: puts together all routes, browser access rules and background services.
 Entry: Backend app
 
-Every API request of the frontend enters here. At start it brings the database schema up to date and starts the background work, such as change notifications, document extraction and the adoption of terminal sessions; at shutdown it stops them again.
+The frontend's API requests enter here. At start it brings the database schema up to date and starts the background work, such as change notifications, document extraction, due factory plans and the adoption of terminal sessions; at shutdown it stops them again.
 
 Consumes:
-- Backend settings, above all the allowed browser origins
+- Backend settings, above all the allowed browser origins and whether this backend is a preview's
 - PostgreSQL, the engine and the Jupyter and plugin services
 
 Provides:
@@ -17,17 +17,18 @@ Invariants:
 - Production refuses to start when `is_cors_unsafe_for_production` holds: the allowed origins must be exact, never `*`
 - Credentials and private-network access are allowed only with an exact origin list, never with `*`
 - The compression middleware must stay inside CORS, so that 304 and gzipped answers carry the CORS headers
-- A preview's backend must not run the preview cleanup, and runs workspace follow-ups only for its own threads
+- A preview's backend must not start the preview cleanup, the periodic usage refresh or the start of due factory plans
 - The malloc limits are set before the worker's threads start
 
 Facts:
+- The start of due plans is off in a preview because it acts on the user's real repositories
+- The usage refresh is off in a preview because on a fresh database it would parse every session file of the host
+- The session sweep runs in every configuration, previews included; workspace follow-ups run in a preview only for its own threads
 - glibc's malloc is limited by a call in the worker, not by `MALLOC_*` variables, because the programs the backend starts would inherit those
-- A preview's backend does not start the periodic usage refresh: on a fresh database it would parse every session file of the host
 - The default thread pool is widened to 64: streaming chats and editor sessions hold threads for long and starved short calls
 - At start it stops child processes that a crashed earlier backend left running
-- A storage conflict answers 412: the client must reload and retry
+- A storage conflict answers 412: the client must reload and retry. Project and document rename map it to 409 themselves
 - The internal tool-server routes use genai-host's token instead of a user identity
-- The session sweep runs in every configuration, previews included
 
 ## Directory
 
