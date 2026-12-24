@@ -14,7 +14,7 @@ import type { WaveFile } from "../wave/wave-record.ts";
 import { git, nulList, worktreeChangedPaths } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
-import { readRepository } from "memory-store/repo-map";
+import { noteStates } from "memory-store/repo-map";
 import { readPlanState } from "./plan-state.ts";
 import { findBrainstorm } from "./brainstorm.ts";
 
@@ -81,10 +81,9 @@ export async function touchedFiles(root: string, base: string): Promise<string[]
 export async function affectedFiles(repo: string, commit: string | null, changed: readonly string[], touched: readonly string[]): Promise<string[]> {
   if (changed.length === 0 || touched.length === 0) return [];
   const changedSet = new Set(changed);
-  const snapshot = await readRepository(repo, commit === null ? {} : { commit });
-  const importsByFile = new Map(snapshot.files.map((file) => [file.path, file.imports]));
+  const touchedEntries = await noteStates(repo, touched, commit === null ? {} : { commit });
   const overlap = touched.filter((path) => changedSet.has(path));
-  const importedChanges = touched.flatMap((path) => importsByFile.get(path) ?? []).filter((path) => changedSet.has(path));
+  const importedChanges = touchedEntries.flatMap((entry) => entry.imports).filter((path) => changedSet.has(path));
   return [...new Set([...overlap, ...importedChanges])].sort();
 }
 

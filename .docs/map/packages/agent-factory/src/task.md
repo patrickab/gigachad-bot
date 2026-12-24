@@ -255,7 +255,6 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`record`](task/ops.ts.md#interface-record) | function | ×1 | ×1 | Appends an entry and keeps the snapshot in step with it. | `packages/agent-factory/src/task/ops.ts:125-128` |
 | [`rejectingLines`](task/state.ts.md#interface-rejectingLines) | function | ×1 | ×1 | The blocker and major findings, one line each. | `packages/agent-factory/src/task/state.ts:459-464` |
 | [`requireRunnerStarted`](task/launch.ts.md#interface-requireRunnerStarted) | function | ×1 | ×2 | After a command that starts the task's runner: waits until the session has more than `statesBefore` `factory-state`… | `packages/agent-factory/src/task/launch.ts:258-271` |
-| [`rerunsTrailer`](task/gates.ts.md#interface-rerunsTrailer) | function | ×1 | ×1 | The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran… | `packages/agent-factory/src/task/gates.ts:104-106` |
 | [`restoreEnv`](task/core-test-kit.ts.md#interface-restoreEnv) | function | ×1 | ×1 | Sets the environment back to `saved`: a variable set since is removed. | `packages/agent-factory/src/task/core-test-kit.ts:513-516` |
 | [`rests`](task/task-views.ts.md#interface-rests) | function | ×1 | ×1 | No runner lives and nothing moves the task on by itself: its state is a resting one, or it is interrupted. A task… | `packages/agent-factory/src/task/task-views.ts:423-425` |
 | [`resumeAnswered`](task/ops.ts.md#interface-resumeAnswered) | function | ×1 | ×1 | The message that answers the open question: the coder continues the same round. Unlike `startRun` it opens no round… | `packages/agent-factory/src/task/ops.ts:156-159` |
@@ -1572,14 +1571,6 @@ export async function requireRunnerStarted(record: TaskRecord, statesBefore: num
 After a command that starts the task's runner: waits until the session has more than `statesBefore` `factory-state`
 entries (the runner runs) or the runner ended without one (`failed`, naming the last line of its log). A runner still
 alive after `RUNNER_START_WAIT_MS` or waiting for a pi-slot counts as started; `signal` ends the wait.
-
-**`rerunsTrailer`** · `packages/agent-factory/src/task/gates.ts:104-106` · function · ×1 files · ×1 uses
-
-```ts
-export function rerunsTrailer(flaky: readonly string[], reran: readonly string[]): string | null
-```
-
-The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran nothing.
 
 **`restoreEnv`** · `packages/agent-factory/src/task/core-test-kit.ts:513-516` · function · ×1 files · ×1 uses
 

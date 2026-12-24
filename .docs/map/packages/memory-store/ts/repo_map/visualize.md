@@ -60,9 +60,9 @@ Both forms load the same page, stylesheet and browser code, which is bundled on 
 | --- | --- | --- | --- | --- | --- |
 | [`exportViewer`](visualize/export.ts.md#interface-exportViewer) | function | ×1 | ×1 | Write the static copy of the repositories' documents of this moment to `outputDir`. | `packages/memory-store/ts/repo_map/visualize/export.ts:68-76` |
 | [`findAvailableRepository`](visualize/graph.ts.md#interface-findAvailableRepository) | function | ×1 | ×1 | The entry of `repositories` named `name`; throws RepositoryNotFoundError when there is none or it is not available. | `packages/memory-store/ts/repo_map/visualize/graph.ts:197-204` |
-| [`isValidAllowedHost`](visualize/server.ts.md#interface-isValidAllowedHost) | function | ×1 | ×1 | Whether `entry` is a valid entry of `ViewerOptions.allowedHosts`. | `packages/memory-store/ts/repo_map/visualize/server.ts:225-227` |
+| [`isValidAllowedHost`](visualize/server.ts.md#interface-isValidAllowedHost) | function | ×1 | ×1 | Whether `entry` is a valid entry of `ViewerOptions.allowedHosts`. | `packages/memory-store/ts/repo_map/visualize/server.ts:226-228` |
 | [`loadViewerAssets`](visualize/assets.ts.md#interface-loadViewerAssets) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/assets.ts:69-84` |
-| [`startViewer`](visualize/server.ts.md#interface-startViewer) | function | ×1 | ×1 | Serve the viewer until stop(); rejects for an invalid host or allowed host, an address that cannot be bound or no free… | `packages/memory-store/ts/repo_map/visualize/server.ts:262-289` |
+| [`startViewer`](visualize/server.ts.md#interface-startViewer) | function | ×1 | ×1 | Serve the viewer until stop(); rejects for an invalid host or allowed host, an address that cannot be bound or no free… | `packages/memory-store/ts/repo_map/visualize/server.ts:263-290` |
 
 **`exportViewer`** · `packages/memory-store/ts/repo_map/visualize/export.ts:68-76` · function · ×1 files · ×1 uses
 
@@ -80,7 +80,7 @@ export function findAvailableRepository(repositories: readonly KnownRepository[]
 
 The entry of `repositories` named `name`; throws RepositoryNotFoundError when there is none or it is not available.
 
-**`isValidAllowedHost`** · `packages/memory-store/ts/repo_map/visualize/server.ts:225-227` · function · ×1 files · ×1 uses
+**`isValidAllowedHost`** · `packages/memory-store/ts/repo_map/visualize/server.ts:226-228` · function · ×1 files · ×1 uses
 
 ```ts
 export function isValidAllowedHost(entry: string): boolean
@@ -94,7 +94,7 @@ Whether `entry` is a valid entry of `ViewerOptions.allowedHosts`.
 export async function loadViewerAssets(): Promise<ViewerAssets>
 ```
 
-**`startViewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:262-289` · function · ×1 files · ×1 uses
+**`startViewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:263-290` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startViewer(options: ViewerOptions): Promise<Viewer>

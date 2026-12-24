@@ -1,9 +1,12 @@
 /**
- * The writing of file notes: `writeNote` and `confirmNotes` of the notes contract.
+ * The writing of file notes: `writeNote`, `writeNotes` and `confirmNotes` of the notes contract.
  *
  * - Consumes the author check of ts/pages/page.ts, the line cut of ts/module-map/module-lines.ts, the working-tree
  *   baselines of ts/notes/read.ts and the stored versions of ts/notes/versions.ts
- * - Checks against the working tree only; every check runs before the first append, so a refusal writes nothing
+ * - Checks against the working tree only, read once per call through the store's parse cache
+ *   - A write checks each note before its own append: a refused note stores nothing and blocks no other
+ *   - A confirm checks every path before the first append, so a refusal writes nothing
+ *   - A file edited during a call is stored with the baseline of that read, so the next read shows its note stale
  * - The writer supplies text, the content hash it read and its author; the baseline (content and import hashes),
  *   version and time come from the tool
  * - Each success appends exactly one version per path, to that file's own log
@@ -21,22 +24,40 @@ import { checkAuthor } from "../pages/page.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
 import { carriedNotes, readCurrentBaselines } from "./read.ts";
-import type { ContentHash, FileEntry, NoteText, NoteWrite, NotesConfirm } from "./types.ts";
+import type { ContentHash, FileEntry, NoteText, NoteWrite, NoteWriteResult, NotesConfirm, NotesWrite } from "./types.ts";
 import { appendNote, latestNotes, noteContentOf, type NoteBaseline, type NoteContent, type StoredNote } from "./versions.ts";
 
 const NOTE_LISTS = ["consumes", "provides", "invariants", "state", "facts"] as const;
 
 /** Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. */
 export async function writeNote(write: NoteWrite): Promise<FileEntry> {
-  checkAuthor(write.author);
-  const content = checkedNoteContent(write);
-  const baselines = await readCurrentBaselines(write.repositoryDir, [write.path]);
-  const baseline = baselineOfFile(baselines, write.path);
-  if (baseline === null || baseline.content !== write.contentHash) throw contentChanged(write.path);
+  const { repositoryDir, store, root, author } = write;
+  const [result] = await writeNotes({ repositoryDir, store, root, author, notes: [write] });
+  if ("error" in result!) throw result.error;
+  return result!.entry;
+}
 
+/**
+ * Store one new version per accepted note; answers one result per element of `write.notes`, in the given order.
+ *
+ * - An invalid author or a failed read of the working tree rejects the call before anything is written
+ */
+export async function writeNotes(write: NotesWrite): Promise<NoteWriteResult[]> {
+  checkAuthor(write.author);
   const store = await resolveStore(write.repositoryDir, write);
-  const stored = await appendNote(store, { path: write.path, content, author: write.author, baseline });
-  return currentEntry(stored);
+  const paths = write.notes.map((note) => note.path);
+  const baselines = await readCurrentBaselines(write.repositoryDir, paths, store.directory);
+
+  const results: NoteWriteResult[] = [];
+  for (const note of write.notes) {
+    try {
+      const checkedNote = { path: note.path, content: checkedNoteContent(note), author: write.author, baseline: writtenBaseline(baselines, note) };
+      results.push({ path: note.path, entry: currentEntry(await appendNote(store, checkedNote)) });
+    } catch (error) {
+      results.push({ path: note.path, error: error as Error });
+    }
+  }
+  return results;
 }
 
 /** Store for each path one confirmation of its note against the content now; answers the entries sorted by path. */
@@ -44,7 +65,7 @@ export async function confirmNotes(confirm: NotesConfirm): Promise<FileEntry[]> 
   checkAuthor(confirm.author);
   const paths = [...new Set(confirm.paths)].sort();
   const store = await resolveStore(confirm.repositoryDir, confirm);
-  const baselines = await readCurrentBaselines(confirm.repositoryDir, paths);
+  const baselines = await readCurrentBaselines(confirm.repositoryDir, paths, store.directory);
   const latest = await latestNotes(store, paths);
   const carried = await carriedNotes(confirm.repositoryDir, store, contentHashesWithoutOwnNote(baselines, latest));
 
@@ -79,6 +100,13 @@ function baselineOfFile(baselines: ReadonlyMap<string, NoteBaseline | null>, pat
   if (baseline === undefined) {
     throw new RepoMapError("no_such_file", `"${path}" is no file of the module map; expected a repository-relative path of a tracked file that is no test file and is not excluded`);
   }
+  return baseline;
+}
+
+/** The baseline of the note's file now; `content_changed` when its content is not what the writer read. */
+function writtenBaseline(baselines: ReadonlyMap<string, NoteBaseline | null>, note: NotesWrite["notes"][number]): NoteBaseline {
+  const baseline = baselineOfFile(baselines, note.path);
+  if (baseline === null || baseline.content !== note.contentHash) throw contentChanged(note.path);
   return baseline;
 }
 

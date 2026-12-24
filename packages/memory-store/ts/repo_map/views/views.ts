@@ -6,6 +6,8 @@
  *   and `fullFileMapViewOf`, a file's full view from its whole read and the interface rows (the viewer's kept snapshot)
  * - Everything a view computes (a directory's state, summary, subdirectories, files, entry points, importsFrom and
  *   importedBy) is computed here only: the file render and the viewer's graph (ts/visualize/graph.ts) call these projections
+ * - The index without files and the directory views below full need the directories only: they read `readDirectories`,
+ *   which opens no note log, and their projections accept its result
  * - A snapshot lists exactly the directories and files of the map, so a path it does not list is answered unknown;
  *   no error is caught to answer one, so `store_malformed` still rejects the whole call
  * - A files request reads the tree once for all paths: `readEntries` at summary and description, `readNotesWithInterfaces`
@@ -16,7 +18,7 @@
  */
 import { paragraphLine } from "../module-map/module-lines.ts";
 import { readEntries, readNotesWithInterfaces } from "../notes/read.ts";
-import { readRepository } from "../notes/snapshot.ts";
+import { readDirectories, readRepository } from "../notes/snapshot.ts";
 import type { FileEntry, FileInterface, FileView, NoteRead, NotesReadOptions, RepositorySnapshot } from "../notes/types.ts";
 import type { DirectoryPath, Overview } from "../types.ts";
 import type {
@@ -35,24 +37,38 @@ import type {
 
 const ROOT_DIRECTORY = "";
 
+/** What a projection of directories alone needs: a RepositorySnapshot or a DirectoriesRead. */
+type DirectoriesOnly = Pick<RepositorySnapshot, "directories">;
+
 /** The repository's directories, each with state and summary, optionally with its own files. */
 export async function readRepositoryIndex(
   repositoryDir: string,
   options: NotesReadOptions & { files?: boolean } = {},
 ): Promise<RepositoryIndex> {
   const { files = false, ...readOptions } = options;
-  const snapshot = await readRepository(repositoryDir, readOptions);
-  return repositoryIndexOf(snapshot, { files });
+  if (!files) return repositoryIndexOf(await readDirectories(repositoryDir, readOptions), { files });
+  return repositoryIndexOf(await readRepository(repositoryDir, readOptions), { files });
 }
 
 /** One entry per requested path, in request order; a path that is no directory (resp. file) of the map is unknown. */
 export async function readMapViews(repositoryDir: string, request: MapViewRequest, options: NotesReadOptions = {}): Promise<MapViewEntry[]> {
-  if ("directories" in request) {
-    const snapshot = await readRepository(repositoryDir, options);
-    return request.directories.map((directory) => directoryMapViewOf(snapshot, directory, request.detail));
-  }
+  if ("directories" in request) return readDirectoryViews(repositoryDir, request.directories, request.detail, options);
   if (request.detail === "full") return readFullFileViews(repositoryDir, request.files, options);
   return readFileViews(repositoryDir, request.files, request.detail, options);
+}
+
+async function readDirectoryViews(
+  repositoryDir: string,
+  directories: string[],
+  detail: MapDetail,
+  options: NotesReadOptions,
+): Promise<MapViewEntry[]> {
+  if (detail === "full") {
+    const snapshot = await readRepository(repositoryDir, options);
+    return directories.map((directory) => directoryMapViewOf(snapshot, directory, detail));
+  }
+  const read = await readDirectories(repositoryDir, options);
+  return directories.map((directory) => directoryMapViewOf(read, directory, detail));
 }
 
 async function readFullFileViews(repositoryDir: string, paths: string[], options: NotesReadOptions): Promise<MapViewEntry[]> {
@@ -94,25 +110,34 @@ export function directoryStateOf(overview: Overview | null): DirectoryState {
   return overview.stale.length > 0 ? "stale" : "current";
 }
 
-/** Every directory of `snapshot`, sorted by path; with `files`, each with its own files. */
-export function repositoryIndexOf(snapshot: RepositorySnapshot, options: { files: boolean }): RepositoryIndex {
-  const directories = snapshot.directories.map((directory): IndexDirectory => {
+/** Every directory of the read, sorted by path; with `files`, which needs the whole snapshot, each with its own files. */
+export function repositoryIndexOf(read: DirectoriesOnly, options: { files: false }): RepositoryIndex;
+export function repositoryIndexOf(snapshot: RepositorySnapshot, options: { files: boolean }): RepositoryIndex;
+export function repositoryIndexOf(read: DirectoriesOnly, options: { files: boolean }): RepositoryIndex {
+  const directories = read.directories.map((directory): IndexDirectory => {
     const indexDirectory = indexDirectoryOf(directory.path, directory.overview);
     if (!options.files) return indexDirectory;
-    return { ...indexDirectory, files: ownFilesOf(snapshot, directory.path).map(indexFileOf) };
+    return { ...indexDirectory, files: ownFilesOf(read as RepositorySnapshot, directory.path).map(indexFileOf) };
   });
   return { directories };
 }
 
-/** The view of `directory` at `detail`; unknown when it is no directory of `snapshot`. */
-export function directoryMapViewOf(snapshot: RepositorySnapshot, directory: string, detail: MapDetail): DirectoryMapView | UnknownMapPath {
-  const directoryView = snapshot.directories.find((candidate) => candidate.path === directory);
+/** The view of `directory` at `detail`, full only from the whole snapshot; unknown when it is no directory of the read. */
+export function directoryMapViewOf(
+  read: DirectoriesOnly,
+  directory: string,
+  detail: Exclude<MapDetail, "full">,
+): DirectoryMapView | UnknownMapPath;
+export function directoryMapViewOf(snapshot: RepositorySnapshot, directory: string, detail: MapDetail): DirectoryMapView | UnknownMapPath;
+export function directoryMapViewOf(read: DirectoriesOnly, directory: string, detail: MapDetail): DirectoryMapView | UnknownMapPath {
+  const directoryView = read.directories.find((candidate) => candidate.path === directory);
   if (directoryView === undefined) return unknownPath(directory);
   const { overview } = directoryView;
   const view: DirectoryMapView = { kind: "directory", ...indexDirectoryOf(directory, overview) };
   if (detail === "summary") return view;
   const description = overview?.parts.description ?? null;
   if (detail === "description") return { ...view, description };
+  const snapshot = read as RepositorySnapshot;
   const full = directoryFullOf(snapshot, directory, overview);
   return { ...view, description, full, interfaces: interfacesOfDirectory(snapshot.interfaces, directory) };
 }

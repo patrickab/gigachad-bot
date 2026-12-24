@@ -22,6 +22,6 @@ def no_enqueue_fixture(monkeypatch: pytest.MonkeyPatch):
     calls: list[str] = []
     monkeypatch.setattr(
         "lib.attachment_materialize.extract_queue.enqueue",
-        lambda name, content, store: calls.append(name),
+        lambda pdf: calls.append(pdf.name),
     )
     return calls

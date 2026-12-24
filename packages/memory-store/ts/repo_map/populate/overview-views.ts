@@ -2,13 +2,13 @@
  * What the overviews pass knows about directories: which need an overview, the predicted candidates of a run,
  * the view text a writer is shown, its estimated tokens and the grouping by a token target.
  *
- * - Consumes repo-map's package entry: `readRepository` (overview state, notes, subdirectories) and
- *   `readMapViews` + `renderMapViews` (repo-map's own rendering of a full directory view)
+ * - Consumes repo-map's package entry: `readRepository` (one whole read per call for views and their detail) and
+ *   `directoryMapViewOf` + `renderMapViews` (repo-map's own rendering of a full directory view)
  * - Provides the candidates, view texts and groups ./overview-pass.ts and the dry run build on
  * - Directory paths are repo-map's: "" is the root, no leading "./", no trailing "/"
  * - Tokens are an estimate (characters / 4): this code has no tokenizer and calls none
  */
-import { readMapViews, readRepository, renderMapViews } from "../index.ts";
+import { directoryMapViewOf, readRepository, renderMapViews } from "../index.ts";
 import type { DirectoryMapView, DirectoryView, FileView, RepositorySnapshot } from "../index.ts";
 
 export const DEFAULT_OVERVIEW_TARGET_TOKENS = 25_000;
@@ -142,9 +142,9 @@ export async function readDirectoryViewTexts(
   directories: readonly string[],
 ): Promise<Map<string, string>> {
   const snapshot = await readRepository(repositoryDir);
-  const views = await readMapViews(repositoryDir, { directories: [...directories], detail: "full" });
   const viewTexts = new Map<string, string>();
-  for (const view of views) {
+  for (const directory of directories) {
+    const view = directoryMapViewOf(snapshot, directory, "full");
     if (view.kind !== "directory") throw new Error(`Not a directory of the map: "${view.path}"`);
     const renderedView = renderMapViews([view]);
     viewTexts.set(view.path, `${renderedView}${detailText(snapshot, view)}\n`);

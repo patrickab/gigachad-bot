@@ -16,7 +16,6 @@ from lib import extract_queue
 from lib.asset_store import AssetStore
 from lib.attachment_materialize import (
     OnMarkdown,
-    cached_markdown,
     is_library_pdf,
     materialize,
     replace_library_pdf,
@@ -79,17 +78,21 @@ def sync_pdf(assets: AssetStore, name: str, content: bytes, on_markdown: OnMarkd
 
     *on_markdown* receives the markdown once it is cached, see `materialize`.
     """
-    sync_library_pdf(assets, name, content)
-    return materialize(name, content, assets, enqueue_on_miss=True, on_markdown=on_markdown)
+    sha256 = sync_library_pdf(assets, name, content)
+    return materialize(name, sha256, assets, enqueue_on_miss=True, on_markdown=on_markdown)
+
+
+def _add_markdown(assets: AssetStore, result: AttachResult, sha256: str) -> None:
+    """Fill in the cached markdown of the library PDF *result* names, else queue its extraction unless that failed recently."""
+    result.parsedMd = materialize(result.name, sha256, assets, enqueue_on_miss=True)
+    result.extractionFailed = result.parsedMd is None and extract_queue.has_failed(result.name, sha256)
 
 
 def attach_host_file(assets: AssetStore, file: Path) -> AttachResult:
     """A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text."""
     result = AttachResult(name=file.name, mime=mime_for(file), path=str(file))
     if kind_of(file.name) == "pdf":
-        content = file.read_bytes()
-        result.parsedMd = sync_pdf(assets, file.name, content)
-        result.extractionFailed = result.parsedMd is None and extract_queue.has_failed(file.name, content)
+        _add_markdown(assets, result, sync_library_pdf(assets, file.name, file.read_bytes()))
     else:
         result.content = read_text_or_none(file)
     return result
@@ -97,16 +100,13 @@ def attach_host_file(assets: AssetStore, file: Path) -> AttachResult:
 
 def attach_library_pdf(assets: AssetStore, path: str) -> AttachResult:
     """A library PDF key (`PDFs/<name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError."""
-    # The PDF's bytes are read only to queue an extraction that is not cached yet.
     name = Path(path).name
     key = library_pdf(name)
-    if assets.stat(key) is None:
+    stored = assets.stat(key)
+    if stored is None:
         raise StorageNotFoundError(key)
-    result = AttachResult(name=name, mime=mime_for(path), path=key, parsedMd=cached_markdown(assets, name))
-    if result.parsedMd is None:
-        content = assets.read(key).content or b""
-        result.parsedMd = materialize(name, content, assets, enqueue_on_miss=True)
-        result.extractionFailed = result.parsedMd is None and extract_queue.has_failed(name, content)
+    result = AttachResult(name=name, mime=mime_for(path), path=key)
+    _add_markdown(assets, result, stored.sha256)
     return result
 
 
@@ -221,7 +221,7 @@ class ChatUploads:
         # Another chat may have replaced the library's PDF of this name: its text is not this upload's.
         parsed_md = None
         if is_library_pdf(self._assets, filename, content):
-            parsed_md = materialize(filename, content, self._assets, enqueue_on_miss=False)
+            parsed_md = materialize(filename, asset.sha256, self._assets, enqueue_on_miss=False)
         if parsed_md is not None:
             return self._with_sidecar(filename, parsed_md)
         pdf_path = work / Path(filename).name

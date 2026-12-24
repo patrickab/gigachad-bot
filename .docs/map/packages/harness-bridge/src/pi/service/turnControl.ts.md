@@ -60,17 +60,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TurnControl`](#interface-TurnControl) | class | ×3 | ×4 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:110-289` |
-| [`SendInput`](#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:54-60` |
-| [`TURN_CONTROL_METHODS`](#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×5 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:42-48` |
-| [`WireImage`](#interface-WireImage) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:50` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:97` |
-| [`piImagesOf`](#interface-piImagesOf) | function | ×1 | ×1 | Pi takes images as base64. | `packages/harness-bridge/src/pi/service/turnControl.ts:106-108` |
-| [`Delivery`](#interface-Delivery) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:52` |
+| [`TurnControl`](#interface-TurnControl) | class | ×3 | ×4 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:111-291` |
+| [`SendInput`](#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:55-61` |
+| [`TURN_CONTROL_METHODS`](#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×5 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:43-49` |
+| [`WireImage`](#interface-WireImage) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:51` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:98` |
+| [`piImagesOf`](#interface-piImagesOf) | function | ×1 | ×1 | Pi takes images as base64. | `packages/harness-bridge/src/pi/service/turnControl.ts:107-109` |
+| [`Delivery`](#interface-Delivery) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:53` |
 
 <a id="interface-TurnControl"></a>
 
-**`TurnControl`** · `packages/harness-bridge/src/pi/service/turnControl.ts:110-289` · class · ×3 files · ×4 uses
+**`TurnControl`** · `packages/harness-bridge/src/pi/service/turnControl.ts:111-291` · class · ×3 files · ×4 uses
 
 ```ts
 export class TurnControl
@@ -78,7 +78,7 @@ export class TurnControl
 
 <a id="interface-SendInput"></a>
 
-**`SendInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:54-60` · type · ×1 files · ×1 uses
+**`SendInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:55-61` · type · ×1 files · ×1 uses
 
 ```ts
 export type SendInput
@@ -86,7 +86,7 @@ export type SendInput
 
 <a id="interface-TURN_CONTROL_METHODS"></a>
 
-**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/service/turnControl.ts:42-48` · constant · ×1 files · ×5 uses
+**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/service/turnControl.ts:43-49` · constant · ×1 files · ×5 uses
 
 ```ts
 export const TURN_CONTROL_METHODS
@@ -98,7 +98,7 @@ supported first); `outputSchema` goes to Pi inside the prompt (`../structuredOut
 
 <a id="interface-WireImage"></a>
 
-**`WireImage`** · `packages/harness-bridge/src/pi/service/turnControl.ts:50` · type · ×1 files · ×1 uses
+**`WireImage`** · `packages/harness-bridge/src/pi/service/turnControl.ts:51` · type · ×1 files · ×1 uses
 
 ```ts
 export type WireImage
@@ -106,11 +106,11 @@ export type WireImage
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/turnControl.ts:97` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/turnControl.ts:98` · unknown · ×1 files · ×1 uses
 
 <a id="interface-piImagesOf"></a>
 
-**`piImagesOf`** · `packages/harness-bridge/src/pi/service/turnControl.ts:106-108` · function · ×1 files · ×1 uses
+**`piImagesOf`** · `packages/harness-bridge/src/pi/service/turnControl.ts:107-109` · function · ×1 files · ×1 uses
 
 ```ts
 export function piImagesOf(images: WireImage[]): PiImageBlock[]
@@ -120,7 +120,7 @@ Pi takes images as base64.
 
 <a id="interface-Delivery"></a>
 
-**`Delivery`** · `packages/harness-bridge/src/pi/service/turnControl.ts:52` · type · ×0 files · ×0 uses
+**`Delivery`** · `packages/harness-bridge/src/pi/service/turnControl.ts:53` · type · ×0 files · ×0 uses
 
 ```ts
 export type Delivery

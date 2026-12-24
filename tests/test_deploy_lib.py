@@ -84,7 +84,7 @@ root=$!
 until middle=$(pgrep -P "$root") && leaf=$(pgrep -P "$middle"); do sleep 0.05; done
 echo "$leaf $middle"
 echo $(descendants "$root")
-stop_tree 5 "$root"
+stop_tree 0 "$root"
 """
     done = subprocess.run(["bash", "-c", script], text=True, capture_output=True, timeout=30, check=True)
     expected, listed = done.stdout.splitlines()

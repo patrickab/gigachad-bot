@@ -145,13 +145,17 @@ flowchart LR
     steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.
   - `--reuse`: a step is skipped when it passed on the same files before, counting only files whose change reaches it. A
     run narrowed to some tests never counts as a pass of the whole step.
-  - Hermetic (`env -i`), steps in parallel at low priority, each suite on at most 10 workers, pytest with a throwaway
-    database each. A failed test, in the `packages` step a failed test file, is rerun once, alone: passing then, the
-    step passes and says `flaky`. A `packages` run that broke off, or whose failure names no test file, stays failed.
+  - Hermetic (`env -i`), steps in parallel at low priority, each suite on at most 10 workers, each pytest worker with
+    a database of its own. A failed test, in the bun suites (`packages`, `genai-host`) a failed test file, is rerun once, alone:
+    passing then, the step passes and says `flaky`. A bun run that broke off, or whose failure names no test file, stays failed.
   - Output: a passed step is one line, a failed one a summary (at most 50 lines) and the path of its full log
     (`<git common dir>/check-logs/`, last 20 runs). A failed run ends with one `rerun:` command per failed step that
     repeats only what failed. That is all the coder gets back.
-  - Exit 75: missing packages or tools, an empty submodule. Before failing it waits for `node_modules` still being
+  - A run owns what it creates: one temp folder (the `TMPDIR` of its steps), the processes started with it and one
+    PostgreSQL container with its data in RAM. An owner process in a session of its own removes them however the run
+    ends, also when the factory kills its process group. A daemon a step starts for longer needs a `TMPDIR` of its own.
+  - Without Docker or the `postgres` image of `compose.yaml` the Postgres-backed tests skip; nothing is downloaded.
+  - Exit 75: missing packages or tools, an empty submodule, a PostgreSQL container that does not come up. Before failing it waits for `node_modules` still being
     copied and refills an empty submodule from the main checkout.
 - **`factory.yaml` is read from the target's commit**, never from the tree the coder edits. It and `.factory/**` are
   protected: a coder that changes them gets a round to restore them. An invalid file, or an unknown key in it, blocks

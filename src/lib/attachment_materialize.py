@@ -55,10 +55,12 @@ def is_library_pdf(assets: AssetStore, name: str, content: bytes) -> bool:
     return _library_pdf_sha256(assets, name) in {None, hashlib.sha256(content).hexdigest()}
 
 
-def sync_library_pdf(assets: AssetStore, name: str, content: bytes) -> None:
-    """`replace_library_pdf`, skipped when the library copy already equals *content*."""
-    if _library_pdf_sha256(assets, name) != hashlib.sha256(content).hexdigest():
+def sync_library_pdf(assets: AssetStore, name: str, content: bytes) -> str:
+    """`replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*."""
+    sha256 = hashlib.sha256(content).hexdigest()
+    if _library_pdf_sha256(assets, name) != sha256:
         replace_library_pdf(assets, name, content)
+    return sha256
 
 
 def replace_library_pdf(assets: AssetStore, name: str, content: bytes) -> None:
@@ -115,14 +117,23 @@ def restore_library_image(assets: AssetStore, logical_path: str) -> Asset | None
     return None
 
 
-def _store_extraction(
-    assets: AssetStore, name: str, content: bytes, on_markdown: OnMarkdown | None, stem: str, md_path: Path, images_dir: Path
-) -> None:
-    """Persist a background parse of *content* and hand its markdown to *on_markdown*.
+def _read_queued_pdf(assets: AssetStore, name: str, sha256: str) -> bytes | None:
+    """The library PDF *name*, None when it is gone or no longer the content queued as *sha256*."""
+    try:
+        stored = assets.read(library_pdf(name))
+    except StorageNotFoundError:
+        return None
+    return stored.content if stored.sha256 == sha256 else None
 
-    Dropped when the library copy of the PDF *name* changed meanwhile.
+
+def _store_extraction(
+    assets: AssetStore, name: str, sha256: str, on_markdown: OnMarkdown | None, stem: str, md_path: Path, images_dir: Path
+) -> None:
+    """Persist a background parse of the content *sha256* and hand its markdown to *on_markdown*.
+
+    Dropped when the library copy of the PDF *name* was replaced or deleted meanwhile.
     """
-    if not is_library_pdf(assets, name, content):
+    if _library_pdf_sha256(assets, name) != sha256:
         log.info("Discarding extraction of %s: the PDF changed meanwhile", name)
         return
     store_library_output(assets, stem, md_path, images_dir)
@@ -139,18 +150,20 @@ def cached_markdown(assets: AssetStore, name: str) -> str | None:
 
 
 def materialize(
-    name: str, content: bytes, assets: AssetStore, *, enqueue_on_miss: bool = True, on_markdown: OnMarkdown | None = None
+    name: str, sha256: str, assets: AssetStore, *, enqueue_on_miss: bool = True, on_markdown: OnMarkdown | None = None
 ) -> str | None:
     """This user's cached MinerU markdown for the PDF *name*, or None on a cache miss.
 
     - A miss queues background extraction unless *enqueue_on_miss* is False (for callers that parse synchronously)
       or these bytes failed recently (`extract_queue.has_failed`)
     - *on_markdown* receives the markdown once it is cached: now on a hit, after the background extraction otherwise
-    - *content* is all extraction needs
+    - Extraction reads the library copy when its turn comes, so the caller stores it first; *sha256* is that copy's hash
     """
     markdown = cached_markdown(assets, name)
     if markdown is not None and on_markdown is not None:
         on_markdown(markdown)
     elif markdown is None and enqueue_on_miss:
-        extract_queue.enqueue(name, content, partial(_store_extraction, assets, name, content, on_markdown))
+        read = partial(_read_queued_pdf, assets, name, sha256)
+        store = partial(_store_extraction, assets, name, sha256, on_markdown)
+        extract_queue.enqueue(extract_queue.QueuedPdf(name, sha256, read, store))
     return markdown

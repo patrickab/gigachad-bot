@@ -42,6 +42,7 @@ test("affectedFiles: changed files the work touches or imports, empty when unaff
     { changed: ["app.ts", "lib.ts"], touched: ["app.ts"], affected: ["app.ts", "lib.ts"] },
     { changed: ["util.ts"], touched: ["app.ts"], affected: [] },
     { changed: ["lib.ts"], touched: [], affected: [] },
+    { changed: ["gone.ts", "lib.ts"], touched: ["app.ts", "gone.ts"], affected: ["gone.ts", "lib.ts"] },
   ];
   for (const { changed, touched, affected } of cases) {
     expect([changed, touched, await affectedFiles(repo, commit, changed, touched)]).toEqual([changed, touched, affected]);

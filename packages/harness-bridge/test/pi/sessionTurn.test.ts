@@ -49,12 +49,17 @@ export default function exitAfterSettle() {
 }
 `;
 
-/** A Pi extension that ends its process at the first `get_entries` request, unanswered. */
+/**
+ * A Pi extension that ends its process at the first `get_entries` request, unanswered. It looks at stdin's chunks as they
+ * are emitted: a `data` listener would start the stream before Pi listens, and a command sent by then would be lost.
+ */
 const EXIT_AT_ENTRIES_REQUEST_EXTENSION = `
 export default function exitAtEntriesRequest() {
-  process.stdin.on("data", (chunk) => {
-    if (String(chunk).includes('"type":"get_entries"')) process.exit(0);
-  });
+  const emit = process.stdin.emit.bind(process.stdin);
+  process.stdin.emit = (event, ...values) => {
+    if (event === "data" && String(values[0]).includes('"type":"get_entries"')) process.exit(0);
+    return emit(event, ...values);
+  };
 }
 `;
 
@@ -219,6 +224,7 @@ test("a turn ends and frees its session when its Pi process is gone as the servi
 
   const nextTurn = await engine.send(exiting.id, { message: [{ type: "text", text: fakePiPrompt("next", reply(FINAL_ANSWER)) }] });
   expect(decodeTurnId(nextTurn).session).toBe(exiting.id);
+  expect((await engine.awaitTurn(nextTurn)).status).toBe("completed");
 });
 
 test("a session stream opened when awaitTurn resolved yields nothing of that turn", async () => {

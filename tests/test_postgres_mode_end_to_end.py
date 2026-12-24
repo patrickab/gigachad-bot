@@ -323,7 +323,7 @@ def test_library_pdf_serves_from_storage_after_its_files_are_gone(client, tmp_pa
     mount.mkdir()
     monkeypatch.setattr(lib_docs, "DOCUMENTS", mirror)
     monkeypatch.setattr(attachment_materialize, "DOCUMENTS", mirror)
-    monkeypatch.setattr(attachment_materialize.extract_queue, "enqueue", lambda name, content, store: None)
+    monkeypatch.setattr(attachment_materialize.extract_queue, "enqueue", lambda pdf: None)
 
     alice = headers("alice@example.test", str(uuid4()), host=True)
     slug = f"pdf-{uuid4().hex[:8]}"
@@ -385,7 +385,7 @@ def _library_pdf(client, alice, tmp_path, monkeypatch, content: bytes) -> str:
     mount.mkdir()
     monkeypatch.setattr(lib_docs, "DOCUMENTS", mirror)
     monkeypatch.setattr(attachment_materialize, "DOCUMENTS", mirror)
-    monkeypatch.setattr(attachment_materialize.extract_queue, "enqueue", lambda name, content, store: None)
+    monkeypatch.setattr(attachment_materialize.extract_queue, "enqueue", lambda pdf: None)
     slug = f"lib-{uuid4().hex[:8]}"
     assert client.post("/api/projects", json={"name": slug}, headers=alice).status_code == 200
     assert client.post("/api/fileroots/roots", json={"path": str(mount)}, headers=alice).status_code == 200

@@ -102,8 +102,10 @@ describe("review per task", () => {
     expect(await handOverVerdicts((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), deps)).toBe(true);
     const isFixCommitted = () => git(repo, "ls-tree", "--name-only", branch).split("\n").includes("fix.txt");
     const restsAfterFix = async () => isFixCommitted() && lockTask(id).then(() => unlockFile(taskLockPath(id)).then(() => true), () => false);
-    await until(restsAfterFix, 20_000);
+    await until(restsAfterFix, 60_000);
     expect(await runWave(WAVE())).toBe(0);
+    // The task that came to rest poked the wave: when the runner this started holds the wave, runWave returns at once.
+    await until(async () => (await readWave(WAVE())).fold.stage === "merged", 60_000);
     const [first, second] = handed();
     expect([first!.round, first!.review.findings.map((finding) => finding.severity), second!.review.approved]).toEqual([1, ["major", "minor"], true]);
     const two = readDiffText(taskCalls()[1]!.diff!);
@@ -114,7 +116,7 @@ describe("review per task", () => {
       [2, "approved", id],
     ]);
     expect(agentSessionIds(await readAgentRecords({ kind: "wave", id: WAVE() }), `reviewer:${WAVE()}`)).toEqual([id]);
-  });
+  }, 120_000);
 
   test("the contracts section says unchanged only against the same task's previous review", async () => {
     await eachWave(["a", "b"]);

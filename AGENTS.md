@@ -10,7 +10,8 @@
 - A backend change that alters the API schema needs `npm --prefix src/frontend run openapi:generate`: the `openapi` step fails while `src/frontend/lib/client/generated/openapi.ts` lags behind. The pre-commit hook `.githooks/pre-commit` refuses such a commit; `run.sh` activates it, by hand: `git config core.hooksPath .githooks`.
 - One test: `factory/gates.sh tests/test_x.py::test_name` (a pytest node id, or a test file under `tests/`, `src/frontend/`, `genai-host/` or `packages/`), same hermetic run and throwaway database. One script of a package: `factory/gates.sh packages/harness-bridge:types`.
 - A failed run ends with a `rerun: factory/gates.sh ...` line per failed step: run it as printed to repeat only what failed.
-- It is hermetic (`env -i`), and gives the Postgres-backed tests a throwaway database on the dev or production PostgreSQL. Never rely on variables from your shell in tests: `tests/__init__.py` strips the host's `GIGACHAD_*`, `PI_*` and similar for plain `pytest` too.
+- A run owns its temp folder, processes and PostgreSQL container (in RAM, from `compose.yaml`'s image) and removes them however it ends, also when killed. Without Docker or the image the Postgres-backed tests skip; it never touches the dev or production server.
+- It is hermetic (`env -i`). Never rely on variables from your shell in tests: `tests/__init__.py` strips the host's `GIGACHAD_*`, `PI_*` and similar for plain `pytest` too.
 - Tests never reach the network or a real model: stub `completions`, genai-host and the engine.
 - `lint` runs ruff on Python files changed since `origin/master`: fix what ruff reports in a file you touch.
 

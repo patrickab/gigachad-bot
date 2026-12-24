@@ -55,8 +55,6 @@ scenario(
     await c.wait({ ids: [second.id] });
     expect((await c.act("tasks.get", { id: second.id })).state).toBe("done");
   },
-  {},
-  120_000,
 );
 
 const eviction = heldCoders();
@@ -101,6 +99,4 @@ scenario(
     await countSlots();
     expect(mostSlots).toBeLessThanOrEqual(2);
   },
-  {},
-  120_000,
 );

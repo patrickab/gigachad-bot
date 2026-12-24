@@ -48,14 +48,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readRepository`](#interface-readRepository) | function | ×7 | ×14 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:24-37` |
+| [`readRepository`](#interface-readRepository) | function | ×6 | ×10 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` |
+| [`readDirectories`](#interface-readDirectories) | function | ×3 | ×6 | The directories of `readRepository` and every file's header comment, without reading notes or analysing source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` |
+| [`DirectoriesRead`](#interface-DirectoriesRead) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/snapshot.ts:27-32` |
 
 <a id="interface-readRepository"></a>
 
-**`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:24-37` · function · ×7 files · ×14 uses
+**`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` · function · ×6 files · ×10 uses
 
 ```ts
 export async function readRepository(repositoryDir: string, options: NotesReadOptions = {}): Promise<RepositorySnapshot>
 ```
 
 Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map.
+
+<a id="interface-readDirectories"></a>
+
+**`readDirectories`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` · function · ×3 files · ×6 uses
+
+```ts
+export async function readDirectories(repositoryDir: string, options: NotesReadOptions = {}): Promise<DirectoriesRead>
+```
+
+The directories of `readRepository` and every file's header comment, without reading notes or analysing source.
+
+<a id="interface-DirectoriesRead"></a>
+
+**`DirectoriesRead`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:27-32` · interface · ×1 files · ×0 uses
+
+```ts
+export interface DirectoriesRead
+```

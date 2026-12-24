@@ -10,12 +10,13 @@
  *   invalid entry rejects before binding; `isValidAllowedHost` is the one rule, shared with ts/cli/visualize.ts
  * - Routes are an exact match of the request's path (the URL before "?") in a table built once from the assets;
  *   anything else is 404. No file path is derived from a URL and no asset file is read while serving
- * - /api/repositories lists and /api/graph?repository=<name> reads at the moment of the request: no loop, no timer,
+ * - /api/repositories lists and the document routes read or check at the moment of the request: no loop, no timer,
  *   so an idle server reads nothing and a new or changed repository needs no restart. The page detects changes by
- *   fetching again (graphOf's JSON is deterministic)
- * - /api/page?repository=<name>&node=<id> and /api/search-index?repository=<name> (contract explorer-api) answer from
- *   the viewer's one RepositoryReader of graph.ts: the last snapshot of the repository while a check at the request
- *   shows it unchanged, else a fresh read; the node id only selects a view of the read map, never joined into a path
+ *   fetching the graph again (graphOf's JSON is deterministic)
+ * - /api/graph?repository=<name>, /api/page?repository=<name>&node=<id> and /api/search-index?repository=<name>
+ *   (contract explorer-api) answer from the viewer's one RepositoryReader of graph.ts: the last snapshot of the
+ *   repository while a check at the request shows it unchanged, else a fresh read; the node id only selects a view of
+ *   the read map, never joined into a path
  * - /api/graph, /api/page, /api/search-index: a missing parameter, an unknown or unavailable name and an unknown node
  *   are 404 (RepositoryNotFoundError, NodeNotFoundError of graph.ts), any other read failure 500; each with a
  *   text/plain message

@@ -1,8 +1,11 @@
 /**
  * The `scout` tool on the real core, the scout's child the fake `pi` of `core-test-kit.ts`: a report reaches a coder or
  * a supervisor exactly once, and a stopped wait leaves no process behind.
+ *
+ * - Its own time limit: a test starts one CLI child after another and exceeds the suite's 30 s on a loaded machine. Bun
+ *   then kills the running child, which fails as `the factory CLI exited 143` between tests
  */
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../core.ts";
@@ -13,6 +16,8 @@ import { namespaceNotices } from "../actions/namespaces.ts";
 import type { ScoutView } from "../agents/scouts.ts";
 import { createScoutTracker, scoutEnded } from "./scout-tool.ts";
 
+const TEST_TIMEOUT_MS = 120_000;
+setDefaultTimeout(TEST_TIMEOUT_MS);
 useCoreFixture();
 
 let ctx: ExtensionContext;
@@ -59,7 +64,7 @@ describe("a supervisor's scouts", () => {
     const tracker = createScoutTracker({ isCoder: () => false });
     const { result } = await tracker.call({ concern: "how a works", writes: ["map/a/b"] }, undefined, ctx);
     expect(await tracker.held(() => false)).toEqual([]);
-    await until(async () => (await scoutNow(result.scout.id)).state === "done");
+    await until(async () => (await scoutNow(result.scout.id)).state === "done", TEST_TIMEOUT_MS);
     const notices = namespaceNotices({ scouts: [await scoutNow(result.scout.id)] });
     expect(notices.map((notice) => [notice.key, notice.origin])).toEqual([[scoutNoticeKey(result.scout.id), "supervisor-session"]]);
   });

@@ -59,24 +59,24 @@ A launch first queues in `pi-slots.ts` for a folder, which `pi-slots-folder.ts` 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEvent`](pool/pi-slot-host.ts.md#interface-PiEvent) | type | ×9 | ×23 | One object of pi's rpc stdout, unchanged. | `packages/agent-factory/src/pool/pi-slot-host.ts:38` |
+| [`PiEvent`](pool/pi-slot-host.ts.md#interface-PiEvent) | type | ×9 | ×23 | One object of pi's rpc stdout, unchanged. | `packages/agent-factory/src/pool/pi-slot-host.ts:40` |
 | [`lookPiSlots`](pool/pi-slots.ts.md#interface-lookPiSlots) | function | ×9 | ×8 | The pool as it is, read without a lock. | `packages/agent-factory/src/pool/pi-slots.ts:305-316` |
 | [`PiSlot`](pool/pi-slots.ts.md#interface-PiSlot) | interface | ×6 | ×8 |  | `packages/agent-factory/src/pool/pi-slots.ts:35-40` |
 | [`SlotDependencies`](pool/pi-slots-folder.ts.md#interface-SlotDependencies) | type | ×3 | ×7 | The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). | `packages/agent-factory/src/pool/pi-slots-folder.ts:30` |
 | [`SlotOwner`](pool/pi-slots.ts.md#interface-SlotOwner) | interface | ×3 | ×3 |  | `packages/agent-factory/src/pool/pi-slots.ts:42-45` |
 | [`acquireSlot`](pool/pi-slots.ts.md#interface-acquireSlot) | function | ×3 | ×3 | A lease on a slot of `repo` whose folder is at exactly `checkout`, once this owner's queue turn came; null when… | `packages/agent-factory/src/pool/pi-slots.ts:128-144` |
-| [`isAssistantEnd`](pool/pi-slot-host.ts.md#interface-isAssistantEnd) | constant | ×3 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:337` |
+| [`isAssistantEnd`](pool/pi-slot-host.ts.md#interface-isAssistantEnd) | constant | ×3 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:361` |
 | [`refreshSlotPackages`](pool/pi-slots-folder.ts.md#interface-refreshSlotPackages) | function | ×3 | ×5 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:64-71` |
-| [`AgentRun`](pool/pi-slot-host.ts.md#interface-AgentRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:50-58` |
-| [`Assignment`](pool/pi-slot-host.ts.md#interface-Assignment) | interface | ×2 | ×4 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:26-35` |
-| [`SlotWait`](pool/pi-slot-host.ts.md#interface-SlotWait) | interface | ×2 | ×2 | When a launch asked for its pi-slot and when it got it, ISO. | `packages/agent-factory/src/pool/pi-slot-host.ts:298-301` |
-| [`recordLaunch`](pool/pi-slot-host.ts.md#interface-recordLaunch) | function | ×2 | ×2 | Records the `launch` fact of `assignment` (awaited: call it before `startAgent`) and the slot wait before it; the… | `packages/agent-factory/src/pool/pi-slot-host.ts:343-377` |
+| [`AgentRun`](pool/pi-slot-host.ts.md#interface-AgentRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:52-60` |
+| [`Assignment`](pool/pi-slot-host.ts.md#interface-Assignment) | interface | ×2 | ×4 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:28-37` |
+| [`SlotWait`](pool/pi-slot-host.ts.md#interface-SlotWait) | interface | ×2 | ×2 | When a launch asked for its pi-slot and when it got it, ISO. | `packages/agent-factory/src/pool/pi-slot-host.ts:322-325` |
+| [`recordLaunch`](pool/pi-slot-host.ts.md#interface-recordLaunch) | function | ×2 | ×2 | Records the `launch` fact of `assignment` (awaited: call it before `startAgent`) and the slot wait before it; the… | `packages/agent-factory/src/pool/pi-slot-host.ts:367-401` |
 | [`slotWaitingFor`](pool/test-slots.ts.md#interface-slotWaitingFor) | function | ×2 | ×2 | Which queue one of `pids` waits for now, null when none. | `packages/agent-factory/src/pool/test-slots.ts:92-95` |
-| [`startAgent`](pool/pi-slot-host.ts.md#interface-startAgent) | function | ×2 | ×2 | Runs `assignment` in the slot's warm pi, starting or replacing its host first when needed. | `packages/agent-factory/src/pool/pi-slot-host.ts:136-152` |
+| [`startAgent`](pool/pi-slot-host.ts.md#interface-startAgent) | function | ×2 | ×2 | Runs `assignment` in the slot's warm pi, starting or replacing its host first when needed. | `packages/agent-factory/src/pool/pi-slot-host.ts:138-148` |
 | [`AGENT_BROWSER`](pool/app-claims.ts.md#interface-AGENT_BROWSER) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pool/app-claims.ts:25` |
-| [`LaunchRecord`](pool/pi-slot-host.ts.md#interface-LaunchRecord) | interface | ×1 | ×2 | A recorded launch: give it every event of the agent, then its exit. | `packages/agent-factory/src/pool/pi-slot-host.ts:304-307` |
-| [`RATE_LIMIT_PATTERN`](pool/pi-slot-host.ts.md#interface-RATE_LIMIT_PATTERN) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:311` |
-| [`RunEnd`](pool/pi-slot-host.ts.md#interface-RunEnd) | interface | ×1 | ×5 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:40-43` |
+| [`LaunchRecord`](pool/pi-slot-host.ts.md#interface-LaunchRecord) | interface | ×1 | ×2 | A recorded launch: give it every event of the agent, then its exit. | `packages/agent-factory/src/pool/pi-slot-host.ts:328-331` |
+| [`RATE_LIMIT_PATTERN`](pool/pi-slot-host.ts.md#interface-RATE_LIMIT_PATTERN) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:335` |
+| [`RunEnd`](pool/pi-slot-host.ts.md#interface-RunEnd) | interface | ×1 | ×5 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:42-45` |
 | [`SaveDeadHolderWork`](pool/pi-slots.ts.md#interface-SaveDeadHolderWork) | type | ×1 | ×1 | Saves what `deadHolder`, which died holding `slot` without `release`, left in its folder; throws to keep the folder. | `packages/agent-factory/src/pool/pi-slots.ts:54` |
 | [`SlotCheckout`](pool/pi-slots-folder.ts.md#interface-SlotCheckout) | type | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:28` |
 | [`SlotLease`](pool/pi-slots.ts.md#interface-SlotLease) | interface | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots.ts:47-51` |
@@ -94,7 +94,7 @@ A launch first queues in `pi-slots.ts` for a folder, which `pi-slots-folder.ts` 
 | [`visitedApp`](pool/app-claims.ts.md#interface-visitedApp) | function | ×1 | ×1 | The app `folder` has for its browser, null without one. Refused once the pool took it back. | `packages/agent-factory/src/pool/app-claims.ts:100-108` |
 | [`withSlot`](pool/test-slots.ts.md#interface-withSlot) | function | ×1 | ×1 | Runs `run` holding a slot, with the pool's `env` for its command; a wait that `stop()` ends answers as a killed command. | `packages/agent-factory/src/pool/test-slots.ts:73-82` |
 
-**`PiEvent`** · `packages/agent-factory/src/pool/pi-slot-host.ts:38` · type · ×9 files · ×23 uses
+**`PiEvent`** · `packages/agent-factory/src/pool/pi-slot-host.ts:40` · type · ×9 files · ×23 uses
 
 ```ts
 export type PiEvent
@@ -150,7 +150,7 @@ A lease on a slot of `repo` whose folder is at exactly `checkout`, once this own
 to take while free. `saveDeadHolderWork` runs on every slot whose holder died, also on one evicted for this lease.
 `dependencies`: the links the folder's `.deps/` holds (absent: none).
 
-**`isAssistantEnd`** · `packages/agent-factory/src/pool/pi-slot-host.ts:337` · constant · ×3 files · ×3 uses
+**`isAssistantEnd`** · `packages/agent-factory/src/pool/pi-slot-host.ts:361` · constant · ×3 files · ×3 uses
 
 ```ts
 export const isAssistantEnd
@@ -164,19 +164,19 @@ export async function refreshSlotPackages(dir: string): Promise<string[]>
 
 Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the package directories reinstalled (relative, "." the root).
 
-**`AgentRun`** · `packages/agent-factory/src/pool/pi-slot-host.ts:50-58` · interface · ×2 files · ×3 uses
+**`AgentRun`** · `packages/agent-factory/src/pool/pi-slot-host.ts:52-60` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface AgentRun
 ```
 
-**`Assignment`** · `packages/agent-factory/src/pool/pi-slot-host.ts:26-35` · interface · ×2 files · ×4 uses
+**`Assignment`** · `packages/agent-factory/src/pool/pi-slot-host.ts:28-37` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface Assignment
 ```
 
-**`SlotWait`** · `packages/agent-factory/src/pool/pi-slot-host.ts:298-301` · interface · ×2 files · ×2 uses
+**`SlotWait`** · `packages/agent-factory/src/pool/pi-slot-host.ts:322-325` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface SlotWait
@@ -184,7 +184,7 @@ export interface SlotWait
 
 When a launch asked for its pi-slot and when it got it, ISO.
 
-**`recordLaunch`** · `packages/agent-factory/src/pool/pi-slot-host.ts:343-377` · function · ×2 files · ×2 uses
+**`recordLaunch`** · `packages/agent-factory/src/pool/pi-slot-host.ts:367-401` · function · ×2 files · ×2 uses
 
 ```ts
 export async function recordLaunch(subject: LaunchSubject, assignment: Assignment, parts: PromptPartInput[], slotWait: SlotWait | null): Promise<LaunchRecord>
@@ -201,7 +201,7 @@ export async function slotWaitingFor(pids: readonly number[]): Promise<SlotName 
 
 Which queue one of `pids` waits for now, null when none.
 
-**`startAgent`** · `packages/agent-factory/src/pool/pi-slot-host.ts:136-152` · function · ×2 files · ×2 uses
+**`startAgent`** · `packages/agent-factory/src/pool/pi-slot-host.ts:138-148` · function · ×2 files · ×2 uses
 
 ```ts
 export async function startAgent(lease: HostLease, assignment: Assignment): Promise<AgentRun>
@@ -215,7 +215,7 @@ Runs `assignment` in the slot's warm pi, starting or replacing its host first wh
 export const AGENT_BROWSER
 ```
 
-**`LaunchRecord`** · `packages/agent-factory/src/pool/pi-slot-host.ts:304-307` · interface · ×1 files · ×2 uses
+**`LaunchRecord`** · `packages/agent-factory/src/pool/pi-slot-host.ts:328-331` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface LaunchRecord
@@ -223,13 +223,13 @@ export interface LaunchRecord
 
 A recorded launch: give it every event of the agent, then its exit.
 
-**`RATE_LIMIT_PATTERN`** · `packages/agent-factory/src/pool/pi-slot-host.ts:311` · constant · ×1 files · ×1 uses
+**`RATE_LIMIT_PATTERN`** · `packages/agent-factory/src/pool/pi-slot-host.ts:335` · constant · ×1 files · ×1 uses
 
 ```ts
 export const RATE_LIMIT_PATTERN
 ```
 
-**`RunEnd`** · `packages/agent-factory/src/pool/pi-slot-host.ts:40-43` · interface · ×1 files · ×5 uses
+**`RunEnd`** · `packages/agent-factory/src/pool/pi-slot-host.ts:42-45` · interface · ×1 files · ×5 uses
 
 ```ts
 export interface RunEnd

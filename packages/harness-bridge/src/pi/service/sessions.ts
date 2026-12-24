@@ -99,7 +99,13 @@ export type CreateSessionInput = {
 export type ListOptions = { workspace?: string; archived?: boolean; pinned?: boolean; cursor?: Cursor; limit?: number };
 
 /** A turn running in this service, from its `send` until it ended. */
-export type RunningTurn = { key: string; id: TurnId; result: Promise<TurnResult> };
+export type RunningTurn = {
+  key: string;
+  id: TurnId;
+  result: Promise<TurnResult>;
+  /** Set by `TurnControl.interrupt` before it stops the turn: from then on it takes no injected context. */
+  isInterruptRequested: boolean;
+};
 
 type NoticeItem = Extract<TranscriptItem, { type: "notice" }>;
 
@@ -465,6 +471,7 @@ export class Sessions {
       key,
       id: encodeTurnId(id, key),
       result: ended.promise,
+      isInterruptRequested: false,
       hasReachedPi: false,
       isCancelled: false,
       end: (result) => (ending ??= this.endRunningTurn(id, turn, () => ended.resolve(result))),

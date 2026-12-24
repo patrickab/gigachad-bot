@@ -2,8 +2,8 @@
  * Resolution: extraction + path + context -> FileAnalysis. Runs on every call; reads nothing but its arguments.
  *
  * - A unit without `resolution` gives imports with no candidates, so no edges, no re-exports and no name uses
- * - An import resolves to the first candidate that is in `files`; the importing file is left out, so a candidate
- *   giving only it resolves to none
+ * - An import resolves to the first candidate that is in `files`, and no candidate after it is built; when that is the
+ *   importing file, the import resolves to none
  * - `memberUses` is passed on as extracted (present exactly when the unit tracks the statement's members)
  * - A config missing from `context.configs` is an absent config (the unit's resolver reads only what it gets)
  * - Re-exports and name uses come from imports resolving to exactly one file candidate; hand-on statements give no name uses
@@ -29,14 +29,13 @@ export function configPathsFor(path: string, files: ReadonlySet<string>): string
 
 export function resolveExtraction(path: string, unit: LanguageUnit, extraction: Extraction, context: AnalysisContext): FileAnalysis {
   const candidatesOf = unit.resolution?.resolverFor(path, context.files, context.configs) ?? (() => []);
-  const filesOf = candidateFiles(context.files);
   const submoduleSpecifier = unit.resolution?.submoduleSpecifier;
   const extractedImports =
     submoduleSpecifier === undefined
       ? extraction.imports
       : extraction.imports.flatMap((extracted) => withSubmodulesSplit(extracted, submoduleSpecifier, candidatesOf, context.files));
   const resolvedImports = extractedImports
-    .map((extracted) => ({ extracted, record: importRecord(extracted, path, candidatesOf(extracted.specifier), filesOf) }))
+    .map((extracted) => ({ extracted, record: importRecord(extracted, path, firstExisting(candidatesOf(extracted.specifier), context.files)) }))
     .sort((a, b) => a.record.line - b.record.line);
   const singleFileImports = resolvedImports.filter(({ record }) => record.resolved.length === 1);
   return {
@@ -54,13 +53,13 @@ export function resolveExtraction(path: string, unit: LanguageUnit, extraction: 
 function withSubmodulesSplit(
   extracted: ExtractedImport,
   submoduleSpecifier: (specifier: string, name: string) => string,
-  candidatesOf: (specifier: string) => string[],
+  candidatesOf: (specifier: string) => Iterable<string>,
   files: ReadonlySet<string>,
 ): ExtractedImport[] {
   const submoduleImports: ExtractedImport[] = [];
   const remainingNames = extracted.names.filter(({ name, local, line }) => {
     const specifier = submoduleSpecifier(extracted.specifier, name);
-    const isModule = candidatesOf(specifier).some((candidate) => files.has(candidate));
+    const isModule = firstExisting(candidatesOf(specifier), files) !== null;
     if (!isModule) return true;
     const handedOn = extracted.handedOn.some((handed) => handed.name === name && handed.exportedName === local);
     submoduleImports.push({
@@ -81,18 +80,11 @@ function withSubmodulesSplit(
   return remainingNames.length === 0 ? submoduleImports : [remainingImport, ...submoduleImports];
 }
 
-function importRecord(
-  extracted: ExtractedImport,
-  path: string,
-  candidates: string[],
-  filesOf: (candidate: string) => readonly string[],
-): ImportRecord {
-  const firstFiles = candidates.map(filesOf).find((files) => files.length > 0) ?? [];
+function importRecord(extracted: ExtractedImport, path: string, target: string | null): ImportRecord {
   const record: ImportRecord = {
     specifier: extracted.specifier,
     line: extracted.line,
-    candidates,
-    resolved: firstFiles.filter((file) => file !== path),
+    resolved: target === null || target === path ? [] : [target],
     names: extracted.names.map(({ name, local }) => ({ name, local })),
     wholeModule: extracted.names.length === 0 || extracted.binding !== null,
   };
@@ -100,9 +92,9 @@ function importRecord(
   return record;
 }
 
-/** Candidate -> the files of `files` it gives: itself when present. */
-function candidateFiles(files: ReadonlySet<string>): (candidate: string) => readonly string[] {
-  return (candidate) => (files.has(candidate) ? [candidate] : []);
+function firstExisting(candidates: Iterable<string>, files: ReadonlySet<string>): string | null {
+  for (const candidate of candidates) if (files.has(candidate)) return candidate;
+  return null;
 }
 
 function reExportsOf(extracted: ExtractedImport, resolvedPath: string): ReExport[] {

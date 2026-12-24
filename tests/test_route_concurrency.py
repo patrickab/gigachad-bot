@@ -252,15 +252,20 @@ async def test_a_blocked_extraction_store_does_not_stall_the_loop(monkeypatch: p
         return pdf_path, output_dir
 
     monkeypatch.setattr(extract_queue.mineru, "parse_pdf", fake_parse_pdf)
+    library = BlockingStore({"read": b"%PDF blocked"})
     store = BlockingStore({"store": None})
-    extract_queue.enqueue("blocked.pdf", b"%PDF blocked", store.store)
+    extract_queue.enqueue(extract_queue.QueuedPdf("blocked.pdf", "sha256", library.read, store.store))
     await extract_queue.start()
     try:
-        assert await asyncio.to_thread(store.entered.wait, _BLOCK_SECONDS)
-        await asyncio.wait_for(asyncio.sleep(0), _BLOCK_SECONDS / 2)
+        for blocked in (library, store):
+            assert await asyncio.to_thread(blocked.entered.wait, _BLOCK_SECONDS)
+            await asyncio.wait_for(asyncio.sleep(0), _BLOCK_SECONDS / 2)
+            blocked.release.set()
     finally:
+        library.release.set()
         store.release.set()
         await extract_queue.stop()
+    assert not library.timed_out, "the extraction worker read the PDF on the event loop"
     assert not store.timed_out, "the extraction worker ran its store callback on the event loop"
 
 

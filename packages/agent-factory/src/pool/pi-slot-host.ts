@@ -4,7 +4,9 @@
  * - Provides: `startAgent`, `AgentRun`, `codeStamp` (over `factoryExtensions()` of `base/settings.ts`, so a configured
  *   extension that is not installed or does not exist fails the launch, naming it) and the host's file layout
  * - One socket connection is one assignment, JSON lines both ways; a connection that closes without `close` is a close,
- *   so a dead holder frees the host at once
+ *   so a dead holder frees the host at once, also one whose death resets the connection (`readLines`)
+ * - An ending host removes `host.json` before it stops listening, so a caller that finds nobody listening looks again and
+ *   gets a new host
  * - `recordLaunch`: the run facts (contract run-facts) of one launch, for both launch points (`task/runner.ts`,
  *   `agents/role-child.ts`): its `launch` fact, written before `startAgent` so the session's later facts find its wave,
  *   its slot_wait and agent spans (a wave's agents only) and the provider events of its Pi event stream
@@ -138,17 +140,40 @@ export async function startAgent(lease: HostLease, assignment: Assignment): Prom
   if (Buffer.byteLength(paths.socket) >= UNIX_SOCKET_PATH_LIMIT) {
     throw new FactoryError("invalid", `the pi-slot host's socket path is longer than the unix limit of ${UNIX_SOCKET_PATH_LIMIT} bytes: ${paths.socket}`);
   }
-  await ensureHost(lease.slot);
-  const socket = createConnection(paths.socket);
-  try {
-    await once(socket, "connect");
-  } catch (error) {
-    throw new FactoryError("failed", `cannot reach the pi-slot host at ${paths.socket}: ${(error as Error).message}`);
-  }
+  const socket = await connectHost(lease.slot);
   const run = new SocketRun(socket, lease);
   run.send({ type: "assign", assignment });
   await run.accepted;
   return run;
+}
+
+/** A connection to the slot's host, started or replaced first when needed. */
+async function connectHost(slot: HostLease["slot"]): Promise<Socket> {
+  const { socket: path } = hostPaths(slot.hostLock);
+  const connect = async () => {
+    const socket = createConnection(path);
+    await once(socket, "connect");
+    return socket;
+  };
+  await ensureHost(slot);
+  try {
+    return await connect();
+  } catch {
+    // The host ended after the look at it: a second look starts a new one.
+    await ensureHost(slot);
+  }
+  return connect().catch((error: Error) => {
+    throw new FactoryError("failed", `cannot reach the pi-slot host at ${path}: ${error.message}`);
+  });
+}
+
+/** Hands each line of `socket` to `take`; a connection error only ends the lines, its `close` follows. */
+export function readLines(socket: Socket, take: (line: string) => void): void {
+  socket.on("error", () => {});
+  const lines = createInterface({ input: socket });
+  lines.on("line", take);
+  // Readline emits the socket's error again: unhandled, a peer killed with unread data would end this process too.
+  lines.on("error", () => {});
 }
 
 /** A host of the installed code runs and listens: the one that runs, else a new one. */
@@ -211,8 +236,7 @@ class SocketRun implements AgentRun {
   ) {
     this.accepted = new Promise((resolve, reject) => (this.acceptance = { resolve, reject }));
     this.closed = new Promise((resolve) => (this.markClosed = resolve));
-    createInterface({ input: socket }).on("line", (text) => this.receive(JSON.parse(text) as HostLine));
-    socket.on("error", () => {}); // `close` follows and ends the run
+    readLines(socket, (text) => this.receive(JSON.parse(text) as HostLine));
     socket.on("close", () => this.lose());
   }
 

@@ -46,7 +46,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`LanguageUnit`](#interface-LanguageUnit) | interface | ×8 | ×16 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:82-103` |
 | [`directoriesAbove`](#interface-directoriesAbove) | function | ×4 | ×4 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:77-80` |
-| [`ImportResolution`](#interface-ImportResolution) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:114-127` |
+| [`ImportResolution`](#interface-ImportResolution) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:114-128` |
 | [`UnitQueries`](#interface-UnitQueries) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:105-112` |
 
 <a id="interface-LanguageUnit"></a>
@@ -69,7 +69,7 @@ export function directoriesAbove(path: string): string[]
 
 <a id="interface-ImportResolution"></a>
 
-**`ImportResolution`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:114-127` · interface · ×3 files · ×3 uses
+**`ImportResolution`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:114-128` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ImportResolution

@@ -18,7 +18,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 import textwrap
 import time
 from typing import Any
@@ -192,8 +191,9 @@ def still_running(pids: list[int], seconds: float) -> list[int]:
 @pytest.fixture
 def reaper_lock() -> Iterator[None]:
     """Held by a test that orphans marked processes or runs `reap_orphans`: the sweep is machine-wide, so a test suite
-    running beside this one (another factory task, another xdist worker) would take or spare the wrong processes."""
-    with open(Path(tempfile.gettempdir()) / "gigachad-test-reaper.lock", "w") as lock:
+    running beside this one (another factory task, another xdist worker) would take or spare the wrong processes. Not in
+    the temp dir: each run of `factory/gates.sh` has one of its own."""
+    with open("/tmp/gigachad-test-reaper.lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield
 

@@ -47,8 +47,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Baseline`](#interface-Baseline) | interface | ×2 | ×5 | What an overview was written against: each part of its directory with a digest of that part's description. | `packages/memory-store/ts/repo_map/pages/overviews.ts:26-31` |
-| [`latestOverviews`](#interface-latestOverviews) | function | ×2 | ×3 | The latest version of each of `directories` that has one; creates nothing. | `packages/memory-store/ts/repo_map/pages/overviews.ts:132-144` |
-| [`StoredOverview`](#interface-StoredOverview) | interface | ×1 | ×4 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:33-45` |
+| [`StoredOverview`](#interface-StoredOverview) | interface | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:33-45` |
+| [`latestOverviews`](#interface-latestOverviews) | function | ×2 | ×4 | The latest version of each of `directories` that has one; creates nothing. | `packages/memory-store/ts/repo_map/pages/overviews.ts:132-144` |
 | [`appendOverview`](#interface-appendOverview) | function | ×1 | ×1 | Appends a version to the directory's own log when `base` is its latest version (legacy included), else answers that… | `packages/memory-store/ts/repo_map/pages/overviews.ts:162-185` |
 | [`AppendResult`](#interface-AppendResult) | type | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:59` |
 | [`OverviewAppend`](#interface-OverviewAppend) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:47-57` |
@@ -63,9 +63,17 @@ export interface Baseline
 
 What an overview was written against: each part of its directory with a digest of that part's description.
 
+<a id="interface-StoredOverview"></a>
+
+**`StoredOverview`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:33-45` · interface · ×2 files · ×5 uses
+
+```ts
+export interface StoredOverview
+```
+
 <a id="interface-latestOverviews"></a>
 
-**`latestOverviews`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:132-144` · function · ×2 files · ×3 uses
+**`latestOverviews`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:132-144` · function · ×2 files · ×4 uses
 
 ```ts
 export async function latestOverviews(
@@ -75,14 +83,6 @@ export async function latestOverviews(
 ```
 
 The latest version of each of `directories` that has one; creates nothing.
-
-<a id="interface-StoredOverview"></a>
-
-**`StoredOverview`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:33-45` · interface · ×1 files · ×4 uses
-
-```ts
-export interface StoredOverview
-```
 
 <a id="interface-appendOverview"></a>
 

@@ -46,11 +46,16 @@
 #   line in `set_reached_steps`
 # - A test suite runs on at most 10 workers (`test_workers`; inside a factory test slot: on the slot's
 #   FACTORY_TEST_JOBS), each pytest worker with a database of its own. Flaky tests: failed pytest tests run once more, alone
-#   (`--last-failed`), vitest and bun retry a failed test once, a failed test file of a package runs once more, alone
-#   (`test_package`). What passes on the rerun passes the step, a `flaky:` line below the step's says so
-# - Postgres-backed tests run against a throwaway database (`gigachad_check_<random>`, dropped on exit) on the
-#   development PostgreSQL, else the production one, whichever is up with its password in ~/.secrets. Without either
-#   they skip and the run says so. POSTGRES_TEST_DATABASE_URL, when set, is used as is
+#   (`--last-failed`), vitest and bun retry a failed test once, a failed bun test file runs once more, alone
+#   (`test_package`, which runs every bun suite). What passes on the rerun passes the step, a `flaky:` line below the
+#   step's says so
+# - A run owns what it creates (`own_run`): its temp folder `gates.<random>`, the TMPDIR of every step, the processes that
+#   have it as TMPDIR, and its PostgreSQL container. An owner process in a session of its own removes them when the run
+#   ends, by itself or by a signal to the script or its process group, SIGKILL included. The run waits for that. A daemon
+#   that must outlive the run needs a TMPDIR of its own
+# - Postgres-backed tests run against a PostgreSQL container of the run: compose.yaml's image, a random loopback port, the
+#   data in RAM and never synced. Without Docker or the image, which is never downloaded, they skip and the run says so; a
+#   container that does not come up is 75. POSTGRES_TEST_DATABASE_URL, when set, is used as is
 # - A worktree uses its main checkout's .venv (factory worktrees have none). Missing node_modules (a worktree whose
 #   copy is still running) are waited for, an empty submodule is copied from the main checkout. A worktree whose
 #   lockfile (bun.lock at the root, src/frontend/package-lock.json) differs from the one its node_modules came from installs
@@ -67,8 +72,9 @@
 #   the every-step rule; of src/frontend/ only the generated file and the packages (the generator's version) do
 # - The root package.json is a bun workspace of genai-host and packages/*: one bun.lock and one node_modules at the root.
 #   packages/<name>/ are libraries with their own package.json, README, types and tests. The `packages` step runs
-#   `bun run types` and `bun test` in each package (with --changed: each one a change reaches); a package change also
-#   reaches genai-host's steps, which import them
+#   `bun run types` and the tests in each package (with --changed: each one a change reaches), agent-factory's without
+#   src/scenarios/, its release's check, and beside the other packages (`check_packages`); a package change also reaches
+#   genai-host's steps, which import them
 # - pi-extensions/ has no packages and no tests of its own: types cover it with genai-host's node_modules
 #   (pi-extensions/tsconfig.json). The factory plugin is not here: it is a Pi user extension, tested in its own repo
 set -euo pipefail
@@ -78,20 +84,75 @@ root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 all_steps=(lint types python frontend genai-host packages openapi)
 known_steps=("${all_steps[@]}" desktop)
 INFRA=75
+cd -- "$root"
+
+# The owner of run $1 (its pid): starts the PostgreSQL container when the run asks for it, waits for the run's end and removes
+# all the run created, its temp folder $2 last. It starts the container itself: a `docker run` killed with the run could
+# still create one after the clean-up.
+own_run() {
+    local run_pid="$1" folder="$2" attempt
+    local container="${folder##*/}"
+    while [[ ! -e $folder/ended ]] && running "$run_pid"; do
+        if [[ -e $folder/postgres-wanted && ! -e $folder/postgres-started ]]; then
+            start_postgres "$container" "$folder" >"$folder/postgres-log" 2>&1 || touch "$folder/postgres-failed"
+            touch "$folder/postgres-started"
+        fi
+        sleep 0.2
+    done
+    [[ ! -e $folder/postgres-wanted ]] || timeout 60 docker rm --force --volumes "$container"
+    # Again while a process that is still ending writes to the folder, or a test left a folder it cannot write to.
+    for ((attempt = 0; attempt < 50; attempt++)); do
+        grep -lzF "TMPDIR=$folder" /proc/[0-9]*/environ | cut -d/ -f3 | grep -vx "$run_pid" | xargs -r kill -KILL
+        rm -rf "$folder" && break
+        find "$folder" -type d ! -perm -u=rwx -exec chmod u+rwx {} \;
+        sleep 0.2
+    done
+}
+
+postgres_image() {
+    sed -nE 's/^ *image: *(postgres:[^ ]+).*/\1/p' compose.yaml
+}
+
+# Starts PostgreSQL as container $1, labelled with the run's folder $2. Losing its data is fine: it never syncs.
+start_postgres() {
+    timeout 60 docker run --detach --pull never --name "$1" --label "gigachad-gates=$2" \
+        --env POSTGRES_PASSWORD=gates --env POSTGRES_DB=gates --env POSTGRES_INITDB_ARGS=--no-sync \
+        --tmpfs /var/lib/postgresql/data --publish 127.0.0.1::5432 "$(postgres_image)" \
+        postgres -c max_connections=300 -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+}
 
 if [[ -z ${GIGACHAD_CHECK_CLEAN:-} ]]; then
+    run_folder="$(mktemp -d "${TMPDIR:-/tmp}/gates.XXXXXX")" || exit "$INFRA"
+    # Without TMPDIR, so that no run's clean-up takes the owner of another for one of its processes.
+    setsid env -i HOME="$HOME" PATH="$PATH" bash -c "
+        source deploy/lib.sh
+        $(declare -f own_run postgres_image start_postgres)
+        own_run $$ $(printf %q "$run_folder")" </dev/null >/dev/null 2>&1 &
     exec nice -n 10 env -i \
         GIGACHAD_CHECK_CLEAN=1 HOME="$HOME" USER="${USER:-$(id -un)}" LANG="${LANG:-C.UTF-8}" TERM="${TERM:-dumb}" \
-        TMPDIR="${TMPDIR:-/tmp}" PATH="$PATH" \
+        TMPDIR="$run_folder" PATH="$PATH" \
         ${FACTORY_SLOT_HELD:+FACTORY_SLOT_HELD="$FACTORY_SLOT_HELD"} \
         ${FACTORY_TEST_JOBS:+FACTORY_TEST_JOBS="$FACTORY_TEST_JOBS"} \
         ${FACTORY_OWN_TESTS:+FACTORY_OWN_TESTS="$FACTORY_OWN_TESTS" FACTORY_CHANGED="${FACTORY_CHANGED:-}"} \
         ${POSTGRES_TEST_DATABASE_URL:+POSTGRES_TEST_DATABASE_URL="$POSTGRES_TEST_DATABASE_URL"} \
-        bash "${BASH_SOURCE[0]}" "$@"
+        bash factory/gates.sh "$@"
 fi
 
-cd -- "$root"
 source deploy/lib.sh
+
+# Tells the run's owner that the run ended, and waits until it removed everything.
+end_run() {
+    local silent_pipe tick
+    # No child process from here on, the owner would kill it: `read` on a pipe nobody writes to stands in for `sleep`.
+    exec {silent_pipe}<> <(:)
+    : >"$TMPDIR/ended"
+    for ((tick = 0; tick < 600; tick++)); do
+        [[ -e $TMPDIR ]] || return 0
+        read -r -t 0.05 -u "$silent_pipe" || true
+    done
+    printf 'note: %s could not be removed\n' "$TMPDIR" >&2
+}
+trap end_run EXIT
 
 changed_mode=0 affected_mode=0 fix=0 reuse=0 dry_run=0
 while [[ ${1:-} == --* ]]; do
@@ -151,7 +212,7 @@ for arg in "$@"; do
     case "$arg" in
         tests/*) python_tests+=("$arg") ;;
         src/frontend/*) frontend_files+=("${arg#src/frontend/}") ;;
-        genai-host/*) genai_host_files+=("./${arg#genai-host/}") ;;  # without ./ bun takes a path as a substring to match
+        genai-host/*) genai_host_files+=("$arg") ;;
         packages/*) package_targets+=("$arg") ;;
     esac
     [[ " ${steps[*]} " == *" $step "* ]] || steps+=("$step")
@@ -397,12 +458,12 @@ is_test_path() {
     [[ $1 =~ \.test\.[a-z]+$|(^|/)(test|tests|__tests__)/ ]]
 }
 
-# The folder whose tests run together and that file $1 belongs to; tests/ holds those of the Python sources.
+# The folder whose tests run together and that file or folder $1 belongs to; tests/ holds those of the Python sources.
 test_root() {
     case "$1" in
         packages/*) cut -d/ -f1,2 <<<"$1" ;;
         src/frontend/*) echo src/frontend ;;
-        genai-host/*) echo genai-host ;;
+        genai-host|genai-host/*) echo genai-host ;;
         *) echo tests ;;
     esac
 }
@@ -495,7 +556,7 @@ narrow_to_affected_tests() {
         case "$file" in
             tests/test_*.py|tests/*/test_*.py) ! is_narrowed python || python_tests+=("$file") ;;
             src/frontend/*.test.*) ! is_narrowed frontend || frontend_files+=("${file#src/frontend/}") ;;
-            genai-host/*.test.*) ! is_narrowed genai-host || genai_host_files+=("./${file#genai-host/}") ;;
+            genai-host/*.test.*) ! is_narrowed genai-host || genai_host_files+=("$file") ;;
             packages/*.test.*) [[ " ${package_dirs[*]} " == *" $(test_root "$file")/ "* ]] || package_tests+=("$file") ;;
         esac
     done <<<"$affected"
@@ -506,40 +567,30 @@ if [[ $affected_mode -eq 1 && -n $base ]]; then
     narrow_to_affected_tests
 fi
 
-# A throwaway database for the Postgres-backed tests, its URL on stdout, nothing when no PostgreSQL is up.
-throwaway_database() {
-    local profile url
-    load_secrets
-    for profile in development production; do
-        postgres_profile "$profile"
-        [[ -n ${!password_var:-} ]] && port_open "$pg_host:$pg_port" || continue
-        url="postgresql://${USER}:${!password_var}@${pg_host}:${pg_port}/postgres"
-        CHECK_ADMIN_URL="$url" "$python" - <<'PY' && return 0
-import os, secrets
-import psycopg
-from psycopg.conninfo import make_conninfo
-
-admin = os.environ["CHECK_ADMIN_URL"]
-name = f"gigachad_check_{secrets.token_hex(6)}"
-with psycopg.connect(admin, autocommit=True) as database:
-    database.execute(f'CREATE DATABASE "{name}"')
-print(make_conninfo(admin, dbname=name))
-PY
-    done
-    return 0
-}
-
-drop_database() {
-    CHECK_DATABASE_URL="$1" "$python" - <<'PY' || true
-import os
-import psycopg
-from psycopg.conninfo import conninfo_to_dict, make_conninfo
-
-url = os.environ["CHECK_DATABASE_URL"]
-name = conninfo_to_dict(url)["dbname"]
-with psycopg.connect(make_conninfo(url, dbname="postgres"), autocommit=True) as database:
-    database.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
-PY
+# The URL of the run's PostgreSQL container on stdout, nothing when Docker or the image is missing. Its owner (`own_run`)
+# starts the container. Fails with the reason on stdout when Docker cannot bring it up.
+postgres_url() {
+    local container="${TMPDIR##*/}" log="$TMPDIR/postgres-log" image error
+    image="$(postgres_image)"
+    if ! command -v docker >/dev/null; then
+        printf 'note: Docker is missing, the Postgres-backed tests skip\n' >&2
+        return
+    fi
+    if ! error="$(docker image inspect "$image" 2>&1 >/dev/null)"; then
+        [[ $error == *'No such image'* ]] || { infra "Docker does not answer: ${error##*$'\n'}"; return; }
+        printf 'note: the image %s is missing, the Postgres-backed tests skip\n' "$image" >&2
+        return
+    fi
+    touch "$TMPDIR/postgres-wanted"
+    wait_until 350 0.2 test -e "$TMPDIR/postgres-started" || true
+    # Over TCP: while the image sets up the database, its server listens on the unix socket alone.
+    if [[ -e $TMPDIR/postgres-failed ]] || ! wait_until 300 0.2 docker exec "$container" pg_isready --quiet --host 127.0.0.1 2>>"$log"; then
+        cat "$log" >&2
+        docker logs --tail 20 "$container" >&2 || true
+        infra "the PostgreSQL container did not come up: $(grep -im1 error "$log" || echo 'it does not answer')"
+        return
+    fi
+    printf 'postgresql://postgres:gates@%s/gates\n' "$(docker port "$container" 5432)"
 }
 
 # Runs a command; --dry-run prints it instead.
@@ -632,13 +683,7 @@ step_python() {
     has_no_affected_test python ${#python_tests[@]} && return
     workers="$(test_workers)"
     if [[ -z $url && $dry_run -eq 0 ]]; then
-        url="$(throwaway_database)"
-        if [[ -n $url ]]; then
-            check_database="$url"
-            trap 'drop_database "$check_database"' EXIT
-        else
-            printf 'note: no PostgreSQL is up, the Postgres-backed tests skip\n' >&2
-        fi
+        url="$(postgres_url)" || { printf '%s\n' "$url"; return "$INFRA"; }
     fi
     cache="$(mktemp -d)"
     # Each worker has a database of its own (tests/conftest.py).
@@ -674,66 +719,69 @@ step_frontend() {
 }
 
 step_genai_host() {
-    local status=0
     has_no_affected_test genai-host ${#genai_host_files[@]} && return
     need_node_modules . || return
-    (cd genai-host && slot_run bun test "${genai_host_files[@]}") || status=1
-    return "$status"
+    test_package genai-host "${genai_host_files[@]}"
 }
 
-# Runs $1, a package's test file or `packages/NAME:SCRIPT`, in the package's folder.
-run_package_target() {
-    local target="$1" path
-    path="${target#packages/*/}"
+# Runs $1, `packages/NAME:SCRIPT`, in the package's folder.
+run_package_script() {
+    local target="$1"
     case "$target" in
-        *.test.*) test_package "$target" "./$path" ;;
-        *:test) test_package "$target" ;;
-        *:types) run_in_package "$target" run bun run types ;;
-        *) run_in_package "$target" slot_run bun run "${target##*:}" ;;
+        *:test) run_package_suite "${target%:test}" ;;
+        *:types) run_in_folder "$target" run bun run types ;;
+        *) run_in_folder "$target" slot_run bun run "${target##*:}" ;;
     esac
 }
 
-# A package with a `gates` script owns its checks (agent-factory: types, tests without scenarios).
-owns_its_checks() {
-    grep -q '"gates":' "$1/package.json"
+# Runs every test file of package folder $1.
+run_package_suite() {
+    local files tests
+    files="$(package_test_files "$1")" || return
+    mapfile -t tests < <(printf '%s' "$files")
+    run_package_tests "$1" "${tests[@]}"
 }
 
-# Runs package folder $1's test files $2... as its full test run does: agent-factory's without the scenarios and each
-# file in a process of its own.
+# Runs package folder $1's test files $2..., without agent-factory's end-to-end scenarios: they are its release's check.
 run_package_tests() {
-    local dir="$1" file files=() target="$1:test" options=()
+    local dir="$1" file files=()
     for file in "${@:2}"; do
-        [[ $file == "$dir"/src/scenarios/* ]] || files+=("./${file#"$dir"/}")
+        [[ $file == packages/agent-factory/src/scenarios/* ]] || files+=("$file")
     done
-    [[ ${#files[@]} -gt 0 ]] || return 0
-    if owns_its_checks "$dir"; then
-        target="$dir:gates"
-        options+=(--parallel="$(test_workers)")
-    fi
-    test_package "$target" "${options[@]}" "${files[@]}"
+    [[ ${#files[@]} -eq 0 ]] || test_package "$dir:test" "${files[@]}"
 }
 
 # Printed before failed test files run again; what failed above it is settled by the runs below (`failed_bun_targets`).
 RERUN_MARK='-- running the failed test files again, each alone'
 
-# Runs `bun test` with arguments $2... for target $1. Its failed test files run once more, each alone, and it passes when
-# all of them pass then: --retry repeats a failed test, but not an error between tests, as a loaded machine causes.
+# Milliseconds a bun test may take that sets no limit itself. Bun's default of 5 s is too short on a loaded machine: tests
+# that start workers or processes took up to 14 s at a load of 100. A preload's setDefaultTimeout (agent-factory) wins.
+BUN_TEST_TIMEOUT_MS=60000
+
+# Runs the bun test files $2..., all of the folder when none is given, for target $1: genai-host or `packages/NAME:test`.
+# Failed test files run once more, each alone, and the target passes when all of them pass then: --retry repeats a failed
+# test, but not an error between tests, as a loaded machine causes.
 test_package() {
-    local target="$1" output status=0 file files=() flaky=()
+    local target="$1" tests=("${@:2}") folder output status=0 file files=() flaky=()
+    local bun_test=(bun test --retry=1 --timeout="$BUN_TEST_TIMEOUT_MS")
+    [[ ${#tests[@]} -ne 1 ]] || target="${tests[0]}"
+    folder="$(test_root "${target%:*}")"
+    # Without ./ bun takes a path as a substring to match.
+    tests=("${tests[@]/#"$folder"\//./}")
     # A file, not a pipe: a process that a test leaves behind would keep a pipe open.
     output="$(mktemp)"
-    run_in_package "$target" slot_run bun test --retry=1 "${@:2}" >"$output" 2>&1 || status=1
-    # Without its last line the run broke off, by a test that exits the process: the files after it never ran.
+    run_in_folder "$target" slot_run "${bun_test[@]}" --parallel="$(test_workers)" "${tests[@]}" >"$output" 2>&1 || status=1
+    # Without its last line the run broke off, by a test that exits the only worker: the files after it never ran.
     if [[ $status -ne 0 ]] && ! grep -qE '^Ran [0-9]+ tests? across ' "$output"; then
         printf -- '-- broke off: %s\n' "$target" >>"$output"  # read by `failed_bun_targets`
     fi
     cat "$output"
-    mapfile -t files < <(failed_bun_targets packages <"$output" | sort -u)
+    mapfile -t files < <(failed_bun_targets "$folder" <"$output" | sort -u)
     if [[ $status -ne 0 ]] && are_test_files "${files[@]}"; then
         printf '\n%s\n' "$RERUN_MARK"
         status=0
         for file in "${files[@]}"; do
-            if run_in_package "$file" slot_run bun test --retry=1 "./${file#packages/*/}"; then flaky+=("$file"); else status=1; fi
+            if run_in_folder "$file" slot_run "${bun_test[@]}" "./${file#"$folder"/}"; then flaky+=("$file"); else status=1; fi
         done
         [[ ${#flaky[@]} -eq 0 ]] || printf 'flaky: passed when run again alone: %s\n' "${flaky[*]}"
     fi
@@ -750,13 +798,14 @@ are_test_files() {
     done
 }
 
-# Runs the command $2... in the folder of the package that target $1 names, and names the target when it fails.
-run_in_package() {
-    local target="$1" name command=("${@:2}")
-    name="$(cut -d/ -f2 <<<"${target%:*}")"
-    printf -- '-- packages/%s\n' "$name"
+# Runs the command $2... in the folder of the package, or genai-host, that target $1 belongs to, and names the target when
+# it fails.
+run_in_folder() {
+    local target="$1" folder command=("${@:2}")
+    folder="$(test_root "${target%:*}")"
+    [[ $folder != packages/* ]] || printf -- '-- %s\n' "$folder"
     # Tests start a Pi engine service from a temp HOME: mise still has to find its tools and trust its config there.
-    (cd "packages/$name" && MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}" \
+    (cd "$folder" && MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}" \
         MISE_TRUSTED_CONFIG_PATHS="$HOME/.config/mise" "${command[@]}") && return 0
     printf -- '-- failed: %s\n' "$target"  # read by `failed_bun_targets`
     return 1
@@ -771,41 +820,70 @@ package_test_files() {
     done <<<"$files"
 }
 
-# With --affected: every package's types, the tests of those in `package_dirs` and the affected tests of the others.
-affected_package_checks() {
-    local status=0 manifest dir files tests
-    for manifest in packages/*/package.json; do
-        dir="${manifest%/package.json}"
-        run_package_target "$dir:types" || status=1
-        if [[ " ${package_dirs[*]} " == *" $dir/ "* ]]; then
-            files="$(package_test_files "$dir")" || return
-            mapfile -t tests < <(printf '%s' "$files")
+# The types and every test of package folder $1.
+check_package() {
+    local status=0
+    run_package_script "$1:types" || status=1
+    run_package_suite "$1" || status=1
+    return "$status"
+}
+
+# With --affected: the types of package folder $1 and its affected tests, every test when it is in `package_dirs`.
+check_affected_package() {
+    local dir="$1" status=0 tests
+    if [[ " ${package_dirs[*]} " == *" $dir/ "* ]]; then
+        check_package "$dir"
+        return
+    fi
+    run_package_script "$dir:types" || status=1
+    mapfile -t tests < <(printf '%s\n' "${package_tests[@]}" | grep "^$dir/")
+    run_package_tests "$dir" "${tests[@]}" || status=1
+    return "$status"
+}
+
+# Runs check $1 for the package folders $2... in turn, and beside them for agent-factory, whose suite takes longer than
+# the others together. Its output follows theirs.
+check_packages() {
+    local check="$1" status=0 dir factory_pid="" factory_output
+    factory_output="$(mktemp)"
+    for dir in "${@:2}"; do
+        [[ -f $dir/package.json ]] || continue
+        if [[ $dir == packages/agent-factory ]]; then
+            "$check" "$dir" >"$factory_output" 2>&1 &
+            factory_pid=$!
         else
-            mapfile -t tests < <(printf '%s\n' "${package_tests[@]}" | grep "^$dir/")
+            "$check" "$dir" || status=1
         fi
-        run_package_tests "$dir" "${tests[@]}" || status=1
+    done
+    [[ -z $factory_pid ]] || wait "$factory_pid" || status=1
+    cat "$factory_output"
+    rm -f "$factory_output"
+    return "$status"
+}
+
+# The scripts and test files the arguments name, the files of one package in one run.
+named_package_checks() {
+    local status=0 target dir tests
+    for target in "${package_targets[@]}"; do
+        [[ $target == *.test.* ]] || run_package_script "$target" || status=1
+    done
+    for dir in packages/*; do
+        mapfile -t tests < <(printf '%s\n' "${package_targets[@]}" | grep "^$dir/.*\.test\.")
+        [[ ${#tests[@]} -eq 0 ]] || test_package "$dir:test" "${tests[@]}" || status=1
     done
     return "$status"
 }
 
 # Each package's types and tests (packages come from the root install), or only the targets the arguments name.
 step_packages() {
-    local status=0 dir target targets=("${package_targets[@]}")
     need_node_modules . || return
     if [[ $affected_mode -eq 1 ]]; then
-        affected_package_checks
-        return
+        check_packages check_affected_package packages/*
+    elif [[ ${#package_targets[@]} -gt 0 ]]; then
+        named_package_checks
+    else
+        check_packages check_package "${package_dirs[@]%/}"
     fi
-    if [[ ${#targets[@]} -eq 0 ]]; then
-        for dir in "${package_dirs[@]%/}"; do
-            [[ -f $dir/package.json ]] || continue
-            if owns_its_checks "$dir"; then targets+=("$dir:gates"); else targets+=("$dir:types" "$dir:test"); fi
-        done
-    fi
-    for target in "${targets[@]}"; do
-        run_package_target "$target" || status=1
-    done
-    return "$status"
 }
 
 # The generated API types match what the backend's schema generates now.
@@ -923,10 +1001,8 @@ summary() {
 
 # The test files and package scripts that failed in the log on stdin of `bun test` runs, $1 the folder they start in.
 # - bun prints a file's name (`src/x.test.ts:`) above its results, and all failures again, without files, at the end
-# - agent-factory's own test runner prints `== src/x.test.ts: failed`
-# - bun names a script that failed inside `gates`, but not one that exits 2, as tsc does: its errors stand for `types`
-# - with --parallel, bun names a file whose process died only in a `✗` line
-# - a failed package command that named neither, or broke off, counts as a whole
+# - bun names a file whose worker died only in a `✗` line
+# - a failed command that named no file, or broke off, counts as a whole. One of a single file is that file
 # - failures above $RERUN_MARK do not count: the files ran again below it
 failed_bun_targets() {
     awk -v folder="$1" -v rerun_mark="$RERUN_MARK" '
@@ -939,10 +1015,7 @@ failed_bun_targets() {
         /^[0-9]+ tests? failed:$/ { file = "" }
         /^(\(fail\)|# Unhandled error)/ && file != "" { add(file) }
         /^✗ [^ ]+\.test\.[a-z]+ \(worker crashed/ { add(folder "/" $2) }
-        /^== [^ ]+: failed$/ { add(folder "/" substr($2, 1, length($2) - 1)) }
-        /^error: script "[^"]+" exited/ && $3 != "\"gates\"" { gsub(/"/, "", $3); add(folder ":" $3) }
-        /^([^ ]+\([0-9]+,[0-9]+\): )?error TS[0-9]+/ { add(folder ":types") }
-        /^-- failed: / && !is_named { add($3) }
+        /^-- failed: / && (!is_named || $3 ~ /\.test\./) { add($3) }
         /^-- broke off: / { add($4) }
     '
 }
@@ -997,9 +1070,8 @@ rerun_commands() {
 }
 
 logs="$(mktemp -d)"
-trap 'rm -rf "$logs"' EXIT
 kept="$(git rev-parse --git-common-dir)/check-logs/$(date +%Y%m%d-%H%M%S)-$$"
-declare -A pids
+declare -A pids exit_codes
 # The desktop build rewrites next-env.d.ts and .next/types, which the types step reads: it starts after the others end.
 start_step() {
     local step=$1
@@ -1011,6 +1083,10 @@ start_step() {
     fi
     pids[$step]=$!
 }
+wait_for_step() {
+    exit_codes[$1]=0
+    wait "${pids[$1]}" || exit_codes[$1]=$?
+}
 # Before any step starts: they check, and --reuse records, the repaired files.
 if [[ $fix -eq 1 && " ${steps[*]} " == *" lint "* ]] && ! has_passed_before lint; then
     fix_changed_files >"$logs/fix" 2>&1
@@ -1019,12 +1095,16 @@ fi
 for step in "${steps[@]}"; do
     [[ $step == desktop ]] || start_step "$step"
 done
-while [[ -n "$(jobs -r)" ]]; do sleep 1; done
-[[ " ${steps[*]} " != *" desktop "* ]] || start_step desktop
+for step in "${steps[@]}"; do
+    [[ $step == desktop ]] || wait_for_step "$step"
+done
+if [[ " ${steps[*]} " == *" desktop "* ]]; then
+    start_step desktop
+    wait_for_step desktop
+fi
 failed=() broken=() reasons=()
 for step in "${steps[@]}"; do
-    code=0
-    wait "${pids[$step]}" || code=$?
+    code=${exit_codes[$step]}
     if [[ $code -eq $INFRA ]]; then
         broken+=("$step")
         reasons+=("$(tail -n 1 "$logs/$step")")

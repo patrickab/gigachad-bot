@@ -14,7 +14,8 @@
 // - Directives are `<fake-pi>{json step}</fake-pi>` blocks, written only by the exported builders below; they play
 //   in prompt order within one turn, in the records the real Pi emits
 // - `abort` ends a running turn at once as Pi does: assistant `stopReason: "aborted"`, `agent_settled` with `aborted`;
-//   it answers once settled and leaves the queues as they are
+//   it answers once settled and leaves the queues as they are. `busyUntilAborted` may hold the `agent_settled` back
+//   while the fake is idle already: the moment in which the service still takes the turn for running
 // - A `prompt` while a turn runs without `streamingBehavior` is refused with Pi's error
 // - `steer` / `follow_up` / a busy prompt's `streamingBehavior` queue user messages (`queue_update`); a turn reads one
 //   steer after each tool result, `revealSteer` reads the oldest, and when the script ends every queued steer, then
@@ -151,6 +152,7 @@ export const DEFAULT_STREAM_PAUSE_MS = 300;
 
 const FAKE_PI_VERSION = "0.84.3";
 const FAKE_CONTEXT_WINDOW_TOKENS = 200_000;
+const FILE_POLL_INTERVAL_MS = 20;
 const ABORTED_ERROR_MESSAGE = "Request was aborted";
 const BUSY_PROMPT_ERROR =
   "Agent is already processing. Specify streamingBehavior ('steer' or 'followUp') to queue the message.";
@@ -242,7 +244,7 @@ type FakePiStep =
   | ToolStep
   | ({ kind: "codemode" } & CodemodeScript)
   | { kind: "fail"; message: string }
-  | { kind: "busy" }
+  | { kind: "busy"; settledHeldBy?: string }
   | { kind: "reportUsage"; totalTokens: number[]; pauseMs: number }
   | { kind: "reply"; text: string }
   | { kind: "outsideReply"; text: string; heldBy?: string }
@@ -332,9 +334,12 @@ export function failingTurn(message: string): string {
   return directive({ kind: "fail", message });
 }
 
-/** Keeps the turn running, without settling, until an `abort` request arrives. */
-export function busyUntilAborted(): string {
-  return directive({ kind: "busy" });
+/**
+ * Keeps the turn running, without settling, until an `abort` request arrives. With `settledHeldBy` the fake is then
+ * idle but emits its `agent_settled` only once that file exists.
+ */
+export function busyUntilAborted(options: { settledHeldBy?: string } = {}): string {
+  return directive({ kind: "busy", ...options });
 }
 
 /** Live token totals the `reportUsage` scenario streams, one per text delta. */
@@ -682,6 +687,10 @@ class DialogAnswers {
   }
 }
 
+async function untilFileExists(path: string): Promise<void> {
+  while (!existsSync(path)) await Bun.sleep(FILE_POLL_INTERVAL_MS);
+}
+
 function untilAborted(signal: AbortSignal): Promise<void> {
   return new Promise((resolveWait) => {
     if (signal.aborted) return resolveWait();
@@ -800,6 +809,8 @@ abstract class TurnPlayer {
   private openMessageUsage: PiRecord = FAKE_PI_UNREPORTED_USAGE;
   private readonly toolCallIds: string[] = [];
   protected readonly answerTexts: string[] = [];
+  /** The file the turn's `agent_settled` waits for, if any. */
+  protected settledHeldBy: string | undefined;
   protected readonly emit: (record: PiRecord) => void;
   protected readonly signal: AbortSignal;
 
@@ -863,6 +874,7 @@ abstract class TurnPlayer {
         return this.streamText([JSON.stringify(toolNames)], 0);
       }
       case "busy":
+        this.settledHeldBy = step.settledHeldBy;
         return untilAborted(this.signal);
       case "reportUsage":
         return this.streamUsage(step.totalTokens, step.pauseMs);
@@ -1573,7 +1585,7 @@ type NativeTurnHost = {
   finishMessage(message: PiRecord): Promise<void>;
   /** Runs the `context` handlers, as Pi does before a model call. */
   requestModel(): Promise<void>;
-  settle(isAborted: boolean): void;
+  settle(isAborted: boolean, settledHeldBy: string | undefined): Promise<void>;
   compact(summary: string): void;
 };
 
@@ -1637,7 +1649,7 @@ class NativeTurnPlayer extends TurnPlayer {
   }
 
   protected async settle(extra: PiRecord = {}): Promise<void> {
-    this.host.settle(extra.aborted === true);
+    await this.host.settle(extra.aborted === true, this.settledHeldBy);
   }
 
   /** As Pi: a threshold compaction runs once an assistant message ended. */
@@ -1674,7 +1686,7 @@ async function outsideAnswerOf(model: PiModel, messages: PiRecord[]): Promise<Pi
     const scripted = messages.slice(0, -1).flatMap((message) => stepsOf(contentText(message.content))).findLast((earlierStep) => earlierStep.kind === "outsideReply");
     if (scripted?.heldBy !== undefined) {
       await writeFile(`${scripted.heldBy}.asked`, "");
-      while (!existsSync(scripted.heldBy)) await Bun.sleep(20);
+      await untilFileExists(scripted.heldBy);
     }
     return answerText(scripted?.text ?? `${FAKE_PI_REPLY_PREFIX}${question}`);
   }
@@ -2013,7 +2025,7 @@ class NativeFakePi {
       conversationLength: () => this.session.messages().filter((message) => message.role !== "system").length,
       finishMessage: (message) => this.finishMessage(message),
       requestModel: () => this.runContextHandlers(),
-      settle: (isAborted) => this.settle(run, isAborted),
+      settle: (isAborted, settledHeldBy) => this.settle(run, isAborted, settledHeldBy),
       compact: (summary) => this.compact(summary),
     };
     const player = new NativeTurnPlayer(setup, host);
@@ -2028,10 +2040,11 @@ class NativeFakePi {
     this.session.appendMessage(stamped);
   }
 
-  private settle(run: NativeRun, isAborted: boolean): void {
+  private async settle(run: NativeRun, isAborted: boolean, settledHeldBy: string | undefined): Promise<void> {
     emitRecord({ type: "agent_end", messages: [], willRetry: false });
     for (const message of this.pendingCustomMessages.splice(0)) this.appendCustomMessage(message);
     if (this.run === run) this.run = null;
+    if (settledHeldBy !== undefined) await untilFileExists(settledHeldBy);
     emitRecord({ type: "agent_settled", aborted: isAborted });
   }
 

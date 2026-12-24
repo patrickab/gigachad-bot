@@ -13,7 +13,8 @@ disk, and only after storage has been checked and found not to own the path.
 
 ``/raw`` revalidates on every open: an unchanged file answers 304 from its
 metadata alone, and a byte range (pdf.js fetches the pages it renders first)
-reads only that slice. Handlers are plain ``def``, so their blocking storage
+reads only that slice. ``assets.py`` serves its assets through ``StoredAsset`` too.
+Handlers are plain ``def``, so their blocking storage
 reads run in the threadpool instead of stalling the event loop.
 """
 
@@ -119,18 +120,18 @@ class _StoredFile:
         raise NotImplementedError
 
     def response(self, request: Request) -> Response:
+        """The content, a range of it or a 304. Raises StorageNotFoundError when it was deleted since the metadata was read."""
         if (unchanged := not_modified(request, self.etag)) is not None:
             return unchanged
         headers = {"Content-Disposition": "inline", "Accept-Ranges": "bytes", "Cache-Control": REVALIDATE}
         span = _byte_range(request, self.etag, self.size)
-        with http_errors((StorageNotFoundError, 404, "File not found")):
-            if span is None:
-                content, etag = self.read()
-                if etag is not None:
-                    headers["ETag"] = etag
-                return Response(content=content, media_type=self.media_type, headers=headers)
-            start, end = span
-            content = self.read_range(start, end - start)
+        if span is None:
+            content, etag = self.read()
+            if etag is not None:
+                headers["ETag"] = etag
+            return Response(content=content, media_type=self.media_type, headers=headers)
+        start, end = span
+        content = self.read_range(start, end - start)
         headers |= {"ETag": self.etag, "Content-Range": f"bytes {start}-{start + len(content) - 1}/{self.size}"}
         return Response(content=content, status_code=206, media_type=self.media_type, headers=headers)
 
@@ -163,14 +164,14 @@ class _StoredDocument(_StoredFile):
 
 
 @dataclass(frozen=True)
-class _StoredAsset(_StoredFile):
-    """A binary asset (PDFs, MinerU output), its ETag is the content hash the asset store keeps."""
+class StoredAsset(_StoredFile):
+    """A binary asset (uploads, PDFs, MinerU output), its ETag is the content hash the asset store keeps."""
 
     assets: AssetStore
     asset: Asset
 
     @classmethod
-    def of(cls, assets: AssetStore, asset: Asset, media_type: str) -> "_StoredAsset":
+    def of(cls, assets: AssetStore, asset: Asset, media_type: str) -> "StoredAsset":
         return cls(f'"{asset.sha256}"', asset.size_bytes, media_type, assets, asset)
 
     def read(self) -> tuple[bytes, str | None]:
@@ -220,7 +221,7 @@ def _raw_source(path: str, roots: FileRoots, docs: DataStore, assets: AssetStore
         # Binary assets live in the `assets` table under the same key `document_meta` returns.
         asset = assets.stat(key)
         if asset is not None:
-            return _StoredAsset.of(assets, asset, mime_for(path))
+            return StoredAsset.of(assets, asset, mime_for(path))
     return _HostFile(resolve_allowed(path, roots))
 
 
@@ -232,7 +233,8 @@ def read_raw(
     docs: DataStore = Depends(get_document_store),
     assets: AssetStore = Depends(get_asset_store),
 ) -> Response:
-    return _raw_source(path, roots, docs, assets).response(request)
+    with http_errors((StorageNotFoundError, 404, "File not found")):
+        return _raw_source(path, roots, docs, assets).response(request)
 
 
 @router.post("/annotations", response_model=AnnotationCanvas)

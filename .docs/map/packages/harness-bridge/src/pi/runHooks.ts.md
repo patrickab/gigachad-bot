@@ -49,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConnectionRunHooks`](#interface-ConnectionRunHooks) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/runHooks.ts:68-151` |
+| [`ConnectionRunHooks`](#interface-ConnectionRunHooks) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/runHooks.ts:69-152` |
 
 <a id="interface-ConnectionRunHooks"></a>
 
-**`ConnectionRunHooks`** · `packages/harness-bridge/src/pi/runHooks.ts:68-151` · class · ×1 files · ×2 uses
+**`ConnectionRunHooks`** · `packages/harness-bridge/src/pi/runHooks.ts:69-152` · class · ×1 files · ×2 uses
 
 ```ts
 export class ConnectionRunHooks

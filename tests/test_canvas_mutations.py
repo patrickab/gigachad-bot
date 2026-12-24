@@ -1,14 +1,18 @@
 """Focused PostgreSQL coverage for canvas mutation sequencing and delivery."""
 
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 import json
+from threading import Barrier
 from uuid import UUID, uuid4
 
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
 from psycopg_pool import ConnectionPool
 import pytest
 
-from backend.routes.canvases import stream_canvas, submit_mutations
+from backend.routes.canvases import router, stream_canvas, submit_mutations
+from backend.routes.deps import get_canvas_store
 from backend.routes.schemas import CanvasMutationBatchRequest
 from backend.sync import ChangeBroker
 from lib.canvas_store import CanvasMutation, CanvasMutationStore, InvalidCanvasSnapshot
@@ -115,6 +119,53 @@ def test_legacy_canvas_reads_with_the_ids_its_first_write_persists(postgres_pool
         "attachments": [{"id": "pdf-1", "kind": "pdf", "path": "files/a.pdf", "x": 30, "y": 40, "width": 500}],
         "strokes": [{**legacy_stroke, "id": stroke_ids[1]}],
         "texts": [{"id": "text-1", "x": 1, "y": 2, "text": "legacy", "width": 240, "height": 80}],
+    }
+
+
+def test_unknown_top_level_field_survives_a_batch_but_is_not_answered(postgres_pool):
+    user_id = create_user(postgres_pool, "unknown@example.test")
+    key = "notes/newer.canvas"
+    _canvas(postgres_pool, user_id, key, {**EMPTY, "viewport": None, "layers": [{"name": "ink"}]})
+    store = CanvasMutationStore(UserScope(postgres_pool, user_id))
+    mutation = _text("first")
+    store.apply(key, [mutation])
+
+    written = {**EMPTY, "texts": [{**mutation.value, "id": mutation.entity_id}]}
+    assert json.loads(_stored(postgres_pool, user_id, key)) == {**written, "layers": [{"name": "ink"}]}
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[get_canvas_store] = lambda: store
+    assert TestClient(app).get(f"/api/canvases/{key}").json() == {"revision": 1, "document": written}
+
+
+def test_concurrent_batches_all_land_in_the_order_of_the_log(postgres_pool):
+    user_id = create_user(postgres_pool, "concurrent@example.test")
+    key = "notes/board.canvas"
+    _canvas(postgres_pool, user_id, key, EMPTY)
+    store = CanvasMutationStore(UserScope(postgres_pool, user_id))
+    writers, batches_per_writer = 4, 5
+    start = Barrier(writers)
+
+    def write(writer: int) -> list[int]:
+        start.wait(timeout=10)
+        return [
+            store.apply(key, [
+                _text(f"{writer}-{batch}"),
+                CanvasMutation(uuid4(), "upsert", "text", "shared", {"text": f"last {writer}-{batch}", "width": 1, "height": 1}),
+            ])
+            for batch in range(batches_per_writer)
+        ]
+
+    with ThreadPoolExecutor(writers) as executor:
+        revisions = [revision for written in executor.map(write, range(writers)) for revision in written]
+
+    batch_count = writers * batches_per_writer
+    assert sorted(revisions) == list(range(1, batch_count + 1))
+    document, revision = store.snapshot(key)
+    replayed = {mutation.entity_id: mutation.value for batch in store.replay(key, 0) for mutation in batch.mutations}
+    assert (document, revision) == ({**EMPTY, "texts": list(replayed.values())}, batch_count)
+    assert {f"{writer}-{batch}" for writer in range(writers) for batch in range(batches_per_writer)} < {
+        text["text"] for text in document["texts"]
     }
 
 
