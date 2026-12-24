@@ -17,6 +17,7 @@ Invariants:
 
 Facts:
 - Each listener runs one at a time with 2 s of rest after it, because a read starts a factory process on the host while a busy factory notifies twice a second
+- A run that returns undefined counts as having read nothing and takes no rest
 - Notices during a run or its rest become a single further run
 - The socket stays 2 s after the last listener leaves, so a remount keeps it
 - The pacing does not catch a listener's rejection: a failed run becomes an unhandled rejection

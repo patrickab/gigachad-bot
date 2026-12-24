@@ -2,7 +2,7 @@
 
 Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events.
 
-Pi sessions run in a long-lived service process per state dir, so they outlive the program that started them. Every engine connection goes through this client, which starts the service when none runs and swaps an outdated one for a new one as soon as it is idle.
+Pi sessions run in a long-lived service process per state dir, so they outlive the program that started them. Every engine connection goes through this client. By default it starts the service when none runs and swaps an outdated one for a new one as soon as it is idle; a client that must not own the service only waits for one another process starts.
 
 Consumes:
 - The service's frame protocol, socket path and entry script
@@ -14,6 +14,7 @@ Provides:
 - Stopping the service of a state dir and waiting until its process is gone
 
 Invariants:
+- A client with `runningServiceOnly` never starts or replaces a service, at connect or reconnect: it waits its `waitMs` for one, then rejects `unavailable`, and uses an older one as it is
 - A service counts as older when its protocol version is lower or it lacks a method this client serves
 - A busy older service is used as it is; calls to a method it lacks reject `outdated` until it runs no turn
 - A service serving another agent dir is refused `invalid_input`
@@ -25,6 +26,7 @@ State:
 Facts:
 - A started service keeps the environment and Pi command of the client that started it
 - Events without a cursor subscribe at the call, not at the first read; an unread subscription stays open on the service until ended or the connection closes
+- Only method calls reconnect a closed connection; events use the current one and fail `unavailable`
 - Replacing a service ends open event iterations `unavailable`; the consumer resumes them from its cursor
 - Closing the connection from this side ends iterations as done, a lost connection rejects them `unavailable`
 - The service's output goes to `service.log` in the state dir; start failures name that file

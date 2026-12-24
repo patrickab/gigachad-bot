@@ -11,6 +11,7 @@ Provides:
 - Reading, writing, listing and removing task records
 - The lock that whoever checks a task's state and then acts on it must hold
 - The rules for tags, which group tasks by path-like prefixes
+- Reading only the records of known task ids, and finding a task by its id or unique prefix without parsing the others
 
 Invariants:
 - A spawned runner holds the task's lock until it exits
@@ -25,6 +26,7 @@ Facts:
 - A record without a role is a coder's
 - The stored start command is sent again when a task that never reached a state is retried
 - Finding a task by its session reads every record
+- Listing reads every record ever written, so a caller that knows its ids asks for those alone
 
 ## Directory
 

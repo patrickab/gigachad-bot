@@ -101,7 +101,7 @@ The first message in an empty tab creates a thread, an agent conversation stored
 | [`subagents.ts`](pi/subagents.ts.md)                                 | Turns a thread's items into the list of subagents it started, with their status, cost, times and details. |
 | [`types.ts`](pi/types.ts.md)                                         | Defines the shapes of Pi's custom messages, commands, models and blocking dialogs as the Pi tab reads them. |
 | [`useBrainstorm.ts`](pi/useBrainstorm.ts.md)                         | Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions. |
-| [`useFastLaneTasks.ts`](pi/useFastLaneTasks.ts.md)                   | Loads a repository's fast-lane factory tasks for the Plans tab and keeps them current. |
+| [`useFastLaneTasks.ts`](pi/useFastLaneTasks.ts.md)                   | Gives the Plans tab a repository's fast-lane factory tasks and the time they were read. |
 | [`usePiSidebar.tsx`](pi/usePiSidebar.tsx.md)                         | Builds the sidebar's Sessions folders: which agent sessions belong to a repository, their status, pins and deletes. |
 | [`useSessionWaves.ts`](pi/useSessionWaves.ts.md)                     | Loads the factory work of one agent session: its waves, plans, agents and brainstorm, for the Factory panel. |
 | [`useSkillCommands.ts`](pi/useSkillCommands.ts.md)                   | Supplies the message composer's `/` commands and `@` file suggestions, including the user's skill library. |

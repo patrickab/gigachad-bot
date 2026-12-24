@@ -1,7 +1,7 @@
 """`/api/threads/{thread_id}/workspace`: a thread's factory workspace and its live preview (contract thread-workspaces).
 
 - Every route needs host access and the thread's ownership (`owned_thread`: another user's or unknown answers 404)
-- In a preview (contract own-threads) a thread it did not create answers 409 on `review` and `land`; `preview/select`
+- In a preview (contract own-threads) a thread it did not create answers 409 on `review`, `land` and `rename`; `preview/select`
   answers its state like `GET` and starts nothing, as the browser selects whenever a tab comes to the front
 - Answers the workspace (`lib.thread_workspaces`) with its preview (`lib.workspace_preview`); an ended workspace
   (landed, released) has no preview
@@ -87,7 +87,7 @@ async def post_land(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
     return await _state_of(workspace)
 
 
-@router.post("/{thread_id}/workspace/rename")
+@router.post("/{thread_id}/workspace/rename", dependencies=[changes_thread])
 async def post_rename(thread_id: OwnedThread, pool: Pool, body: RenameWorkspace) -> ThreadWorkspaceState:
     with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE)):
         workspace = await factory_result(thread_workspaces.rename(pool, thread_id, body.branch.strip()))

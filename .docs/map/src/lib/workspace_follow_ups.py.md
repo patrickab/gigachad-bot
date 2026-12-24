@@ -6,7 +6,7 @@ A workspace is a separate Git worktree in which a chat thread's agent changes a 
 
 Consumes:
 - Pending follow-ups on the thread rows, read and moved only through `lib.thread_workspaces`
-- The agent factory's workspace calls for listing workspaces and reporting moved targets
+- The agent factory's call for reporting moved targets; workspaces are read through `lib.thread_workspaces`, which remembers unchanged answers
 - The engine that runs agent threads: injecting context, a thread's status and how a turn ended
 - A check from the backend for threads a preview did not create, whose follow-ups it leaves alone
 
@@ -34,7 +34,7 @@ Facts:
 - The pause belongs to the exact stored follow-up: one that moved to another step is taken without waiting
 - The pause also holds after the cause is gone, so a merge goes on up to 60 seconds after an outage ended
 - The query for pending follow-ups is not paused: it runs every 2 seconds also while the database is down, with one log line each
-- While a review or landing runs, each round starts a factory process to read the workspace, in every worker
+- While a review or landing runs, each round reads the workspace, which starts a factory process only after a change or every 30 seconds
 - What the agent receives is injected context, never a user message
 - A failed wake-up uses up a budget of 15 tries: a busy factory or a thread not yet back in the repository costs one, an unreachable engine during the wake-up five, since each such try opened a real worktree; any other failure ends it and the user is told
 - An engine that is down before anything was opened, or a turn that still runs, costs no try
@@ -42,9 +42,11 @@ Facts:
 - A sync before telling a review's result is done before the step is claimed, because it can take long and tells the agent nothing
 - A request to fix a failed merge that cannot be sent is not retried: the user is told and the merge given up
 - While a user's message is being sent (step `answering`) nothing is done: the send itself has the merge wait for the message's turn
+- A turn's outcome, also a failed or interrupted one's, comes only once the thread runs no turn, so the merge is called off only then
 - While the engine is unreachable a waiting merge keeps waiting; any other failure to read the turn counts as a failed turn and calls the merge off
 - A landing that failed for a reason no fix can help ends here, with a notice to the user only when the agent was to be woken after it; the workspace's last landing shows it either way
 - A conflict is told only when all threads of the folder are idle, under the folder's lock, which keeps it apart from a message being sent
+- Each workspace's conflict is read on its own, so one that cannot be read leaves the others alone; one the factory no longer knows is skipped without a log line
 
 ## Directory
 

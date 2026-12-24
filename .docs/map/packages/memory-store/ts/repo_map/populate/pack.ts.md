@@ -5,7 +5,7 @@ Packs the source of a group of files into text parts small enough for an agent t
 A scout (a read-only agent) gets its whole material this way and does not have to open files one by one. The first part starts with each file's content hash, which the scout passes back when it writes the note.
 
 Consumes:
-- The map's read of each file, for its content hash and its importers
+- One map read for the whole group, for each file's content hash and importers; it leaves out a path that is no file of the map
 - The repomix command, run in the repository
 
 Provides:
@@ -14,13 +14,15 @@ Provides:
 
 Invariants:
 - Parts are cut at line ends only, and joined they equal the full text
+- Header lines and entry-point candidates keep the order of the given paths, not the sorted order of the map read
 - Repomix always writes into the pack directory; without an output path it writes into the repository
 - Source is never compressed: the scout must see all of it
 
 Facts:
 - The part limits (48,000 bytes, 1,900 lines) stay below what one agent Read call returns (50 KB, 2,000 lines)
 - A single line above the byte limit becomes a part of its own, uncut, so it exceeds the limit
-- A file without content makes the whole pack fail
+- A file without content, or a path that is no file of the map, makes the whole pack fail with an error naming it
+- The map is read once per group because each read analyses the whole repository; one read per file costs seconds and hundreds of MB
 - The content hashes are read before Repomix packs the files, so a file edited in between is packed with an outdated hash
 
 ## Directory

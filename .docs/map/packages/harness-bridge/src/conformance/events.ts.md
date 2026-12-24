@@ -19,7 +19,7 @@ Invariants:
 Facts:
 - Never count item updates: an engine may merge streamed updates of one item, also on a resume
 - A later change of `updatedAt` alone need not be announced, so the last summary may be older there
-- The all-sessions test expects only `session.updated` because it deletes nothing; a deletion also shows in that scope, as the session deletion suite requires
+- The all-sessions test expects only `session.updated` because it deletes nothing and opens no dialog; the scope also carries `session.deleted`, `dialog.requested` and `dialog.ended`, which the deletion and dialog suites check
 
 ## Directory
 

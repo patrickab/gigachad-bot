@@ -10,16 +10,17 @@ Consumes:
 Provides:
 - The same transcript whether items were read whole, streamed or delivered twice
 - Tool calls merged with their results and nested calls, and items carrying their turn's checkpoint
+- The very same items array while no item in it changes, so views can memoize on it
 
 Invariants:
 - An item is replaced by its id and never appended twice
 - A result or nested call stays hidden until the call it belongs to is known, so arrival order does not matter
 - Imported history leads the items; its ids are prefixed so that events never touch it
+- Any change of an item gives a new array with a new object for that item only
+- Every item except imported history has its turn recorded: adding an item searches for its id only when a turn is recorded for it
 
 Facts:
-- Every applied batch answers a new items array, also when only the streaming text, the status or the context usage changed: a view memoized on the array recomputes on each batch, while unchanged items inside it keep their identity
-- UI-only part items are created anew on every batch, so unlike other items they never keep their identity
-- Adding an item scans all items for its id first, so loading a transcript takes time quadratic in its length
+- A UI-only part's item is cached per part object and index: a re-read of the parts brings new part objects and so new items
 - While a turn runs, the newest assistant or reasoning text is kept apart as streaming and joins the items when another item follows or the turn ends
 - UI-only parts are taken out and placed again on every change: after their tool call, else by time
 - An ended background process's output is paired with its injected-context item by name and time; output without such an item is not shown

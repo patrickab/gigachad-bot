@@ -9,9 +9,11 @@ Consumes:
 
 Provides:
 - The `+added −removed` label used across the diff views
+- A memoized tree that skips renders while its props keep their identity
 
 Invariants:
 - Folder ids are `dir:<path>` and a merged row keeps the deepest folder's id: the ids passed as initially expanded must follow the same scheme
+- Callers keep the file list, the selection handler and the notes map stable across renders; one unstable prop makes every arriving patch render the whole tree again
 
 Facts:
 - The initially expanded folders are computed from the files handed over as the tree's default expansion

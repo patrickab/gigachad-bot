@@ -24,6 +24,7 @@ Facts:
 - A part opens by itself only when its timestamp is later than the mount and the user is looking at the thread; an already loaded thread alone does not tell old parts from new
 - Outside the wrapper the rows still show, but cannot open anything
 - A failed error report is dropped silently: only the agent's hint is lost
+- The file preview loads with the first file shown, which keeps Neovim and the notebook sync out of the start page's bundle
 
 ## Directory
 

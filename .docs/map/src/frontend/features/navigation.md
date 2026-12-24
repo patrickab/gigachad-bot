@@ -2,7 +2,7 @@
 
 The desktop app's navigation: the sidebar tree, the open tabs with their switcher, the top bar and the usage display.
 
-It decides what the user can open and in which tab it appears; the chats, editors and agent views shown there live in other features. The sidebar gathers projects, chats, files and code folders (folders on the backend's disk, with their git worktrees and agent sessions) through its hooks, and `workspaceTree.ts` turns that data into rows without keeping state of its own. Picking a row asks the app shell to show the item, and `TabManager.tsx` places it by the rules in `tabs.ts` and `itemKinds.ts`: in the tab that already holds it, a new tab or the front one. All tabs stay mounted, so their work continues in the background, while sidebar and top bar exist once for the tab in front; open tabs are kept in the browser's session storage and survive a reload. The view in front puts its own controls into the top bar through named slots. Deletions wait in a shared undo scheduler, and the tree hides the affected rows by their pending key until the backend call runs.
+It decides what the user can open and in which tab it appears; the chats, editors and agent views shown there live in other features. `Sidebar.tsx` is the sidebar's always mounted frame. Its content, `SidebarBody.tsx`, starts with the first opening and rests while the sidebar is collapsed, so a collapsed sidebar loads nothing for it. The content gathers projects, chats, files and code folders (folders on the backend's disk, with their git worktrees and agent sessions) through its hooks, and `workspaceTree.ts` turns that data into rows without keeping state of its own. Picking a row asks the app shell to show the item, and `TabManager.tsx` places it by the rules in `tabs.ts` and `itemKinds.ts`: in the tab that already holds it, a new tab or the front one. Open tabs are kept in the browser's session storage and survive a reload. A tab's content starts when the tab is first in front or previewed in the switcher and then stays mounted, so its work continues in the background, while sidebar and top bar exist once for the tab in front. The view in front puts its own controls into the top bar through named slots. Deletions wait in a shared undo scheduler, and the tree hides the affected rows by their pending key until the backend call runs.
 
 ## Boundaries
 
@@ -14,6 +14,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 
 - Let tabs show a new kind of item: `src/frontend/features/navigation/itemKinds.ts`, `src/frontend/features/navigation/tabs.ts`
 - Change which rows the sidebar shows, their order, menus or drag and drop: `src/frontend/features/navigation/workspaceTree.ts`
+- Change what the sidebar does while it is collapsed: `src/frontend/features/navigation/Sidebar.tsx`
 - Change what happens to open tabs when a file is renamed, moved or deleted: `src/frontend/features/navigation/TabManager.tsx`, `src/frontend/features/navigation/tabs.ts`
 - Give a view a new place for its controls in the top bar: `src/frontend/features/navigation/TopBar.tsx`, `src/frontend/features/navigation/TopBarSlots.tsx`
 - Change how often provider limits are refreshed: `src/frontend/features/navigation/ProviderUsage.tsx`
@@ -31,7 +32,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`ChatBranchPreview.tsx`](navigation/ChatBranchPreview.tsx.md)         | Draws the branch tree of the open chat above its sidebar row, with merge and delete per branch. |
 | [`FileMountPicker.tsx`](navigation/FileMountPicker.tsx.md)             | Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link. |
 | [`ProviderUsage.tsx`](navigation/ProviderUsage.tsx.md)                 | Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset. |
-| [`Sidebar.tsx`](navigation/Sidebar.tsx.md)                             | The app's left sidebar: one tree of projects, chats, files and code folders, plus agent sessions and provider usage. |
+| [`Sidebar.tsx`](navigation/Sidebar.tsx.md)                             | The app sidebar's always mounted frame: the panel, the file mount dialog and what must run while it is collapsed. |
 | [`SidebarContext.tsx`](navigation/SidebarContext.tsx.md)               | Shares whether the sidebar is open and how wide it is, remembered on this device. |
 | [`TabManager.tsx`](navigation/TabManager.tsx.md)                       | Owns the app's open tabs: opens, closes, switches and restores them, and decides which tab shows an item. |
 | [`TabPicker.tsx`](navigation/TabPicker.tsx.md)                         | The tab switcher opened with Space: searches, previews, switches, opens and closes the open tabs. |

@@ -1,16 +1,26 @@
 # `src/frontend/lib/client/state/threadUsage.ts`
 
-Shares an agent thread's token usage between views and works out its cache hit rate.
+Shares an agent thread's token and cost sums between views and adds each ended turn to them.
 
 Consumes:
-- The thread usage route
+- The thread usage route, which is expensive: the backend reads the whole transcript for it
+- The result carried by a thread's turn-ended event, passed in by the live thread
 
 Provides:
 - One shared usage value per thread
+- Ended turns counted once in the sums without a request
 - The share of prompt tokens served from cache
 
+Invariants:
+- The sums equal what the backend answers: only a completed turn with a usage counts, and the cost is null only while no turn reported one
+- A turn is added only to sums whose latest read answered; otherwise the sums are read again
+
+State:
+- Module-level sets of threads whose latest read has not answered, and of threads that reconnected and counted no turn since
+
 Facts:
-- Nothing here refreshes the value: the React binding reads it again when the live thread loads or a turn ends
+- The first counted turn after a reconnect rereads the sums: it may be a replayed event of a turn they already hold
+- Without sums read yet an ended turn makes nothing up; it only outdates a read under way
 - Prompt tokens are the sum of input, cache-read and cache-write tokens; the rate is null while that is zero
 
 ## Directory

@@ -10,6 +10,7 @@ Consumes:
 Provides:
 - At most one request at a time per value, however many callers load or invalidate it
 - Families of resources by key, a re-read that can be awaited, and a retry of failed re-reads
+- A reset of every value between tests, which modules keeping state beside a resource can join
 
 Invariants:
 - An answer whose request began before the latest invalidation or direct write never becomes the value
@@ -24,8 +25,8 @@ Facts:
 - An invalidation in the same task a request began in does not restart it
 - A failed re-read keeps the old value and is repeated only when `revalidateStale` runs
 - A family never drops a member, so invalidating all members covers every key ever used
-- An equality test keeps the old object when the answer is the same, so nothing re-renders; without one every re-read notifies all subscribers
-- Members of a family cannot be given an equality test
+- An equality test, given to one resource, keeps the old object when the answer is the same, so nothing re-renders; without one every re-read notifies all subscribers
+- With an equality test a successful but equal re-read notifies nobody, so a subscriber cannot use notifications to learn that a read succeeded
 
 ## Directory
 

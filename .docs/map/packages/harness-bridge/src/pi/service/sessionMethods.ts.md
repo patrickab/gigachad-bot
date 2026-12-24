@@ -6,7 +6,7 @@ Each feature, such as forking or search, is one operation group: a module that n
 
 Consumes:
 - The operation groups beside it, and extra ones a launch names by path
-- The session catalogue, opened once when the service starts
+- The session catalogue, opened once when the service starts and closed when it stops
 
 Provides:
 - The capabilities of the plain Pi harness, as the union of what its groups declare
@@ -16,6 +16,7 @@ Provides:
 Invariants:
 - A new group takes effect only once it is in the list here
 - A group must register exactly the methods it names; anything else stops the service's start
+- The catalogue's close is registered after the sessions' and groups' stop callbacks, so its last index write holds what they change
 
 Facts:
 - Extra groups count in what the service answers, but not in the capabilities the client derives from the built-in list

@@ -2,12 +2,13 @@
 
 Draws the animated night ocean behind the whole app, or a plain grain when animation is turned off.
 
-One fixed canvas under everything, visible wherever the shell paints no surface of its own. The scene follows the composer of an empty conversation and stays where that left it. The sea itself comes from the `deepfocus-ambient` library; this file supplies colors and position and recovers from lost graphics contexts.
+One fixed canvas under everything, visible wherever the shell paints no surface of its own. The scene follows the composer of an empty conversation and stays where that left it. The sea itself comes from the `deepfocus-ambient` library; this file supplies colors and position, decides when the sea stands still, and recovers from lost graphics contexts.
 
 Consumes:
 - The user's animated background setting and the theme's ink and paper colors
 - The newest scene anchor on screen, set by an empty conversation's composer, else the active tab's main area
 - The baked sea video under `/ambient/`, fetched by `npm run ambient:fetch`; without it the sea is computed live
+- The library's per-frame `still` flag: it pauses the video and redraws only when size, place or colors change
 
 Provides:
 - The app's backdrop, also registered as the shared ambient canvas
@@ -15,12 +16,16 @@ Provides:
 Invariants:
 - Nothing is drawn until the setting is known, so a user who turned it off never sees it start
 - The color effect runs before the ocean effect, so the first frame has the theme's colors
+- The ocean stands still while the document has no focus; focus inside an embedded frame counts as focus, so `blur` events cannot replace the per-frame check
+- Only reduced motion makes the scene jump to a moved anchor; a sea paused for lack of focus still glides there
 
 Facts:
-- The sea draws about 30 frames a second and decodes its video for as long as the page is visible, also while the window has no focus
+- The library draws a still sea with its clock at zero: by day clouds and gusts jump when the sea stops and when it goes on, and without the video the waves do too
+- While the sea stands still the library's animation frame loop keeps running and calls the frame function on every display frame
 - The active tab always registers a fallback anchor, so every drawn frame reads the layout, unlike the comment in the frame function says
 - A graphics context that stays lost for three seconds is replaced by a fresh canvas; a refused context is retried with growing waits up to a minute
 - Reduced motion gets a still picture
+- The grain ignores the window's focus
 - The light theme draws nothing when animation is off
 
 ## Directory

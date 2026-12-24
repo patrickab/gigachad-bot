@@ -2,7 +2,7 @@
 
 The map viewer's local web server: serves the page, its assets and the map data of every known repository.
 
-Lets a person browse repository maps in a browser. Map data is read when a request asks for it, so an idle server does no work and new or changed repositories appear without a restart.
+Lets a person browse repository maps in a browser. Map data is read, or the kept read checked for changes, when a request asks for it, so an idle server does no work and new or changed repositories appear without a restart.
 
 Consumes:
 - The loaded viewer assets, passed in as a value

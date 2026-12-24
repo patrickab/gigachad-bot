@@ -1,14 +1,14 @@
 # `src/frontend/features/editor/diff/LazyDiffViewer.ts`
 
-Loads the folder diff viewer on demand, in the browser only
+Loads the code review views (folder diff, branch diff) on demand, in the browser only
 
 Keeps the diff and review interface out of the start page's bundle.
 
 Provides:
-- The folder diff viewer as a separately loaded component without server rendering
+- The folder diff and the branch diff as separately loaded components without server rendering
 
 Invariants:
-- It must stay a module of its own: a static import of the viewer pulls the diff and review code into the start page's bundle
+- It must stay a module of its own: a static import of either view pulls the diff and review code into the start page's bundle
 
 ## Directory
 

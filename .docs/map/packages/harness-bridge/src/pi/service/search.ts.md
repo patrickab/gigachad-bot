@@ -4,21 +4,26 @@ Finds the sessions whose conversation contains a text, newest first.
 
 Consumes:
 - The catalogue's list of session files, terminal sessions included
-- The conversation as the transcript shows it, so abandoned branches and internal records never match
+- Pi's session files, read and parsed here instead of through the service's shared cache of parsed files, so a search evicts nothing sessions in use need
+- The live conversation of a session running a turn here, because it can be ahead of the file
 
 Provides:
-- At most one match per session: its first matching user or assistant text, with a snippet and the item's id
+- At most one match per session: its first matching user or assistant text on the active branch, with a snippet and the item's id
+- Memory that peaks with the largest matching file, not with the number of files or matches
 
 Invariants:
 - The raw text check must fold case as the item match does and look for the query as JSON writes it, else it would drop matches
+- Read windows must overlap by the most UTF-8 bytes a match can take, which can exceed the query's own bytes: `k` also matches the 3-byte Kelvin sign
+- Files that pass the raw check are parsed one after another, never at once
+
+State:
+- A process-wide count of the text parsed since the last forced garbage collection
 
 Facts:
-- Nothing is indexed: every search reads the files again and parses only those whose raw text holds the query
-- Eight whole files at a time are held as text, whatever their size, so memory peaks with the largest session files
-- A file whose raw text matches is read a second time through the shared cache of parsed files, so a search can push files in use out of it
-- A raw match in a tool output still costs a full parse, although only user and assistant texts count
-- A search for a text no session holds took about 2.5 s over 4135 files of 2.3 GB, by the file's own measurement
-- A session running a turn here skips the raw check, because its live conversation can be ahead of the file
+- The forced garbage collection is needed: without it parsed files pile up to over 1 GB before the runtime frees them
+- The collection blocks the service, so it runs only after more than 64 Mi characters of parsed text
+- Nothing is indexed: every search reads the files again
+- A raw match in a tool output still costs a parse of the file, but not the building of its transcript items
 - A file that vanishes during the search is no match; any other read error fails the whole search
 - The query is literal, 2 to 200 characters, and at most 50 matches are returned
 

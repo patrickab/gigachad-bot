@@ -7,7 +7,7 @@ Consumes:
 
 Provides:
 - Document lists per project, of loose notes and across all projects
-- Text and binary writes, and storing a rendered canvas image
+- Text and binary writes
 
 Invariants:
 - An empty project slug addresses loose notes outside any project

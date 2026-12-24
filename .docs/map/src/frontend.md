@@ -13,11 +13,12 @@ A page in `app/` gives an address its screen and first sets up access to the bac
 - The data layer `lib/client` is reached only through its entry and stays free of React and browser globals
 - Only `lib/platform` may use Tauri, the desktop app's native interface, and only `features/notebook` the Jupyter libraries
 - No Next.js server features such as rewrites, route handlers or cookies: the static export refuses them, in development too
+- Panels loaded on demand are never imported statically outside tests and other on-demand code; `eslint.config.mjs` lists them
 
 ## Where to change
 
 - Let one feature use another, or change which folders may import which: `src/frontend/eslint.config.mjs`
-- Work around a library that breaks in the bundle (the fix goes into both the Turbopack and the webpack block): `src/frontend/next.config.mjs`
+- Work around a library that breaks in the bundle (the fix goes into the `turbopack` block): `src/frontend/next.config.mjs`
 - Add an import alias (type check and tests each need it): `src/frontend/tsconfig.json`, `src/frontend/vitest.config.ts`
 - Follow a changed backend API: regenerate the types, then adapt the calls: `src/frontend/lib/client`, `src/frontend/package.json`
 - Supply a browser function tests lack, or reset more state between tests: `src/frontend/vitest.setup.ts`
@@ -38,7 +39,7 @@ A page in `app/` gives an address its screen and first sets up access to the bac
 | [`hooks/`](frontend/hooks.md)                          | Reusable React hooks of the web frontend: loading, saving, following files, input handling and measuring for any screen |
 | [`lib/`](frontend/lib.md)                              | The web frontend's shared code below its screens: backend access, data types, settings, file and drawing helpers. |
 | [`packages/`](frontend/packages.md)                    | Holds the web frontend's internal library for showing conversations with a model in one consistent look. |
-| [`public/`](frontend/public.md)                        | Static files of the web frontend; holds only the web app manifest. |
+| [`public/`](frontend/public.md)                        | Static files served as they are: the app's icons and the manifest that installs the phone UI. |
 | [`.npmrc`](frontend/.npmrc.md)                         | npm install policy of the web frontend: no dependency install scripts, only releases at least 7 days old. |
 | [`AGENTS.md`](frontend/AGENTS.md.md)                   | Tells coding agents to read the installed Next.js version's own docs before writing frontend code. |
 | [`CLAUDE.md`](frontend/CLAUDE.md.md)                   | Points Claude at the frontend's shared agent instructions in AGENTS.md. |

@@ -4,6 +4,7 @@ Maps markdown elements to the HTML and components that draw them, including whic
 
 Consumes:
 - Renderers for code, Mermaid diagrams and mind maps, already bound to the app's theme by the markdown component
+- The `data-block` mark Streamdown sets on code inside a `pre`, which tells fenced from inline code
 
 Provides:
 - Plain elements in place of Streamdown's Tailwind-styled defaults, so the shared markdown stylesheet styles them
@@ -11,8 +12,10 @@ Provides:
 
 Invariants:
 - The editable table's classes and `data-table-add` values are what the table cell editor looks for
+- The `code` component keeps its identity: a new one mounts every code block and diagram of a text anew
 
 Facts:
+- Streamdown's `inlineCode` entry is not used: it wraps `code` in a new component whenever the component map changes
 - A code block starting with a Mermaid keyword is drawn as a diagram whatever its language tag says
 - An untagged block with at least 8 box-drawing characters over 3 lines is shown as plain text art
 

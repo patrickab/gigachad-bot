@@ -14,6 +14,7 @@ Provides:
 
 Invariants:
 - A reveal is settled once, only for its own chat and after its history loaded
+- A hit revealed in an answer opens that answer's reasoning in the same commit, before the column scrolls; other answers stay as they are
 - Settled pairs get equal props on every streamed frame, else the whole conversation re-renders per token
 - The search highlight must match like the backend's chat search: the query verbatim, case-insensitive, counted by ordinal
 
@@ -21,6 +22,7 @@ State:
 - Open preview, wide mode and the settled reveal in component state; wide mode survives a change of chat because the column remounts
 
 Facts:
+- The backend counts hits in the raw answer: a query that matches the `<thought>` tags themselves gets ordinals the rendered text does not have
 - An edit is not possible while a reply streams
 - A loading history keeps the composer at the bottom, since its empty message list must not show the empty state
 - A text attachment's preview waits for the fresh file, because Neovim starts from the text it is given; PDFs and images open at once

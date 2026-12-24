@@ -314,7 +314,7 @@ One per repository, shared by every task's session through ticket files in `<git
 5. Leave the queue. After a merge that changed a lockfile, `hooks.after_merge` run in the main checkout.
 
 - A ticket whose Pi process ended is dropped by the next reader: a crashed session cannot block the queue.
-- Rounds a merge opens count against `maxRounds` like any other.
+- Rounds a merge opens count against `maxRounds` like any other. `conflict` and `map` rounds never do: each has its own limit in a row.
 - Two parallel tasks editing the same file cost a conflict round each. Order them (`after`) when you declare the wave.
 
 ## Review

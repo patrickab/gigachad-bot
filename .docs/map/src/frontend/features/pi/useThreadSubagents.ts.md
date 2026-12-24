@@ -3,12 +3,13 @@
 Gives the current list of subagents of one live agent thread.
 
 Consumes:
-- The live transcript of the thread
+- The live transcript's items and whether a turn is in progress
 
 Provides:
-- The subagent rows, recomputed when the transcript changes; the thread is held live while a component uses them
+- The subagent rows, recomputed when an item changes or a turn starts or ends; the thread is held live while a component uses them
 
 Facts:
+- Streamed text does not re-render the component that uses it, as long as the transcript keeps its items array
 - Factory agents are not in this list: they are no part of the thread's data
 
 ## Directory

@@ -21,7 +21,6 @@ Facts:
 - A listing narrowed by id, plan or tag still reads the default wave scope, because what waits on a listed wave would be missed otherwise
 - Only a listing by origin without id or plan adds the session's ended waves outside the window
 - `brief` leaves the brainstorm's content out and names only its store: building it takes most of a long session's listing
-- The task records are read once for the whole listing
 - An orchestrator appears only for a wave with a plan and after its first turn
 
 ## Directory

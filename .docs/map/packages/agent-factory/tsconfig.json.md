@@ -8,8 +8,11 @@ Consumes:
 Provides:
 - Strict type checking of `src/` and `scripts/` for the package's types script
 
+State:
+- The last check's result in the root's `node_modules/.cache/agent-factory.tsbuildinfo`, from which the next check starts
+
 Facts:
-- It emits nothing: the package's entries point directly at the `.ts` files
+- It emits no JavaScript: the package's entries point directly at the `.ts` files
 - Imports name the `.ts` extension, which needs the setting that allows it together with no emit
 
 ## Directory

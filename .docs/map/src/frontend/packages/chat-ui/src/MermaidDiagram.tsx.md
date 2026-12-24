@@ -2,6 +2,8 @@
 
 Draws a mermaid code fence as a diagram in the app's colors.
 
+A streamed fence grows every frame, so its source shows as a code block until it rests for a moment and is drawn then. The wait is decided here for mind maps too.
+
 Consumes:
 - The mermaid library and its math plugin, both loaded only when the first diagram appears because they are large
 - The fixed RGB diagram colors
@@ -9,12 +11,14 @@ Consumes:
 
 Provides:
 - The original fence in `data-markdown-source`, so copying a selection yields the source
-- The source as a code block when mermaid rejects it
+- The source as a code block while it grows and when mermaid rejects it
+- The wait before a diagram is drawn: none for the source it mounted with, 150 ms of rest for a changed one
 
 Invariants:
 - Mermaid renders run one at a time across the page: it is a singleton that corrupts on concurrent calls
 - Each render gets a fresh id: reusing one collides with the svg still in the page and fails
 - Mermaid's strict security level stays on, because its svg goes into the page as raw HTML
+- A queued render that was superseded before it began is skipped
 
 State:
 - A module-level promise queue that serializes all renders
@@ -24,8 +28,8 @@ Facts:
 - Formulas in labels need the separate math plugin, registered again before every render
 - Mermaid is initialized again before every render, so a theme switch never inherits old colors
 - Only mermaid's "base" theme respects custom colors; named themes ignore them
-- A result for earlier code or another theme counts as pending, so every change shows the placeholder first
-- A queued render runs even when newer code replaced it, only its result is dropped: while a fence streams, every change is parsed, and the view alternates between placeholder and code block
+- On a theme switch the diagram in the old colors stays until the new one is drawn
+- The first prefix of a streamed fence counts as the mounted source, so it is drawn or rejected at once
 
 ## Directory
 

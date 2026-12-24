@@ -15,11 +15,11 @@ Provides:
 
 Invariants:
 - The core methods never change shape, since clients of other versions depend on them
-- The version is raised when an existing method changes shape; a new method needs no raise, because the client compares the method list
+- The version is raised when an existing method changes shape or a scope carries other events; a new method needs no raise, because the client compares the method list
 
 Facts:
-- The line splitter joins and splits the held partial line again with every chunk, so its cost grows with the square of a line's length
-- Every frame is decoded through a reviver that looks for tagged bytes, also when it holds none
+- The line splitter searches only the new chunk for line ends; searching the held partial line again would cost the square of a line's length and block the event loop on long lines
+- Only a frame whose text contains the bytes tag is decoded through the reviver, since a reviver visits every value of the frame
 - Sending a set or a map throws, since JSON would silently turn it into an empty object
 - A line that is no JSON decodes to null, the reaction is the receiver's
 

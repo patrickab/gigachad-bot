@@ -1,22 +1,19 @@
 # `src/frontend/lib/client/state/threadLists.ts`
 
-Shares the user's agent thread lists and the catalogue of agent engines, and starts or forks threads.
+Shares the catalogue of agent engines and their models, and starts or forks agent threads.
 
 Consumes:
-- The thread list, harness, create and fork routes
-- The thread socket's change signal
+- The harness, create and fork routes
 
 Provides:
-- One shared list per filter, live while watched
 - The harnesses with their models and capabilities, which gate optional controls
-- New and forked threads that appear in the lists at once
+- New and forked threads whose first view shows their model at once
 
 Invariants:
-- Threads are created and forked through here: this refreshes the lists and seeds the new thread's live summary, which a bare route call does not
+- Threads are created and forked through here: this seeds the new thread's live summary, which a bare route call does not
 
 Facts:
-- Lists follow changes only while `watchThreadLists` holds the socket open
-- A socket reopened after a drop reads every list again, since signals sent meanwhile are lost
+- Despite the file's name it holds no thread list: the session lists live in `sessionRows.ts` and learn of a new thread from the thread socket's change signal
 
 ## Directory
 

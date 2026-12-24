@@ -20,13 +20,14 @@ Invariants:
 - A turn holds the writer lock from before its marker until it ended
 - At a turn's end the listeners are told synchronously, then the session is announced, then the result resolves
 - The end listeners must stay synchronous, so the next queued turn starts before the session reads as idle
+- The end of a Pi process drops only its own map entry, never that of a newer process of the session
 
 State:
 - Running turns, live Pi processes and the service's notices, in memory
 - Each session's agent setup as a file in the state directory, never in the session file
 
 Facts:
-- The object of an ended Pi process stays in the map with its whole parsed conversation until the session's next process replaces it or the session is deleted
+- A Pi process's object holds the whole parsed conversation, so it is dropped once the process exited; a feature that keeps a reference to it keeps that memory
 - The live conversation is used only while a turn runs; an idle session is read from its file, so another writer's entries show at once
 - A process whose file got outside entries is closed before the next turn, and the new one loads the file
 - Locking by bare id skips the check for an outside Pi

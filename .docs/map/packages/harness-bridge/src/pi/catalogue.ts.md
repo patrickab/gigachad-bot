@@ -13,22 +13,24 @@ Provides:
 - The one mapping from a session id to its session file
 - Per-session facts read along the active branch, so abandoned branches never show
 - Hooks to take in a file the engine wrote or forget one it removed
+- A lookup of a known session costs one file stat, however many sessions exist
 
 Invariants:
 - Never writes below the sessions directory; a state dir inside it is refused
 - Only lines ending in a newline are scanned, so a line Pi is still writing is read once complete
 - Appended lines are taken incrementally only when they chain onto the last scanned entry; else the whole file is reread
 - Raise the index version when the stored scan state or its meaning changes: unchanged files are otherwise never reread
+- Every change of a record schedules an index write; no answer waits for one
 
 State:
-- Per-file records in memory, persisted to `<stateDir>/catalogue-index.json`; an index of another version or sessions directory is discarded
+- Per-file records in memory with the paths of each session id, persisted to `<stateDir>/catalogue-index.json`; an index of another version or sessions directory is discarded
 - Looks are serialized, so they never interleave
 
 Facts:
-- Looking up one session builds and sorts the entries of all sessions twice
-- Each look that finds a change rewrites the whole index file before it answers, also when one session grew by one line
+- The index file lags the memory by up to the write interval (5 s); closing the catalogue writes what is pending, a crash only costs rereading the files changed since
+- A failed timed index write is logged and not retried until the next change
 - A lookup of an unknown id looks at every session file
-- Two files with the same header id count as one session: the first in path order wins
+- Two files with the same header id count as one session: the first in path order wins, and a parent link to the other one resolves to nothing
 - `usage` entries, which Pi's cache warmer appends after a run, never move a session's updated time
 - A file whose entries name no parent at all is read in file order, a fallback of this catalogue and not Pi's behaviour
 - Running status and marks are not known here; the service adds them

@@ -5,14 +5,15 @@ Adds an AI assistant to a PDF: a side chat, questions about selected text, and t
 Wraps a PDF viewer so a reader can ask a model about the document. Answers rest on the Markdown that MinerU, the PDF text extractor, produces; until it is ready the built-in chat and the questions are disabled.
 
 Consumes:
-- The extracted Markdown from the backend, asked for every 5 seconds until it is there
+- The extracted Markdown from the backend, asked for every 5 seconds until it is there or its extraction failed
 - Page elements marked `.pdf-page[data-page-number]` in the wrapped viewer, to know the page of a selection
 - The model the caller chose
+- The top bar's `pdf` slot, which shows on hover only unless something in it carries `data-pdf-notice`
 
 Provides:
 - A chat in the file panel, which the owner can replace with its own, such as the PDF's agent chat
 - A one-shot question card for a selected passage; each question is a fresh call without earlier turns
-- A switch between the pages and the extracted text
+- A switch between the pages and the extracted text, or in its place the message that the text could not be extracted
 
 Invariants:
 - Owners key the component by `path`: extraction state and chat are not reset when it changes
@@ -24,8 +25,9 @@ State:
 Facts:
 - Mounting it starts the extraction, whether or not the assistant is used: the attach call queues it on a cache miss
 - Every poll of a mounted PDF makes the backend read and hash the whole file, also while the page is hidden
-- A failed extraction never reaches this component: it keeps polling, and each poll queues the extraction again
-- Only a failed attach request ends the polling for good; a remount tries again
+- A failed extraction, an extraction without text and a failed attach request each end the polling; only a remount asks again
+- Only a failed extraction is announced in the top bar; the other errors show in the built-in chat and the question card
+- A replacing chat does not get this component's extraction state and shows its own
 - The whole extracted document goes into the system prompt of every chat turn and every question
 - A PDF stored in a project shares the extraction of its library copy, looked up as `PDFs/<file name>`
 - Only mounted files, library PDFs and project PDFs have an extraction; for any other path the assistant shows an error

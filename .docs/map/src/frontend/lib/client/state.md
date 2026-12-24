@@ -4,20 +4,22 @@ Shared in-browser copies of backend data, such as projects, documents and agent 
 
 Many views show the same values at once: the sidebar, pickers, tabs and open threads. They share one copy and one request here, so a change made in one place shows in all of them. An agent thread is one conversation with a coding agent; its transcript is translated here from the agent engine's format into the shapes the views render, so a change of that format stops here.
 
-A view subscribes to a value, which is read over HTTP and cached in module memory by `resource.ts`. Signals from the live streams, or announcements that a file changed, mark a value as outdated; it is read again if someone still watches it, and a failed re-read keeps the old value. An open thread works differently: `liveThread.ts` reads the transcript once, then applies the socket's events to it through `transcript.ts`, holding back events that arrive during a reload. A thread's code workspace has no change event, so it is polled while a view watches it.
+A view subscribes to a value, which is read over HTTP and cached in module memory by `resource.ts`. Signals from the live streams, or announcements that a file changed, mark a value as outdated; it is read again if someone still watches it, and a failed re-read keeps the old value. The lists of the agent factory, which runs coding agents in the background, cost the host a process per read, so `factoryReads.ts` reads them again only while a view of them is visible. An open thread works differently: `liveThread.ts` reads the transcript once, then applies the socket's events to it through `transcript.ts`, holding back events that arrive during a reload. A thread's code workspace has no change event, so it is polled while a view watches it.
 
 ## Boundaries
 
 - Views take thread types from here, never the agent engine's wire types
 - Whoever changes, moves or deletes a file on this device must announce it here, because the change feed's file events leave out this device's own writes
-- Threads are created and forked through here, not by a bare backend call, or the lists and the new thread's first view miss them
+- Threads are created and forked through here, not by a bare backend call, or the new thread's first view lacks its model until its first read
+- Views read the factory's lists through the hook `useFactoryRead`, which tells this directory whether they are visible
 
 ## Where to change
 
 - Share a new backend value between views, or change when a list is read again: `src/frontend/lib/client/state/resources.ts`
+- Share another answer of the agent factory, or change when its lists are read: `src/frontend/lib/client/state/factoryReads.ts`
 - Show a new kind of agent output or event in the transcript: `src/frontend/lib/client/state/threadTypes.ts`, `src/frontend/lib/client/state/transcript.ts`
 - Fix missing, doubled or late updates in an open thread: `src/frontend/lib/client/state/liveThread.ts`
-- Change unread marks or status dots of agent sessions: `src/frontend/lib/client/state/sessionRows.ts`
+- Change the lists of agent sessions, their unread marks or status dots: `src/frontend/lib/client/state/sessionRows.ts`
 - Change how often a thread's workspace or preview state is polled: `src/frontend/lib/client/state/threadWorkspace.ts`
 
 ## Parent
@@ -33,9 +35,9 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`resource.ts`](state/resource.ts.md)               | The shared cache for a value read from the backend, so many views share one copy and one request. |
 | [`resources.ts`](state/resources.ts.md)             | Holds the app-wide backend values (models, prompts, projects, documents, mounts, chats) and keeps them current. |
 | [`sessionRows.ts`](state/sessionRows.ts.md)         | Provides the rows of every agent session list, with status dots, unread marks, forks and search. |
-| [`threadLists.ts`](state/threadLists.ts.md)         | Shares the user's agent thread lists and the catalogue of agent engines, and starts or forks threads. |
+| [`threadLists.ts`](state/threadLists.ts.md)         | Shares the catalogue of agent engines and their models, and starts or forks agent threads. |
 | [`threadTypes.ts`](state/threadTypes.ts.md)         | Defines the thread and transcript shapes every agent view renders, whichever engine runs the thread. |
-| [`threadUsage.ts`](state/threadUsage.ts.md)         | Shares an agent thread's token usage between views and works out its cache hit rate. |
+| [`threadUsage.ts`](state/threadUsage.ts.md)         | Shares an agent thread's token and cost sums between views and adds each ended turn to them. |
 | [`threadWorkspace.ts`](state/threadWorkspace.ts.md) | Shares and polls the state of an agent thread's code workspace and preview while a view watches it. |
 | [`transcript.ts`](state/transcript.ts.md)           | Turns the agent engine's items and events into the transcript the thread views show. |
 

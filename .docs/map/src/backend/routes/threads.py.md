@@ -6,7 +6,7 @@ A thread is one agent conversation, run by a separate service called genai-host.
 
 Consumes:
 - The engine client for genai-host, which holds transcripts, summaries and events; its failures escape to the app-wide upstream error handlers
-- Postgres records of threads: owner, configuration, imports, workspaces, secret requests, UI-only parts and tool status
+- Postgres records of threads: owner, side questions, configuration, imports, workspaces, secret requests, UI-only parts and tool status
 - Postgres notifications for secrets, UI parts, tool status and notices, so changes made by another worker reach the sockets here
 - Factory workspaces, when the resolved settings of a new thread ask for a worktree
 - Pi and OMP session files on disk, for legacy sessions and read-only imports
@@ -36,6 +36,7 @@ Facts:
 - A read-only import has no engine thread: engine actions answer 409, its items are empty, a subscribe yields nothing, and its transcript comes from `/history`
 - Listing threads has a side effect: it mounts each thread's repository as a file root with a project, under a process lock so concurrent tabs do not create two
 - Side questions are hidden forks, absent from lists and search and not announced at creation
+- The items of a side question leave out what its fork inherited, by comparing each item's engine time with the database time of its registration; an ordinary fork's items are whole
 - If starting a thread in a new workspace fails at any point, the workspace is released again
 - Secret answers and widget errors do not pass the guard that protects threads a preview did not create, unlike the other changing routes
 - A secret given by value goes to genai-host before the request settles, so a failure there leaves the request open
