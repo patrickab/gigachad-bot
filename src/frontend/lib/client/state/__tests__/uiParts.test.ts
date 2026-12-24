@@ -43,7 +43,7 @@ describe("placing UI-only parts", () => {
     expect(layout(state.transcript.items)).toEqual(expected)
   })
 
-  it("leaves out the exit output of background processes that earlier pi-hosts stored", () => {
+  it("leaves out the exit output of background processes that earlier genai-hosts stored", () => {
     const exitPart = { ...part("exit", 3), tool: "terminal" }
     const state = withUiParts(loadThreadState(THREAD_ID, items, "idle"), THREAD_ID, [exitPart, part("log", 4)])
 

@@ -1,6 +1,6 @@
 // A thread's browser stream (`WS /api/threads/{thread_id}/browser`, contract session-browser): the agent's Chrome as JPEG
 // frames, who holds control of it, and the owner's mouse and keyboard input.
-// - One socket per open session; the backend relays it unchanged to pi-host, which relays agent-browser's screencast
+// - One socket per open session; the backend relays it unchanged to genai-host, which relays agent-browser's screencast
 // - Every frame is acked (`{type:"ack", seq}`) once the listener has drawn it: agent-browser paces its frames on the acks
 // - Input goes out only while the last `gigachad.status` says this socket holds control; otherwise it is dropped here
 // - Reconnects with capped backoff until `close()`: an upstream restart (1012) or a browser that cannot start (1011, its
@@ -10,14 +10,14 @@ import { threadBrowserUrl } from "../urls"
 
 export type BrowserHolder = "agent" | "human"
 
-/** Who controls the browser, as pi-host reports it on open and on every change. */
+/** Who controls the browser, as genai-host reports it on open and on every change. */
 export interface BrowserStatus {
   holder: BrowserHolder
   /** This socket holds control: its input reaches the browser. */
   isHeldByYou: boolean
   /** A `browser` tool call runs an action command right now. */
   isAgentActing: boolean
-  /** ISO 8601 time the agent's last action finished; null: none since pi-host started. */
+  /** ISO 8601 time the agent's last action finished; null: none since genai-host started. */
   lastAgentActionAt: string | null
 }
 

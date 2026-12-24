@@ -1,4 +1,4 @@
-"""GPT-Researcher runs on pi-host's gateway: the config and environment one run sees."""
+"""GPT-Researcher runs on genai-host's gateway: the config and environment one run sees."""
 
 import json
 import os
@@ -45,7 +45,7 @@ class FakeResearcher:
 @pytest.fixture(autouse=True)
 def _fake_gpt_researcher(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "gpt_researcher", types.SimpleNamespace(GPTResearcher=FakeResearcher))
-    monkeypatch.setenv("GIGACHAD_PI_HOST_URL", "http://127.0.0.1:8399")
+    monkeypatch.setenv("GIGACHAD_GENAI_HOST_URL", "http://127.0.0.1:8399")
     (tmp_path / "pi-gateway.token").write_text("gateway-token\n", encoding="utf-8")
     monkeypatch.setenv("PI_GATEWAY_TOKEN_FILE", str(tmp_path / "pi-gateway.token"))
     for name in RUN_ENV:

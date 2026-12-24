@@ -3,7 +3,7 @@
 - Thin HTTP layer over `lib.decision_asks`, which owns validation, the store and delivery
 - Unknown id 404, an ask answered or an entry overruled twice 409, an answer index out of range 422
 - Routes reading `decisions.list` (`GET /decided?origin=`, overrules of `factory:` entries) answer the factory's
-  refusals as `/api/factory` does (`routes.factory.factory_result`); pi-host's failures escape to `UPSTREAM_ERRORS`
+  refusals as `/api/factory` does (`routes.factory.factory_result`); genai-host's failures escape to `UPSTREAM_ERRORS`
 
 Host-wide state reached by every host login: `host_access_only`, like `/api/factory`.
 """

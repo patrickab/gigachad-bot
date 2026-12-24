@@ -1,5 +1,5 @@
 /**
- * The grant operations of contract thread-supervisor as gigachad's pi-host calls them: `src/cli.ts grants.* --call`
+ * The grant operations of contract thread-supervisor as gigachad's genai-host calls them: `src/cli.ts grants.* --call`
  * children, on the Pi engine with harness-bridge's fake native Pi, a factory home of the file's own and
  * harness-bridge's MCP test client.
  */

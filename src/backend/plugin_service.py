@@ -1,7 +1,7 @@
 """The plugin service: the one process that runs the servers of the project plugins (`lib.plugins.PluginHost`).
 
 - Every backend worker reaches it through `lib.plugin_service` over a Unix socket (`GIGACHAD_PLUGINS_SOCKET`). Workers check the
-  browser (host access, trusted origin) or pi-host's token, this service trusts its socket: it lives in a folder only the
+  browser (host access, trusted origin) or genai-host's token, this service trusts its socket: it lives in a folder only the
   host user can enter
 - `run-backend.sh` starts it before the workers. The plugins end with it, a backend reload or worker restart keeps them
 - An unknown plugin answers 404, the plugin's own failure 422. `WS /live` stays open while a page is and reports its events

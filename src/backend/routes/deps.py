@@ -3,7 +3,7 @@
 - Each store is built per request from the request identity's user (`backend.identity`)
 - `owned_thread` guards every agent-thread route: host access (403), then ownership via `lib.thread_owners` (404)
 - `changes_thread` guards every route that changes a thread or its workspace (contract own-threads): in a preview a
-  foreign thread, one the preview did not create, answers 409 before any effect. pi-host refuses too, but only once
+  foreign thread, one the preview did not create, answers 409 before any effect. genai-host refuses too, but only once
   the route has already reached the real factory workspace. A new changing route must list it
 """
 
@@ -57,7 +57,7 @@ log = logging.getLogger(__name__)
 
 ExtractionPublisher = Callable[[str, str, str], None]
 
-# The same text as pi-host's refusal.
+# The same text as genai-host's refusal.
 FOREIGN_THREAD = (
     "This thread belongs to the running app: a preview can read it but not change it. Start a new thread to try something."
 )

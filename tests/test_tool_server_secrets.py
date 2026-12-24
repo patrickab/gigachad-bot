@@ -1,5 +1,5 @@
-"""pi-host's internal secret routes (`/api/internal/tools`) and answering a thread's request by value, over a faked
-pi-host and a stubbed `op` CLI."""
+"""genai-host's internal secret routes (`/api/internal/tools`) and answering a thread's request by value, over a faked
+genai-host and a stubbed `op` CLI."""
 
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -15,7 +15,7 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads, tool_server
-from lib import pi_host
+from lib import genai_host
 from lib.thread_owners import ThreadOwners
 from lib.thread_secrets import ThreadSecrets
 from tests.conftest import create_user
@@ -23,8 +23,8 @@ from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
-PI_HOST_TOKEN = "pi-host-full-token"
-AUTHORIZED = {"Authorization": f"Bearer {PI_HOST_TOKEN}"}
+GENAI_HOST_TOKEN = "genai-host-full-token"
+AUTHORIZED = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
 SECRET_VALUE = "s3cr3t-value-never-stored"
 REQUEST_OPENED_WITHIN_SECONDS = 10
 POLL_SECONDS = 0.02
@@ -50,10 +50,10 @@ def fake_op(tmp_path, monkeypatch) -> Path:
 
 
 @pytest.fixture(autouse=True)
-def pi_host_token(tmp_path, monkeypatch) -> Path:
-    path = tmp_path / "pi-host.token"
-    path.write_text(PI_HOST_TOKEN)
-    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(path))
+def genai_host_token(tmp_path, monkeypatch) -> Path:
+    path = tmp_path / "genai-host.token"
+    path.write_text(GENAI_HOST_TOKEN)
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
     return path
 
 
@@ -115,9 +115,9 @@ def _wait_for_open_request(secrets: ThreadSecrets) -> str:
 
 
 @pytest.mark.parametrize(
-    "headers", [{}, {"Authorization": "Bearer wrong"}, {"Authorization": PI_HOST_TOKEN}, {"X-Tailscale-User": "me"}]
+    "headers", [{}, {"Authorization": "Bearer wrong"}, {"Authorization": GENAI_HOST_TOKEN}, {"X-Tailscale-User": "me"}]
 )
-def test_every_internal_route_refuses_a_request_without_pi_hosts_token(secrets, alice, allow_list, headers):
+def test_every_internal_route_refuses_a_request_without_genai_hosts_token(secrets, alice, allow_list, headers):
     client = _internal_client()
 
     responses = [
@@ -130,8 +130,8 @@ def test_every_internal_route_refuses_a_request_without_pi_hosts_token(secrets, 
     assert secrets.open_requests("mine") == []
 
 
-def test_without_a_token_file_nobody_is_let_in(allow_list, pi_host_token):
-    pi_host_token.unlink()
+def test_without_a_token_file_nobody_is_let_in(allow_list, genai_host_token):
+    genai_host_token.unlink()
 
     response = _internal_client().get("/api/internal/tools/secrets/names", headers=AUTHORIZED)
 
@@ -213,31 +213,31 @@ def _user_client(user_id: UUID):
     return route_client(threads.router, overrides={get_request_identity: identity})
 
 
-def test_a_value_answer_reaches_pi_host_and_is_stored_nowhere(secrets, pool, alice, monkeypatch):
+def test_a_value_answer_reaches_genai_host_and_is_stored_nowhere(secrets, pool, alice, monkeypatch):
     received: list[httpx.Request] = []
 
-    def fake_pi_host(request: httpx.Request) -> httpx.Response:
+    def fake_genai_host(request: httpx.Request) -> httpx.Response:
         received.append(request)
         return httpx.Response(204)
 
-    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(fake_pi_host))
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(fake_genai_host))
     request_id = secrets.open("mine", "TOKEN", "deploy")
 
     response = _user_client(alice).post(f"/api/threads/mine/secrets/{request_id}", json={"value": SECRET_VALUE})
 
     assert response.status_code == 204
     assert [(request.method, request.url.path) for request in received] == [("PUT", f"/tools/secret-values/{request_id}")]
-    assert received[0].headers["authorization"] == f"Bearer {PI_HOST_TOKEN}"
+    assert received[0].headers["authorization"] == f"Bearer {GENAI_HOST_TOKEN}"
     assert json.loads(received[0].content) == {"threadId": "mine", "value": SECRET_VALUE}
     assert secrets.open_requests("mine") == []
     assert all(SECRET_VALUE not in row for row in _stored_rows(pool))
 
 
-def test_a_value_answer_while_pi_host_is_down_is_503_and_the_request_stays_open(secrets, pool, alice, monkeypatch):
+def test_a_value_answer_while_genai_host_is_down_is_503_and_the_request_stays_open(secrets, pool, alice, monkeypatch):
     def unreachable(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("connection refused", request=request)
 
-    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(unreachable))
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(unreachable))
     request_id = secrets.open("mine", "TOKEN", "deploy")
 
     response = _user_client(alice).post(f"/api/threads/mine/secrets/{request_id}", json={"value": SECRET_VALUE})

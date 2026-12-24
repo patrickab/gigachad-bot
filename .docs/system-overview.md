@@ -31,7 +31,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 - Needs Linux with Bash, Python 3.12 or 3.13, `uv`, and Docker with Compose. `./run.sh` installs the rest and starts everything; the first run is large because of the local PDF parser.
 - Missing database credentials: setup asks before it creates a database. For an existing one, restore its password instead.
 - Provider logins and keys come from Pi. Other secrets go into `~/.secrets`, options into `~/.config/gigachad-bot/env`.
-- Without Pi, chats have no models either: every model call goes through pi-host.
+- Without Pi, chats have no models either: every model call goes through genai-host.
 - Production is a separate setup: [deployment](deployment.md).
 
 | Client | For |

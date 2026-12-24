@@ -17,7 +17,7 @@ import pytest
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, tool_server
 from backend.routes.deps import is_foreign_thread
-from lib import engine, factory_cli, pi_host, thread_sends, thread_workspaces, workspace_follow_ups, workspace_preview
+from lib import engine, factory_cli, genai_host, thread_sends, thread_workspaces, workspace_follow_ups, workspace_preview
 from lib.factory_cli import FactoryCallError
 from lib.thread_owners import ThreadOwners
 from lib.thread_ui_parts import ThreadUiParts
@@ -652,7 +652,7 @@ def test_a_conflict_is_merged_into_the_worktree_before_its_fix_is_asked_for(clie
 
 
 def test_the_agents_tools_reach_their_workspace_and_get_refusals_as_text(client, pool, factory, monkeypatch):
-    monkeypatch.setattr(pi_host, "token", lambda: "token")
+    monkeypatch.setattr(genai_host, "token", lambda: "token")
     monkeypatch.setattr(tool_server, "get_postgres_pool", lambda: pool)
     tools = route_client(tool_server.router)
     headers = {"Authorization": "Bearer token"}

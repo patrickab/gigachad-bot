@@ -1,18 +1,20 @@
-"""Configure and execute serialized GPT-Researcher runs, its chat models served by pi-host's gateway."""
+"""Configure and execute serialized GPT-Researcher runs, its chat models served by genai-host's gateway."""
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Iterator
 import contextlib
 import json
 import os
 from pathlib import Path
 import tempfile
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from config import OLLAMA_BASE_URL
-from lib import pi_host, pi_models
+from lib import genai_host, pi_models
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 # GPT-Researcher reads process-wide env vars, so runs must not overlap.
 RESEARCH_ENV_LOCK = asyncio.Lock()
@@ -55,7 +57,7 @@ async def run_deep_research(
     from gpt_researcher import GPTResearcher
 
     # GPT-Researcher's `vllm_openai` provider is langchain's ChatOpenAI on `VLLM_OPENAI_API_BASE`/`_KEY`, any
-    # OpenAI-compatible server, here pi-host's gateway. Its `openai` provider reads `OPENAI_API_KEY`, which whatever the
+    # OpenAI-compatible server, here genai-host's gateway. Its `openai` provider reads `OPENAI_API_KEY`, which whatever the
     # backend spawns during the run (a terminal) would inherit in place of the user's own key.
     config: dict[str, Any] = {
         "RETRIEVER": "duckduckgo",
@@ -77,9 +79,9 @@ async def run_deep_research(
         config_path.write_text(json.dumps(config))
         async with RESEARCH_ENV_LOCK:
             with temp_environ(
-                VLLM_OPENAI_API_BASE=pi_host.gateway_url(),
+                VLLM_OPENAI_API_BASE=genai_host.gateway_url(),
                 # The gateway-only token, since processes the backend spawns during the run inherit it.
-                VLLM_OPENAI_API_KEY=pi_host.gateway_token(),
+                VLLM_OPENAI_API_KEY=genai_host.gateway_token(),
                 OLLAMA_API_BASE=OLLAMA_BASE_URL,
                 OLLAMA_BASE_URL=OLLAMA_BASE_URL,
                 TIKTOKEN_CACHE_DIR=TIKTOKEN_CACHE,

@@ -23,28 +23,28 @@ export const CAPTURED_MAP_AGENT_VIEW = {
       "text": "# (repository root) — ?\nNo overview.\n\nSubdirectories:\n- .factory/ — ?\n- .github/"
     },
     {
-      "name": "pi-host/",
-      "path": "pi-host",
+      "name": "genai-host/",
+      "path": "genai-host",
       "kind": "on-demand",
       "chars": 176,
       "tokens": 44,
-      "text": "# pi-host/ — ?\nNo overview.\n\nSubdirectories:\n- pi-host/extensions/ — ?\n- pi-host"
+      "text": "# genai-host/ — ?\nNo overview.\n\nSubdirectories:\n- genai-host/extensions/ — ?\n- genai-host"
     },
     {
-      "name": "pi-host/src/",
-      "path": "pi-host/src",
+      "name": "genai-host/src/",
+      "path": "genai-host/src",
       "kind": "on-demand",
       "chars": 969,
       "tokens": 243,
-      "text": "# pi-host/src/ — ?\nNo overview.\n\nSubdirectories:\n- pi-host/src/catalog/ — ?\n- pi"
+      "text": "# genai-host/src/ — ?\nNo overview.\n\nSubdirectories:\n- genai-host/src/catalog/ — ?\n- pi"
     },
     {
-      "name": "pi-host/src/host/",
-      "path": "pi-host/src/host",
+      "name": "genai-host/src/host/",
+      "path": "genai-host/src/host",
       "kind": "on-demand",
       "chars": 4684,
       "tokens": 1171,
-      "text": "# pi-host/src/host/ — ?\nNo overview.\n\nSubdirectories:\n- pi-host/src/host/local/ "
+      "text": "# genai-host/src/host/ — ?\nNo overview.\n\nSubdirectories:\n- genai-host/src/host/local/ "
     }
   ],
   "alwaysTokens": 17930,

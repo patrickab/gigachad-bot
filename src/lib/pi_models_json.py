@@ -4,7 +4,7 @@
 - Provides `update`, a locked read-change-write of the file's `providers` that keeps every other key, and
   `write_json`, the atomic write it uses
 
-pi-host's gateway reloads `models.json` when it changes, Pi sessions pick it up like Pi's own `/model` does.
+genai-host's gateway reloads `models.json` when it changes, Pi sessions pick it up like Pi's own `/model` does.
 """
 
 from __future__ import annotations

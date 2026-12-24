@@ -227,7 +227,7 @@ export const CAPTURED_INSIGHTS_ALL: unknown = {
   {
    "wave": "2fd9a46b-168d-42bc-b052-303bccde939c",
    "key": "files",
-   "title": "feat(pi-host): leave map pages and repomix output out of @ completion",
+   "title": "feat(genai-host): leave map pages and repomix output out of @ completion",
    "durationMs": 58654,
    "cost": 0.12681560000000003,
    "rounds": 1
@@ -2428,7 +2428,7 @@ export const CAPTURED_INSIGHTS_ALL: unknown = {
     },
     {
      "agent": "documenter:01f8754c-6978-4b9f-abf0-db64bd2cbdcc",
-     "name": "docs(deploy): document the landed deploy, its areas, report and deferred pi-host restart",
+     "name": "docs(deploy): document the landed deploy, its areas, report and deferred genai-host restart",
      "wave": "63e0af6c-0621-4dc0-a30b-619eeeb936a0",
      "tag": "m1/selective-deploy",
      "waitingMs": 0,

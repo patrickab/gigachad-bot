@@ -54,7 +54,7 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
 | Repository | What it is | What it brings |
 |---|---|---|
 | `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with a review per task, one final review and one merge · a merge queue per repository · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
-| `packages/memory-store` | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the host's user memory (pi-host's memory tools and Memory window) · no database, no daemon |
+| `packages/memory-store` | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the host's user memory (genai-host's memory tools and Memory window) · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
 - **Installed as releases.** The running factory is the promoted release (`~/.pi/agent/factory/releases/<sha>`, `current`),
@@ -175,7 +175,7 @@ Deeper behavior from here on.
 - **Runners**: a detached process per task (`bun runner.ts`, drives `pi --mode rpc`) and per wave
   (`bun wave-runner.ts`, no Pi session). With `systemd-run` available each runs in a systemd user scope of its own,
   outside the unit of whoever started it (the backend, a terminal), so a restart of it leaves the runner running. No
-  deploy waits for runners: pi-host starts none, and its restart ends none. A factory update does not wait
+  deploy waits for runners: genai-host starts none, and its restart ends none. A factory update does not wait
   and restarts nothing: a promotion switches `current` (agent-factory `bun run promote`), outside this repo's deploy. A factory process sees and signals only runners that carry its
   own marker (`FACTORY_MARKER`; unset = the real factory), so a test run cannot touch real work.
 - **Pi extension** (the package's `src/pi/`): runs the pipeline inside the task's own Pi session, every step a
@@ -185,7 +185,7 @@ Deeper behavior from here on.
   Pi engine (`connectPi`), the one engine gigachad serves
   - `agents: true` runs coders, reviewers and the other role children as its threads; `false`: only the tool server and
     supervisor threads use it. No key: agents run in pi-slot hosts and the tool server does not start
-  - `agentDir`, `stateDir`, `piCommand` are optional; their defaults share pi-host's engine service, so the factory's
+  - `agentDir`, `stateDir`, `piCommand` are optional; their defaults share genai-host's engine service, so the factory's
     threads are listed in gigachad. Threads run on `pi-bare`, the only harness the Pi engine serves
   - Another harness in the factory's tier harnesses (`harnesses`) fails the thread start with Pi's text "The Pi engine
     has no harness X; it offers pi-bare"
@@ -195,14 +195,14 @@ Deeper behavior from here on.
 - **Two views of every answer**: the full view (JSON, stable: board, backend, scripts with `factory ... --json`) and
   the agent view (short text lines without paths, timestamps or session ids: the `factory` tool, the MCP tool, the CLI
   by default).
-- **pi-host** runs no factory action and no factory session. Task sessions written before threads stay Pi session
+- **genai-host** runs no factory action and no factory session. Task sessions written before threads stay Pi session
   files: never imported as threads, read by the task view as read-only transcripts
   (`GET /api/threads/legacy/{sessionId}/items`).
 - **Backend** (`routes/factory.py`, `lib/factory_cli.py`): `POST /api/factory/call` and `GET /api/factory/actions`
   run the `factory` CLI once per call (`factory <action> - --json`, params on stdin; an optional `origin` becomes that
   run's `PI_SESSION_ID`), in the release current at that call's start, so no factory update needs a restart; a pass
   through (a refusal keeps the core's `detail`). It stores no factory state and imports no factory module. The CLI
-  and the runners it starts inherit the backend's environment (unit `PATH` as pi-host's) minus its database and
+  and the runners it starts inherit the backend's environment (unit `PATH` as genai-host's) minus its database and
   service variables; a backend restart loses a call in flight (`.docs/deployment.md`). Its own parts:
   - a `tasks.start` without `tag` gets the requesting login as its tag (the core would fall back to the host's system
     user), each character the core refuses in a tag replaced by `-`
@@ -216,7 +216,7 @@ Deeper behavior from here on.
   - previews of a task (ports 8100-8199, behind `preview_gate.py`, stopped after a successful `tasks.remove`): the
     processes run in an export of the task's code in the preview's state directory, exported at each start (the
     `preview.setup` commands run there before the processes); never in the task's worktree
-    - a preview runs the task's pi-host, backend and frontend; pi-host on its own ports and token files, without the OMP
+    - a preview runs the task's genai-host, backend and frontend; genai-host on its own ports and token files, without the OMP
       gateway, connected to the one shared Pi engine service (`connectPi` defaults, `~/.pi/agent/harness-bridge`), which
       a preview never restarts or stops
     - its model calls are pinned to `mistral/mistral-5-0-nano` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin)
@@ -471,7 +471,7 @@ settings once at `waves.start`.
   its turns, failed gates, rejecting reviews. A click on a task in a Pi tab's factory panel floats the same text in its agent window
   (`AgentWindow.tsx`).
 - **Terminal**: `factory-tui` (read-only), or `factory waves.list`, `factory tasks.list`, `factory waves.get`.
-- **Logs**: the backend logs failed or slow (> 5 s) pi-host calls; pi-host logs its slow requests and event-loop stalls.
+- **Logs**: the backend logs failed or slow (> 5 s) genai-host calls; genai-host logs its slow requests and event-loop stalls.
   A runner logs next to its record under `<agent dir>/factory/`.
 
 ## Workspace threads
@@ -494,7 +494,7 @@ thread-workspaces).
   workspace; no sync while a turn runs
   - A conflict reaches the agent in that turn's prompt once; told again only when it comes back after being resolved
 - **Review and merge on request** (`src/lib/workspace_follow_ups.py`): the user says so in the chat, and the agent calls its
-  tools `review_fix_merge` and `merge_now` (`pi-host/src/tools/workspace.ts`), or clicks the popover's buttons. The backend
+  tools `review_fix_merge` and `merge_now` (`genai-host/src/tools/workspace.ts`), or clicks the popover's buttons. The backend
   carries on with no browser open and after a restart
   - Only role `coding` has the tools: factory agents and threads without a workspace do not
   - **Review, fix & merge**: the agent hands over a brief of what the user wanted; the button only asks it to. The findings
@@ -568,7 +568,7 @@ thread-workspaces).
     background work, and no factory runner inherits its environment
   - A cold start builds the frontend from scratch: the main checkout's `.next` cannot be reused across worktrees (why:
     the comment at `factory.yaml` `preview.live`)
-  - Pitfall: live pi-host needs the absolute `{worktree_path}/pi-host` as `--cwd`; `bun --watch` re-applies a relative
+  - Pitfall: live genai-host needs the absolute `{worktree_path}/genai-host` as `--cwd`; `bun --watch` re-applies a relative
     `--cwd` on reload
   - Warm set: per repository the two most recently selected previews run; selecting a third stops the least recently
     selected one; previews of different repositories never stop each other

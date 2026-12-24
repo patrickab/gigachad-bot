@@ -1,6 +1,6 @@
 # `src/lib/completions.py`
 
-Chat completions through pi-host's OpenAI-compatible gateway, the one path every backend model call takes.
+Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes.
 
 ## Directory
 
@@ -8,7 +8,7 @@ Chat completions through pi-host's OpenAI-compatible gateway, the one path every
 
 ## Imports
 
-- [`src/lib/pi_host.py`](pi_host.py.md)
+- [`src/lib/genai_host.py`](genai_host.py.md)
 - [`src/lib/pi_models.py`](pi_models.py.md)
 
 ## Imported by
@@ -74,7 +74,7 @@ The system prompt, *history*, then the user turn carrying *img* as image parts.
 
 ```python
 def stream(
-    model: str, messages: list[dict[str, Any]], *, tools: list[dict[str, Any]] | None = None, **kwargs: Any
+    model: str, messages: list[dict[str, Any]], *, tools: list[dict[str, Any]] | None = None, **kwargs: object
 ) -> Iterator[ChatCompletionChunk]
 ```
 
@@ -85,7 +85,7 @@ Stream a completion's raw chunks, usage last. *tools* are offered with `tool_cho
 **`stream_text`** · `src/lib/completions.py:74-99` · function · ×0 files · ×0 uses
 
 ```python
-def stream_text(model: str, messages: list[dict[str, Any]], **kwargs: Any) -> Iterator[str | Usage]
+def stream_text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> Iterator[str | Usage]
 ```
 
 Stream answer text with reasoning wrapped in `<thought>` tags, then one usage dict.
@@ -95,7 +95,7 @@ Stream answer text with reasoning wrapped in `<thought>` tags, then one usage di
 **`text`** · `src/lib/completions.py:102-104` · function · ×0 files · ×0 uses
 
 ```python
-def text(model: str, messages: list[dict[str, Any]], **kwargs: Any) -> str
+def text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> str
 ```
 
 One non-streaming completion's answer text.

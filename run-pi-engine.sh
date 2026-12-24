@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Starts the Pi engine: harness-bridge's long-lived Pi service, holding the Pi processes of every thread pi-host's
+# Starts the Pi engine: harness-bridge's long-lived Pi service, holding the Pi processes of every thread genai-host's
 # engine bridge drives. Development and production always run it.
 #
-# - Runs pi-host's keeper (pi-host/src/engine/piService.ts), which starts the service through `connectPi` the way
-#   harness-bridge documents it and stays running: the service lives where the keeper runs, never in pi-host
-# - The service keeps the environment of whoever started it: its Pi processes reach pi-host's completion gateway through
+# - Runs genai-host's keeper (genai-host/src/engine/piService.ts), which starts the service through `connectPi` the way
+#   harness-bridge documents it and stays running: the service lives where the keeper runs, never in genai-host
+# - The service keeps the environment of whoever started it: its Pi processes reach genai-host's completion gateway through
 #   PI_GATEWAY_URL and PI_GATEWAY_TOKEN, exported here (export_pi_gateway_environment in deploy/lib.sh)
 # - Installs the bun workspace first when it is stale (install_workspace_deps), so a restart after a deploy runs the
 #   harness-bridge the deploy brought
@@ -25,6 +25,6 @@ fi
 
 install_workspace_deps
 export_pi_gateway_environment
-cd -- "$root_dir/pi-host"
+cd -- "$root_dir/genai-host"
 # Plain `bun`, not `bun run`: that would put node_modules/.bin first on PATH, which Pi's processes inherit.
 exec bun src/engine/piService.ts

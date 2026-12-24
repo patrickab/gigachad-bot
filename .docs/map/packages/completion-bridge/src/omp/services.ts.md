@@ -16,7 +16,7 @@ The two OMP services completions run through: `omp auth-broker` (holds the crede
 | --- | --- | --- | --- | --- | --- |
 | [`OmpEnvironment`](#interface-OmpEnvironment) | type | ×1 | ×1 | The variables OMP is found and configured by; the services inherit them all. | `packages/completion-bridge/src/omp/services.ts:12` |
 | [`OmpServices`](#interface-OmpServices) | class | ×1 | ×1 |  | `packages/completion-bridge/src/omp/services.ts:50-114` |
-| [`findOmp`](#interface-findOmp) | function | ×1 | ×1 | The installed OMP, or undefined when `omp` or its credential store is missing or `PI_HOST_OMP_GATEWAY=0`. | `packages/completion-bridge/src/omp/services.ts:25-37` |
+| [`findOmp`](#interface-findOmp) | function | ×1 | ×1 | The installed OMP, or undefined when `omp` or its credential store is missing or `GENAI_HOST_OMP_GATEWAY=0`. | `packages/completion-bridge/src/omp/services.ts:25-37` |
 | [`OmpInstallation`](#interface-OmpInstallation) | type | ×0 | ×0 |  | `packages/completion-bridge/src/omp/services.ts:14-22` |
 
 <a id="interface-OmpEnvironment"></a>
@@ -45,7 +45,7 @@ export class OmpServices
 export function findOmp(environment: OmpEnvironment): OmpInstallation | undefined
 ```
 
-The installed OMP, or undefined when `omp` or its credential store is missing or `PI_HOST_OMP_GATEWAY=0`.
+The installed OMP, or undefined when `omp` or its credential store is missing or `GENAI_HOST_OMP_GATEWAY=0`.
 
 <a id="interface-OmpInstallation"></a>
 

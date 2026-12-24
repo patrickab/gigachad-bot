@@ -5,7 +5,7 @@ export interface TextContent { type: "text"; text: string }
 export interface ImageContent { type: "image"; data: string; mimeType: string }
 /** A tool-result image stored under the sha256 of its bytes. */
 export interface MediaImage { type: "image"; mimeType: string; hash: string }
-/** An image block of a tool result: a stored one, or inline base64 when pi-host could not store it. */
+/** An image block of a tool result: a stored one, or inline base64 when genai-host could not store it. */
 export type ToolImage = ImageContent | MediaImage
 
 /** `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. */

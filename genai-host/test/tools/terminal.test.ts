@@ -1,0 +1,146 @@
+/**
+ * The `terminal` tool (contract gigachad-tool-server) through the MCP endpoint: its ops, exit reports and notify
+ * wakes, and secrets injected by name and masked everywhere. Hermetic: a tmux socket and state directory per test,
+ * the tmux server killed afterwards, so no process outlives a test. The exit report's cases: processExit.test.ts.
+ */
+import { afterEach, describe, expect, test } from "bun:test";
+import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
+import type { SessionId } from "harness-bridge";
+import { createProcessTools } from "../../src/tools/process";
+import { TEST_ROLE, TEST_SESSION } from "../support/toolServer";
+import { callTerminal, cleanUpTerminals, logContaining, onCleanUp, POLL_INTERVAL_MS, startTerminal, waitFor, type TerminalHarness } from "./terminalHarness";
+
+afterEach(cleanUpTerminals);
+
+function injectionOf(harness: TerminalHarness, name: string) {
+  return harness.deps.injections.find(({ context }) => context.source.kind === "process" && context.source.name === `agent-${name}`);
+}
+
+describe("terminal", () => {
+  test("is listed by the server", async () => {
+    const harness = await startTerminal();
+    expect((await harness.server.listTools()).map((tool) => tool.name)).toEqual(["terminal"]);
+  });
+
+  test("start, logs, send, keys, list and stop run a process in the session's workspace", async () => {
+    const harness = await startTerminal();
+    const started = await callTerminal(harness, { op: "start", name: "repl", command: 'pwd; while read line; do echo "got $line"; done' });
+    expect(started.isError).toBe(false);
+
+    expect(await logContaining(harness, "repl", harness.workspace)).toContain(harness.workspace);
+    expect((await callTerminal(harness, { op: "send", name: "repl", text: "hello" })).text).toBe("sent");
+    await logContaining(harness, "repl", "got hello");
+    expect((await callTerminal(harness, { op: "logs", name: "repl", grep: "^GOT", lines: 5 })).text).toBe("got hello");
+    expect((await callTerminal(harness, { op: "list" })).text).toMatch(/^agent-repl\trunning\t/);
+
+    const interrupted = await callTerminal(harness, { op: "start", name: "sleeper", command: "echo sleeping; sleep 100" });
+    expect(interrupted.isError).toBe(false);
+    await logContaining(harness, "sleeper", "sleeping");
+    expect((await callTerminal(harness, { op: "keys", name: "sleeper", text: "C-c" })).text).toBe("sent");
+    const injection = await waitFor("the interrupted process's exit report", () => injectionOf(harness, "sleeper"));
+    expect(injection.context.summary).toContain("exited 130");
+
+    const stopped = await callTerminal(harness, { op: "stop", name: "repl" });
+    expect(stopped.text).toContain("agent-repl");
+    expect(stopped.text).toContain("got hello");
+    expect((await callTerminal(harness, { op: "list" })).text).not.toMatch(/agent-repl\trunning/);
+    expect((await callTerminal(harness, { op: "logs", name: "repl", grep: "got" })).text).toBe("got hello");
+    await harness.processTools.poll();
+    expect(injectionOf(harness, "repl")).toBeUndefined();
+  });
+
+  test("an exit is reported to the owning session once and a failed one notifies the user, also across a restart", async () => {
+    const harness = await startTerminal();
+    await callTerminal(harness, { op: "start", name: "job", command: "echo first output; exit 3" });
+
+    const injection = await waitFor("the exit report", () => harness.deps.injections[0]);
+    expect(injection.session).toBe(TEST_SESSION);
+    expect(injection.context.summary).toBe("agent-job exited 3");
+    expect(harness.deps.errorNotices).toEqual([{ session: TEST_SESSION, text: "job exited 3" }]);
+
+    harness.processTools.close();
+    const restarted = createProcessTools(harness.deps, {
+      stateDirectory: harness.stateDirectory,
+      tmuxSocketPath: join(harness.stateDirectory, "unused-tmux.sock"),
+      pollIntervalMs: POLL_INTERVAL_MS,
+      isolateFromService: false,
+    });
+    onCleanUp(async () => restarted.close());
+    await restarted.poll();
+    expect(harness.deps.injections).toHaveLength(1);
+    expect(harness.deps.publishedUiParts).toHaveLength(1);
+    expect(harness.deps.errorNotices).toHaveLength(1);
+  });
+
+  test("a line matching notify wakes the session while the process runs", async () => {
+    const harness = await startTerminal();
+    await callTerminal(harness, { op: "start", name: "server", command: "echo Listening on 1234; sleep 100", notify: "listening" });
+    const wake = await waitFor("the notify wake", () => harness.deps.wakes[0]);
+    expect(wake.line).toContain("agent-server");
+    expect(wake.line).toContain("still running");
+    expect(wake.line).not.toContain("1234");
+    await callTerminal(harness, { op: "stop", name: "server" });
+  });
+
+  test("a process gets the child allowlist, not genai-host's tokens and keys", async () => {
+    process.env.GIGACHAD_TOOLS_TOKEN = "tools-token-must-not-leak";
+    onCleanUp(async () => {
+      delete process.env.GIGACHAD_TOOLS_TOKEN;
+    });
+    const harness = await startTerminal();
+    await callTerminal(harness, { op: "start", name: "env", command: 'echo "home=$HOME"; env' });
+    await waitFor("the exit report", () => harness.deps.injections[0]);
+    const output = (await callTerminal(harness, { op: "logs", name: "env", lines: 1000 })).text;
+    expect(output).toContain(`home=${process.env.HOME}`);
+    expect(output).not.toContain("GIGACHAD_TOOLS_TOKEN");
+  });
+
+  test("a session without a workspace must give cwd", async () => {
+    const harness = await startTerminal({ sessionWorkspace: async () => undefined });
+    const refused = await callTerminal(harness, { op: "start", name: "job", command: "true" });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toContain("cwd");
+    const started = await callTerminal(harness, { op: "start", name: "job", command: "pwd", cwd: harness.workspace });
+    expect(started.isError).toBe(false);
+    await logContaining(harness, "job", harness.workspace);
+  });
+
+  test("an allow-listed secret is injected by name and masked in the log on disk, logs, wake lines and exit report", async () => {
+    const secretValue = "s3cr3t-value-42";
+    const resolveCalls: { session: SessionId; role: string; secret: string }[] = [];
+    const harness = await startTerminal({
+      secrets: {
+        resolve: async (session, role, secret) => {
+          resolveCalls.push({ session, role, secret });
+          return secretValue;
+        },
+      },
+    });
+    const started = await callTerminal(harness, {
+      op: "start",
+      name: "deploy",
+      command: 'echo "token is $API_TOKEN"; exit 0',
+      notify: secretValue,
+      secrets: { API_TOKEN: "DEPLOY_TOKEN" },
+    });
+    expect(started.isError).toBe(false);
+    expect(resolveCalls).toEqual([{ session: TEST_SESSION, role: TEST_ROLE, secret: "DEPLOY_TOKEN" }]);
+
+    const injection = await waitFor("the exit report", () => harness.deps.injections[0]);
+    const logsResult = (await callTerminal(harness, { op: "logs", name: "deploy" })).text;
+    const sessionFolder = (await readdir(harness.stateDirectory))[0]!;
+    const logOnDisk = await readFile(join(harness.stateDirectory, sessionFolder, "deploy.log"), "utf8");
+    const everyWakeLine = harness.deps.wakes.map(({ line }) => line).join("\n");
+    const exitReport = JSON.stringify([injection, harness.deps.publishedUiParts]);
+
+    expect(injection.context.summary).toBe("agent-deploy exited 0");
+    expect(harness.deps.errorNotices).toEqual([]);
+    for (const sent of [logOnDisk, logsResult, exitReport]) {
+      expect(sent).toContain("token is [secret API_TOKEN]");
+    }
+    for (const sent of [logOnDisk, logsResult, everyWakeLine, exitReport]) {
+      expect(sent).not.toContain(secretValue);
+    }
+  });
+});

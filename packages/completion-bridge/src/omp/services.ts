@@ -21,17 +21,17 @@ export type OmpInstallation = {
   environment: OmpEnvironment;
 };
 
-/** The installed OMP, or undefined when `omp` or its credential store is missing or `PI_HOST_OMP_GATEWAY=0`. */
+/** The installed OMP, or undefined when `omp` or its credential store is missing or `GENAI_HOST_OMP_GATEWAY=0`. */
 export function findOmp(environment: OmpEnvironment): OmpInstallation | undefined {
-  if (environment.PI_HOST_OMP_GATEWAY === "0") return undefined;
+  if (environment.GENAI_HOST_OMP_GATEWAY === "0") return undefined;
   const executable = Bun.which("omp", { PATH: environment.PATH ?? "" });
   const home = environment.PI_CONFIG_DIR ?? join(homedir(), ".omp");
   if (!executable || !existsSync(join(home, "agent", "agent.db"))) return undefined;
   return {
     executable,
     gatewayTokenPath: join(home, "auth-gateway.token"),
-    brokerBind: environment.PI_HOST_OMP_BROKER_BIND ?? "127.0.0.1:8765",
-    gatewayBind: environment.PI_HOST_OMP_GATEWAY_BIND ?? "127.0.0.1:4000",
+    brokerBind: environment.GENAI_HOST_OMP_BROKER_BIND ?? "127.0.0.1:8765",
+    gatewayBind: environment.GENAI_HOST_OMP_GATEWAY_BIND ?? "127.0.0.1:4000",
     environment,
   };
 }

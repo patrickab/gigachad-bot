@@ -19,7 +19,7 @@ A thread's browser stream (`WS /api/threads/{thread_id}/browser`, contract sessi
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BrowserPage`](#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:33-38` |
-| [`BrowserStatus`](#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as pi-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:14-22` |
+| [`BrowserStatus`](#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:14-22` |
 | [`BrowserConnection`](#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:53-57` |
 | [`BrowserFrame`](#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:25-30` |
 | [`BrowserInput`](#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates, the shapes agent-browser's stream takes. | `src/frontend/lib/client/streams/threadBrowser.ts:43-48` |
@@ -48,7 +48,7 @@ A page the agent has open in its browser; the stream shows the active one.
 export interface BrowserStatus
 ```
 
-Who controls the browser, as pi-host reports it on open and on every change.
+Who controls the browser, as genai-host reports it on open and on every change.
 
 <a id="interface-BrowserConnection"></a>
 

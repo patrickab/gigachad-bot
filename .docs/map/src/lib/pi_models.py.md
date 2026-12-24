@@ -1,6 +1,6 @@
 # `src/lib/pi_models.py`
 
-Pi as a model source: chats reach Pi's logins through pi-host's completion gateway.
+Pi as a model source: chats reach Pi's logins through genai-host's completion gateway.
 
 ## Directory
 
@@ -8,7 +8,7 @@ Pi as a model source: chats reach Pi's logins through pi-host's completion gatew
 
 ## Imports
 
-- [`src/lib/pi_host.py`](pi_host.py.md)
+- [`src/lib/genai_host.py`](genai_host.py.md)
 - [`src/lib/ttl_cache.py`](ttl_cache.py.md)
 - [`src/lib/upstream.py`](upstream.py.md)
 
@@ -25,7 +25,7 @@ Pi as a model source: chats reach Pi's logins through pi-host's completion gatew
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GatewayUnavailable`](#interface-GatewayUnavailable) | class | ×1 | ×1 | pi-host's gateway does not answer, has no token yet, or sent an unreadable model list. | `src/lib/pi_models.py:56-57` |
+| [`GatewayUnavailable`](#interface-GatewayUnavailable) | class | ×1 | ×1 | genai-host's gateway does not answer, has no token yet, or sent an unreadable model list. | `src/lib/pi_models.py:56-57` |
 | [`gateway_model_id`](#interface-gateway_model_id) | function | ×1 | ×1 | The gateway's `&lt;provider>/&lt;id>` of a stored selector: `litellm_proxy/x` -> `x`, `gemini/m` -> `google/m`. | `src/lib/pi_models.py:29-39` |
 | [`LITELLM_ID`](#interface-LITELLM_ID) | constant | ×0 | ×0 |  | `src/lib/pi_models.py:24` |
 | [`PROVIDER_LABEL`](#interface-PROVIDER_LABEL) | constant | ×0 | ×0 |  | `src/lib/pi_models.py:43` |
@@ -48,7 +48,7 @@ Pi as a model source: chats reach Pi's logins through pi-host's completion gatew
 class GatewayUnavailable(RuntimeError)
 ```
 
-pi-host's gateway does not answer, has no token yet, or sent an unreadable model list.
+genai-host's gateway does not answer, has no token yet, or sent an unreadable model list.
 
 <a id="interface-gateway_model_id"></a>
 

@@ -13,7 +13,7 @@ browser: workspace /  phone /m  desktop app (Tauri)
 FastAPI backend: identity, per-user stores, file access
   |          |          |            |                 \
 PostgreSQL  disk    LikeC4 (C4)   Jupyter service    factory CLI
-  |                               pi-host -> Pi engine
+  |                               genai-host -> Pi engine
 change log + SSE                    |-- /v1 completion gateway
                                     |-- /engine agent threads
                                     '-- MCP tool server -> backend /api/internal/tools
@@ -26,8 +26,8 @@ change log + SSE                    |-- /v1 completion gateway
 | LikeC4 service | `127.0.0.1:8011` | `127.0.0.1:8012` | `src/c4`; stateless parsing, layout and source edits |
 | Jupyter service | Unix socket | Unix socket | `src/backend/jupyter_service.py`; the one owner of the Jupyter Server and its kernels |
 | Plugin service | Unix socket | Unix socket | `src/backend/plugin_service.py`; the one owner of the project plugins' servers |
-| pi-host | `127.0.0.1:8300` | `127.0.0.1:8301` | Bun service: gateway, engine bridge, tool server |
-| pi-host tool server | `8320` by default | `GIGACHAD_TOOLS_PORT` | MCP server `gigachad` for agent threads |
+| genai-host | `127.0.0.1:8300` | `127.0.0.1:8301` | Bun service: gateway, engine bridge, tool server |
+| genai-host tool server | `8320` by default | `GIGACHAD_TOOLS_PORT` | MCP server `gigachad` for agent threads |
 | Pi engine | One per machine, shared by both | Same | `gigachad-bot-pi-engine.service`; runs the agent threads |
 | Preview gate | `127.0.0.1:30185` | Same, behind Tailscale Serve | `src/backend/preview_gate.py`; the only browser path to previews |
 
@@ -41,7 +41,7 @@ change log + SSE                    |-- /v1 completion gateway
 
 ### Child processes
 
-- Every long-lived child ends with its owner, also when the owner is killed: the Jupyter Server watches its parent, kernels get the parent-death signal, Neovim gets the PTY hangup, MinerU watches stdin.
+- Every long-lived child ends with its owner, also when the owner is killed: the Jupyter Server watches its parent, kernels get the parent-death signal, Neovim gets the PTY hangup. A MinerU parse relies on the safety net: after a killed backend it runs until it finishes or the next start reaps it.
 - Safety net `lib/process_owner.py`: children carry `GIGACHAD_PROCESS_OWNER`. Startup kills what a dead backend left, shutdown kills what still carries its own mark. Linux only.
 - Shell terminals are deliberately not marked: programs the user detached survive.
 - Previews and factory runners outlive the backend on purpose.
@@ -90,7 +90,7 @@ A new setting goes into exactly one registry:
 - `X-Device-Id` attributes writes and suppresses echoes. It is never authorization.
 - Agent threads need host access (403) and ownership (`lib/thread_owners.py`). Unknown and foreign threads answer the same 404, so existence never leaks.
 - CORS does not protect WebSockets: every socket checks its origin itself (`backend/websocket_origin.py`). Production `GIGACHAD_CORS_ORIGINS` must be explicit.
-- `/api/internal/tools` is authenticated only by pi-host's full token and has no user identity.
+- `/api/internal/tools` is authenticated only by genai-host's full token and has no user identity.
 
 | File access | Policy |
 | --- | --- |
@@ -111,16 +111,16 @@ A new setting goes into exactly one registry:
 | Workbench documents | Disk, under `GIGACHAD_BASE_DIR/workbench` |
 | Architecture | `docs/architecture/` of the linked clone when present, else PostgreSQL `graph/<slug>/` |
 | PDF annotations | A canvas keyed by the PDF's SHA-256: copies share it, renames keep it, changed bytes start fresh |
-| Agent threads | The Pi engine; moved and frozen threads in pi-host's threads store. The backend holds ownership, configuration, workspace and UI-only parts |
+| Agent threads | The Pi engine; moved and frozen threads in genai-host's threads store. The backend holds ownership, configuration, workspace and UI-only parts |
 | Factory state | The factory core (`~/.pi/agent/factory`). The backend keeps none |
-| User memory | memory-store files under `~/.pi/memory_store`, read and written only by pi-host |
+| User memory | memory-store files under `~/.pi/memory_store`, read and written only by genai-host |
 | Decision asks | PostgreSQL, host-wide: no user column |
 | Diff notes, drafts, device settings | The browser |
 
 - Stores are scoped to the authenticated user at construction. No store operation takes a user id.
 - Writes check the revision they read. `DataStore.apply(writes, deletes)` is atomic: one stale revision aborts the batch.
 - `documents.meta` caches chat tree metadata and outgoing references, so listings and delete cleanup never read bodies. It is derived: missing or stale meta is rebuilt from the body.
-- Development and production have separate databases but share the document mirror, the Pi engine, pi-host's Pi agent directory and the factory.
+- Development and production have separate databases but share the document mirror, the Pi engine, genai-host's Pi agent directory and the factory.
 - `db/schema/` holds numbered steps with recorded checksums. An applied step is frozen: a change is always a new file.
 - Setup, credentials and recovery: [database setup](database-setup.md).
 
@@ -168,7 +168,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 
 ## Models and chat
 
-- Every model call of the backend goes through `lib/completions.py` to pi-host's gateway, Ollama models included. Provider logins and keys live in Pi, not in the backend.
+- Every model call of the backend goes through `lib/completions.py` to genai-host's gateway, Ollama models included. Provider logins and keys live in Pi, not in the backend.
 - Stored model selectors keep their historical spelling and are translated in one place (`pi_models.gateway_model_id`). A model the gateway does not serve fails with its name; nothing falls back silently.
 - The backend's only write into Pi's agent directory is the `ollama` entry of `models.json` (`lib/pi_models_json.py`).
 - `/api/chat` streams one turn as SSE. A request on a dead connection is sent again, so a reply may be generated twice.
@@ -198,19 +198,19 @@ A thread is an agent session in the Pi engine, the only engine. Decision: [ADR 0
 
 ```text
 browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
-  -> pi-host /engine/* -> harness-bridge Pi engine -> Pi process per running thread
+  -> genai-host /engine/* -> harness-bridge Pi engine -> Pi process per running thread
                                                        '-> MCP: gigachad tools, factory tools
 ```
 
-### pi-host
+### genai-host
 
-- Only `lib/pi_host.py` knows its URL and token, only `lib/engine.py` speaks its engine routes. Engine errors are mapped by their code, never by status.
+- Only `lib/genai_host.py` knows its URL and token, only `lib/engine.py` speaks its engine routes. Engine errors are mapped by their code, never by status.
 - Two tokens: the full one opens every route, the gateway one only `/v1/*`. Sandboxes and containers only ever get the gateway token.
-- The gateway's routes sit on one `CompletionBridge` (`packages/completion-bridge`), which runs the completions and reads catalogue and quota. pi-host picks its adapters (Pi, OMP) when it creates the bridge and knows nothing else of them. It imports nothing of harness-bridge, which runs the threads.
-- pi-host holds no runs: they continue across restarts of pi-host and the backend, and without any client.
+- The gateway's routes sit on one `CompletionBridge` (`packages/completion-bridge`), which runs the completions and reads catalogue and quota. genai-host picks its adapters (Pi, OMP) when it creates the bridge and knows nothing else of them. It imports nothing of harness-bridge, which runs the threads.
+- genai-host holds no runs: they continue across restarts of genai-host and the backend, and without any client.
 - Thread events resume from a cursor sent as the socket's first frame, never in the URL.
 - Images travel as ids, never as base64.
-- Threads of the retired engine keep their ids (`pi-host/src/engine/threadsStore.ts`): moved ones continue as a Pi session under the old id, frozen ones are read-only.
+- Threads of the retired engine keep their ids (`genai-host/src/engine/threadsStore.ts`): moved ones continue as a Pi session under the old id, frozen ones are read-only.
 
 ### Roles and places
 
@@ -219,17 +219,17 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
   2. Role file `roles/<role>.role.md`: `coding`, `supervisor`, `workbench-<kind>`
   3. The repository's `.agents/place.md`, as committed on the default branch: an edit counts once it is merged
   4. The thread's deviations
-- pi-host alone resolves; the backend asks it. It resolves again before every turn, so an edited file reaches existing threads. A running turn is never changed.
+- genai-host alone resolves; the backend asks it. It resolves again before every turn, so an edited file reaches existing threads. A running turn is never changed.
 - A thread's harness never changes.
 - The user's skill library (harness-bridge `listSkills`, `readSkill`: `~/.os/chezmoi/dot_agents/skills`, helper files from its deployed copy `~/.agents/skills`) is no part of a place, so it costs no context: `thread_sends.send` puts a skill into the message that calls it with `/skill:<name>`.
 
 ### Tool server
 
-- pi-host serves one MCP server, `gigachad` (`pi-host/src/tools/`): terminal, web, browser, intercom, secrets, memory, widgets, file previews. Each thread gets a grant for the tools its role lists; deleting the thread revokes it.
+- genai-host serves one MCP server, `gigachad` (`genai-host/src/tools/`): terminal, web, browser, intercom, secrets, memory, widgets, file previews. Each thread gets a grant for the tools its role lists; deleting the thread revokes it.
 - Supervisor threads also get agent-factory's tools, through a grant issued by the `factory` CLI.
 - **Secrets**: a tool asks, the user answers in the browser with a `bw://` or `op://` reference or a value. A value is never stored, logged or shown to the agent, which gets a handle. The owner's allow list (`GIGACHAD_SECRETS_FILE`) is refused when others can read it.
-- **Browser**: every thread has its own agent-browser session. The Browser panel watches it over pi-host and can take control; while it does, the agent's actions are refused.
-- **Memory**: memory-store's `user_memory` plugin owns format and rules. Only pi-host uses it, the memory window included (`/api/pi/memory/*` relays). No Python code touches memory.
+- **Browser**: every thread has its own agent-browser session. The Browser panel watches it over genai-host and can take control; while it does, the agent's actions are refused.
+- **Memory**: memory-store's `user_memory` plugin owns format and rules. Only genai-host uses it, the memory window included (`/api/pi/memory/*` relays). No Python code touches memory.
 
 - **Widgets**: `show_widget` shows the user an HTML page in the thread. The pages are untrusted: served and framed in a sandbox with an opaque origin and no network access from scripts. Each version is a UI-only part of the thread.
   - Script errors of an open widget are stored as pending context (at most three per version) and reach the agent before the next message.
@@ -279,7 +279,7 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 - Both are defined by the `preview` section of `factory.yaml` and share ports 8100-8199, the state root and one file lock.
 - A preview runs agent code as the host user. The gate lets only host logins through and gives previews an origin of their own, apart from the real API.
 - Preview processes get a minimal environment, never the backend's. A preview starts no background work of the real factory and leaves follow-ups of other instances' threads alone.
-- A preview's pi-host shares the machine's Pi engine and sees the owner's real threads. It may change only threads it created; everything else answers 409. A new route that changes a thread must use the `changes_thread` dependency.
+- A preview's genai-host shares the machine's Pi engine and sees the owner's real threads. It may change only threads it created; everything else answers 409. A new route that changes a thread must use the `changes_thread` dependency.
 
 ## Neovim and shell
 
@@ -370,7 +370,7 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 
 ## Provider usage
 
-- `GET /api/provider-usage` relays pi-host's `/usage`: the subscription limits of each provider Pi is logged in to.
+- `GET /api/provider-usage` relays genai-host's `/usage`: the subscription limits of each provider Pi is logged in to.
 - A failing provider keeps its last good report for up to an hour, then shows as unavailable.
 - A weekly value never stands in for a missing five-hour limit.
 

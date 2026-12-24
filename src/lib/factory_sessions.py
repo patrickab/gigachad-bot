@@ -8,7 +8,7 @@
   unowned one may be the other instance's user's thread. Files an earlier engine wrote flat into the session root fall
   outside the terminal layout; the Pi engine nests its threads like terminal sessions, so the record of created
   threads every backend of the host appends to (`lib.thread_owners.created_thread_ids`) names them; an unreadable
-  record means nothing is adopted that round. A thread created before the record existed, or through a pi-host no
+  record means nothing is adopted that round. A thread created before the record existed, or through a genai-host no
   backend drove, has no line and is adopted like a terminal session
 - The grace keeps adoption off a session a running create, fork or side question has yet to register (and record)
 - Provides `start(pool, announce)`/`stop()` for the backend lifespan: `sweep(pool)` now and every `SWEEP_SECONDS`

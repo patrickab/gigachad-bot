@@ -1,0 +1,26 @@
+{
+  "name": "genai-host",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/server.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@mozilla/readability": "^0.6.0",
+    "@silvia-odwyer/photon-node": "0.3.4",
+    "completion-bridge": "workspace:*",
+    "harness-bridge": "workspace:*",
+    "linkedom": "^0.16.0",
+    "memory-store": "workspace:*",
+    "turndown": "^7.2.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/turndown": "^5.0.6",
+    "typescript": "^5.8.0"
+  }
+}

@@ -57,7 +57,7 @@ Facts:
 - [`src/backend/websocket_origin.py`](../websocket_origin.py.md)
 - [`src/lib/engine.py`](../../lib/engine.py.md)
 - [`src/lib/file_roots.py`](../../lib/file_roots.py.md)
-- [`src/lib/pi_host.py`](../../lib/pi_host.py.md)
+- [`src/lib/genai_host.py`](../../lib/genai_host.py.md)
 - [`src/lib/pi_session_files.py`](../../lib/pi_session_files.py.md)
 - [`src/lib/postgres_pool.py`](../../lib/postgres_pool.py.md)
 - [`src/lib/project_store.py`](../../lib/project_store.py.md)
@@ -130,7 +130,7 @@ Facts:
 | [`SubscribeFrame`](#interface-SubscribeFrame) | class | ×0 | ×0 |  | `src/backend/routes/threads.py:426-429` |
 | [`THREAD_NOT_FOUND`](#interface-THREAD_NOT_FOUND) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:139` |
 | [`THREAD_NOT_OWNED_CLOSE_CODE`](#interface-THREAD_NOT_OWNED_CLOSE_CODE) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:151` |
-| [`ThreadConfiguration`](#interface-ThreadConfiguration) | class | ×0 | ×0 | A thread's record and what pi-host resolves it to now. | `src/backend/routes/threads.py:210-214` |
+| [`ThreadConfiguration`](#interface-ThreadConfiguration) | class | ×0 | ×0 | A thread's record and what genai-host resolves it to now. | `src/backend/routes/threads.py:210-214` |
 | [`ToolStatusAnswer`](#interface-ToolStatusAnswer) | class | ×0 | ×0 |  | `src/backend/routes/threads.py:279-280` |
 | [`UNSENDABLE_CLOSE_CODES`](#interface-UNSENDABLE_CLOSE_CODES) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:153` |
 | [`UiPartView`](#interface-UiPartView) | class | ×0 | ×0 |  | `src/backend/routes/threads.py:332-341` |
@@ -177,7 +177,7 @@ Facts:
 | [`post_interrupt`](#interface-post_interrupt) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:943-944` |
 | [`post_remove_turn`](#interface-post_remove_turn) | function | ×0 | ×0 | Remove the turn and every later one; a dry run only answers which, and announces nothing. | `src/backend/routes/threads.py:1039-1044` |
 | [`post_rewind`](#interface-post_rewind) | function | ×0 | ×0 | Return the thread to the checkpoint; its status and update time change. | `src/backend/routes/threads.py:1169-1172` |
-| [`post_secret_answer`](#interface-post_secret_answer) | function | ×0 | ×0 | Answer an open request with a reference that resolves now or with a value pi-host takes, or decline it. | `src/backend/routes/threads.py:1062-1072` |
+| [`post_secret_answer`](#interface-post_secret_answer) | function | ×0 | ×0 | Answer an open request with a reference that resolves now or with a value genai-host takes, or decline it. | `src/backend/routes/threads.py:1062-1072` |
 | [`post_send`](#interface-post_send) | function | ×0 | ×0 | Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first. | `src/backend/routes/threads.py:908-916` |
 | [`post_shell`](#interface-post_shell) | function | ×0 | ×0 | Run the command in the thread's folder and record it; with `context` its output goes with the next send. | `src/backend/routes/threads.py:932-939` |
 | [`post_side_question`](#interface-post_side_question) | function | ×0 | ×0 | A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched. | `src/backend/routes/threads.py:1137-1158` |
@@ -582,7 +582,7 @@ THREAD_NOT_OWNED_CLOSE_CODE
 class ThreadConfiguration(engine.Resolution)
 ```
 
-A thread's record and what pi-host resolves it to now.
+A thread's record and what genai-host resolves it to now.
 
 <a id="interface-ToolStatusAnswer"></a>
 
@@ -1045,7 +1045,7 @@ Return the thread to the checkpoint; its status and update time change.
 async def post_secret_answer(thread_id: OwnedThread, request_id: str, body: SecretAnswerBody, secrets: Secrets) -> None
 ```
 
-Answer an open request with a reference that resolves now or with a value pi-host takes, or decline it.
+Answer an open request with a reference that resolves now or with a value genai-host takes, or decline it.
 
 <a id="interface-post_send"></a>
 

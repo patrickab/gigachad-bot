@@ -9,7 +9,7 @@
 
 | Variable | Default | Contract |
 | --- | --- | --- |
-| `MINERU_SERVER_URL` | unset | OCR endpoint. Unset starts local MinerU per parse. |
+| `MINERU_SERVER_URL` | unset | OCR endpoint. Unset parses locally, one MinerU process per PDF. |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama inference endpoint |
 | `BRAVE_API_KEY` | unset | Backend-only web-search credential in `~/.secrets` |
 | `GIGACHAD_CORS_ORIGINS` | `*` in development | Exact allowed browser origins. Production rejects `*` and empty lists. |
@@ -22,10 +22,10 @@
 
 ### Start the server
 
-- Use this checkout or an environment with `mineru[all]`:
+- Use this checkout or an environment with the same MinerU version, client and server speak one protocol version:
 
 ```bash
-cd src && uv run python -m mineru.cli.fast_api --host 127.0.0.1 --port 8003
+uv run mineru-kit api-server --host 127.0.0.1 --port 8003
 ```
 
 ### Connect the client
@@ -39,7 +39,7 @@ MINERU_SERVER_URL=http://127.0.0.1:8003 ./run.sh
 | --- | --- |
 | HTTP protocol | Upload PDF, poll task, download result ZIP |
 | Access | MinerU has no authentication. Bind loopback, use SSH/private VPN, never public ingress. |
-| Hardware selection | Automatic selection checks client `nvidia-smi`, not remote hardware. Explicitly select the request/UI backend when hardware differs. |
+| Quality tier | The app asks for the tier in `src/lib/mineru.py`. A server started with a lower `--tier` refuses the parse. |
 
 ## Ollama
 

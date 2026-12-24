@@ -1,6 +1,6 @@
-"""Pi as a model source: chats reach Pi's logins through pi-host's completion gateway.
+"""Pi as a model source: chats reach Pi's logins through genai-host's completion gateway.
 
-- Consumes pi-host's OpenAI-compatible gateway (`pi_host.gateway_url()`, bearer `pi_host.token()`): `/v1/models`
+- Consumes genai-host's OpenAI-compatible gateway (`genai_host.gateway_url()`, bearer `genai_host.token()`): `/v1/models`
   lists Pi's providers (Anthropic subscription and API keys, D13) with each model's `thinking_levels`
 - Provides stored-selector -> gateway id translation, the gateway catalog for the settings panel, and each model's
   effort ladder for `reasoning_levels`
@@ -15,7 +15,7 @@ from typing import Any
 
 import httpx
 
-from lib import pi_host
+from lib import genai_host
 from lib.ttl_cache import TtlCache
 from lib.upstream import tls_context
 
@@ -48,13 +48,13 @@ _REQUEST_TIMEOUT_SECONDS = 3.0
 
 _PROVIDER_LABELS = {"openai": "OpenAI", "openrouter": "OpenRouter", "xai": "xAI", "zai": "Z.AI"}
 
-# A catalog caches its failure too (a stopped pi-host is a normal state), thinking levels only a successful read.
+# A catalog caches its failure too (a stopped genai-host is a normal state), thinking levels only a successful read.
 _catalog = TtlCache[dict[str, Any]](_CATALOG_TTL_SECONDS)
 _thinking = TtlCache[dict[str, list[str]]](_CATALOG_TTL_SECONDS)
 
 
 class GatewayUnavailable(RuntimeError):
-    """pi-host's gateway does not answer, has no token yet, or sent an unreadable model list."""
+    """genai-host's gateway does not answer, has no token yet, or sent an unreadable model list."""
 
 
 def provider_label(provider_id: str) -> str:
@@ -66,18 +66,18 @@ def catalog_entries() -> list[dict[str, Any]]:
     """The gateway's raw `/v1/models` rows, uncached. Raises `GatewayUnavailable`."""
     try:
         response = httpx.get(
-            f"{pi_host.gateway_url()}/models",
-            headers={"Authorization": f"Bearer {pi_host.token()}"},
+            f"{genai_host.gateway_url()}/models",
+            headers={"Authorization": f"Bearer {genai_host.token()}"},
             timeout=_REQUEST_TIMEOUT_SECONDS,
             verify=tls_context(),
         )
         response.raise_for_status()
         payload = response.json()
-    except (pi_host.PiHostUnavailable, httpx.HTTPError, ValueError) as exc:
-        raise GatewayUnavailable(f"no Pi gateway at {pi_host.gateway_url()} ({exc})") from exc
+    except (genai_host.GenaiHostUnavailable, httpx.HTTPError, ValueError) as exc:
+        raise GatewayUnavailable(f"no Pi gateway at {genai_host.gateway_url()} ({exc})") from exc
     entries = payload.get("data") if isinstance(payload, dict) else None
     if not isinstance(entries, list):
-        raise GatewayUnavailable(f"the Pi gateway at {pi_host.gateway_url()} sent no model list")
+        raise GatewayUnavailable(f"the Pi gateway at {genai_host.gateway_url()} sent no model list")
     return [entry for entry in entries if isinstance(entry, dict)]
 
 
@@ -112,10 +112,10 @@ def group_by_provider(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _installed() -> bool:
-    """True once pi-host has started on this machine (it writes its token on first start)."""
+    """True once genai-host has started on this machine (it writes its token on first start)."""
     try:
-        pi_host.token()
-    except pi_host.PiHostUnavailable:
+        genai_host.token()
+    except genai_host.GenaiHostUnavailable:
         return False
     return True
 
@@ -124,13 +124,13 @@ def _read_catalog() -> dict[str, Any]:
     result: dict[str, Any] = {
         "installed": _installed(),
         "online": False,
-        "gateway": pi_host.gateway_url(),
+        "gateway": genai_host.gateway_url(),
         "provider_id": LITELLM_ID,
         "providers": [],
         "error": None,
     }
     if not result["installed"]:
-        result["error"] = "pi-host has not started on this machine yet"
+        result["error"] = "genai-host has not started on this machine yet"
         return result
     try:
         result["providers"] = group_by_provider(catalog_entries())

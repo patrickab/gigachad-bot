@@ -2,13 +2,13 @@
 # The test pipeline: one entry for local runs, the factory's gates (factory.yaml) and checks before a redeploy.
 #
 #   factory/gates.sh                      every step but desktop
-#   factory/gates.sh STEP...              some of: lint types python frontend pi-host openapi desktop
+#   factory/gates.sh STEP...              some of: lint types python frontend genai-host openapi desktop
 #   factory/gates.sh --changed [STEP...]  only the steps (and frontend tests) the change since the target branch reaches,
 #                                         desktop included when no step is named
 #   factory/gates.sh --affected           the type checks, openapi and only the tests the change affects: what blocks a merge
 #   factory/gates.sh TEST...              only these tests, paths from the repository root: `tests/*.py` or a pytest node
 #                                         id in one (with the throwaway database), `src/frontend/**` (vitest),
-#                                         `pi-host/**` and `packages/**` (bun test). Prints each step's full output
+#                                         `genai-host/**` and `packages/**` (bun test). Prints each step's full output
 #   factory/gates.sh packages/NAME:SCRIPT one package.json script of a package (`packages/harness-bridge:types`)
 #   factory/gates.sh --fix ...            ruff and eslint first repair the changed files, then `lint` checks what is left
 #   factory/gates.sh --reuse ...          skip a step that passed on the same files before (the factory's gates)
@@ -16,7 +16,7 @@
 #
 # - Hermetic: the steps run under `env -i` with only HOME, USER, PATH, LANG, TERM and TMPDIR, so nothing a parent
 #   exports (run.sh's GIGACHAD_*, the production unit, a Pi session, the factory engine) changes a result
-# - Steps run in parallel (vitest on half the cores then), at low priority (`nice`): the app, its backend and pi-host
+# - Steps run in parallel (vitest on half the cores then), at low priority (`nice`): the app, its backend and genai-host
 #   stay responsive while a check runs
 # - Output, once all ended: a passed step is one line (and one per flaky run), a failed one the summary of its failures
 #   (`summary`: failing tests with their error, type and lint errors), at most 50 lines, and the path of its full log, kept in
@@ -64,17 +64,17 @@
 # - openapi regenerates the frontend's API types (src/frontend/lib/client/generated/openapi.ts) from the backend's
 #   schema, without database or network, and fails when the committed file differs. A backend change reaches it through
 #   the every-step rule; of src/frontend/ only the generated file and the packages (the generator's version) do
-# - The root package.json is a bun workspace of pi-host and packages/*: one bun.lock and one node_modules at the root.
+# - The root package.json is a bun workspace of genai-host and packages/*: one bun.lock and one node_modules at the root.
 #   packages/<name>/ are libraries with their own package.json, README, types and tests. The `packages` step runs
 #   `bun run types` and `bun test` in each package (with --changed: each one a change reaches); a package change also
-#   reaches pi-host's steps, which import them
-# - pi-extensions/ has no packages and no tests of its own: types cover it with pi-host's node_modules
+#   reaches genai-host's steps, which import them
+# - pi-extensions/ has no packages and no tests of its own: types cover it with genai-host's node_modules
 #   (pi-extensions/tsconfig.json). The factory plugin is not here: it is a Pi user extension, tested in its own repo
 set -euo pipefail
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # What a run without step names runs; desktop, slow, only when named or a --changed change reaches it.
-all_steps=(lint types python frontend pi-host packages openapi)
+all_steps=(lint types python frontend genai-host packages openapi)
 known_steps=("${all_steps[@]}" desktop)
 INFRA=75
 
@@ -109,7 +109,7 @@ step_of() {
     case "$1" in
         tests/*.py|tests/*.py::*) [[ -f ${1%%::*} ]] && echo python ;;
         src/frontend/*) [[ -f $1 ]] && echo frontend ;;
-        pi-host/*) [[ -f $1 ]] && echo pi-host ;;
+        genai-host/*) [[ -f $1 ]] && echo genai-host ;;
         packages/*.test.*) [[ -f $1 ]] && echo packages ;;
         packages/*:*) grep -qs "^ *\"${1##*:}\":" "${1%:*}/package.json" && echo packages ;;
         *) [[ " ${known_steps[*]} " == *" $1 "* ]] && echo "$1" ;;
@@ -117,23 +117,23 @@ step_of() {
 }
 
 # Arguments that are not a step's name narrow the step that owns them to what they name.
-steps=() python_tests=() frontend_files=() pi_host_files=() package_targets=()
+steps=() python_tests=() frontend_files=() genai_host_files=() package_targets=()
 # The packages the packages step checks in full: every one unless --changed or --affected narrows it.
 package_dirs=(packages/*/)
 for arg in "$@"; do
     step="$(step_of "$arg")" || {
-        printf 'unknown step or test %s (steps: %s; tests are under tests/, src/frontend/, pi-host/ or packages/)\n' "$arg" "${known_steps[*]}" >&2
+        printf 'unknown step or test %s (steps: %s; tests are under tests/, src/frontend/, genai-host/ or packages/)\n' "$arg" "${known_steps[*]}" >&2
         exit 2
     }
     case "$arg" in
         tests/*) python_tests+=("$arg") ;;
         src/frontend/*) frontend_files+=("${arg#src/frontend/}") ;;
-        pi-host/*) pi_host_files+=("./${arg#pi-host/}") ;;  # without ./ bun takes a path as a substring to match
+        genai-host/*) genai_host_files+=("./${arg#genai-host/}") ;;  # without ./ bun takes a path as a substring to match
         packages/*) package_targets+=("$arg") ;;
     esac
     [[ " ${steps[*]} " == *" $step "* ]] || steps+=("$step")
 done
-named_tests=$((${#python_tests[@]} + ${#frontend_files[@]} + ${#pi_host_files[@]} + ${#package_targets[@]}))
+named_tests=$((${#python_tests[@]} + ${#frontend_files[@]} + ${#genai_host_files[@]} + ${#package_targets[@]}))
 if [[ $affected_mode -eq 1 && $named_tests -gt 0 ]]; then
     printf -- '--affected selects the tests itself: name none\n' >&2
     exit 2
@@ -170,10 +170,10 @@ set_reached_steps() {
         src/frontend/lib/client/generated/*|src/frontend/package.json|src/frontend/package-lock.json)
             reached_steps="lint types frontend openapi" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
-        pi-host/*|pi-extensions/*) reached_steps="types pi-host" ;;
+        genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
         # tests/test_gates_selection.py runs the import graph's command.
-        packages/memory-store/ts/repo_map/*.ts) reached_steps="packages types pi-host python" ;;
-        packages/*) reached_steps="packages types pi-host" ;;
+        packages/memory-store/ts/repo_map/*.ts) reached_steps="packages types genai-host python" ;;
+        packages/*) reached_steps="packages types genai-host" ;;
         src/*.py) reached_steps="lint types python openapi" ;;
         tests/*.py) reached_steps="lint python" ;;
         db/*) reached_steps="python" ;;
@@ -205,13 +205,13 @@ reached_package_dirs() {
 }
 
 has_path_of_no_part() {
-    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|pi-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$)' <<<"$1"
+    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$)' <<<"$1"
 }
 
 base=""
 frontend_all=1
 # What `types` checks and `lint` hands eslint: everything, unless --changed narrows it below.
-type_projects=(frontend pi-host pi-extensions)
+type_projects=(frontend genai-host pi-extensions)
 eslint_files=(.)
 if [[ $changed_mode -eq 1 ]]; then
     base="$(change_base)"
@@ -237,9 +237,9 @@ if [[ $changed_mode -eq 1 ]]; then
             if ! grep -qE '^src/.*\.py$' <<<"$paths"; then
                 type_projects=()
                 grep -q '^src/frontend/' <<<"$paths" && type_projects+=(frontend)
-                grep -qE '^(pi-host|packages)/' <<<"$paths" && type_projects+=(pi-host)
-                # The extensions compile against pi-host's packages and types.
-                grep -qE '^(pi-host|pi-extensions|packages)/' <<<"$paths" && type_projects+=(pi-extensions)
+                grep -qE '^(genai-host|packages)/' <<<"$paths" && type_projects+=(genai-host)
+                # The extensions compile against genai-host's packages and types.
+                grep -qE '^(genai-host|pi-extensions|packages)/' <<<"$paths" && type_projects+=(pi-extensions)
             fi
             if [[ $frontend_all -eq 0 ]]; then
                 eslint_files=()
@@ -273,12 +273,12 @@ need_node_modules() {
     sync_node_modules "$dir"
 }
 
-# A worktree made before the root bun workspace has pi-host/node_modules and none at the root. Once its branch has the
-# workspace (no pi-host/bun.lock), that copy would shadow the root's packages: drop it, and copy the main checkout's
+# A worktree made before the root bun workspace has genai-host/node_modules and none at the root. Once its branch has the
+# workspace (no genai-host/bun.lock), that copy would shadow the root's packages: drop it, and copy the main checkout's
 # root node_modules when the worktree has none and none is being copied (no node_modules.partial).
 adopt_root_workspace() {
-    [[ $root != "$primary" && ! -f pi-host/bun.lock && -f bun.lock ]] || return 0
-    [[ ! -d pi-host/node_modules || -d $primary/pi-host/node_modules ]] || rm -rf pi-host/node_modules
+    [[ $root != "$primary" && ! -f genai-host/bun.lock && -f bun.lock ]] || return 0
+    [[ ! -d genai-host/node_modules || -d $primary/genai-host/node_modules ]] || rm -rf genai-host/node_modules
     if [[ ! -d node_modules && ! -e node_modules.partial && -d $primary/node_modules ]]; then
         rm -rf "$root.root.node_modules"
         cp -a --reflink=auto "$primary/node_modules" "$root.root.node_modules" && mv "$root.root.node_modules" node_modules
@@ -366,7 +366,7 @@ has_no_affected_test() {
 # loads by itself, fixtures, a deleted or an untracked file, nor anything but Python and TypeScript sources.
 is_judged_by_imports() {
     [[ ! $1 =~ /fixtures/|(^|/)(conftest|__init__)\.py$|/test-preload\.ts$|\.config\.|^src/frontend/[^/]+$ ]] || return 1
-    [[ $1 =~ ^(src|tests)/.*\.py$|^(src/frontend|pi-host|packages)/.*\.(ts|tsx|mts|js|jsx|mjs)$ ]] || return 1
+    [[ $1 =~ ^(src|tests)/.*\.py$|^(src/frontend|genai-host|packages)/.*\.(ts|tsx|mts|js|jsx|mjs)$ ]] || return 1
     [[ -f $1 ]] && git ls-files --error-unmatch -- "$1" >/dev/null 2>&1
 }
 
@@ -379,7 +379,7 @@ test_root() {
     case "$1" in
         packages/*) cut -d/ -f1,2 <<<"$1" ;;
         src/frontend/*) echo src/frontend ;;
-        pi-host/*) echo pi-host ;;
+        genai-host/*) echo genai-host ;;
         *) echo tests ;;
     esac
 }
@@ -415,7 +415,7 @@ unseen_users() {
     # The loop reads what it appends: a package reached through another one.
     local seen=" ${packages[*]} " index
     for ((index = 0; index < ${#packages[@]}; index++)); do
-        users="$(files_matching "[\"']${packages[index]}(/[^\"']*)?[\"']" 'pi-host/*.ts' 'pi-extensions/*.ts' 'packages/*.ts')" || return
+        users="$(files_matching "[\"']${packages[index]}(/[^\"']*)?[\"']" 'genai-host/*.ts' 'pi-extensions/*.ts' 'packages/*.ts')" || return
         while IFS= read -r path; do
             printf '%s\n' "$path"
             [[ $path == packages/* ]] && ! is_test_path "$path" || continue
@@ -461,7 +461,7 @@ narrow_to_affected_tests() {
     whole_steps=" $(select_steps <<<"${whole_paths%$'\n'}") "
     mapfile -t package_dirs < <(reached_package_dirs <<<"${whole_paths%$'\n'}")
     narrowed_steps=(packages)
-    for step in python frontend pi-host; do
+    for step in python frontend genai-host; do
         [[ $whole_steps == *" $step "* ]] || narrowed_steps+=("$step")
     done
 
@@ -472,7 +472,7 @@ narrow_to_affected_tests() {
         case "$file" in
             tests/test_*.py|tests/*/test_*.py) ! is_narrowed python || python_tests+=("$file") ;;
             src/frontend/*.test.*) ! is_narrowed frontend || frontend_files+=("${file#src/frontend/}") ;;
-            pi-host/*.test.*) ! is_narrowed pi-host || pi_host_files+=("./${file#pi-host/}") ;;
+            genai-host/*.test.*) ! is_narrowed genai-host || genai_host_files+=("./${file#genai-host/}") ;;
             packages/*.test.*) [[ " ${package_dirs[*]} " == *" $(test_root "$file")/ "* ]] || package_tests+=("$file") ;;
         esac
     done <<<"$affected"
@@ -586,10 +586,10 @@ step_types() {
         case "$project" in
             frontend) need_node_modules src/frontend || return
                 (cd src/frontend && run node_modules/.bin/tsc --noEmit -p .) || status=1 ;;
-            pi-host) need_node_modules . || return
-                (cd pi-host && run ../node_modules/.bin/tsc --noEmit) || status=1 ;;
+            genai-host) need_node_modules . || return
+                (cd genai-host && run ../node_modules/.bin/tsc --noEmit) || status=1 ;;
             pi-extensions) need_node_modules . || return
-                (cd pi-host && run ../node_modules/.bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
+                (cd genai-host && run ../node_modules/.bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
         esac
     done
     printf 'checked: %s\n' "${type_projects[*]:-nothing}"
@@ -646,11 +646,11 @@ step_frontend() {
     (cd src/frontend && slot_run node_modules/.bin/vitest "${args[@]}")
 }
 
-step_pi_host() {
+step_genai_host() {
     local status=0
-    has_no_affected_test pi-host ${#pi_host_files[@]} && return
+    has_no_affected_test genai-host ${#genai_host_files[@]} && return
     need_node_modules . || return
-    (cd pi-host && slot_run bun test "${pi_host_files[@]}") || status=1
+    (cd genai-host && slot_run bun test "${genai_host_files[@]}") || status=1
     return "$status"
 }
 
@@ -838,7 +838,7 @@ step_scope() {
         types) printf '%s\n' "${type_projects[@]}" ;;
         python) printf '%s\n' "${python_tests[@]}" ;;
         frontend) printf '%s\n' "${frontend_files[@]}"; [[ $frontend_all -eq 1 ]] || printf 'since %s\n' "$base" ;;
-        pi-host) printf '%s\n' "${pi_host_files[@]}" ;;
+        genai-host) printf '%s\n' "${genai_host_files[@]}" ;;
         packages) printf '%s\n' "${package_dirs[@]}" "${package_targets[@]}" "${package_tests[@]}" ;;
     esac
 }
@@ -887,7 +887,7 @@ summary() {
         frontend) pattern='^ FAIL |AssertionError|^(Type|Reference|Syntax)?Error:|^Expected|^Received|Tests +[0-9]' ;;
         types) pattern='error TS[0-9]+' ;;
         lint) pattern='^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
-        pi-host|packages) pattern='^-- (packages/|running the failed|broke off)|^flaky: |^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
+        genai-host|packages) pattern='^-- (packages/|running the failed|broke off)|^flaky: |^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
         openapi) pattern='^Traceback|Error|not up-to-date|openapi\.ts is not' ;;
         desktop) pattern='^error|^ +--> |Failed to compile|Type error|Error:' ;;
     esac
@@ -925,7 +925,7 @@ failed_targets() {
     case "$1" in
         python) cat "$logs/python-failed-tests" 2>/dev/null ;;
         frontend) sed -nE 's|^ FAIL +([^ ]+) .*|src/frontend/\1|p' "$2" ;;
-        pi-host|packages) failed_bun_targets "$1" <"$2" ;;
+        genai-host|packages) failed_bun_targets "$1" <"$2" ;;
     esac
 }
 

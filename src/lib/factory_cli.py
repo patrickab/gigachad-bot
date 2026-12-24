@@ -12,7 +12,7 @@
 - A refusal is read from the stdout document `{"error": {code, message, detail?}}`, else from the stderr line
   `factory: <code>: <message>`; a code is never invented. A run without either is `FactoryCallError("failed")` naming
   its exit and stderr's last line; a code the backend does not know stays the CLI's, as a 500 `UpstreamRequestFailed`
-- The CLI inherits the backend's environment minus `BACKEND_ONLY_ENV` (what pi-host never had) and minus the backend's
+- The CLI inherits the backend's environment minus `BACKEND_ONLY_ENV` (what genai-host never had) and minus the backend's
   virtualenv `bin` on PATH: a runner an action
   starts inherits it in turn, as one started from a terminal inherits the shell's (user decision: a factory task has
   everything Pi has). A timeout kills the CLI process only
@@ -40,7 +40,7 @@ FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...] = ("invalid", "not_found", "bu
 # `tasks.start` creates a worktree and runs its `after_create` hooks (10 min each in the plugin) before it answers.
 FACTORY_CALL_TIMEOUT_SECONDS = 900.0
 
-# What run-backend.sh sets for the backend alone, never in pi-host's environment: a runner inheriting them would reach
+# What run-backend.sh sets for the backend alone, never in genai-host's environment: a runner inheriting them would reach
 # the backend's database (production's, from the production unit) and believe it is the backend.
 BACKEND_ONLY_ENV = frozenset({
     "GIGACHAD_DATABASE_URL",

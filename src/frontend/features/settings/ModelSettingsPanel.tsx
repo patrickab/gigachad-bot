@@ -69,7 +69,7 @@ const patchProvider = (providers: ModelProvider[], label: string, models: (curre
 /** Picks models out of Pi's own logins, including OAuth subscription plans.
  *
  * Every pick lands in the same provider catalog as a hand-entered provider:
- * one `Pi` row prefixed `litellm_proxy`, which the backend routes to pi-host's
+ * one `Pi` row prefixed `litellm_proxy`, which the backend routes to genai-host's
  * gateway, and the selector shows a single Pi tab instead of a tab per login.
  * Nothing downstream of the catalog needs to know Pi exists. The picker still
  * browses by login, because that is how Pi holds credentials; only the
@@ -82,7 +82,7 @@ function PiSection({ catalog, providers, onChange }: {
 }) {
   const [expanded, setExpanded] = useState<string | null>(null)
   if (!catalog?.installed) return null
-  if (!catalog.online) return <p className="border-t border-divider px-3 py-2 text-[10px] text-ink-subtle">pi-host is set up but its gateway is not answering on {catalog.gateway}. Start it with run-pi-host.sh to add subscription models.</p>
+  if (!catalog.online) return <p className="border-t border-divider px-3 py-2 text-[10px] text-ink-subtle">genai-host is set up but its gateway is not answering on {catalog.gateway}. Start it with run-genai-host.sh to add subscription models.</p>
 
   const piModels = providers.find((item) => item.label === PI_PROVIDER_LABEL)?.models ?? []
   const toggle = (modelId: string) => {

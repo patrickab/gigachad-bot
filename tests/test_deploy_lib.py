@@ -40,13 +40,13 @@ echo "$start $EPOCHREALTIME"
 AREA_CASES = [
     ("gigachad", ["src/frontend/app/page.tsx"], []),
     ("gigachad", [".docs/x.md"], []),
-    ("gigachad", ["packages/memory-store/ts/index.ts", "bun.lock"], ["pi-host"]),
-    ("gigachad", ["pi-host/src/server.ts"], ["pi-host"]),
+    ("gigachad", ["packages/memory-store/ts/index.ts", "bun.lock"], ["genai-host"]),
+    ("gigachad", ["genai-host/src/server.ts"], ["genai-host"]),
     ("gigachad", ["packages/agent-factory/src/cli.ts"], ["factory"]),
     ("gigachad", ["src/backend/server.py"], ["backend"]),
     ("gigachad", ["uv.lock"], ["backend"]),
     ("gigachad", ["pi-extensions/x.ts"], ["backend"]),
-    ("gigachad", ["pi-host/a.ts", "src/frontend/b.tsx", "src/lib/c.py", "pi-host/d.ts"], ["backend", "pi-host"]),
+    ("gigachad", ["genai-host/a.ts", "src/frontend/b.tsx", "src/lib/c.py", "genai-host/d.ts"], ["backend", "genai-host"]),
     ("gigachad", [], []),
 ]
 
@@ -110,7 +110,7 @@ kill "$parent"
 
 
 def test_a_service_asking_for_a_restart_starts_again_without_the_pause_of_a_failure(tmp_path):
-    # run-pi-host.sh ends with status 75 once a commit changed its sources.
+    # run-genai-host.sh ends with status 75 once a commit changed its sources.
     runs = tmp_path / "runs"
     script = f"""
 source <(sed -n '/^restart_on_failure() {{/,/^}}/p' {REPOSITORY / "run.sh"})

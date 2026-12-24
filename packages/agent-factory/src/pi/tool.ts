@@ -4,7 +4,7 @@
  * - Sequential: one call at a time. Every failure is an `isError` result without details
  * - It offers the actions the caller's role declares (`toolRole`; the child lists them)
  * - A call passes the session's id as `origin`: `tasks.start` and `waves.start` record it, notifications go there
- * - Every call runs in a child, `bun <checkout>/src/cli.ts <action> - --tool`: a session (and pi-host) keeps the modules
+ * - Every call runs in a child, `bun <checkout>/src/cli.ts <action> - --tool`: a session (and genai-host) keeps the modules
  *   it loaded, the child loads the checkout as it is on disk, so an updated factory needs no reload
  * - `factoryCall`: the plugin's own action calls through the same spawn (`--call`: no role check, no view), so no
  *   module under `src/pi/` runs an action in process

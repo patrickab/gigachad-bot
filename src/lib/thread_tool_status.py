@@ -1,6 +1,6 @@
 """Tool-server status lines and notices of agent threads (contract thread-features-seams, "Backend HTTP").
 
-- pi-host posts tool servers' `status` and `notice` items (`backend.routes.tool_server`); the browser reads a thread's
+- genai-host posts tool servers' `status` and `notice` items (`backend.routes.tool_server`); the browser reads a thread's
   lines (`backend.routes.threads`)
 - A status line is the latest text per (thread, server, key); a null text removes it. Notices are never stored
 - The only reader and writer of `thread_tool_status`; rows go with their thread (`agent_threads`, `lib.thread_owners`)

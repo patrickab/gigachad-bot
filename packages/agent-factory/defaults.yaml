@@ -17,7 +17,7 @@
 #     agents: required, true or false; true runs agents as engine threads (else only the tool server and supervisor
 #       threads use the engine)
 #     agentDir, stateDir, piCommand: optional, connectPi's defaults (PI_CODING_AGENT_DIR or ~/.pi/agent,
-#       <agentDir>/harness-bridge, [pi]); the defaults share the engine service of gigachad's pi-host
+#       <agentDir>/harness-bridge, [pi]); the defaults share the engine service of gigachad's genai-host
 #   harnesses: tier -> harness id of the engine threads the factory starts, e.g. { small: pi-bare };
 #     optional, also per tier; a tier not named runs on pi-bare, the only harness the Pi engine serves
 models:

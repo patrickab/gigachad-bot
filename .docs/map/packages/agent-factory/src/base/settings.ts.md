@@ -98,7 +98,7 @@ Facts:
 | [`WAVE_TIERS`](#interface-WAVE_TIERS) | constant | ×3 | ×4 | The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks. | `packages/agent-factory/src/base/settings.ts:30` |
 | [`agentConfig`](#interface-agentConfig) | function | ×3 | ×4 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:146-152` |
 | [`registeredRepos`](#interface-registeredRepos) | function | ×3 | ×6 | The registered repositories, sorted. | `packages/agent-factory/src/base/settings.ts:283-288` |
-| [`repoDirName`](#interface-repoDirName) | function | ×3 | ×3 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as pi-host names it. | `packages/agent-factory/src/base/settings.ts:264-266` |
+| [`repoDirName`](#interface-repoDirName) | function | ×3 | ×3 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/settings.ts:264-266` |
 | [`settingsSchema`](#interface-settingsSchema) | function | ×3 | ×3 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:78-80` |
 | [`agentConfigPath`](#interface-agentConfigPath) | function | ×2 | ×5 |  | `packages/agent-factory/src/base/settings.ts:141-143` |
 | [`factoryExtensions`](#interface-factoryExtensions) | function | ×2 | ×2 | Pi's `-e` sources of every factory pi in load order: the factory entry, then the configured extensions, an `npm:` one… | `packages/agent-factory/src/base/settings.ts:233-235` |
@@ -108,7 +108,7 @@ Facts:
 | [`roleModel`](#interface-roleModel) | function | ×2 | ×3 | The model `role` runs on: the model of its `roleTier`. | `packages/agent-factory/src/base/settings.ts:349-351` |
 | [`taskCoderTier`](#interface-taskCoderTier) | function | ×2 | ×2 | DECISION GATE: Coder tier of a `tasks.start` task: factory, the supervisor's tier when its role's TASK_TIERS has it,… | `packages/agent-factory/src/base/settings.ts:360-365` |
 | [`threadHarness`](#interface-threadHarness) | function | ×2 | ×2 | The harness a thread of an agent on `tier` runs on: the configured one, else pi-bare. | `packages/agent-factory/src/base/settings.ts:155-157` |
-| [`EngineConfig`](#interface-EngineConfig) | type | ×1 | ×2 | `connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's pi-host uses). | `packages/agent-factory/src/base/settings.ts:129` |
+| [`EngineConfig`](#interface-EngineConfig) | type | ×1 | ×2 | `connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's genai-host uses). | `packages/agent-factory/src/base/settings.ts:129` |
 | [`MODEL_ID_PATTERN`](#interface-MODEL_ID_PATTERN) | constant | ×1 | ×1 | A `provider/model` id, as a schema pattern; `models.ts` checks the models list with the same pattern. | `packages/agent-factory/src/base/settings.ts:36` |
 | [`ModelSettings`](#interface-ModelSettings) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/settings.ts:70` |
 | [`ResolvedSettings`](#interface-ResolvedSettings) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/settings.ts:71` |
@@ -202,7 +202,7 @@ The registered repositories, sorted.
 export function repoDirName(repo: string): string
 ```
 
-Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as pi-host names it.
+Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it.
 
 <a id="interface-settingsSchema"></a>
 
@@ -300,7 +300,7 @@ The harness a thread of an agent on `tier` runs on: the configured one, else pi-
 export type EngineConfig
 ```
 
-`connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's pi-host uses).
+`connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's genai-host uses).
 
 <a id="interface-MODEL_ID_PATTERN"></a>
 

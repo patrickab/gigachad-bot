@@ -15,8 +15,8 @@ from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
-PI_HOST_TOKEN = "pi-host-full-token"
-AUTHORIZED = {"Authorization": f"Bearer {PI_HOST_TOKEN}"}
+GENAI_HOST_TOKEN = "genai-host-full-token"
+AUTHORIZED = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
 ORIGIN = "http://localhost:2999"
 SOCKET = "/api/threads/ws"
 TERMINAL = {"kind": "toolServer", "server": "gigachad"}
@@ -40,10 +40,10 @@ NOTICE = {
 
 
 @pytest.fixture(autouse=True)
-def pi_host_token(tmp_path, monkeypatch) -> None:
-    path = tmp_path / "pi-host.token"
-    path.write_text(PI_HOST_TOKEN)
-    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(path))
+def genai_host_token(tmp_path, monkeypatch) -> None:
+    path = tmp_path / "genai-host.token"
+    path.write_text(GENAI_HOST_TOKEN)
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
 
 
 @pytest.fixture

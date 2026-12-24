@@ -13,12 +13,15 @@ const require = createRequire(import.meta.url);
 // Files the browser loads by URL, copied from node_modules into public/ (git-ignored) whenever Next loads this config, so
 // `next dev` serves them and the export copies them into `out/`: the factory preview starts Next directly, an npm
 // pre-script would not run there.
+// The PDF worker must have the version react-pdf uses, wherever npm put it: resolve it from there.
+const nodeModules = path.join(frontendDir, "node_modules");
+const requireFromReactPdf = createRequire(path.join(nodeModules, "react-pdf/package.json"));
 const PUBLIC_RUNTIME_FILES = {
-  "pdf.worker.min.mjs": "react-pdf/node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
-  "libavoid.wasm": "libavoid-js/dist/libavoid.wasm",
+  "pdf.worker.min.mjs": requireFromReactPdf.resolve("pdfjs-dist/build/pdf.worker.min.mjs"),
+  "libavoid.wasm": path.join(nodeModules, "libavoid-js/dist/libavoid.wasm"),
 };
 for (const [name, source] of Object.entries(PUBLIC_RUNTIME_FILES)) {
-  copyFileSync(path.join(frontendDir, "node_modules", source), path.join(frontendDir, "public", name));
+  copyFileSync(source, path.join(frontendDir, "public", name));
 }
 
 const jupyterLoader = (name) => require.resolve(`./features/notebook/turbopack/${name}`);
@@ -93,10 +96,12 @@ const devExperimental = {
   // of a cold start. Builds run webpack, which refuses the flag. A page that fails with a ReferenceError on a class name:
   // vercel/next.js#100376.
   turbopackRustReactCompiler: true,
-  // Turbopack's on-disk dev cache (default on) once went stale under the constant edits of agents: `next dev` panicked on
-  // every hot update ("Cell ... no longer exists", EcmascriptMergedChunkVersion) and the page reloaded without end. A cache
-  // is valid only for the folder and the NEXT_PUBLIC_* values it was made with.
-  turbopackFileSystemCacheForDev: false,
+  // A restart from the on-disk cache takes seconds and a tenth of the CPU. A cache is valid only for the folder and the
+  // NEXT_PUBLIC_* values it was made with. Trap: up to Next 16.3 a server killed while writing could leave a cache that
+  // panics on hot updates ("Cell ... no longer exists"). Delete `.next/dev/cache` if that returns.
+  turbopackFileSystemCacheForDev: true,
+  // Otherwise `next dev` writes into AGENTS.md that coding agents follow the upgrade reminders Next prints.
+  agentUpgrade: false,
 };
 
 export default function config(phase) {

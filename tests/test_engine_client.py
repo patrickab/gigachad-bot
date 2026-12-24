@@ -1,4 +1,4 @@
-"""lib.engine against a faked pi-host: summaries and send modes map, items reads every page, events resume, errors map by code."""
+"""lib.engine against a faked genai-host: summaries and send modes map, items reads every page, events resume, errors map by code."""
 
 import asyncio
 import base64
@@ -11,7 +11,7 @@ import httpx
 import pytest
 from websockets.asyncio.server import ServerConnection, serve
 
-from lib import engine, pi_host
+from lib import engine, genai_host
 from lib.thread_configs import Deviations
 
 TOKEN = "secret-token"
@@ -38,9 +38,9 @@ Answer = Callable[[list], object]
 
 @pytest.fixture(autouse=True)
 def token_file(tmp_path, monkeypatch):
-    path = tmp_path / "pi-host.token"
+    path = tmp_path / "genai-host.token"
     path.write_text(f"{TOKEN}\n")
-    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(path))
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
     engine._turn_usage.clear()
 
 
@@ -69,7 +69,7 @@ class FakeEngine:
 
 def _fake(monkeypatch, answers: dict[str, object]) -> FakeEngine:
     fake = FakeEngine(answers)
-    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(fake.handle))
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(fake.handle))
     return fake
 
 
@@ -339,7 +339,7 @@ async def test_a_failed_request_tells_whether_it_may_have_arrived(monkeypatch, f
     def refuse(request: httpx.Request) -> httpx.Response:
         raise failure("no answer", request=request)
 
-    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(refuse))
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(refuse))
 
     with pytest.raises(engine.EngineUnavailable) as raised:
         await engine.interrupt(THREAD_ID)
@@ -460,7 +460,7 @@ async def test_a_turn_that_still_runs_has_no_outcome(monkeypatch):
         await asyncio.Event().wait()
         raise AssertionError("unreachable")
 
-    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(never_answer))
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(never_answer))
     monkeypatch.setattr(engine, "OPEN_TURN_WAIT_SECONDS", 0.01)
 
     assert await engine.turn_outcome(THREAD_ID, "t1") is None
@@ -487,7 +487,7 @@ def _serve_images(monkeypatch, images: dict[str, bytes]) -> list[httpx.Request]:
             return httpx.Response(404, json={"error": {"code": "not_found", "message": f"no image {image_id}"}})
         return httpx.Response(200, content=images[image_id], headers={"content-type": request.url.params["mime"]})
 
-    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(handle))
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(handle))
     return requests
 
 
@@ -501,7 +501,7 @@ async def test_image_reads_the_bytes_with_their_mime_type_and_an_unknown_one_is_
 
 
 class FakeEventSocket:
-    """pi-host's event socket: sends `frames`, then keeps every client frame until the client closes."""
+    """genai-host's event socket: sends `frames`, then keeps every client frame until the client closes."""
 
     def __init__(self, frames: list[dict]) -> None:
         self.frames = frames
@@ -518,10 +518,10 @@ class FakeEventSocket:
 
 
 async def _serve_events(monkeypatch, handler, **options):
-    """A local socket server as pi-host; closing it waits until every connection's handler is done."""
+    """A local socket server as genai-host; closing it waits until every connection's handler is done."""
     server = await serve(handler, "127.0.0.1", 0, **options)
     port = next(iter(server.sockets)).getsockname()[1]
-    monkeypatch.setenv("GIGACHAD_PI_HOST_URL", f"http://127.0.0.1:{port}")
+    monkeypatch.setenv("GIGACHAD_GENAI_HOST_URL", f"http://127.0.0.1:{port}")
     return server
 
 
@@ -546,16 +546,16 @@ async def _thread_events(cursor):
     ],
 )
 async def test_a_resume_sends_its_cursor_in_the_first_frame_never_in_the_url(monkeypatch, open_stream, cursor, path, client_frames):
-    pi_host_socket = FakeEventSocket(EVENTS)
+    genai_host_socket = FakeEventSocket(EVENTS)
     async with (
-        await _serve_events(monkeypatch, pi_host_socket.handle),
+        await _serve_events(monkeypatch, genai_host_socket.handle),
         contextlib.aclosing(await open_stream(cursor)) as stream,
     ):
         received = [await anext(stream) for _ in EVENTS]
 
     assert received == EVENTS
-    assert pi_host_socket.paths == [path]
-    assert pi_host_socket.client_frames == client_frames
+    assert genai_host_socket.paths == [path]
+    assert genai_host_socket.client_frames == client_frames
 
 
 async def test_an_error_frame_raises_its_exception(monkeypatch):
@@ -611,7 +611,7 @@ def test_only_extension_output_no_view_reads_is_emptied():
     }
 
 
-async def test_the_skill_library_is_read_from_pi_host_and_an_unknown_skill_is_none(monkeypatch):
+async def test_the_skill_library_is_read_from_genai_host_and_an_unknown_skill_is_none(monkeypatch):
     skill = {"name": "review", "description": None, "path": "/lib/review/SKILL.md", "directory": "/lib/review", "content": "Read it."}
     answers = {
         "/engine/skills": (200, [{"name": "review", "description": None}]),
@@ -623,7 +623,7 @@ async def test_the_skill_library_is_read_from_pi_host_and_an_unknown_skill_is_no
         status, body = answers[request.url.raw_path.decode()]
         return httpx.Response(status, json=body)
 
-    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(handle))
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(handle))
 
     assert await engine.skills() == [engine.SkillSummary(name="review", description=None)]
     assert await engine.skill("review") == engine.Skill.model_validate(skill)

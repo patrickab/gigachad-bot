@@ -27,7 +27,7 @@ export function useModelSettings(onProvidersChange: (providers: ModelProvider[])
     if (defaults) void onDefaultsChange(defaults).catch((reason) => setError(errorMessage(reason, "Could not save default models")))
   }, [onDefaultsChange])
   useEscapeLayer(() => setConfiguring(false), configuring)
-  // Loaded when the settings panel opens, not on mount: pi-host is optional, so
+  // Loaded when the settings panel opens, not on mount: genai-host is optional, so
   // probing its gateway for every chat view would cost a request nobody asked
   // for. A failed probe stays null and simply hides the section.
   useLoadWhile(configuring && !piCatalog, fetchPiCatalog, setPiCatalog)

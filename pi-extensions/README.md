@@ -7,8 +7,8 @@ Pi extensions of this repository. A role loads the ones it lists into its Pi thr
 Terminal Pi reaches gigachad's MCP tool server (`terminal`, `web_search`, `web_fetch`, `intercom`, `request_secret`, `list_secrets`) with the fixed token of role `supervisor`.
 
 **Environment of terminal Pi**
-- `GIGACHAD_TOOLS_TOKEN`: the same value as in pi-host's environment
-- `GIGACHAD_TOOLS_PORT`: only when pi-host's differs from 8320
+- `GIGACHAD_TOOLS_TOKEN`: the same value as in genai-host's environment
+- `GIGACHAD_TOOLS_PORT`: only when genai-host's differs from 8320
 
 **`~/.pi/agent/mcp.json`** (installed through `~/.os`)
 

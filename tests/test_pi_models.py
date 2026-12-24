@@ -1,4 +1,4 @@
-"""The Pi model source: catalog from pi-host's gateway and effort ladders."""
+"""The Pi model source: catalog from genai-host's gateway and effort ladders."""
 
 import ssl
 
@@ -26,16 +26,16 @@ ENTRIES = [
 
 
 @pytest.fixture(autouse=True)
-def _isolated_pi_host(monkeypatch, tmp_path):
-    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(tmp_path / "pi-host.token"))
-    monkeypatch.setenv("GIGACHAD_PI_HOST_URL", "http://127.0.0.1:8399")
+def _isolated_genai_host(monkeypatch, tmp_path):
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(tmp_path / "genai-host.token"))
+    monkeypatch.setenv("GIGACHAD_GENAI_HOST_URL", "http://127.0.0.1:8399")
     pi_models.reset_cache()
     yield
     pi_models.reset_cache()
 
 
-def _start_pi_host(tmp_path, token: str = "host-token") -> None:
-    (tmp_path / "pi-host.token").write_text(f"{token}\n", encoding="utf-8")
+def _start_genai_host(tmp_path, token: str = "host-token") -> None:
+    (tmp_path / "genai-host.token").write_text(f"{token}\n", encoding="utf-8")
 
 
 def _serve(monkeypatch, handler) -> list[httpx.Request]:
@@ -50,7 +50,7 @@ def _serve(monkeypatch, handler) -> list[httpx.Request]:
 
 
 def test_catalog_groups_gateway_models_by_provider(tmp_path, monkeypatch):
-    _start_pi_host(tmp_path)
+    _start_genai_host(tmp_path)
     requests = _serve(monkeypatch, lambda _request: httpx.Response(200, json={"object": "list", "data": ENTRIES}))
 
     catalog = pi_models.catalog()
@@ -71,7 +71,7 @@ def test_catalog_groups_gateway_models_by_provider(tmp_path, monkeypatch):
 
 
 def test_catalog_reports_an_offline_gateway_instead_of_raising(tmp_path, monkeypatch):
-    _start_pi_host(tmp_path)
+    _start_genai_host(tmp_path)
 
     def refuse(_request):
         raise httpx.ConnectError("connection refused")
@@ -84,7 +84,7 @@ def test_catalog_reports_an_offline_gateway_instead_of_raising(tmp_path, monkeyp
 
 
 def test_thinking_levels_are_pis_ladder_and_unknown_reads_as_none(tmp_path, monkeypatch):
-    _start_pi_host(tmp_path)
+    _start_genai_host(tmp_path)
     _serve(monkeypatch, lambda _request: httpx.Response(200, json={"data": ENTRIES}))
 
     assert pi_models.thinking_levels("anthropic/claude-opus-4-5") == ["off", "minimal", "low", "medium", "high"]

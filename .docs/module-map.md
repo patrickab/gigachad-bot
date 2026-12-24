@@ -74,19 +74,63 @@
 │       ├── 0036_thread_workspace_review_rounds.sql  Reviews the thread's agent started since the user last had a say (contract workspace-follow-ups): the backend refuses…
 │       └── 0037_thread_workspace_merge_call_off.sql  True from the moment a user's message called off a merge until a message that says so reached the thread's agent…
 ├── deploy/                                       ?
+│   ├── gigachad-bot-genai-host.service           ?
 │   ├── gigachad-bot-pi-engine.service            systemd user unit for the keeper of harness-bridge's Pi engine service.
-│   ├── gigachad-bot-pi-host.service              systemd user unit running production pi-host on port 8301.
 │   ├── gigachad-bot-preview-gate.service         ?
 │   ├── gigachad-bot.service                      ?
 │   ├── install-systemd-service.sh                Install the user services from a production worktree. It never starts them.
 │   ├── lib.sh                                    Shared helpers for the launcher scripts. Source it, do not run it.
 │   ├── load-env.sh                               Sourced by launchers to load the gigachad env file into the shell without overriding inherited variables.
-│   ├── run-production-pi-host.sh                 Production pi-host (run-pi-host.sh): the completion gateway, usage service and engine bridge of the production backend,…
+│   ├── run-production-genai-host.sh              Production genai-host (run-genai-host.sh): the completion gateway, usage service and engine bridge of the production…
 │   └── tailscale-serve.sh                        Configures Tailnet-only HTTPS ingress; it never makes the backend public.
 ├── factory.yaml                                  The agent factory's per-repo config for gigachad-bot: hooks, gate commands per stage, preview and review-preview setup.
 ├── factory/                                      ?
 │   ├── gates.sh                                  The hermetic test pipeline for gigachad-bot: lint, types, python, frontend, pi-host, packages, openapi, desktop steps.
 │   └── preview.sh                                The factory's review preview of a wave (factory.yaml `review_preview`, contract review-preview): the app the wave's…
+├── genai-host/                                   ?
+│   ├── extensions/                               ?
+│   │   ├── gateway-provider.ts                   Pi extension every role (`roles/*.role.md`) loads into the Pi engine's threads: the provider `gateway`, genai-host's…
+│   │   └── user-memory.ts                        Pi extension the remembering roles (`roles/*.role.md` that list the user memory tools) load into their Pi threads:…
+│   ├── package.json                              ?
+│   ├── src/                                      ?
+│   │   ├── auth.ts                               Bearer tokens and Origin check (M5): loopback is no boundary.
+│   │   ├── engine/                               ?
+│   │   │   ├── factoryGrants.ts                  Threads' grants on agent-factory's tool server (contract thread-supervisor, sections 1 and 3), held through the…
+│   │   │   ├── index.ts                          Engine bridge: serves harness-bridge's `Engine` to the backend over HTTP and WS.
+│   │   │   ├── ownThreads.ts                     Own threads (contract own-threads): a preview's genai-host shares the machine's Pi engine, so its thread ids are the…
+│   │   │   ├── piService.ts                      Keeper of the Pi engine service: run by run-pi-engine.sh as the main process of gigachad-bot-pi-engine.service (or of…
+│   │   │   ├── piThreads.ts                      The Engine genai-host serves (contracts pi-only-engine, threads-store "What genai-host's engine serves from it"):…
+│   │   │   ├── roleDefinition.ts                 A role thread's place (contract thread-config, contract places): resolved by harness-bridge's `resolvePlace` from the…
+│   │   │   ├── threadSetup.ts                    Turn-start refresh (contract thread-config): before an engine call that can start a role thread's agent process, the…
+│   │   │   └── threadsStore.ts                   The store of what the retired engine leaves behind for genai-host: moved threads (an old thread id kept as an alias of…
+│   │   ├── gateway/                              ?
+│   │   │   ├── completionBridge.ts               This genai-host's one `CompletionBridge`: the only place that chooses completion-bridge's adapters.
+│   │   │   ├── extension.ts                      Absolute path of the `gateway-provider` Pi extension that points a Pi child at this genai-host's `/v1`.
+│   │   │   ├── index.ts                          Completion gateway and quota over HTTP: `GET /v1/models`, `POST /v1/chat/completions`, `GET /usage` (contract…
+│   │   │   └── previewModel.ts                   The preview model pin (contract preview-model-pin): `GIGACHAD_PREVIEW_MODEL` names the one model every model call of…
+│   │   ├── json.ts                               JSON value checks and the file handling of genai-host's small state files, shared by every genai-host module.
+│   │   ├── memory/                               ?
+│   │   │   └── routes.ts                         The Memory window's routes (contract user-memory-wiring, "genai-host Memory routes"): a thin translation of HTTP to…
+│   │   ├── server.ts                             genai-host: completion gateway, usage, engine bridge and tool server for gigachad-bot.
+│   │   └── tools/                                ?
+│   │       ├── backend.ts                        genai-host's side of the backend's secrets, UI-only parts and tool-server thread items (contract gigachad-tool-server,…
+│   │       ├── browser.ts                        The `browser` tool of gigachad's MCP tool server (contract session-browser): the model drives its thread's own Chrome…
+│   │       ├── browserSessions.ts                The adapter to agent-browser (contract session-browser): one headless Chrome per agent thread, driven by the `browser`…
+│   │       ├── browserStream.ts                  Browser stream route `WS /browser/stream?session=<SessionId>` (contract session-browser, "genai-host stream route").
+│   │       ├── childEnv.ts                       The environment a tool process or genai-host's `pi --version` inherits: an allowlist over genai-host's own environment.
+│   │       ├── deps.ts                           The seam of gigachad's MCP tool server (contract gigachad-tool-server, "Seam types"): what every tool module…
+│   │       ├── host.ts                           genai-host's tool server: one harness-bridge kit server named `gigachad` for genai-host's lifetime, serving the tools…
+│   │       ├── index.ts                          The registry of gigachad's tool modules (contract gigachad-tool-server): every `ToolFactory` listed here serves its…
+│   │       ├── intercom.ts                       The `intercom` tool of gigachad's MCP tool server (contract gigachad-tool-server): sessions of any harness message each…
+│   │       ├── memory.ts                         The user-memory MCP tools (tree, read, remember, edit) as a thin adapter over memory-store.
+│   │       ├── plugins.ts                        The `plugin_list` and `plugin_call` tools of gigachad's MCP tool server: an agent runs the same actions as the pages of…
+│   │       ├── preview.ts                        The `show_preview` tool of gigachad's MCP tool server: a file of the thread's working directory in the user's file…
+│   │       ├── process.ts                        The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server): long-running and interactive…
+│   │       ├── secrets.ts                        The request_secret and list_secrets MCP tools; neither ever returns a secret value.
+│   │       ├── web.ts                            The web_search and web_fetch MCP tools, ported from pi-web-access, configured by the owner's web-search.json.
+│   │       ├── widget.ts                         The `show_widget` tool of gigachad's MCP tool server: an HTML page the agent shows the user in the thread's file panel.
+│   │       └── workspace.ts                      The `review_fix_merge` and `merge_now` tools of gigachad's MCP tool server: the agent of an interactive thread has its…
+│   └── tsconfig.json                             ?
 ├── package.json                                  ?
 ├── packages/                                     ?
 │   ├── agent-factory/                            The agent factory: runs coding agents in the background, checks their work and merges it into a repository.
@@ -325,7 +369,7 @@
 │   │   │   │   ├── index.ts                      Entry `completion-bridge/conformance`: registers the `bun:test` suite every `Completer` must pass.
 │   │   │   │   └── subject.ts                    What the conformance suite runs against: an adapter over a stubbed provider that the suite scripts and observes.
 │   │   │   ├── contract.ts                       The contract every completion adapter fulfils: OpenAI's chat-completions JSON as plain values, the operations and…
-│   │   │   ├── index.ts                          completion-bridge: the seam between pi-host and whatever runs its chat completions. This entry (`completion-bridge`)…
+│   │   │   ├── index.ts                          completion-bridge: the seam between genai-host and whatever runs its chat completions. This entry (`completion-bridge`)…
 │   │   │   ├── omp/                              ?
 │   │   │   │   ├── chunks.ts                     Reads the OMP gateway's SSE answer into plain chunk values.
 │   │   │   │   ├── index.ts                      Entry `completion-bridge/omp`: Anthropic chat completions through `omp auth-gateway`.
@@ -612,50 +656,6 @@
 │   ├── files.ts                                  `/files`: pick a file the current branch changed through `edit` or `write`, then open it.
 │   ├── tool-server-wake.ts                       Wakes terminal Pi for gigachad's MCP tool server: the server's wake lines start a turn, its UI-only parts show in the…
 │   └── tsconfig.json                             ?
-├── pi-host/                                      pi-host: the Bun service holding the completion gateway, engine bridge, MCP tool server, user memory and browsers.
-│   ├── extensions/                               Pi extensions pi-host ships for the Pi engine's threads: the gateway provider and the user memory prompt block.
-│   │   ├── gateway-provider.ts                   Pi extension that registers provider `gateway`, pi-host's completion gateway, in a role thread's Pi process.
-│   │   └── user-memory.ts                        Pi extension the remembering roles (`roles/*.role.md` that list the user memory tools) load into their Pi threads:…
-│   ├── package.json                              Manifest of pi-host, a member of the root bun workspace.
-│   ├── src/                                      Source of pi-host, the Bun service for the completion gateway, engine bridge, tool server, memory and browsers.
-│   │   ├── auth.ts                               Loads pi-host's two bearer tokens and checks Origin and token on every request.
-│   │   ├── engine/                               Serves the Pi engine, with moved and frozen threads, to the backend and turns a thread's place into its setup.
-│   │   │   ├── factoryGrants.ts                  Issues, binds and revokes threads' grants on agent-factory's tool server via the factory CLI, recording bound grants.
-│   │   │   ├── index.ts                          Serves harness-bridge's Engine (by default the Pi engine with moved and frozen threads) over HTTP and an event socket.
-│   │   │   ├── ownThreads.ts                     Own threads (contract own-threads): a preview's pi-host shares the machine's Pi engine, so its thread ids are the…
-│   │   │   ├── piService.ts                      Keeper of the Pi engine service: run by run-pi-engine.sh as the main process of gigachad-bot-pi-engine.service (or of…
-│   │   │   ├── piThreads.ts                      The Engine pi-host serves: the Pi engine plus the threads store's moved threads (old ids) and frozen read-only threads.
-│   │   │   ├── roleDefinition.ts                 Resolves a role thread's place through harness-bridge and completes its agent definition and tool grants.
-│   │   │   ├── threadSetup.ts                    Turn-start refresh: re-resolves a role thread's place before each turn and applies it when its config version changed.
-│   │   │   └── threadsStore.ts                   The store of what the retired engine leaves behind for pi-host: moved threads (an old thread id kept as an alias of the…
-│   │   ├── gateway/                              Serves model completions, the model list and provider quotas over HTTP, and holds the preview model pin.
-│   │   │   ├── completionBridge.ts               This pi-host's one `CompletionBridge`: the only place that chooses completion-bridge's adapters.
-│   │   │   ├── extension.ts                      Absolute path of the `gateway-provider` Pi extension that points a Pi child at this pi-host's `/v1`.
-│   │   │   ├── index.ts                          HTTP routes for model completions (/v1/models, /v1/chat/completions) and provider quota (/usage).
-│   │   │   └── previewModel.ts                   Environment pin (GIGACHAD_PREVIEW_MODEL) that forces every model call of one pi-host onto a single model.
-│   │   ├── json.ts                               JSON value checks and the file handling of pi-host's small state files, shared by every pi-host module.
-│   │   ├── memory/                               ?
-│   │   │   └── routes.ts                         The Memory window's routes (contract user-memory-wiring, "pi-host Memory routes"): a thin translation of HTTP to…
-│   │   ├── server.ts                             pi-host's Bun HTTP+WS server entry: auth, then the gateway, engine, memory, tool server and browser stream routes.
-│   │   └── tools/                                ?
-│   │       ├── backend.ts                        pi-host's side of the backend's secrets, UI-only parts and tool-server thread items (contract gigachad-tool-server,…
-│   │       ├── browser.ts                        The `browser` tool of gigachad's MCP tool server (contract session-browser): the model drives its thread's own Chrome…
-│   │       ├── browserSessions.ts                The adapter to agent-browser (contract session-browser): one headless Chrome per agent thread, driven by the `browser`…
-│   │       ├── browserStream.ts                  Browser stream route `WS /browser/stream?session=<SessionId>` (contract session-browser, "pi-host stream route").
-│   │       ├── childEnv.ts                       The environment a tool process or pi-host's `pi --version` inherits: an allowlist over pi-host's own environment.
-│   │       ├── deps.ts                           The seam of gigachad's MCP tool server (contract gigachad-tool-server, "Seam types"): what every tool module…
-│   │       ├── host.ts                           Starts pi-host's gigachad MCP tool server with its tools, persistent token state and secret handling.
-│   │       ├── index.ts                          Registry of the tool factories served by gigachad's MCP tool server; a role may list only tools from these.
-│   │       ├── intercom.ts                       The `intercom` tool of gigachad's MCP tool server (contract gigachad-tool-server): sessions of any harness message each…
-│   │       ├── memory.ts                         The user-memory MCP tools (tree, read, remember, edit) as a thin adapter over memory-store.
-│   │       ├── plugins.ts                        The `plugin_list` and `plugin_call` tools of gigachad's MCP tool server: an agent runs the same actions as the pages of…
-│   │       ├── preview.ts                        The `show_preview` tool of gigachad's MCP tool server: a file of the thread's working directory in the user's file…
-│   │       ├── process.ts                        The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server): long-running and interactive…
-│   │       ├── secrets.ts                        The request_secret and list_secrets MCP tools; neither ever returns a secret value.
-│   │       ├── web.ts                            The web_search and web_fetch MCP tools, ported from pi-web-access, configured by the owner's web-search.json.
-│   │       ├── widget.ts                         The `show_widget` tool of gigachad's MCP tool server: an HTML page the agent shows the user in the thread's file panel.
-│   │       └── workspace.ts                      The `review_fix_merge` and `merge_now` tools of gigachad's MCP tool server: the agent of an interactive thread has its…
-│   └── tsconfig.json                             ?
 ├── pyproject.toml                                ?
 ├── redeploy.sh                                   The one production deploy entry point, from a clean environment (`env -i`), so nothing inherited from the calling shell…
 ├── roles/                                        Agent role files: templates over harness-bridge's places giving each thread role its gigachad-specific setup.
@@ -668,10 +668,10 @@
 │   └── workbench-pdf.role.md                     Role of the pdf workbench chat: includes coding, adds the kind's prompt as a context file, hides user memory.
 ├── run-backend.sh                                Starts the backend (development or --prod) with PostgreSQL, C4 and Jupyter services; any one ending stops the rest.
 ├── run-frontend.sh                               Starts the frontend dev server on 127.0.0.1:2999 after installing its Python and frontend dependencies.
-├── run-pi-engine.sh                              Starts the Pi engine: harness-bridge's long-lived Pi service, holding the Pi processes of every thread pi-host's engine…
-├── run-pi-host.sh                                Starts pi-host (pi-host/): the completion gateway, usage service and engine bridge the backend talks to.
+├── run-genai-host.sh                             Starts genai-host (genai-host/): the completion gateway, usage service and engine bridge the backend talks to.
+├── run-pi-engine.sh                              Starts the Pi engine: harness-bridge's long-lived Pi service, holding the Pi processes of every thread genai-host's…
 ├── run-preview-gate.sh                           Serves the factory preview gate on 127.0.0.1:30185, the one address a browser reaches every factory preview through…
-├── run.sh                                        Starts the development stack: the Pi engine, pi-host, the preview gate, backend and frontend.
+├── run.sh                                        Starts the development stack: the Pi engine, genai-host, the preview gate, backend and frontend.
 ├── scripts/                                      ?
 │   ├── dev-db-from-prod.sh                       Replace the dev database with a copy of production's, so the dev stack can try anything on real data. Reads production…
 │   ├── setup-postgres.sh                         Bootstrap only the development database, never the application servers.
@@ -1404,7 +1404,7 @@
 │   │   │   │   │   ├── latex.ts                  LaTeX build, SyncTeX and template routes, typed by the backend's schema through `apiClient`.
 │   │   │   │   │   ├── memory.ts                 The host's user memory through the backend relay `/api/pi/memory/*` (contract user-memory-wiring); typed by the…
 │   │   │   │   │   ├── models.ts                 Model catalog, model settings and prompt routes.
-│   │   │   │   │   ├── pi.ts                     Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi-host settings (`backend/routes/pi.py`).
+│   │   │   │   │   ├── pi.ts                     Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and genai-host settings…
 │   │   │   │   │   ├── plugins.ts                A project's plugins (`/api/plugins`): their list, a plugin's page and its actions.
 │   │   │   │   │   ├── projects.ts               Project, kanban card and project tab routes under /api/projects, typed by the backend's schema through `apiClient`.
 │   │   │   │   │   ├── references.ts             Live chat references: attach any app or disk file by path, re-read on every send, and write a text reference back to…
@@ -1551,7 +1551,7 @@
 │       ├── chat_cleanup.py                       Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state.
 │       ├── chat_store.py                         Single seam for all chat-file I/O, validation, indexing, and cleanup.
 │       ├── clock.py                              Shared timestamp helpers.
-│       ├── completions.py                        Chat completions through pi-host's OpenAI-compatible gateway, the one path every backend model call takes.
+│       ├── completions.py                        Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes.
 │       ├── data_store.py                         Backend-neutral storage for application-owned data.
 │       ├── database_copy.py                      Copies a PostgreSQL database under a new name on its own server.
 │       ├── db_schema.py                          Apply checksum-protected PostgreSQL schema steps.
@@ -1572,6 +1572,7 @@
 │       ├── file_roots_repository.py              Stores a user's file root list as vault_roots rows.
 │       ├── file_walk.py                          Ignore-aware listing of a directory, as the file tree and the flat file lists show it.
 │       ├── file_watch.py                         Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`.
+│       ├── genai_host.py                         Server-to-server client for genai-host, the Bun service that serves the completion gateway, the engine and the tool…
 │       ├── git.py                                One way to run git: captured output, a timeout, and a locale-independent environment.
 │       ├── git_diff.py                           Working-tree changes of a git directory, as the file list and unified patches the diff viewer shows.
 │       ├── git_worktree.py                       Clones and their worktrees: clone, list, create, remove, and delete branches.
@@ -1595,8 +1596,7 @@
 │       ├── neovim_setup.lua                      ?
 │       ├── ollama_models.py                      Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`.
 │       ├── os_theme.py                           Turns the user's desktop color scheme file into CSS variables that override the app's built-in colors.
-│       ├── pi_host.py                            The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory calls and browser stream.
-│       ├── pi_models.py                          Pi as a model source: chats reach Pi's logins through pi-host's completion gateway.
+│       ├── pi_models.py                          Pi as a model source: chats reach Pi's logins through genai-host's completion gateway.
 │       ├── pi_models_json.py                     Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir.
 │       ├── pi_pastes.py                          Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension…
 │       ├── pi_session_files.py                   Read-only parser and lister of Pi and OMP session files: headers, facts, branch transcripts and images.
@@ -1613,12 +1613,12 @@
 │       ├── prompts/                              ?
 │       │   ├── __init__.py                       ?
 │       │   └── non_user_prompts.py               ruff: noqa
-│       ├── provider_usage.py                     Subscription quota usage of Pi's logins, read from pi-host's `/usage`.
+│       ├── provider_usage.py                     Subscription quota usage of Pi's logins, read from genai-host's `/usage`.
 │       ├── pty_process.py                        A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close.
 │       ├── reasoning_levels.py                   Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`.
 │       ├── references.py                         What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more.
 │       ├── repository_index.py                   Scans the home folder for where Pi sessions may start and keeps the host-wide list in the repositories table.
-│       ├── research.py                           Configure and execute serialized GPT-Researcher runs, its chat models served by pi-host's gateway.
+│       ├── research.py                           Configure and execute serialized GPT-Researcher runs, its chat models served by genai-host's gateway.
 │       ├── sandbox_plot.py                       Create interactive Plotly figures through the fast or persistent sandbox path.
 │       ├── sandbox_service.py                    Coordinate workspace snapshots and durable rich sandbox outputs.
 │       ├── sandbox_store.py                      Persist chat-scoped sandbox metadata.
@@ -1718,10 +1718,6 @@
         └── pdf.md                                ?
 ```
 
-## Entry points
-
-- [`pi-host/src/server.ts`](map/pi-host/src/server.ts.md) — pi-host service
-
 ## Pages
 
 - [`.agents/`](map/.agents.md)
@@ -1744,17 +1740,17 @@
 - [`deploy/`](map/deploy.md)
 - [`factory/`](map/factory.md)
 - [`factory.yaml`](map/factory.yaml.md)
+- [`genai-host/`](map/genai-host.md)
 - [`package.json`](map/package.json.md)
 - [`packages/`](map/packages.md)
 - [`pi-extensions/`](map/pi-extensions.md)
-- [`pi-host/`](map/pi-host.md)
 - [`pyproject.toml`](map/pyproject.toml.md)
 - [`redeploy.sh`](map/redeploy.sh.md)
 - [`roles/`](map/roles.md)
 - [`run-backend.sh`](map/run-backend.sh.md)
 - [`run-frontend.sh`](map/run-frontend.sh.md)
+- [`run-genai-host.sh`](map/run-genai-host.sh.md)
 - [`run-pi-engine.sh`](map/run-pi-engine.sh.md)
-- [`run-pi-host.sh`](map/run-pi-host.sh.md)
 - [`run-preview-gate.sh`](map/run-preview-gate.sh.md)
 - [`run.sh`](map/run.sh.md)
 - [`scripts/`](map/scripts.md)

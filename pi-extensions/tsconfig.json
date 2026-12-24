@@ -1,5 +1,5 @@
 {
-  "extends": "../pi-host/tsconfig.json",
+  "extends": "../genai-host/tsconfig.json",
   "compilerOptions": {
     "typeRoots": [
       "../node_modules/@types"

@@ -9,7 +9,7 @@ import httpx
 import openai
 import pytest
 
-from lib import completions, pi_host
+from lib import completions, genai_host
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
 
@@ -49,7 +49,7 @@ def gateway(monkeypatch: pytest.MonkeyPatch) -> Gateway:
         transport = httpx.MockTransport(scripted.handle)
         return openai.OpenAI(base_url=base_url, api_key=api_key, max_retries=0, http_client=httpx.Client(transport=transport))
 
-    monkeypatch.setattr(pi_host, "token", lambda: "gateway-token")
+    monkeypatch.setattr(genai_host, "token", lambda: "gateway-token")
     monkeypatch.setattr(completions, "_client", client)
     return scripted
 
@@ -86,7 +86,7 @@ def test_text_returns_the_answer_and_names_an_unserved_model(gateway: Gateway) -
     )
 
     assert completions.text("litellm_proxy/anthropic/claude-haiku-5-5", []) == "{}"
-    unserved = r"Model nope/foo is not served by pi-host's gateway \(unknown model nope/foo\)"
+    unserved = r"Model nope/foo is not served by genai-host's gateway \(unknown model nope/foo\)"
     with pytest.raises(completions.ModelNotServed, match=unserved):
         completions.text("nope/foo", [])
     assert [body["model"] for body in gateway.requests] == ["anthropic/claude-haiku-5-5", "nope/foo"]

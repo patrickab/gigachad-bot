@@ -1,43 +1,54 @@
 """The MinerU PDF extraction engine.
 
-Owns the parse call itself plus the lifecycle of the MinerU server processes it
-spawns: a registry of live servers so shutdown can stop them, and a cancel flag
-the batch parsers poll between files.
+Owns the parse call: one `mineru-kit parse` process per PDF, which loads the models itself or, with
+``MINERU_SERVER_URL``, sends the PDF to that server. Also keeps the running processes so shutdown can stop
+them, and a cancel flag the batch parsers poll between files.
 
 This is engine code, not route code. It lives in ``lib`` so the background
 extraction queue and the ``files`` route can both drive it without importing
 upward from the route layer.
 """
 
-import logging
+import asyncio
+import contextlib
+import os
 from pathlib import Path
 import re
-import shutil
+import signal
+import sys
 import tempfile
 import threading
+import zipfile
 
 from config import MINERU_SERVER_URL
 from lib.mime import IMAGE_SUFFIXES
+from lib.process_owner import owned_environment
 
-log = logging.getLogger(__name__)
+# `standard` reads with small models and a vision-language model. `basic`, without the latter, was slower and less exact on
+# formulas in our comparison (RTX 3060, 4 PDFs).
+TIER = "standard"
+# Extractions run one at a time: a hung parse would block every later one.
+PARSE_TIMEOUT_SECONDS = 3600
+_MINERU_KIT = (sys.executable, "-m", "mineru.kit.main", "parse")
+_IMAGE_LINK = re.compile(r"\]\((images/[^)\s]+)\)")
 
-
-_active_servers: set[object] = set()
-_active_servers_lock = threading.Lock()
+# Process groups of the running parses, by their leader's pid.
+_active_parses: set[int] = set()
+_active_parses_lock = threading.Lock()
 _cancel_event = threading.Event()
 
 
-def kill_all_mineru_servers() -> None:
-    """Set the cancel flag and stop every registered server."""
+def _kill(group: int) -> None:
+    with contextlib.suppress(ProcessLookupError):
+        os.killpg(group, signal.SIGKILL)
+
+
+def cancel_parses() -> None:
+    """Set the cancel flag and stop every running parse."""
     _cancel_event.set()
-    with _active_servers_lock:
-        servers = list(_active_servers)
-        _active_servers.clear()
-    for srv in servers:
-        try:
-            srv.stop()
-        except Exception:
-            log.exception("Error stopping MinerU server during shutdown")
+    with _active_parses_lock:
+        for group in _active_parses:
+            _kill(group)
 
 
 def reset_cancel() -> None:
@@ -49,96 +60,65 @@ def should_cancel() -> bool:
     return _cancel_event.is_set()
 
 
+async def _run_mineru(pdf_path: Path, result: Path) -> None:
+    """Parse *pdf_path* into the zip *result*, raises with the end of MinerU's output when it fails."""
+    remote = ("--remote-url", MINERU_SERVER_URL.rstrip("/")) if MINERU_SERVER_URL else ()
+    process = await asyncio.create_subprocess_exec(
+        *_MINERU_KIT,
+        str(pdf_path),
+        *("--output", str(result), "--format", "zip", "--tier", TIER),
+        *remote,
+        stdin=asyncio.subprocess.DEVNULL,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+        env=owned_environment(os.environ),
+        start_new_session=True,
+    )
+    with _active_parses_lock:
+        _active_parses.add(process.pid)
+        if should_cancel():  # shutdown came while the process started
+            _kill(process.pid)
+    try:
+        async with asyncio.timeout(PARSE_TIMEOUT_SECONDS):
+            output, _ = await process.communicate()
+    finally:
+        with _active_parses_lock:
+            _active_parses.discard(process.pid)
+            _kill(process.pid)
+    if should_cancel():
+        raise RuntimeError("MinerU parse cancelled")
+    if process.returncode or not result.is_file():
+        raise RuntimeError(f"MinerU failed with status {process.returncode}: {output.decode(errors='replace')[-2000:]}")
+
+
+def _unpack(result: Path, output_dir: Path, stem: str) -> tuple[Path, Path]:
+    """Write the Markdown of *result* and the images it shows to *output_dir*, numbered in reading order."""
+    images_dir = output_dir / "images"
+    images_dir.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(result) as archive:
+        markdown = archive.read("markdown.md").decode("utf-8")
+        members = {name for name in archive.namelist() if Path(name).suffix.lower() in IMAGE_SUFFIXES}
+        shown = [name for name in dict.fromkeys(_IMAGE_LINK.findall(markdown)) if name in members]
+        width = len(str(len(shown)))
+        names = {name: f"{stem}-{index:0{width}d}{Path(name).suffix.lower()}" for index, name in enumerate(shown, start=1)}
+        for name, new_name in names.items():
+            (images_dir / new_name).write_bytes(archive.read(name))
+    markdown = _IMAGE_LINK.sub(lambda link: f"](images/{names[link[1]]})" if link[1] in names else link[0], markdown)
+    md_path = output_dir / f"{stem}.md"
+    md_path.write_text(markdown, encoding="utf-8")
+    return md_path, images_dir
+
+
 async def parse_pdf(pdf_path: str | Path, output_dir: str | Path) -> tuple[Path, Path]:
     """Parse a PDF with MinerU into ``(md_path, images_dir)`` under *output_dir*.
 
     - Always runs MinerU, the per-user Postgres asset is the only extraction cache
-    - Images are renamed ``<stem>-<padded>.<ext>`` and markdown links rewritten to ``images/``
+    - Images are named ``<stem>-<padded>.<ext>``, the Markdown links them as ``images/<name>``
     """
-    from mineru.cli import api_client
-
     if should_cancel():
         raise RuntimeError("MinerU parse cancelled")
-
     pdf_path = Path(pdf_path)
-    stem = pdf_path.stem
-    output_dir = Path(output_dir).resolve()
-    output_dir.mkdir(parents=True, exist_ok=True)
-    images_dir = output_dir / "images"
-    images_dir.mkdir(parents=True, exist_ok=True)
-
-    form_data = api_client.build_parse_request_form_data(
-        lang_list=["en"],
-        backend="pipeline",
-        parse_method="auto",
-        formula_enable=True,
-        table_enable=True,
-        server_url=None,
-        start_page_id=0,
-        end_page_id=None,
-        return_md=True,
-        return_middle_json=False,
-        return_model_output=False,
-        return_content_list=False,
-        return_images=True,
-        response_format_zip=True,
-        return_original_file=False,
-    )
-    assets = [api_client.UploadAsset(path=pdf_path, upload_name=pdf_path.name)]
-
-    import httpx
-
-    with tempfile.TemporaryDirectory() as tmp_extract:
-        tmp_dir = Path(tmp_extract)
-
-        local = None
-        if MINERU_SERVER_URL:
-            base_url = MINERU_SERVER_URL.rstrip("/")
-        else:
-            local = api_client.LocalAPIServer()
-            with _active_servers_lock:
-                _active_servers.add(local)
-            base_url = local.start()
-        async with httpx.AsyncClient(timeout=api_client.build_http_timeout()) as cli:
-            try:
-                if local is not None:
-                    await api_client.wait_for_local_api_ready(cli, local)
-                sub = await api_client.submit_parse_task(base_url, assets, form_data)
-                await api_client.wait_for_task_result(cli, sub, task_label=pdf_path.name)
-                zp = await api_client.download_result_zip(cli, sub, task_label=pdf_path.name)
-                api_client.safe_extract_zip(zp, tmp_dir)
-                zp.unlink(missing_ok=True)
-            finally:
-                if local is not None:
-                    with _active_servers_lock:
-                        _active_servers.discard(local)
-                    local.stop()
-
-        md_files = sorted(tmp_dir.glob("**/*.md"), key=lambda p: len(p.name))
-        if not md_files:
-            raise RuntimeError(f"MinerU produced no .md output in {tmp_dir}")
-        # Prefer the shortest filename when several .md files are extracted.
-        md_path = md_files[0]
-        md_content = md_path.read_text(encoding="utf-8")
-
-        all_images = sorted(
-            [p for p in tmp_dir.rglob("*") if p.suffix.lower() in IMAGE_SUFFIXES],
-            key=lambda p: p.name,
-        )
-        width = len(str(len(all_images)))
-
-        # Number images in filename order, zero-padded to the widest index.
-        for idx, img_path in enumerate(all_images, start=1):
-            new_name = f"{stem}-{idx:0{width}d}{img_path.suffix.lower()}"
-            # Repoint any link ending in the old image filename at images/<new name>.
-            md_content = re.sub(
-                r"\]\([^)]*" + re.escape(img_path.name) + r"\)",
-                r"](images/" + new_name + r")",
-                md_content,
-            )
-            shutil.move(img_path, images_dir / new_name)
-
-        final_md_path = output_dir / f"{stem}.md"
-        final_md_path.write_text(md_content, encoding="utf-8")
-
-    return final_md_path, images_dir
+    with tempfile.TemporaryDirectory() as tmp:
+        result = Path(tmp) / "result.zip"
+        await _run_mineru(pdf_path, result)
+        return await asyncio.to_thread(_unpack, result, Path(output_dir).resolve(), pdf_path.stem)

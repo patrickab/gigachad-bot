@@ -10,8 +10,8 @@
 - `POST /pastes` stores a video pasted into a Pi composer in the session folder's `.pi/pastes/` (`lib.pi_pastes`), the
   composer mentions it and the user's Pi extension `~/.pi/agent/extensions/video-paste.ts` (from `~/.os`) previews it
 - `GET /packages`: the `packages` of Pi's user `settings.json` (read only), for the package gallery's installed marks
-- `/memory/tree`, `/memory/topic`, `/memory/edit`: the Memory window's relay to pi-host's user memory routes
-  (contract user-memory-wiring); pi-host's answers, and its refusal status with its `{code, message}` body, pass
+- `/memory/tree`, `/memory/topic`, `/memory/edit`: the Memory window's relay to genai-host's user memory routes
+  (contract user-memory-wiring); genai-host's answers, and its refusal status with its `{code, message}` body, pass
   through unchanged. Memory exists only for the host, hence these routes too sit behind host access
 
 Host code execution: `host_access_only` on every route.
@@ -35,7 +35,7 @@ from backend.identity import host_access_only
 from backend.routes.deps import get_file_roots, get_thread_imports, get_thread_owners
 from backend.routes.threads import list_user_threads
 import config
-from lib import engine, pi_host, pi_models_json, pi_pastes, repository_index
+from lib import engine, genai_host, pi_models_json, pi_pastes, repository_index
 from lib.file_roots import FileRoots
 from lib.file_walk import walk_files
 from lib.thread_imports import ThreadImports
@@ -204,29 +204,29 @@ class MemoryEditRequest(BaseModel):
 
 
 async def _relayed_memory[Answer](answer: Awaitable[Answer]) -> Answer | JSONResponse:
-    """*answer*, or pi-host's refusal with its own status and `{code, message}` body."""
+    """*answer*, or genai-host's refusal with its own status and `{code, message}` body."""
     try:
         return await answer
-    except pi_host.PiHostRejected as exc:
+    except genai_host.GenaiHostRejected as exc:
         return JSONResponse(status_code=exc.status, content=exc.body)
 
 
-@http_router.get("/memory/tree", response_model=list[pi_host.TopicNode])
-async def get_memory_tree(path: str | None = None) -> list[pi_host.TopicNode] | JSONResponse:
+@http_router.get("/memory/tree", response_model=list[genai_host.TopicNode])
+async def get_memory_tree(path: str | None = None) -> list[genai_host.TopicNode] | JSONResponse:
     """The user memory's topics below *path*, the whole tree without it."""
-    return await _relayed_memory(pi_host.memory_tree(path))
+    return await _relayed_memory(genai_host.memory_tree(path))
 
 
-@http_router.get("/memory/topic", response_model=pi_host.Topic)
-async def get_memory_topic(path: str | None = None) -> pi_host.Topic | JSONResponse:
+@http_router.get("/memory/topic", response_model=genai_host.Topic)
+async def get_memory_topic(path: str | None = None) -> genai_host.Topic | JSONResponse:
     """The user memory's topic *path* with its facts."""
-    return await _relayed_memory(pi_host.memory_topic(path))
+    return await _relayed_memory(genai_host.memory_topic(path))
 
 
-@http_router.post("/memory/edit", response_model=pi_host.EditResults, response_model_exclude_none=True)
-async def post_memory_edit(request: MemoryEditRequest) -> pi_host.EditResults | JSONResponse:
+@http_router.post("/memory/edit", response_model=genai_host.EditResults, response_model_exclude_none=True)
+async def post_memory_edit(request: MemoryEditRequest) -> genai_host.EditResults | JSONResponse:
     """Apply *edits* to the user memory as the user, one result per edit."""
-    return await _relayed_memory(pi_host.memory_edit(list(request.edits)))
+    return await _relayed_memory(genai_host.memory_edit(list(request.edits)))
 
 
 router.include_router(http_router)

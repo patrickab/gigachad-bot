@@ -1,15 +1,15 @@
-"""`/api/internal/tools`: what pi-host's MCP tool server asks the backend for (contract gigachad-tool-server).
+"""`/api/internal/tools`: what genai-host's MCP tool server asks the backend for (contract gigachad-tool-server).
 
-- Authenticated only by pi-host's full bearer token (`lib.pi_host.token()`), checked before anything else; never by
+- Authenticated only by genai-host's full bearer token (`lib.genai_host.token()`), checked before anything else; never by
   Tailnet identity, so these routes carry no identity dependency and answer 401 to anything else
 - Secret requests of a thread (`lib.thread_secrets`): open one and wait until it is answered, declined or timed out
 - Secrets by name come from the owner's allow list (`lib.secret_allow_list`), by handle from an answered request
-- UI-only parts of a thread (`lib.thread_ui_parts`): stored as pi-host sends them, already masked
+- UI-only parts of a thread (`lib.thread_ui_parts`): stored as genai-host sends them, already masked
 - Thread items of tool servers (`lib.thread_tool_status`): a `status` item sets or clears its line, a `notice` is
   relayed live to the thread's sockets under a fresh id and never stored
-- A thread's config record (`lib.thread_configs`, contract thread-config): pi-host reads it before every turn and
+- A thread's config record (`lib.thread_configs`, contract thread-config): genai-host reads it before every turn and
   creates it only to adopt a thread that has none; a create never overwrites (409)
-- The plugins of the project a thread works in (`lib.plugins`), found by the thread's workspace: pi-host asks for them
+- The plugins of the project a thread works in (`lib.plugins`), found by the thread's workspace: genai-host asks for them
   before every turn, since only threads of a project with plugins get the plugin tools
 - The review and merge of the workspace a thread works in (`lib.thread_workspaces`), asked for by its agent; every refusal
   is a text the agent can act on
@@ -29,10 +29,10 @@ from pydantic import ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import Configs, Secrets, ToolStatus, UiParts
-from lib import pi_host, plugin_service, plugins, secret_allow_list, thread_workspaces
+from lib import genai_host, plugin_service, plugins, secret_allow_list, thread_workspaces
 from lib.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.genai_host import ContractModel
 from lib.git import main_checkout
-from lib.pi_host import ContractModel
 from lib.plugins import Plugin, PluginFailed, PluginNotFound
 from lib.postgres_pool import get_postgres_pool
 from lib.project_store import project_states
@@ -46,7 +46,7 @@ from lib.thread_workspaces import FollowUpPending, NoThreadWorkspace, ReviewLimi
 
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 600
 MAX_REQUEST_TIMEOUT_SECONDS = 3600
-UNAUTHORIZED = "pi-host's bearer token is required"
+UNAUTHORIZED = "genai-host's bearer token is required"
 WORKSPACE_REFUSALS = (
     (NoThreadWorkspace, 409, "This session works in no workspace of its own: there is nothing to review or merge."),
     ((FollowUpPending, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded, FactoryCallError), 409, None),
@@ -54,17 +54,17 @@ WORKSPACE_REFUSALS = (
 )
 
 
-def require_pi_host_token(authorization: Annotated[str | None, Header()] = None) -> None:
-    """401 unless the request carries pi-host's full bearer token; without a token file nobody is let in."""
+def require_genai_host_token(authorization: Annotated[str | None, Header()] = None) -> None:
+    """401 unless the request carries genai-host's full bearer token; without a token file nobody is let in."""
     try:
-        expected = f"Bearer {pi_host.token()}"
-    except pi_host.PiHostUnavailable:
+        expected = f"Bearer {genai_host.token()}"
+    except genai_host.GenaiHostUnavailable:
         raise HTTPException(status_code=401, detail=UNAUTHORIZED) from None
     if authorization is None or not hmac.compare_digest(authorization.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail=UNAUTHORIZED)
 
 
-router = APIRouter(prefix="/api/internal/tools", tags=["tool-server"], dependencies=[Depends(require_pi_host_token)])
+router = APIRouter(prefix="/api/internal/tools", tags=["tool-server"], dependencies=[Depends(require_genai_host_token)])
 
 
 class SecretRequestBody(ContractModel):

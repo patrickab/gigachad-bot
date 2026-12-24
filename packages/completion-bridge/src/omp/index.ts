@@ -42,7 +42,7 @@ async function upstreamError(response: Response): Promise<CompletionError> {
   return new CompletionError(response.status, message, body);
 }
 
-/** Completions through the OMP gateway, or undefined when `omp` or its credential store is missing or `PI_HOST_OMP_GATEWAY=0`. */
+/** Completions through the OMP gateway, or undefined when `omp` or its credential store is missing or `GENAI_HOST_OMP_GATEWAY=0`. */
 export function createOmpBridge({ environment = process.env }: OmpBridgeOptions = {}): Completer | undefined {
   const omp = findOmp(environment);
   if (!omp) return undefined;

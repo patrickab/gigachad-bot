@@ -1,6 +1,6 @@
 # `src/lib/research.py`
 
-Configure and execute serialized GPT-Researcher runs, its chat models served by pi-host's gateway.
+Configure and execute serialized GPT-Researcher runs, its chat models served by genai-host's gateway.
 
 ## Directory
 
@@ -9,7 +9,7 @@ Configure and execute serialized GPT-Researcher runs, its chat models served by 
 ## Imports
 
 - [`src/config.py`](../config.py.md)
-- [`src/lib/pi_host.py`](pi_host.py.md)
+- [`src/lib/genai_host.py`](genai_host.py.md)
 - [`src/lib/pi_models.py`](pi_models.py.md)
 
 ## Imported by
@@ -20,14 +20,14 @@ Configure and execute serialized GPT-Researcher runs, its chat models served by 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`run_deep_research`](#interface-run_deep_research) | function | ×1 | ×1 | Run GPT-Researcher to completion and return (report, source urls, costs). | `src/lib/research.py:41-97` |
-| [`RESEARCH_ENV_LOCK`](#interface-RESEARCH_ENV_LOCK) | constant | ×0 | ×0 |  | `src/lib/research.py:18` |
-| [`TIKTOKEN_CACHE`](#interface-TIKTOKEN_CACHE) | constant | ×0 | ×0 |  | `src/lib/research.py:21-23` |
-| [`temp_environ`](#interface-temp_environ) | function | ×0 | ×0 | Set env vars for the block, restore originals on exit. | `src/lib/research.py:27-38` |
+| [`run_deep_research`](#interface-run_deep_research) | function | ×1 | ×1 | Run GPT-Researcher to completion and return (report, source urls, costs). | `src/lib/research.py:43-99` |
+| [`RESEARCH_ENV_LOCK`](#interface-RESEARCH_ENV_LOCK) | constant | ×0 | ×0 |  | `src/lib/research.py:20` |
+| [`TIKTOKEN_CACHE`](#interface-TIKTOKEN_CACHE) | constant | ×0 | ×0 |  | `src/lib/research.py:23-25` |
+| [`temp_environ`](#interface-temp_environ) | function | ×0 | ×0 | Set env vars for the block, restore originals on exit. | `src/lib/research.py:29-40` |
 
 <a id="interface-run_deep_research"></a>
 
-**`run_deep_research`** · `src/lib/research.py:41-97` · function · ×1 files · ×1 uses
+**`run_deep_research`** · `src/lib/research.py:43-99` · function · ×1 files · ×1 uses
 
 ```python
 async def run_deep_research(
@@ -48,7 +48,7 @@ Run GPT-Researcher to completion and return (report, source urls, costs).
 
 <a id="interface-RESEARCH_ENV_LOCK"></a>
 
-**`RESEARCH_ENV_LOCK`** · `src/lib/research.py:18` · constant · ×0 files · ×0 uses
+**`RESEARCH_ENV_LOCK`** · `src/lib/research.py:20` · constant · ×0 files · ×0 uses
 
 ```python
 RESEARCH_ENV_LOCK
@@ -56,7 +56,7 @@ RESEARCH_ENV_LOCK
 
 <a id="interface-TIKTOKEN_CACHE"></a>
 
-**`TIKTOKEN_CACHE`** · `src/lib/research.py:21-23` · constant · ×0 files · ×0 uses
+**`TIKTOKEN_CACHE`** · `src/lib/research.py:23-25` · constant · ×0 files · ×0 uses
 
 ```python
 TIKTOKEN_CACHE
@@ -64,7 +64,7 @@ TIKTOKEN_CACHE
 
 <a id="interface-temp_environ"></a>
 
-**`temp_environ`** · `src/lib/research.py:27-38` · function · ×0 files · ×0 uses
+**`temp_environ`** · `src/lib/research.py:29-40` · function · ×0 files · ×0 uses
 
 ```python
 def temp_environ(**vals: str) -> Iterator[None]

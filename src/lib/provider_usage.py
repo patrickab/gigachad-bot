@@ -1,8 +1,8 @@
-"""Subscription quota usage of Pi's logins, read from pi-host's `/usage`.
+"""Subscription quota usage of Pi's logins, read from genai-host's `/usage`.
 
-- Consumes `GET /usage` on pi-host:
+- Consumes `GET /usage` on genai-host:
   `{fetchedAt, reports: [{provider, limits?: [{window, label?, usedPercent, resetsAt}], error?: {message, status}}]}`,
-  which pi-host caches for 60 s (`?refresh=1` bypasses it); a provider without a credential has no report, one whose
+  which genai-host caches for 60 s (`?refresh=1` bypasses it); a provider without a credential has no report, one whose
   quota endpoint refuses carries `error` instead of `limits`
 - Provides `provider_usage(refresh)`, the route's shape: per provider the worst limit per window, with the last
   good report standing in for an hour while the provider's usage endpoint fails (a rate-limited usage API is
@@ -18,7 +18,7 @@ from typing import Any
 
 import httpx
 
-from lib import pi_host
+from lib import genai_host
 from lib.upstream import tls_context
 
 _REQUEST_TIMEOUT_SECONDS = 30.0
@@ -32,7 +32,7 @@ _last_good: dict[str, tuple[float, dict[str, Any]]] = {}
 
 
 class UsageUnavailable(RuntimeError):
-    """pi-host did not answer, or answered something unreadable, and no provider has a recent report."""
+    """genai-host did not answer, or answered something unreadable, and no provider has a recent report."""
 
 
 def _error_message(response: httpx.Response) -> str:
@@ -45,23 +45,23 @@ def _error_message(response: httpx.Response) -> str:
 
 
 def _fetch(refresh: bool) -> object:
-    """pi-host's `/usage` body. Raises `UsageUnavailable`."""
+    """genai-host's `/usage` body. Raises `UsageUnavailable`."""
     try:
         response = httpx.get(
-            f"{pi_host.base_url()}/usage",
+            f"{genai_host.base_url()}/usage",
             params={"refresh": 1} if refresh else None,
-            headers={"Authorization": f"Bearer {pi_host.token()}"},
+            headers={"Authorization": f"Bearer {genai_host.token()}"},
             timeout=_REQUEST_TIMEOUT_SECONDS,
             verify=tls_context(),
         )
-    except (pi_host.PiHostUnavailable, httpx.HTTPError) as exc:
-        raise UsageUnavailable(f"pi-host does not answer ({exc})") from exc
+    except (genai_host.GenaiHostUnavailable, httpx.HTTPError) as exc:
+        raise UsageUnavailable(f"genai-host does not answer ({exc})") from exc
     if not response.is_success:
         raise UsageUnavailable(_error_message(response))
     try:
         return response.json()
     except ValueError as exc:
-        raise UsageUnavailable("pi-host usage returned invalid JSON") from exc
+        raise UsageUnavailable("genai-host usage returned invalid JSON") from exc
 
 
 def _minutes_until(resets_at: object, now: float) -> int | None:
@@ -93,7 +93,7 @@ def _windows(limits: object, now: float) -> list[dict[str, Any]]:
 def parse_usage(payload: object, now: float) -> dict[str, Any]:
     """One report per configured provider: its worst limit per window, `unavailable` when its endpoint refused."""
     if not isinstance(payload, dict) or not isinstance(payload.get("reports"), list):
-        raise UsageUnavailable("pi-host usage returned an invalid response")
+        raise UsageUnavailable("genai-host usage returned an invalid response")
     reports: list[dict[str, Any]] = []
     for entry in payload["reports"]:
         if not isinstance(entry, dict) or not isinstance(entry.get("provider"), str):
@@ -154,7 +154,7 @@ def provider_usage(refresh: bool = False) -> dict[str, Any]:
             else:
                 _last_good[provider] = (now, report)
                 reports.append(report)
-        # A provider pi-host no longer reports lost its credential: its last report must not outlive it.
+        # A provider genai-host no longer reports lost its credential: its last report must not outlive it.
         reported = {report["provider"] for report in reports}
         for provider in [provider for provider in _last_good if provider not in reported]:
             del _last_good[provider]

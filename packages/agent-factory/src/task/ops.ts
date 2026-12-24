@@ -52,7 +52,7 @@ import { errorText, outputTail } from "../base/util.ts";
 
 /** Shows what the pipeline does: set while a round, a review or a merge runs. */
 export const STATUS_KEY = "factory";
-/** pi-host keeps a session with this status from idle eviction. A merge sets it: it runs without an agent run. */
+/** genai-host keeps a session with this status from idle eviction. A merge sets it: it runs without an agent run. */
 export const LIVENESS_KEY = "session-liveness";
 
 export type OpResult = { ok: true; message?: string } | { ok: false; error: string };

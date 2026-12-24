@@ -43,7 +43,7 @@ Facts:
 
 ## Imports
 
-- [`src/lib/pi_host.py`](pi_host.py.md)
+- [`src/lib/genai_host.py`](genai_host.py.md)
 - [`src/lib/thread_configs.py`](thread_configs.py.md)
 - [`src/lib/upstream.py`](upstream.py.md)
 
@@ -78,9 +78,9 @@ Facts:
 | [`ERROR_STATUS`](#interface-ERROR_STATUS) | constant | ×0 | ×0 |  | `src/lib/engine.py:67-76` |
 | [`EngineBadResponse`](#interface-EngineBadResponse) | class | ×0 | ×0 | The engine answered with a shape this client does not know, the message names the field. | `src/lib/engine.py:104-105` |
 | [`EngineOutdated`](#interface-EngineOutdated) | class | ×0 | ×0 | The running engine is an older version lacking the operation; it is replaced once no session runs a turn. | `src/lib/engine.py:100-101` |
-| [`EngineRejected`](#interface-EngineRejected) | class | ×0 | ×0 | The engine refused the request: `status` is pi-host's, `code` harness-bridge's `ErrorCode` (None when absent). | `src/lib/engine.py:108-113` |
-| [`EngineUnavailable`](#interface-EngineUnavailable) | class | ×0 | ×0 | The engine, or pi-host in front of it, does not answer. | `src/lib/engine.py:92-93` |
-| [`EngineUnreached`](#interface-EngineUnreached) | class | ×0 | ×0 | The request never got to pi-host, so it had no effect: it may be repeated. | `src/lib/engine.py:96-97` |
+| [`EngineRejected`](#interface-EngineRejected) | class | ×0 | ×0 | The engine refused the request: `status` is genai-host's, `code` harness-bridge's `ErrorCode` (None when absent). | `src/lib/engine.py:108-113` |
+| [`EngineUnavailable`](#interface-EngineUnavailable) | class | ×0 | ×0 | The engine, or genai-host in front of it, does not answer. | `src/lib/engine.py:92-93` |
+| [`EngineUnreached`](#interface-EngineUnreached) | class | ×0 | ×0 | The request never got to genai-host, so it had no effect: it may be repeated. | `src/lib/engine.py:96-97` |
 | [`Event`](#interface-Event) | constant | ×0 | ×0 |  | `src/lib/engine.py:83` |
 | [`HARNESS_TIMEOUT_SECONDS`](#interface-HARNESS_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/engine.py:54` |
 | [`Harness`](#interface-Harness) | class | ×0 | ×0 | A harness for the model picker; `capabilities` a plain list, so it dumps to the browser's JSON string array. | `src/lib/engine.py:141-149` |
@@ -102,7 +102,7 @@ Facts:
 | [`PlaceName`](#interface-PlaceName) | constant | ×0 | ×0 |  | `src/lib/engine.py:509` |
 | [`PlaceSource`](#interface-PlaceSource) | class | ×0 | ×0 | harness-bridge's `PlaceSource`: a layer read; `name` for a role, `commit` for a project place. | `src/lib/engine.py:512-521` |
 | [`ProvenanceEntry`](#interface-ProvenanceEntry) | class | ×0 | ×0 | harness-bridge's `ProvenanceEntry`: the layer that set a value (`from`), and the one that hid it. | `src/lib/engine.py:524-530` |
-| [`Resolution`](#interface-Resolution) | class | ×0 | ×0 | pi-host's resolve answer: what a thread runs on and where each value comes from; `version` is opaque. | `src/lib/engine.py:541-556` |
+| [`Resolution`](#interface-Resolution) | class | ×0 | ×0 | genai-host's resolve answer: what a thread runs on and where each value comes from; `version` is opaque. | `src/lib/engine.py:541-556` |
 | [`SearchHit`](#interface-SearchHit) | class | ×0 | ×0 | The *ordinal*th hit (0-based) within item *item_id*; None when the engine names no item. | `src/lib/engine.py:176-181` |
 | [`SendMode`](#interface-SendMode) | constant | ×0 | ×0 |  | `src/lib/engine.py:84` |
 | [`Skill`](#interface-Skill) | class | ×0 | ×0 | The whole skill: its file's *path*, the *directory* its relative paths refer to and its text. | `src/lib/engine.py:202-207` |
@@ -292,7 +292,7 @@ The running engine is an older version lacking the operation; it is replaced onc
 class EngineRejected(UpstreamRequestFailed)
 ```
 
-The engine refused the request: `status` is pi-host's, `code` harness-bridge's `ErrorCode` (None when absent).
+The engine refused the request: `status` is genai-host's, `code` harness-bridge's `ErrorCode` (None when absent).
 
 <a id="interface-EngineUnavailable"></a>
 
@@ -302,7 +302,7 @@ The engine refused the request: `status` is pi-host's, `code` harness-bridge's `
 class EngineUnavailable(UpstreamUnavailable)
 ```
 
-The engine, or pi-host in front of it, does not answer.
+The engine, or genai-host in front of it, does not answer.
 
 <a id="interface-EngineUnreached"></a>
 
@@ -312,7 +312,7 @@ The engine, or pi-host in front of it, does not answer.
 class EngineUnreached(EngineUnavailable)
 ```
 
-The request never got to pi-host, so it had no effect: it may be repeated.
+The request never got to genai-host, so it had no effect: it may be repeated.
 
 <a id="interface-Event"></a>
 
@@ -506,9 +506,9 @@ harness-bridge's `ProvenanceEntry`: the layer that set a value (`from`), and the
 class Resolution(ThreadDefaults)
 ```
 
-pi-host's resolve answer: what a thread runs on and where each value comes from; `version` is opaque.
+genai-host's resolve answer: what a thread runs on and where each value comes from; `version` is opaque.
 
-`worktree`: the resolved place asks for a workspace of its own (contract places-worktree); a pi-host that does
+`worktree`: the resolved place asks for a workspace of its own (contract places-worktree); a genai-host that does
 not answer it yet asks for none.
 
 <a id="interface-SearchHit"></a>
@@ -739,7 +739,7 @@ async def create_thread(
 
 A new thread in *cwd* of role file *role*, on what the places resolve with *deviations*.
 
-pi-host's `role: null` is the empty definition (no tools, no extensions, no gateway), never what a user's thread
+genai-host's `role: null` is the empty definition (no tools, no extensions, no gateway), never what a user's thread
 wants, so it is never sent.
 
 <a id="interface-delete_thread"></a>

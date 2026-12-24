@@ -1,6 +1,6 @@
 """UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context.
 
-- pi-host posts each part (`backend.routes.tool_server`); the browser reads a thread's parts (`backend.routes.threads`)
+- genai-host posts each part (`backend.routes.tool_server`); the browser reads a thread's parts (`backend.routes.threads`)
 - Stored as the tool produced them, secrets already masked; never transcript items of the engine
 - The only reader and writer of `thread_ui_parts`; rows go with their thread (`agent_threads`, `lib.thread_owners`)
 - Production runs several backend workers: every added part is a Postgres NOTIFY on `CHANNEL` (payload: the thread

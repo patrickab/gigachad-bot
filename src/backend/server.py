@@ -77,7 +77,7 @@ from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound
 from lib.c4_service import C4ServiceUnavailable
 from lib.data_store import StorageConflictError
 from lib.db_schema import database_url, upgrade
-from lib.mineru import kill_all_mineru_servers, reset_cancel
+from lib.mineru import cancel_parses, reset_cancel
 from lib.postgres_pool import close_postgres_pool, get_postgres_pool
 from lib.process_owner import reap_orphans, stop_owned
 
@@ -106,7 +106,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     if reaped := reap_orphans():  # children an earlier backend left behind when it died without stopping them
         log.warning("Stopped %d processes an earlier backend left running: %s", len(reaped), reaped)
     widen_default_executor()
-    # Pi's provider `ollama` follows the installed models, so pi-host's gateway serves them (Ollama down: no-op).
+    # Pi's provider `ollama` follows the installed models, so genai-host's gateway serves them (Ollama down: no-op).
     asyncio.get_running_loop().run_in_executor(None, ollama_models.sync_pi_provider)
     upgrade(database_url())
     # Pi's start folders: requests serve the stored list at once, this rescan of `~` brings it up to date.
@@ -129,7 +129,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await factory_sessions.stop()
     await engine.stop_directory()
     await usage_report.stop()
-    kill_all_mineru_servers()
+    cancel_parses()
     await jupyter_service.aclose()
     await upstream.close_clients()
     if stopped := stop_owned():  # what Neovim sessions left running: language servers, programs they ran
@@ -223,7 +223,7 @@ for _router in (
     pi.router,
     threads.router,
     thread_workspace.router,
-    # Internal: pi-host's bearer token instead of a Tailnet identity.
+    # Internal: genai-host's bearer token instead of a Tailnet identity.
     tool_server.router,
     factory.router,
     factory_preview.router,

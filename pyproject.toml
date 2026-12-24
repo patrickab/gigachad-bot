@@ -15,7 +15,8 @@ dependencies = [
     "gpt-researcher>=0.15.1",
     # GPT-Researcher's DuckDuckGo retriever imports `ddgs` but declares only its old name `duckduckgo-search`.
     "ddgs>=9.0",
-    "mineru>=3.4.3",
+    # Parses on the GPU through ONNX (WebGPU) and llama.cpp (Vulkan): no torch or vLLM extra needed.
+    "mineru>=4.4.6,<5",
     "nodeenv>=1.10.0",
     "numpy>=2.0.0",
     "openai>=2.43.0",
@@ -31,7 +32,7 @@ dependencies = [
     "watchfiles>=1.2.0",
     "jupyter-server>=2.14",
     "ipykernel>=6.29",
-    "websockets>=15",
+    "websockets>=17",
 ]
 
 [project.scripts]
@@ -48,12 +49,6 @@ dev = [
     "pytest-xdist>=3.6",
     "ruff>=0.14",
 ]
-# The MinerU OCR *server* stack (torch/CUDA/vllm, ~12GB). Base `mineru` above
-# provides only the HTTP client. Installed by default so web/server setups get
-# local OCR; CI and thin clients skip it with `uv sync --no-default-groups`.
-ocr = [
-    "mineru[all]>=3.4.3",
-]
 # Packages the sandbox plot tool offers its scripts (`lib/sandbox_plot.py` lists them in its prompt). A default group,
 # so every `uv sync` and `uv run` keeps polars.
 sandbox-plot = [
@@ -65,7 +60,7 @@ sandbox-plot = [
 [tool.uv]
 # uv 0.12 rewrites uv.lock to an older revision, so it refuses to run here instead.
 required-version = ">=0.13"
-default-groups = ["dev", "ocr", "sandbox-plot"]
+default-groups = ["dev", "sandbox-plot"]
 # Supply-chain cooldown: resolve only releases at least 7 days old
 exclude-newer = "7 days"
 

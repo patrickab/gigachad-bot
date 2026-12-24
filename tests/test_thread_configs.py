@@ -1,4 +1,4 @@
-"""Each thread's config record (contract thread-config) through the routes, over a faked `lib.engine` and pi-host resolve."""
+"""Each thread's config record (contract thread-config) through the routes, over a faked `lib.engine` and genai-host resolve."""
 
 from pathlib import Path
 from typing import Any
@@ -16,8 +16,8 @@ from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
-PI_HOST_TOKEN = "pi-host-full-token"
-AUTHORIZED = {"Authorization": f"Bearer {PI_HOST_TOKEN}"}
+GENAI_HOST_TOKEN = "genai-host-full-token"
+AUTHORIZED = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
 PARENT = "parent"
 CHILD = "child"
 PINNED = {"harness": "pi", "model": "anthropic/sonnet", "thinking": "high"}
@@ -119,9 +119,9 @@ def client(user):
 
 @pytest.fixture
 def internal(tmp_path, monkeypatch):
-    token_file = tmp_path / "pi-host.token"
-    token_file.write_text(PI_HOST_TOKEN)
-    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(token_file))
+    token_file = tmp_path / "genai-host.token"
+    token_file.write_text(GENAI_HOST_TOKEN)
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
     return route_client(tool_server.router)
 
 
@@ -221,7 +221,7 @@ def test_context_files_are_stored_as_context_files_and_read_back(postgres_pool, 
     assert configs.get(PARENT) == ThreadConfig(role="coding", deviations=deviations)
 
 
-def test_context_files_from_pi_host_are_read_as_context_files(internal, configs, user):
+def test_context_files_from_genai_host_are_read_as_context_files(internal, configs, user):
     body = {"role": "coding", "deviations": {"contextFiles": [CONTEXT_FILE]}}
 
     assert internal.post(f"/api/internal/tools/threads/{PARENT}/config", json=body, headers=AUTHORIZED).status_code == 201

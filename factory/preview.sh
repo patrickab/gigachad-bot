@@ -2,7 +2,7 @@
 # The factory's review preview of a wave (factory.yaml `review_preview`, contract review-preview): the app the wave's
 # final review checks once, on the wave branch.
 #
-#   start  runs the checked-out commit's app (the `preview` section: pi-host, backend, frontend, plus its own preview
+#   start  runs the checked-out commit's app (the `preview` section: genai-host, backend, frontend, plus its own preview
 #          gate) on free loopback ports, blocks until it serves and prints its URL as the last stdout line
 #   stop   frees what `start` took; exit 0 also when nothing runs
 #   app    passes its arguments to src/lib/app_slots.py (claim, refresh, release, ...), which names its worktree and

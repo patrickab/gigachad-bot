@@ -263,7 +263,7 @@ def test_routes_need_host_access(folder, project):
 def test_agents_reach_the_plugins_of_their_workspace(folder, project, monkeypatch, tmp_path):
     token = tmp_path / "token"
     token.write_text("t")
-    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(token))
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token))
     monkeypatch.setattr(tool_server, "get_postgres_pool", lambda: None)
     monkeypatch.setattr(tool_server, "project_states", lambda _pool, slugs: [(slug, {}) for slug in slugs])
     client = route_client(tool_server.router)

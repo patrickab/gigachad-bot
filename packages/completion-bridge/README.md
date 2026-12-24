@@ -1,6 +1,6 @@
 # completion-bridge
 
-The seam between pi-host and whatever runs its chat completions (Pi's SDK, the OMP gateway). It speaks OpenAI's chat-completions JSON as plain values: HTTP, SSE, tokens and the preview model pin stay in pi-host.
+The seam between genai-host and whatever runs its chat completions (Pi's SDK, the OMP gateway). It speaks OpenAI's chat-completions JSON as plain values: HTTP, SSE, tokens and the preview model pin stay in genai-host.
 
 It is separate from harness-bridge, which runs agent threads: neither package imports the other.
 
@@ -14,7 +14,7 @@ It is separate from harness-bridge, which runs agent threads: neither package im
 | `completion-bridge/conformance` | `runConformance`, the `bun:test` suite every adapter passes | The root entry, `bun:test` |
 
 - `Completer` is what every adapter implements: `complete` and `close`
-- `CompletionBridge` adds `models`, `serves` and `usage`: what pi-host holds
+- `CompletionBridge` adds `models`, `serves` and `usage`: what genai-host holds
 
 ## Putting a bridge together
 
@@ -62,9 +62,9 @@ OMP's environment:
 | Variable | Default | Meaning |
 |---|---|---|
 | `PI_CONFIG_DIR` | `~/.omp` | OMP's config dir, holds the credential store `agent/agent.db` |
-| `PI_HOST_OMP_GATEWAY` | unset | `0` turns the adapter off |
-| `PI_HOST_OMP_BROKER_BIND` | `127.0.0.1:8765` | Address of `omp auth-broker` |
-| `PI_HOST_OMP_GATEWAY_BIND` | `127.0.0.1:4000` | Address of `omp auth-gateway` |
+| `GENAI_HOST_OMP_GATEWAY` | unset | `0` turns the adapter off |
+| `GENAI_HOST_OMP_BROKER_BIND` | `127.0.0.1:8765` | Address of `omp auth-broker` |
+| `GENAI_HOST_OMP_GATEWAY_BIND` | `127.0.0.1:4000` | Address of `omp auth-gateway` |
 
 ## Adding an adapter
 
@@ -73,7 +73,7 @@ OMP's environment:
 3. In `test/<name>/`, write a `ConformanceSubject` (`src/conformance/subject.ts`): the adapter over a stubbed provider that plays the suite's scripted steps and records the calls it received
 4. Run the suite from a test file there: `runConformance(subject)`
 5. Extend `routeCompletions` in `src/route.ts`, which takes only `pi` and `omp`: accept the adapter and decide which model ids it gets, tested in `test/route.test.ts`
-6. Create it in `pi-host/src/gateway/completionBridge.ts` and pass it to `routeCompletions` there; until then production never uses it
+6. Create it in `genai-host/src/gateway/completionBridge.ts` and pass it to `routeCompletions` there; until then production never uses it
 
 - The stub fails the way the real provider does (its status, its error format), so the adapter's own mapping is what is tested
 - A subject reaches loopback at most: no real binary, model, login or network
@@ -86,6 +86,6 @@ OMP's environment:
 
 ## The Pi SDK
 
-- `run-pi-host.sh` replaces `@earendil-works/pi-ai` and `pi-coding-agent` with the installed Pi's version at each start, because the SDK shares `auth.json` with that Pi
+- `run-genai-host.sh` replaces `@earendil-works/pi-ai` and `pi-coding-agent` with the installed Pi's version at each start, because the SDK shares `auth.json` with that Pi
 - They are declared as `*` here so this package resolves to that one copy: a pinned version could nest a second one that reads `auth.json` with another Pi version
 - Never import other `@earendil-works` packages directly: their root copies may be of another version than the ones the SDK uses

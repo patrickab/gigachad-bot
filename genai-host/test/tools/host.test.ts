@@ -1,0 +1,237 @@
+/**
+ * genai-host's tool server end to end (contract gigachad-tool-server, "Threads get their tools"): the engine bridge over
+ * a fake `Engine` creates a thread from a role listing server tools, the thread reaches exactly those over `/mcp` with
+ * the token of its definition, and loses them on `deleteSession`. UI-only parts and status lines reach a fake backend; a secret value
+ * pushed through `PUT /tools/secret-values/{id}` resolves by its handle.
+ */
+import { afterEach, expect, spyOn, test } from "bun:test";
+import type { Server } from "bun";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { AgentDefinition, Engine, Json, McpServer, SessionId } from "harness-bridge";
+import type { Tool } from "harness-bridge/tools";
+import { createEngineBridge, type EngineBridge } from "../../src/engine/index.ts";
+import type { ToolDeps } from "../../src/tools/deps.ts";
+import { startToolHost, type ToolHost } from "../../src/tools/host.ts";
+
+const BACKEND_TOKEN = "full-token";
+const THREAD_ID = "thread-1" as SessionId;
+const WORKER_ROLE = `---
+name: worker
+defaults:
+  harness: pi-bare
+  model: m
+serverTools:
+  gigachad: [alpha, beta]
+---
+You work.`;
+
+const cleanups: (() => unknown)[] = [];
+
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+});
+
+function temporaryFolder(): string {
+  const folder = mkdtempSync(join(tmpdir(), "tool-host-"));
+  cleanups.push(() => rmSync(folder, { recursive: true, force: true }));
+  return folder;
+}
+
+function echoTool(name: string, uiOnly?: Json): Tool {
+  return {
+    name,
+    description: `The ${name} tool`,
+    inputSchema: { type: "object" },
+    call: async () => ({ text: `${name} ran`, ...(uiOnly === undefined ? {} : { uiOnly }) }),
+  };
+}
+
+/** An engine whose `createSession` records the definition it got; `deleteSession` answers. */
+function fakeEngine(definitions: AgentDefinition[]): Engine {
+  return {
+    createSession: async (input: { agent: AgentDefinition }) => {
+      definitions.push(input.agent);
+      return { id: THREAD_ID };
+    },
+    deleteSession: async () => undefined,
+    close: async () => undefined,
+  } as unknown as Engine;
+}
+
+type BackendRequest = { path: string; authorization: string | null; body: Json };
+
+/** A backend answering every internal route with `status` and reporting each request it got. */
+function fakeBackend(onRequest: (request: BackendRequest) => void = () => undefined, status = 204): string {
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const body = (await request.json()) as Json;
+      onRequest({ path: new URL(request.url).pathname, authorization: request.headers.get("authorization"), body });
+      return new Response(null, { status });
+    },
+  });
+  cleanups.push(() => server.stop(true));
+  return `http://127.0.0.1:${server.port}`;
+}
+
+type Setup = { bridge: EngineBridge; host: ToolHost; deps: ToolDeps; definitions: AgentDefinition[]; address: string };
+
+async function setUp(backendUrl = "http://127.0.0.1:9"): Promise<Setup> {
+  const rolesDirectory = temporaryFolder();
+  writeFileSync(join(rolesDirectory, "worker.role.md"), WORKER_ROLE);
+  const definitions: AgentDefinition[] = [];
+  const bridge = createEngineBridge({ connect: async () => fakeEngine(definitions), rolesDirectory, globalPlaceFile: null });
+  let deps: ToolDeps | undefined;
+  const host = await startToolHost({
+    engine: bridge.connection,
+    backendToken: BACKEND_TOKEN,
+    backendUrl,
+    factories: [
+      (given) => {
+        deps = given;
+        return [echoTool("alpha", { lines: ["long output"] }), echoTool("beta"), echoTool("gamma")];
+      },
+    ],
+    port: 0,
+    statePath: join(temporaryFolder(), "tool-server.json"),
+    fixedToken: "",
+    rolesDirectory,
+  });
+  bridge.serveTools(host.server);
+  cleanups.push(() => bridge.close(), () => host.close());
+  const server: Server<undefined> = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const url = new URL(request.url);
+      return (await bridge.handle(request, url)) ?? (await host.handle(request, url)) ?? new Response("not found", { status: 404 });
+    },
+  });
+  cleanups.push(() => server.stop(true));
+  return { bridge, host, deps: deps!, definitions, address: `http://127.0.0.1:${server.port}` };
+}
+
+async function engineCall(address: string, method: string, args: Json[]): Promise<Response> {
+  return fetch(`${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args }) });
+}
+
+async function createWorkerThread({ address, definitions }: Setup): Promise<McpEndpoint> {
+  const response = await engineCall(address, "createSession", [{ role: "worker", workspace: "/tmp" }]);
+  expect(response.status).toBe(200);
+  const gigachad = definitions[0]!.mcpServers.find((server) => server.name === "gigachad");
+  if (!gigachad || !("url" in gigachad)) throw new Error("the definition holds no HTTP gigachad MCP entry");
+  return gigachad;
+}
+
+// --- A minimal MCP client: one POST per message, answers as JSON or a `message` event of an event stream ---
+
+type McpEndpoint = Extract<McpServer, { url: string }>;
+type JsonRpcAnswer = { result?: { tools?: { name: string }[]; isError?: boolean }; error?: { message: string } };
+
+async function mcp(endpoint: McpEndpoint, method: string, params: Json = {}): Promise<{ status: number; answer?: JsonRpcAnswer }> {
+  const response = await fetch(endpoint.url, {
+    method: "POST",
+    headers: { ...endpoint.headers, "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: crypto.randomUUID(), method, params }),
+  });
+  if (response.status !== 200) return { status: response.status };
+  const text = await response.text();
+  const isEventStream = response.headers.get("content-type")?.startsWith("text/event-stream") ?? false;
+  const json = isEventStream ? text.split("\n").find((line) => line.startsWith("data: "))!.slice("data: ".length) : text;
+  return { status: 200, answer: JSON.parse(json) as JsonRpcAnswer };
+}
+
+async function initialized(endpoint: McpEndpoint): Promise<McpEndpoint> {
+  const clientInfo = { name: "tool-host-test", version: "0" };
+  await mcp(endpoint, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo });
+  return endpoint;
+}
+
+test("a role's thread sees exactly its listed tools, is refused others and loses them on deleteSession", async () => {
+  const setup = await setUp();
+  const endpoint = await initialized(await createWorkerThread(setup));
+
+  const listed = await mcp(endpoint, "tools/list");
+  expect(listed.answer?.result?.tools?.map((tool) => tool.name).sort()).toEqual(["alpha", "beta"]);
+  const refused = await mcp(endpoint, "tools/call", { name: "gamma", arguments: {} });
+  expect(refused.answer?.error !== undefined || refused.answer?.result?.isError === true).toBe(true);
+
+  expect((await engineCall(setup.address, "deleteSession", [THREAD_ID])).status).toBe(200);
+  expect((await mcp(endpoint, "tools/list")).status).toBe(401);
+});
+
+test("role: null gets no tool server entry", async () => {
+  const setup = await setUp();
+  const response = await engineCall(setup.address, "createSession", [{ role: null, harness: "pi-bare", model: "m", workspace: "/tmp" }]);
+  expect(response.status).toBe(200);
+  expect(setup.definitions[0]!.mcpServers).toEqual([]);
+});
+
+test("a UI-only part of a thread reaches the backend with genai-host's token", async () => {
+  const received = Promise.withResolvers<BackendRequest>();
+  const setup = await setUp(fakeBackend(received.resolve));
+  const endpoint = await initialized(await createWorkerThread(setup));
+
+  await mcp(endpoint, "tools/call", { name: "alpha", arguments: {} });
+
+  const request = await received.promise;
+  expect(request.path).toBe(`/api/internal/tools/threads/${THREAD_ID}/ui-parts`);
+  expect(request.authorization).toBe(`Bearer ${BACKEND_TOKEN}`);
+  expect(request.body).toMatchObject({ session: THREAD_ID, tool: "alpha", content: { lines: ["long output"] } });
+});
+
+test("a tool's status line reaches the backend's thread items route verbatim, origin included", async () => {
+  const received = Promise.withResolvers<BackendRequest>();
+  const setup = await setUp(fakeBackend(received.resolve));
+
+  setup.deps.status(THREAD_ID, "agent-proc", "1 running");
+
+  const request = await received.promise;
+  expect(request.path).toBe(`/api/internal/tools/threads/${THREAD_ID}/items`);
+  expect(request.authorization).toBe(`Bearer ${BACKEND_TOKEN}`);
+  expect(request.body).toMatchObject({
+    at: expect.any(String),
+    item: { type: "status", origin: { kind: "toolServer", server: "gigachad" }, key: "agent-proc", text: "1 running" },
+  });
+});
+
+test("a tool's notice reaches the backend's thread items route verbatim, origin included", async () => {
+  const received = Promise.withResolvers<BackendRequest>();
+  const setup = await setUp(fakeBackend(received.resolve));
+
+  setup.host.server.notice(THREAD_ID, { level: "warning", text: "disk almost full" });
+
+  const request = await received.promise;
+  expect(request.path).toBe(`/api/internal/tools/threads/${THREAD_ID}/items`);
+  expect(request.body).toMatchObject({
+    item: { type: "notice", origin: { kind: "toolServer", server: "gigachad" }, level: "warning", text: "disk almost full" },
+  });
+});
+
+test("a thread item for a session the backend does not know is dropped without a log line", async () => {
+  const received = Promise.withResolvers<BackendRequest>();
+  const setup = await setUp(fakeBackend(received.resolve, 404));
+  const errors: unknown[][] = [];
+  const consoleError = spyOn(console, "error").mockImplementation((...args) => void errors.push(args));
+  cleanups.push(() => consoleError.mockRestore());
+
+  setup.deps.status(THREAD_ID, "agent-proc", "1 running");
+  await received.promise;
+  await Bun.sleep(50);
+
+  expect(errors).toEqual([]);
+});
+
+test("a value answered through PUT /tools/secret-values resolves by its handle in its thread only", async () => {
+  const setup = await setUp(fakeBackend(undefined, 404));
+  const answer = { threadId: THREAD_ID, value: "s3cret" };
+  const response = await fetch(`${setup.address}/tools/secret-values/request-1`, { method: "PUT", body: JSON.stringify(answer) });
+  expect(response.status).toBe(204);
+
+  expect(await setup.deps.secrets.resolve(THREAD_ID, "worker", "request-1")).toBe("s3cret");
+  const otherThread = setup.deps.secrets.resolve("thread-2" as SessionId, "worker", "request-1");
+  await expect(otherThread).rejects.toThrow("no secret request of this thread has that handle");
+});

@@ -50,10 +50,10 @@ Model catalog, model settings, provider usage and prompt routes.
 | [`Slug`](#interface-Slug) | constant | ×0 | ×0 |  | `src/backend/routes/models.py:28` |
 | [`delete_prompt`](#interface-delete_prompt) | function | ×0 | ×0 |  | `src/backend/routes/models.py:273-277` |
 | [`get_models`](#interface-get_models) | function | ×0 | ×0 |  | `src/backend/routes/models.py:182-183` |
-| [`get_pi_models`](#interface-get_pi_models) | function | ×0 | ×0 | Providers pi-host's gateway serves, and their models. | `src/backend/routes/models.py:224-230` |
+| [`get_pi_models`](#interface-get_pi_models) | function | ×0 | ×0 | Providers genai-host's gateway serves, and their models. | `src/backend/routes/models.py:224-230` |
 | [`get_prompt`](#interface-get_prompt) | function | ×0 | ×0 |  | `src/backend/routes/models.py:249-253` |
 | [`get_prompts`](#interface-get_prompts) | function | ×0 | ×0 |  | `src/backend/routes/models.py:234-235` |
-| [`get_provider_usage`](#interface-get_provider_usage) | function | ×0 | ×0 | Subscription rate-limit usage of Pi's login; `refresh` bypasses pi-host's 60 s cache. | `src/backend/routes/models.py:188-191` |
+| [`get_provider_usage`](#interface-get_provider_usage) | function | ×0 | ×0 | Subscription rate-limit usage of Pi's login; `refresh` bypasses genai-host's 60 s cache. | `src/backend/routes/models.py:188-191` |
 | [`get_reasoning_levels`](#interface-get_reasoning_levels) | function | ×0 | ×0 | Ordered `reasoning_effort` levels `model` accepts per the gateway, empty when it can't reason or isn't listed. | `src/backend/routes/models.py:195-197` |
 | [`list_blocks`](#interface-list_blocks) | function | ×0 | ×0 |  | `src/backend/routes/models.py:244-245` |
 | [`list_prompts`](#interface-list_prompts) | function | ×0 | ×0 |  | `src/backend/routes/models.py:239-240` |
@@ -274,9 +274,9 @@ async def get_models(store: Models) -> dict
 async def get_pi_models(refresh: bool = False) -> dict
 ```
 
-Providers pi-host's gateway serves, and their models.
+Providers genai-host's gateway serves, and their models.
 
-Reachability is part of the payload, never an HTTP error: pi-host can be
+Reachability is part of the payload, never an HTTP error: genai-host can be
 stopped, and the settings panel renders that instead of failing to load.
 
 <a id="interface-get_prompt"></a>
@@ -303,7 +303,7 @@ def get_prompts(store: Prompts) -> dict[str, dict[str, str]]
 async def get_provider_usage(refresh: bool = False) -> dict
 ```
 
-Subscription rate-limit usage of Pi's login; `refresh` bypasses pi-host's 60 s cache.
+Subscription rate-limit usage of Pi's login; `refresh` bypasses genai-host's 60 s cache.
 
 <a id="interface-get_reasoning_levels"></a>
 

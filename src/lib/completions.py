@@ -1,6 +1,6 @@
-"""Chat completions through pi-host's OpenAI-compatible gateway, the one path every backend model call takes.
+"""Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes.
 
-- Consumes `pi_host.gateway_url()` with bearer `pi_host.token()`, a stored model selector becomes the gateway's id
+- Consumes `genai_host.gateway_url()` with bearer `genai_host.token()`, a stored model selector becomes the gateway's id
   through `pi_models.gateway_model_id`
 - Provides raw chunk streaming (tools, `thinking_blocks`), a text stream with `<thought>` wrapping and a final usage
   dict, a non-streaming text call, and the message and image helpers the callers build requests with
@@ -18,14 +18,14 @@ from typing import TYPE_CHECKING, Any
 import filetype
 from PIL import Image, ImageOps
 
-from lib import pi_host
+from lib import genai_host
 from lib.pi_models import GatewayUnavailable, gateway_model_id
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
     import openai
-    from openai.types.chat import ChatCompletionChunk
+    from openai.types.chat import ChatCompletion, ChatCompletionChunk
 
 type Usage = dict[str, int]
 # Raw bytes, a `data:image/...` URI or an http(s) URL.
@@ -42,36 +42,36 @@ class ModelNotServed(RuntimeError):
 
 @lru_cache(maxsize=1)
 def _client(base_url: str, api_key: str) -> openai.OpenAI:
-    """One SDK client per gateway URL and token, rebuilt when pi-host writes a new token."""
+    """One SDK client per gateway URL and token, rebuilt when genai-host writes a new token."""
     import openai  # ~0.5 s, so it loads on the first model call, not when the server starts
 
     return openai.OpenAI(base_url=base_url, api_key=api_key)
 
 
-def _create(selector: str, messages: list[dict[str, Any]], **kwargs: Any) -> Any:
+def _create(selector: str, messages: list[dict[str, Any]], **kwargs: object) -> ChatCompletion | openai.Stream[ChatCompletionChunk]:
     """`chat.completions.create` for a stored selector, gateway failures translated to errors naming it."""
     import openai
 
     model = gateway_model_id(selector)
-    url = pi_host.gateway_url()
+    url = genai_host.gateway_url()
     try:
-        return _client(url, pi_host.token()).chat.completions.create(model=model, messages=messages, **kwargs)
+        return _client(url, genai_host.token()).chat.completions.create(model=model, messages=messages, **kwargs)
     except openai.NotFoundError as exc:
         detail = exc.body.get("message") if isinstance(exc.body, dict) else None
-        raise ModelNotServed(f"Model {selector} is not served by pi-host's gateway ({detail or exc.message}).") from exc
+        raise ModelNotServed(f"Model {selector} is not served by genai-host's gateway ({detail or exc.message}).") from exc
     except openai.APIConnectionError as exc:
-        raise GatewayUnavailable(f"pi-host's gateway at {url} does not answer ({exc}).") from exc
+        raise GatewayUnavailable(f"genai-host's gateway at {url} does not answer ({exc}).") from exc
 
 
 def stream(
-    model: str, messages: list[dict[str, Any]], *, tools: list[dict[str, Any]] | None = None, **kwargs: Any
+    model: str, messages: list[dict[str, Any]], *, tools: list[dict[str, Any]] | None = None, **kwargs: object
 ) -> Iterator[ChatCompletionChunk]:
     """Stream a completion's raw chunks, usage last. *tools* are offered with `tool_choice` auto."""
     offered = {"tools": tools, "tool_choice": "auto"} if tools else {}
     return _create(model, messages, stream=True, stream_options={"include_usage": True}, **offered, **kwargs)
 
 
-def stream_text(model: str, messages: list[dict[str, Any]], **kwargs: Any) -> Iterator[str | Usage]:
+def stream_text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> Iterator[str | Usage]:
     """Stream answer text with reasoning wrapped in `<thought>` tags, then one usage dict."""
     in_reasoning = False
     for chunk in stream(model, messages, **kwargs):
@@ -99,7 +99,7 @@ def stream_text(model: str, messages: list[dict[str, Any]], **kwargs: Any) -> It
         yield "\n</thought>"
 
 
-def text(model: str, messages: list[dict[str, Any]], **kwargs: Any) -> str:
+def text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> str:
     """One non-streaming completion's answer text."""
     return _create(model, messages, **kwargs).choices[0].message.content or ""
 

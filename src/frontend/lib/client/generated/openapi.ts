@@ -723,7 +723,7 @@ export interface paths {
         };
         /**
          * Get Provider Usage
-         * @description Subscription rate-limit usage of Pi's login; `refresh` bypasses pi-host's 60 s cache.
+         * @description Subscription rate-limit usage of Pi's login; `refresh` bypasses genai-host's 60 s cache.
          */
         get: operations["get_provider_usage_api_provider_usage_get"];
         put?: never;
@@ -814,9 +814,9 @@ export interface paths {
         };
         /**
          * Get Pi Models
-         * @description Providers pi-host's gateway serves, and their models.
+         * @description Providers genai-host's gateway serves, and their models.
          *
-         *     Reachability is part of the payload, never an HTTP error: pi-host can be
+         *     Reachability is part of the payload, never an HTTP error: genai-host can be
          *     stopped, and the settings panel renders that instead of failing to load.
          */
         get: operations["get_pi_models_api_models_pi_get"];
@@ -2771,7 +2771,7 @@ export interface paths {
         put?: never;
         /**
          * Post Secret Answer
-         * @description Answer an open request with a reference that resolves now or with a value pi-host takes, or decline it.
+         * @description Answer an open request with a reference that resolves now or with a value genai-host takes, or decline it.
          */
         post: operations["post_secret_answer_api_threads__thread_id__secrets__request_id__post"];
         delete?: never;
@@ -3684,37 +3684,58 @@ export interface components {
         };
         /** Body_dictation_api_dictation_post */
         Body_dictation_api_dictation_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_post_image_api_factory_images_post */
         Body_post_image_api_factory_images_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_post_image_api_workbench_image_post */
         Body_post_image_api_workbench_image_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_post_paste_api_pi_pastes_post */
         Body_post_paste_api_pi_pastes_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_store_drawing_api_documents_store_drawing_post */
         Body_store_drawing_api_documents_store_drawing_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_file_api_files_upload_post */
         Body_upload_file_api_files_upload_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_write_binary_document_api_documents_write_binary_post */
         Body_write_binary_document_api_documents_write_binary_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /**
@@ -5865,7 +5886,7 @@ export interface components {
         };
         /**
          * ThreadConfiguration
-         * @description A thread's record and what pi-host resolves it to now.
+         * @description A thread's record and what genai-host resolves it to now.
          */
         ThreadConfiguration: {
             /** Harness */

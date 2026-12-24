@@ -14,7 +14,7 @@
   cannot tell another backend's thread from a terminal session by its file. Every registration of a thread the app
   created (`register`, `register_side_question`) appends its id to `created_threads_path()`, one line per id, shared
   by every backend of the host user; adoption skips the ids in it (`created_thread_ids`). `adopt` is never recorded.
-  Known gap: a thread created before the record existed, or through a pi-host no backend drove, has no line and is
+  Known gap: a thread created before the record existed, or through a genai-host no backend drove, has no line and is
   adopted like a terminal session
 """
 

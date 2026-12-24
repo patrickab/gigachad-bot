@@ -20,7 +20,7 @@
 //   becomes a `contextInjected` item and its `terminal` tool's `processExit` part is paired with it, never placed on its own.
 //   Pairing runs anew on every change, so a part read after its item attaches to it: process items oldest first, each takes
 //   the latest untaken part of its process not later than the item; a part no item takes shows nothing. Every other `terminal`
-//   part without a tool call (stored by earlier pi-hosts) is dropped
+//   part without a tool call (stored by earlier genai-hosts) is dropped
 // - Every item mapped from an engine item carries its `turnId` (a merged tool item: the call's turn)
 // - Engine `status` items never become ThreadItems: the latest per key sets a status line, merged with the tool-server
 //   lines (`withToolStatusLines`) into `statusLines`, the later `at` winning on a key both set. Engine `notice` items
@@ -184,7 +184,7 @@ function processExitPartOf(part: UiPart): ProcessExit | null {
   return part.tool === TERMINAL_UI_PART_TOOL && part.toolCallId === null ? processExitOf(part.content) : null
 }
 
-/** A `terminal` part without a tool call that is no `processExit`: an earlier pi-host's exit record, never shown. */
+/** A `terminal` part without a tool call that is no `processExit`: an earlier genai-host's exit record, never shown. */
 function isLegacyTerminalPart(part: UiPart): boolean {
   return part.tool === TERMINAL_UI_PART_TOOL && part.toolCallId === null && processExitOf(part.content) === null
 }

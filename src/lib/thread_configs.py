@@ -2,13 +2,13 @@
 
 - The only writer of `thread_configs`; a record goes with its thread's ownership row (`lib.thread_owners`), so a
   thread is registered before its record is created
-- pi-host resolves a thread from the record (places + role file + deviations) before every turn; the backend never
-  resolves itself, it asks pi-host (`lib.engine.resolve`)
+- genai-host resolves a thread from the record (places + role file + deviations) before every turn; the backend never
+  resolves itself, it asks genai-host (`lib.engine.resolve`)
 - Deviations hold only the keys a thread sets: `{}` follows the resolver's defaults; unknown keys are refused
-- Deviations' JSON (stored, sent to pi-host, answered by the routes) is harness-bridge's camelCase: `context_files` is
+- Deviations' JSON (stored, sent to genai-host, answered by the routes) is harness-bridge's camelCase: `context_files` is
   `contextFiles`; Python code builds them by field name
 - Written at every thread creation (`backend.routes.threads`, `backend.routes.workbench`, `lib.thread_imports`),
-  updated by the model route, copied to forks and side questions; read by pi-host through `backend.routes.tool_server`
+  updated by the model route, copied to forks and side questions; read by genai-host through `backend.routes.tool_server`
 """
 
 from __future__ import annotations
@@ -60,7 +60,7 @@ class Deviations(BaseModel):
         return cls(harness=model.harness, model=model.model, thinking=model.thinking)
 
     def as_json(self) -> dict[str, JsonValue]:
-        """The keys the thread sets, as stored and sent to pi-host."""
+        """The keys the thread sets, as stored and sent to genai-host."""
         return self.model_dump(exclude_none=True, by_alias=True)
 
 

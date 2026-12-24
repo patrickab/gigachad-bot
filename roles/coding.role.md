@@ -15,7 +15,7 @@ defaults:
 skills: [../skills/gigachad-plugin]
 # Pi's default tools; a bare launch with extensions keeps only the built-ins listed here.
 tools: [read, bash, edit, write]
-# gigachad's tool server (pi-host `src/tools/`), the thread's own browser and the host's user memory among its tools.
+# gigachad's tool server (genai-host `src/tools/`), the thread's own browser and the host's user memory among its tools.
 serverTools:
   gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets, browser, show_widget, show_preview, plugin_list, plugin_call, review_fix_merge, merge_now, memory_tree, memory_read, memory_remember, memory_edit]
 harness:
@@ -24,9 +24,9 @@ harness:
     codemode: true
     # gigachad's own Pi extensions; they load after the global file's user extensions (places merge lowest first).
     extensions:
-      - ../pi-host/extensions/gateway-provider.ts
+      - ../genai-host/extensions/gateway-provider.ts
       # The user memory prompt block; the roles including coding hide it with the memory tools.
-      - ../pi-host/extensions/user-memory.ts
+      - ../genai-host/extensions/user-memory.ts
       - ../pi-extensions/files.ts
       # Fold and prune: every gigachad thread needs it, so it does not hang on the global place file (which lists it
       # too; a repeated item keeps the global file's position). Its settings are copied, since it refuses symlinks.

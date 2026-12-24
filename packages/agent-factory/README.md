@@ -142,7 +142,7 @@ The **tool server** (one per machine, on demand) serves a run's token only its g
 - `ask` and `note` go to the task's outbox, drained at each run end; an ask rests the task until answered
 - `<dir>/thread.json` maps a task's session to its engine threads; views and cost read them through harness-bridge (`src/agents/thread-transcript.ts`)
 
-**Thread supervisor**: a gigachad thread can supervise over MCP, through CLI-only actions its pi-host calls as `factory <action> '<json>' --call`:
+**Thread supervisor**: a gigachad thread can supervise over MCP, through CLI-only actions its genai-host calls as `factory <action> '<json>' --call`:
 - `grants.issue {role: "supervisor", tools}` answers an unbound grant (`mcpServer` url and header); needs a reachable engine
 - `grants.bind {grant, session, engineSession?}` binds it once (`<home>/supervisors/<session>.json`; engine calls: `engineSession`); a tool server restart loses unbound grants: issue anew
 - `grants.revoke {session}` drops the session's tokens and binding (`{grant}`: an unbound grant)
