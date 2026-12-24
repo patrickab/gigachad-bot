@@ -101,12 +101,12 @@ export async function runMeasured(argv: string[], options: MeasuredOptions): Pro
 
 /**
  * The name a command without a `command` of its own is recorded under: its first words.
- * Those after a leading `env NAME=value ...`, whose values can differ on every run.
+ * Those after every leading `env NAME=value ...`, whose values can differ on every run.
  */
 export function commandName(argv: readonly string[]): string {
-  const commandStart = argv[0] === "env" ? argv.findIndex((word, index) => index > 0 && !ENV_ASSIGNMENT.test(word)) : 0;
-  const command = commandStart === -1 ? ["env"] : argv.slice(commandStart);
-  return command.slice(0, COMMAND_NAME_WORDS).join(" ");
+  if (argv[0] !== "env") return argv.slice(0, COMMAND_NAME_WORDS).join(" ");
+  const commandStart = argv.findIndex((word, index) => index > 0 && !ENV_ASSIGNMENT.test(word));
+  return commandStart === -1 ? "env" : commandName(argv.slice(commandStart));
 }
 
 /** The cores a recorded command used on average, its CPU time over its run time; null when it was not measured. */

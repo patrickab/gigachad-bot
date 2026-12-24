@@ -20,15 +20,12 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |
 | **workspace** | A long-lived worktree an outside agent edits itself (below) |
-<<<<<<< 27276e34dfdc126ff3443760e41ec9f58b12ba1f
 | **pi-slot** | A folder with installed packages, held by a coder or documenter, a workspace, a wave's rebase, suite and merge (given back while it is reviewed), or a borrow. Cap: `FACTORY_PI_SLOTS`, else by memory (2, from 24 GiB 10, from 48 GiB 40) |
 | **reading folder** | A bare worktree at one commit, nothing installed, for orchestrator, architect, scout, reviewer and committer; never takes or waits for a pi-slot. Cap: `FACTORY_READING_FOLDERS`, else by memory (4, from 24 GiB 20, from 48 GiB 60); `insights` reports the waits for a folder per role |
 | **borrow** | `factory borrow -- <command>`: how a reading role runs a test: in a pi-slot at its HEAD commit, held only for the command, which also books cores as a `probe`. `factory slot [--use check\|suite\|probe\|measurement] -- <command>` books cores alone (default `probe`) and runs in the caller's folder |
-=======
 | **central branch** | Forks from a target, collects work, is kept up with the target and merges back: a plan, a wave and a workspace each have one |
 | **central worktree** | The folder where a central branch is checked out; a workspace's `path`, shared by all sessions working in it |
 | **task worktree** | One coder's own copy; it merges into the central branch |
->>>>>>> 0453c6ebeb7308cb3ed1def88f1af46f96e01768
 | **thread** | An agent run in the Pi engine: a read-only role child, or a coder or documenter |
 
 ## Invariants every step keeps
@@ -37,7 +34,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 - Whoever approves a change did not write it; a reviewer never edits
 - A wave never waits silently: a resting stage says why
 - Every notice is delivered once per key, across restarts; it starts the supervisor's turn only if a plan is done, something failed or an agent asks
-- A central worktree is never merged or deleted while an agent works in it. Plans and waves keep this by design: each of their agents works in a pi-slot of its own, at a detached commit or on a task branch, never in the folder of the plan's or wave's branch
+- A central worktree is never merged or deleted while an agent works in it. Plans and waves keep this by design: each of their agents works in a pi-slot or reading folder of its own, at a detached commit or on a task branch, never in the folder of the plan's or wave's branch
 - Interrupted work is retried once, then goes to the supervisor
 
 ## Lifecycles

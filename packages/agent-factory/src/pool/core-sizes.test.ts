@@ -77,6 +77,7 @@ describe("a booking in a factory home", () => {
   test.each<{ name: string; argv: string[]; command?: string; recordedAs: string }>([
     { name: "by its given name", argv: ["true"], command: "unit tests", recordedAs: "unit tests" },
     { name: "by its first words", argv: ["echo", "tests", "more"], recordedAs: "echo tests" },
+    { name: "by its first words after nested envs", argv: ["env", "TARGET=/a", "env", "TRUSTED=/b", "echo", "tests", "more"], recordedAs: "echo tests" },
     { name: "by its first words after env and its variables", argv: ["env", "URL=postgres://localhost:4711/x", "OTHER=", "echo", "tests", "more"], recordedAs: "echo tests" },
   ])("books the size the recorded runs show, $name", async ({ argv, command, recordedAs }) => {
     const waves = ["wave-a", null];

@@ -8,12 +8,8 @@
 import { expect } from "bun:test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-<<<<<<< 27276e34dfdc126ff3443760e41ec9f58b12ba1f
-import { machineName, readRunFacts, recordRunFact } from "../base/run-facts.ts";
-=======
 import { memoryStoreRoot } from "../base/store.ts";
-import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
->>>>>>> 0453c6ebeb7308cb3ed1def88f1af46f96e01768
+import { machineName, readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { loadDefaults } from "../base/settings.ts";
 import { callAction } from "../core.ts";
 import { git } from "../task/core-test-kit.ts";
