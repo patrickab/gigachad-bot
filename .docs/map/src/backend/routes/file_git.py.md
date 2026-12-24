@@ -15,6 +15,8 @@ Invariants:
 - Diffs work anywhere inside a file root or its worktrees; worktree routes accept only a registered mount itself.
 
 Facts:
+- The worktree listing runs two git commands per worktree one after the other, for agents' worktrees too, although the sidebar shows only the clone, the default branch's checkout, the selected one and mounted ones.
+- A diff of a worktree outside the mounts first lists the worktrees of every mounted clone to admit the path.
 - `counts=false` skips line counts and file stamps for a cheaper listing.
 - A folder that is no git repository or clone is a normal answer with a flag, not an error.
 - Removing a worktree keeps its branch; deleting the branch is a separate call.

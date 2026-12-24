@@ -12,6 +12,7 @@ Invariants:
 - The check uses the width the label would have when expanded, not its current one: otherwise the collapse animation would flip the decision
 
 Facts:
+- The model picker uses this decision only outside a bar that provides its fit; the workspace surface always provides one
 - `loading` re-runs the setup because the measured elements do not exist while the model catalog loads
 
 ## Directory

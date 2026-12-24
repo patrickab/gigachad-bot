@@ -2,19 +2,21 @@
 
 The syntax highlighter with all supported programming languages, packed as one part that loads on first use.
 
-Shiki and its grammars are large, so they stay out of the page bundle and load with the first highlighted code block. A language missing here is shown as plain text.
+Shiki and its grammars are large, so they stay out of the page bundle and load with the first highlighted code block.
 
 Consumes:
 - Shiki's core, its JavaScript regex engine and its grammars
 - The vendored LikeC4 grammar
 
 Provides:
-- The list of languages code blocks can highlight, and the one theme they use
+- The languages code blocks can highlight, and the one theme they use
 
 Invariants:
 - It is only imported dynamically; a static import would pull every grammar into the page bundle
 
 Facts:
+- The first code block of any language loads and registers all grammars at once (about 2.6 MB minified), which blocks the page while they register
+- Grammars listed here bring others they embed: Ruby alone brings some thirty, so Lua, GraphQL, Haml, GLSL and regex are highlighted without being listed
 - Short names such as `ts` or `py` are mapped in `syntaxHighlighting.ts`, not here
 - The JSON import attribute on the LikeC4 grammar lets Node load it from the package
 

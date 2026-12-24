@@ -24,6 +24,7 @@ Facts:
 - The repository is resolved before the old notifier stops, so no wait lies between its stop and the new one's start
 - The brainstorm tools are registered at the end of the turn that opened the brainstorm, so the next model request has them
 - The widget is built anew at every render, because the times of open work run on between looks
+- While a drawn line shows something working, a timer asks for a render every spinner frame (60 ms), and each one computes the whole tree and agents table again
 - Mouse events arrive only in Pi's fullscreen mode
 - In a factory Pi it registers no scout, map tool or failure recording: the role's own modules do
 

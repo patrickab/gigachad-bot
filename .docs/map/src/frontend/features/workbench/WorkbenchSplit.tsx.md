@@ -14,6 +14,7 @@ State:
 - View and page width are device settings, shared by every workbench tab
 
 Facts:
+- A page drag stores the width on every pointer move, which re-renders every mounted workbench
 - Only a single-pane view can be resized; the split always uses the default width
 - Bringing a pane back reads the stored view at that moment, so a late answer does not act on an outdated view
 - Dragging changes the width by twice the pointer's movement, because the page stays centred

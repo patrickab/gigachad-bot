@@ -19,6 +19,7 @@ Invariants:
 - The systemd notify socket is removed from its environment before the engine starts, so the engine does not inherit it
 
 Facts:
+- The keeper wins only at start: when the engine ends while genai-host runs, genai-host's next call reconnects within the 15 seconds and starts the engine in its own unit, whose restart then ends every running turn
 - Ending this process leaves the engine running
 - After a harness-bridge update an older engine is replaced only once it is idle, on a later round
 

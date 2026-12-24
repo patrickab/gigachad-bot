@@ -32,6 +32,8 @@
   - A review's result that provably did not reach the engine is offered again, since the agent waits for it
 - Rounds overlap, so a slow send or factory call of one thread holds back no other. A turn that still runs is not awaited:
   each round asks for its outcome anew, without the lock since asking has no effect
+- A step that raised is tried again without end, after a pause that doubles up to `MAX_RETRY_SECONDS`; only its first failure is
+  logged with a traceback. Each worker keeps its own pauses in memory, and a follow-up that moved on starts without one
 - However many follow-ups are pending, a round waits for the database off the event loop only, and a step at work keeps no
   pooled connection of its own
 - A preview leaves the follow-ups of threads it did not create alone (`is_foreign_thread`, handed in by the backend)
@@ -42,10 +44,14 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 import contextlib
+from dataclasses import dataclass
 import logging
 from pathlib import Path
 import re
+import time
 from typing import TYPE_CHECKING, Literal
+
+import psycopg
 
 from lib import engine, factory_cli, thread_workspaces
 from lib.factory_cli import FactoryCallError, FactoryPluginMissing
@@ -70,6 +76,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 POLL_SECONDS = 2
+MAX_RETRY_SECONDS = 60
 FOLLOW_SECONDS = 30
 # One per round while nothing is opened: the factory reports a landing before it frees the landed workspace's slot.
 MAX_WAKE_TRIES = 15
@@ -122,6 +129,16 @@ class _NotInRepositoryYet(WorkspaceEnded):
 IsForeignThread = Callable[[str], bool]
 
 
+@dataclass(frozen=True)
+class _FailedStep:
+    follow_up: PendingFollowUp
+    pause_seconds: float
+    retry_at: float  # on the monotonic clock
+
+
+_failed_steps: dict[str, _FailedStep] = {}  # by thread
+
+
 async def advance(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
     """Take the next step of every pending follow-up no other round is at."""
     follow_ups = await asyncio.to_thread(thread_workspaces.pending_follow_ups, pool)
@@ -131,6 +148,11 @@ async def advance(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> N
 
 async def _advance_thread(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
     """Take the next step of the thread's follow-up under its lock; a failure is logged and leaves the others alone."""
+    failed = _failed_steps.get(thread_id)
+    if failed and failed.follow_up != follow_up:
+        failed = None
+    if failed and time.monotonic() < failed.retry_at:
+        return
     try:
         outcome = None
         if follow_up.step == "waiting":
@@ -144,8 +166,12 @@ async def _advance_thread(pool: ConnectionPool, thread_id: str, follow_up: Pendi
             follow_ups = await asyncio.to_thread(thread_workspaces.pending_follow_ups, pool)
             if follow_ups.get(thread_id) == follow_up:
                 await _advance_follow_up(pool, thread_id, follow_up, outcome)
-    except Exception:
-        log.exception("The workspace follow-up of thread %s failed", thread_id)
+                _failed_steps.pop(thread_id, None)
+    except Exception as exc:
+        pause_seconds = min(2 * (failed.pause_seconds if failed else POLL_SECONDS), MAX_RETRY_SECONDS)
+        _failed_steps[thread_id] = _FailedStep(follow_up, pause_seconds, time.monotonic() + pause_seconds)
+        message = "The workspace follow-up of thread %s failed, next try in %s s: %r"
+        log.error(message, thread_id, pause_seconds, exc, exc_info=failed is None)
 
 
 async def _advance_follow_up(
@@ -560,6 +586,8 @@ async def _follow_targets_forever(pool: ConnectionPool, is_foreign_thread: IsFor
 async def _advance_quietly(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
     try:
         await advance(pool, is_foreign_thread)
+    except psycopg.OperationalError as exc:  # the database is down: every round fails until it is back
+        log.warning("The pending workspace follow-ups were not read: %s", exc)
     except Exception:
         log.exception("Advancing the workspace follow-ups failed")
 

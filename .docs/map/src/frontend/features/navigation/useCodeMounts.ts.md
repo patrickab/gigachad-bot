@@ -21,6 +21,8 @@ State:
 
 Facts:
 - No event reports changes on disk or in a worktree's status, so bringing a tab to the front triggers a re-read shared by every tab
+- The first read of the tree and worktrees happens even while the sidebar is collapsed
+- The effect that retries failed reads of the whole data layer on a tab switch lives here, so it runs only while the sidebar component is mounted
 
 ## Directory
 

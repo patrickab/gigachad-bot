@@ -18,6 +18,8 @@ Invariants:
 
 Facts:
 - Reading one or listing restarts a landing or review interrupted by a restart, which is why both count as mutating
+- Reading one also writes its record (the last activity time), a file gigachad's backend watches: each poll of a workspace has open factory views read all their lists again
+- No code decides anything by the last activity time; it is only part of the answer
 - Syncing belongs at the agent's turn boundary, never while its tool runs; it merges, so conflicts are left as markers in the files
 - Landing on a branch other than the default neither pushes nor runs the after-landing commands, and records no changelog entry
 - Skipping the gates lands ahead of the merge queue and is meant only for an explicit request of the user

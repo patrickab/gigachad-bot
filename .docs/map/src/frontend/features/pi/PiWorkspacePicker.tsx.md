@@ -21,6 +21,7 @@ State:
 - Query, hovered row, mounts and the unfolded state of unused folders live in the component only; mounts are read again on every opening
 
 Facts:
+- Opening reads the full file tree of every mount only to take the mounts' paths from its roots
 - Any listed folder can be picked, also one Pi cannot start in (a mount outside ~/git); the caller must refuse it
 - A session in a worktree counts as use of the checkout the worktree belongs to
 - Folders without a session hide behind a chevron row, but a search covers them too

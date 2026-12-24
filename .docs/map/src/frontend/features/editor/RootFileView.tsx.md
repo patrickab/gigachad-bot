@@ -16,6 +16,7 @@ Invariants:
 - A notebook opens only inside a tab, else it throws
 
 Facts:
+- The file panel loads this file on demand, but the agent thread view imports the preview from it statically, so the Neovim and notebook text code it pulls in is part of the start page after all
 - The requested line is shown only once the session's terminal exists, so it applies to Neovim alone
 - Only the preview shows HTML files as an isolated page; the panel treats them as text
 - Non-Markdown text is rendered as a code block highlighted by its extension

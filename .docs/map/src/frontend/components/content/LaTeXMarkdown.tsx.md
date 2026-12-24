@@ -26,6 +26,9 @@ State:
 
 Facts:
 - Loading the module throws when Streamdown's sanitize plugin no longer carries a schema with tag names
+- With `streaming`, only the last markdown block is parsed again per change; without it every change parses the whole text
+- A list or a table is one block however long it is, so while one streams every change parses all of it again, its formulas through KaTeX included
+- When `streaming` turns false the whole text is mounted anew: code blocks show unhighlighted and diagrams pending once more, and a text selection in it is lost
 - Passing an image directory or file links drops Streamdown's URL hardening, which would remove relative paths and `file:` links; the sanitizer stays
 - Relative images stay blocked unless the document's own directory is given
 - Task indexes are read from the DOM at toggle time, because Streamdown re-renders blocks independently

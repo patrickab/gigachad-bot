@@ -15,7 +15,9 @@ State:
 - All database content lives in the named volume gigachad-postgres
 
 Facts:
+- A changed server setting does not reach a container that already runs: run-backend.sh calls `up` only when none is running, and development never stops its own
 - The service name `postgres` is what run-backend.sh looks for to decide whether the container already runs
+- max_connections is raised to 300 because parallel test runs, each with a database per worker, use up the default of 100; every other server setting is PostgreSQL's default
 - The half-second probe during start keeps launches short: without it `up --wait` returns only at the next 5 s probe
 
 ## Directory

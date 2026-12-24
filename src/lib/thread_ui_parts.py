@@ -2,6 +2,7 @@
 
 - genai-host posts each part (`backend.routes.tool_server`); the browser reads a thread's parts (`backend.routes.threads`)
 - Stored as the tool produced them, secrets already masked; never transcript items of the engine
+  - Except NUL characters, which jsonb refuses: each is stored as U+FFFD
 - The only reader and writer of `thread_ui_parts`; rows go with their thread (`agent_threads`, `lib.thread_owners`)
 - Production runs several backend workers: every added part is a Postgres NOTIFY on `CHANNEL` (payload: the thread
   id), which `changes()` listens to; `backend.routes.threads` relays it to sockets as `ui_parts_changed`
@@ -37,6 +38,8 @@ WIDGET_ERROR_TOOL = "widget_error"
 # A page failing in a loop must not fill the agent's context.
 MAX_ERRORS_PER_WIDGET_VERSION = 3
 MAX_WIDGET_ERROR_LENGTH = 500
+_NUL = "\0"
+_NUL_REPLACEMENT = "\ufffd"
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,19 @@ class UiPart:
     tool_call_id: str | None
     at: datetime
     content: JsonValue
+
+
+def _without_nul(content: JsonValue) -> JsonValue:
+    """The content with every NUL character replaced, in keys too."""
+    match content:
+        case str():
+            return content.replace(_NUL, _NUL_REPLACEMENT)
+        case list():
+            return [_without_nul(item) for item in content]
+        case dict():
+            return {key.replace(_NUL, _NUL_REPLACEMENT): _without_nul(value) for key, value in content.items()}
+        case _:
+            return content
 
 
 class ThreadUiParts:
@@ -63,7 +79,7 @@ class ThreadUiParts:
                 connection.execute(
                     "INSERT INTO thread_ui_parts (thread_id, call_id, tool, tool_call_id, at, content)"
                     " VALUES (%s, %s, %s, %s, %s, %s)",
-                    (thread_id, part.call_id, part.tool, part.tool_call_id, part.at, Jsonb(part.content)),
+                    (thread_id, part.call_id, part.tool, part.tool_call_id, part.at, Jsonb(_without_nul(part.content))),
                 )
                 connection.execute("SELECT pg_notify(%s, %s)", (CHANNEL, thread_id))
         except psycopg.errors.ForeignKeyViolation as exc:
@@ -94,7 +110,7 @@ class ThreadUiParts:
         version = self.widget(thread_id, widget_id)
         if version is None or not isinstance(version.content, dict):
             return False
-        text = message[:MAX_WIDGET_ERROR_LENGTH]
+        text = message[:MAX_WIDGET_ERROR_LENGTH].replace(_NUL, _NUL_REPLACEMENT)  # as stored, to find it in `known`
         with self._pool.connection() as connection:
             known = connection.execute(
                 "SELECT content->>'message' FROM thread_ui_parts WHERE thread_id = %s AND tool = %s AND content @> %s",

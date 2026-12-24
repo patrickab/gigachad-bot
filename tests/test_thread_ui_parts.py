@@ -96,6 +96,15 @@ def test_a_part_is_refused_without_genai_hosts_token_or_for_an_unknown_thread(al
     assert _client(alice).get("/api/threads/mine/ui-parts").json() == {"parts": []}
 
 
+def test_a_part_with_nul_characters_is_stored_without_them(alice):
+    content = {"fi\0les": ["a.txt\0b.txt", {"deep\0": "\0"}], "count": 2, "note": None}
+
+    assert _post_part("mine", OLDER_PART | {"content": content}) == 204
+
+    [part] = _client(alice).get("/api/threads/mine/ui-parts").json()["parts"]
+    assert part["content"] == {"fi\ufffdles": ["a.txt\ufffdb.txt", {"deep\ufffd": "\ufffd"}], "count": 2, "note": None}
+
+
 def test_another_users_parts_are_not_found(alice, bob):
     _post_part("theirs", OLDER_PART)
 

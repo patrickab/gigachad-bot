@@ -6,7 +6,7 @@ One fixed canvas under everything, visible wherever the shell paints no surface 
 
 Consumes:
 - The user's animated background setting and the theme's ink and paper colors
-- The newest scene anchor on screen, set by an empty conversation's composer
+- The newest scene anchor on screen, set by an empty conversation's composer, else the active tab's main area
 - The baked sea video under `/ambient/`, fetched by `npm run ambient:fetch`; without it the sea is computed live
 
 Provides:
@@ -17,6 +17,8 @@ Invariants:
 - The color effect runs before the ocean effect, so the first frame has the theme's colors
 
 Facts:
+- The sea draws about 30 frames a second and decodes its video for as long as the page is visible, also while the window has no focus
+- The active tab always registers a fallback anchor, so every drawn frame reads the layout, unlike the comment in the frame function says
 - A graphics context that stays lost for three seconds is replaced by a fresh canvas; a refused context is retried with growing waits up to a minute
 - Reduced motion gets a still picture
 - The light theme draws nothing when animation is off

@@ -16,6 +16,7 @@ Invariants:
 - Previews are keyed by the full task id, although routes also accept a unique prefix.
 
 Facts:
+- Every route, the polled read included, starts two factory processes one after the other (task, then its timeline); read and stop use only the full id of their answers.
 - The preview runs in an export of the task's branch, never in its worktree folder.
 - Starting a preview that already starts or runs returns that one.
 - Stopping also removes the preview's database and data, and succeeds when none runs.

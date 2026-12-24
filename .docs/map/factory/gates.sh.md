@@ -33,6 +33,9 @@ Facts:
 - --affected is what blocks a merge; it leaves out lint. With FACTORY_OWN_TESTS=1 only the test files the change holds run
 - Without a merge base, --changed and --affected run every step including desktop and lint, although the header comment excludes desktop
 - Desktop starts after all other steps, because its build rewrites files the types step reads
+- Steps run side by side, but the packages step runs its packages one after the other, each with its types before its tests
+- agent-factory's tests have two runners: its own `gates` script in a full run, `bun test --parallel` under --affected
+- A run killed before its exit trap leaves its test databases on the PostgreSQL server; nothing removes them later
 - Failed tests run once more; a pass on the rerun passes the step and prints a `flaky:` line
 - Without PostgreSQL the database tests skip and the step still passes, with a note in its log
 - Lint checks Python files against the merge base with origin/master only, since older code predates ruff's rules

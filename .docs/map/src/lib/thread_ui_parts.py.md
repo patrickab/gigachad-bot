@@ -23,6 +23,8 @@ State:
 - Parts in PostgreSQL; additions are announced on the channel `thread_ui_parts`, payload the thread id
 
 Facts:
+- The content is stored as jsonb, which refuses text with a NUL character: adding a part replaces each NUL by U+FFFD, at any depth and in keys
+- A widget's script error is cleaned the same way before it is compared with the stored ones, else a repeated one would count as new
 - Script errors of a widget are limited to 3 distinct messages per version, 500 characters each: a page failing in a loop must not fill the agent's context
 - A failed send must give taken parts back through `restore_pending_context`, or the agent never sees them
 - Taking or restoring the mark announces no change; only added parts do
@@ -50,18 +52,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UiPart`](#interface-UiPart) | class | ×4 | ×7 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:43-50` |
-| [`ThreadUiParts`](#interface-ThreadUiParts) | class | ×3 | ×5 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:53-143` |
-| [`PENDING_CONTEXT_KEY`](#interface-PENDING_CONTEXT_KEY) | constant | ×1 | ×1 |  | `src/lib/thread_ui_parts.py:34` |
-| [`WIDGET_ERROR_TOOL`](#interface-WIDGET_ERROR_TOOL) | constant | ×1 | ×1 |  | `src/lib/thread_ui_parts.py:36` |
-| [`CHANNEL`](#interface-CHANNEL) | constant | ×0 | ×0 |  | `src/lib/thread_ui_parts.py:33` |
-| [`MAX_ERRORS_PER_WIDGET_VERSION`](#interface-MAX_ERRORS_PER_WIDGET_VERSION) | constant | ×0 | ×0 |  | `src/lib/thread_ui_parts.py:38` |
-| [`MAX_WIDGET_ERROR_LENGTH`](#interface-MAX_WIDGET_ERROR_LENGTH) | constant | ×0 | ×0 |  | `src/lib/thread_ui_parts.py:39` |
-| [`WIDGET_TOOL`](#interface-WIDGET_TOOL) | constant | ×0 | ×0 |  | `src/lib/thread_ui_parts.py:35` |
+| [`UiPart`](#interface-UiPart) | class | ×4 | ×7 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:46-53` |
+| [`ThreadUiParts`](#interface-ThreadUiParts) | class | ×3 | ×5 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:69-159` |
+| [`PENDING_CONTEXT_KEY`](#interface-PENDING_CONTEXT_KEY) | constant | ×1 | ×1 |  | `src/lib/thread_ui_parts.py:35` |
+| [`WIDGET_ERROR_TOOL`](#interface-WIDGET_ERROR_TOOL) | constant | ×1 | ×1 |  | `src/lib/thread_ui_parts.py:37` |
+| [`CHANNEL`](#interface-CHANNEL) | constant | ×0 | ×0 |  | `src/lib/thread_ui_parts.py:34` |
+| [`MAX_ERRORS_PER_WIDGET_VERSION`](#interface-MAX_ERRORS_PER_WIDGET_VERSION) | constant | ×0 | ×0 |  | `src/lib/thread_ui_parts.py:39` |
+| [`MAX_WIDGET_ERROR_LENGTH`](#interface-MAX_WIDGET_ERROR_LENGTH) | constant | ×0 | ×0 |  | `src/lib/thread_ui_parts.py:40` |
+| [`WIDGET_TOOL`](#interface-WIDGET_TOOL) | constant | ×0 | ×0 |  | `src/lib/thread_ui_parts.py:36` |
 
 <a id="interface-UiPart"></a>
 
-**`UiPart`** · `src/lib/thread_ui_parts.py:43-50` · class · ×4 files · ×7 uses
+**`UiPart`** · `src/lib/thread_ui_parts.py:46-53` · class · ×4 files · ×7 uses
 
 ```python
 class UiPart
@@ -71,7 +73,7 @@ One tool call's output for people; `tool_call_id` is the harness's id of the cal
 
 <a id="interface-ThreadUiParts"></a>
 
-**`ThreadUiParts`** · `src/lib/thread_ui_parts.py:53-143` · class · ×3 files · ×5 uses
+**`ThreadUiParts`** · `src/lib/thread_ui_parts.py:69-159` · class · ×3 files · ×5 uses
 
 ```python
 class ThreadUiParts
@@ -81,7 +83,7 @@ The UI-only parts of every thread; callers check thread ownership themselves (`l
 
 <a id="interface-PENDING_CONTEXT_KEY"></a>
 
-**`PENDING_CONTEXT_KEY`** · `src/lib/thread_ui_parts.py:34` · constant · ×1 files · ×1 uses
+**`PENDING_CONTEXT_KEY`** · `src/lib/thread_ui_parts.py:35` · constant · ×1 files · ×1 uses
 
 ```python
 PENDING_CONTEXT_KEY
@@ -89,7 +91,7 @@ PENDING_CONTEXT_KEY
 
 <a id="interface-WIDGET_ERROR_TOOL"></a>
 
-**`WIDGET_ERROR_TOOL`** · `src/lib/thread_ui_parts.py:36` · constant · ×1 files · ×1 uses
+**`WIDGET_ERROR_TOOL`** · `src/lib/thread_ui_parts.py:37` · constant · ×1 files · ×1 uses
 
 ```python
 WIDGET_ERROR_TOOL
@@ -97,7 +99,7 @@ WIDGET_ERROR_TOOL
 
 <a id="interface-CHANNEL"></a>
 
-**`CHANNEL`** · `src/lib/thread_ui_parts.py:33` · constant · ×0 files · ×0 uses
+**`CHANNEL`** · `src/lib/thread_ui_parts.py:34` · constant · ×0 files · ×0 uses
 
 ```python
 CHANNEL
@@ -105,7 +107,7 @@ CHANNEL
 
 <a id="interface-MAX_ERRORS_PER_WIDGET_VERSION"></a>
 
-**`MAX_ERRORS_PER_WIDGET_VERSION`** · `src/lib/thread_ui_parts.py:38` · constant · ×0 files · ×0 uses
+**`MAX_ERRORS_PER_WIDGET_VERSION`** · `src/lib/thread_ui_parts.py:39` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_ERRORS_PER_WIDGET_VERSION
@@ -113,7 +115,7 @@ MAX_ERRORS_PER_WIDGET_VERSION
 
 <a id="interface-MAX_WIDGET_ERROR_LENGTH"></a>
 
-**`MAX_WIDGET_ERROR_LENGTH`** · `src/lib/thread_ui_parts.py:39` · constant · ×0 files · ×0 uses
+**`MAX_WIDGET_ERROR_LENGTH`** · `src/lib/thread_ui_parts.py:40` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_WIDGET_ERROR_LENGTH
@@ -121,7 +123,7 @@ MAX_WIDGET_ERROR_LENGTH
 
 <a id="interface-WIDGET_TOOL"></a>
 
-**`WIDGET_TOOL`** · `src/lib/thread_ui_parts.py:35` · constant · ×0 files · ×0 uses
+**`WIDGET_TOOL`** · `src/lib/thread_ui_parts.py:36` · constant · ×0 files · ×0 uses
 
 ```python
 WIDGET_TOOL

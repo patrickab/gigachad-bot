@@ -16,9 +16,9 @@ Invariants:
 - React and React DOM carry the same exact version
 
 Facts:
-- Development runs Turbopack and a build runs webpack, so a bundling problem can show in only one of them
-- A build needs network access: it first downloads the ambient video and stops when that fails
+- A build needs network access: it downloads the ambient video on every run and stops when that fails
 - `@datalayer/jupyter-react` is installed from a release archive of the project's own fork, not from the npm registry
+- `json5` is imported by no app file: only the alias in `next.config.mjs` uses it, for the Jupyter packages
 
 ## Directory
 

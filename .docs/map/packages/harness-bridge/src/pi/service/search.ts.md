@@ -14,6 +14,9 @@ Invariants:
 
 Facts:
 - Nothing is indexed: every search reads the files again and parses only those whose raw text holds the query
+- Eight whole files at a time are held as text, whatever their size, so memory peaks with the largest session files
+- A file whose raw text matches is read a second time through the shared cache of parsed files, so a search can push files in use out of it
+- A raw match in a tool output still costs a full parse, although only user and assistant texts count
 - A search for a text no session holds took about 2.5 s over 4135 files of 2.3 GB, by the file's own measurement
 - A session running a turn here skips the raw check, because its live conversation can be ahead of the file
 - A file that vanishes during the search is no match; any other read error fails the whole search

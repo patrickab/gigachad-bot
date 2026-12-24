@@ -19,6 +19,8 @@ State:
 - A ref marks whether local edits happened since the last JPEG upload
 
 Facts:
+- No code in the repository reads the stored drawing JPEG
+- Each JPEG is drawn at twice the size of all content together, so its bitmap grows with the area the canvas covers and has no upper limit
 - A canvas without strokes, texts or image frames uploads nothing, so an emptied canvas keeps its previous JPEG
 - Failed JPEG uploads are dropped silently and are retried only after the next local edit
 - The JPEG name carries no project, only the file's base name

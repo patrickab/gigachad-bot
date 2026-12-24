@@ -16,9 +16,10 @@ Provides:
 Invariants:
 - New factory work belongs to the harness's session id, or to the thread id until the harness has started
 - A brainstorm is opened only when every id was read successfully: opening after a failed read would re-point an existing brainstorm at this thread's folder
-- Panel and button exist only inside an agent window
+- Panel and button show only where a host for agent windows is provided above the view
 
 Facts:
+- The factory is read for every mounted thread tab, also a background one and a thread that never had factory work: neither the tab's visibility nor the window host gates the reads
 - Cost is null, not zero, while no read knows it
 - Of several brainstorms the harness session's own wins, then the thread's, then the imported one
 - Each click on the button reveals the panel again, also when the panel first appears because of that click

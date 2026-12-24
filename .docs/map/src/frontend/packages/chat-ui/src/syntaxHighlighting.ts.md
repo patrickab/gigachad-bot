@@ -14,6 +14,7 @@ Provides:
 Invariants:
 - Settled lines are tokenized once; the grammar state at their end carries over to the next lines
 - Code that does not continue the previous call's code starts over
+- No grammar is registered while an incremental highlighter holds a state: registering one reloads grammars that embed it (Markdown embeds most), and Shiki then refuses the old state with "Not supported!"
 
 State:
 - One Shiki instance per page, shared by all callers
@@ -22,6 +23,7 @@ State:
 Facts:
 - The JavaScript regex engine is used to avoid shipping WASM
 - A failed load of the bundle is cached: highlighting stays off until the page reloads
+- After an error the incremental highlighter draws the code as plain text and keeps that plain state for the next call
 - The `<pre>` attributes and line markup are cut out of Shiki's HTML by string matching, which depends on its output shape
 - Highlighting errors give an empty string or null instead of throwing, but a failed bundle load rejects
 

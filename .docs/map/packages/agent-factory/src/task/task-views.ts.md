@@ -25,6 +25,8 @@ State:
 
 Facts:
 - Any change of the summary's shape needs a new `SNAPSHOT_VERSION`, else old disk caches are answered as current
+- Only sessions with a final task state reach the disk cache: those of scouts, architects, orchestrators and reviewers are parsed whole again by every new process, so by every CLI call
+- A summary answered from the disk cache is not put into the in-memory one
 - A session with engine threads grows without its file changing, so only its finished summary is reused
 - The answer to the commit message ask is not counted as the coder's last message
 - The handoff is the text after the last line labelled `Handoff`; its time stays that of the first report

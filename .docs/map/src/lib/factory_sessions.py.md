@@ -22,9 +22,13 @@ State:
 - The last warned problem is kept in memory so each reason is logged once until it is resolved
 
 Facts:
+- Every sweep asks the engine for all its sessions before it knows whether any session file on disk lacks an owner
+- Of the terminal session listing only the session id is used, although the listing also reads each changed file whole for a name and first prompt
 - Sessions younger than 60 seconds are skipped, so a thread just being created or forked can register first
 - A thread created before the record existed, or through a genai-host no backend drove, is adopted like a terminal session
-- A sweep keeps one pooled database connection for its whole duration to hold the lock
+- A sweep keeps one pooled database connection, in an open transaction, for its whole duration to hold the lock
+- Taking that connection and the lock and unlock queries run on the event loop, so a waiting pool blocks it
+- The lock is free again after each sweep, so every worker still runs its own sweep per interval
 - A failed sweep is logged and tried again at the next interval
 
 ## Directory

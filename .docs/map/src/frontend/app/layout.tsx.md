@@ -21,6 +21,7 @@ Invariants:
 - The stylesheet script picks the API base by the same rules as `lib/clientSetup.ts` and the desktop platform code; a change there must be repeated here
 
 Facts:
+- The favicon is the 1254 px source image of 3.1 MB; small versions of the icon lie in `public/icons/`
 - The head scripts are strings and cannot import modules; the names of the desktop globals are written out literally in one of them
 - The theme stylesheet is added with `document.write` while the head is parsed, so it blocks the first paint as a static link would
 - A desktop app without a chosen server gets no theme stylesheet; the app then shows the server-address prompt

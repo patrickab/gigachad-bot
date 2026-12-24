@@ -20,6 +20,9 @@ Invariants:
 - Neovim stays mounted while previewing, else switching views loses unsaved edits
 
 Facts:
+- The backend's rendered text is requested on every open of any text file, also when no preview shows it
+- The rendered text is read once per path: the preview of a document with wiki links or images shows it as it was when opened, not later edits
+- Every text that is not LaTeX or architecture source counts as Markdown here, shell scripts and JSON included
 - The preview is editable only for Markdown without wiki links or images, because otherwise the shown text is not the source
 - With Neovim on, an edit in the preview is saved to disk at once
 - A missing document opens blank, while a failed or binary load shows an error and leaves the stored content alone

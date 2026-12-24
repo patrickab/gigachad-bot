@@ -21,6 +21,7 @@ State:
 - Messages live in React state only and are lost when the owner unmounts
 
 Facts:
+- The streaming reply is rendered without the markdown component's streaming flag, so every flush parses the whole reply again
 - An `error` event inside the stream just ends the reply without an error line; only a thrown stream failure is shown or rejected
 - Tokens are collected in a mutable object and copied to state at most every 60 ms, so state lags the stream between flushes
 - Each flush replaces the last message of the list, which relies on nothing else being appended while a reply streams

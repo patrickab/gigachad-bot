@@ -25,6 +25,9 @@ State:
 - Looks are serialized, so they never interleave
 
 Facts:
+- Looking up one session builds and sorts the entries of all sessions twice
+- Each look that finds a change rewrites the whole index file before it answers, also when one session grew by one line
+- A lookup of an unknown id looks at every session file
 - Two files with the same header id count as one session: the first in path order wins
 - `usage` entries, which Pi's cache warmer appends after a run, never move a session's updated time
 - A file whose entries name no parent at all is read in file order, a fallback of this catalogue and not Pi's behaviour

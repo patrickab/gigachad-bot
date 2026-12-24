@@ -26,6 +26,7 @@ State:
 - Each session's agent setup as a file in the state directory, never in the session file
 
 Facts:
+- The object of an ended Pi process stays in the map with its whole parsed conversation until the session's next process replaces it or the session is deleted
 - The live conversation is used only while a turn runs; an idle session is read from its file, so another writer's entries show at once
 - A process whose file got outside entries is closed before the next turn, and the new one loads the file
 - Locking by bare id skips the check for an outside Pi

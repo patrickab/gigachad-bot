@@ -19,6 +19,7 @@ Invariants:
 Facts:
 - The bar ignores pointer events so clicks between controls reach the content; each container turns them on again
 - A mutation observer covers controls and cards that arrive later without resizing anything; it measures once per frame, since streaming answers mutate the area constantly
+- A bar in a hidden tab keeps measuring and finds no visible card, so it reports the plain fit until the tab shows again
 - A second measurement 400 ms after the last change catches cards that were still animating into place
 - The padding and gap constants mirror the `px-3` and `gap-3` classes and must change with them
 

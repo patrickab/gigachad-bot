@@ -20,7 +20,8 @@ State:
 
 Facts:
 - The session reader keeps the session id of the first render: a screen mounted before the task list holds the task binds it to an empty id
-- The diff is read again whenever the timeline gains entries, not on a timer
+- Session, timeline and diff are read whichever pane is shown
+- The diff is read on mount and again whenever the timeline gains entries, so opening a task with history reads it twice
 - The handoff pane exists only while no runner holds the task and the coder has said something; otherwise the session shows instead
 - The header has room for one error at a time, the command's first
 

@@ -18,6 +18,8 @@ Invariants:
 - Reads call the client at load time, never at import, so tests that mock part of the client can still import this module
 
 Facts:
+- Only the projects and the plugins keep their identity when a re-read answers the same; mount trees, worktrees and document lists re-render their readers on every read
+- The mount tree resource always holds every file of every mount, whatever is shown
 - Worktrees, mount trees, plugins and folder entries on disk change without an event: they are read again on activation or on demand
 - The mount tree is keyed by the shown worktree paths joined with newlines
 - This device's architecture writes set their answer directly, so only other devices' changes read the workspace again

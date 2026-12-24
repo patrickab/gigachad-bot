@@ -15,7 +15,8 @@ Provides:
 - A prompt's text as the user typed it, with an expanded skill block turned back into its /skill call
 
 Invariants:
-- Only the newest turn receives the streamed item, and turn bodies are memoized: a prop that changes on every render makes all settled turns re-render on each delta
+- Only the newest turn receives the streamed item
+- Turn bodies and cards are memoized on the turn object: a settled turn is skipped only while its turn object and every other prop keep their identity
 - Fork and edit are offered on settled turns only; fork also needs a checkpoint on one of the turn's items
 - Jumps use negative sequence numbers, so they never collide with a search hit's, which count up from 1
 
@@ -23,6 +24,9 @@ State:
 - Open folds, open pruned summaries, the current jump and the attachment preview are kept per mounted transcript, in memory only
 
 Facts:
+- All turn objects are built anew whenever the items array is a new one, which it is after every applied event batch: every mounted turn card and open turn body then renders again, settled ones included
+- The fold index, the pruned index and the notice keys are recomputed from the whole transcript on each new items array
+- A tool call's run object is created on every render of its turn, so the tool row's memo, which compares the run by identity, never skips a row of a finished call
 - Thread items carry no message id: which reasoning belongs to a pruned call is inferred from the order of the items
 - A read call is never folded into the process details
 - An unregistered harness item shows nothing, except a displayed Pi custom message, which shows its text

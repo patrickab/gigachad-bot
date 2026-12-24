@@ -18,6 +18,8 @@ State:
 - The last 256 messages, the open asks and the sessions that called the tool, in memory only: a restart drops them
 
 Facts:
+- The list action answers one line for every session that is not archived, however many there are: the text has no limit here
+- Listing, sending and asking each read the engine's whole session list
 - A terminal session the engine does not know can be reached only after it called this tool once
 - A recipient is matched by exact id, then title, then id prefix; the asker in a reply only by id prefix, not by title
 - A reply after the ask timed out is refused; the session has to send a message instead

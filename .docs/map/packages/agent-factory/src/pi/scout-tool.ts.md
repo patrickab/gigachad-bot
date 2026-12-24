@@ -21,6 +21,7 @@ State:
 - In memory per tracker: the scouts owed to the coder and those a call waits for
 
 Facts:
+- A wait reads the scout once a second, and each read starts a CLI process of its own; a held turn end does so for every scout it is owed
 - A waiting call gives up after 15 minutes; a supervisor's or coder's report still follows, a factory agent is told to go on without it
 - A waiting call whose report the notifier already claimed answers only that it was delivered there
 - The schema is read from the checkout's CLI in a blocking child process at registration
