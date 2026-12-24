@@ -29,7 +29,6 @@ function renderComposer(initial: ComposerProps = { insertion: null }) {
       disabled={false}
       commands={[]}
       dialog={dialog}
-      queue={{ steering: [], followUp: [] }}
       notices={[]}
       statusLines={{}}
       editorText={null}

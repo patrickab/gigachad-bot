@@ -270,7 +270,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 - A landing, archiving or deleting the opening thread, or parking ends a workspace. An ended one gives its folder back to the factory's pool, where another session may get it.
 - **Parking**: a workspace unused for one hour gives its slot back, its open work committed to its branch (`park_unused`). Never with a turn, review, merge, conflict or process in it. Files git ignores are lost.
 - The next message after the end opens a fresh workspace, from the target after a landing, on the same branch after a release, and moves the engine session there (`workspace_for_turn`, `moveSession`), so one conversation spans many merges. The binding changes last: a failure in between leaves the ended one and the next message retries. The agent is told, since its history names a folder another session may hold by now.
-- An engine older than the code cannot move sessions, and is replaced only once no session runs a turn. The send is refused before a workspace is opened, and the browser holds the message and repeats it until it goes out. A page reload loses it, as it does held follow-ups.
+- An engine older than the code cannot move sessions, and is replaced only once no session runs a turn. The send is refused before a workspace is opened, and the browser holds the message and repeats it until it goes out. A page reload loses it. Messages sent while the agent works wait in the engine instead: they survive a reload, but not a crash of the Pi service or of the session's own Pi process.
 - A workspace the factory no longer knows counts as released, but is not gone on with: nothing tells what its branch held.
 
 ## Agent factory

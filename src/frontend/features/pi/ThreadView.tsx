@@ -14,8 +14,8 @@
 //   `composerRoster` (subagents), `aside` (factory and btw panels)
 // - A Pi `/files` pick arriving live opens in the tab's file panel (`openFile.tsx`)
 // - The composer shows the thread's live state on every harness: its status lines (`agent-proc` stays `PiComposer`'s inline
-//   running control), its live notices after the view's own (an action runs a harness command or opens a link), and its pending
-//   messages (steers as steering, follow-ups after those the view holds). `editorText` stays null: no harness-neutral source
+//   running control), its live notices after the view's own (an action runs a harness command or opens a link), and the
+//   messages the agent has not read yet (`PendingMessages`) under its activity (`ThreadActivityLine`). `editorText` stays null: no harness-neutral source
 // - Data only through `features/threads`, except the command list (`fetchThreadCommands`), for which it has no hook yet
 "use client"
 
@@ -32,29 +32,32 @@ import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
   type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type Model, type ModelRef,
-  type NoticeAction, type OutgoingImage, type PendingMessage, type ThreadCommand, type ThreadSummary, fetchThreadCommands, liveThread,
+  type NoticeAction, type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, fetchThreadCommands, liveThread,
   type PiFileScope,
 } from "@/lib/client"
 import { firstNamedModel, INHERITED_MODEL, modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
 import { sendModeOf, withLead } from "@/lib/workbenchLead"
+import { typedPrompt } from "@/features/threads/skillText"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
+import { PendingMessages } from "@/features/threads/PendingMessages"
+import { ThreadActivityLine } from "@/features/threads/ThreadActivityLine"
 import { isEngineOutdated } from "@/features/threads/useThreadFollowUps"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
 import { isBtwCommand, parseSideQuestion } from "./btw"
 import type { ContextBreakdown } from "./contextUsage"
 import { useLiveOpenFileRequests } from "./openFile"
-import { imageRefusal, PiComposer, returnedMessage, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
+import { imageRefusal, PiComposer, returnedMessage, takenBackMessage, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
 import type { HarnessChoice, PiModelControls, PiTopBarHeader, PiUsageStats } from "./PiTopBar"
-import { ThreadTranscript, typedPrompt, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
+import { ThreadTranscript, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
 import type { ExtensionDialog, PiCommand, PiModel } from "./types"
 import { describeError } from "@/lib/utils"
 
 /** What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. */
 export type ThreadHeaderProps = PiTopBarHeader & { summary: ThreadSummary | null }
 
-/** Follow-ups the view holds while the thread runs, listed above the composer and sent when the turn ends. */
+/** Messages the engine could not take yet, held by the view, listed above the composer and sent once it can. */
 export interface ThreadFollowUps {
   /** The held texts, oldest first. */
   texts: string[]
@@ -161,12 +164,6 @@ function commandCallOf(text: string, commands: PiCommand[]): { name: string; arg
   return { name: command.name, args: match[2], source: command.source }
 }
 
-/** The thread's pending messages as the composer's queue: steers as steering, follow-ups after the ones the view holds. */
-function composerQueue(pending: PendingMessage[], heldFollowUps: string[]): { steering: string[]; followUp: string[] } {
-  const textsOf = (delivery: PendingMessage["delivery"]) => pending.filter((message) => message.delivery === delivery).map(({ text }) => typedPrompt(text))
-  return { steering: textsOf("steer"), followUp: [...heldFollowUps, ...textsOf("queue")] }
-}
-
 /** A live notice as a composer notice; its action runs `runCommand` (a `command` action) or opens its link in a new tab. */
 function composerNotice(notice: LiveNotice, runCommand: (name: string, args: string) => void): Notice {
   const { id, level, text, action } = notice
@@ -202,7 +199,6 @@ const selectError = (state: LiveThreadState) => state.error
 const selectTranscript = (state: LiveThreadState) => state.thread.transcript
 const selectIsLive = ({ thread: { transcript } }: LiveThreadState) => transcript.status === "running" || transcript.streaming !== null
 const selectStatusLines = (state: LiveThreadState) => state.thread.statusLines
-const selectPending = (state: LiveThreadState) => state.thread.pending
 const selectLiveNotices = (state: LiveThreadState) => state.notices
 const selectIsEmpty = ({ isLoaded, thread: { transcript } }: LiveThreadState) =>
   isLoaded && transcript.items.length === 0 && transcript.streaming === null
@@ -298,7 +294,6 @@ export function ThreadView({
   const connection = useThreadSelector(threadId, selectConnection)
   const error = useThreadSelector(threadId, selectError)
   const statusLines = useThreadSelector(threadId, selectStatusLines)
-  const pending = useThreadSelector(threadId, selectPending)
   const liveNotices = useThreadSelector(threadId, selectLiveNotices)
   const isEmpty = useThreadSelector(threadId, selectIsEmpty)
   const hasPrompt = useThreadSelector(threadId, pendingPrompt ? selectHasPrompt : selectNothing)
@@ -394,7 +389,8 @@ export function ThreadView({
     // A led command would no longer open the message, and so not be expanded
     const isLeadOwed = !commandCall && lead !== sentLead.current
     const ledText = withLead(text, isLeadOwed ? lead : undefined)
-    const isHeld = followUps !== undefined && ((isRunning && mode === "followUp") || followUps.waiting !== null)
+    // The engine queues steers and follow-ups; the browser holds only what the engine could not take
+    const isHeld = followUps !== undefined && followUps.waiting !== null
     if (isHeld) followUps.hold(ledText, images)
     else {
       await actions.send(ledText, images, sendModeOf(mode, isRunning)).catch((reason: unknown) => {
@@ -447,8 +443,15 @@ export function ThreadView({
     void submitFirst(firstSubmit)
   }, [firstSubmit, isLoaded])
 
+  const editTakenBack = ({ text, images }: TakenBackMessage) => setReturned(takenBackMessage(typedPrompt(text), images))
+
   const interrupt = async () => {
-    await actions.interrupt().catch(showError)
+    const { returned: messages, error: failure } = await actions.interrupt()
+    if (failure !== null) showError(failure)
+    if (messages.length > 0) {
+      const text = messages.map((message) => typedPrompt(message.text)).filter(Boolean).join("\n\n")
+      editTakenBack({ text, images: messages.flatMap(({ images }) => images) })
+    }
     return followUps?.takeBack() ?? []
   }
 
@@ -500,7 +503,8 @@ export function ThreadView({
             disabled={!isLoaded}
             commands={readCommands ?? NO_COMMANDS}
             dialog={composerDialog(dialog)}
-            queue={composerQueue(pending, followUps?.texts ?? [])}
+            activity={<ThreadActivityLine threadId={threadId} />}
+            pending={<PendingMessages threadId={threadId} held={followUps?.texts} onEdit={editTakenBack} />}
             notices={notices}
             statusLines={statusLines}
             editorText={null}

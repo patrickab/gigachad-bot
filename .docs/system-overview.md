@@ -70,7 +70,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 5. Say "review and merge" or click **Review, fix & merge**: findings are fixed and reviewed again, at most three reviews, and an approved change merges by itself. A message before that delays the merge, and an objection stops it. **Merge now** skips review and tests.
 6. Keep writing in the same thread after the merge: it goes on in a fresh workspace.
 
-- While the agent runs you can steer it, hold a follow-up until the turn ends, or interrupt.
+- While the agent runs you can steer it, queue a follow-up for after the turn, or interrupt. The engine holds both until the agent reads them, so you can still edit or remove them, and several steers reach the agent as one message.
 - Fork a thread at any turn, or edit a turn to rewind there. Rewinding restores the files.
 - `/` lists the session's commands and your own skills (`/skill:<name>`). A skill costs no context until you call it.
 - `/btw` asks a side question without touching the thread. `!` runs a shell command and shows the agent its output, `!!` keeps it to yourself.

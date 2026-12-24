@@ -7,6 +7,8 @@
 //   `harness-bridge.turn-handled` with `data: { turn: <key> }`; the service sends it after Pi answered the turn's
 //   prompt `handled` (no run started), so the file says the turn ended. It also ends the turn's opening, which no user
 //   message took
+// - Command `/harness-bridge-turn-refused`: the service sends it after Pi refused the prompt behind a marker. No run
+//   settles then, so it closes the turn, or the next run Pi starts by itself would get no marker. Nothing is recorded
 // - Steer mark: every `user` message that is not the first message after a turn marker is a steer the agent read
 //   (the engine starts every other user message as a turn of its own, behind a marker). Its `message_end` handler
 //   appends `harness-bridge.steer` with the message's `timestamp`; Pi runs it before it appends the user entry, so the
@@ -14,6 +16,16 @@
 //   (the opening message of a turn an injection starts is that custom message: it ends the opening without a mark).
 //   A `system` message (Pi's loadout declaration, emitted before the turn's user message when the prompt or tools
 //   changed) neither opens the turn nor ends its opening
+// - A run Pi starts by itself (an extension's message with `triggerTurn`) is a turn too: when no turn is open at its
+//   `agent_start`, that handler appends a turn marker with a key of its own, which Pi awaits before the run's first
+//   message. The service takes the turn over when it reads the marker (`LiveSession`). A turn is open from its marker
+//   until `agent_settled`, so Pi's further runs of one turn (a retry, a follow-up) get no marker.
+//   Limit: a run started from an `agent_settled` handler has its marker, but the service, which still sees Pi busy,
+//   counts it to the turn before
+// - Steer opening: Pi reads steers right after its `turn_end` handlers (a turn there is one model answer with its tool
+//   calls), so that handler asks the service for the ones it holds, with an `input` dialog titled
+//   `STEER_OPENING_TITLE`, and Pi waits. The service queues them in Pi, then answers (`service/turnControl.ts`). Not
+//   asked after an answer that failed or was aborted: Pi reads no steer then
 // - Command `/harness-bridge-inject <json>`: sends an injected context (contract `pi-engine-seams`, "Identity") as
 //   Pi's custom message `harness-bridge.injected-context`, its content the text verbatim, by the delivery the service
 //   chose: `start` starts a run with it (right after a turn marker), `running` steers it into the run going on, or
@@ -49,6 +61,8 @@ export const TURN_MARKER_COMMAND = "harness-bridge-turn";
 const TURN_MARKER_TYPE = "harness-bridge.turn";
 /** The prompt `/<TURN_HANDLED_COMMAND> <key>` makes Pi append the turn-handled record of `key`. */
 export const TURN_HANDLED_COMMAND = "harness-bridge-turn-handled";
+/** The prompt `/<TURN_REFUSED_COMMAND>` tells the extension that the marked turn starts no run. */
+export const TURN_REFUSED_COMMAND = "harness-bridge-turn-refused";
 const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
 const STEER_MARK_TYPE = "harness-bridge.steer";
 /** The prompt `/<INJECT_COMMAND> <InjectCommandInput as JSON>` makes Pi take an injected context. */
@@ -59,10 +73,13 @@ export const REWIND_COMMAND = "harness-bridge-rewind";
 export const REWIND_RECORD_TYPE = "harness-bridge.rewind";
 /** The prompt `/<BTW_COMMAND> <BtwCommandInput as JSON>` makes Pi answer a question outside the conversation. */
 export const BTW_COMMAND = "harness-bridge-btw";
+/** The title of the dialog that asks the service for the steers it holds; its answer says they are queued. */
+export const STEER_OPENING_TITLE = "harness-bridge: steer opening";
 /** The commands this extension registers: the engine's own, never offered to a consumer. */
 export const ENGINE_COMMANDS: ReadonlySet<string> = new Set([
   TURN_MARKER_COMMAND,
   TURN_HANDLED_COMMAND,
+  TURN_REFUSED_COMMAND,
   INJECT_COMMAND,
   REWIND_COMMAND,
   BTW_COMMAND,
@@ -87,6 +104,7 @@ type SessionMessage = Projection["messages"][number];
 /** A request the session sent: its messages without the system ones, the system prompt, and the conversation it came from. */
 type SentRequest = { messages: SessionMessage[]; systemPrompt: string; projection: Projection };
 
+type TurnEndEvent = { message: { stopReason?: string } };
 type MessageEndEvent = { message: { role: string; timestamp?: number } };
 type CommandContext = ExtensionContext & {
   navigateTree(targetId: string, options?: Record<string, unknown>): Promise<{ cancelled: boolean }>;
@@ -102,6 +120,8 @@ type PiExtensionApi = {
   ): void;
   appendEntry(customType: string, data: unknown): void;
   sendMessage(message: CustomMessage, options?: SendMessageOptions): void;
+  on(event: "agent_start" | "agent_settled", handler: () => unknown): void;
+  on(event: "turn_end", handler: (event: TurnEndEvent, context: ExtensionContext) => Promise<void>): void;
   on(event: "message_end", handler: (event: MessageEndEvent) => unknown): void;
   on(event: "context", handler: (event: { messages: SessionMessage[] }, context: ExtensionContext) => unknown): void;
   getThinkingLevel(): ThinkingLevel | "off";
@@ -110,21 +130,33 @@ type PiExtensionApi = {
 };
 
 export default function registerHarnessBridge(pi: PiExtensionApi): void {
+  let isTurnOpen = false;
   let isTurnOpening = false;
   let lastSent: SentRequest | undefined;
+  const openTurn = (key: string) => {
+    pi.appendEntry(TURN_MARKER_TYPE, { turn: key });
+    isTurnOpen = true;
+    isTurnOpening = true;
+  };
   pi.registerCommand(TURN_MARKER_COMMAND, {
     description: "harness-bridge: marks where the next turn starts",
-    handler: (args) => {
-      pi.appendEntry(TURN_MARKER_TYPE, { turn: args.trim() });
-      isTurnOpening = true;
-    },
+    handler: (args) => openTurn(args.trim()),
   });
+  const closeTurnWithoutRun = (context: ExtensionContext) => {
+    isTurnOpening = false;
+    // A handled command may have started a run, which then is this turn's
+    if (context.isIdle()) isTurnOpen = false;
+  };
   pi.registerCommand(TURN_HANDLED_COMMAND, {
     description: "harness-bridge: records that the turn's message was handled without a run",
-    handler: (args) => {
+    handler: (args, context) => {
       pi.appendEntry(TURN_HANDLED_TYPE, { turn: args.trim() });
-      isTurnOpening = false;
+      closeTurnWithoutRun(context);
     },
+  });
+  pi.registerCommand(TURN_REFUSED_COMMAND, {
+    description: "harness-bridge: closes a turn whose message Pi refused",
+    handler: (_args, context) => closeTurnWithoutRun(context),
   });
   pi.registerCommand(INJECT_COMMAND, {
     description: "harness-bridge: gives the agent an injected context",
@@ -159,6 +191,16 @@ export default function registerHarnessBridge(pi: PiExtensionApi): void {
       }
       await writeFile(answerFile, JSON.stringify(answer));
     },
+  });
+  pi.on("agent_start", () => {
+    if (!isTurnOpen) openTurn(crypto.randomUUID());
+  });
+  pi.on("agent_settled", () => {
+    isTurnOpen = false;
+  });
+  pi.on("turn_end", async ({ message }, context) => {
+    if (message.stopReason === "error" || message.stopReason === "aborted") return;
+    await context.ui.input(STEER_OPENING_TITLE, undefined, { signal: context.signal });
   });
   pi.on("context", ({ messages }, context) => {
     const projection = context.sessionManager.buildSessionProjection();

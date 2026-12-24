@@ -35,7 +35,6 @@ Facts:
 
 - [`src/frontend/features/chat/ChatPair.tsx`](ChatPair.tsx.md)
 - [`src/frontend/features/chat/ComposerDock.tsx`](ComposerDock.tsx.md)
-- [`src/frontend/features/chat/answerSegments.ts`](answerSegments.ts.md)
 - [`src/frontend/features/chat/attachments.ts`](attachments.ts.md)
 - [`src/frontend/features/chat/composer/ChatInput.tsx`](composer/ChatInput.tsx.md)
 - [`src/frontend/features/chat/composer/CompletionMenu.tsx`](composer/CompletionMenu.tsx.md)
@@ -43,6 +42,7 @@ Facts:
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../conversation/ConversationColumn.tsx.md)
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../conversation/TurnQuestion.tsx.md)
 - [`src/frontend/features/conversation/useTextHighlights.ts`](../conversation/useTextHighlights.ts.md)
+- [`src/frontend/lib/answerSegments.ts`](../../lib/answerSegments.ts.md)
 - [`src/frontend/lib/domain/pairs.ts`](../../lib/domain/pairs.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 

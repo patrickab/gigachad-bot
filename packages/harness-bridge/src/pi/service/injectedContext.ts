@@ -92,6 +92,7 @@ class InjectedContexts {
       this.runStartedTurnKeys.delete(id);
       this.runStartWaiters.delete(id);
     });
+    turnControl.holdSteersWhile((id) => this.unreadOf(id).length > 0);
     turnControl.onDroppingUnreadCustomMessages((id) => {
       for (const unread of this.unreadOf(id)) unread.isDroppedByInterrupt = true;
     });

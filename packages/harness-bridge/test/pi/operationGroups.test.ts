@@ -35,6 +35,7 @@ import fork from "../../src/pi/service/fork";
 import images from "../../src/pi/service/images";
 import injectedContext from "../../src/pi/service/injectedContext";
 import lifecycle from "../../src/pi/service/lifecycle";
+import liveProgress from "../../src/pi/service/liveProgress";
 import marks from "../../src/pi/service/marks";
 import modelSwitch from "../../src/pi/service/modelSwitch";
 import { SESSION_METHODS } from "../../src/pi/service/protocol";
@@ -59,6 +60,7 @@ const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const BUILT_IN_GROUPS: OperationGroup[] = [
   turnControl,
+  liveProgress,
   dialogs,
   commands,
   modelSwitch,

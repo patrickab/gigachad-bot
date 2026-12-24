@@ -13,6 +13,8 @@
 //   waits for the lock, in the same synchronous step that records the new turn as running (`runTurn`); a turn that
 //   cannot start ends failed, so its waiters and the turn-ended listeners always hear of it. A turn cancelled
 //   (`cancelTurnStart`) before it reached its Pi process ends `interrupted` there and leaves nothing in the file
+// - A run Pi started by itself (an extension's message) is a turn of its own (`takeOwnTurn`), recorded as its marker is
+//   read; it takes the writer lock then, which it may have to wait for: Pi is already writing
 // - Turn end order, on every path (settled, failed, refused, cancelled, process exit): the turn stops running and the
 //   turn-ended listeners are told synchronously, then the session is announced, and only then the turn's result
 //   resolves; so every event of a turn, its closing `session.updated` included, is logged before `awaitTurn` answers.
@@ -71,7 +73,7 @@ import { sessionLaunchPaths, type ToolGate } from "../launch";
 import { readMarks } from "../marks";
 import { activeBranch } from "../sessionFile";
 import { readConversation, TURN_LEFT_WITHOUT_END, transcriptPage, type Conversation } from "../transcriptItems";
-import { LiveSession, type TurnPrompt } from "./liveSession";
+import { LiveSession, type TurnListener, type TurnPrompt } from "./liveSession";
 import type { ModelList } from "./models";
 import type { ServiceApi } from "./server";
 import { SessionFileCache } from "./sessionFiles";
@@ -255,21 +257,37 @@ export class Sessions {
     prompt: TurnPrompt,
   ): Promise<{ result: Promise<TurnResult> }> {
     try {
-      return await live.startTurn(turn.key, prompt, {
-        started: async () => void (await this.announceSession(live.id)),
-        // Throws nothing: the live session resolves the turn's end, which frees the writer lock, only after it.
-        ended: async (turnResult) => {
-          await this.noticeOutsideEntries(live, turn.id).catch((error: unknown) => {
-            console.error(`Pi session ${live.id}: outside entries after turn ${turn.id} could not be read:`, error);
-          });
-          await turn.end(turnResult);
-        },
-      });
+      return await live.startTurn(turn.key, prompt, this.listenerOf(live, turn));
     } catch (error) {
       // The live session ends the refused turn in event order; ending it here first would log its end after it.
       await live.inEventOrder(async () => {});
       throw error;
     }
+  }
+
+  private listenerOf(live: LiveSession, turn: RunningTurnState): TurnListener {
+    return {
+      started: async () => void (await this.announceSession(live.id)),
+      // Throws nothing: the live session resolves the turn's end, which frees the writer lock, only after it.
+      ended: async (turnResult) => {
+        await this.noticeOutsideEntries(live, turn.id).catch((error: unknown) => {
+          console.error(`Pi session ${live.id}: outside entries after turn ${turn.id} could not be read:`, error);
+        });
+        await turn.end(turnResult);
+      },
+    };
+  }
+
+  /** Records the run Pi started by itself as the running turn `key`; `null` while another turn is recorded. */
+  private takeOwnTurn(live: LiveSession, key: string): TurnListener | null {
+    if (this.runningTurns.has(live.id)) return null;
+    const turn = this.recordRunningTurn(live.id, key);
+    turn.hasReachedPi = true;
+    for (const listener of this.turnStartingListeners) listener(live.id, turn, live);
+    this.withWriter(live.id, () => turn.result).catch((error: unknown) => {
+      console.error(`Pi session ${live.id}: turn ${turn.id}, started by Pi, runs without the writer lock:`, error);
+    });
+    return this.listenerOf(live, turn);
   }
 
   /** The session's live session, restarted first when another writer appended to its file since its Pi loaded it. */
@@ -391,7 +409,13 @@ export class Sessions {
     const live = this.liveSessionOf(id);
     if (live !== undefined) return live;
     const session = await this.catalogue.get(id);
-    const started = await LiveSession.start(this.api, this.sessionFiles, session, await this.setupOf(id));
+    const started = await LiveSession.start(
+      this.api,
+      this.sessionFiles,
+      session,
+      await this.setupOf(id),
+      (own, key) => this.takeOwnTurn(own, key),
+    );
     this.liveSessions.set(id, started);
     void started.exited.then(() => {
       // The next process of the session can be held here by now.

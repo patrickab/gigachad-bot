@@ -153,6 +153,10 @@ function describeEvent(event: EngineEvent): string {
       return `${prefix} ${event.requestId} ${event.outcome}`;
     case "pending.updated":
       return `${prefix} ${event.pending.map(describePendingMessage).join()}`;
+    case "activity":
+      return `${prefix} ${event.activity?.kind ?? "none"}`;
+    case "tool.output":
+      return `${prefix} ${event.callId} ${event.output ?? "none"}`;
     default:
       return assertNever(event);
   }

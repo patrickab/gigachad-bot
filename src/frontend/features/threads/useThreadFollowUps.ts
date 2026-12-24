@@ -1,5 +1,6 @@
-// Follow-ups held while an agent thread runs (contract pi-tab-threads, "Queued (follow-up) messages"): the browser holds
-// them and sends each as a `prompt` once a turn ends, one per turn, oldest first. `ThreadView` takes them as `followUps`.
+// Messages the engine could not take (it must be replaced first, or was unreachable), held by the browser: each is sent as
+// a `prompt` once a turn ends, one per turn, oldest first. `ThreadView` takes them as `followUps`. Steers and follow-ups
+// the engine took wait in its own queue (`PendingMessages`).
 // - Held per thread at module level, not per view: they survive a tab switch while the page stays open and still go out
 //   while no view of the thread is mounted; a thread with held follow-ups is kept live (`liveThread`) until they are gone
 // - A turn has ended when the loaded thread is idle or failed and its `revision` moved since the last send (bumped by

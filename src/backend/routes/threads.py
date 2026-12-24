@@ -76,7 +76,7 @@ import logging
 from pathlib import Path
 import re
 import threading
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, WebSocket
@@ -403,12 +403,22 @@ class _ThreadConnection:
         self.subscriptions.clear()
 
     async def _relay(self, thread_id: str, cursor: engine.Cursor | None) -> None:
-        """Pass the thread's engine events on until the stream ends, a failure as a `resync` or `error` frame."""
+        """Pass the thread's engine events on until the stream ends, a failure as a `resync` or `error` frame.
+
+        Only a deleted thread's stream is complete: any other end is an `error` too, or the browser would wait on it forever.
+        """
+        last_event_type = None
         try:
             async for event in engine.events(thread_id, cursor):
+                last_event_type = event.get("type")
+                if last_event_type == "pending.updated":
+                    event = _without_merge_notes(event)
                 self.post({"type": "event", "threadId": thread_id, "event": event})
-                if event.get("type") in SUMMARY_EVENT_TYPES:
+                if last_event_type in SUMMARY_EVENT_TYPES:
                     announce_changed(self.user_id, thread_id)
+            if last_event_type != "session.deleted":
+                log.warning("events of thread %s ended early", thread_id)
+                self.post(_error_frame(thread_id, 503, "The thread's event stream ended early"))
         except engine.EngineRejected as exc:
             if _is_refused_resume(exc, cursor):
                 self.post({"type": "resync", "threadId": thread_id})
@@ -423,6 +433,12 @@ class _ThreadConnection:
         finally:
             if self.subscriptions.get(thread_id) is asyncio.current_task():
                 del self.subscriptions[thread_id]
+
+
+def _without_merge_notes(event: engine.Event) -> engine.Event:
+    """A `pending.updated` event with the waiting messages as the user typed them."""
+    pending = cast("list[dict[str, str]]", event["pending"])
+    return event | {"pending": [message | {"text": thread_sends.without_merge_note(message["text"])} for message in pending]}
 
 
 class SubscribeFrame(ContractModel):
@@ -445,7 +461,8 @@ _connections_by_user: dict[UUID, set[_ThreadConnection]] = {}
 class _ChangeRelay[Payload]:
     """The process's one LISTEN for one kind of thread change, held while any thread socket is open.
 
-    Each payload becomes a frame to the sockets subscribed to its thread, through *frame_of*: `(thread id, frame)`.
+    - Each payload becomes a frame to the sockets subscribed to its thread, through *frame_of*: `(thread id, frame)`
+    - *changes_summary*: the change shows in the thread's summary, so its owner's other sockets hear `threads_changed` too
     """
 
     def __init__(
@@ -453,10 +470,13 @@ class _ChangeRelay[Payload]:
         frame_type: str,
         changes: Callable[[], AbstractAsyncContextManager[AsyncIterator[Payload]]],
         frame_of: Callable[[Payload], tuple[str, Frame]],
+        *,
+        changes_summary: bool = False,
     ) -> None:
         self._frame_type = frame_type
         self._changes = changes
         self._frame_of = frame_of
+        self._changes_summary = changes_summary
         self._task: asyncio.Task[None] | None = None
 
     async def start(self) -> None:
@@ -481,7 +501,10 @@ class _ChangeRelay[Payload]:
                 async with self._changes() as payloads:
                     has_tried.set()
                     async for payload in payloads:
-                        self._announce(*self._frame_of(payload))
+                        thread_id, frame = self._frame_of(payload)
+                        self._announce(thread_id, frame)
+                        if self._changes_summary:
+                            await _announce_to_owner(thread_id)
             except Exception:
                 # Like `backend.sync`'s listener: a lost LISTEN is retried, sockets keep working meanwhile.
                 log.exception("Listening for %s failed; retrying", self._frame_type)
@@ -517,7 +540,7 @@ def _tool_notice_frame(notice: ToolNotice) -> tuple[str, Frame]:
 
 # Each LISTEN opens on the pool of the moment it starts (tests swap the pool).
 _change_relays = (
-    _ChangeRelay("secrets_changed", lambda: get_thread_secrets().changes(), _changed_frame("secrets_changed")),
+    _ChangeRelay("secrets_changed", lambda: get_thread_secrets().changes(), _changed_frame("secrets_changed"), changes_summary=True),
     _ChangeRelay("ui_parts_changed", lambda: get_thread_ui_parts().changes(), _changed_frame("ui_parts_changed")),
     _ChangeRelay("tool_status_changed", lambda: get_thread_tool_status().changes(), _changed_frame("tool_status_changed")),
     _ChangeRelay("tool_notice", lambda: get_thread_tool_status().notices(), _tool_notice_frame),
@@ -539,6 +562,12 @@ def _is_listed_for(user_id: UUID, thread_id: str) -> bool:
 def _is_subscribed_by(user_id: UUID, thread_id: str) -> bool:
     """Whether a socket of the user relays the thread, whose own relay then announces its summary changes."""
     return any(thread_id in connection.subscriptions for connection in _connections_by_user.get(user_id, ()))
+
+
+async def _announce_to_owner(thread_id: str) -> None:
+    for user_id in _users_with_sockets():
+        if await asyncio.to_thread(_is_listed_for, user_id, thread_id):
+            announce_changed(user_id, thread_id)
 
 
 class _SummaryWatch:
@@ -656,6 +685,18 @@ def _with_imports(
     return [thread_imports.with_imported(summary, imports_by_thread.get(summary.thread_id)) for summary in summaries]
 
 
+async def _with_open_secrets(summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]:
+    """The summaries, a running thread that asks the user for a secret as `waiting`."""
+    running_ids = [summary.thread_id for summary in summaries if summary.status == "running"]
+    if not running_ids:
+        return summaries
+    waiting_ids = await asyncio.to_thread(get_thread_secrets().threads_with_open_requests, running_ids)
+    return [
+        summary.model_copy(update={"status": "waiting"}) if summary.thread_id in waiting_ids else summary
+        for summary in summaries
+    ]
+
+
 async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, ImportedThread]) -> list[engine.ThreadSummary]:
     """Summaries of the threads in *thread_ids* order: engine threads from the engine, read-only imports from files."""
     read_only_imports = [
@@ -665,6 +706,7 @@ async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, Importe
     ]
     read_only_ids = {imported.thread_id for imported in read_only_imports}
     engine_summaries = await engine.list_threads([thread_id for thread_id in thread_ids if thread_id not in read_only_ids])
+    engine_summaries = await _with_open_secrets(engine_summaries)
     read_only_summaries = await asyncio.to_thread(_read_only_summaries, read_only_imports)
     engine_summaries = await asyncio.to_thread(_with_imports, engine_summaries, imports_by_thread)
     summaries_by_id = {summary.thread_id: summary for summary in engine_summaries}
@@ -861,6 +903,7 @@ async def get_usage_report(
 async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadSummary:
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is None or not imported.is_read_only:
+        # Without `_with_open_secrets`: an open view follows the engine's status, and no event ends a secret's `waiting`
         summary = await engine.get_thread(thread_id)
         return await asyncio.to_thread(thread_imports.with_imported, summary, imported)
     summary = await asyncio.to_thread(thread_imports.read_only_summary, imported)
@@ -946,8 +989,10 @@ async def post_shell(thread_id: EngineThread, body: ShellBody, ui_parts: UiParts
 
 
 @http_router.post("/{thread_id}/interrupt", status_code=204, dependencies=[changes_thread])
-async def post_interrupt(thread_id: EngineThread) -> None:
+async def post_interrupt(thread_id: EngineThread, secrets: Secrets) -> None:
+    """Stop the running turn; the secrets it asked for are declined, as nobody waits for them any more."""
     await engine.interrupt(thread_id)
+    await asyncio.to_thread(secrets.decline_open, thread_id)
 
 
 @http_router.put("/{thread_id}/model", status_code=204, dependencies=[changes_thread])
@@ -1037,8 +1082,24 @@ async def get_context_breakdown(thread_id: EngineThread) -> engine.ContextBreakd
 
 @http_router.get("/{thread_id}/pending")
 async def get_pending(thread_id: EngineThread) -> list[engine.PendingMessage]:
-    """The messages waiting for delivery, oldest first."""
-    return await engine.pending_messages(thread_id)
+    """The messages waiting for delivery, oldest first, as the user typed them."""
+    return [
+        message.model_copy(update={"text": thread_sends.without_merge_note(message.text)})
+        for message in await engine.pending_messages(thread_id)
+    ]
+
+
+@http_router.post("/{thread_id}/pending/{message_id}/take-back", dependencies=[changes_thread])
+async def post_take_back_pending(thread_id: EngineThread, message_id: str, pool: Pool) -> engine.TakenBackMessage:
+    """Take a waiting message off the queue; 409 once the agent is taking it, 404 once it is gone."""
+    with http_errors((WorkspaceEnded, 409, None)):
+        return await thread_sends.take_back(pool, thread_id, message_id)
+
+
+@http_router.post("/{thread_id}/pending/{message_id}/steer", status_code=204, dependencies=[changes_thread])
+async def post_steer_pending(thread_id: EngineThread, message_id: str) -> None:
+    """Give a waiting follow-up to the running turn instead of a turn of its own; refused as a take-back."""
+    await engine.steer_pending(thread_id, message_id)
 
 
 @http_router.post("/{thread_id}/remove-turn", dependencies=[changes_thread])

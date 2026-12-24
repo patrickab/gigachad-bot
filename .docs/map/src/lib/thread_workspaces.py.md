@@ -102,7 +102,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadWorkspace`](#interface-ThreadWorkspace) | class | ×4 | ×8 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:285-305` |
-| [`WorkspaceEnded`](#interface-WorkspaceEnded) | class | ×4 | ×7 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/thread_workspaces.py:138-139` |
+| [`WorkspaceEnded`](#interface-WorkspaceEnded) | class | ×4 | ×8 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/thread_workspaces.py:138-139` |
 | [`FollowUpPending`](#interface-FollowUpPending) | class | ×2 | ×3 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/thread_workspaces.py:182-186` |
 | [`NoThreadWorkspace`](#interface-NoThreadWorkspace) | class | ×2 | ×4 | The thread works in no workspace. | `src/lib/thread_workspaces.py:134-135` |
 | [`WorkspaceBusy`](#interface-WorkspaceBusy) | class | ×2 | ×3 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/thread_workspaces.py:149-153` |
@@ -111,7 +111,7 @@ Facts:
 | [`NoHeldMerge`](#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/thread_workspaces.py:172-179` |
 | [`NoMergePending`](#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/thread_workspaces.py:165-169` |
 | [`OpenedWorkspace`](#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:316-326` |
-| [`PendingFollowUp`](#interface-PendingFollowUp) | class | ×1 | ×13 | A follow-up as stored: how far it got and the engine turn it waits for. | `src/lib/thread_workspaces.py:233-263` |
+| [`PendingFollowUp`](#interface-PendingFollowUp) | class | ×1 | ×14 | A follow-up as stored: how far it got and the engine turn it waits for. | `src/lib/thread_workspaces.py:233-263` |
 | [`RestingWorkspace`](#interface-RestingWorkspace) | class | ×1 | ×5 | An open workspace without a follow-up; `thread_ids` are all threads working in its folder, `opener` among them. | `src/lib/thread_workspaces.py:892-899` |
 | [`ReviewLimitReached`](#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/thread_workspaces.py:156-162` |
 | [`WorkspaceLanding`](#interface-WorkspaceLanding) | class | ×1 | ×1 | The outcome of the workspace's last landing; `reason` and `detail` say why one failed. | `src/lib/thread_workspaces.py:203-214` |
@@ -192,7 +192,7 @@ A thread's factory workspace: its branch, its folder (None once released) and it
 
 <a id="interface-WorkspaceEnded"></a>
 
-**`WorkspaceEnded`** · `src/lib/thread_workspaces.py:138-139` · class · ×4 files · ×7 uses
+**`WorkspaceEnded`** · `src/lib/thread_workspaces.py:138-139` · class · ×4 files · ×8 uses
 
 ```python
 class WorkspaceEnded(Exception)
@@ -280,7 +280,7 @@ A workspace opened for a thread about to start, with the context file that tells
 
 <a id="interface-PendingFollowUp"></a>
 
-**`PendingFollowUp`** · `src/lib/thread_workspaces.py:233-263` · class · ×1 files · ×13 uses
+**`PendingFollowUp`** · `src/lib/thread_workspaces.py:233-263` · class · ×1 files · ×14 uses
 
 ```python
 class PendingFollowUp(BaseModel)
