@@ -82,12 +82,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskRecord`](#interface-TaskRecord) | interface | ×19 | ×71 |  | `packages/agent-factory/src/task/tasks.ts:14-50` |
+| [`TaskRecord`](#interface-TaskRecord) | interface | ×19 | ×73 |  | `packages/agent-factory/src/task/tasks.ts:14-50` |
 | [`listTasks`](#interface-listTasks) | function | ×9 | ×13 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`. | `packages/agent-factory/src/task/tasks.ts:125-128` |
 | [`readTask`](#interface-readTask) | function | ×9 | ×12 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:100-110` |
 | [`tasksWithIds`](#interface-tasksWithIds) | function | ×8 | ×8 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:131-133` |
+| [`writeTask`](#interface-writeTask) | function | ×5 | ×9 |  | `packages/agent-factory/src/task/tasks.ts:95-97` |
 | [`sessionTask`](#interface-sessionTask) | function | ×4 | ×8 | The record of the task whose Pi session is `sessionId`. | `packages/agent-factory/src/task/tasks.ts:143-145` |
-| [`writeTask`](#interface-writeTask) | function | ×4 | ×8 |  | `packages/agent-factory/src/task/tasks.ts:95-97` |
 | [`tagInGroup`](#interface-tagInGroup) | function | ×3 | ×3 | Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`. | `packages/agent-factory/src/task/tasks.ts:64-66` |
 | [`ContractStamp`](#interface-ContractStamp) | type | ×2 | ×5 | A contract as a task saw it: the hash of the whole and of each fact (by its path in the store). | `packages/agent-factory/src/task/tasks.ts:53` |
 | [`lockTask`](#interface-lockTask) | function | ×2 | ×3 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:155-157` |
@@ -101,7 +101,7 @@ Facts:
 
 <a id="interface-TaskRecord"></a>
 
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:14-50` · interface · ×19 files · ×71 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:14-50` · interface · ×19 files · ×73 uses
 
 ```ts
 export interface TaskRecord
@@ -137,6 +137,14 @@ export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, 
 
 The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out.
 
+<a id="interface-writeTask"></a>
+
+**`writeTask`** · `packages/agent-factory/src/task/tasks.ts:95-97` · function · ×5 files · ×9 uses
+
+```ts
+export async function writeTask(record: TaskRecord): Promise<void>
+```
+
 <a id="interface-sessionTask"></a>
 
 **`sessionTask`** · `packages/agent-factory/src/task/tasks.ts:143-145` · function · ×4 files · ×8 uses
@@ -146,14 +154,6 @@ export async function sessionTask(sessionId: string): Promise<TaskRecord | undef
 ```
 
 The record of the task whose Pi session is `sessionId`.
-
-<a id="interface-writeTask"></a>
-
-**`writeTask`** · `packages/agent-factory/src/task/tasks.ts:95-97` · function · ×4 files · ×8 uses
-
-```ts
-export async function writeTask(record: TaskRecord): Promise<void>
-```
 
 <a id="interface-tagInGroup"></a>
 

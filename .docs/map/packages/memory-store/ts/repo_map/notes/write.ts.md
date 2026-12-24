@@ -50,9 +50,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`writeNote`](#interface-writeNote) | function | ×2 | ×1 | Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. | `packages/memory-store/ts/repo_map/notes/write.ts:33-38` |
 | [`confirmNotes`](#interface-confirmNotes) | function | ×1 | ×0 | Store for each path one confirmation of its note against the content now; answers the entries sorted by path. | `packages/memory-store/ts/repo_map/notes/write.ts:64-83` |
-| [`writeNote`](#interface-writeNote) | function | ×1 | ×0 | Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. | `packages/memory-store/ts/repo_map/notes/write.ts:33-38` |
 | [`writeNotes`](#interface-writeNotes) | function | ×1 | ×0 | Store one new version per accepted note; answers one result per element of `write.notes`, in the given order. | `packages/memory-store/ts/repo_map/notes/write.ts:45-61` |
+
+<a id="interface-writeNote"></a>
+
+**`writeNote`** · `packages/memory-store/ts/repo_map/notes/write.ts:33-38` · function · ×2 files · ×1 uses
+
+```ts
+export async function writeNote(write: NoteWrite): Promise<FileEntry>
+```
+
+Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry.
 
 <a id="interface-confirmNotes"></a>
 
@@ -63,16 +73,6 @@ export async function confirmNotes(confirm: NotesConfirm): Promise<FileEntry[]>
 ```
 
 Store for each path one confirmation of its note against the content now; answers the entries sorted by path.
-
-<a id="interface-writeNote"></a>
-
-**`writeNote`** · `packages/memory-store/ts/repo_map/notes/write.ts:33-38` · function · ×1 files · ×0 uses
-
-```ts
-export async function writeNote(write: NoteWrite): Promise<FileEntry>
-```
-
-Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry.
 
 <a id="interface-writeNotes"></a>
 

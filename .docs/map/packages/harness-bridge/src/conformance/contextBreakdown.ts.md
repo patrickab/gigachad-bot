@@ -36,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerContextBreakdownSuite`](#interface-registerContextBreakdownSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/contextBreakdown.ts:26-176` |
+| [`registerContextBreakdownSuite`](#interface-registerContextBreakdownSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/contextBreakdown.ts:26-163` |
 
 <a id="interface-registerContextBreakdownSuite"></a>
 
-**`registerContextBreakdownSuite`** · `packages/harness-bridge/src/conformance/contextBreakdown.ts:26-176` · function · ×1 files · ×1 uses
+**`registerContextBreakdownSuite`** · `packages/harness-bridge/src/conformance/contextBreakdown.ts:26-163` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerContextBreakdownSuite(subject: ConformanceSubject): void

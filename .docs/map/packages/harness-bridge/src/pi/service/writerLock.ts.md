@@ -44,7 +44,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SessionOnDisk`](#interface-SessionOnDisk) | type | ×1 | ×1 | A session whose file exists, as the catalogue lists it: its id, file, header `cwd` and header timestamp. | `packages/harness-bridge/src/pi/service/writerLock.ts:23` |
-| [`SessionWriterLocks`](#interface-SessionWriterLocks) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/writerLock.ts:25-107` |
+| [`SessionWriterLocks`](#interface-SessionWriterLocks) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/writerLock.ts:25-109` |
 
 <a id="interface-SessionOnDisk"></a>
 
@@ -58,7 +58,7 @@ A session whose file exists, as the catalogue lists it: its id, file, header `cw
 
 <a id="interface-SessionWriterLocks"></a>
 
-**`SessionWriterLocks`** · `packages/harness-bridge/src/pi/service/writerLock.ts:25-107` · class · ×1 files · ×2 uses
+**`SessionWriterLocks`** · `packages/harness-bridge/src/pi/service/writerLock.ts:25-109` · class · ×1 files · ×2 uses
 
 ```ts
 export class SessionWriterLocks

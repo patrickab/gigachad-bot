@@ -33,3 +33,23 @@ Facts:
 - [`packages/memory-store/ts/repo_map/cli/populate.ts`](cli/populate.ts.md)
 - [`packages/memory-store/ts/repo_map/cli/render.ts`](cli/render.ts.md)
 - [`packages/memory-store/ts/repo_map/cli/visualize.ts`](cli/visualize.ts.md)
+
+## Imported by
+
+- [`packages/memory-store/ts/repo_map/cli/test-support.ts`](cli/test-support.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`runCommandLine`](#interface-runCommandLine) | function | ×1 | ×1 | Run the command line `args` and answer its exit code; a failure is reported on stderr. | `packages/memory-store/ts/repo_map/cli.ts:40-48` |
+
+<a id="interface-runCommandLine"></a>
+
+**`runCommandLine`** · `packages/memory-store/ts/repo_map/cli.ts:40-48` · function · ×1 files · ×1 uses
+
+```ts
+export async function runCommandLine(args: readonly string[]): Promise<number>
+```
+
+Run the command line `args` and answer its exit code; a failure is reported on stderr.

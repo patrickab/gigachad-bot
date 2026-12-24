@@ -62,6 +62,10 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-review.ts`](wave-review.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
 
+## Imported by
+
+- [`packages/agent-factory/src/workspace/runner-test-kit.ts`](../workspace/runner-test-kit.ts.md)
+
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |

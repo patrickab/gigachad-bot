@@ -127,7 +127,7 @@ The server offers shared basics (an event log on disk, a writer lock per session
 | [`SendInput`](service/turnControl.ts.md#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:68-74` |
 | [`ServiceFrame`](service/protocol.ts.md#interface-ServiceFrame) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/protocol.ts:69-72` |
 | [`ServiceInfo`](service/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×4 |  | `packages/harness-bridge/src/pi/service/protocol.ts:47-53` |
-| [`ServiceLaunch`](service/server.ts.md#interface-ServiceLaunch) | type | ×1 | ×3 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/service/server.ts:45-53` |
+| [`ServiceLaunch`](service/server.ts.md#interface-ServiceLaunch) | type | ×1 | ×3 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/service/server.ts:47-55` |
 | [`ServicePaths`](service/paths.ts.md#interface-ServicePaths) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/paths.ts:17-26` |
 | [`TOOL_HOOK_METHODS`](service/toolHooks.ts.md#interface-TOOL_HOOK_METHODS) | constant | ×1 | ×4 | The service methods `runHooks.ts` calls for `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:50-54` |
 | [`TURN_CONTROL_METHODS`](service/turnControl.ts.md#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×7 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:54-62` |
@@ -470,7 +470,7 @@ export type ServiceFrame
 export type ServiceInfo
 ```
 
-**`ServiceLaunch`** · `packages/harness-bridge/src/pi/service/server.ts:45-53` · type · ×1 files · ×3 uses
+**`ServiceLaunch`** · `packages/harness-bridge/src/pi/service/server.ts:47-55` · type · ×1 files · ×3 uses
 
 ```ts
 export type ServiceLaunch

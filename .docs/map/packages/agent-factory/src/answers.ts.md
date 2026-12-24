@@ -158,7 +158,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WaveView`](#interface-WaveView) | interface | ×19 | ×61 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:206-259` |
-| [`State`](#interface-State) | type | ×17 | ×40 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:22` |
+| [`State`](#interface-State) | type | ×18 | ×42 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:22` |
 | [`WaveStage`](#interface-WaveStage) | type | ×17 | ×39 |  | `packages/agent-factory/src/answers.ts:130` |
 | [`AgentLaunch`](#interface-AgentLaunch) | interface | ×14 | ×25 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:36-42` |
 | [`Usage`](#interface-Usage) | type | ×14 | ×47 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:104` |
@@ -339,7 +339,7 @@ A wave as every client sees it (the contract's shape); the core builds it from t
 
 <a id="interface-State"></a>
 
-**`State`** · `packages/agent-factory/src/answers.ts:22` · type · ×17 files · ×40 uses
+**`State`** · `packages/agent-factory/src/answers.ts:22` · type · ×18 files · ×42 uses
 
 ```ts
 export type State

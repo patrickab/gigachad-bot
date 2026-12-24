@@ -46,3 +46,23 @@ Facts:
 - [`packages/agent-factory/src/workspace/workspace-review.ts`](workspace-review.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-sync.ts`](workspace-sync.ts.md)
 - [`packages/agent-factory/src/workspace/workspaces.ts`](workspaces.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/src/workspace/runner-test-kit.ts`](runner-test-kit.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`runWorkspaceReview`](#interface-runWorkspaceReview) | function | ×1 | ×1 | The review job's work: reviews the `reviewing` workspace `id` and records the outcome; a SIGTERM meanwhile stops it. | `packages/agent-factory/src/workspace/workspace-review-runner.ts:119-130` |
+
+<a id="interface-runWorkspaceReview"></a>
+
+**`runWorkspaceReview`** · `packages/agent-factory/src/workspace/workspace-review-runner.ts:119-130` · function · ×1 files · ×1 uses
+
+```ts
+export async function runWorkspaceReview(id: string): Promise<void>
+```
+
+The review job's work: reviews the `reviewing` workspace `id` and records the outcome; a SIGTERM meanwhile stops it.

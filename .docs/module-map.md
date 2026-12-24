@@ -106,7 +106,8 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 ├── factory.yaml                                  Tells the agent factory how to handle this repository: hooks, checks, previews and the apps agents can claim.
 ├── factory/                                      Scripts that check a change to this repository and start a preview of it, for developers and the agent factory.
 │   ├── gates.sh                                  The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory.
-│   └── preview.sh                                Starts and stops the running copy of the app that the factory's final review checks for a wave of tasks.
+│   ├── preview.sh                                Starts and stops the running copy of the app that the factory's final review checks for a wave of tasks.
+│   └── suite_times.py                            The test times of factory/gates.sh: measures a suite while it runs, and prints the report of `factory/gates.sh --times`.
 ├── genai-host/                                   The local service that gives the Python backend language models, agent threads, agent tools and user memory.
 │   ├── extensions/                               Add-ons loaded into the app's agent threads that give them language models and what is remembered about the user.
 │   │   ├── gateway-provider.ts                   Pi extension that lets agent threads use models through genai-host's gateway without holding provider keys.
@@ -191,6 +192,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── actions-scouts.ts             Actions to send a read-only scout that answers a question about the code, and to read its report
 │   │   │   │   ├── actions-settings.ts           Actions for setting the factory up: allowed models, registered repositories, branches, settings and factory.yaml
 │   │   │   │   ├── actions-tasks.ts              Actions on single coding tasks: list, inspect, start, message, retry, change, cancel, remove and wait for them
+│   │   │   │   ├── actions-test-kit.ts           What the tests of the actions share beside `core-test-kit.ts`: a stub of the task runners, for tests of what an action…
 │   │   │   │   ├── actions-waves.ts              Actions on waves, groups of tasks built on one branch: declare, extend, inspect, retry, change, message, cancel
 │   │   │   │   ├── actions-workspaces.ts         Actions on workspaces, long-lived worktrees outside agents work in: open, sync, review, land, rename, release
 │   │   │   │   ├── factory-tool.ts               Builds the one `factory` tool agents call: its description, its schema and the text and card of each answer
@@ -207,6 +209,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── prompts.ts                    Holds the factory's own prompt texts: the rules for each agent role and the scout's report format.
 │   │   │   │   ├── role-child.ts                 Runs the read-only agents (reviewer, orchestrator, architect, scout, committer) and returns how each run ended.
 │   │   │   │   ├── scout-runner.ts               Background process that carries out one scout: waits its turn, runs the agent and saves its report.
+│   │   │   │   ├── scout-test-kit.ts             Scouts without a run, for tests of what others make of a scout's record: a real one starts a runner, a pi-slot's host…
 │   │   │   │   ├── scouts.ts                     Starts, tracks, cancels and reads scouts, the read-only agents that explore a repository and update its map.
 │   │   │   │   ├── session-figures.ts            Counts what an agent's session used and did: tokens, turns, tool calls, failures, and where its time and rounds went.
 │   │   │   │   ├── thread-transcript.ts          Presents an agent engine thread as if it were a Pi session, so all readers handle both the same way.
@@ -254,6 +257,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── agent-values.ts               Reads what the current factory agent is assigned to: its role, task, wave, plan and system prompt
 │   │   │   │   ├── brainstorm-session.ts         Gives a supervisor session its brainstorm tool and tells it what changed in its brainstorm records
 │   │   │   │   ├── cards-tui.ts                  Draws factory notices and factory tool results as readable cards in the Pi terminal
+│   │   │   │   ├── cli-test-kit.ts               `useKeptCliSpecs()`, called once at the top of a test file: the plugin reads its tools' specs from a CLI child at every…
 │   │   │   │   ├── defaults-command.ts           The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from
 │   │   │   │   ├── factory-agent.ts              The first Pi extension of every factory agent: turns one Pi process into whichever role is assigned to it
 │   │   │   │   ├── feedback-tool.ts              The tool with which factory agents report problems that cost them time or context
@@ -268,6 +272,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── supervisor-session.ts         What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm
 │   │   │   │   ├── task-detail-tui.ts            The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail
 │   │   │   │   ├── task-session.ts               Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge
+│   │   │   │   ├── test-preload.ts               Loads Pi's library at the first call of one of its functions: a preload of every test run and of every bun process a…
 │   │   │   │   ├── thread-supervisors.ts         Delivers factory notices to supervisors that run as engine threads, by waking each thread with one line
 │   │   │   │   ├── tool.ts                       The factory tool in Pi, and the way every Pi module runs factory actions: in a fresh CLI process
 │   │   │   │   └── workspace-session.ts          Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands
@@ -367,6 +372,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── review-preview.ts             Starts a running preview of the app around a wave's final review so the reviewer can check the UI in a browser.
 │   │   │   │   ├── role-figures.ts               Computes per agent role how a wave went: lines changed, review time, tasks cut, review findings, tokens per report.
 │   │   │   │   ├── scout-caller.ts               Finds out on whose behalf a scout (a read-only exploring agent) is started: a wave, a plan, a task or a plain session.
+│   │   │   │   ├── stand-in-runners-test-kit.ts  Stand-ins of the detached wave and task runners, for tests of what a start records or which release it runs from, not…
 │   │   │   │   ├── wave-build.ts                 Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns.
 │   │   │   │   ├── wave-cancel.ts                Cancels a wave and cleans up after it: its scouts, its tasks, and a branch left in a half-finished state
 │   │   │   │   ├── wave-declare.ts               Creates a new wave of coding tasks with its branch, and adds or replaces tasks in an existing one
@@ -391,6 +397,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── wave-views.ts                 Builds what clients see of a wave: its stage, tasks, agents, cost, allowed actions and whether it needs attention.
 │   │   │   │   └── wave-wait.ts                  Lets a supervisor wait until chosen tasks, waves, gate proofs or workspaces are finished or need attention.
 │   │   │   └── workspace/                        Gives agents outside the factory a long-lived branch and folder, keeps it current, reviews it and lands it.
+│   │   │       ├── runner-test-kit.ts            Runs the detached runners a test starts inside the test process: booting one costs up to a second of CPU, far more than…
 │   │   │       ├── sync-dependents.ts            Brings every plan, wave and workspace that lands on a branch up to that branch after it moved.
 │   │   │       ├── target-moved-runner.ts        Background process started when a target branch moved; syncs everything that lands on that branch.
 │   │   │       ├── workspace-full-run.ts         Runs the repository's full checks after a workspace landed and starts a repair task when they fail.
@@ -616,6 +623,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   │   │   ├── populate.ts               The `repo-map populate` command: has agents write and check the map's pages and, on request, explore the code.
 │       │   │   │   ├── render.ts                 The `repo-map render` command: writes a repository's map as markdown files.
 │       │   │   │   ├── repository.ts             Decides which repository a repo-map command means when given a name or a path.
+│       │   │   │   ├── test-support.ts           Shared test helpers of the command repo-map: run ../cli.ts as a process of its own, or within the test's process.
 │       │   │   │   └── visualize.ts              The default `repo-map` command: serves the map viewer in the browser or exports it as a static copy.
 │       │   │   ├── deploy/                       Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale.
 │       │   │   │   └── repo-map-explorer.service  systemd user service that keeps the map viewer running for access over the Tailscale network.
@@ -663,6 +671,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   │   │   ├── report.ts                 Formats what `repo-map populate` prints: the preview of a dry run and the final report of a run.
 │       │   │   │   ├── scout-rounds.ts           Starts scouts (read-only agents) through the factory, awaits and checks them, and retries once what they missed.
 │       │   │   │   ├── split.ts                  Divides the files of a populate run into groups of related files, each about the size one scout can handle.
+│       │   │   │   ├── test-support.ts           Shared test helpers of populate: a fake `factory` command, and the notes and overviews its fake scouts write.
 │       │   │   │   └── types.ts                  The data shapes the steps of a populate run hand to each other: sizes, groups, packs and scout outcomes.
 │       │   │   ├── render/                       Writes a repository's map as linked markdown pages into its `.docs` folder.
 │       │   │   │   ├── pages.ts                  Builds the text of every markdown page of a repository's rendered map: the module map, one per directory and file.

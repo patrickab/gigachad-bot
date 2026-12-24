@@ -38,11 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerRunHookSuite`](#interface-registerRunHookSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/runHooks.ts:118-513` |
+| [`registerRunHookSuite`](#interface-registerRunHookSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/runHooks.ts:118-514` |
 
 <a id="interface-registerRunHookSuite"></a>
 
-**`registerRunHookSuite`** · `packages/harness-bridge/src/conformance/runHooks.ts:118-513` · function · ×1 files · ×1 uses
+**`registerRunHookSuite`** · `packages/harness-bridge/src/conformance/runHooks.ts:118-514` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerRunHookSuite(subject: ConformanceSubject): void

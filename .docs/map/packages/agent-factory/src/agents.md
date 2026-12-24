@@ -39,6 +39,7 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`prompts.ts`](agents/prompts.ts.md)                       | Holds the factory's own prompt texts: the rules for each agent role and the scout's report format. |
 | [`role-child.ts`](agents/role-child.ts.md)                 | Runs the read-only agents (reviewer, orchestrator, architect, scout, committer) and returns how each run ended. |
 | [`scout-runner.ts`](agents/scout-runner.ts.md)             | Background process that carries out one scout: waits its turn, runs the agent and saves its report. |
+| [`scout-test-kit.ts`](agents/scout-test-kit.ts.md)         | Scouts without a run, for tests of what others make of a scout's record: a real one starts a runner, a pi-slot's host… |
 | [`scouts.ts`](agents/scouts.ts.md)                         | Starts, tracks, cancels and reads scouts, the read-only agents that explore a repository and update its map. |
 | [`session-figures.ts`](agents/session-figures.ts.md)       | Counts what an agent's session used and did: tokens, turns, tool calls, failures, and where its time and rounds went. |
 | [`thread-transcript.ts`](agents/thread-transcript.ts.md)   | Presents an agent engine thread as if it were a Pi session, so all readers handle both the same way. |
@@ -78,9 +79,9 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sessionFile`](agents/agent-runs.ts.md#interface-sessionFile) | function | ×9 | ×16 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:79-82` |
+| [`sessionFile`](agents/agent-runs.ts.md#interface-sessionFile) | function | ×10 | ×17 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:79-82` |
 | [`sumKnown`](agents/metrics.ts.md#interface-sumKnown) | function | ×9 | ×23 | The sum of the known values; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:62-65` |
-| [`AGENT_ROLE_ENV`](agents/agent-roles.ts.md#interface-AGENT_ROLE_ENV) | constant | ×7 | ×13 |  | `packages/agent-factory/src/agents/agent-roles.ts:287` |
+| [`AGENT_ROLE_ENV`](agents/agent-roles.ts.md#interface-AGENT_ROLE_ENV) | constant | ×8 | ×14 |  | `packages/agent-factory/src/agents/agent-roles.ts:287` |
 | [`ScoutView`](agents/scouts.ts.md#interface-ScoutView) | interface | ×7 | ×19 | A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. | `packages/agent-factory/src/agents/scouts.ts:89-104` |
 | [`compose`](agents/context-launcher.ts.md#interface-compose) | function | ×7 | ×7 | The `role`'s system prompt and first message from `inputs`, and their parts. | `packages/agent-factory/src/agents/context-launcher.ts:139-149` |
 | [`AgentRole`](agents/agent-roles.ts.md#interface-AgentRole) | type | ×6 | ×11 |  | `packages/agent-factory/src/agents/agent-roles.ts:215` |
@@ -221,7 +222,7 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`writeScoutDeclaration`](agents/scouts.ts.md#interface-writeScoutDeclaration) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:175-182` |
 | [`writtenLog`](agents/scouts.ts.md#interface-writtenLog) | function | ×1 | ×2 | The log of the scout's map writes, one item per accepted overview or note and per confirmed note path. | `packages/agent-factory/src/agents/scouts.ts:259-261` |
 
-**`sessionFile`** · `packages/agent-factory/src/agents/agent-runs.ts:79-82` · function · ×9 files · ×16 uses
+**`sessionFile`** · `packages/agent-factory/src/agents/agent-runs.ts:79-82` · function · ×10 files · ×17 uses
 
 ```ts
 export async function sessionFile(session: AgentSession): Promise<string | null>
@@ -237,7 +238,7 @@ export function sumKnown(values: readonly (number | null)[]): number | null
 
 The sum of the known values; null when none is known.
 
-**`AGENT_ROLE_ENV`** · `packages/agent-factory/src/agents/agent-roles.ts:287` · constant · ×7 files · ×13 uses
+**`AGENT_ROLE_ENV`** · `packages/agent-factory/src/agents/agent-roles.ts:287` · constant · ×8 files · ×14 uses
 
 ```ts
 export const AGENT_ROLE_ENV
