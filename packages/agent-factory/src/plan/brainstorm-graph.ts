@@ -54,6 +54,9 @@ function recordTitle(name: BrainstormRecordName, item: Item): string {
   return String(item.title);
 }
 
+/** A wave's title, alike in the relation graph and the work graph (`work-graph.ts`). */
+export const waveTitle = ({ tag, title }: { tag: string; title: string }): string => `${tag}: ${title}`;
+
 export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph {
   const planRecordIds = (planName: string) => input.logs.plan.items.filter((item) => item.plan_name === planName).map((item) => item.id);
   const recordParents = (name: BrainstormRecordName, item: Item): string[] => {
@@ -95,7 +98,7 @@ export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph {
   }
   for (const wave of input.waves) {
     const work = { isLanded: planStatusOf(wave.planName) === "landed", isCancelled: wave.stage === "cancelled" };
-    const node = { ...newNode("wave", wave.id, `${wave.tag}: ${wave.title}`, wave.stage), span: wave.span };
+    const node = { ...newNode("wave", wave.id, waveTitle(wave), wave.stage), span: wave.span };
     workStatusItems.set(wave.id, work);
     draft.push({ node, parents: [...planRecordIds(wave.planName), ...wave.specifications], work });
     for (const task of wave.tasks) {

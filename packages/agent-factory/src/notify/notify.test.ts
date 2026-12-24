@@ -190,6 +190,18 @@ test("a failed landing needs no answer once its plan landed", () => {
   expect(needsAnswer(["r/p"])).toEqual([false]);
 });
 
+test("a note on a plan waiting behind a landed one tells the agent which plan waits and why, and needs an answer", () => {
+  const headline = "plan-2 (behind) is due, but its start is refused";
+  const refusal = "plan behind has no specification. It starts by itself once nothing refuses it.";
+  const refused = { kind: "note", by: "plan_failed", taskId: null, text: `${headline}: ${refusal}`, card: card("plan", "attention", headline, { text: refusal }) };
+  const events = [{ kind: "tasks" }, { kind: "stage" }, refused];
+  const [told] = pendingNotices([], [wave({ stage: "merged", plan: "r/landed" }, events)], { landedPlans: ["r/landed"] }).filter((notice) => notice.key.includes(":note:"));
+  expect(told.brief).toContain(headline);
+  expect(told.brief).toContain(refusal);
+  expect(told.brief).not.toContain("did not land");
+  expect(told.needsAnswer).toBe(true);
+});
+
 test("an unanswered orchestrator question of a merged wave needs no answer", () => {
   const ask = { kind: "note", by: "orchestrator", taskId: null, text: "Q" };
   const notices = pendingNotices([], [wave({ stage: "merged" }, [{ kind: "tasks" }, { kind: "stage" }, ask])]);

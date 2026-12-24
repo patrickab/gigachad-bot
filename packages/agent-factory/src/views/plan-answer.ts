@@ -1,20 +1,53 @@
 /**
  * The answer of `plans.get` (`planAnswer`) and what the plan's views and report share of it: a plan's stage, its waves
  * and the specifications each wave serves, with their costs.
+ * - Where a plan stands (`standing`) and what holds back one without a store come from `plan/plan-standing.ts` alone
  */
-import { ANSWER_VERSIONS, type PlanAnswer, type PlanSpecification, type PlanStageFields, type PlanState, type SpecificationState, type Unknown, type WaveState } from "../answers.ts";
+import { ANSWER_VERSIONS, type PlanAnswer, type PlanSpecification, type PlanStageFields, type PlanState, type SpecificationState, type Unknown, type WaveState, type WorkNode } from "../answers.ts";
 import { cost, sumKnown, unknownRuns } from "../agents/metrics.ts";
+import { registeredRepos } from "../base/settings.ts";
 import { FactoryError, nonEmpty, short } from "../base/util.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
+import { planNameOf } from "../wave/wave-store.ts";
 import { lookWave } from "../wave/wave-views.ts";
+import { findBrainstorm, lookBrainstorm, type Brainstorm } from "../plan/brainstorm.ts";
+import { planStandings, planStoreWaves, type PlanStanding } from "../plan/plan-standing.ts";
 import { readPlanState } from "../plan/plan-state.ts";
-import { planSpecifications, wavesOfPlan } from "../plan/plan-store.ts";
+import { planRecordOf, planSpecifications, wavesOfPlan } from "../plan/plan-store.ts";
 
-/** The plan of the store `store` and its waves, oldest first; `not_found` when the store is no plan. */
+/** A plan's state and its reason in one line, alike in the cards of `plans.get` and `waves.list`. */
+export function standingText({ state, why }: Pick<WorkNode, "state" | "why">): string {
+  return why === null ? state : `${state}: ${why}`;
+}
+
+/** The standing of every plan record of `brainstorm`, by record id. */
+async function standingsOf(brainstorm: Brainstorm): Promise<Map<string, PlanStanding>> {
+  const look = await lookBrainstorm(brainstorm);
+  return planStandings(brainstorm, look, await planStoreWaves(look));
+}
+
+/** What holds back each approved plan named `planName` that has not started, in the registered repositories' brainstorms. */
+async function unstartedPlans(planName: string): Promise<string[]> {
+  const brainstorms = (await registeredRepos()).map(findBrainstorm).filter((brainstorm) => brainstorm !== null);
+  const found = await Promise.all(brainstorms.map(async (brainstorm) => {
+    const record = (await brainstorm.logs.plan.state()).find((item) => item.plan_name === planName && item.approved === "yes");
+    if (record === undefined) return [];
+    const standing = (await standingsOf(brainstorm)).get(record.id);
+    if (standing === undefined || standing.isStarted) return [];
+    return [`the approved plan ${planName} of ${brainstorm.store} has not started, ${standingText(standing)}`];
+  }));
+  return found.flat();
+}
+
+/** The plan of the store `store` and its waves, oldest first; `not_found` when the store is no plan, saying what an approved one waits for. */
 export async function planWaves(action: string, store: string): Promise<{ plan: PlanState; waves: WaveFile[] }> {
   const given = nonEmpty(store);
   const plan = given === undefined ? null : await readPlanState(given);
-  if (plan === null) throw new FactoryError("not_found", `${action}: ${given ?? "(none)"} is no plan store; give the plan store <repo dir>/<plan name>`);
+  if (plan === null) {
+    const unstarted = given === undefined ? [] : await unstartedPlans(planNameOf(given));
+    const reason = unstarted.length > 0 ? unstarted.join("; ") : "give the plan store <repo dir>/<plan name>";
+    throw new FactoryError("not_found", `${action}: ${given ?? "(none)"} is no plan store; ${reason}`);
+  }
   const waves = await wavesOfPlan(plan);
   return { plan, waves };
 }
@@ -42,7 +75,13 @@ export function specificationState(specification: PlanSpecification, waves: read
   return { cost: sumKnown(serving.map((wave) => wave.cost)), waves: serving.map((wave) => wave.tag) };
 }
 
-/** The plan's specifications with their state and every wave of the plan with its tasks, computed from the waves' logs. */
+async function planStanding(plan: PlanState): Promise<PlanAnswer["standing"]> {
+  const { brainstorm, record } = await planRecordOf(plan);
+  const { state, why, after } = (await standingsOf(brainstorm)).get(record.id)!;
+  return { state, why, after };
+}
+
+/** The plan's standing, its specifications with their state and every wave of the plan with its tasks, computed from the waves' logs. */
 export async function planAnswer(store: string): Promise<PlanAnswer> {
   const { plan, waves } = await planWaves("plans.get", store);
   const specifications = await planSpecifications(plan.plan);
@@ -60,5 +99,5 @@ export async function planAnswer(store: string): Promise<PlanAnswer> {
     }),
   );
   const specificationStates = specifications.map((specification) => ({ ...specification, ...specificationState(specification, states) }));
-  return { version: ANSWER_VERSIONS["plans.get"], plan: plan.plan, ...planStageFields(plan), specifications: specificationStates, waves: states, unknown };
+  return { version: ANSWER_VERSIONS["plans.get"], plan: plan.plan, ...planStageFields(plan), standing: await planStanding(plan), specifications: specificationStates, waves: states, unknown };
 }

@@ -1,4 +1,7 @@
-"""The backend's lifespan starts the session sweep, the preview cleanup and the usage refresh and stops them on shutdown."""
+"""The backend's lifespan starts its sweeps and the usage refresh and stops them on shutdown.
+
+Every background job is replaced: the real plan start sweep would start due plans through the host's factory.
+"""
 
 from __future__ import annotations
 
@@ -34,7 +37,7 @@ ASYNC_DEPENDENCIES = {
 }
 
 
-SWEEPS = ("factory_sessions", "preview_cleanup")
+SWEEPS = ("factory_sessions", "preview_cleanup", "plan_starts")
 
 
 @pytest.fixture
@@ -76,8 +79,11 @@ def test_a_previews_backend_starts_no_usage_refresh(sweep_calls: dict[str, Magic
         usage_report.start.assert_not_called()
 
 
-def test_a_previews_backend_starts_no_preview_cleanup(sweep_calls: dict[str, MagicMock], monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_previews_backend_starts_no_preview_cleanup_and_no_plans(
+    sweep_calls: dict[str, MagicMock], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("FACTORY_SANDBOX_ENV", "")
     with TestClient(server.app):
         sweep_calls["preview_cleanup"].start.assert_not_called()
+        sweep_calls["plan_starts"].start.assert_not_called()
         sweep_calls["factory_sessions"].start.assert_called_once()

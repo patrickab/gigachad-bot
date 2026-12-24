@@ -114,6 +114,18 @@ sequenceDiagram
 - **A task outside a wave** always runs in the fast lane: no reviewer, it merges straight into its target once its gates
   pass. A task state the frontend does not know (one stored by an older factory) shows as a neutral "Unknown state".
 
+### Plans and their order
+
+A plan is a brainstorm record whose specifications each become a wave. It can wait for other plans of the same brainstorm;
+the states and rules are in `packages/agent-factory/README.md`, "Plans that wait for plans".
+
+- **Link**: names a plan to wait for, with an optional reason for the reader; it is fulfilled once that plan has landed.
+- **Approval** means "start when its turn comes": the owner can approve a whole chain at once, and each plan starts by
+  itself when the plans it links to have landed, with no chat open.
+- **Behind a cancelled or failed plan** nothing starts; the waiting plans read `stuck` and the owner is told once.
+- **History**: links and approval can change until the plan starts, never after.
+- **Missed starts** (a crash, a restart at the wrong moment) are caught up by the backend's sweep ("Parts", Backend).
+
 ## Checks (the CI)
 
 One script, three stages. `factory.yaml` on the target branch names the commands; a gate is one argv list judged by
@@ -254,6 +266,9 @@ Deeper behavior from here on.
     shared read per action and params, none while no view of it is visible.
     A list has one read at a time, and equal reads share one CLI run (`lib/factory_cli.py` `factory_read`): each run costs
     the host a CPU core for a second or more, and overlapping ones overloaded it
+  - catching up plan starts: at its start and every 5 minutes the backend asks the factory, per repository, to start the
+    plans that are due. The factory alone decides what is due and never starts a plan twice, so several backends may
+    sweep at once; a preview backend never does
   - images attached to a request or message: `POST /api/factory/images` (`lib/factory_images.py`, stored in
     `~/.cache/gigachad/factory-images/`), their absolute paths appended to the text for the coder to open
 - **Frontend** (`src/frontend/features/factory/`): board, task view (timeline plus a message box), settings, all
@@ -362,6 +377,7 @@ turn there. No session has to poll.
 | a task asks, is blocked or interrupted | the task's block with its question or failure |
 | a wave is rejected | the findings |
 | a wave is blocked, interrupted, or has tasks that can never start | why |
+| a plan waits behind a cancelled or stuck plan, or the start of a plan that is due is refused | why, once |
 | a wave merged | the commit range and what the review left open |
 
 - Delivered exactly once per event, also across restarts (`<agent dir>/factory/notified.jsonl`).
@@ -471,6 +487,7 @@ settings once at `waves.start`.
     (first line the title, the rest the text), Shift+Enter a newline, Esc clears, blur keeps the draft
   - A plan not yet started has an `Approve` button and an `architect` switch; once approved the switch is fixed and
     `Withdraw approval` replaces the button; approval may be written while the start is refused
+  - A missed start needs no open client: the backend asks for due plans at its start and every 5 minutes (`src/lib/plan_starts.py`)
   - A refused action shows the core's message on its card until dismissed (held by card id in `FactorySidebar.tsx`);
     only the read error stays at the panel top
 - **Context panel** (`features/pi/ContextPanel.tsx`, `agentContext.ts`): a pinned right-panel tab showing an agent's

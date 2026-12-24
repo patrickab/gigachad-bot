@@ -8,9 +8,10 @@
  */
 import { arr, bool, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { action, namespace, primaryOf, REPO, TAG, tagParam, WAVE_ID, WAVE_TASK_ITEM } from "./action.ts";
-import { THINKING_LEVELS } from "../answers.ts";
+import { THINKING_LEVELS, type WorkGraph } from "../answers.ts";
 import { decision, waveCard, waveState, waveTableCard } from "../views/cards.ts";
-import { card } from "../base/card.ts";
+import { standingText } from "../views/plan-answer.ts";
+import { card, type CardRow } from "../base/card.ts";
 import { orchestratorQuestionCause, waveCause } from "../notify/decisions.ts";
 import { WAVE_PLAN_STEPS, waveRetryBase } from "../plan/plan-store.ts";
 import { startInRelease } from "../base/release-call.ts";
@@ -26,6 +27,17 @@ import { waveTable } from "../wave/wave-table.ts";
 import { retryWave } from "../wave/wave-retry.ts";
 import { updateWave } from "../wave/wave-update.ts";
 import { listWaveAnswer, waveDetail } from "../views/wave-answers.ts";
+
+/** A row per plan of `work` that waits, may start, runs or is stuck; landed and cancelled ones as a count, drafts left out. */
+function planRows({ nodes }: WorkGraph): CardRow[] {
+  const plans = nodes.filter((node) => node.kind === "plan" && node.state !== "draft");
+  const ongoing = plans.filter(({ state }) => state !== "done" && state !== "cancelled");
+  const finalCount = plans.length - ongoing.length;
+  return [
+    ...ongoing.map((plan) => ({ label: `plan ${plan.title}`, text: `${plan.id}  ${standingText(plan)}` })),
+    ...(finalCount > 0 ? [{ label: "landed or cancelled plans", text: `${finalCount}, not shown` }] : []),
+  ];
+}
 
 export const WAVES = namespace({
   name: "waves",
@@ -92,7 +104,7 @@ export const WAVES = namespace({
     }),
     "waves.list": action({
       summary: "List waves with their orchestrators, plans' agents, factory tree and agents table",
-      help: "- Default: the open waves and those whose last write, once ended, is within 24 hours; `all: true` the whole history\n- Filters repo, tag, origin, open combine; plan: every wave of that plan, ended or not; id: that one wave\n- With origin also the plans whose architect the session gave a turn, the session's agents outside its waves, and its brainstorm\n- With origin the header's cost and the agents' totals cover the session's whole history whatever the window: its ended waves outside the listing by their kept record, the plans of every one of its waves' stores, its tasks outside waves. id, plan, tag, repo narrow them\n- Header: cost the session's cost; perTask over the done tasks of the newest ≤10 ended plans (window `{kind: \"plans\", n: 10}`, plans and tasks their counts): cost and time the means of the tasks' own, allInCost the plans' whole cost over them, throughput the plans' durations over them\n- Agents: rows one window (`{kind: \"listed\", ms}` the last 24 hours, `{kind: \"all\"}` with all): every agent of the listed waves, plus each plan agent and agent outside a wave that is active or started within it; foot the rows by type; totals the session's runs by type, their costs summing to header.cost\n- Costs in dollars and times in ms, unrounded; null when unknown, and tree.unknown names each agent `{kind, id, why}` whose usage is unknown and each ended wave whose kept record could not be computed\n- Tree groups: now (work at it or waiting for a ruling), plans (brainstorm, open plans by plan name, open waves without a plan), history (ended plans, waves and tasks)\n- Answers `{version, waves, orchestrators, plans, tree: {header: {active, cost, perTask: {window, plans, tasks, cost, allInCost, time, throughput}}, now, plans, history, unknown}, agents: {rows, window, foot, totals}, brainstormRef: {repo, store} | null, brainstorm: {repo, store, logs, graph: {nodes, roots}} | null, workspaces}`; version: the answer's shape version, raised on a break (absent counts as 1), the nested brainstorm carries brainstorm.get's; brainstormRef and brainstorm are null without origin or for an ordinary session; brief: true leaves brainstorm null and its row out of tree.plans, brainstorm.get answers it; workspaces: the open workspaces of repo (every open one without repo), each a row of the tree's now\n- Refused (invalid): an empty origin or an invalid tag; (not_found) an unknown id",
+      help: "- Default: the open waves and those whose last write, once ended, is within 24 hours; `all: true` the whole history\n- Filters repo, tag, origin, open combine; plan: every wave of that plan, ended or not; id: that one wave\n- With origin also the plans whose architect the session gave a turn, the session's agents outside its waves, and its brainstorm\n- With origin the header's cost and the agents' totals cover the session's whole history whatever the window: its ended waves outside the listing by their kept record, the plans of every one of its waves' stores, its tasks outside waves. id, plan, tag, repo narrow them\n- Header: cost the session's cost; perTask over the done tasks of the newest ≤10 ended plans (window `{kind: \"plans\", n: 10}`, plans and tasks their counts): cost and time the means of the tasks' own, allInCost the plans' whole cost over them, throughput the plans' durations over them\n- Agents: rows one window (`{kind: \"listed\", ms}` the last 24 hours, `{kind: \"all\"}` with all): every agent of the listed waves, plus each plan agent and agent outside a wave that is active or started within it; foot the rows by type; totals the session's runs by type, their costs summing to header.cost\n- Costs in dollars and times in ms, unrounded; null when unknown, and tree.unknown names each agent `{kind, id, why}` whose usage is unknown and each ended wave whose kept record could not be computed\n- Tree groups: now (work at it or waiting for a ruling), plans (brainstorm, open plans by plan name, open waves without a plan), history (ended plans, waves and tasks)\n- Answers `{version, waves, orchestrators, plans, tree: {header: {active, cost, perTask: {window, plans, tasks, cost, allInCost, time, throughput}}, now, plans, history, unknown}, agents: {rows, window, foot, totals}, brainstormRef: {repo, store} | null, brainstorm: {repo, store, logs, graph: {nodes, roots}} | null, workspaces}`; version: the answer's shape version, raised on a break (absent counts as 1), the nested brainstorm carries brainstorm.get's; brainstormRef and brainstorm are null without origin or for an ordinary session; brief: true leaves brainstorm null and its row out of tree.plans, brainstorm.get answers it; workspaces: the open workspaces of repo (every open one without repo), each a row of the tree's now\n- The text lists the open waves and, with origin and without brief, the brainstorm's plans that wait, may start, run or are stuck, with why; finished waves and plans only as counts\n- Refused (invalid): an empty origin or an invalid tag; (not_found) an unknown id",
       params: {
         repo: opt(str({ description: "Only this repository's waves" })),
         tag: opt(str({ description: "Only the waves under this tag" })),
@@ -118,6 +130,7 @@ export const WAVES = namespace({
           rows: [
             ...open.map((wave) => ({ label: wave.tag, text: `${waveState(wave)}  ${wave.counts.done}/${wave.counts.total}  ${short(wave.id)}  ${wave.title}` })),
             ...(open.length < result.waves.length ? [{ label: "merged or cancelled", text: `${result.waves.length - open.length}, not shown` }] : []),
+            ...(result.brainstorm === null ? [] : planRows(result.brainstorm.work)),
           ],
         });
       },

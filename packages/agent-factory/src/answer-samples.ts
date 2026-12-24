@@ -568,7 +568,7 @@ export const ANSWER_SAMPLES: {
           "count": null,
           "type": null,
           "prefix": "",
-          "description": "1 ideas · 1 questions (0 open) · 1 decisions · 1 plans · 1 specifications",
+          "description": "1 ideas · 1 questions (0 open) · 1 decisions · 2 plans · 2 specifications",
           "step": "",
           "facts": [],
           "cost": null,
@@ -679,6 +679,49 @@ export const ANSWER_SAMPLES: {
                           "count": null,
                           "type": null,
                           "prefix": "",
+                          "description": "wave-graph",
+                          "step": "",
+                          "facts": [],
+                          "cost": null,
+                          "status": "planned",
+                          "open": false,
+                          "detail": null,
+                          "map": null,
+                          "rows": [
+                            {
+                              "mark": null,
+                              "time": null,
+                              "context": null,
+                              "tier": null,
+                              "count": null,
+                              "type": null,
+                              "prefix": "",
+                              "description": "feat(waves): draw the waves",
+                              "step": "",
+                              "facts": [],
+                              "cost": null,
+                              "status": "planned",
+                              "open": false,
+                              "detail": null,
+                              "map": null,
+                              "rows": [],
+                              "id": "plans/brainstorm/idea-1/question-1/decision-1/plan-2/specification-2",
+                              "kind": "brainstorm-item",
+                              "name": "specification-2"
+                            }
+                          ],
+                          "id": "plans/brainstorm/idea-1/question-1/decision-1/plan-2",
+                          "kind": "brainstorm-item",
+                          "name": "plan-2"
+                        },
+                        {
+                          "mark": null,
+                          "time": null,
+                          "context": null,
+                          "tier": null,
+                          "count": null,
+                          "type": null,
+                          "prefix": "",
                           "description": "feat(waves): declare a wave",
                           "step": "",
                           "facts": [],
@@ -691,6 +734,27 @@ export const ANSWER_SAMPLES: {
                           "id": "plans/brainstorm/idea-1/question-1/decision-1/specification-1",
                           "kind": "brainstorm-item",
                           "name": "specification-1"
+                        },
+                        {
+                          "mark": null,
+                          "time": null,
+                          "context": null,
+                          "tier": null,
+                          "count": null,
+                          "type": null,
+                          "prefix": "",
+                          "description": "feat(waves): draw the waves",
+                          "step": "",
+                          "facts": [],
+                          "cost": null,
+                          "status": "planned",
+                          "open": false,
+                          "detail": null,
+                          "map": null,
+                          "rows": [],
+                          "id": "plans/brainstorm/idea-1/question-1/decision-1/specification-2",
+                          "kind": "brainstorm-item",
+                          "name": "specification-2"
                         }
                       ],
                       "id": "plans/brainstorm/idea-1/question-1/decision-1",
@@ -1415,7 +1479,7 @@ export const ANSWER_SAMPLES: {
           ]
         },
         "plan": {
-          "seq": 1,
+          "seq": 2,
           "items": [
             {
               "seq": 1,
@@ -1432,11 +1496,28 @@ export const ANSWER_SAMPLES: {
               "factory_plans": [
                 "agent-factory/waves"
               ]
+            },
+            {
+              "seq": 2,
+              "at": "2025-01-02T09:00:00.000Z",
+              "by": "user",
+              "priority": 0,
+              "from": [
+                "decision-1"
+              ],
+              "id": "plan-2",
+              "plan_name": "wave-graph",
+              "approved": "yes",
+              "architect": "no",
+              "factory_plans": [],
+              "after": [
+                "plan-1: it draws the waves"
+              ]
             }
           ]
         },
         "specification": {
-          "seq": 1,
+          "seq": 2,
           "items": [
             {
               "seq": 1,
@@ -1460,6 +1541,29 @@ export const ANSWER_SAMPLES: {
               "plan_name": "waves",
               "repo": "",
               "estimate": "two days"
+            },
+            {
+              "seq": 2,
+              "at": "2025-01-02T09:00:00.000Z",
+              "by": "user",
+              "priority": 0,
+              "from": [
+                "decision-1"
+              ],
+              "id": "specification-2",
+              "title": "feat(waves): draw the waves",
+              "today": [
+                "Every task merges on its own."
+              ],
+              "requirements": [
+                "A wave's tasks merge once, reviewed together."
+              ],
+              "constraints": [
+                "No second way onto a branch."
+              ],
+              "plan_name": "wave-graph",
+              "repo": "",
+              "estimate": "one day"
             }
           ]
         },
@@ -1546,6 +1650,20 @@ export const ANSWER_SAMPLES: {
             "needsOwner": false
           },
           {
+            "kind": "plan",
+            "id": "plan-2",
+            "title": "wave-graph",
+            "state": null,
+            "status": "planned",
+            "cost": null,
+            "tokens": null,
+            "from": [
+              "decision-1"
+            ],
+            "missing": [],
+            "needsOwner": false
+          },
+          {
             "kind": "specification",
             "id": "specification-1",
             "title": "feat(waves): declare a wave",
@@ -1560,6 +1678,21 @@ export const ANSWER_SAMPLES: {
             },
             "from": [
               "plan-1",
+              "decision-1"
+            ],
+            "missing": [],
+            "needsOwner": false
+          },
+          {
+            "kind": "specification",
+            "id": "specification-2",
+            "title": "feat(waves): draw the waves",
+            "state": null,
+            "status": "planned",
+            "cost": null,
+            "tokens": null,
+            "from": [
+              "plan-2",
               "decision-1"
             ],
             "missing": [],
@@ -1862,6 +1995,106 @@ export const ANSWER_SAMPLES: {
         "roots": [
           "idea-1"
         ]
+      },
+      "work": {
+        "nodes": [
+          {
+            "kind": "plan",
+            "id": "plan-1",
+            "title": "waves",
+            "state": "running",
+            "why": null,
+            "progress": {
+              "done": 0,
+              "total": 1
+            },
+            "parent": null,
+            "after": [],
+            "actions": []
+          },
+          {
+            "kind": "plan",
+            "id": "plan-2",
+            "title": "wave-graph",
+            "state": "waiting",
+            "why": "it waits for plan-1 (waves)",
+            "progress": {
+              "done": 0,
+              "total": 1
+            },
+            "parent": null,
+            "after": [
+              {
+                "id": "plan-1",
+                "reason": "it draws the waves",
+                "fulfilled": false
+              }
+            ],
+            "actions": [
+              "withdraw",
+              "edit_links"
+            ]
+          },
+          {
+            "kind": "wave",
+            "id": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+            "title": "factory/w1: the wave mechanism",
+            "state": "running",
+            "why": null,
+            "progress": {
+              "done": 1,
+              "total": 3
+            },
+            "parent": "plan-1",
+            "after": [],
+            "actions": []
+          },
+          {
+            "kind": "task",
+            "id": "record00-1111-4222-8333-944445555666",
+            "title": "the record",
+            "state": "done",
+            "why": null,
+            "progress": null,
+            "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+            "after": [],
+            "actions": []
+          },
+          {
+            "kind": "task",
+            "id": "actions0-1111-4222-8333-944445555666",
+            "title": "the actions",
+            "state": "running",
+            "why": null,
+            "progress": null,
+            "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+            "after": [
+              {
+                "id": "record00-1111-4222-8333-944445555666",
+                "reason": null,
+                "fulfilled": true
+              }
+            ],
+            "actions": []
+          },
+          {
+            "kind": "task",
+            "id": "docs0000-1111-4222-8333-944445555666",
+            "title": "the docs",
+            "state": "waiting",
+            "why": "it waits for the task \"the actions\"",
+            "progress": null,
+            "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+            "after": [
+              {
+                "id": "actions0-1111-4222-8333-944445555666",
+                "reason": null,
+                "fulfilled": false
+              }
+            ],
+            "actions": []
+          }
+        ]
       }
     },
     "workspaces": [
@@ -1982,7 +2215,7 @@ export const ANSWER_SAMPLES: {
         ]
       },
       "plan": {
-        "seq": 1,
+        "seq": 2,
         "items": [
           {
             "seq": 1,
@@ -1999,11 +2232,28 @@ export const ANSWER_SAMPLES: {
             "factory_plans": [
               "agent-factory/waves"
             ]
+          },
+          {
+            "seq": 2,
+            "at": "2025-01-02T09:00:00.000Z",
+            "by": "user",
+            "priority": 0,
+            "from": [
+              "decision-1"
+            ],
+            "id": "plan-2",
+            "plan_name": "wave-graph",
+            "approved": "yes",
+            "architect": "no",
+            "factory_plans": [],
+            "after": [
+              "plan-1: it draws the waves"
+            ]
           }
         ]
       },
       "specification": {
-        "seq": 1,
+        "seq": 2,
         "items": [
           {
             "seq": 1,
@@ -2027,6 +2277,29 @@ export const ANSWER_SAMPLES: {
             "plan_name": "waves",
             "repo": "",
             "estimate": "two days"
+          },
+          {
+            "seq": 2,
+            "at": "2025-01-02T09:00:00.000Z",
+            "by": "user",
+            "priority": 0,
+            "from": [
+              "decision-1"
+            ],
+            "id": "specification-2",
+            "title": "feat(waves): draw the waves",
+            "today": [
+              "Every task merges on its own."
+            ],
+            "requirements": [
+              "A wave's tasks merge once, reviewed together."
+            ],
+            "constraints": [
+              "No second way onto a branch."
+            ],
+            "plan_name": "wave-graph",
+            "repo": "",
+            "estimate": "one day"
           }
         ]
       },
@@ -2113,6 +2386,20 @@ export const ANSWER_SAMPLES: {
           "needsOwner": false
         },
         {
+          "kind": "plan",
+          "id": "plan-2",
+          "title": "wave-graph",
+          "state": null,
+          "status": "planned",
+          "cost": null,
+          "tokens": null,
+          "from": [
+            "decision-1"
+          ],
+          "missing": [],
+          "needsOwner": false
+        },
+        {
           "kind": "specification",
           "id": "specification-1",
           "title": "feat(waves): declare a wave",
@@ -2127,6 +2414,21 @@ export const ANSWER_SAMPLES: {
           },
           "from": [
             "plan-1",
+            "decision-1"
+          ],
+          "missing": [],
+          "needsOwner": false
+        },
+        {
+          "kind": "specification",
+          "id": "specification-2",
+          "title": "feat(waves): draw the waves",
+          "state": null,
+          "status": "planned",
+          "cost": null,
+          "tokens": null,
+          "from": [
+            "plan-2",
             "decision-1"
           ],
           "missing": [],
@@ -2429,6 +2731,106 @@ export const ANSWER_SAMPLES: {
       "roots": [
         "idea-1"
       ]
+    },
+    "work": {
+      "nodes": [
+        {
+          "kind": "plan",
+          "id": "plan-1",
+          "title": "waves",
+          "state": "running",
+          "why": null,
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "parent": null,
+          "after": [],
+          "actions": []
+        },
+        {
+          "kind": "plan",
+          "id": "plan-2",
+          "title": "wave-graph",
+          "state": "waiting",
+          "why": "it waits for plan-1 (waves)",
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "parent": null,
+          "after": [
+            {
+              "id": "plan-1",
+              "reason": "it draws the waves",
+              "fulfilled": false
+            }
+          ],
+          "actions": [
+            "withdraw",
+            "edit_links"
+          ]
+        },
+        {
+          "kind": "wave",
+          "id": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+          "title": "factory/w1: the wave mechanism",
+          "state": "running",
+          "why": null,
+          "progress": {
+            "done": 1,
+            "total": 3
+          },
+          "parent": "plan-1",
+          "after": [],
+          "actions": []
+        },
+        {
+          "kind": "task",
+          "id": "record00-1111-4222-8333-944445555666",
+          "title": "the record",
+          "state": "done",
+          "why": null,
+          "progress": null,
+          "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+          "after": [],
+          "actions": []
+        },
+        {
+          "kind": "task",
+          "id": "actions0-1111-4222-8333-944445555666",
+          "title": "the actions",
+          "state": "running",
+          "why": null,
+          "progress": null,
+          "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+          "after": [
+            {
+              "id": "record00-1111-4222-8333-944445555666",
+              "reason": null,
+              "fulfilled": true
+            }
+          ],
+          "actions": []
+        },
+        {
+          "kind": "task",
+          "id": "docs0000-1111-4222-8333-944445555666",
+          "title": "the docs",
+          "state": "waiting",
+          "why": "it waits for the task \"the actions\"",
+          "progress": null,
+          "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+          "after": [
+            {
+              "id": "actions0-1111-4222-8333-944445555666",
+              "reason": null,
+              "fulfilled": false
+            }
+          ],
+          "actions": []
+        }
+      ]
     }
   },
   "plans.get": {
@@ -2438,6 +2840,11 @@ export const ANSWER_SAMPLES: {
     "landed": null,
     "landingFailure": null,
     "minorsWaves": [],
+    "standing": {
+      "state": "running",
+      "why": null,
+      "after": []
+    },
     "specifications": [
       {
         "id": "specification-1",

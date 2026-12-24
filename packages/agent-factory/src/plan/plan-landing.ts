@@ -2,6 +2,7 @@
  * A plan's landing (`plans.finish`, `actions-plans.ts`): its central branch, synced with its target and proven green,
  * lands on the target through the waves' landing (`mergeTask`); a fresh landing writes the plan's report, appends its
  * owner notes (`owner-notes.ts`), notes its card and runs the approval again (`plan-approval.ts`).
+ * - However a call ends, a landed store starts the plans due since (`plan-due.ts`), outside the landing's lock
  * - A landing stop (conflict, worktree changes that do not apply, red proof or merge gate) declares the plan's fix wave
  *   `<plan name>/fix-<n>` instead of failing (`declareFixWave`, its fix text and markers commit from `targetConflictFix`,
  *   `worktreeConflictFix`, `gateFailureFix`); past `PLAN_FIX_WAVES` it fails. The wave starts in the current release
@@ -42,6 +43,7 @@ import { declareWave } from "../wave/wave-declare.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
 import { lastEndedWave, planSpecifications, primaryRepo, syncCentral, syncConflictText, syncMoveError, tipOf, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
+import { pokeDuePlans } from "./plan-due.ts";
 import { appendOwnerNotes } from "./owner-notes.ts";
 
 /** What a landing covers first: the ids of the waves no earlier landing covered, and their owner entries it appended. */
@@ -73,12 +75,18 @@ export interface LandingCaller {
 export async function finishPlan(plan: string, caller: LandingCaller): Promise<PlanLanding> {
   // Waves of one plan ending together each call plans.finish from their own runner: one landing at a time, across processes.
   const lock = join(factoryHome(), "locks", `plan-${plan.replaceAll("/", "-")}`);
-  return withLock(lock, `plan ${plan} is being landed`, Infinity, async () => {
-    // Read under the lock: a landing that held it before changed the plan.
+  try {
+    return await withLock(lock, `plan ${plan} is being landed`, Infinity, async () => {
+      // Read under the lock: a landing that held it before changed the plan.
+      const state = await readPlanState(plan);
+      if (state === null) throw new FactoryError("not_found", `plans.finish: ${plan} is no plan store; give the plan store <repo dir>/<plan name>`);
+      return landPlan(state, caller);
+    });
+  } finally {
+    // Also when a step after the landing failed (the push, a hook): the store has landed all the same.
     const state = await readPlanState(plan);
-    if (state === null) throw new FactoryError("not_found", `plans.finish: ${plan} is no plan store; give the plan store <repo dir>/<plan name>`);
-    return landPlan(state, caller);
-  });
+    if (state !== null && state.landed !== null) await pokeDuePlans(state.brainstormRepo, { env: caller.env });
+  }
 }
 
 /**

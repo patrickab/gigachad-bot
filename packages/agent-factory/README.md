@@ -11,6 +11,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **gates** | The `factory.yaml` commands a landing must pass |
 | **wave** | Tasks on the branch `<target>-<tag with / as ->`, started by `after`, reviewed and landed by the runner as one commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
+| **plan link** | "This plan waits for that one", between plans of one brainstorm, with an optional reason: free text for people, which decides nothing. Fulfilled once the other plan landed, also if that one is reopened later |
 | **dependency** | A (repository, merged commit) a wave builds on, read-only at `.deps/<repo dir name>` |
 | **point** | Something noted that no round acted on, `open` or `closed` |
 | **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them, a change reaches each wave listing it |
@@ -34,6 +35,23 @@ Background coding for agents. A **task** is one request in its own git worktree 
 - **Task**: `running` → `reviewing` (a wave's task only) → `merging` → `done`; or `waiting_answer`, `blocked`, `cancelled`
 - **Wave**: `queued` → `orchestrating` → `building` → `reviewing` → `merging` → `merged`; or `blocked` (`conflict`, `gates`, `dirty`, `infra`, `review_failed`, `rejected`), `cancelled`
 - **Plan**: `declared` → waves merge (open minors: minors tasks) → `landed`, or `landing_failed` (a fix wave, then landing again)
+
+### Plans that wait for plans
+
+| State | A plan that |
+|---|---|
+| `draft` | is not approved |
+| `waiting` | is approved and starts by itself once every link is fulfilled; a linked draft still needs its own approval |
+| `ready` | has nothing left to wait for and is about to start |
+| `running` | has started and is not finished |
+| `done` | has landed |
+| `cancelled` | ended without a result: all its waves were cancelled |
+| `stuck` | needs someone to act, e.g. after a failed landing or a refused start, or behind a cancelled, stuck or deleted plan |
+
+- **Approving means "start when its turn comes"**: at once without open links, else when the last linked plan lands; no chat or supervisor has to be open
+- **Behind a cancelled or failed plan** nothing starts: the plans keep waiting as `stuck` and the owner is told once. They go on when the failed plan lands after all or their links are changed
+- **Before the start** links and approval may change any number of times; **a started plan's links and approval are history** and cannot be edited
+- **Missed starts**: every landing starts the plans then due, and `plans.start` without `plan` catches up what was missed; gigachad's backend calls it regularly. Repeated or simultaneous calls never start a plan twice
 
 | Who | Decides |
 |---|---|
@@ -85,7 +103,7 @@ An agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinne
 
 ## The supervisor's loop
 
-1. Declare the whole plan: approve its brainstorm plan record (one wave per specification), else `waves.start` per wave with `after`; settle shared interfaces in contracts
+1. Declare the whole plan: approve its brainstorm plan record (one wave per specification), else `waves.start` per wave with `after`; settle shared interfaces in contracts. A plan that builds on another links to it and can be approved right away
 2. Wait: notices arrive in Pi, else `tasks.wait`; decide from the view's `next:` line: answer, correct, retry after fixing the cause, or cancel
 3. At landing read the plan's card, `plans.report`
 

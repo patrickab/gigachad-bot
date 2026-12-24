@@ -10,8 +10,8 @@
  * `supervisor`. The seqs read so far live in the session branch, so a reload keeps them: the `details.logs` of its last
  * `brainstorm-diff` message.
  * The tool's help names each field's format from the record schemas (src/plan/brainstorm.ts); its `data` description
- * restates the one supervisors got wrong: lines fields are arrays. Its help and `id`/`data` descriptions say how to read:
- * list is an index, list with id one full record, list with data {plan_name} one plan's index.
+ * restates the one supervisors got wrong: lines fields are arrays, and how a plan's `after` names the plans it waits for.
+ * Its help and `id`/`data` descriptions say how to read: list is an index, list with id one full record, list with data {plan_name} one plan's index.
  * Write answers are memory-store's one line `<op> <id> seq <n>`; a plan's start outcome is appended as a second text.
  * A thread bound as supervisor gets the same tool (`supervisorBrainstormTool`) from the supervisor's agent tool table
  * (`agent-tools.ts`); its digest (`threadSupervisorDigest`) is built on `supervisorDiffs` without the thread's own
@@ -36,7 +36,7 @@ type LogRange = { from_seq: number; to_seq: number };
 type TurnDiffDetails = { repo: string; logs: Record<string, LogRange>; card: FactoryCard };
 
 const DATA_DESCRIPTION =
-  'field values, each in the format its field names in the description; a lines field (today, requirements, constraints, from) is an array of single-line strings, e.g. {"today": ["first line", "second line"]}, never one string. With list, the field values narrow the index, e.g. {"plan_name": "<plan>"} for one plan\'s items';
+  'field values, each in the format its field names in the description; a lines field (today, requirements, constraints, from, after) is an array of single-line strings, e.g. {"today": ["first line", "second line"]}, never one string. A plan\'s after names the plans it waits for, one line "<plan record id>" or "<plan record id>: <reason>" each, e.g. {"after": ["plan-12: needs its API"]}; an edit replaces the whole list. With list, the field values narrow the index, e.g. {"plan_name": "<plan>"} for one plan\'s items';
 const ID_DESCRIPTION = "the item edit acts on; with list, the one item to show in full";
 const READING_NOTE =
   'Reading: list answers an index (id, seq and one-line fields per item); list with id answers that one record in full; list with data {"plan_name": "<plan>"} narrows the index to one plan\'s items.';
@@ -52,6 +52,12 @@ const LINE_AUTHORS: ReadonlySet<string> = new Set<BrainstormRoleName>(["user", "
 const EXCERPT_CHARS = 300;
 
 const registered = new WeakSet<ExtensionAPI>();
+
+/** The outcome text of a plan's start after a write. */
+function startOutcome(planName: string, { declared, updated, waiting, waitsFor }: Awaited<ReturnType<typeof startApprovedPlan>>): string {
+  if (waitsFor !== null) return `plan ${planName} is approved and did not start: ${waitsFor}`;
+  return `plan ${planName}: declared waves ${declared.join(", ") || "none"}; goals changed ${updated.join(", ") || "none"}; specifications waiting ${waiting.join(", ") || "none"}`;
+}
 
 /** Once `origin` is marked, open its brainstorm and register the supervisor's brainstorm tool, once per extension. */
 export async function registerBrainstormTools(pi: ExtensionAPI, origin: string): Promise<void> {
@@ -97,8 +103,7 @@ function withApproval(brainstorm: Brainstorm, origin: string, tool: BrainstormTo
       const planName = approvalPlanName(record, (written ?? null) as Item | null);
       if (planName === undefined) return answer;
       const outcome = await startApprovedPlan(brainstorm.repo, planName, { origin }).then(
-        ({ declared, updated, waiting }) =>
-          `plan ${planName}: declared waves ${declared.join(", ") || "none"}; goals changed ${updated.join(", ") || "none"}; specifications waiting ${waiting.join(", ") || "none"}`,
+        (start) => startOutcome(planName, start),
         (error: unknown) => `plan ${planName} did not start (the item stays written): ${errorText(error)}`,
       );
       return { ...answer, content: [...answer.content, { type: "text" as const, text: outcome }] };

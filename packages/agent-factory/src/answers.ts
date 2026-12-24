@@ -341,8 +341,8 @@ export type PlanStageFields = Pick<PlanState, "stage" | "landed" | "landingFailu
 export type SpecificationState = { cost: number | null; waves: string[] };
 export type WaveTaskState = { key: string; title: string; state: State | "pending"; commit: string | null; files: string[] };
 export type WaveState = { id: string; tag: string; title: string; stage: WaveStage; specifications: string[]; cost: number | null; tasks: WaveTaskState[] };
-/** The answer of `plans.get`. */
-export type PlanAnswer = { version: number; plan: string; specifications: (PlanSpecification & SpecificationState)[]; waves: WaveState[]; unknown: Unknown[] } & PlanStageFields;
+/** The answer of `plans.get`. `standing`: where the whole plan stands over all its repositories, as its node in `BrainstormAnswer.work` says; `stage` is this store's alone. */
+export type PlanAnswer = { version: number; plan: string; standing: Pick<WorkNode, "state" | "why" | "after">; specifications: (PlanSpecification & SpecificationState)[]; waves: WaveState[]; unknown: Unknown[] } & PlanStageFields;
 
 // Brainstorm
 
@@ -372,6 +372,36 @@ export type GraphAgent = { role: AgentRow["type"]; tier: string | null; model: s
  */
 export type GraphNode = { kind: GraphNodeKind; id: string; title: string; state: string | null; status: GraphStatus; cost: number | null; tokens: GraphTokens | null; from: string[]; missing: string[]; needsOwner: boolean; needsOwnerCount?: number; agent?: GraphAgent; span?: GraphSpan | null; commit?: GraphCommit };
 export type BrainstormGraph = { nodes: GraphNode[]; roots: string[] };
+export type WorkKind = "plan" | "wave" | "task";
+/**
+ * draft: a plan the owner has not approved. waiting: starts by itself once every `after` link is fulfilled.
+ * ready: nothing left to wait for, not started yet (short-lived). running: started, not final.
+ * done: a landed plan, a merged wave, a merged task. cancelled: final without result.
+ * stuck: does not go on by itself (a failed landing, a refused start, a blocked wave, a blocked task, or waiting
+ * behind a dependency that is cancelled or stuck).
+ */
+export type WorkState = "draft" | "waiting" | "ready" | "running" | "done" | "cancelled" | "stuck";
+/** `fulfilled`: the dependency no longer holds the node back. `reason`: the text stored with a plan's link; null without one and for waves and tasks. */
+export type WorkLink = { id: string; reason: string | null; fulfilled: boolean };
+/** What the owner may do to the node now through `brainstorm.call` (contract plan-links). */
+export type WorkAction = "approve" | "withdraw" | "edit_links";
+export type WorkNode = {
+  kind: WorkKind;
+  id: string;
+  title: string;
+  state: WorkState;
+  /** One sentence for the owner on what a `stuck` node needs or a `waiting` node waits for; null when the state says it all. */
+  why: string | null;
+  /** Parts finished of parts known; null while none is known. */
+  progress: { done: number; total: number } | null;
+  /** The id of the node that holds it: null for a plan, a plan for a wave, a wave for a task. */
+  parent: string | null;
+  /** What it waits for, in stored order. */
+  after: WorkLink[];
+  /** Empty for waves and tasks. */
+  actions: WorkAction[];
+};
+export type WorkGraph = { nodes: WorkNode[] };
 
 // Views
 
@@ -702,8 +732,8 @@ export interface OrchestratorView {
   tasks: { key: string; title: string }[];
   questions: { task: string; question: string; answer: string }[];
 }
-/** The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs and its relation graph. */
-export type BrainstormAnswer = BrainstormLook & { version: number; graph: BrainstormGraph };
+/** The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the work of its plans. */
+export type BrainstormAnswer = BrainstormLook & { version: number; graph: BrainstormGraph; work: WorkGraph };
 /**
  * The answer of `waves.list`.
  * - `brainstormRef`: the brainstorm of the session `origin`; null without a brainstorm session's `origin`

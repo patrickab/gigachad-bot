@@ -1,7 +1,7 @@
 /**
  * The wave runner's plan stage: after every final wave the plan's approval (dependents of other repositories may start
- * once this wave merged), then landing a finished plan store by store, and the plan's
- * document for the orchestrator. Run by the wave runner (`wave-runner.ts`), which hands down `callFactoryTool`
+ * once this wave merged), then landing a finished plan store by store, then the start of the plans due since
+ * (`plan-due.ts`), and the plan's document for the orchestrator. Run by the wave runner (`wave-runner.ts`), which hands down `callFactoryTool`
  * (actions/ lies above plan).
  * - A plan lands as a whole: only once every specification in every repository has a merged wave, then its stores in
  *   builds-on order (`planStoresInLandingOrder`)
@@ -15,6 +15,7 @@
 import { isPlanLanded, lastEndedWave, planStoresInLandingOrder, wavesOfPlan } from "./plan-store.ts";
 import { removePlanCheckouts } from "../base/dependency-checkouts.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
+import { pokeDuePlans } from "./plan-due.ts";
 import type { PlanState } from "../answers.ts";
 import { readPlanState } from "./plan-state.ts";
 import { errorText, FactoryError } from "../base/util.ts";
@@ -32,6 +33,7 @@ import type { PlanLanding } from "./plan-landing.ts";
  * proof or declared the store's fix wave pauses it without a note: the proof's runner or the fix wave's final stage
  * pokes the plan stage again, which goes on from that store.
  * Once every store has landed, the plan's dependency checkouts are removed.
+ * However the plan stands then, the brainstorm's due plans start: those behind it, or their owner is told they stay.
  * Answers whether a store's landing waits on uncommitted files of its target's checkout: nothing pokes it, the caller
  * tries again.
  */
@@ -39,6 +41,15 @@ export async function landFinishedPlan(fold: WaveFold, callTool: FactoryToolCall
   // A store without a plan log (a bare contracts store) has nothing to land.
   const plan = fold.plan === null ? null : await readPlanState(fold.plan);
   if (plan === null) return false;
+  try {
+    return await landPlanStores(plan, fold, callTool);
+  } finally {
+    await pokeDuePlans(plan.brainstormRepo, { env: process.env });
+  }
+}
+
+/** `landFinishedPlan` for the plan the store `plan` belongs to, without the due plans. */
+async function landPlanStores(plan: PlanState, fold: WaveFold, callTool: FactoryToolCall): Promise<boolean> {
   const origin = fold.origin ?? undefined;
   try {
     await startApprovedPlan(plan.brainstormRepo, planNameOf(plan.plan), { origin, env: process.env });
