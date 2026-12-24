@@ -22,7 +22,9 @@ Facts:
 - Reply text that opens with `{`, `[` or a backtick is held back until the round ends when tools are offered, as it could be a call in text form
 - Held text is dropped when the model also made a native call
 - A stream chunk carrying usage is read for usage only; any content in it is ignored
-- Reasoning is streamed inside `<thought>` tags as ordinary tokens
+- Reasoning is streamed inside `<thought>` tags as ordinary tokens, one block per round, so a tool turn's answer can hold several
+- The turn's usage is the sum of both rounds, each of which counts the whole prompt, so it exceeds what is in the context
+- The finish reason is not read: an answer cut by the token limit ends like a complete one
 - Arguments that are not valid JSON become an empty object, so a tool with required arguments rejects the call
 - The schema check covers only required, unknown, string type and maximum length; other schema rules are not enforced
 - A tool marked as not answering ends the turn with its result

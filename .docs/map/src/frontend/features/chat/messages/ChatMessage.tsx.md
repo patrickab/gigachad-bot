@@ -8,14 +8,18 @@ Consumes:
 Provides:
 - The message with its actions: edit for questions, branch for answers
 - An answer with one fold per reasoning segment at its place in the text, also for collapsed previews
+- One outline and one set of heading links for the whole answer, however many reasoning blocks lie between its texts
 - A reveal counter that opens all reasoning of an answer in the commit it changes in, for search hits
 
 Invariants:
 - Message text sits in an element marked `data-chat-text="<index>:<role>"`, which the search highlight looks up
+- The answer's texts are direct children of the answer's element, reasoning lies deeper: the outline and the heading links tell them apart by that
 - Handlers must be stable and bound here by index: a closure per render re-renders the question on every streamed frame
 - Only the last segment of a streaming answer renders as streaming, and only unfinished reasoning pulses
 
 Facts:
+- A heading link is resolved in its own text first, then in the whole answer
+- The outline shows only once the answer has ended, and never in the compact form
 - A closed fold mounts no reasoning, so the browser's own page search does not find text in it
 - The fold's header is a button because the search highlight skips button text: any other element would count its label as a hit and shift the ordinals
 - The waiting dot is suppressed while a tool call runs, which shows its own progress

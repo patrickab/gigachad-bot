@@ -2,7 +2,7 @@
 
 Append-only logs of typed records: every change is kept as a line and the current state is replayed from it.
 
-A log keeps who changed what and why, for data that several agents edit, such as a plan's brainstorm. Consumers describe a record's fields and what each audience may see and do; from that the module also generates the one tool an agent uses to list and change the records.
+A log keeps who changed what and why, for data that several agents edit, such as a plan's brainstorm. Consumers describe a record's fields, the rules its writes must meet, and what each audience may see and do; from that the module also generates the one tool an agent uses to list and change the records.
 
 Consumes:
 - File locks, so that only one writer appends at a time
@@ -12,6 +12,8 @@ Provides:
 - Batches of changes decided under the lock and written all or nothing
 - A generated agent tool over all logs an actor may see
 - An optional folded state a consumer computes from the log's actions
+- Optional rules of a record across fields and items, enforced on every add and edit whichever way it is written
+- Optional limits per audience on which fields an add and an edit may write, apart from what is shown and filterable
 
 Invariants:
 - The log file alone is the truth: the folded state beside it is a cache, safe to delete and rebuilt when stale
@@ -19,6 +21,7 @@ Invariants:
 - An edit names the last change the caller saw and is refused when the item changed since
 - A complete line that is no valid action fails the read as `corrupt`, with file and line number
 - A fold's step is pure, and its version changes whenever the step or the state's shape does
+- A new write path for adds or edits must run the record's rule under the lock, before anything is written
 
 State:
 - `<base>.jsonl` holds the log, `<base>.lock` its lock, `<base>.fold` the cached folded state
@@ -28,6 +31,8 @@ Facts:
 - Purging rewrites the whole file without the item's earlier lines; removing only appends a line, so the content stays in the file
 - The function deciding a batch must not write to the same log: it runs inside the lock that write would wait for
 - Batch edits carry no sequence check: the deciding function must detect conflicts itself
+- A record's rule is never run on reading, so items older than the rule can violate it
+- Write limits per audience bind the generated tool and `perform` only; direct adds, edits and batches may write any field
 - A record field named `id`, `based_on_seq` or `reason` cannot be set through the generated tool, whose own parameters overwrite it
 - Events change no item; they show only in diffs and folds
 

@@ -53,7 +53,7 @@ An adapter's own tests pass in a subject: how to connect, which harness and mode
 | [`toolServer.ts`](conformance/toolServer.ts.md)             | Conformance tests that tools served by harness-bridge work end to end from inside an agent session. |
 | [`transcript.ts`](conformance/transcript.ts.md)             | Conformance tests for reading a session's stored conversation: order, tool results, ids and paging. |
 | [`turnControl.ts`](conformance/turnControl.ts.md)           | Conformance tests for controlling a running turn: interrupting, steering into it and queueing behind it. |
-| [`turns.ts`](conformance/turns.ts.md)                       | Conformance tests for turns run to their end: their result, their token usage and the session's usage sums. |
+| [`turns.ts`](conformance/turns.ts.md)                       | Conformance tests for turns run to their end: their result, their token usage and the session's state afterwards. |
 | [`usage.ts`](conformance/usage.ts.md)                       | Conformance tests for a harness's subscription meters, the readings of how much of a plan is used. |
 
 ## Entry points

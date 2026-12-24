@@ -23,7 +23,7 @@ State:
 - Per process, two caches keyed by path, size and mtime: the last entry time of a continuable import's original, and header and session facts of a read-only one
 
 Facts:
-- Thread lists and search open only originals that are themselves among the user's listed threads; the other imports cost no file access
+- Thread lists and search open only originals that are themselves among the user's listed threads, and the files of listed read-only imports; the other imports cost no file access
 - A listed original whose import has a known sync time is read from its end only, once per process and after each change; parsing it whole made the first list after a restart take seconds
 - A read-only import's summary parses the whole file, since name and model can stand anywhere in it
 - The ending is matched with `split_part` and a join on `unnest`: a regular expression over all paths or `= ANY` on a long id list costs tens to hundreds of milliseconds

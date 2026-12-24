@@ -2,7 +2,7 @@
 
 Ties agent threads to their own git worktree and guides it through sync, review, merge and end.
 
-A workspace is a git worktree with its own branch, opened by the agent factory so that a thread's changes stay apart until they land on a target branch. This module records which thread works in which workspace, asks the factory to review, land, rename or release it, and tells user and agent what happened. When the work has landed, the thread's next turn on new work gets a fresh workspace. What the backend still has to do by itself after a review or merge request (the follow-up) is stored here, while `lib.workspace_follow_ups` decides and runs its steps.
+A workspace is a git worktree with its own branch, opened by the agent factory so that a thread's changes stay apart until they land on a target branch. This module records which thread works in which workspace, asks the factory to review, land, rename or release it, and tells user and agent what happened. When a workspace ended, by landing or by being released, the thread's next message gets a fresh one. What the backend still has to do by itself after a review or merge request (the follow-up) is stored here, while `lib.workspace_follow_ups` decides and runs its steps.
 
 Consumes:
 - The factory's workspace methods and its camelCase workspace view, only through `lib.factory_cli.factory_call`
@@ -15,19 +15,21 @@ Provides:
 - The thread's workspace as the factory reports it now, with the follow-up the UI shows
 - The workspace the next turn may run in, or a refusal: `WorkspaceEnded`, `MergeUnderway`
 - Each conflict and new worktree reported as untold until the agent got it
-- Pausing, resuming and holding a merge that is to follow by itself, so a user's message can still stop it
+- Pausing, resuming and holding a merge that is to follow by itself, so a user's message can still stop it, and lifting the hold while the review runs
+- Parking: releasing a workspace nobody uses so that its slot serves other work
 - A stored turn that wakes the agent after a landing, for the work it planned or for its report
 - The agent's changelog entry and the thread's id handed to the factory, which words the landing from them
 - Locks on follow-ups, folders and the move to another folder, freed when their process dies
 
 Invariants:
 - Only this module writes `thread_workspaces`
-- Only the opener's thread releases a bound workspace; forks and side questions share it with a row of their own
+- Apart from parking, only the opener's thread releases a bound workspace; forks and side questions share it with a row of their own
 - No merge starts under a running turn, and no message starts a turn while a merge starts or runs: landing deletes the folder
+- The caller of parking holds the folder's lock, and a review click starts its turn under the same lock, so no turn starts in a folder being parked
 - A follow-up step moves by a conditional UPDATE that exactly one caller wins
 - Every paused merge must be resumed by the caller that paused it
 - The end notice is claimed by setting `ended_state` from NULL; a failure afterwards resets the claim so a later read retries
-- The binding to a fresh workspace changes last, so a failure in between leaves the landed one and the next message tries again
+- The binding to a fresh workspace changes last, so a failure in between leaves the ended one and the next message tries again
 - The planned turn after a landing must survive the change of binding: the row's follow-up is left untouched there
 - The context file stays until the workspace ended: the engine reads it at every turn
 - What an answer was made of is read before the factory is asked, so a change during the call makes the next read ask again
@@ -40,19 +42,22 @@ State:
 
 Facts:
 - Reading a workspace has side effects: the first read that sees it ended posts the notice and forgets its preview, and any such read moves an idle thread back to the repository folder
-- A read that sees the workspace landed turns its merge follow-up into the turn that wakes the agent, but only when the merge came from a review: a merge by click or by the agent's merge tool stores no plan and wakes nobody
-- An empty plan and no plan differ: with an empty one the agent is woken to report, without one it is not woken
+- A read that sees the workspace landed turns its merge follow-up into the turn that wakes the agent, but only when the merge came from a review: a merge by click or by the agent's merge tool stores no notes and wakes nobody
+- The agent's review request chooses where it is woken after the merge: in a fresh worktree to go on, else in the main checkout to report
+- Empty notes and no notes differ: with empty ones the agent is still woken, without any it is not
 - After the end the thread's configuration still names the deleted context file, and the engine refuses such a turn: it must be replaced or dropped before the next one
-- Opening a workspace also selects its live preview, for a new thread and for every continuation after a landing
+- Opening a workspace also selects its live preview, for a new thread and for every continuation after an end
 - A message only pauses a scheduled merge; only the agent's hold drops it, or lets a running review go on without a merge after it
+- A hold can be lifted only while the review still runs
 - A worker that dies between pausing and resuming leaves the merge paused until the next message resumes it
 - A conflict the factory already told a running agent itself (`toldFiles`) is not told again
 - A merge without review and one after an approved review are both stored as follow-up kind `fix`, with no attempt until a landing failed
 - A merge by click or by the agent's tool skips the gates, also after a fix; the merge after an approved review runs them
 - The agent gets 3 reviews before the user must have a say: a review click or a held merge resets the count, a message only once all are used up and nothing is pending
 - A failure to store the changelog entry or thread is only logged: it never stops a merge
-- A released workspace is never replaced by a fresh one: its branch may hold work the target lacks
-- The factory answers `not_found` both for an unregistered repository and a deleted target branch: opening with an explicit target raises it, opening without one answers None
+- After a release the fresh workspace is opened from the released one, whose branch holds all its work; after a landing it starts from the target
+- A released workspace the factory no longer knows cannot be gone on with: nothing tells what its branch held
+- The factory answers `not_found` for an unregistered repository, a deleted target branch and an unknown released workspace: opening with an explicit target or released workspace raises it, opening without either answers None
 - A told conflict is compared by target and target commit: the same files with another commit are told again
 - Postgres lets a session take its own lock twice, so holders within the process are tracked apart; a broken connection frees all locks, and its replacement takes them again
 - A workspace the factory no longer knows counts as released, described from the stored row

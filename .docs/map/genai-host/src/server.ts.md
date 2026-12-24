@@ -24,7 +24,6 @@ State:
 - factory-grants.json and thread-config-versions.pi.json in the tool state directory
 
 Facts:
-- The slow-request log leaves out `/engine/call`: the engine bridge logs those calls itself, by method, and a second line would repeat them
 - It exits with an error at start when pi cannot be run or the tool server cannot open
 - The Pi version is fixed at start: after a Pi update health reports the old one until a restart
 - One websocket handler serves engine events and the browser stream; the socket's data decides which one gets a frame
@@ -49,20 +48,21 @@ Facts:
 - [`genai-host/src/tools/browserStream.ts`](tools/browserStream.ts.md)
 - [`genai-host/src/tools/childEnv.ts`](tools/childEnv.ts.md)
 - [`genai-host/src/tools/host.ts`](tools/host.ts.md)
+- [`genai-host/src/tools/process.ts`](tools/process.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:50` |
-| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:52-61` |
-| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `genai-host/src/server.ts:97-102` |
-| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:105-152` |
-| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `genai-host/src/server.ts:84-94` |
+| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:51` |
+| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:53-62` |
+| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `genai-host/src/server.ts:100-105` |
+| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:108-155` |
+| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `genai-host/src/server.ts:87-97` |
 
 <a id="interface-Health"></a>
 
-**`Health`** · `genai-host/src/server.ts:50` · type · ×0 files · ×0 uses
+**`Health`** · `genai-host/src/server.ts:51` · type · ×0 files · ×0 uses
 
 ```ts
 export type Health
@@ -72,7 +72,7 @@ What `GET /health` answers: redeploy.sh compares `piVersion` with the installed 
 
 <a id="interface-ServerOptions"></a>
 
-**`ServerOptions`** · `genai-host/src/server.ts:52-61` · type · ×0 files · ×0 uses
+**`ServerOptions`** · `genai-host/src/server.ts:53-62` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServerOptions
@@ -80,7 +80,7 @@ export type ServerOptions
 
 <a id="interface-piVersion"></a>
 
-**`piVersion`** · `genai-host/src/server.ts:97-102` · function · ×0 files · ×0 uses
+**`piVersion`** · `genai-host/src/server.ts:100-105` · function · ×0 files · ×0 uses
 
 ```ts
 export async function piVersion(piBin: string): Promise<string>
@@ -90,7 +90,7 @@ The version `piBin --version` reports (its last word).
 
 <a id="interface-startServer"></a>
 
-**`startServer`** · `genai-host/src/server.ts:105-152` · function · ×0 files · ×0 uses
+**`startServer`** · `genai-host/src/server.ts:108-155` · function · ×0 files · ×0 uses
 
 ```ts
 export function startServer({
@@ -108,7 +108,7 @@ Serve every route behind the Origin and bearer check (C3, C1).
 
 <a id="interface-watchEventLoop"></a>
 
-**`watchEventLoop`** · `genai-host/src/server.ts:84-94` · function · ×0 files · ×0 uses
+**`watchEventLoop`** · `genai-host/src/server.ts:87-97` · function · ×0 files · ×0 uses
 
 ```ts
 export function watchEventLoop(log: (message: string) => void = console.warn, clock: () => number = () => performance.now()): () => void

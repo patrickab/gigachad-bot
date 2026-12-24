@@ -2,15 +2,15 @@
 
 Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt.
 
-A steer is a message the agent reads during its running turn; a follow-up waits and becomes the next turn. This module decides where each message goes and keeps the list of messages the agent has not read yet. It also answers how turns ended and what the ended ones used in total.
+A steer is a message the agent reads during its running turn; a follow-up waits and becomes the next turn. This module decides where each message goes and keeps the list of messages the agent has not read yet. It also adds up what a session's completed turns used.
 
 Consumes:
-- The shared session state, which runs the turns, tells when one ends and gives a session's conversation
+- The shared session state, which runs the turns and tells when one ends
 - Pi's queue updates, which show which steers were read
 
 Provides:
 - Sending in all three ways, waiting for a turn's result, interrupting and the list of pending messages
-- The token and cost sums of a session's completed turns, from one build of its conversation
+- The summed token usage and cost of a session's completed turns
 - An event with the new list whenever the pending messages change
 - A signal right before an interrupt empties Pi's queue, so injected context can be kept
 
@@ -18,12 +18,15 @@ Invariants:
 - Follow-ups are held here and never in Pi's own queue, each with its turn id fixed when it was queued
 - A steer is sent between two Pi events, so it cannot race the end of the turn
 - An interrupt drops all pending messages and empties Pi's queue before it aborts, so nothing starts or is read after the stop
-- The session sums leave the running turn out by its key, not by its result: between two steps its messages read as a completed turn
+- The usage sum leaves the running turn out by its key: between two steps its messages read as a completed turn
 
 State:
 - Pending messages and dropped turns per session, in memory; a service restart forgets held follow-ups
 
 Facts:
+- The usage sum builds the conversation once for all turns
+- The turn key is chosen here for every send, so a caller that repeats a send after a lost answer gives the agent the message twice
+- After a service crash no event says that the pending messages are gone
 - A steer whose turn already ended becomes a turn of its own
 - A plain send during a running turn is refused, not queued
 - A turn still starting is cancelled before Pi sees it, so the file never names it

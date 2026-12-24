@@ -43,7 +43,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 ├── .python-version                               Pins the Python version used for the repository's virtual environment to 3.12.
 ├── .repomixignore                                Lists committed files left out when the repository is packed into one text for an agent (repomix).
 ├── .vscode/                                      Launch configuration for developers who open this repository in the Visual Studio Code editor.
-│   └── launch.json                               ?
+│   └── launch.json                               Debugger launch settings for Visual Studio Code: run the open test file, or a Streamlit app.
 ├── AGENTS.md                                     The rules every coding agent follows here: dev server, testing, packages, and which document to read when.
 ├── CONTEXT.md                                    The project's glossary: what memory, session, chat session and code session mean, and which words to avoid.
 ├── DECISIONS.md                                  Generated log of the decisions behind the agent factory, memory store and repository map, with their reasons.
@@ -445,7 +445,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── toolServer.ts                 Conformance tests that tools served by harness-bridge work end to end from inside an agent session.
 │   │   │   │   ├── transcript.ts                 Conformance tests for reading a session's stored conversation: order, tool results, ids and paging.
 │   │   │   │   ├── turnControl.ts                Conformance tests for controlling a running turn: interrupting, steering into it and queueing behind it.
-│   │   │   │   ├── turns.ts                      Conformance tests for turns run to their end: their result, their token usage and the session's usage sums.
+│   │   │   │   ├── turns.ts                      Conformance tests for turns run to their end: their result, their token usage and the session's state afterwards.
 │   │   │   │   └── usage.ts                      Conformance tests for a harness's subscription meters, the readings of how much of a plan is used.
 │   │   │   ├── contextBreakdown.ts               Works out what fills an agent's context window: prompt, context files, tools, skills and conversation, in tokens.
 │   │   │   ├── contract.ts                       Defines the engine contract: every operation, data type and error apps use to run and follow agent sessions.
@@ -526,9 +526,9 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   └── types.ts                      Types of the tool server kit: how a consumer defines tools, starts the server and grants threads access.
 │   │   │   └── values.ts                         Small shared helpers of harness-bridge: checking plain objects, lenient JSON parsing and paging through lists.
 │   │   └── tsconfig.json                         TypeScript settings for type-checking harness-bridge's source and tests.
-│   └── memory-store/                             Package for what agents remember: file-based memory, the repository map and long-term memory about the user.
+│   └── memory-store/                             Package for what agents remember: file-based memory, repository map, memory about the user, exploration findings.
 │       ├── .gitignore                            Keeps run output and installed dependencies of the memory-store package out of git.
-│       ├── README.md                             Guide to memory-store, the file-based memory for agents: terms, command line, library, changelog and user memory.
+│       ├── README.md                             Guide to memory-store, the file-based memory for agents: terms, command line, library and the plugins built on it.
 │       ├── apps/                                 Holds the desktop application of the memory-store package: a Linux window for browsing repository maps.
 │       │   └── repo-map-explorer/                Linux desktop app that shows the repository map explorer of a chosen server in a window of its own.
 │       │       ├── .gitignore                    Keeps the explorer desktop app's build output and generated files out of git.
@@ -546,8 +546,8 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │       ├── src/                          The native program of the explorer desktop app: its window, its settings and the guard over which pages it shows.
 │       │       │   └── main.rs                   The explorer desktop app itself: opens its one window, guards which pages it shows and keeps its settings.
 │       │       └── tauri.conf.json               Tauri configuration of the explorer desktop app: identity, page bundle, content security and packaging.
-│       ├── package.json                          Package manifest of memory-store: its two commands, four library entries, scripts and dependencies.
-│       ├── ts/                                   Stores agents' memory as plain files, and builds the repository map, user memory and merge changelog on top of it.
+│       ├── package.json                          Package manifest of memory-store: its two commands, five library entries, scripts and dependencies.
+│       ├── ts/                                   Stores agents' memory as plain files; repository map, user memory, changelog and exploration findings build on it.
 │       │   ├── changelog/                        Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
 │       │   │   └── index.ts                      Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
 │       │   ├── cli/                              The `memory-store` command line tool, with which agents create, list, read and change their file-based memory.
@@ -557,7 +557,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   ├── log/                              Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state.
 │       │   │   ├── index.ts                      Entry of the append-only log part of memory-store.
 │       │   │   └── records.ts                    Append-only logs of typed records: every change is kept as a line and the current state is replayed from it.
-│       │   ├── plugin-kit.ts                     The only door through which the repository map, user memory and changelog may use the memory-store core.
+│       │   ├── plugin-kit.ts                     The only door through which the repository map, user memory, changelog and exploration may use the memory-store core.
 │       │   ├── render/                           Shared helpers for generated documentation: print a tree of paths as text and keep a folder of pages in sync.
 │       │   │   ├── sync.ts                       Makes a folder hold exactly a given set of generated pages, writing changed ones and removing leftovers.
 │       │   │   └── tree.ts                       Renders a tree of paths as nested bullets with a one-line description each.
@@ -746,6 +746,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   ├── pi.py                             Supporting HTTP API of the agent chat tab: start folders, file mentions, pasted videos, packages and user memory.
 │   │   │   ├── plugins.py                        HTTP and WebSocket API that lists projects' plugins, serves their pages and runs their actions.
 │   │   │   ├── projects.py                       HTTP routes for projects: list, create, rename, archive and delete them, and edit their kanban cards and chat tabs.
+│   │   │   ├── repo_map.py                       The repo-map explorer inside the app: a read-only proxy to the machine's explorer service (`repo-map-explorer.service`).
 │   │   │   ├── schemas.py                        Request and response shapes that several backend route files share: acknowledgements, chats, file listings and canvases.
 │   │   │   ├── share_links.py                    HTTP routes for share links: owners create and revoke them, guests open the one shared file or canvas without a login.
 │   │   │   ├── sync.py                           Live stream that tells a user's open devices which of their documents and other resources changed.
@@ -1456,7 +1457,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── resource.ts               The shared cache for a value read from the backend, so many views share one copy and one request.
 │   │   │   │   │   ├── resources.ts              Holds the app-wide backend values (models, prompts, projects, documents, mounts, chats) and keeps them current.
 │   │   │   │   │   ├── sessionRows.ts            Provides the rows of every agent session list, with status dots, unread marks, forks and search.
-│   │   │   │   │   ├── threadLists.ts            Shares the catalogue of agent engines and their models, and starts or forks agent threads.
+│   │   │   │   │   ├── threadLists.ts            Shares the user's agent thread lists and the catalogue of agent engines and models, and starts or forks threads.
 │   │   │   │   │   ├── threadTypes.ts            Defines the thread and transcript shapes every agent view renders, whichever engine runs the thread.
 │   │   │   │   │   ├── threadUsage.ts            Shares an agent thread's token and cost sums between views and adds each ended turn to them.
 │   │   │   │   │   ├── threadWorkspace.ts        Shares and polls the state of an agent thread's code workspace and preview while a view watches it.

@@ -57,6 +57,7 @@ Facts:
 
 ## Imported by
 
+- [`genai-host/src/server.ts`](../server.ts.md)
 - [`genai-host/src/tools/browserSessions.ts`](browserSessions.ts.md)
 - [`genai-host/src/tools/host.ts`](host.ts.md)
 - [`genai-host/src/tools/index.ts`](index.ts.md)
@@ -66,10 +67,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`toolsStateDir`](#interface-toolsStateDir) | constant | ×2 | ×2 | The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own. | `genai-host/src/tools/process.ts:61` |
+| [`endTerminals`](#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:97-99` |
 | [`processTools`](#interface-processTools) | constant | ×1 | ×1 | The `terminal` tool with the production state directory and tmux socket; its watcher runs for genai-host's lifetime. | `genai-host/src/tools/process.ts:94` |
 | [`ProcessTools`](#interface-ProcessTools) | type | ×0 | ×0 |  | `genai-host/src/tools/process.ts:52-58` |
 | [`ProcessToolsOptions`](#interface-ProcessToolsOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/process.ts:42-50` |
-| [`createProcessTools`](#interface-createProcessTools) | function | ×0 | ×0 | The `terminal` tool over `options`, and its watcher, already running. | `genai-host/src/tools/process.ts:143-455` |
+| [`createProcessTools`](#interface-createProcessTools) | function | ×0 | ×0 | The `terminal` tool over `options`, and its watcher, already running. | `genai-host/src/tools/process.ts:148-459` |
 
 <a id="interface-toolsStateDir"></a>
 
@@ -80,6 +82,16 @@ export const toolsStateDir
 ```
 
 The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own.
+
+<a id="interface-endTerminals"></a>
+
+**`endTerminals`** · `genai-host/src/tools/process.ts:97-99` · function · ×1 files · ×1 uses
+
+```ts
+export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<void>
+```
+
+End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine.
 
 <a id="interface-processTools"></a>
 
@@ -109,7 +121,7 @@ export type ProcessToolsOptions
 
 <a id="interface-createProcessTools"></a>
 
-**`createProcessTools`** · `genai-host/src/tools/process.ts:143-455` · function · ×0 files · ×0 uses
+**`createProcessTools`** · `genai-host/src/tools/process.ts:148-459` · function · ×0 files · ×0 uses
 
 ```ts
 export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions): ProcessTools

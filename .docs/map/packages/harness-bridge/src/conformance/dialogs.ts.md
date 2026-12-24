@@ -10,13 +10,13 @@ Consumes:
 Provides:
 - Proof that a dialog can be answered from another connection than the one that sees it
 - Proof that a dialog ends exactly once, and as cancelled when its turn is interrupted
-- Proof that a consumer following all sessions sees a dialog open and end, live and on a resume
+- Proof that dialog events replay exactly on a resume from before the request
 - Proof that an answer of the wrong kind or outside the options rejects `invalid_input` and leaves the dialog open
 
 Facts:
 - `timeoutMs` is never asserted: an engine may carry the harness's timeout or not
 - A cancelled dialog completes its turn; only an interrupt ends the turn as interrupted
-- The all-sessions test reads up to the session's return to idle, so a missing dialog event fails at once instead of timing out
+- Every case has one open dialog per session; several at once are not covered
 
 ## Directory
 

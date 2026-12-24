@@ -23,6 +23,9 @@ State:
 - The conversation fed so far, in memory
 
 Facts:
+- An extension's custom message other than an injected context, a fold or a prune gives no item, so no consumer sees it, whatever its `display` says
+- A tool result's `details` (an edit's diff, an extension's card) are dropped: only its text and images reach consumers
+- No `native` and no `subagent` item is ever made here
 - The live path must feed a turn marker or steer mark before the user message it places; the stored path reads all steer marks first
 - A user message without marker or steer mark starts a terminal turn and needs its entry id, which only the stored path has
 - A turn without an end has no result here; the service reads it as running or as failed when no process runs it

@@ -1,20 +1,19 @@
 # `packages/harness-bridge/src/conformance/turns.ts`
 
-Conformance tests for turns run to their end: their result, their token usage and the session's usage sums.
+Conformance tests for turns run to their end: their result, their token usage and the session's state afterwards.
 
 Consumes:
 - The subject's `reportsTurnUsage` flag, which decides whether token counts or null are expected
-- The subject's scenarios for a reply, a slow reply, a failing and a busy turn
+- The subject's reply, fail, busy and slow-reply scenarios, for the tests of a session's summed usage
 
 Provides:
 - Proof that a session is idle, unarchived, unpinned and titled after its first turn
 - Proof that the awaited result and the turn's end event are equal, usage included
-- Proof that the session sums equal the added usages of its turns, without the running, failed and interrupted ones
+- Proof that a session's summed usage equals its completed turns' usages, with failed, interrupted and running turns counting nothing
 
 Facts:
-- A harness that does not report token counts must answer null usage for a turn, but zeros and a null cost for the session sums
-- The first tests send plain text instead of a scenario, so a subject's harness must complete on a message it does not recognise
-- No scenario holds a turn between two finished steps; that case of the session sums is tested for Pi only, in `test/pi/turnControl.test.ts`
+- The single-turn tests send plain text instead of a scenario, so a subject's harness must complete on a message it does not recognise
+- A turn caught between two finished steps is not tested here: no scenario can hold a turn there
 
 ## Directory
 

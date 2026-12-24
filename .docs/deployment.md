@@ -167,6 +167,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 - **Never bind FastAPI to a LAN, Tailnet or wildcard address.**
 - Starts after `gigachad-bot-genai-host.service`, reaching it via `GIGACHAD_GENAI_HOST_URL=http://127.0.0.1:8301`, set in its unit, **not** in `$ENV`: development's genai-host holds the default `127.0.0.1:8300`.
 - Starts the stateless LikeC4 service, points `C4_SERVICE_URL` at it, stops it on exit; `npm ci` against its lockfile on each start. If unavailable, architecture routes return 503, everything else works.
+- Serves the repo map's explorer (`repo-map-explorer.service`, `127.0.0.1:4350`, another address through `REPO_MAP_EXPLORER_URL`) in the factory's Docs view; only that view needs it.
 
 Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not parse credentials).
 
