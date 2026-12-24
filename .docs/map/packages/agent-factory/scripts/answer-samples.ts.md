@@ -21,7 +21,7 @@ State:
 - Overwrites the two generated files in `src/`
 
 Facts:
-- The answers test fails after a change of an answer until this script has run
+- The answers test fails after a change of a sample answer until this script has run; after a removed or retyped path it goes on failing until that answer's version is raised too
 - A newly published action has to be added to the type list written inside this script, not only to the fixtures
 - Without a committed shape file every entry counts as new
 

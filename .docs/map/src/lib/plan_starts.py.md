@@ -1,6 +1,28 @@
 # `src/lib/plan_starts.py`
 
-Approved plans whose start was missed (machine off, process died) start without any chat or client open: a background…
+Background job that has the agent factory start approved plans whose start was missed.
+
+An approved plan of the agent factory, which has coding agents build changes, can miss its start when the machine is off or a process died. The backend runs this job for its lifetime, so such plans start without any chat or client open. At startup and then every five minutes it asks the factory for its registered repositories and has it start the due plans of each.
+
+Consumes:
+- The factory's `repos.list` answer: the registered repositories
+- The factory's `plans.start` called without a plan: the factory decides what is due, starts it and answers each plan with its error, if any
+
+Provides:
+- Start and stop of the job for the backend's lifespan
+- One sweep over the registered repositories that goes on when one of them fails
+
+Invariants:
+- Sweeps of several backend workers may overlap: this relies on the factory starting a plan only once
+- The caller must not start the job in a preview's backend, which would start plans of the user's real repositories; nothing here checks that
+
+State:
+- Per process: the background task, and the last failure message of each repository
+
+Facts:
+- A repository whose call fails is logged once and again only when its message changes or after a success, so a deleted repository does not fill the log
+- That limit covers failed calls only: a due plan whose start failed, and a failed listing of the repositories, are logged on every sweep
+- A factory release that refuses `plans.start` without a plan shows up as such a failed call per repository
 
 ## Directory
 

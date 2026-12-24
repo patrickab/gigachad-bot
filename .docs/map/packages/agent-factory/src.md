@@ -43,10 +43,10 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`workspace/`](src/workspace.md)                  | Gives agents outside the factory a long-lived branch and folder, keeps it current, reviews it and lands it. |
 | [`agent-call.ts`](src/agent-call.ts.md)           | Command that runs one factory tool call for an agent thread, in a process of its own, and prints the result. |
 | [`answer-samples.ts`](src/answer-samples.ts.md)   | Generated sample answers of the factory's published read actions, type-checked against the answer contract. |
-| [`answer-shapes.json`](src/answer-shapes.json.md) | Committed snapshot of the JSON shape of each answer the factory publishes to clients, to notice breaking changes. |
+| [`answer-shapes.json`](src/answer-shapes.json.md) | Committed JSON shape of each versioned answer the factory publishes to clients, to notice breaking changes. |
 | [`answers.ts`](src/answers.ts.md)                 | Defines the data types of the factory's published answers: waves, plans, brainstorms, insights, workspaces, map views. |
 | [`cli.ts`](src/cli.ts.md)                         | The `factory` command: runs any factory action from the shell and answers as text or JSON. |
-| [`core.ts`](src/core.ts.md)                       | The factory's public programming interface: the one module clients import to run factory actions. |
+| [`core.ts`](src/core.ts.md)                       | The factory's public programming interface: the package's main export, for running factory actions from code. |
 | [`release.ts`](src/release.ts.md)                 | Promotes, rolls back and reports releases: which built version of the factory this machine actually runs. |
 | [`test-preload.ts`](src/test-preload.ts.md)       | Test setup loaded before every test file: keeps tests off the machine's real factory and removes what they leave behind. |
 

@@ -12,6 +12,7 @@ Consumes:
 - The factory's test slots and job limits, when the `factory` command offers them
 - factory/suite_times.py, which wraps the test command of a suite that runs in full and prints the --times report
 - The network, mise and the WebKitGTK headers, for the desktop build only
+- The caller's machine file, read through scripts/machine-settings.sh for the core count; not read when FACTORY_TEST_JOBS is set
 
 Provides:
 - Exit 0 for passed, 1 for a failed step, 75 for a broken environment, which the factory does not hand to the coder
@@ -29,6 +30,7 @@ Invariants:
 - A pass of a narrowed run never counts for the whole step under --reuse, and a narrowed suite records no test times
 - The time measurement sits inside `factory slot`, so waiting for a slot is not counted
 - The main checkout's packages are never installed or changed here, only a worktree's own
+- Steps get a GIGACHAD_MACHINE_FILE that does not exist; `factory slot` itself gets the caller's, since it books cores by it, and hides it again from its command
 
 State:
 - A temp folder gates.<random> per run, the TMPDIR of its steps, which also carries the requests to the owner process
@@ -38,10 +40,10 @@ State:
 
 Facts:
 - Every process whose TMPDIR is the run's folder is killed when the run ends: a daemon that must outlive it needs another TMPDIR
-- The clean environment drops FACTORY_SLOTS, PI_CODING_AGENT_DIR and XDG_RUNTIME_DIR: a `factory slot` started from here sizes the test queue by the default rule and uses the factory home below ~/.pi/agent
+- The clean environment drops PI_CODING_AGENT_DIR and XDG_RUNTIME_DIR: a `factory slot` started from here uses the factory home below ~/.pi/agent
 - Bun suites get a limit of 60 s per test here instead of bun's 5 s; a setDefaultTimeout in a preload or test file and a test's own limit win over it, so agent-factory keeps the limit of its preload
 - A plain `bun test` in a package has bun's 5 s limit and can fail on a loaded machine where this script passes
-- A suite runs on at most 10 workers, fewer on small machines, unless a test slot's FACTORY_TEST_JOBS says otherwise
+- A suite runs on every core of the machine but one, at most 10, unless FACTORY_TEST_JOBS says otherwise
 - The packages suite records times only when every package runs in full
 - --affected is what blocks a merge; it leaves out lint. With FACTORY_OWN_TESTS=1 only the test files the change holds run
 - Without a merge base, --changed and --affected run every step including desktop and lint, although the header comment excludes desktop
@@ -54,6 +56,7 @@ Facts:
 - agent-factory's end-to-end scenarios run here only when named; the full, --changed and --affected runs leave them out
 - Named tests print the last 200 lines of each step, not the full output the header comment promises
 - The step list in the header comment omits `packages`, which is a step and runs by default
+- A refused machine file ends every run that selected a step with 75, also one without tests such as lint, unless FACTORY_TEST_JOBS is set
 
 ## Directory
 

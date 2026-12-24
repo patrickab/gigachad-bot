@@ -2,28 +2,28 @@
 
 Runs the read-only agents (reviewer, orchestrator, architect, scout, committer) and returns how each run ended.
 
-These agents read a checkout but must never change it. A run leases a working folder, starts the agent either as a thread of the agent engine or in a warm Pi process, collects its events and undoes any change it made. Callers get the events, the end state, the list of changed files and, on the engine, a typed result.
+These agents read a checkout but must never change it. A run leases a working folder, starts the agent either as a thread of the agent engine or in a warm Pi process, collects its events and undoes the changes it made to files git does not ignore. Callers get the events, the end state, the list of changed files and, on the engine, a typed result.
 
 Consumes:
 - The pool of reading folders: a bare checkout at a detached commit, nothing installed, never a coder's pi-slot
-- The agent engine when it is connected, else the Pi host of the folder
+- The agent engine when the configuration runs agents on it and it can be reached, else the Pi host of the folder
 - The role's file, its composed context and the machine's tool server for its tools
 - The machine's global place file and the repository's committed `.agents/place.md`, layered with the role file into a new thread's setup
 
 Provides:
 - One run of a read-only role with automatic reruns after the provider's rate limit
-- A guarantee that the folder is put back when the agent changed it, with the changed paths reported so callers can void the run
+- The folder put back when the agent changed it, with the changed paths reported so callers can void the run; a changed file that git ignores is neither noticed nor put back
 - The lease of a reading folder around a run, released whatever happens; a session gets its last folder back while it is free
 - The recorded wait for that folder, with the reading folders then in use (its own included) and their cap
-- A tool server wrapper that writes a thread's record before its first turn
+- A tool server wrapper that writes a thread's record before its first turn, as its tool grant is bound; a thread without a grant, such as the committer's, gets no record
 
 Invariants:
 - The folder must be at a detached checkout: with a branch checked out, a merge during the run would look like the agent's edit
 - The agent launch is recorded before the agent starts, reruns included
-- A resumed session keeps the system prompt file written when it started, whatever the role's prompt says now
+- A resumed session keeps the system prompt file written when it started, whatever the role's prompt says now; only a missing file is written again
 - Scout, reviewer, architect and committer calls each start their own thread and revoke it afterwards, so a reviewer never sees an earlier review's diff; the orchestrator keeps its thread
 - The `factory` tools of a thread come from the role file, never from what a place file asks
-- The run's harness, model and thinking level win over every place file
+- The run's harness, model and thinking level win over every place file; a run without a thinking level, such as a scout's, takes the one a place file sets
 - An engine error during a turn ends the run as failed instead of throwing, so the folder is still compared and put back
 
 State:
@@ -34,7 +34,7 @@ Facts:
 - Runs have no time limit: only a cancel ends one early
 - Five reruns wait from one minute doubling, about 31 minutes in all; `FACTORY_RATE_LIMIT_WAIT_MS` sets the first wait
 - On the engine, events are delivered only after the turn ended; on Pi they arrive live
-- A turn that ends without a valid typed result is asked for it outside the conversation, and that cost is recorded with the session
+- A turn whose typed result is missing or invalid is asked for it outside the conversation, and that cost is recorded with the session; a turn that ended on an error or a cancel is not asked
 - A first turn that failed counts as completed, without usage, when the thread still gave its typed result on being asked
 - The global place file is resolved from `$HOME` at each start, because the library default keeps the home the process started with, which breaks tests with their own home
 - A grant left over from a failed start must be revoked here, or the machine-wide tool server keeps it for its lifetime

@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/task/ops.ts`
 
-Operations of one task: start, retry, cancel, route messages, end rounds, merge; shared by both coder hosts.
+Carries out what happens to one factory task: start, retry, cancel, take a message, end a round, merge.
 
 A task's coder runs either inside Pi or as a thread on the agent engine. Both hosts call these operations, so a task behaves the same whichever runs it. They tie the round pipeline to git, the task's log and the wave (a group of tasks merged together) it belongs to.
 
@@ -10,7 +10,7 @@ Consumes:
 - The JSON payload of `/factory start` and the wave reviewer's verdict in `/factory reviewed`
 
 Provides:
-- Expected failures come back as `{ ok: false }` instead of an exception; showing them is the host's job
+- Expected failures of a task command come back as `{ ok: false }` instead of an exception; showing them is the host's job
 - One decision on what a message does in each task state, so no host tests the state itself
 - A round's end in two calls: `endRound` runs its steps, `settleRun` rests the task and says whether its merge is due
 - Recovery of a task whose session died: a merge that landed is recorded as merged, anything else ends `blocked`
@@ -26,16 +26,19 @@ State:
 
 Facts:
 - The start checks payload, git, config and model before its first entry; a failure while the first message is built comes after the task is recorded `running` and is only returned as an error
-- The answer to an open question continues the same round without a rebase; every other message to a resting task commits the worktree and rebases it first
+- The answer to an open question continues the same round without a rebase; another message that opens a run on a resting task commits the worktree and rebases it first
+- A rebase the coder left in progress is kept as it is and opens a `conflict` round
 - A task on a stack commit (built on another task's unmerged work) is not rebased when a run opens: only its merge takes it off the stack
+- A merge runs `gates` and `task_gates`; for a wave's task `gates_at_task_merge: false` drops `gates`, and its tests are only the files it changed. The wave runs `merge_gates`
+- Fast-lane tasks ran no gates in their rounds, so their merge must not skip any as already passed
 - The coder is asked for a commit message when the title is not conventional, on a follow-up run after a merge, or, outside a wave, whenever the repository keeps a changelog
 - Files changed since the commit message was asked for void the answer: the round's steps run again
 - The coder's commit subject becomes the title of a task launched with a plain-words title, unless the task already merged once
 - When git cannot tell whether an interrupted merge landed, the task ends `blocked` with an `infra:` reason, since a retry could repeat a landed merge
 - A failed map render or an `after_land` hook that does not start never undoes the merge: the task stays `done` and its reason names the cause
-- The main checkout's `git status` is recorded at the start, so work a coder left there by mistake blocks the task instead of ending it done
+- The main checkout's `git status` is recorded at the start, so work a coder left there by mistake blocks the task instead of ending it done; a file already listed with the same status at the start is not noticed
 - After `disposed` is set a merge in flight writes no more entries; the next session start reconciles the task
-- Fast-lane tasks ran no gates in their rounds, so their merge must not skip any as already passed
+- Confirming carried map notes and logging map use after a round never block the task: their failures are dropped
 
 ## Directory
 

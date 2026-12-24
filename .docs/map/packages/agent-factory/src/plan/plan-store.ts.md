@@ -2,7 +2,7 @@
 
 Creates and reads a plan's store, branch and specifications, and merges the target branch into the plan's branch.
 
-Each plan has one store per repository, with a central branch and worktree on which its waves build. This file sets them up, answers questions about a plan's specifications and waves, and holds the one way a source branch is merged into a branch forked from it. Approval, landing, wave start and retry, and target sync all build on it.
+Each plan has one store per repository, with a central branch and worktree on which its waves build. This file sets them up, answers questions about a plan's specifications and waves, and holds the one way a plan's central branch or a wave branch gets its source merged in while work goes on. Approval, landing, wave start and retry, and target sync all build on it.
 
 Consumes:
 - The plan record and the specifications in the brainstorm that the plan names
@@ -15,13 +15,13 @@ Provides:
 - The removal of a branch and worktree that a cut-off creation left
 - The order in which a plan's stores land, built-on repositories first
 - The Markdown of a specification that serves as its wave's goal
-- The plan-specific steps that declaring and updating a wave need
+- The plan-specific steps that declaring, updating and retrying a wave need
 - Whether a plan has landed with no wave declared since
 
 Invariants:
 - A store is created only after the plan record claimed it: creation deletes an existing branch of the plan's name as a leftover
 - A leftover branch holding commits its base lacks is refused, never deleted
-- The sync of a source into a forked branch lives only here; wave branches use it as well
+- The sync of central and wave branches with their source lives here; task and workspace worktrees sync in `task/worktree-sync.ts`, and a landing merges a target that moved meanwhile in `task/merge.ts`
 - A sync never rewrites the branch: nothing, a fast-forward, or a merge commit with the branch as first parent
 - A branch that moved during a sync is read again, up to a fixed number of attempts
 
@@ -29,11 +29,13 @@ State:
 - The central branch and its worktree in the repository; the plan's identity is in the store's plan log
 
 Facts:
-- A store exists as a plan only once its plan log has a declaration; a store directory without one is completed by the creation
-- Any change of the specification Markdown changes the goal of every open wave at the next approval
+- A store exists as a plan only once its plan log has a declaration
+- Any change of the specification Markdown changes, at the next approval, the goal of every specification's wave that still takes one: not reviewing, merging, merged or cancelled
 - `map` and `brainstorm` are no valid plan names: stores of these names exist per repository
 - A cycle among specifications written after the approval makes the landing order throw
 - A sync conflict is an answer and not an error: the caller decides what to do with it
+- Uncommitted worktree changes that do not apply on the synced tip fail the plan's sync; the landing uses the variant that answers them instead
+- The last ended wave is meaningful only when a wave is final: with open waves alone it still answers one of them
 
 ## Directory
 

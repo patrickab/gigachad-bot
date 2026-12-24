@@ -2,7 +2,7 @@
 
 Defines the messages the Pi service and its clients exchange over their socket.
 
-Both sides use it to encode and decode calls, results, failures and events, one JSON line each. It also carries the rule by which a newer client can replace an older service.
+Both sides use it to encode and decode calls, results, failures and events, one JSON line each. It also carries the version number and the fixed core methods by which a newer client can replace an older service.
 
 Consumes:
 - The engine contract's error type and its codes
@@ -11,17 +11,18 @@ Provides:
 - Frames in which byte arrays and complete engine errors survive the way
 - The three core methods every service version answers: greeting, replacement and stop
 - The protocol version by which a client recognises an older service
-- A splitter that turns text chunks into complete lines
+- A splitter that turns text chunks into complete, non-empty lines
 
 Invariants:
 - The core methods never change shape, since clients of other versions depend on them
-- The version is raised when an existing method or a core method changes shape; a new method needs no raise, because the client compares the method list
+- The version is raised when an existing or core method changes shape or a scope carries other events; a new method needs no raise, because the client compares the method list
 
 Facts:
-- No frame ends a single event subscription from the service's side: it ends by a failure, an unsubscribe or the closed connection
-- The line splitter joins the held partial line with each chunk and splits it again, so a very long line costs more than its length
+- A single event subscription ends by a failure, an unsubscribe or the closed connection; the service has no frame for a normal end
+- The line splitter searches only the new chunk: searching the held partial line again would cost the square of its length
+- Bytes are decoded only in a line that contains their tag, since checking every value of every frame is costly
 - Sending a set or a map throws, since JSON would silently turn it into an empty object
-- A line that is no JSON decodes to null, the reaction is the receiver's
+- A line that is no JSON decodes to null; the reaction is the receiver's
 
 ## Directory
 

@@ -49,10 +49,12 @@ Facts:
 | [`READ_CHUNK_BYTES`](#interface-READ_CHUNK_BYTES) | constant | ×0 | ×0 |  | `src/lib/thread_shell.py:35` |
 | [`SHELL_TIMEOUT_SECONDS`](#interface-SHELL_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/thread_shell.py:34` |
 | [`SHELL_TOOL`](#interface-SHELL_TOOL) | constant | ×0 | ×0 |  | `src/lib/thread_shell.py:31` |
-| [`ShellRun`](#interface-ShellRun) | class | ×0 | ×0 | A finished command: `exit_code` is None when it was killed for its timeout. | `src/lib/thread_shell.py:39-44` |
-| [`run_shell`](#interface-run_shell) | function | ×0 | ×0 | Run *command* in *cwd*; `OSError` when the folder is gone or bash, or bubblewrap for a read-only run, cannot start. | `src/lib/thread_shell.py:78-104` |
-| [`shell_part`](#interface-shell_part) | function | ×0 | ×0 | The UI-only part recording *run*; a context run waits for the thread's next send. | `src/lib/thread_shell.py:114-124` |
-| [`with_context`](#interface-with_context) | function | ×0 | ×0 | *text* after the pending parts: `!` runs as Pi gives them to the model, and script errors of widgets. | `src/lib/thread_shell.py:127-130` |
+| [`ShellRun`](#interface-ShellRun) | class | ×0 | ×0 | A finished command: `exit_code` is None when it was killed for its timeout. | `src/lib/thread_shell.py:41-46` |
+| [`may_hold_context`](#interface-may_hold_context) | function | ×0 | ×0 | Whether *message* may hold a block of `with_context`: a cheap check before `split_context` compares the stored parts. | `src/lib/thread_shell.py:135-137` |
+| [`run_shell`](#interface-run_shell) | function | ×0 | ×0 | Run *command* in *cwd*; `OSError` when the folder is gone or bash, or bubblewrap for a read-only run, cannot start. | `src/lib/thread_shell.py:80-106` |
+| [`shell_part`](#interface-shell_part) | function | ×0 | ×0 | The UI-only part recording *run*; a context run waits for the thread's next send. | `src/lib/thread_shell.py:116-126` |
+| [`split_context`](#interface-split_context) | function | ×0 | ×0 | The parts `with_context` put before the text of *message*, and the text; compared whole, for an output can hold any… | `src/lib/thread_shell.py:140-148` |
+| [`with_context`](#interface-with_context) | function | ×0 | ×0 | *text* after the pending parts: `!` runs as Pi gives them to the model, and script errors of widgets. | `src/lib/thread_shell.py:129-132` |
 
 <a id="interface-MAX_OUTPUT_BYTES"></a>
 
@@ -96,7 +98,7 @@ SHELL_TOOL
 
 <a id="interface-ShellRun"></a>
 
-**`ShellRun`** · `src/lib/thread_shell.py:39-44` · class · ×0 files · ×0 uses
+**`ShellRun`** · `src/lib/thread_shell.py:41-46` · class · ×0 files · ×0 uses
 
 ```python
 class ShellRun
@@ -104,9 +106,19 @@ class ShellRun
 
 A finished command: `exit_code` is None when it was killed for its timeout.
 
+<a id="interface-may_hold_context"></a>
+
+**`may_hold_context`** · `src/lib/thread_shell.py:135-137` · function · ×0 files · ×0 uses
+
+```python
+def may_hold_context(message: str) -> bool
+```
+
+Whether *message* may hold a block of `with_context`: a cheap check before `split_context` compares the stored parts.
+
 <a id="interface-run_shell"></a>
 
-**`run_shell`** · `src/lib/thread_shell.py:78-104` · function · ×0 files · ×0 uses
+**`run_shell`** · `src/lib/thread_shell.py:80-106` · function · ×0 files · ×0 uses
 
 ```python
 async def run_shell(command: str, cwd: Path, *, is_read_only: bool = False) -> ShellRun
@@ -116,7 +128,7 @@ Run *command* in *cwd*; `OSError` when the folder is gone or bash, or bubblewrap
 
 <a id="interface-shell_part"></a>
 
-**`shell_part`** · `src/lib/thread_shell.py:114-124` · function · ×0 files · ×0 uses
+**`shell_part`** · `src/lib/thread_shell.py:116-126` · function · ×0 files · ×0 uses
 
 ```python
 def shell_part(command: str, run: ShellRun, is_context: bool) -> UiPart
@@ -124,9 +136,19 @@ def shell_part(command: str, run: ShellRun, is_context: bool) -> UiPart
 
 The UI-only part recording *run*; a context run waits for the thread's next send.
 
+<a id="interface-split_context"></a>
+
+**`split_context`** · `src/lib/thread_shell.py:140-148` · function · ×0 files · ×0 uses
+
+```python
+def split_context(told_parts: list[UiPart], message: str) -> tuple[list[UiPart], str]
+```
+
+The parts `with_context` put before the text of *message*, and the text; compared whole, for an output can hold any text.
+
 <a id="interface-with_context"></a>
 
-**`with_context`** · `src/lib/thread_shell.py:127-130` · function · ×0 files · ×0 uses
+**`with_context`** · `src/lib/thread_shell.py:129-132` · function · ×0 files · ×0 uses
 
 ```python
 def with_context(parts: list[UiPart], text: str) -> str

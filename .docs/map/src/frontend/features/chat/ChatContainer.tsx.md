@@ -13,17 +13,19 @@ Provides:
 - The contract for revealing a pair or a search hit in a chat
 
 Invariants:
-- A reveal is settled once, only for its own chat and after its history loaded
+- A reveal is settled once, only for its own chat and after its history loaded; one for a pair that does not exist settles to nothing
 - A hit revealed in an answer opens that answer's reasoning in the same commit, before the column scrolls; other answers stay as they are
 - Settled pairs get equal props on every streamed frame, else the whole conversation re-renders per token
 - The search highlight must match like the backend's chat search: the query verbatim, case-insensitive, counted by ordinal
 
 State:
-- Open preview, wide mode and the settled reveal in component state; wide mode survives a change of chat because the column remounts
+- Open preview, wide mode and the settled reveal in component state; wide mode is held here because the column remounts per chat
 
 Facts:
 - The backend counts hits in the raw answer: a query that matches the `<thought>` tags themselves gets ordinals the rendered text does not have
 - An edit is not possible while a reply streams
+- An edit closes the preview of an attachment whose message it removes
+- A send the caller refuses with `false` leaves the text in the composer and does not scroll
 - A loading history keeps the composer at the bottom, since its empty message list must not show the empty state
 - A text attachment's preview waits for the fresh file, because Neovim starts from the text it is given; PDFs and images open at once
 

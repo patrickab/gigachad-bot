@@ -9,14 +9,17 @@ Consumes:
 
 Provides:
 - The transcript a view shows, and the bookkeeping that events are folded into
+- The thread types features may use, passed on from `lib/domain/threads.ts`
 
 Invariants:
-- Features import thread types from here, never the engine's wire types
+- Features do not use the engine's wire items or events directly
 - The streaming item is not among the finished items
 - Shown status lines are derived from the engine's and the tool servers' lines and are never set directly
 
 Facts:
-- A tool call, its result and its nested calls can arrive in any order, so each part of the stored pair is optional
+- A tool call, its result, its live output and its nested calls can arrive in any order, so each part of the stored pair is optional
+- The kept turn and time per item exist to set checkpoints and place UI-only parts again when those arrive later
+- An activity of null means nothing runs or it is not known
 
 ## Directory
 

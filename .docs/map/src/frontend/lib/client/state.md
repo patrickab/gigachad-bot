@@ -30,13 +30,13 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`factoryReads.ts`](state/factoryReads.ts.md)       | The factory lists views share (contract factory-read-client): one value, one read and one failure per action and… |
+| [`factoryReads.ts`](state/factoryReads.ts.md)       | Shares the agent factory's lists of tasks, waves, plans and releases between views and keeps them current. |
 | [`fileEvents.ts`](state/fileEvents.ts.md)           | Tells editors and lists when a file moved, changed, was deleted or is no longer open, on this or another device. |
 | [`liveThread.ts`](state/liveThread.ts.md)           | Keeps one agent thread's transcript, status, notices and connection current for every view showing it. |
 | [`resource.ts`](state/resource.ts.md)               | The shared cache for a value read from the backend, so many views share one copy and one request. |
 | [`resources.ts`](state/resources.ts.md)             | Holds the app-wide backend values (models, prompts, projects, documents, mounts, chats) and keeps them current. |
 | [`sessionRows.ts`](state/sessionRows.ts.md)         | Provides the rows of every agent session list, with status dots, unread marks, forks and search. |
-| [`threadLists.ts`](state/threadLists.ts.md)         | Shares the user's agent thread lists and the catalogue of agent engines and models, and starts or forks threads. |
+| [`threadLists.ts`](state/threadLists.ts.md)         | Shares the catalogue of agent engines and their models with all views, and starts or forks agent threads. |
 | [`threadTypes.ts`](state/threadTypes.ts.md)         | Defines the thread and transcript shapes every agent view renders, whichever engine runs the thread. |
 | [`threadUsage.ts`](state/threadUsage.ts.md)         | Shares an agent thread's token and cost sums between views and adds each ended turn to them. |
 | [`threadWorkspace.ts`](state/threadWorkspace.ts.md) | Shares and polls the state of an agent thread's code workspace and preview while a view watches it. |
@@ -61,7 +61,7 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×41 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
+| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×17 | ×39 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×9 | ×10 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:84-91` |
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×13 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
 | [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×7 | ×35 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:27-35` |
@@ -140,7 +140,7 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`watchThreadWorkspace`](state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | function | ×1 | ×1 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:55-68` |
 | [`worktreesResource`](state/resources.ts.md#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by mount path. | `src/frontend/lib/client/state/resources.ts:94` |
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×18 files · ×41 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×17 files · ×39 uses
 
 ```ts
 export interface LiveThreadState

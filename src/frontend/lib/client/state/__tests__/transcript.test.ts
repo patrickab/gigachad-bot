@@ -201,7 +201,8 @@ describe("nested calls of a codemode call", () => {
 
 describe("harness-neutral items", () => {
   it("keeps the title, ledger, nested children and estimated flag of folds and prunes", () => {
-    const child = { fromItemId: "u1", toItemId: "a1", summary: "First", freedTokens: 300 }
+    const grandchild = { from: "u1", to: "a0", summary: "Start", freedTokens: 100 }
+    const child = { from: "u1", to: "a1", summary: "First", freedTokens: 300, children: [grandchild] }
     const state = loadThreadState(THREAD, [
       {
         ...base, id: "f", type: "context_folded", from: "u1", to: "a3", summary: "All", freedTokens: 900, freedTokensEstimated: true,
@@ -211,7 +212,10 @@ describe("harness-neutral items", () => {
     ], "idle")
 
     expect(state.transcript.items).toMatchObject([
-      { kind: "contextFolded", freedTokensEstimated: true, title: "Epoch", ledger: ["Use bun"], children: [child] },
+      {
+        kind: "contextFolded", freedTokensEstimated: true, title: "Epoch", ledger: ["Use bun"],
+        children: [{ fromItemId: "u1", toItemId: "a1", summary: "First", children: [{ fromItemId: "u1", toItemId: "a0", summary: "Start" }] }],
+      },
       { kind: "contextPruned", freedTokensEstimated: true },
     ])
   })

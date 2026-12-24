@@ -35,12 +35,12 @@ The server offers shared basics (an event log on disk, a writer lock per session
 | [`contextEdits.ts`](service/contextEdits.ts.md)         | Declares that Pi sessions report folded and pruned context as transcript items. |
 | [`contextUsage.ts`](service/contextUsage.ts.md)         | Answers how full a session's context window is and what fills it, and announces changes. |
 | [`dialogs.ts`](service/dialogs.ts.md)                   | Carries the questions, status lines and notices of Pi's extensions to clients and takes back the answers. |
-| [`eventLog.ts`](service/eventLog.ts.md)                 | Stores every engine event on disk and replays them to clients from where they left off. |
+| [`eventLog.ts`](service/eventLog.ts.md)                 | Stores the engine's events on disk and delivers them to clients, replaying from where they left off. |
 | [`fork.ts`](service/fork.ts.md)                         | Creates a new session that continues a copy of an existing one, whole or up to a checkpoint. |
 | [`images.ts`](service/images.ts.md)                     | Returns an image of a session's conversation by its id, and declares image support for messages. |
 | [`injectedContext.ts`](service/injectedContext.ts.md)   | Puts information from outside, such as a finished background process, into a running or idle session. |
 | [`lifecycle.ts`](service/lifecycle.ts.md)               | Closes Pi processes that sit idle and cleans up after a crash of a Pi process or of the service. |
-| [`liveProgress.ts`](service/liveProgress.ts.md)         | Operation group of the live events (capability `liveProgress`, contract `LiveEvent`): what a running session does right… |
+| [`liveProgress.ts`](service/liveProgress.ts.md)         | Tells clients what a running Pi session is doing right now and shows the output of tools still running. |
 | [`liveSession.ts`](service/liveSession.ts.md)           | Runs one session's Pi process: feeds it turns and turns its event stream into transcript events. |
 | [`main.ts`](service/main.ts.md)                         | Starts the background service that runs Pi sessions, as a process of its own. |
 | [`marks.ts`](service/marks.ts.md)                       | Archives and pins sessions, or takes the mark off again. |

@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/repo_map/checks/types.ts`
 
-Shapes shared by the check of a map's pages: records, verdicts and the check pass (no behaviour).
+Shared data shapes for checking the repository map's pages: page states, verdicts, corrections, options and outcomes.
+
+Consumes:
+- The shape of a scout's run and of a proposed finding, as types
+
+Provides:
+- The vocabulary shared by the check pass, its log, its report reader and the report of `repo-map populate`
+- The kinds of errors a checking agent can name, also used to validate its report
+
+Invariants:
+- Page states, corrections and wrong documentation are stored as JSON in the map's store: changing their shape changes what earlier records mean
+- A page's path is repository-relative, and the empty string is the root overview
+
+Facts:
+- `pages` in the options selects exactly those pages, a directory without what lies below it; when it is empty, `scope` selects with everything below
+- `exploration` set to null means the scouts are not asked for findings about the code
+- Held pages, whose writing scout may still run, are reported as a last group without scouts
 
 ## Directory
 

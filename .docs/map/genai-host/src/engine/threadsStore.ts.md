@@ -24,7 +24,7 @@ Facts:
 - A missing moved file means no moved threads, while a missing frozen index is an error
 - File names are hashes of the ids, because an id may hold characters a path cannot
 - A file with another version number than 1 is refused as unavailable
-- Writes are ordered only within one process: two processes recording aliases at once could lose one
+- Writes are ordered only within one opened store: two stores opened on the same folder, in one process or two, could lose an alias when both record one at once
 
 ## Directory
 

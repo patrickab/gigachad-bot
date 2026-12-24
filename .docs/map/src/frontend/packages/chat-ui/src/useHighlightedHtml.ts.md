@@ -29,6 +29,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/conversation/tools/DiffView.tsx`](../../../features/conversation/tools/DiffView.tsx.md)
 - [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](CodeBlock.tsx.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](index.ts.md)
 
@@ -37,7 +38,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useHighlightedHtml`](#interface-useHighlightedHtml) | function | ×2 | ×1 | Highlighted HTML of `code`, "" until the async highlight resolves (and while not `enabled`); superseded results are… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:7-22` |
-| [`useHighlightedLines`](#interface-useHighlightedLines) | function | ×1 | ×1 | Highlighted lines of `code`, null until the async highlight resolves (and while not `enabled`). For code that grows at… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:28-45` |
+| [`useHighlightedLines`](#interface-useHighlightedLines) | function | ×2 | ×2 | Highlighted lines of `code`, null until the async highlight resolves (and while not `enabled`). For code that grows at… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:28-45` |
 
 <a id="interface-useHighlightedHtml"></a>
 
@@ -51,7 +52,7 @@ Highlighted HTML of `code`, "" until the async highlight resolves (and while not
 
 <a id="interface-useHighlightedLines"></a>
 
-**`useHighlightedLines`** · `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:28-45` · function · ×1 files · ×1 uses
+**`useHighlightedLines`** · `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:28-45` · function · ×2 files · ×2 uses
 
 ```ts
 export function useHighlightedLines(code: string, lang: string, enabled = true): HighlightedLines | null

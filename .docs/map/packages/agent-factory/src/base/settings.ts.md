@@ -13,7 +13,7 @@ Consumes:
 Provides:
 - One table of settings with schema, default and the scopes each may be given in
 - Resolution of a role to its tier and model
-- The list of extensions every factory agent loads, checked to exist before a launch
+- The list of extensions each Pi of a pi-slot host loads, checked to exist before a launch except for a `builtin:` one; agents run as engine threads do not load them
 - The register of repositories the factory works for
 - The factory root (package folder of one release) a new runner starts from: the current release's, for a wave's task the live wave runner's
 
@@ -25,7 +25,7 @@ Invariants:
 
 State:
 - `<factory home>/repos/`: one empty file per registered repository, named by its URI-encoded path
-- `<factory home>/releases/`: links `current` and `previous` name the release that runs
+- `<factory home>/releases/`: the link `current` names the release that runs, `previous` the one a rollback returns to
 - Shipped model defaults are cached per process; the agent configuration is read on every call
 
 Facts:

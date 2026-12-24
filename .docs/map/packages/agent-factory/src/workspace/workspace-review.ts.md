@@ -2,25 +2,29 @@
 
 Starts and resumes the review of a workspace's changes by the factory's reviewer agent.
 
-On request it freezes the worktree, open work included, as a snapshot commit, marks the workspace as reviewing and starts the background process that runs the reviewer. A review whose process died is started again on the same snapshot.
+A workspace is a worktree an agent outside the factory works in. On request this freezes the worktree, open work included, as a snapshot commit, marks the workspace as reviewing and starts the background process that runs the reviewer; the outside agent may go on editing meanwhile. A review whose process died is started again on the same snapshot, and one whose approval still holds is not repeated.
 
 Consumes:
-- An open workspace whose target branch still exists; a workspace with conflict markers is refused
+- An open workspace whose target branch still exists; a workspace in another state, such as one with conflict markers, is refused
+- An optional brief from the outside agent for the reviewer; a blank one counts as none
 
 Provides:
 - The review job's definition: its lock, log, and when it counts as ended
 - The names of the review's directory and snapshot ref, which the runner shares
+- The open workspace as it is, with no job started, while its last approval covers the same worktree tree, target tip and merge base
 
 Invariants:
-- The job counts as running while the record's state is `reviewing`: the runner leaves that state before it gives up its lock
-- The snapshot stays alive through a git ref until the runner has recorded the outcome
+- The job counts as running while the record's state is `reviewing`: the runner must leave that state before it gives up its lock
+- The snapshot's git ref must stay until the review ended, so that a resumed review judges the same state
 
 State:
 - `workspace-reviews/<id>/` in the factory home holds the lock, log and reviewer session
-- The brief and result live in the workspace record's `review`; the snapshot ref in the repository under `refs/factory/workspace-reviews/`
+- The brief and result live in the workspace record's `review`, what was judged in its `reviewed`; the snapshot ref in the repository under `refs/factory/workspace-reviews/`
 
 Facts:
-- The state is checked again when the record is written under its lock; when it changed meanwhile, the fresh snapshot ref is dropped
+- A new brief is ignored while the last approval still holds: no review runs
+- The state is checked again when the record is written; when it changed meanwhile, the fresh snapshot ref is dropped
+- A job that is discarded at its start gives the record back its previous review and its resting state
 - Two readers may resume the same review at once: the one that finds the lock taken does nothing
 
 ## Directory

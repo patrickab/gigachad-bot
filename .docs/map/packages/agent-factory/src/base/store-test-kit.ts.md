@@ -16,7 +16,7 @@ Invariants:
 
 Facts:
 - A test sets `MEMORY_STORE_ROOT` to the folder it passes as root, else the code under test looks elsewhere
-- Seeding overwrites the named entries and keeps every other file
+- Seeding overwrites the named entries and keeps every other file but the marker, which it rewrites with the declared directories alone: a brainstorm mark in it is lost
 - Reading leaves out retired facts, memories without active facts and nested stores
 
 ## Directory

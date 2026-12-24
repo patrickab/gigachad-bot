@@ -3,7 +3,7 @@
 Starts the backend together with its database, architecture, Jupyter and plugin services, for dev or production.
 Entry: Backend with its helper services
 
-The backend needs these helpers to answer its routes, so they live and die together: when one ends, the script stops the rest and fails, and systemd brings them all back. run.sh uses it for development, the gigachad-bot.service unit for production.
+The backend needs these helpers to answer its routes, so they live and die together: when the architecture, Jupyter or plugin service ends, the script stops the rest and fails, and in production systemd brings them all back. When the backend itself ends, also by a crash, the script exits with 0, which systemd does not restart. run.sh uses it for development, the gigachad-bot.service unit for production.
 
 Consumes:
 - deploy/lib.sh for ports, secrets, waiting and stopping process trees, and deploy/load-env.sh for settings

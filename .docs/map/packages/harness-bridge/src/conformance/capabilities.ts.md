@@ -2,13 +2,13 @@
 
 Conformance tests that operations a harness does not support are refused as unsupported, naming the capability.
 
-Other conformance suites skip themselves when a harness (the coding agent behind an engine) lacks a capability; this one covers that negative side. It holds the table saying which engine operations each capability gates.
+What a harness (the coding agent behind an engine) does support is checked by the suite of that feature; this one covers the negative side. It holds the table saying which engine operations each capability gates.
 
 Consumes:
 - The capabilities the engine lists for the subject's harness, not the engine's own set
 
 Provides:
-- Proof that every gated operation rejects `unsupported` with the missing capability's name
+- Proof that every operation in the table rejects `unsupported` with the missing capability's name
 - The reference table from capability to the operations it gates
 
 Invariants:
@@ -16,7 +16,8 @@ Invariants:
 - An engine must check the capability before looking up ids: the calls use unknown checkpoints, turns, images and commands and still expect `unsupported`
 
 Facts:
-- An empty entry is deliberate: `statusItems`, `contextFold` and `contextPrune` gate transcript item kinds, `fileRestore` and `idleContext` gate one case of an operation that their own suites check
+- An empty entry is deliberate: `statusItems`, `contextFold` and `contextPrune` gate transcript item kinds, `liveProgress` gates event kinds, `fileRestore` and `idleContext` gate one case of an operation
+- A test passes without checking anything when the harness declares its capability
 - `pendingMessages` is in no entry because `steer` and `queue` gate it together
 - `answerDialog` is left out because it names no session and may answer `not_found` instead
 

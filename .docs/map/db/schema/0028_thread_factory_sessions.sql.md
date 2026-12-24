@@ -10,8 +10,8 @@ Provides:
 - The role of each such session and the task or other caller it worked for
 
 Invariants:
-- One session file is imported once: the file's path is what makes a repeated import skip it
-- Written only by the thread owners library
+- One session file is imported at most once: its path is unique in the table
+- No code adds rows any more; the thread owners library reads the table to hide these threads
 
 Facts:
 - Hidden threads stay readable by their id

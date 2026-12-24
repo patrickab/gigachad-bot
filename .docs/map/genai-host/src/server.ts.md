@@ -3,7 +3,7 @@
 Starts genai-host, the local service that gives the backend models, agent threads, agent tools and memory.
 Entry: genai-host service
 
-The Python backend cannot run models or agents itself; it talks to this service over the local machine. At start it loads the tokens, opens the tool server on a port of its own, connects that server with the agent engine and then serves every route behind one access check.
+The Python backend reaches models and agents through this service on the local machine. At start it loads the tokens, opens the tool server on a port of its own, connects that server with the agent engine and then serves every route behind one access check.
 
 Consumes:
 - The installed pi command, whose version is read once at start
@@ -14,11 +14,11 @@ Consumes:
 Provides:
 - The model gateway and usage, agent engine routes and events, memory routes, tool secrets and the browser stream
 - A health answer with Pi's version, which redeploy.sh compares with the installed Pi
-- Log lines for requests over five seconds and for a blocked event loop
+- Log lines for requests over five seconds and for an event loop blocked for more than one second
 
 Invariants:
-- Every route, health and sockets included, passes the origin and token check first
-- Factory grants and thread config versions lie beside the tool server's token state, so development and production never share them
+- Every route, health and sockets included, passes the origin and token check first; the gateway token opens the model gateway's `/v1/*` only
+- Factory grants and thread config versions lie beside the tool server's token state; development and production keep them apart because production's unit sets a GIGACHAD_TOOLS_STATE_DIR of its own
 
 State:
 - factory-grants.json and thread-config-versions.pi.json in the tool state directory
@@ -26,6 +26,8 @@ State:
 Facts:
 - It exits with an error at start when pi cannot be run or the tool server cannot open
 - The Pi version is fixed at start: after a Pi update health reports the old one until a restart
+- On shutdown browsers and terminals live on in their systemd scopes; where no scope can be had (a preview) they are ended first, with at most 3 seconds of waiting
+- Slow engine calls are missing from the request log here, because the engine bridge logs them itself by method
 - One websocket handler serves engine events and the browser stream; the socket's data decides which one gets a frame
 - The config versions file is named for Pi so that versions recorded under the retired engine never count as applied
 - Deleting a thread also closes its browser; idle browsers are looked for once a minute

@@ -8,10 +8,10 @@ Consumes:
 - The backend's /api/internal/tools routes at GIGACHAD_BACKEND_URL (default http://127.0.0.1:8001), authorised with genai-host's full token
 
 Provides:
-- Typed calls whose failures carry the backend's HTTP status, so callers can tell the cases apart
+- Typed calls whose refusals carry the backend's HTTP status, so callers can tell the cases apart; an unreachable backend or a timeout throws an error without one
 - PUT /tools/secret-values/{requestId}, by which the backend hands over a secret answered by value
 - Thread config lookup and creation for the engine bridge's refresh at turn start
-- Starting a workspace's review, merging it at once, holding a merge still to come and lifting that hold
+- Starting a workspace's review, asking for its merge without review, holding a merge still to come and lifting that hold
 - Requesting a worktree for a thread that only reads the main checkout
 
 Invariants:
@@ -23,7 +23,7 @@ State:
 
 Facts:
 - A 404 means `none` for a widget or a thread config, and a 409 on creating a config means it already exists; neither is thrown
-- Only the check whether a project has plugins has a timeout of its own (3 s), because every thread start and turn waits for it
+- Only the check whether a project has plugins has a timeout of its own (3 s), because the start and the turns of threads whose role lists the plugin tools wait for it
 - The secret-values route checks no token itself: server.ts mounts it behind the full token
 
 ## Directory

@@ -12,7 +12,7 @@ Consumes:
 
 Provides:
 - At most one architect turn per start, and none when the store's architect is no longer pending
-- The approval run after a done turn, without which the held-back waves stay undeclared
+- The approval run after a done turn, without which the held-back waves stay undeclared until something else runs the approval
 
 Invariants:
 - The handoff check from the `pi/` tier is passed in here, because `architect.ts` may not import that tier

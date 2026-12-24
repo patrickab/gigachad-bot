@@ -1,6 +1,41 @@
 # `packages/agent-factory/src/pool/core-budget.ts`
 
-The machine's one budget of cores for heavy commands (contract core-budget): a command waits until its cores are free,…
+Shares the machine's processor cores among heavy commands: each waits its turn, then runs on the cores it booked.
+
+Many agents and merges run tests on one machine at once; without a common budget they would slow each other down. There is no central scheduler: every waiting process looks at the shared bookings itself and starts once the common rule allows it. Test runs, gates (the checks before a merge) and the measured commands of agents pass through here.
+
+Consumes:
+- `<factory home>/machine.yaml` for the cores, the reserved cores, the size of a suite and how many suites run at once; read at every look
+- Recorded sizes for checks and probes; suites and measurements take the configured suite size
+- The number of live browsers, counted as units of the browser control group
+- The measured runner, which records the wait and enforces the cores through a systemd user scope; where none can be started, the command runs without a limit
+
+Provides:
+- A command run on its booked cores, with the core count in `FACTORY_TEST_JOBS`
+- The same for a command line on the caller's own streams, answering its exit code or 128 plus the signal
+- A pure decision on which waiters may start
+- A look at who holds cores, who waits and what browsers take
+
+Invariants:
+- A booking gets its cores only under `budget.lock`, after the decision was made again there
+- All processes order the waiters alike (by id, then by turn), else two of the same age could each wait for the other
+- A command inside a booked one books nothing: waiting for cores its parent holds could deadlock
+- A measurement never runs beside another booked command
+- Browsers never take so many cores that one suite could not start
+
+State:
+- `<factory home>/core-budget/bookings/` holds one file per booking, waiting while its `gotAt` is null
+
+Facts:
+- Turns: checks first, then merges, then agents, the oldest first within each; a waiter that cannot start lets the next ones pass
+- After 10 minutes of waiting, nothing younger may start where that would delay the waiter
+- A nested command (`FACTORY_SLOT_HELD` set) runs at once, without a limit of its own, and its usage figures are all null
+- An invalid `machine.yaml` makes waiting and new commands fail, not fall back to the defaults
+- Defaults: all hardware threads, 4 reserved, 8 per suite, 2 suites
+- A request larger than the bookable cores is cut to them, so it does not wait forever
+- A booking belongs to a pid and its start time; whoever reads the bookings removes those of dead processes
+- A booking that starts at its first look is never seen as waiting: a waiter writes its file only after a look failed
+- A browser that starts later takes no cores back from running commands; it only shrinks what new ones can book
 
 ## Directory
 

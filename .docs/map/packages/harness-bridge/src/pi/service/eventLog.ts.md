@@ -1,34 +1,39 @@
 # `packages/harness-bridge/src/pi/service/eventLog.ts`
 
-Stores every engine event on disk and replays them to clients from where they left off.
+Stores the engine's events on disk and delivers them to clients, replaying from where they left off.
 
-A client that reconnects passes the cursor of the last event it saw and gets everything after it, then live events. The log survives service restarts, so no event is lost to a client that was away.
+A client that reconnects passes the cursor of the last event it saw and gets everything stored after it, then new events as they come. The log survives service restarts. Live events, which tell what a session does right now, are delivered but never stored: only their current value is kept in memory.
 
 Consumes:
-- Events appended by the service's session code
+- Events appended, and live events published, by the service's session code
 - A directory inside the service's state directory
 
 Provides:
-- Subscriptions to one session's events, or to the summaries and deletions of all sessions
+- Subscriptions to one session's events, or to the summaries, deletions and dialogs of all sessions
 - Replay from a cursor and live delivery without a gap or a duplicate, since the switch is one synchronous step
+- The live values standing now, given to a session subscription right after its replay, also without a cursor
 - A distinction between a cursor that cannot be read or names another scope (invalid) and one of another log (expired)
+- The cursor of now for a scope, so a client can resume without having seen an event
 
 Invariants:
 - Sequence numbers are reserved in blocks on disk before use, so a crash leaves gaps but never reuses a number
 - A session's deletion is its last event: nothing may be appended for that session afterwards
 - Records are appended in sequence order
+- A live value is replaced by the next of its kind, tool output per call, and ends with a null value
 
 State:
 - In the events directory: the log's random id, the reserved sequence number, one file per session and one for all sessions
-- Current subscribers, in memory
+- Current subscribers and standing live values, in memory
 
 Facts:
-- Dialog, item and turn events are not in the all-sessions scope: a consumer of it never learns that a session waits for the user
-- A subscription without a cursor starts at now, so what is open already (a dialog) must be read separately
+- Item, turn and live events are not in the all-sessions scope
+- Dialogs open before a subscription without a cursor are not replayed: they must be read separately
+- A live event carries the cursor of the last stored event, so resuming from it skips nothing stored
 - A record torn by a crash is skipped on reading, and the next append starts on a fresh line
 - A deletion is stored only in the all-sessions file and removes the session's own file, so replaying a deleted session's scope gives nothing
 - Steps of a growing item are replayed one by one, not merged
 - Replay reads the scope's whole file into memory and appends are synchronous
+- A sequence file that holds no number makes opening the log fail
 
 ## Directory
 

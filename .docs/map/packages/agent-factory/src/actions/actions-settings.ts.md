@@ -19,11 +19,11 @@ Invariants:
 - A path inside a repository always stands for its primary checkout, which is what gets registered, read and written
 
 Facts:
-- Setting settings is always refused: it stays declared only because clients read its parameters
+- Setting settings is always refused: clients read its parameters, and the web frontend's settings dialog still calls it on Save
 - Reading the file and reading the settings can disagree, since one reads the working copy and the other the committed default branch
 - A written factory.yaml has no effect on the settings answer until it is committed on the default branch
 - Setting the models replaces the whole list
-- The merge list does not depend on the repository's `changelog` key, which only decides whether merges are also committed to CHANGELOG.md
+- The merge list holds merges whatever the repository's `changelog` key says; that key decides whether merges are also committed to CHANGELOG.md
 
 ## Directory
 

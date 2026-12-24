@@ -14,14 +14,14 @@ Provides:
 
 Invariants:
 - An item's key is session id plus entry id, so repeated scans add each resume once
-- The assumed cache lifetime follows the retention the agents run with: 5 minutes short, 60 minutes long
+- The assumed cache lifetime follows the retention the factory sets for agents in pi-slot hosts: 5 minutes short, 60 minutes long; engine threads are judged by the same lifetime, though the factory sets no retention for them
 
 State:
 - `run/cold-resumes.jsonl` in the plan's memory store
 
 Facts:
 - A request is cold only when idle longer than the lifetime, after a call of the same model since the last compaction, and when it read less from the cache than was cached
-- Idle time runs from the previous model call to the entry just before the request, not to the request's answer
+- Idle time runs from the previous call of the same model to the entry just before the request, not to the request's answer; an engine thread's turn counts as one call at its first answer, so the turn's own working time counts as idle
 - Usage entries that are no message keep the cache warm but never count as resumes themselves
 - Extra cost is the tokens missed in the cache times the difference between the uncached rate and the cache read rate
 - The rates need costs split by kind, and a missing split counts as 0: engine threads report only a total, so their extra cost comes out as 0

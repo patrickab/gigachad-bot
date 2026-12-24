@@ -1,8 +1,8 @@
 # `src/lib/pi_session_files.py`
 
-Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app
+Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app.
 
-Users also run the coding agents Pi and OMP in a terminal, outside the app. This file finds those sessions, lists them, and converts a session's log into the same items the app's thread view shows for its own threads. It serves the read-only transcript routes, the workbench, threads imported from such files and the adoption of terminal sessions as threads; the usage report finds its files with the same folder walk.
+Users also run the coding agents Pi and OMP in a terminal, outside the app. This file finds those sessions, lists them, and converts a session's log into the same items the app's thread view shows for its own threads. It serves the read-only transcript routes, the workbench and threads imported from such files; the usage report finds its files with the same folder walk.
 
 Consumes:
 - Pi and OMP session logs in JSON Lines format under the session roots in the home directory; OMP puts a `title` line before the session header
@@ -10,24 +10,27 @@ Consumes:
 Provides:
 - Listing of top-level sessions, newest change first
 - A transcript of the active branch, oldest first, flagged incomplete when a line could not be parsed
-- The time of a file's last entry, read from the end of the file without parsing the rest
+- A session's last name, model, thinking level and entry time
+- The time of a file's last entry alone, read from the end of the file
 - Item ids that stay the same on every read of the same file
 - Image bytes for the `/api/threads/legacy/...` URLs the transcript contains
 - A walk over session folders that leaves out `.git`, `node_modules`, `.venv` and the folders the caller names
 
 Invariants:
 - Session files are only ever opened for reading: a running agent may still be writing them
-- Unknown entry types yield no item and never fail the read
+- Unknown entry types and roles yield no item and never fail the read
 - The last entry time read from the end equals the one of the session facts: the last entry in file order with a timestamp, not the largest, the session header left out
 
 Facts:
-- The listing opens every file's header on each call and keeps no cache; walking the folders costs about twice as much as the headers
-- Finding a session walks the roots in order until a file named after the id turns up, the factory's release folders included; a transcript poll repeats that walk each time and it costs far more than reading the file
 - The transcript follows `parentId` back from the last entry, while session facts and image lookup cover every branch
 - Only files at `<root>/<cwd folder>/<file>` or shallower count as sessions: deeper ones are subagent runs, and several can share one session id
 - A file lying flat in a root, or one with `importedFrom` in its header, belongs to an engine thread and is not a terminal session
-- Finding a session by id checks files named after it first, then falls back to reading every other header under the roots
-- A tool result whose call is not on the active branch is dropped
+- The listing's change time is the file's modification time, not the time of its last entry
+- The listing opens every top-level file's header on each call and keeps no cache
+- Finding a session by id checks files named after it first, then reads every other header under the roots; each lookup walks the folders again
+- A file whose first line is longer than 64 KB is not recognised as a session
+- Reading a header answers None for an unreadable file; reading the transcript, facts, images or last entry time raises instead
+- A tool result is put into its call's item; one whose call is not on the active branch is dropped
 
 ## Directory
 

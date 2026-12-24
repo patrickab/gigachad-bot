@@ -34,7 +34,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolCall`](#interface-ToolCall) | interface | ×6 | ×10 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
+| [`ToolCall`](#interface-ToolCall) | interface | ×6 | ×13 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
 | [`ToolRun`](#interface-ToolRun) | interface | ×6 | ×8 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-21` |
 | [`TextContent`](#interface-TextContent) | interface | ×3 | ×3 |  | `src/frontend/features/conversation/tools/types.ts:4` |
 | [`ImageContent`](#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
@@ -43,7 +43,7 @@ Facts:
 
 <a id="interface-ToolCall"></a>
 
-**`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:12` · interface · ×6 files · ×10 uses
+**`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:12` · interface · ×6 files · ×13 uses
 
 ```ts
 export interface ToolCall

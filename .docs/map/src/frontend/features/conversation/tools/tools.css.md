@@ -9,13 +9,14 @@ Provides:
 - The look of tool rows in the chat and in agent transcripts, driven by data attributes such as status, category, error and line type
 
 Invariants:
-- Every selector starts with pi- so nothing collides with other app styles
-- Chrome stays monochrome: only status and diff lines carry colour
+- Every selector starts with a pi- class so nothing collides with other app styles
+- Chrome stays monochrome: colour is for status and diff lines, with the terminal tool's green icon as the one exception
 - Every animation has an off switch under reduced motion
 
 Facts:
 - The --pi-* variables are defined only on the process details and tool row containers: a diff or output block used outside them loses its font, panel and radius values
 - The paired diff rows use display: contents, so a row element itself cannot carry a background or border
+- A running call's name is transparent text over a moving gradient; the reduced-motion rule must restore its colour, not only stop the animation
 
 ## Directory
 

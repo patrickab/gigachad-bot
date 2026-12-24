@@ -2,21 +2,22 @@
 
 Closes Pi processes that sit idle and cleans up after a crash of a Pi process or of the service.
 
-A session's conversation lives in its file, so its Pi process can be closed at any time between turns and the next turn starts a new one. After a crash this module makes sure every turn that was running gets a recorded end, so nobody waits for it forever.
+A session's conversation lives in its file, so its Pi process can be closed at any time between turns and the next turn starts a new one. After a crash this module makes sure the turns that were running get a recorded end, so nobody waits for them forever.
 
 Consumes:
 - Turn start, turn end, process start and process exit hooks of the shared session state
 - Linux process information, to recognise a Pi process a dead service left behind
 
 Provides:
-- Closing of a Pi process 30 minutes after it started or its last turn ended, and on demand
-- A failed end and an error notice for each turn a crash cut off
+- Closing of a Pi process 30 minutes after it started or its last turn ended, and on demand unless a turn runs
+- After a service crash: an end for each recorded turn, with the result its file holds or else failed, and an error notice
+- After a Pi crash during a turn: the pending messages dropped and an error notice, before the live session ends the turn
 - The close of an unneeded process that changing a session's setup also uses
 
 Invariants:
-- A turn is written to the running-turns file before its marker reaches Pi, and removed as it ends
+- A turn the service starts is written to the running-turns file before its marker reaches Pi, and removed as it ends
 - Turns of a stopped service are ended before any client is answered
-- A process is closed only under the session's writer lock and only when no turn runs
+- The closes started here run only under the session's writer lock and only when no turn runs
 
 State:
 - The running turns with their Pi process ids and session files, in running-turns.json in the state directory
@@ -26,6 +27,7 @@ Facts:
 - The 30 minutes equal Pi's cache warming window: Pi keeps an idle session's prompt cache warm only in a living process
 - A leftover process is killed only when its command line still names the session file, so a reused process id is left alone
 - A turn whose marker never reached the file gets no end event, because no start event named it
+- A run Pi started by itself is recorded only once its marker was read
 - The recovery signals the whole process group, first to terminate, then to kill after a second
 
 ## Directory

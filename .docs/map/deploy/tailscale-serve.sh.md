@@ -1,9 +1,9 @@
 # `deploy/tailscale-serve.sh`
 
-Opens a local port to the private Tailnet over HTTPS, for the production backend or the preview gate.
-Entry: Tailnet access setup, run by hand
+Opens a local port to the private Tailnet over HTTPS, for the backend or the preview gate.
+Entry: Tailnet access setup, run by hand for production and by run-backend.sh --tailscale in development
 
-Devices in the user's Tailscale network reach production through this HTTPS entry; nothing becomes public. It is run once per service, and a repeated run replaces the earlier setting.
+Devices in the user's Tailscale network reach production through this HTTPS entry; nothing becomes public. For production it is run once per service, and a repeated run replaces the earlier setting.
 
 Consumes:
 - The tailscale CLI on a node that has joined the Tailnet; forwarding the capability grant needs v1.92 or later

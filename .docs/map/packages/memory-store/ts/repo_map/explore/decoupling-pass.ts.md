@@ -1,6 +1,32 @@
 # `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`
 
-The decoupling pass: scouts examine folders for mixed or spread concerns and for boundaries that are missing or…
+Has agents examine a repository's folders for mixed concerns and missing boundaries, and records what they find.
+
+`repo-map populate` runs this pass as part of an exploration, a recorded search for problems. It computes how folders are coupled, gives groups of coupled folders to scouts (exploring agents) and stores their findings for a judge to settle later.
+
+Consumes:
+- Coupling facts from imports and git history
+- The recorded scout runs, which survive an abort and retry missed folders once
+- A started exploration that takes the findings
+
+Provides:
+- Examined, already examined and unexamined folders with reasons, and the number of findings added
+- A plan of the folder groups that starts no scout and waits for none
+
+Invariants:
+- Whether a folder is examined is read from the scout log alone: a settled decoupling scout without a failure covers it
+- A folder whose earlier scout may still run gets no other one in this run
+- The scope chooses the folders, not the facts: a fact is told whole, also when its other side lies outside
+- The request names its exploration, so that the factory does not join it to the same request of another exploration, whose log would then keep the result
+
+State:
+- None of its own: progress lives in the scout log, findings in the exploration
+
+Facts:
+- Folders that no coupling fact names are not examined
+- A folder is not divided between scouts, so one larger than the 50,000-token target forms a group of its own
+- Facts longer than 8,000 characters go into part files that the request names
+- Per pair of folders at most five imports are listed, the rest as a count
 
 ## Directory
 

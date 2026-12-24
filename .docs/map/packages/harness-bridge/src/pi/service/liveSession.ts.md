@@ -2,21 +2,22 @@
 
 Runs one session's Pi process: feeds it turns and turns its event stream into transcript events.
 
-While a session's Pi process lives, this object keeps the parsed conversation in step with it, streams growing answers to clients and decides when a turn is over. The other parts of the service reach Pi only through it. A closed or crashed process is never revived: the session's next process gets a new object.
+While a session's Pi process lives, this object keeps the parsed conversation in step with it, streams growing answers to clients and decides when a turn is over. The service's features send Pi their commands through it. A closed or crashed process is never revived: the session's next process gets a new object.
 
 Consumes:
-- Pi's RPC event stream and its answers to commands, taken strictly one after another
-- The session file and stored setup at the start, and the stored tool gate, read at every start
-- The engine's own Pi extension, which writes turn markers, handled-turn records and rewind records
+- Pi's RPC event stream and its answers to commands; events are taken strictly one after another
+- The session file, stored setup and stored tool gate, read at every start
+- The engine's own Pi extension, which writes turn markers, records of handled or refused turns, and rewind records
 
 Provides:
 - Turn start, end and item events whose items equal the ones later read from the file, ids included
-- Steps run between two Pi events, so a steer or a check never races the end of the turn
+- Turns for runs Pi starts by itself, opened by the marker the engine's extension writes, unless the owner already runs a turn
+- Steps run between two Pi events, so such a step never races the check that ends the turn
 - Aborting a turn, also one whose prompt Pi has not accepted yet
 - Detection of entries another writer appended to the file, after which the process must be restarted
 
 Invariants:
-- A turn ends only when Pi has settled and reports itself idle with nothing pending
+- A turn that ran ends only when Pi has settled and reports itself idle with nothing pending; a process exit or a refused prompt ends it too
 - Exit listeners run before the active turn is ended, so they can still see which turn it was
 - A step run in event order must not wait for a later event: it would block forever
 - The entry last taken must be kept up to date, since custom messages and compactions are looked up after it
@@ -25,9 +26,8 @@ State:
 - The kept conversation, the active turn, the streaming message and how far the file was looked at, for the life of the process
 
 Facts:
-- Only the engine starts turns here: a run a Pi extension starts on an idle session gets no turn events, its items carry the id of the last, already ended turn, and its settling is ignored
 - Pi sends only deltas of a streaming message, so the message is rebuilt here from its start and each delta
-- Deltas of tool-call arguments and Pi's partial tool results are not used: a call shows empty input until its arguments are complete, and a result shows only once the tool ended
+- Tool-call arguments are previewed as far as their unfinished JSON reads, and less often the longer they get
 - Previews are limited to one per 250 ms unless a new item appears, because the event log stores every step of a growing item
 - A block shown in a preview and missing in the final message stays announced: no event removes an item
 - Pi restores model and thinking level only for a branch that holds a message, so for others they are passed at launch
@@ -35,6 +35,8 @@ Facts:
 - A turn whose process dies before its marker was taken gets an end event without a start event
 - After a rewind the conversation is read anew from the file, so nothing of an abandoned turn stays
 - A compaction arrives without its stored entry, which is therefore fetched from Pi
+- A file that shrank counts as changed from outside, although no outside entries are reported for it
+- An event whose handling fails is logged to stderr and the next one is taken
 
 ## Directory
 

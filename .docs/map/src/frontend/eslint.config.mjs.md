@@ -9,13 +9,13 @@ Consumes:
 
 Provides:
 - The list of allowed feature-to-feature imports, each limited to files at a feature's or sub-feature's root
-- A data layer (`lib/client`) that is reached only through its entry and stays free of React and browser globals
+- A data layer (`lib/client`) that app code reaches only through its entry and that stays free of React and browser globals, its tests excepted
 - Tauri reachable only from `lib/platform`, Jupyter libraries only from `features/notebook`
-- Panels loaded on demand cannot be imported statically; type imports, tests and the listed on-demand modules may
+- Panels loaded on demand cannot be imported statically; type imports, tests, the panels themselves and `features/factory/TaskView.tsx` may
 
 Invariants:
-- Imports between folders are forbidden unless a policy allows them
-- `packages/` never imports the app's modules
+- Imports between the frontend's folders are forbidden unless a policy allows them
+- `packages/` never imports the app's modules, its tests excepted
 
 Facts:
 - A later block that sets the same rule for a file replaces its options instead of adding to them, so blocks repeat the Tauri restriction

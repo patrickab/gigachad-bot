@@ -12,7 +12,7 @@ Provides:
 - The two tool names, by which the role setup grants them
 
 Invariants:
-- Only threads of a project that has a plugin are granted these tools
+- Among threads, only those of a project that has a plugin are granted these tools; the terminal Pi's fixed token has them in any project
 
 Facts:
 - There are two fixed tools instead of one per action because a thread's tools are fixed by its grant: a new action needs no new grant

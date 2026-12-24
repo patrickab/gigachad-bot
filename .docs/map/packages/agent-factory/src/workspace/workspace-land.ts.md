@@ -2,7 +2,7 @@
 
 Lands a workspace's work on its target branch: checks, commit message, merge, push and release.
 
-A workspace is a worktree an agent outside the factory works in; this is how its work reaches the target branch. The request marks the workspace as landing and starts a background job, which can be resumed after a crash. The job lets the repository's checks repair the worktree, gets a commit message, merges as a factory task does, and for the default branch pushes and starts the after-land hook. A refused landing returns the workspace to its open state with the reason and the way out.
+A workspace is a worktree an agent outside the factory works in; this is how its work reaches the target branch. The request marks the workspace as landing and starts a background job, which can be resumed after a crash. The job lets the repository's checks repair the worktree, gets a commit message, merges as a factory task does, and for the default branch pushes and starts the after-land hook. A refused landing returns the workspace to its open or conflict state with the reason and the way out.
 
 Consumes:
 - The factory configuration at the merge base: `gates`, `task_gates`, `gates_at_task_merge`, `changelog`, `hooks.after_land`
@@ -11,7 +11,8 @@ Consumes:
 
 Provides:
 - `lastLand` in the record: the landed commit, or a refusal with reason (empty, conflict, gates, moved, failed) and a hint for the caller
-- Restart of an interrupted landing or review found by any reader outside a sandbox
+- Restart of an interrupted landing or review, for callers outside a sandbox
+- The cost of writing the commit message, added to the record's `costs`
 
 Invariants:
 - At most one merge per landing: the intent is written before the target moves, and a resumed job whose target holds that commit only finishes the landing
@@ -25,13 +26,15 @@ State:
 
 Facts:
 - The first run of `gates` exists for its repairs: its failure is only logged, the merge's own gates decide
+- The merge runs `gates` and `task_gates`, but `task_gates` alone when `gates_at_task_merge` is off and there are any
 - A landing that skips gates also skips the merge queue, but keeps the conflict and marker checks, the push and the hook; the choice is stored for a resume
 - Push and after-land hook run only when the target is the default branch, and their failure never undoes the landing
 - A thread idle for over 30 minutes is not asked for the message: its whole context would be paid in full, the committer reads only the diff
-- With `changelog: true` a missing entry has the message written anew even when one was agreed; the agreed message still wins
+- On the default branch with `changelog: true`, a missing entry has the message written anew even when one was agreed; the agreed message still wins
 - Stale map notes never refuse a workspace landing, because outside agents have no map tools
 - An unexpected error keeps the recorded conflict, since the markers were not necessarily checked
 - The question to the thread for the commit message starts no turn, so it works although no turn may begin while landing
+- When the release fails after the landing, the record stays `landed` and only the runner's log says why
 
 ## Directory
 

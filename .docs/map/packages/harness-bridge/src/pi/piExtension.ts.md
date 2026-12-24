@@ -2,36 +2,44 @@
 
 Pi extension the service loads into its Pi processes to mark turns, inject context, rewind and ask side questions.
 
-Pi's session files know messages, not the engine's turns, and the service needs actions that only code inside the Pi process can take. The service drives this extension through hidden slash commands. Most of them write records into the session file, so the file alone later tells which turn a message belongs to and where a conversation was rewound; a side question (`btw`) is answered into a separate file and leaves no record.
+Pi's session files know messages, not the engine's turns, and the service needs actions that only code inside the Pi process can take. The service drives this extension through hidden slash commands, and the extension also reacts to Pi's own events. Most of its work ends as records in the session file, so the file alone later tells which turn a message belongs to and where a conversation was rewound; a side question (`btw`) is answered into a separate file and leaves no record.
 
 Consumes:
-- Pi's extension API: commands, custom entries and messages, session tree navigation, active tools, the messages of each model request
+- Pi's extension API: commands, custom entries and messages, session tree navigation, active tools, run and message events, the messages of each model request
 - Commands the service sends as prompts, with a turn key or JSON as argument
+- The service's answer to the steer dialog, which says that the steers it held are queued in Pi
 
 Provides:
 - Turn marker, turn-handled, steer and rewind records in the session file
+- A turn marker with a key of its own for a run Pi starts by itself while no turn is open
+- A pause after each model answer with its tool calls, in which the service can hand over held steers; none after a failed or aborted answer
 - The model's answer to a side question, or its error, as JSON in the file the command names
 - The names of the engine's own commands, which are hidden from consumers
 
 Invariants:
 - The record type names must equal those in the transcript mapping; they are repeated because the file cannot import them
 - A command registered here must also be in the engine command set, else consumers see it
-- The turn marker must be sent right before the prompt that starts the turn
+- The service must send the turn marker right before the prompt that starts the turn
+- The service must report a refused prompt behind a marker, else the turn stays open and the next run Pi starts by itself gets no marker
 - The `context` handler must run last: an extension with such a handler loaded after this one makes side questions miss its edits and the prompt cache
 
 State:
+- Whether a turn is open, from its marker until Pi settles or the turn is closed without a run
 - Whether a turn is opening, that is, whether the next message is its first and not a steer
 - The last model request of this process, in memory, which a side question repeats
 
 Facts:
-- Only types and Pi's own packages may be imported, the latter only while a question is asked: Pi loads the file by path into its own process, where harness-bridge does not resolve, and the service imports it for its constants
+- Runtime imports are limited to Pi's own packages and Node's file module, loaded only while a question is asked: Pi loads the file by path into its own process, where harness-bridge does not resolve, and the service imports it for its constants
+- Pi waits after a model answer until the service answers the steer dialog or the run is aborted, because Pi reads steers right after that handler
 - A side question repeats the session's last request with the same prompt, tools, model and level, so the provider's prompt cache is reused
-- Before the first request of a process, or after a rewind or compaction, the question is built from the session file instead
-- While a run goes on, a side question leaves out messages newer than the last request, since they can hold a tool call without its result
+- Before the first request of a process, or after a rewind or compaction dropped what it held, the question is built from the session file instead
+- A side question that repeats the last request while a run goes on leaves out newer messages, since they can hold a tool call without its result
 - A user message that is not the first after a marker is recorded as a steer, just before Pi appends the message
-- The rewind record is what makes a move survive a reload, because Pi takes a file's last line as the current position
+- A system message neither opens a turn nor ends its opening, since Pi can emit one before the turn's user message
+- The rewind record is what makes a move survive a reload, because Pi takes a file's last line as the current position; a move Pi refuses leaves no record
 - Rewinding restores the active tools afterwards, since Pi's navigation brings back tools the session may no longer be granted
 - A context injected while Pi is idle between two runs of a turn starts a run instead of steering
+- A run started from an `agent_settled` handler gets its marker, but the service counts it to the turn before
 
 ## Directory
 

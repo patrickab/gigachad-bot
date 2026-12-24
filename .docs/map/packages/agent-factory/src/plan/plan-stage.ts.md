@@ -14,13 +14,13 @@ Provides:
 - The plan as one document for the orchestrator, null for a store without a plan record
 
 Invariants:
-- Nothing lands until every wave of the plan is final and every specification, in every repository, has a merged wave
+- This step lands nothing until every wave of the plan is final and every specification, in every repository, has a merged wave; `plans.finish` called by hand looks at its own store alone
 - The approval runs first, so that a wave it declares keeps the plan open
 - The plan's dependency checkouts are removed only once every store has landed
 - Due plans start last, so a cancelled or stuck plan is judged after its own approval had its turn
 
 Facts:
-- A landing failure recorded since the last wave ended means this end was handled already: nothing lands again until another wave ends
+- A landing failure recorded since the last wave ended means this end was handled already: this step lands nothing again until another wave ends
 - A failed approval is noted to the supervisor and does not stop the landing decision
 - A landing that waits for its proof or its fix wave pauses the sequence without a note: the end of either calls this step again
 - A failed landing stops the stores after it

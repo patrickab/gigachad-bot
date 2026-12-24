@@ -2,7 +2,7 @@
 
 Handles secrets an agent asks the user for: stores the requests and fetches the answered values.
 
-An agent that needs a password or token opens a request, and the user answers it in the browser with a reference into Bitwarden or 1Password or with a literal value. References are resolved through the password manager's command line tool at the moment of use, so no secret ever reaches the database. Literal values stay in the memory of genai-host, the service that runs the agents; here only the fact is recorded.
+An agent that needs a password or token opens a request, and the user answers it with a reference into Bitwarden or 1Password or with a literal value. References are resolved through the password manager's command line tool at the moment of use, so no secret reaches the database. Literal values stay in the memory of genai-host, the service that runs the agents' tools; here only the fact is recorded.
 
 Consumes:
 - Table `thread_secret_requests`, whose rows depend on a registered agent thread
@@ -11,10 +11,11 @@ Consumes:
 Provides:
 - Opening a request and waiting until the user answers or declines it, or the time is up
 - The value behind an answered reference, fetched anew on every call
+- Which of given threads wait for a secret
 - A stream of thread ids whose open requests changed, on any backend worker
 
 Invariants:
-- A secret value is never stored or logged and is returned only to the caller of `resolve`
+- A secret value is never stored or logged here; it only goes back to the caller that asked for it to be fetched
 - Only an open request can be settled, by a conditional update, so it settles once
 - Waiting starts to LISTEN before it reads the state; the other order would miss a settlement in between
 - This module is the only reader and writer of `thread_secret_requests`
@@ -24,10 +25,12 @@ State:
 - Changes are announced on the Postgres channel `thread_secrets`, payload the thread id
 
 Facts:
-- The timeout lives only in the waiting call, not in the row: when that process ends first, nothing ever declines the request and it stays open for good
-- An open request does not make the thread's status `waiting`: the engine's status knows only its own dialogs
+- The timeout lives only in the waiting call, not in the row: when that call dies first, the request stays open until the user settles it or the thread's open requests are declined
+- Such a dead request still shows among the thread's open ones, but after an hour the thread no longer counts as waiting
+- The one hour maximum is not enforced on the timeout a caller passes to a request
 - The notification iterator must be closed before its connection: a suspended one holds the connection's lock and closing would hang
-- Errors around CLI output are raised `from None`, since the output may hold the secret
+- Errors are raised `from None` where the original one carries CLI output, since that may hold the secret
+- The first line of a failing CLI's error output becomes the message of the refusal
 - Answering with a reference fetches it once and discards the value, so one that does not resolve is refused and the request stays open
 - Resolving a request answered with a literal value raises `SecretHandleUnusable`: only genai-host can answer it
 - A request open at its timeout is declined so its card disappears; an answer that arrives in that moment still wins

@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - `map_read` and `map_write` for Pi sessions, and Pi-free specifications of both for the agent tool table
 - A supervisor's read-only `map_read` on its checkout at HEAD, which logs nothing
-- Map-use log lines for directory reads and for every write, refused ones included
+- Map-use log lines for directory reads and for writes, those the map refuses included, when the agent's plan has a store; a call that fits no mode logs nothing
 - A scout's accepted writes in its written log
 
 Invariants:

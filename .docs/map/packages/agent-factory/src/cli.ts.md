@@ -3,7 +3,7 @@
 The `factory` command: runs any factory action from the shell and answers as text or JSON.
 Entry: The `factory` command line
 
-It puts every action of the factory core on the command line. The Pi plugin runs its tool calls through it too, as separate processes, and a process of an older release has the work of its starts done through it.
+It puts every action of the factory core on the command line. The Pi plugin runs the factory actions its tools and notices need through it too, as separate processes, and a process of an older release has the work of its starts done through it.
 
 Consumes:
 - The action table and dispatcher of the factory core
@@ -20,14 +20,14 @@ Provides:
 - A probe in a prepared folder borrowed at the caller's HEAD commit, for reading agents of the factory only (`factory borrow`)
 
 Invariants:
-- Exit code 2 means invalid parameters or usage, 1 any other failure of an action
-- In the `--tool`, `--call` and `--view` modes a failure is JSON on stdout, not text on stderr
+- For an action, exit code 2 means invalid parameters or usage, 1 any other failure; `factory slot` and `factory borrow` pass on the exit code of the command they ran
+- In the `--tool`, `--call` and `--view` modes a failure is JSON on stdout, not text on stderr; more than one positional argument after the action is the exception: usage text on stderr, exit 2
 - Older releases call `--call`: its params and answer stay readable for them
 - A role that borrows folders needs an agent value naming whom it works for: without one `factory borrow` refuses it
 
 Facts:
 - `--call` checks no role: a call that must respect the caller's role goes through `--tool`
-- SIGINT aborts the running action through its abort signal, needed because waiting for tasks can block for an hour
+- The first SIGINT sets the abort signal handed to the action, needed because waiting for tasks can block for an hour; an action that does not read the signal runs on, and `--view` gets none
 - An action without a text view prints JSON even without `--json`
 - `factory slot` and `factory borrow` answer 127 when running the command throws, a refused borrow included; an unknown `--use` answers 2
 - `--use` counts only as the first argument of `factory slot`: anything later belongs to the command

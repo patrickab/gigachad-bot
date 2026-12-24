@@ -12,7 +12,7 @@ Consumes:
 
 Provides:
 - genai-host on 127.0.0.1:8300 and its tool server on 8320 by default
-- Exit status 0 when an instance already listens, 75 when a commit changed its sources, 1 for any other end
+- Exit status 0 when an instance already listens, bun is missing or the script is told to stop, 75 when a commit changed its sources, 1 for any other end
 
 Invariants:
 - Only an instance this script started is stopped on exit

@@ -14,10 +14,10 @@ Provides:
 - The refusal of every tool call outside the current role
 - Several variants of tools and handlers behind one Pi, where only the current variant's run
 - Run facts per session: model prices once per model, and each prune, fold and compaction with the context size before and after
-- Every failed tool call in the plan's failure log
+- Failed tool calls in the plan's failure log, or in the factory home's without a plan store; a shell command that ran and exited non-zero is left out unless it is a probe such as `ls` of a missing path
 
 Invariants:
-- Each tool name is registered in Pi once; the call picks the current role's implementation
+- While loading, each tool name is registered in Pi once; the call picks the current role's implementation
 - Without an assignment no tool is shown, and starting an agent throws
 
 State:

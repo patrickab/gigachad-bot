@@ -2,7 +2,7 @@
 
 Keeps the user's list of models the factory may use, and the /factory models command that edits it.
 
-Every model a task, wave or repository names must be on this one user-level list. Work is refused before it starts when the list is empty or a model is missing from it.
+The list is one per user. A wave is refused before it starts when the list is empty or its coder, reviewer or orchestrator model is missing from it, a task outside a wave when its coder model is; the models of scouts, the architect and workspace reviews are not checked against it.
 
 Consumes:
 - Pi's command context: its model picker, available models and notifications
@@ -20,7 +20,7 @@ State:
 Facts:
 - A missing or empty file is an empty list, while an invalid file is an error naming the file
 - The picker opens only for `add` without an id in the terminal UI; elsewhere that is a usage error
-- The file must import no npm package
+- The file itself imports no npm package, but the settings module it imports does
 
 ## Directory
 

@@ -16,7 +16,7 @@ Provides:
 - The route by which the backend hands over secrets answered by value
 
 Invariants:
-- No secret value and no handle enters a log or error message made here: a model may pass a value where a handle belongs
+- A text passed as a secret handle that matches no request of the thread stays out of the error message, since a model may pass a value there; a text that looks like a name, and the handle of an unusable request, are repeated in it
 - UI-only parts, status lines and notices for a session the backend does not know (404) are dropped, not reported as errors
 - A role with a secrets file may use only the names listed there
 

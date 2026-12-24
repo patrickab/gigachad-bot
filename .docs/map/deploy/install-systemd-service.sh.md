@@ -1,7 +1,7 @@
 # `deploy/install-systemd-service.sh`
 
 Installs and enables the production systemd user units from a production worktree, without starting them.
-Entry: Production service installation, run by hand
+Entry: Production service installation, run by hand, or by redeploy.sh while genai-host's former unit is still installed
 
 Consumes:
 - A synced production .venv holding uvicorn

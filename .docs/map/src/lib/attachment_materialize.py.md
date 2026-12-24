@@ -2,27 +2,35 @@
 
 Keeps each user's shared PDF library: the PDFs, their extracted markdown and images, and the Nextcloud copy.
 
-Turning a PDF into markdown with MinerU is slow, so the result is stored once per user and shared by every chat and document that uses the PDF. When nothing is stored yet, a background extraction is queued. This is the one place that writes the library's PDF and MinerU folders.
+Text and images are extracted from a PDF by MinerU, and the result is stored once per user, so that every chat and document using the PDF shares it. The attachment and document code asks here for a PDF's markdown; when none is stored yet, a background extraction is normally queued. This is the one place that writes the library's PDF and MinerU folders.
 
 Consumes:
 - The user's asset store, the authority for the library
-- The background extraction queue, which hands back a markdown file and an images folder
-- The Nextcloud documents folder for the copies
+- The background extraction queue, which reads the PDF through a callback when its turn comes and hands back a markdown file and an images folder
+- The Nextcloud documents folder, written as a mirror and read only to restore missing images
 
 Provides:
-- Cached markdown for a PDF, or a queued extraction that reports it once done
+- Cached markdown for a PDF, or on a miss a queued extraction that reports the markdown once done
 - Replacing a changed PDF together with dropping its old markdown and images
+- A check whether the stored extraction of a name belongs to given bytes
 - Images missing from the database restored from their Nextcloud copy
 
 Invariants:
 - A PDF's filename is its identity: storing the same name overwrites it
-- A finished extraction is thrown away when the library's PDF of that name changed meanwhile
+- A background extraction is thrown away when the library's PDF of that name was replaced or deleted meanwhile
+- The caller stores the PDF before asking for its markdown: the queue reads the library copy later and skips it when its hash is another one
+- Replacing a changed PDF drops the extraction before and after the write: before, so an interruption never leaves old text beside the new PDF; after, because a parse of the old PDF may have stored its text in between
+
+State:
+- PDFs, markdown and images as rows of the user's asset store; the Nextcloud files are only a convenience copy
 
 Facts:
-- No markdown does not mean an extraction is running: the queue skips bytes that failed recently
+- No markdown does not mean an extraction is running: bytes that failed recently are not queued again, and callers that parse themselves switch queueing off
 - An empty markdown is a finished extraction, not a missing one
 - Storing a PDF directly leaves its cached markdown in place, so changed content under a known name keeps the old extraction; only the replace and sync paths drop it
-- A failed Nextcloud copy is logged, never raised, because the database row counts
+- The check against given bytes also says yes when the library holds no PDF of that name
+- Storing a finished parse directly does not compare PDF hashes; only the background path does
+- A Nextcloud copy that fails with an OS error is logged, never raised, because the database row counts
 - A chat's parse batch shares one images folder, so only images named `<stem>-<n>` belong to a PDF
 - Restoring also looks in the flat image folder that older extractions wrote
 

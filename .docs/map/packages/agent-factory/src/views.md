@@ -36,7 +36,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`session-widget.ts`](views/session-widget.ts.md)       | Lays out the factory panel above the Pi editor: tree of work, agents table, clicks, sorting and scrolling. |
 | [`task-detail.ts`](views/task-detail.ts.md)             | Writes the readable markdown page of one task, or of a wave's orchestrator or reviewer, or a plan's architect. |
 | [`tree-input.ts`](views/tree-input.ts.md)               | Gathers from the factory's state everything the work tree and agents table show, and what notifications judge. |
-| [`view-fixtures.ts`](views/view-fixtures.ts.md)         | Test fixtures of the factory's views, the published sample answers and the check data for their shape. |
+| [`view-fixtures.ts`](views/view-fixtures.ts.md)         | Ready-made example data for the factory's tests, and the sample answers that guard its published answer format. |
 | [`view-rows.ts`](views/view-rows.ts.md)                 | Turns the factory's state into the tree of work (now, plans, history) and the agents table every surface shows. |
 | [`wave-answers.ts`](views/wave-answers.ts.md)           | Builds the answers to "list the waves" and "show this wave", with plans, agents, tree and brainstorm joined in. |
 

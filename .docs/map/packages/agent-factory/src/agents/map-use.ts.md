@@ -2,10 +2,10 @@
 
 Logs, per plan, how agents were given, read and wrote the repository map, and keeps the plan's map report.
 
-The log shows whether the repository map is worth its cost: which overviews agents received, whether these were current, and what agents wrote back. The map tools and the launch contexts add to it; the plan report reads it and stores its summary so views need not replay the log.
+The log shows whether the repository map is worth its cost: which overviews agents received, whether these were current, and what agents wrote back. The map tools, the launch contexts and the end of a task's round, which confirms moved files' notes by itself, add to it; the plan report reads it and stores its summary so views need not replay the log.
 
 Consumes:
-- Uses reported by launch contexts and by the map read and write tools
+- Uses reported by launch contexts, by the map read and write tools and by the task flow for notes it confirms itself
 - The plan's folder in the memory store
 
 Provides:

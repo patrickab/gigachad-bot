@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/repo_map/explore/types.ts`
 
-Shapes shared by the exploration during a map check: recorded scout jobs, and options, plans and outcomes of the…
+Shared data shapes for exploring a repository with agents: recorded jobs, and options, plans and results of each pass.
+
+Consumes:
+- The scout engine's request and run and the map's resolved store, as types
+
+Provides:
+- The contract between the recorded scout runs and the passes that follow workflows, examine folders and judge findings
+- The outcomes and plans that `repo-map populate` reports
+
+Invariants:
+- Jobs and workflows are stored as JSON in the map's store: changing their shape changes what earlier records mean
+- A pass's accept step must bear a second call with the same report, because an abort can repeat it
+
+Facts:
+- `exploration` is the memory_store path of an exploration, not its bare name
+- A job's paths are keys, not always file paths: a workflow's name, folders, finding ids or a fixed label for the workflow list
+- An empty scope means the whole repository
 
 ## Directory
 

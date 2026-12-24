@@ -2,7 +2,7 @@
 
 Holds the state of all Pi sessions: creates and lists them, runs their turns and owns their Pi processes.
 
-It is the shared core every session feature of the service builds on. A turn enters here, takes the session's writer lock, gets a Pi process and is announced when it ends. Features hook into these steps instead of managing processes or files themselves.
+It is the shared core the session features of the service build on. A turn enters here, takes the session's writer lock, gets a Pi process and is announced when it ends. Features hook into these steps instead of managing processes themselves.
 
 Consumes:
 - The session catalogue, which reads summaries from the session files alone
@@ -17,7 +17,7 @@ Provides:
 
 Invariants:
 - A session runs one turn at a time: the check and the recording of the new turn are one synchronous step
-- A turn holds the writer lock from before its marker until it ended
+- A turn the service starts holds the writer lock from before its marker until it ended
 - At a turn's end the listeners are told synchronously, then the session is announced, then the result resolves
 - The end listeners must stay synchronous, so the next queued turn starts before the session reads as idle
 
@@ -26,14 +26,15 @@ State:
 - Each session's agent setup as a file in the state directory, never in the session file
 
 Facts:
+- A run Pi started by itself takes the writer lock only once its marker is read, when Pi is already writing
 - The live conversation is used only while a turn runs; an idle session is read from its file, so another writer's entries show at once
-- A transcript answer names no position in the event log, so a reader who wants later events must subscribe before reading it
-- A turn that cannot start for a reason other than an engine error rejects `unavailable`, the same code as a lost service
+- A turn that cannot start for a reason other than an engine error rejects as unavailable
+- A turn cancelled before it reached its Pi process ends interrupted and leaves nothing in the file
 - A process whose file got outside entries is closed before the next turn, and the new one loads the file
 - Locking by bare id skips the check for an outside Pi
 - A new session's file goes where Pi would put it, for a git worktree under its main checkout, so Pi's own list there shows it
-- Deletion removes the session file first, so a crash midway never leaves a session without its setup
-- A session whose last turn has no end reads as failed
+- Deletion removes the session file before the setup, so a crash midway never leaves a session without its setup; marks and event log are not removed here
+- A session whose last turn failed or has no end reads as failed
 
 ## Directory
 

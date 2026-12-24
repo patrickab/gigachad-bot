@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - Stopping a process tree gracefully, then by force, without hanging on a stuck process
-- One install of the root bun workspace at a time, only when a manifest or the lockfile is newer than node_modules
+- One install of the root bun workspace at a time, only when node_modules is missing or older than the root manifest, genai-host's manifest or the lockfile
 - The gateway address and gateway-only token in the environment of the Pi engine
 - The mapping from changed paths to the services to redeploy: backend, genai-host, factory
 

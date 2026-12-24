@@ -2,7 +2,7 @@
 
 The backend's only client of the agent engine: creates, drives, lists and streams agent threads through genai-host.
 
-A thread is one agent conversation, run by the engine behind the separate genai-host service. Everything in the backend that starts a thread, sends it a message, reads its transcript or follows its events goes through here, so engine shapes and errors are translated in one place. It also keeps thread summaries in memory, because asking the engine per thread on every list overloaded it.
+A thread is one agent conversation, run by the engine behind the separate genai-host service. Backend code that starts a thread, sends it a message, reads its transcript or follows its events goes through here, so engine shapes and errors are translated in one place. It also keeps thread summaries in memory, because asking the engine per thread on every list overloaded it.
 
 Consumes:
 - genai-host's engine routes: POST /engine/call runs one engine method, WS /engine/events streams events, plus resolve, skills and images
@@ -12,34 +12,39 @@ Provides:
 - Thread operations in the client's own shapes; transcript items and events pass through as plain JSON
 - Errors mapped by the code in the error body, never by HTTP status
 - EngineUnreached tells callers that a request had no effect and may be repeated
-- Token and cost sums over a thread's completed turns, added up by the engine itself
+- What a role and per-thread deviations resolve to in a folder, with the layer each value came from and whether the place wants a worktree; nothing is written
+- Token and cost sums over a thread's ended turns, added up by the engine itself
 - Transcripts with the unread output of extension records emptied, which is most of a long thread's bytes
 
 Invariants:
 - Thread ownership is never checked here: every caller must check it, also for images, whose route serves any id
 - The directory's event stream is opened before any summary is fetched, and an event outranks a fetch still in flight
-- A thread counts as waiting only while it runs and a dialog is pending
 - A turn's result is awaited only once the thread runs no turn: genai-host keeps an abandoned wait open until the turn ends, so polling a running turn piles them up
+- A role is always sent when a thread is created: a null role means no tools, extensions or gateway
+- A dialog is answered only after checking that it is pending on the named thread, since the engine's call takes the dialog id alone
 
 State:
-- In-memory directory of thread summaries per backend process, filled lazily and kept current by the all-threads event stream
+- In-memory directory of thread summaries per backend process, filled lazily and kept current by the all-threads event stream once the backend started it
 
 Facts:
-- An event stream that genai-host closes normally ends without an exception, whatever the reason: the caller has to tell that from the end after a deletion
 - A single thread's stream connects only when iterated, the all-threads stream before it is returned
+- The stream raises when the socket breaks off, but just ends when the engine closes it, as after a deletion
+- When the all-threads stream breaks, lists answer from the last state; on reconnect everything is forgotten because changes in between are lost
+- Until the directory's first connection a list waits, then fails as EngineUnavailable
+- Without the started directory (tests, scripts) a list asks the engine once per thread
+- The directory fetches each asked thread by itself and never reads the engine's paged list, although the comment above its retry constant says so
+- List calls run in bounded numbers: hundreds at once block the event loop and time out
+- A dialog is asked for only while the session runs, since asking idle threads would double a list's calls
+- Listing all sessions covers every user and never reports a thread as waiting, because no dialogs are asked
+- Summaries built here leave `role` and `imported` empty: the engine's session shape read here carries neither
 - A turn's outcome reads as still open while the thread runs any turn, also when the asked turn ended before; for a turn queued on an idle thread the question gives up after 2 seconds
 - An unknown turn raises not found only once the thread runs none
 - Finding the latest turn reads the whole transcript
-- A read-only move raises EngineOutdated when the engine did not mark the thread, but an engine that ignored the option has moved it writable by then
-- The all-threads stream carries session updates, deletions and dialog starts and ends, so a listed thread turns waiting without a new fetch; it carries no turn event
-- An engine too old to sum a thread's usage raises EngineOutdated; there is no fallback
-- When the event stream breaks, lists answer from the last state; on reconnect everything is forgotten because changes in between are lost
-- Without the started directory (tests, scripts) a list asks the engine once per thread
-- List calls run in bounded numbers: hundreds at once block the event loop and time out
-- A resume cursor goes in the first socket frame: in the URL a long thread's cursor makes genai-host answer 431
 - The transcript is read without a page limit because the engine rebuilds it whole for every page
-- A null role would start a thread without tools, extensions or gateway, so a role is always sent
-- Listing all sessions never reports a thread as waiting, because no dialogs are asked
+- A read-only move raises EngineOutdated when the engine did not mark the thread, but an engine that ignored the option has moved it writable by then
+- Whether the engine can move threads is probed with an empty folder, which a capable engine refuses as invalid input before touching the thread
+- A thread's harness cannot change: switching to a model of another harness is refused here
+- A resume cursor goes in the first socket frame: in the URL a long thread's cursor makes genai-host answer 431
 
 ## Directory
 

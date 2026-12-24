@@ -34,7 +34,7 @@ The install script copies and enables the systemd units (service definitions) bu
 | [`lib.sh`](deploy/lib.sh.md)                                                       | Shared shell helpers for the launcher, deploy and check scripts: processes, dependencies, secrets, databases. |
 | [`load-env.sh`](deploy/load-env.sh.md)                                             | Loads gigachad's environment file into the script that sources it, without overriding variables already set. |
 | [`run-production-genai-host.sh`](deploy/run-production-genai-host.sh.md)           | Launcher of production's genai-host: loads secrets and the environment file, then starts the common launcher. |
-| [`tailscale-serve.sh`](deploy/tailscale-serve.sh.md)                               | Opens a local port to the private Tailnet over HTTPS, for the production backend or the preview gate. |
+| [`tailscale-serve.sh`](deploy/tailscale-serve.sh.md)                               | Opens a local port to the private Tailnet over HTTPS, for the backend or the preview gate. |
 
 ## Entry points
 
@@ -42,5 +42,5 @@ The install script copies and enables the systemd units (service definitions) bu
 - [`deploy/gigachad-bot-pi-engine.service`](deploy/gigachad-bot-pi-engine.service.md) — Pi engine service
 - [`deploy/gigachad-bot-preview-gate.service`](deploy/gigachad-bot-preview-gate.service.md) — Production preview gate service
 - [`deploy/gigachad-bot.service`](deploy/gigachad-bot.service.md) — Production backend service
-- [`deploy/install-systemd-service.sh`](deploy/install-systemd-service.sh.md) — Production service installation, run by hand
-- [`deploy/tailscale-serve.sh`](deploy/tailscale-serve.sh.md) — Tailnet access setup, run by hand
+- [`deploy/install-systemd-service.sh`](deploy/install-systemd-service.sh.md) — Production service installation, run by hand, or by redeploy.sh while genai-host's former unit is still installed
+- [`deploy/tailscale-serve.sh`](deploy/tailscale-serve.sh.md) — Tailnet access setup, run by hand for production and by run-backend.sh --tailscale in development
