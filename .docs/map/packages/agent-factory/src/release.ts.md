@@ -8,11 +8,13 @@ The `factory` command, every runner and Pi's plugin run the release that the `cu
 Consumes:
 - A repository whose commit holds the factory's package, at its root or as a bun workspace member
 - The releases folder of the factory home, with its links, lock and list of one-time scripts already run
+- The marks of processes that loaded the plugin from a release
 - git, tar, bun and pgrep on the machine
 
 Provides:
 - A `current` release that is always whole, and a `previous` one to roll back to
 - The list of commits waiting for a promotion; in a monorepo only those touching the factory's package
+- A release that a living process uses is never deleted, however old it is
 
 Invariants:
 - A commit's release folder appears only by renaming a finished build, so an existing one is reused and never rebuilt
@@ -32,7 +34,7 @@ Facts:
 - Only scripts named `migrate-`, `remove-`, `drop-` or `backfill-` directly in the package's `scripts/` count as one-time
 - The very first promotion runs no one-time scripts, having no range to compare
 - In a monorepo the links point at the package folder inside the commit's folder, and the whole bun workspace is archived because the install needs it
-- A release other than the two linked ones is removed only when older than 30 days and named by no running process: a Pi session that loaded the plugin does not show in process listings
+- A release other than the two linked ones is removed only when older than 30 days, named by no running process's command line and marked by no living process: a Pi session that loaded the plugin shows only by its mark
 - An open Pi session keeps the release it started with until `/reload`
 
 ## Directory
