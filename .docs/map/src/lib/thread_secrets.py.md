@@ -24,6 +24,8 @@ State:
 - Changes are announced on the Postgres channel `thread_secrets`, payload the thread id
 
 Facts:
+- The timeout lives only in the waiting call, not in the row: when that process ends first, nothing ever declines the request and it stays open for good
+- An open request does not make the thread's status `waiting`: the engine's status knows only its own dialogs
 - The notification iterator must be closed before its connection: a suspended one holds the connection's lock and closing would hang
 - Errors around CLI output are raised `from None`, since the output may hold the secret
 - Answering with a reference fetches it once and discards the value, so one that does not resolve is refused and the request stays open

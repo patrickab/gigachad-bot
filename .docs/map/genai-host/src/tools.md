@@ -67,10 +67,12 @@ At start, `host.ts` launches one tool server with every tool module listed in `i
 | [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 |  | `genai-host/src/tools/plugins.ts:11` |
 | [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `genai-host/src/tools/host.ts:37` |
 | [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:63-70` |
-| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×3 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:106-109` |
-| [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:40-49` |
+| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×4 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:108-111` |
+| [`canUseUserScope`](tools/childEnv.ts.md#interface-canUseUserScope) | function | ×1 | ×1 | Whether a command can get a systemd user scope: a preview's genai-host has no XDG_RUNTIME_DIR to reach the user manager. | `genai-host/src/tools/childEnv.ts:53-55` |
+| [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:41-50` |
 | [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:68-152` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:92-223` |
+| [`endTerminals`](tools/process.ts.md#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:97-99` |
 | [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:72-137` |
 
 **`BROWSER_STREAM_PATH`** · `genai-host/src/tools/browserStream.ts:23` · constant · ×1 files · ×1 uses
@@ -115,7 +117,7 @@ The bound-token state file `startToolHost` uses by default.
 export type ToolHost
 ```
 
-**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:106-109` · constant · ×1 files · ×3 uses
+**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:108-111` · constant · ×1 files · ×4 uses
 
 ```ts
 export const browserSessions: AgentBrowser
@@ -123,7 +125,15 @@ export const browserSessions: AgentBrowser
 
 Production instance, lazy: starts nothing until first used.
 
-**`childEnv`** · `genai-host/src/tools/childEnv.ts:40-49` · function · ×1 files · ×1 uses
+**`canUseUserScope`** · `genai-host/src/tools/childEnv.ts:53-55` · function · ×1 files · ×1 uses
+
+```ts
+export function canUseUserScope(env: NodeJS.ProcessEnv = process.env, systemdRun = Bun.which("systemd-run")): boolean
+```
+
+Whether a command can get a systemd user scope: a preview's genai-host has no XDG_RUNTIME_DIR to reach the user manager.
+
+**`childEnv`** · `genai-host/src/tools/childEnv.ts:41-50` · function · ×1 files · ×1 uses
 
 ```ts
 export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.env): Record<string, string>
@@ -142,6 +152,14 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
 ```ts
 export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs = DEFAULT_QUIET_MS } = {}): BrowserStream
 ```
+
+**`endTerminals`** · `genai-host/src/tools/process.ts:97-99` · function · ×1 files · ×1 uses
+
+```ts
+export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<void>
+```
+
+End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine.
 
 **`startToolHost`** · `genai-host/src/tools/host.ts:72-137` · function · ×1 files · ×1 uses
 

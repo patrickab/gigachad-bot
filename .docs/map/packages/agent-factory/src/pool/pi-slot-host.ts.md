@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - The socket protocol and file layout that the host process in pi-slot-host-runner.ts implements
+- Reading a socket's lines so that a reset connection only ends the lines, for both sides of the protocol
 - A running agent whose close also releases the slot
 - A code stamp (Pi binary, factory release, extension versions) that decides whether a running host is outdated
 - Run facts of a launch: the launch itself, slot wait and agent time spans, provider events
@@ -24,6 +25,8 @@ State:
 - In memory per run: undelivered events and the last end; the events have a single reader
 
 Facts:
+- Readline emits its socket's error again: without a handler of its own on the line reader, a peer killed with unread data ends this process
+- A host may end between the look at it and the connection, so a failed connection looks once more and then starts a new host
 - The socket path must stay under the unix limit of 108 bytes; a long factory home makes launches fail as `invalid`
 - `import.meta.dirname` is used because Bun's `import.meta.dir` is wrong when the file is loaded inside Pi
 - A release is an exported tree without git, so its commit is read from the `releases/<commit>` folder name; only a checkout asks git

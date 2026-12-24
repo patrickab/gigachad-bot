@@ -17,6 +17,7 @@ Provides:
 Invariants:
 - Tabs stay mounted while hidden so their state survives a switch; Docs mounts only on its first visit because its answer is large
 - The brainstorm and the fast-lane tasks are read only while Plans is the open view and the panel is the shown tab of an open file panel, as each read is expensive for the host
+- The release status is read in every view of the panel, but only while the panel is the shown tab of an open file panel
 - The open document is keyed by its id only, so a re-read keeps its tab, scroll and drafts
 - A new overview section must be assigned to a group, else it does not compile
 - The Local scope narrows the lists only; documents and references reach every card in both scopes

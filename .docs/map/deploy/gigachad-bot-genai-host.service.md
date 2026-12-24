@@ -18,9 +18,9 @@ Provides:
 Invariants:
 - Ports and tool state differ from development's genai-host (8300, 8320, backend 8001), since both run on one host
 - The port here equals the one gigachad-bot.service names in GIGACHAD_GENAI_HOST_URL and PI_GATEWAY_PORT
+- It starts after the Pi engine unit: genai-host's own connect would otherwise start the engine in genai-host's cgroup, and the next genai-host restart would end running agent turns
 
 Facts:
-- It starts after the Pi engine unit so that the engine answers before genai-host's first connect; genai-host never starts the engine itself
 - The engine is wanted, not required, so the completion gateway keeps serving chats while the engine is down
 - NoNewPrivileges, PrivateTmp and UMask are left out on purpose: agents' terminal commands need the real /tmp, sudo and normal file modes
 - The tool server's processes inherit this PATH

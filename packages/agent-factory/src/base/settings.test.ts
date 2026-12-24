@@ -195,6 +195,17 @@ test("an unknown key or a relative path in the machine file fails naming the fil
   }
 });
 
+test("an npm extension of a launched session, whose own agent dir has no npm folder, is the user's installed one", async () => {
+  await writeAgentsFile('extensions: ["npm:installed-extension"]\n');
+  const installed = join(agentDir, "npm", "node_modules", "installed-extension");
+  await mkdir(installed, { recursive: true });
+  const launched = join(agentDir, "launch", "session", "agent");
+  await mkdir(launched, { recursive: true });
+  await symlink(join(agentDir, "factory"), join(launched, "factory"));
+  process.env.PI_CODING_AGENT_DIR = launched;
+  expect(factoryExtensions().slice(1)).toEqual([await realpath(installed)]);
+});
+
 test("a configured extension that is not installed or does not exist makes factoryExtensions throw naming it", async () => {
   const installed = join(agentDir, "npm", "node_modules", "installed-extension");
   await mkdir(installed, { recursive: true });

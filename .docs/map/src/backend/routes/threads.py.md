@@ -30,13 +30,15 @@ State:
 - One Postgres listener per change kind and one all-threads engine stream per process, held only while a socket is open
 
 Facts:
+- A thread's relay whose engine stream ends normally stops without a frame, so the browser believes it is still subscribed; only failures become an `error` or `resync` frame
+- A subscribe is not confirmed to the browser, and the process's first socket handles its first frame only after four Postgres listeners stand
+- The outbox of a socket has no bound: a slow browser's frames pile up in memory
 - Socket refusals accept first and then close with a code: a close before the handshake reaches the browser as 1006 for every case
 - A refused resume cursor becomes a `resync` frame, so the browser reloads instead of retrying a cursor that cannot work
 - The browser socket refuses threads a preview instance did not create: browser sessions are machine-wide and named by thread id, so it would steer the real thread's browser
 - A read-only import has no engine thread: engine actions answer 409, its items are empty, a subscribe yields nothing, and its transcript comes from `/history`
 - Listing threads has a side effect: it mounts each thread's repository as a file root with a project, under a process lock so concurrent tabs do not create two
 - Side questions are hidden forks, absent from lists and search and not announced at creation
-- The items of a side question leave out what its fork inherited, by comparing each item's engine time with the database time of its registration; an ordinary fork's items are whole
 - If starting a thread in a new workspace fails at any point, the workspace is released again
 - Secret answers and widget errors do not pass the guard that protects threads a preview did not create, unlike the other changing routes
 - A secret given by value goes to genai-host before the request settles, so a failure there leaves the request open
