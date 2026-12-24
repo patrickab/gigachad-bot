@@ -11,6 +11,8 @@
  *   also when the run was killed (`bun test` runs no exit handler): runners and pi hosts are detached and would go on
  *   for good. It knows them by `FACTORY_TEST_RUN`, so no process of a test may start without it (`withCurrentEnv`)
  * - No machine sampler (`FACTORY_MACHINE_SAMPLER`): every runner a test starts would start one beside it
+ * - Pi's library loads at the first call of one of its functions (`pi/test-preload.ts`), here and in every bun process a
+ *   test starts (`BUN_OPTIONS`). Those also share the user's cache of transpiled files: a test's own `HOME` starts empty
  * - No factory role variables: a test starts as no factory role, so a run from an agent's session inherits none (its
  *   own tests set the ones they need)
  * - Every test runs as if inside a booked command (`FACTORY_SLOT_HELD` set, `FACTORY_TEST_JOBS` not), whether or not the
@@ -19,9 +21,10 @@
  */
 import { spawn } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setDefaultTimeout } from "bun:test";
+import "./pi/test-preload.ts";
 
 // Names by which the factory hands a process its role (a pi-slot's pi: its assignment file).
 const ROLE_ENV = [/^FACTORY_(ORCHESTRATOR|ARCHITECT|REVIEW|SCOUT|TASK)_/, /^FACTORY_CODER_EXTENSIONS$/, /^FACTORY_PI_SLOT_ASSIGNMENT$/];
@@ -81,6 +84,9 @@ const fakeSystemdRun = join(bin, "systemd-run");
 writeFileSync(fakeSystemdRun, '#!/bin/sh\nwhile [ "$#" -gt 0 ] && [ "$1" != "--" ]; do shift; done\n[ "$#" -gt 0 ] && shift\nexec "$@"\n');
 chmodSync(fakeSystemdRun, 0o755);
 
+// `=` keeps it one argument: bun takes `--preload <path> test` for the package script `test` and starts itself for ever.
+process.env.BUN_OPTIONS = `--preload=${join(import.meta.dirname, "pi", "test-preload.ts")}`;
+process.env.BUN_RUNTIME_TRANSPILER_CACHE_PATH ??= join(homedir(), ".bun", "install", "cache", "@t@");
 process.env.FACTORY_TEST_RUN = runFolder;
 process.env.FACTORY_MACHINE_SAMPLER = "off";
 process.env.FACTORY_SLOT_HELD = "1";

@@ -1,6 +1,13 @@
-"""Tests of the file watch socket: which changes on disk it reports and which paths it refuses."""
+"""Tests of the file watch socket: which changes on disk it reports and which paths it refuses.
+
+"Nothing more is reported" needs no waiting: each watch set holds marker files. A watch reports changes in their order and
+one batch sorted by path, so a reported marker (`zz-…`, sorted last) shows that all before it has been reported too.
+"""
 
 import asyncio
+from collections.abc import Iterator, Sequence
+import contextlib
+import itertools
 import json
 import os
 from pathlib import Path
@@ -18,6 +25,9 @@ from tests.support.routes import route_client
 # Longer than the debounce plus the watcher's polling step and its jitter on a busy host (up to ~0.3 s),
 # so a silence this long means nothing more is coming.
 QUIET = 0.8
+MARKER_PREFIX = "zz-"
+MARKERS_PER_WATCH_SET = 5
+MARKER_REWRITE_SECONDS = 0.2
 
 
 @pytest.fixture(autouse=True)
@@ -50,6 +60,8 @@ class Socket:
             "server": ("testserver", 80),
             "subprotocols": [],
         }
+        self._marker_numbers = itertools.count()
+        self._markers: list[Iterator[Path]] = []
         self._to_app: asyncio.Queue[dict] = asyncio.Queue()
         self._from_app: asyncio.Queue[dict] = asyncio.Queue()
         self._to_app.put_nowait({"type": "websocket.connect"})
@@ -68,30 +80,41 @@ class Socket:
     async def next_message(self) -> dict:
         return await asyncio.wait_for(self._from_app.get(), 5)
 
+    async def _next_frame(self) -> dict:
+        while (message := await self._from_app.get())["type"] != "websocket.send":
+            pass
+        return json.loads(message["text"])
+
     async def collect(self) -> list[dict]:
-        """The JSON frames the route sends until it has been silent for `QUIET`."""
+        """The JSON frames for everything that changed before this call, those of the markers left out."""
+        missing = {str(next(markers)) for markers in self._markers}
         frames = []
-        while True:
-            try:
-                message = await asyncio.wait_for(self._from_app.get(), QUIET)
-            except TimeoutError:
-                return frames
-            if message["type"] == "websocket.send":
-                frames.append(json.loads(message["text"]))
+        async with asyncio.timeout(10):
+            while missing:
+                for marker in missing:  # once more when its watch was not running yet
+                    Path(marker).write_text("marker")
+                with contextlib.suppress(TimeoutError):
+                    while missing:
+                        frame = await asyncio.wait_for(self._next_frame(), MARKER_REWRITE_SECONDS)
+                        missing.discard(frame["path"])
+                        if not Path(frame["path"]).name.startswith(MARKER_PREFIX):
+                            frames.append(frame)
+        return frames
 
-    async def watch(self, files: list[Path | str] = (), folders: list[Path | str] = ()) -> list[dict]:
-        """Replace the watch set, answering what the route sent back."""
-        paths = {"files": [str(file) for file in files], "folders": [str(folder) for folder in folders]}
-        self.send(json.dumps({"type": "watch", **paths}))
+    async def watch(
+        self, files: Sequence[Path] = (), folders: Sequence[Path] = (), *,
+        refused_files: Sequence[Path | str] = (), refused_folders: Sequence[Path | str] = (),
+    ) -> list[dict]:
+        """Replace the watch set and wait until its watches run, answering what the route sent back."""
+        numbers = list(itertools.islice(self._marker_numbers, MARKERS_PER_WATCH_SET))
+        # Build output, which the watch of a folder around it skips: only the watch of the files reports it
+        file_markers = [files[0].parent / f"{MARKER_PREFIX}{number}.view.pdf" for number in numbers] if files else []
+        folder_markers = [[folder / f"{MARKER_PREFIX}{number}.md" for number in numbers] for folder in folders]
+        self._markers = [iter(markers) for markers in (file_markers, *folder_markers) if markers]
+        watched_files = [str(file) for file in (*refused_files, *files, *file_markers)]
+        watched_folders = [str(folder) for folder in (*refused_folders, *folders)]
+        self.send(json.dumps({"type": "watch", "files": watched_files, "folders": watched_folders}))
         return await self.collect()
-
-    async def running(self, probe: Path) -> list[dict]:
-        """Rewrite the watched *probe* until the route reports a change, which shows its watch is running and quiet."""
-        for attempt in range(20):
-            probe.write_text(f"probe {attempt}")
-            if frames := await self.collect():
-                return frames
-        pytest.fail(f"{probe} was never reported")
 
 
 def watch_threads() -> list[threading.Thread]:
@@ -107,7 +130,6 @@ async def test_modified_file_reports_its_path(vault):
     note.write_text("one")
     async with Socket(mounted_roots(vault)) as socket:
         await socket.watch(files=[note])
-        await socket.running(note)
 
         note.write_text("two")
 
@@ -119,7 +141,6 @@ async def test_atomic_save_reports_the_replaced_file(vault):
     note.write_text("one")
     async with Socket(mounted_roots(vault)) as socket:
         await socket.watch(files=[note])
-        await socket.running(note)
 
         temporary = vault / ".note.md.tmp"
         temporary.write_text("two")
@@ -134,7 +155,6 @@ async def test_deleted_file_reports_its_path(vault):
     note.write_text("one")
     async with Socket(mounted_roots(vault)) as socket:
         await socket.watch(files=[note])
-        await socket.running(note)
 
         note.unlink()
 
@@ -146,7 +166,9 @@ async def test_file_created_later_is_reported(vault):
     async with Socket(mounted_roots(vault)) as socket:
         await socket.watch(files=[later])
 
-        assert changed(await socket.running(later)) == {str(later)}
+        later.write_text("one")
+
+        assert changed(await socket.collect()) == {str(later)}
 
 
 async def test_folder_reports_nested_files_but_not_build_output_internals_or_editor_scratch(vault):
@@ -158,7 +180,6 @@ async def test_folder_reports_nested_files_but_not_build_output_internals_or_edi
     intro = project / "chapters" / "intro.tex"
     async with Socket(mounted_roots(vault)) as socket:
         await socket.watch(folders=[project])
-        await socket.running(project / "main.tex")
 
         intro.write_text("intro")
         (project / "main.aux").write_text("aux")
@@ -180,7 +201,6 @@ async def test_file_watched_by_itself_and_through_its_folder_is_reported_once(va
     main.write_text("one")
     async with Socket(mounted_roots(vault)) as socket:
         await socket.watch(files=[main], folders=[project])
-        await socket.running(main)
 
         main.write_text("two")
 
@@ -195,7 +215,6 @@ async def test_build_output_watched_as_a_file_is_reported_inside_a_watched_folde
     built.write_text("one")
     async with Socket(mounted_roots(vault)) as socket:
         await socket.watch(files=[built], folders=[project])
-        await socket.running(built)
 
         built.write_text("two")
 
@@ -207,13 +226,11 @@ async def test_new_watch_set_replaces_the_old_one(vault):
     new = vault / "new.md"
     async with Socket(mounted_roots(vault)) as socket:
         await socket.watch(files=[old])
-        await socket.running(old)
-
         await socket.watch(files=[new])
-        await socket.running(new)
 
         old.write_text("changed")
         new.write_text("changed")
+        await asyncio.sleep(QUIET)  # the markers tell nothing about a watch of the old set that still runs
 
         assert changed(await socket.collect()) == {str(new)}
 
@@ -225,7 +242,9 @@ async def test_paths_outside_the_roots_are_refused_and_the_rest_is_watched(vault
     note = vault / "note.md"
     async with Socket(mounted_roots(vault)) as socket:
         answers = await socket.watch(
-            files=[secret, note, "relative.md", vault / "missing" / "note.md"], folders=[elsewhere, vault / "missing", note]
+            files=[note],
+            refused_files=[secret, "relative.md", vault / "missing" / "note.md"],
+            refused_folders=[elsewhere, vault / "missing", note],
         )
 
         refused = {answer["path"]: answer["message"] for answer in answers if answer["type"] == "refused"}
@@ -241,7 +260,6 @@ async def test_paths_outside_the_roots_are_refused_and_the_rest_is_watched(vault
         assert "outside file roots" in refused[str(elsewhere)]
         assert all(message for message in refused.values())
 
-        await socket.running(note)
         secret.write_text("changed")
         note.write_text("changed")
 
@@ -257,8 +275,6 @@ async def test_paths_are_reported_as_the_client_named_them(vault, tmp_path):
     (project / "main.tex").write_text("main")
     async with Socket(mounted_roots(vault)) as socket:
         await socket.watch(files=[link / "note.md"], folders=[link / "paper"])
-        await socket.running(note)
-        await socket.running(project / "main.tex")
 
         note.write_text("changed")
         (project / "main.tex").write_text("changed")
@@ -279,7 +295,6 @@ async def test_closing_the_socket_stops_the_watcher_and_its_threads(vault):
     tasks_before = asyncio.all_tasks()
     async with Socket(mounted_roots(vault)) as socket:
         await socket.watch(files=[note], folders=[vault])
-        await socket.running(note)
         assert watch_threads()
 
     assert asyncio.all_tasks() == tasks_before

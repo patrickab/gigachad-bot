@@ -210,6 +210,7 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         }
         expect((await runEnds.untilCount(1))[0]!.turn).toBe(runningTurn);
         expect((await engine().getSession(session)).status).toBe("idle");
+        expect(await engine().pendingMessages(session)).toEqual([]);
 
         const laterTurn = await send(session, subject.scenarios.reply("after the stop"));
         expect((await engine().awaitTurn(laterTurn)).status).toBe("completed");

@@ -1,3 +1,5 @@
+// The rules of the open tabs, without a view: what opening, moving, renaming and deleting an item does to them.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { newPiItem, piThreadOf, showingItem, tabSurface, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { factoryItem } from "@/features/factory/items"

@@ -1,3 +1,5 @@
+// The downloaded PDF with the user's ink: where strokes land on a page, their shape, and the file's name.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { PDFDocument, PDFRawStream, decodePDFRawStream, degrees } from "pdf-lib"
 import type { StrokeData } from "@/lib/drawing"

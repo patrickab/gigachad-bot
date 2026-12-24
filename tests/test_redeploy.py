@@ -97,9 +97,11 @@ def seeded_origin(root: Path, name: str, files: dict[str, str]) -> Path:
     return origin
 
 
-def clone(origin: Path, target: Path) -> Path:
+def clone(origin: Path, name: str) -> None:
+    """Clone *origin* beside itself, reaching it by a relative URL so that both can be copied together."""
+    target = origin.parent / name
     git(origin.parent, "clone", "-q", str(origin), str(target))
-    return target
+    git(target, "remote", "set-url", "origin", f"../{origin.name}")
 
 
 def install_fake_services(binaries: Path, log: Path) -> None:
@@ -162,8 +164,21 @@ def install_python_environment(checkout: Path) -> None:
     uvicorn.chmod(0o755)
 
 
+@pytest.fixture(scope="module")
+def cloned_repositories(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The folder of the origin and its clones as every test finds them: each test changes a copy."""
+    folder = tmp_path_factory.mktemp("repositories")
+    origin = seeded_origin(folder, "gigachad", GIGACHAD_FILES)
+    for name in ("landed", "prod", "main"):
+        clone(origin, name)
+    for name in ("landed", "main"):
+        git(folder / name, "config", "user.name", "t")
+        git(folder / name, "config", "user.email", "t@t")
+    return folder
+
+
 @pytest.fixture
-def deployment(tmp_path: Path) -> Deployment:
+def deployment(tmp_path: Path, cloned_repositories: Path) -> Deployment:
     home = tmp_path / "home"
     env_file = home / ".config/gigachad-bot/env"
     env_file.parent.mkdir(parents=True)
@@ -171,11 +186,9 @@ def deployment(tmp_path: Path) -> Deployment:
     binaries, log = tmp_path / "bin", tmp_path / "log"
     install_fake_services(binaries, log)
 
-    gigachad_origin = seeded_origin(tmp_path, "gigachad", GIGACHAD_FILES)
-    landed = clone(gigachad_origin, tmp_path / "landed")
-    prod = clone(gigachad_origin, tmp_path / "prod")
+    shutil.copytree(cloned_repositories, tmp_path, symlinks=True, dirs_exist_ok=True)
+    landed, prod, main = tmp_path / "landed", tmp_path / "prod", tmp_path / "main"
     (prod / "src/c4/node_modules").mkdir(parents=True)
-    main = clone(gigachad_origin, tmp_path / "main")
     (main / "src/c4/node_modules").mkdir(parents=True)
     (main / "src/c4/node_modules/package").write_text("from main\n")
     install_python_environment(main)
@@ -192,10 +205,7 @@ def deployment(tmp_path: Path) -> Deployment:
         GIT_COMMITTER_NAME="t",
         GIT_COMMITTER_EMAIL="t@t",
     )
-    for repository in (landed, main, tmp_path / "gigachad-seed"):
-        git(repository, "config", "user.name", "t")
-        git(repository, "config", "user.email", "t@t")
-    return Deployment(tmp_path, environment, gigachad_origin, landed, prod, main)
+    return Deployment(tmp_path, environment, tmp_path / "gigachad.git", landed, prod, main)
 
 
 def report_lines(done: subprocess.CompletedProcess[str]) -> list[str]:

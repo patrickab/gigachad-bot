@@ -10,16 +10,25 @@ import { lockHeld } from "../base/lock.ts";
 import { agentConfigPath, factoryHome } from "../base/settings.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { caseDir, fakePiEngine, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { useInProcessRunners } from "./runner-test-kit.ts";
 import { landJob, recordLandIntent } from "./workspace-land.ts";
 import { reviewJob } from "./workspace-review.ts";
 import { findWorkspace, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
+const runners = useInProcessRunners();
 useCoreFixture();
 
 const LAND_TIMEOUT_MS = 90_000;
 const TEST_TIMEOUT_MS = 120_000;
 
 const open = (repo: string): Promise<WorkspaceView> => callAction("workspaces.open", { repo, title: "add b" });
+
+/** A workspace whose commit message is agreed: its landing runs no committer. */
+async function openAgreed(repo: string, target = "main"): Promise<WorkspaceView> {
+  const { id } = await callAction("workspaces.open", { repo, title: "add b", target });
+  return callAction("workspaces.commitMessage", { id, message: "Add b" });
+}
+
 const commitCount = (repo: string): number => Number(git(repo, "rev-list", "--count", "main"));
 
 /** The record once the workspace's land job ended: its runner gives the lock up last. */
@@ -43,6 +52,7 @@ function commitOnMain(repo: string, file: string, content: string): void {
 test(
   "open changes land as one commit on the target with the committer's message, the workspace landed and released",
   async () => {
+    runners.isolated();
     process.env.FAKE_COMMIT_ANSWER = "feat(b): add b and c\n\n- b and c are new";
     const repo = await registeredRepo();
     const workspace = await open(repo);
@@ -74,7 +84,7 @@ test.each([
     commitOnMain(repo, "factory.yaml", 'hooks:\n  after_land: [["true"]]\n');
     git(repo, "branch", "feature");
     const mainTip = git(repo, "rev-parse", "main");
-    const workspace = await callAction("workspaces.open", { repo, title: "add b", target });
+    const workspace = await openAgreed(repo, target);
     writeFileSync(join(workspace.path!, "b.txt"), "b\n");
 
     expect(await land(workspace)).toMatchObject({ state: "landed", lastLand: { ok: true, commit: git(repo, "rev-parse", target) } });
@@ -177,7 +187,7 @@ test.each(refusals)(
   async (_case, reason, change, factoryYaml) => {
     const repo = await registeredRepo();
     if (factoryYaml !== null) commitOnMain(repo, "factory.yaml", factoryYaml);
-    const workspace = await open(repo);
+    const workspace = await openAgreed(repo);
     const files = change(repo, workspace.path!);
     const mainBefore = git(repo, "rev-parse", "main");
 
@@ -196,7 +206,7 @@ test(
     const repo = await registeredRepo();
     // The repair fails its step too: what is left to fix by hand refuses nothing.
     commitOnMain(repo, "factory.yaml", 'gates: [["sh", "-c", "echo repaired > b.txt; exit 3"]]\ntask_gates: [["grep", "-q", "repaired", "b.txt"]]\ngates_at_task_merge: false\n');
-    const workspace = await open(repo);
+    const workspace = await openAgreed(repo);
     writeFileSync(join(workspace.path!, "b.txt"), "broken\n");
 
     const landed = await land(workspace);
@@ -213,7 +223,7 @@ test(
     const repo = await registeredRepo();
     const [atGates, opened] = [join(factoryHome(), "at-gates"), join(factoryHome(), "opened")];
     commitOnMain(repo, "factory.yaml", `gates: []\ntask_gates: [["sh", "-c", "echo >> ${atGates}; until [ -e ${opened} ]; do sleep 0.1; done"]]\n`);
-    const [slow, urgent] = [await open(repo), await open(repo)];
+    const [slow, urgent] = [await openAgreed(repo), await openAgreed(repo)];
     writeFileSync(join(slow.path!, "slow.txt"), "slow\n");
     writeFileSync(join(urgent.path!, "urgent.txt"), "urgent\n");
     await callAction("workspaces.land", { id: slow.id });
@@ -249,7 +259,7 @@ test.each(blockingCases)(
   async (_case, factoryYaml, state) => {
     const repo = await registeredRepo();
     commitOnMain(repo, "factory.yaml", factoryYaml);
-    const workspace = await open(repo);
+    const workspace = await openAgreed(repo);
     writeFileSync(join(workspace.path!, "b.txt"), "b\n");
 
     const ended = await land(workspace);

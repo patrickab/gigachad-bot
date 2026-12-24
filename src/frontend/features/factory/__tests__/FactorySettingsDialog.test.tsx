@@ -1,3 +1,5 @@
+// Tests of the factory's settings dialog with the factory calls stubbed: what each field shows, and exactly what Save sends.
+// - Untouched stored settings go back as they were, defaults are never written, undeclared keys are dropped
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { fireEvent, render, waitFor, within } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
@@ -224,48 +226,6 @@ describe("FactorySettingsDialog", () => {
     fireEvent.click(view.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(core.setSettings).toHaveBeenCalledWith(REPO, { roles: { orchestrator: "big", architect: "huge" }, fixMinors: true })
-  })
-
-  it("keeps a stored setting the dialog does not show, fixMinors, on save", async () => {
-    core.getSettings.mockResolvedValue(settings({ ...STORED, fixMinors: true }))
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    fireEvent.change(await view.findByLabelText("Max rounds"), { target: { value: "5" } })
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(core.setSettings).toHaveBeenCalled())
-    expect(core.setSettings.mock.calls[0][1]).toMatchObject({ fixMinors: true, maxRounds: 5 })
-  })
-
-  it("reads the sizes from small and big", async () => {
-    core.getSettings.mockResolvedValue(settings({ models: { small: "openai-codex/fast", big: "openrouter/vendor/model", reviewer: "other" } as FactoryStoredSettings["models"] }))
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    await waitFor(() => expect(view.getByLabelText("Big model")).toHaveTextContent("openrouter/vendor/model"))
-    expect(view.getByLabelText("Small model")).toHaveTextContent("openai-codex/fast")
-  })
-
-  it("sends a stored setting the dialog does not show, fixMinors, back on save", async () => {
-    core.getSettings.mockResolvedValue(settings({ ...STORED, fixMinors: true }))
-    const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    await view.findByLabelText("Max rounds")
-    fireEvent.click(view.getByRole("switch", { name: "Preview" }))
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, expect.objectContaining({ fixMinors: true, preview: false }))
-  })
-
-  it("saves models as {small, big}", async () => {
-    const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    fireEvent.click(await view.findByLabelText("Small model"))
-    fireEvent.click(await view.findByRole("option", { name: "openai-codex/fast" }))
-    fireEvent.click(view.getByLabelText("Big model"))
-    fireEvent.click(view.getByRole("option", { name: "openrouter/vendor/model" }))
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, {
-      ...STORED,
-      models: { small: "openai-codex/fast", big: "openrouter/vendor/model" },
-    })
   })
 
   it("leaves out the keys of an empty picker", async () => {

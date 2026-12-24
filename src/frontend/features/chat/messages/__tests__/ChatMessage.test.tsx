@@ -1,7 +1,12 @@
 // An answer's reasoning: folded out of the text however many blocks it has, mounted only while open. Its texts still count as one.
+// And a message's files: an attachment opens with the message's index, a stored file that is gone is named as missing.
 import { fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { AssistantMessageContent } from "../ChatMessage"
+import type { Attachment, SandboxOutputRecord } from "@/lib/domain/types"
+import { AssistantMessageContent, ChatMessage } from "../ChatMessage"
+import { SandboxOutputElement } from "../SandboxOutputElement"
+
+vi.mock("@/components/content/PlotElement", () => ({ PlotElement: () => null }))
 
 const TWO_ROUNDS = "<thought>\nplan the search\n\nthen search\n</thought>Let me look.<thought>\nread the results\n</thought>It is 42."
 const folds = () => screen.getAllByRole("button", { name: "Reasoning" })
@@ -61,5 +66,44 @@ describe("headings of an answer with reasoning between its texts", () => {
     fireEvent.click(entries[1])
     fireEvent.click(screen.getByText("go"))
     expect(jumped).toEqual([first, second, screen.getByRole("heading", { name: "Result" })])
+  })
+})
+
+describe("files of a message", () => {
+  const image: Attachment = { name: "img-01.png", mime: "image/png", url: "http://backend/api/assets/attachment/chat/c1/img-01.png", active: true }
+  const output: SandboxOutputRecord = {
+    display_id: null,
+    title: null,
+    text: null,
+    mime_bundle: { "image/png": { asset_path: "sandbox/run/curve.png", size_bytes: 10 } as SandboxOutputRecord["mime_bundle"][string] },
+  }
+
+  it("opens a question's attachment with the message's index", () => {
+    const notes = { name: "notes.md", mime: "text/markdown", url: "", content: "x", active: true }
+    const onAttachmentClick = vi.fn()
+    render(<ChatMessage role="user" content="Question 2" index={4} attachments={[notes]} onAttachmentClick={onAttachmentClick} />)
+    fireEvent.click(screen.getByRole("button", { name: /notes\.md/ }))
+    expect(onAttachmentClick).toHaveBeenCalledWith(4, notes)
+  })
+
+  it("names a missing image attachment and keeps the message", () => {
+    render(<ChatMessage role="user" content="What does this show?" attachments={[image]} index={0} />)
+    expect(screen.queryByText("File missing")).toBeNull()
+
+    fireEvent.error(screen.getByAltText("img-01.png"))
+
+    expect(screen.getByText("File missing")).toBeInTheDocument()
+    expect(screen.getByText("img-01.png")).toBeInTheDocument()
+    expect(screen.getByText("What does this show?")).toBeInTheDocument()
+  })
+
+  it("names a missing sandbox output image and keeps what surrounds it", () => {
+    render(<div>Loss curve<SandboxOutputElement output={output} /></div>)
+
+    fireEvent.error(screen.getByRole("img"))
+
+    expect(screen.getByText("File missing")).toBeInTheDocument()
+    expect(screen.getByText("curve.png")).toBeInTheDocument()
+    expect(screen.getByText("Loss curve")).toBeInTheDocument()
   })
 })

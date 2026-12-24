@@ -1,3 +1,5 @@
+// The LaTeX build queue: one build at a time, with one follow-up for changes meanwhile.
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
 import { createBuildQueue } from "@/lib/latexBuildQueue"
 

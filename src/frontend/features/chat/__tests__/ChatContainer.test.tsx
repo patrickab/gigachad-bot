@@ -1,3 +1,4 @@
+// The chat column with stubbed messages: following the end, pages of a long history, jumps to a question, keys, wide mode.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { Message } from "@/lib/domain/types"
@@ -17,6 +18,8 @@ vi.mock("@/features/chat/messages/ChatMessage", () => ({
   AssistantMessageContent: ({ content }: { content: string }) => <div>{content}</div>,
   ChatMessage: ({ role, content, index, laterTurnsOf }: { role: string; content: string; index: number; laterTurnsOf?: (index: number) => number }) => <div data-chat-text={`${index}:${role}`} data-later-turns={laterTurnsOf?.(index)}>{content}</div>,
 }))
+// Not shown here, and most of what this file would import
+vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
 // The top bar's slot is not mounted here: the toggle renders in place
 vi.mock("@/features/conversation/WideModeToggle", () => ({
   WideModeToggle: ({ wide, onToggle }: { wide: boolean; onToggle: () => void }) => <button type="button" onClick={onToggle}>{wide ? "Exit wide mode" : "Enter wide mode"}</button>,

@@ -1,25 +1,29 @@
 /** The tasks namespace (`actions-tasks.ts`) and `TaskView` (`task-views.ts`), over the fixture of `core-test-kit.ts`; `tasks.wait` over waves: `actions-waves.test.ts`. */
-import { describe, expect, spyOn, test } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
 import { ACTIONS } from "./namespaces.ts";
+import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
+import { sessionFile } from "../agents/agent-runs.ts";
 import { summarize, type TaskView, type TimelineEntry } from "../task/task-views.ts";
-import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, restingTask, runnerEnded, runnerHolding, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
-import { stopRunners, taskInboxPath } from "../task/launch.ts";
+import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, runnerEnded, runnerHolding, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { taskInboxPath } from "../task/launch.ts";
 import { lastFactoryState, takeInboxLine } from "../task/session-inbox.ts";
 import { listTasks, lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { unlockFile } from "../base/lock.ts";
-import { lookPiSlots } from "../pool/pi-slots.ts";
+import { saveDeadTaskWork } from "../task/merge.ts";
+import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
 import { startableKeys } from "../wave/wave-tasks.ts";
-import type { AgentLaunch, WaveView } from "../answers.ts";
+import type { AgentLaunch, State, WaveView } from "../answers.ts";
 import { factoryHome } from "../base/settings.ts";
 import { SNAPSHOT_VERSION, type StartPayload, type TaskAgents } from "../task/state.ts";
 
 useCoreFixture();
+afterEach(() => mock.restore());
 
 /** Commits `file` on `branch` through a folder of its own, removed after: the branch is checked out nowhere else. */
 function commitOnBranch(repo: string, branch: string, file: string, text: string): void {
@@ -32,9 +36,9 @@ function commitOnBranch(repo: string, branch: string, file: string, text: string
 }
 
 /** The cwd in the header of the task's session file. */
-const sessionCwd = (record: TaskRecord): string => {
-  const name = readdirSync(record.sessionDir).find((file) => file.endsWith(`_${record.sessionId}.jsonl`))!;
-  return (JSON.parse(readFileSync(join(record.sessionDir, name), "utf8").split("\n")[0]!) as { cwd: string }).cwd;
+const sessionCwd = async (record: TaskRecord): Promise<string> => {
+  const path = (await sessionFile({ dir: record.sessionDir, id: record.sessionId }))!;
+  return (JSON.parse(readFileSync(path, "utf8").split("\n")[0]!) as { cwd: string }).cwd;
 };
 
 describe("task reads", () => {
@@ -163,16 +167,17 @@ describe("task actions", () => {
   });
 
   test("tasks.start stores a known role on the task record and refuses an unknown one", async () => {
+    stubTaskRunners();
     const repo = makeRepo();
     await expectError(callAction("tasks.start", { title: "feat: Add c", request: "add c.txt", role: "writer" }, { cwd: repo }), "invalid");
     expect(await listTasks()).toEqual([]);
     const started = (await callAction("tasks.start", { title: "feat: Add b", request: "add b.txt", role: "documenter" }, { cwd: repo })) as TaskView;
     const record = await recordOf(started);
     expect(record.role).toBe("documenter");
-    await until(() => runnerEnded(record));
   });
 
   test("tasks.start accepts from ids of the brainstorm the session has open, even of another repository", async () => {
+    stubTaskRunners();
     const brainstormRepo = makeRepo(true, "brainstorm-repo");
     const taskRepo = makeRepo(true, "task-repo");
     const idea = await (await openBrainstorm(brainstormRepo)).logs.idea.add({ title: "i", text: "t", priority: 1 }, "user");
@@ -184,6 +189,7 @@ describe("task actions", () => {
   });
 
   test("tasks.start records the brainstorm ids named in from and refuses unknown ones", async () => {
+    stubTaskRunners();
     const repo = makeRepo();
     const brainstorm = await openBrainstorm(repo);
     const idea = await brainstorm.logs.idea.add({ title: "i", text: "t", priority: 1 }, "user");
@@ -197,11 +203,10 @@ describe("task actions", () => {
     const plain = (await callAction("tasks.start", { title: "feat: Add c", request: "add c.txt" }, { cwd: repo })) as TaskView;
     expect(await recordOf(plain)).not.toHaveProperty("from");
     expect(plain).not.toHaveProperty("from");
-    await until(() => runnerEnded(namedRecord));
-    await until(async () => runnerEnded(await recordOf(plain)));
   });
 
   test("tasks.start records its settings and refuses unknown tiers and thinking levels", async () => {
+    stubTaskRunners();
     const repo = makeRepo();
     commitSettings(repo, { models: { small: "a/b", big: "c/d" } });
     for (const invalid of [{ tier: "tiny" }, { thinking: "max" }]) {
@@ -215,10 +220,10 @@ describe("task actions", () => {
     expect(payload.settings).not.toHaveProperty("models");
     expect(payload.settings).not.toHaveProperty("thinking");
     expect(payload.agents.coder).toEqual({ tier: "small", model: "a/b", thinking: "low" });
-    await until(() => runnerEnded(record));
   });
 
   test("tasks.start runs its task in the fast lane: no reviewer, no round gates, a passed round goes to merging", async () => {
+    stubTaskRunners();
     const repo = makeRepo();
     const started = (await callAction("tasks.start", { title: "feat: Add b", request: "add b.txt" }, { cwd: repo })) as TaskView;
     const record = await recordOf(started);
@@ -226,7 +231,6 @@ describe("task actions", () => {
     expect(payload.settings).toEqual({ branch: "main", maxRounds: 2, outputReportTokens: 25000, outputStopTokens: 100000, lane: "fast" });
     expect(Object.keys(payload.agents)).toEqual(["coder"]);
     expect(started.contextHandles.reviewer).toBeNull();
-    await until(() => runnerEnded(record));
   });
 
   test("start returns once the runner is spawned; get, then remove", async () => {
@@ -248,7 +252,7 @@ describe("task actions", () => {
 
   test("busy: an action while another process holds the task lock", async () => {
     const repo = makeRepo();
-    const record = await restingTask(repo);
+    const record = await writeRestingTask(repo);
     await lockTask(record.id);
     try {
       await expectError(callAction("tasks.retry", { id: record.id }), "busy");
@@ -259,7 +263,7 @@ describe("task actions", () => {
 
   test("tasks.diff: patch and per-file counts of the branch", async () => {
     const repo = makeRepo();
-    const record = await restingTask(repo);
+    const record = await writeRestingTask(repo);
     commitOnBranch(repo, record.branch, "a.txt", "a\nmore\n");
     const diff = (await callAction("tasks.diff", { id: record.id })) as { diff: string; files: object[] };
     expect(diff.files).toEqual([
@@ -270,7 +274,7 @@ describe("task actions", () => {
 
   test("retry from blocked sends /factory retry, the runner ends with the task blocked again", async () => {
     const repo = makeRepo();
-    const record = await restingTask(repo);
+    const record = await writeRestingTask(repo);
     const view = (await callAction("tasks.retry", { id: record.id })) as TaskView;
     expect(view.id).toBe(record.id);
     await until(() => prompts().includes("/factory retry"));
@@ -297,15 +301,14 @@ describe("task actions", () => {
     process.env.FACTORY_PI_SLOTS = "1";
     process.env.FAKE_PI_HOLD = "1";
     const repo = makeRepo();
-    const first = await startTask(repo, "feat: Add b");
-    await until(async () => (await stateOf(first)) === "running");
+    const holder = (await acquireSlot({ repo, checkout: { commit: git(repo, "rev-parse", "main") }, owner: { kind: "plan", id: "holder" }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork }))!;
     const second = await startTask(repo, "feat: Add c");
     const third = await startTask(repo, "feat: Add d");
     const waits = async (record: TaskRecord) => ((await callAction("tasks.get", { id: record.id })) as TaskView).waitingForSlot;
-    expect([await waits(first), await waits(second), await waits(third)]).toEqual([undefined, "pi-slot", "pi-slot"]);
+    expect([await waits(second), await waits(third)]).toEqual(["pi-slot", "pi-slot"]);
     await callAction("tasks.cancel", { id: second.id });
-    expect([await stateOf(first), await waits(third), await stateOf(third)]).toEqual(["running", "pi-slot", undefined]);
-    await callAction("tasks.cancel", { id: first.id });
+    expect([await waits(third), await stateOf(third)]).toEqual(["pi-slot", undefined]);
+    await holder.release();
     await until(async () => (await stateOf(third)) === "running");
     expect(await waits(third)).toBeUndefined();
   }, 30_000);
@@ -319,13 +322,13 @@ describe("task actions", () => {
     await until(async () => (await stateOf(second)) === "blocked" && (await runnerEnded(second)));
     const { slots } = await lookPiSlots();
     expect(slots.map(({ slot, owner }) => [slot.repo, owner])).toEqual([[repo, null]]);
-    expect([readlinkSync(sessionCwd(first)), readlinkSync(sessionCwd(second))]).toEqual([slots[0]!.slot.dir, slots[0]!.slot.dir]);
+    expect([readlinkSync(await sessionCwd(first)), readlinkSync(await sessionCwd(second))]).toEqual([slots[0]!.slot.dir, slots[0]!.slot.dir]);
     for (const record of [first, second]) expect(git(repo, "show", `refs/heads/${record.branch}:fix.txt`)).toBe("fixed in round 1");
   }, 30_000);
 
   test("remove refuses unmerged commits unless force, and says it dropped them", async () => {
     const repo = makeRepo();
-    const record = await restingTask(repo);
+    const record = await writeRestingTask(repo);
     commitOnBranch(repo, record.branch, "b.txt", "b\n");
     const refusal = await failure(callAction("tasks.remove", { id: record.id }));
     expect([refusal.code, refusal.detail]).toEqual(["refused", { force: true }]);
@@ -335,38 +338,32 @@ describe("task actions", () => {
   }, 30_000);
 
   test("a running task whose runner is gone is interrupted; retry runs it", async () => {
-    process.env.FAKE_PI_HOLD = "1";
-    const repo = makeRepo();
-    const record = await startTask(repo);
-    await until(async () => (await stateOf(record)) === "running");
-    await stopRunners(record);
+    const record = await writeRestingTask(makeRepo(), "running");
     const view = (await callAction("tasks.get", { id: record.id })) as TaskView;
     expect([view.state, view.running, view.interrupted]).toEqual(["running", false, true]);
     expect(view.actions).toEqual(["tasks.retry", "tasks.cancel", "tasks.remove", "tasks.message"]);
-    delete process.env.FAKE_PI_HOLD;
+    const startRunner = stubTaskRunners();
     await callAction("tasks.retry", { id: record.id });
-    await until(() => prompts().includes("/factory retry"));
-    await until(async () => (await lastFactoryState(record.sessionDir, record.sessionId))?.reason === "gates");
-    await until(() => runnerEnded(record));
+    expect(sentCommands(startRunner)).toEqual([[record.id, "/factory retry"]]);
   }, 30_000);
 
   test("a task without a session and without a runner is interrupted; retry starts it", async () => {
     const repo = makeRepo();
-    const record = await restingTask(repo);
+    const record = await writeRestingTask(repo);
     // As if its Pi had died before it answered: no session at all.
     rmSync(record.sessionDir, { recursive: true });
     const view = (await callAction("tasks.get", { id: record.id })) as TaskView;
     expect([view.state, view.interrupted, view.actions.includes("tasks.retry")]).toEqual([null, true, true]);
+    const startRunner = stubTaskRunners();
     await callAction("tasks.retry", { id: record.id });
-    await until(async () => (await stateOf(record)) === "blocked");
-    expect(prompts().filter((line) => line === record.start)).toHaveLength(2);
+    expect(sentCommands(startRunner)).toEqual([[record.id, record.start]]);
   }, 30_000);
 });
 
 describe("tasks.message", () => {
   test("a resting task gets the message through a new runner", async () => {
     const repo = makeRepo();
-    const record = await restingTask(repo);
+    const record = await writeRestingTask(repo);
     const view = (await callAction("tasks.message", { id: record.id, text: "please fix it" })) as TaskView;
     expect(view.id).toBe(record.id);
     await until(() => prompts().includes("From the supervisor:\nplease fix it"));
@@ -374,8 +371,9 @@ describe("tasks.message", () => {
   }, 30_000);
 
   test("a message sent as the runner ends, after its last look at the inbox: the coder gets it once, a final task refuses it", async () => {
+    const startRunner = stubTaskRunners();
     for (const final of [false, true]) {
-      const record = await restingTask(makeRepo(true, `repo-${final}`));
+      const record = await writeRestingTask(makeRepo(true, `repo-${final}`));
       const end = join(caseDir, `runner-end-${final}`);
       // A runner that closed Pi's stdin: it holds the task lock and ends without reading the inbox again.
       const runner = await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: end });
@@ -391,12 +389,11 @@ describe("tasks.message", () => {
       if (final) {
         expect((error as { code: string }).code).toBe("refused");
         expect(await takeInboxLine(taskInboxPath(record.id))).toBeUndefined();
-        expect(await runnerEnded(record)).toBe(true);
+        expect(sentCommands(startRunner).filter(([id]) => id === record.id)).toEqual([]);
         continue;
       }
       expect(error).toBeUndefined();
-      await until(() => prompts().includes("From the supervisor:\nlate note"));
-      expect(prompts().filter((prompt) => prompt === "From the supervisor:\nlate note")).toHaveLength(1);
+      expect(sentCommands(startRunner)).toEqual([[record.id, "From the supervisor:\nlate note"]]);
       // Marked sent: no runner sends it again.
       expect(Number(readFileSync(`${taskInboxPath(record.id)}.read`, "utf8"))).toBe(readFileSync(taskInboxPath(record.id)).length);
     }
@@ -425,15 +422,18 @@ describe("runner environment", () => {
 
   test("env: the runners an action starts get the caller's environment, not the host's", async () => {
     const repo = makeRepo();
-    process.env.FAKE_PI_START_END = "blocked";
     const env = { ...(process.env as Record<string, string>) };
     process.env.FACTORY_TEST_SECRET = "leak";
-    const record = await recordOf((await callAction("tasks.start", { title: "feat: t", request: "r" }, { cwd: repo, env })) as TaskView);
-    await until(async () => (await stateOf(record)) === "blocked");
-    await until(() => runnerEnded(record));
+    const startRunner = stubTaskRunners();
+    const started = (await callAction("tasks.start", { title: "feat: t", request: "r" }, { cwd: repo, env })) as TaskView;
+    expect(startRunner.mock.calls.map(([runner]) => runner.env)).toEqual([env]);
+    await callAction("tasks.remove", { id: started.id });
+    startRunner.mockRestore();
+
+    const record = await writeRestingTask(repo);
     await callAction("tasks.message", { id: record.id, text: "more" }, { env });
-    await until(() => noted("env").length === 2);
-    expect(noted<{ secret?: string }>("env").map((seen) => seen.secret)).toEqual([undefined, undefined]);
+    await until(() => noted("env").length === 1);
+    expect(noted<{ secret?: string }>("env").map((seen) => seen.secret)).toEqual([undefined]);
   }, 30_000);
 
 });
@@ -541,16 +541,14 @@ describe("tasks.cancel of a wave's pending task", () => {
 });
 
 describe("a wave's task named by wave and key", () => {
-  /** A blocked task as task `a` of a building wave, a live stand-in of the wave's runner holding it so a poke starts nothing. */
-  async function blockedWaveTask(n: number): Promise<{ wave: string; record: TaskRecord; end: () => Promise<void> }> {
+  /** A task of `writeRestingTask` as task `a` of a building wave, a live stand-in of the wave's runner holding it so a poke starts nothing. */
+  async function writtenWaveTask(n: number, state?: State): Promise<{ wave: string; record: TaskRecord; end: () => Promise<void> }> {
     const repo = makeRepo(true, `repo-key-${n}`);
-    const blocked = await restingTask(repo);
     const wave = `61000000-${RUN}-4000-8000-00000000000${n}`;
+    const record = await writeRestingTask(repo, state, { wave });
     await createWave({ id: wave, repo, tag: `plan/k${n}`, plan: null, title: "feat: Wave", request: "review it", branch: `main-plan-k${n}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
-    await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "a", title: "feat: Task a", request: "do a", after: [], id: blocked.id }] });
-    await appendWaveEvent(wave, { kind: "task", key: "a", taskId: blocked.id, sessionId: blocked.sessionId });
-    const record = { ...blocked, wave };
-    await writeTask(record);
+    await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "a", title: "feat: Task a", request: "do a", after: [], id: record.id }] });
+    await appendWaveEvent(wave, { kind: "task", key: "a", taskId: record.id, sessionId: record.sessionId });
     const runnerEnd = join(caseDir, `wave-runner-end-${n}`);
     const child = await runnerHolding(waveLockPath(wave), wave, { ...process.env, FAKE_RUNNER_END: runnerEnd });
     await until(async () => (await liveWaveRunners(wave)).length === 1);
@@ -561,45 +559,38 @@ describe("a wave's task named by wave and key", () => {
     return { wave, record, end };
   }
 
-  /** A wave's task rests for its wave's review with its runner alive: stopped, it leaves no process behind. */
-  async function stopTask(record: TaskRecord): Promise<void> {
-    await stopRunners(record);
-    await until(() => runnerEnded(record));
-  }
-
   test("tasks.retry with a message retries the blocked task and its coder gets the message", async () => {
-    const { wave, record, end } = await blockedWaveTask(1);
+    const { wave, record, end } = await writtenWaveTask(1);
+    const startRunner = stubTaskRunners();
     try {
       const view = (await callAction("tasks.retry", { wave, key: "a", message: "try the other way" })) as TaskView;
       expect(view.id).toBe(record.id);
-      await until(() => prompts().includes("/factory retry") && prompts().includes("From the supervisor:\ntry the other way"));
+      expect(sentCommands(startRunner)).toEqual([[record.id, "/factory retry"], [record.id, "From the supervisor:\ntry the other way"]]);
     } finally {
-      await stopTask(record);
       await end();
     }
   }, 30_000);
 
   test("tasks.message reaches the task", async () => {
-    const { wave, record, end } = await blockedWaveTask(2);
+    const { wave, record, end } = await writtenWaveTask(2);
+    const startRunner = stubTaskRunners();
     try {
       const view = (await callAction("tasks.message", { wave, key: "a", text: "please fix it" })) as TaskView;
       expect(view.id).toBe(record.id);
-      await until(() => prompts().includes("From the supervisor:\nplease fix it"));
+      expect(sentCommands(startRunner)).toEqual([[record.id, "From the supervisor:\nplease fix it"]]);
     } finally {
-      await stopTask(record);
       await end();
     }
   }, 30_000);
 
   test("tasks.cancel cancels the running task", async () => {
-    const { wave, record, end } = await blockedWaveTask(3);
-    process.env.FAKE_PI_HOLD = "1";
+    const { wave, record, end } = await writtenWaveTask(3, "running");
+    const taskRunner = await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "task-runner-end") });
+    const startRunner = stubTaskRunners();
     try {
-      await callAction("tasks.retry", { wave, key: "a" });
-      await until(async () => (await stateOf(record)) === "running");
       await callAction("tasks.cancel", { wave, key: "a" });
-      await until(async () => (await stateOf(record)) === "cancelled");
-      await until(() => runnerEnded(record));
+      await taskRunner.exited;
+      expect(sentCommands(startRunner)).toEqual([[record.id, "/factory cancel"]]);
     } finally {
       await end();
     }

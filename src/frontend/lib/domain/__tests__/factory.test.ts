@@ -1,4 +1,5 @@
 // Tests of the factory formatters of lib/domain/factory.ts (contract gigachad-factory-formatters).
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { formatCost, formatDuration } from "@/lib/domain/factory"
 

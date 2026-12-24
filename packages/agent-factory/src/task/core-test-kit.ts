@@ -9,6 +9,7 @@
  * - `makeCurrentRelease`: a release of the case's own factory home with the package's real code, for tests of which
  *   release a start runs from
  * - `fakePiEngine`: the Pi engine of the tests that run agents as engine threads; its service is stopped by the test
+ * - A task at rest: `writeRestingTask` writes it without a process; `restingTask` only where the run itself matters
  * - `caseTests`: a `test` whose body runs in a scope of its own, so an id built from `caseSerial()` stays the test's
  *   even when the body outlives its timeout and the next test has started
  */
@@ -25,13 +26,13 @@ import { callAction, FactoryError, type TaskView } from "../core.ts";
 import { liveRunners, stopRunners } from "./launch.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import type { AgentTable, FactoryTree, PlanState, StoredSettings, WaveView } from "../answers.ts";
+import type { AgentTable, FactoryTree, PlanState, State, StoredSettings, WaveView } from "../answers.ts";
 import { lastFactoryState } from "./session-inbox.ts";
 import { handLockFile, lockFile, lockRunner } from "../base/lock.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { stopProcesses } from "../base/spawn.ts";
-import { listTasks, type TaskRecord } from "./tasks.ts";
+import { listTasks, writeTask, type TaskRecord } from "./tasks.ts";
 import { stopWaveRunners, listWaves, planNameOf } from "../wave/wave-store.ts";
 import { stopService } from "../../../harness-bridge/src/pi/client.ts";
 import { fakePiNativeCommand } from "../../../harness-bridge/test/support/fakePi.ts";
@@ -616,6 +617,25 @@ export async function restingTask(repo: string): Promise<TaskRecord> {
   const record = await startTask(repo);
   await until(async () => (await stateOf(record)) === "blocked");
   await until(() => runnerEnded(record));
+  return record;
+}
+
+/** The state entry of a written session: `gates` is why the fake `pi` leaves a started task `blocked`. */
+export const stateEntry = (state: State) => ({ type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:01.000Z", data: { state, round: 1, reason: state === "blocked" ? "gates" : "start" } });
+
+/**
+ * Writes a task as an ended runner left it, no process started: its branch at `main`, its session in `state`
+ * (`running`: its runner died). `fields` override `fakeRecord`'s. A real runner can take it up.
+ */
+export async function writeRestingTask(repo: string, state: State = "blocked", fields: Partial<TaskRecord> = {}): Promise<TaskRecord> {
+  const record = { ...fakeRecord(fields.id ?? crypto.randomUUID(), repo), ...fields };
+  git(repo, "branch", record.branch, "main");
+  await writeTask(record);
+  writeSession(record, [
+    { type: "session", version: 3, id: record.sessionId, cwd: repo },
+    { ...TASK_ENTRY, data: { ...TASK_ENTRY.data, branch: record.branch } },
+    stateEntry(state),
+  ]);
   return record;
 }
 

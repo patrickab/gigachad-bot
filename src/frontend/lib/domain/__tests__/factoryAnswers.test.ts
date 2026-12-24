@@ -1,4 +1,5 @@
 // The factory answer parser over the release's samples and the shapes an older or newer factory sent.
+// @vitest-environment node
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { type FactoryAnswerAction, parseFactoryAnswer } from "../factoryAnswers"

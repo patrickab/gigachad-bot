@@ -7,10 +7,12 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { FACTORY_TOOLS, visibleTools, type AgentRole } from "../agents/agent-roles.ts";
 import { useCoreFixture } from "../task/core-test-kit.ts";
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
+import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import factoryAgent from "./factory-agent.ts";
 import { agentActions, factoryToolDescription, offeredActions } from "../actions/factory-tool.ts";
 
 useCoreFixture();
+useKeptCliSpecs();
 
 const PI_TOOLS = ["read", "grep", "find", "ls", "bash", "edit"];
 

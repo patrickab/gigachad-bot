@@ -144,6 +144,8 @@ vi.mock("@/contexts/ProjectContext", async (importOriginal) => ({
   useProject: () => project,
 }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))
+// Not shown here, and most of what this file would import
+vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
 vi.mock("@/features/pi/notifications", () => ({ startPiNotifications: () => () => {} }))
 vi.mock("@/features/navigation/ProviderUsage", () => ({ ProviderUsagePoll: () => null, ProviderUsage: () => null }))
 vi.mock("@/features/memory/MemoryViewer", () => ({ MemoryViewer: () => null }))

@@ -1,9 +1,27 @@
-/** Shared test helpers of repo-map: temporary repositories and temporary directories (e.g. a memory-store root), removed by cleanUpTestWorld. */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+/**
+ * Shared test helpers of repo-map: temporary repositories and temporary directories (e.g. a memory-store root), removed by cleanUpTestWorld.
+ *
+ * - Git builds each distinct starting repository once per test file; every test gets its own copy, written from memory
+ */
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
+
+/** The directories and files of a repository, its .git included; paths relative to its root, parents first. */
+interface RepositorySnapshot {
+  directories: string[];
+  files: Map<string, Uint8Array>;
+}
+
+export interface CommittedRepository {
+  repositoryDir: string;
+  commit: string;
+}
 
 const temporaryDirs: string[] = [];
+let emptyRepository: RepositorySnapshot | undefined;
+/** JSON of the committed files -> the repository holding them. */
+const committedRepositories = new Map<string, { snapshot: RepositorySnapshot; commit: string }>();
 
 function createTemporaryDir(prefix: string): string {
   const directory = mkdtempSync(join(tmpdir(), prefix));
@@ -25,11 +43,48 @@ export function git(root: string, ...args: string[]): string {
 
 /** Create a git repository in a fresh temporary directory; answer its absolute root. */
 export function createRepository(): string {
+  emptyRepository ??= takeSnapshot(initRepository());
+  return copyOf(emptyRepository);
+}
+
+/** Create a repository whose only commit holds `files` (path -> content). */
+export function createCommittedRepository(files: Record<string, string>): CommittedRepository {
+  const key = JSON.stringify(files);
+  let committed = committedRepositories.get(key);
+  if (committed === undefined) {
+    const root = createRepository();
+    for (const [path, content] of Object.entries(files)) writeRepositoryFile(root, path, content);
+    const commit = commitAll(root, "initial");
+    committed = { snapshot: takeSnapshot(root), commit };
+    committedRepositories.set(key, committed);
+  }
+  return { repositoryDir: copyOf(committed.snapshot), commit: committed.commit };
+}
+
+function initRepository(): string {
   const root = createTemporaryDir("repo-map-module-map-");
   git(root, "init", "-q");
   git(root, "config", "user.name", "Test");
   git(root, "config", "user.email", "test@example.com");
-  return git(root, "rev-parse", "--show-toplevel");
+  rmSync(join(root, ".git", "hooks"), { recursive: true, force: true });
+  return root;
+}
+
+function takeSnapshot(root: string): RepositorySnapshot {
+  const snapshot: RepositorySnapshot = { directories: [], files: new Map() };
+  for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
+    const path = relative(root, join(entry.parentPath, entry.name));
+    if (entry.isDirectory()) snapshot.directories.push(path);
+    else snapshot.files.set(path, readFileSync(join(root, path)));
+  }
+  return snapshot;
+}
+
+function copyOf(snapshot: RepositorySnapshot): string {
+  const root = realpathSync(createTemporaryDir("repo-map-module-map-"));
+  for (const path of snapshot.directories) mkdirSync(join(root, path), { recursive: true });
+  for (const [path, content] of snapshot.files) writeFileSync(join(root, path), content);
+  return root;
 }
 
 export function writeRepositoryFile(root: string, path: string, content: string): void {

@@ -1,3 +1,7 @@
+/**
+ * The task's runner (`runner.ts`) with the kit's fake `pi` in a real pi-slot host. Most tests run its command in this
+ * process (`runHere`); what only a process of its own shows (a real signal, its exit code, the detached start) starts one.
+ */
 import { describe, expect, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -5,7 +9,7 @@ import { caseDir, fakeRecord, git, ID_1, ID_2, makeRepo, noted, stateOf, stopPiS
 import { readAgentContexts } from "../agents/agent-contexts.ts";
 import { sendCommand } from "./launch.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { taskLaunch } from "./runner.ts";
+import { runTaskCommand, taskLaunch } from "./runner.ts";
 import { lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "./tasks.ts";
 
 useCoreFixture();
@@ -13,19 +17,25 @@ useCoreFixture();
 const RUNNER = join(import.meta.dir, "runner.ts");
 
 /** The task of this test: its branch off `main` of the case's repo, its record written, its inbox under the case dir. */
-async function task(id = ID_1): Promise<TaskRecord & { inbox: string }> {
-  const repoPath = join(caseDir, "repo");
-  const repo = existsSync(repoPath) ? repoPath : makeRepo();
-  const record = fakeRecord(id, repo);
+async function task(): Promise<TaskRecord & { inbox: string }> {
+  const repo = makeRepo();
+  const record = fakeRecord(ID_1, repo);
   git(repo, "branch", record.branch, "main");
   await writeTask(record);
-  return { ...record, inbox: join(caseDir, `${id}.inbox`) };
+  return { ...record, inbox: join(caseDir, "task.inbox") };
 }
 
 /** A runner for `message` (default: the task's start), its fake `pi` playing `script` (null: the command's own steps). */
 function startRunner(c: TaskRecord & { inbox: string }, script: string[] | null, message = c.start) {
   const env = { ...process.env, FAKE_PI_SCRIPT: script === null ? undefined : JSON.stringify(script) };
   return Bun.spawn(["bun", RUNNER, c.id, c.sessionDir, c.sessionId, c.inbox, "coder", message], { env, stdout: "pipe", stderr: "pipe" });
+}
+
+/** The same command run by `runTaskCommand` in this process, which saves loading the runner's modules in a new one; its exit code. */
+function runHere(c: TaskRecord & { inbox: string }, script: string[] | null, message = c.start): Promise<number> {
+  if (script === null) delete process.env.FAKE_PI_SCRIPT;
+  else process.env.FAKE_PI_SCRIPT = JSON.stringify(script);
+  return runTaskCommand(c.id, c.sessionDir, c.sessionId, c.inbox, "coder", message);
 }
 
 /** A session in which the task rests in `state`, as an earlier command in another folder left it. */
@@ -43,38 +53,36 @@ function restingIn(c: TaskRecord, state: string) {
 const isEverySlotFree = async () => (await lookPiSlots()).slots.every((entry) => entry.owner === null);
 
 describe("runner", () => {
-  test("the runner ends only once the task rests after agent_settled; the task's Pi is marked a task session", async () => {
-    for (const [n, script, command, resting, end, settles] of [
-      // Settled while merging, done later.
-      [1, ["task", "answer", "run", "running", "wait", "merging", "settle", "wait", "done", "appended"], null, null, "done", true],
-      // Rests blocked, settled later.
-      [2, ["task", "answer", "run", "running", "wait", "blocked", "appended", "wait", "settle"], null, null, "blocked", true],
-      [4, null, "/factory cancel", "blocked", "cancelled", false],
-      [5, null, "/factory retry", "blocked", "blocked", true],
-    ] as const) {
-      // A host keeps the environment of the runner that started it: a new script needs a new host.
-      await stopPiSlotHosts();
-      const c = await task(`${ID_1.slice(0, -1)}${n}`);
-      if (resting !== null) restingIn(c, resting);
-      const before = noted("settled").length;
-      expect(await startRunner(c, script === null ? null : [...script], command ?? c.start).exited, command ?? "start").toBe(0);
-      expect([await stateOf(c), noted("settled").length > before], command ?? "start").toEqual([end, settles]);
-      // The factory tool in that Pi offers only the actions that change nothing (`tool.ts`).
-      expect(noted<{ taskSession?: string }>("env").at(-1)?.taskSession).toBe("1");
-    }
+  test("a task that settles while merging keeps the runner until it is done; its Pi is marked a task session", async () => {
+    const c = await task();
+    expect(await runHere(c, ["task", "answer", "run", "running", "wait", "merging", "appended", "settle", "wait", "done", "appended"])).toBe(0);
+    expect([await stateOf(c), noted("settled").length]).toEqual(["done", 1]);
+    // The factory tool in that Pi offers only the actions that change nothing (`tool.ts`).
+    expect(noted<{ taskSession?: string }>("env").at(-1)?.taskSession).toBe("1");
   }, 60_000);
 
-  test("records one launch per task session: the start run's system parts, none for a later command", async () => {
-    await stopPiSlotHosts();
+  test("a start and a later retry each end once the task rests and pi settled; only the start records a launch, its system parts", async () => {
     const c = await task();
-    expect(await startRunner(c, ["task", "answer", "run", "running", "wait", "blocked", "appended", "wait", "settle"]).exited).toBe(0);
+    // Rests blocked, settled later.
+    expect(await runHere(c, ["task", "answer", "run", "running", "wait", "blocked", "appended", "wait", "settle"])).toBe(0);
+    expect([await stateOf(c), noted("settled").length]).toEqual(["blocked", 1]);
+    // A host keeps the environment of the runner that started it: a new script needs a new host.
     await stopPiSlotHosts();
-    expect(await startRunner(c, null, "/factory retry").exited).toBe(0);
+    expect(await runHere(c, null, "/factory retry")).toBe(0);
+    expect([await stateOf(c), noted("settled").length]).toEqual(["blocked", 2]);
+    expect(noted("state")).toEqual(["running", "blocked", "running", "blocked"]);
     const launches = await readAgentContexts({ dir: c.sessionDir, id: c.sessionId });
     expect(launches.map((launch) => launch.role)).toEqual(["coder"]);
     expect(launches[0]!.parts.length).toBeGreaterThan(0);
     expect(launches[0]!.parts.every((part) => part.stable && part.text !== "")).toBe(true);
-  }, 30_000);
+  }, 60_000);
+
+  test("a cancel of a task at rest: exits 0 without waiting for a run", async () => {
+    const c = await task();
+    restingIn(c, "blocked");
+    expect(await runHere(c, null, "/factory cancel")).toBe(0);
+    expect(await stateOf(c)).toBe("cancelled");
+  }, 15_000);
 
   test("a prompt pi did not handle as a command (no factory plugin): exits 1 and frees the slot", async () => {
     const c = await task();
@@ -85,10 +93,10 @@ describe("runner", () => {
   test("an inbox line appended during the run: sent once, the work is on the branch and the slot free once the task rests", async () => {
     const c = await task();
     restingIn(c, "blocked");
-    const runner = startRunner(c, ["answer:started", "run", "running", "fix", "followup", "blocked", "settle"], "go on");
+    const run = runHere(c, ["answer:started", "run", "running", "fix", "followup", "blocked", "settle"], "go on");
     await until(() => noted("state").includes("running"));
     appendFileSync(c.inbox, `${JSON.stringify({ text: "use tabs" })}\n`);
-    expect(await runner.exited).toBe(0);
+    expect(await run).toBe(0);
     expect([noted("coder"), await stateOf(c)]).toEqual([["use tabs"], "blocked"]);
     expect(readFileSync(`${c.inbox}.read`, "utf8").trim()).toBe(String(readFileSync(c.inbox).length));
     expect(git(c.repo, "show", `refs/heads/${c.branch}:fix.txt`)).toBe("fixed in round 1");
@@ -98,19 +106,22 @@ describe("runner", () => {
   test("an inbox line left after the runner ended: the next runner sends it, and only it", async () => {
     const c = await task();
     restingIn(c, "blocked");
-    const first = startRunner(c, null, "go on");
+    const first = runHere(c, null, "go on");
     await until(() => noted("state").includes("running"));
     appendFileSync(c.inbox, `${JSON.stringify({ text: "one" })}\n`);
-    expect(await first.exited).toBe(0);
+    expect(await first).toBe(0);
     appendFileSync(c.inbox, `${JSON.stringify({ text: "two" })}\n`);
-    expect(await startRunner(c, null, "go on").exited).toBe(0);
+    expect(await runHere(c, null, "go on")).toBe(0);
     expect(noted("coder")).toEqual(["one", "two"]);
   }, 20_000);
 
+  // SIGTERM reaches a real process; SIGINT only its handler here, in this process.
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
     test(`${signal}: aborts the run, the runner ends and its slot is free`, async () => {
       const c = await task();
-      const runner = startRunner(c, ["task", "answer", "run", "running", "hold"]);
+      const script = ["task", "answer", "run", "running", "hold"];
+      const isRealSignal = signal === "SIGTERM";
+      const runner = isRealSignal ? startRunner(c, script) : { kill: () => process.emit(signal, signal), exited: runHere(c, script) };
       await until(() => noted("state").includes("running"));
       runner.kill(signal);
       await runner.exited;

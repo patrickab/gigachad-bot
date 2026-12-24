@@ -11,6 +11,7 @@ import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import { busyUntilAborted, toolCall, failingTurn, fakePiNativeCommand, FAKE_PI_MODEL, FAKE_PI_MESSAGE_USAGE, reply, revealConversation } from "../support/fakePi";
+import { startQuietService } from "../support/quietService";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -33,6 +34,7 @@ beforeAll(async () => {
   workspace = join(root, "workspace");
   editingExtension = join(root, "editing.ts");
   await Promise.all([mkdir(join(root, "agent")), mkdir(workspace), writeFile(editingExtension, EDITING_EXTENSION)]);
+  await startQuietService({ agentDir: join(root, "agent"), stateDir });
   engine = await connectPi({ agentDir: join(root, "agent"), stateDir, piCommand: fakePiNativeCommand() });
 });
 

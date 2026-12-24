@@ -1,3 +1,5 @@
+// The head of a long answer shown in its collapsed preview.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { previewHead } from "../src/previewHead.ts"
 

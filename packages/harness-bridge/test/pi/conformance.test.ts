@@ -4,7 +4,7 @@
 // last test stops the service and proves no process of the file is left.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -39,6 +39,7 @@ import {
   toolCall,
   writeFileToolCall,
 } from "../support/fakePi";
+import { startQuietService } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
 const PGREP_NO_MATCH_EXIT_CODE = 1;
@@ -46,12 +47,16 @@ const PGREP_NO_MATCH_EXIT_CODE = 1;
 let root: string;
 let agentDir: string;
 let stateDir: string;
+let repository: string;
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "pi-conformance-"));
   agentDir = join(root, "agent");
   stateDir = join(root, "state");
+  repository = join(root, "repository");
   await mkdir(agentDir);
+  await createRepository();
+  await startQuietService({ agentDir, stateDir });
 });
 
 afterAll(async () => {
@@ -63,12 +68,18 @@ function connectEngine() {
   return connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
 }
 
+/** The git repository with one initial commit every workspace is a copy of. */
+async function createRepository(): Promise<void> {
+  await mkdir(repository);
+  const git = (...args: string[]) => execFileAsync("git", args, { cwd: repository });
+  await git("init", "--quiet", "--template=");
+  await git("-c", "user.name=conformance", "-c", "user.email=conformance@invalid", "commit", "--quiet", "--allow-empty", "-m", "initial");
+}
+
 /** A fresh git repository with one initial commit, removed with the file's temp root. */
 async function createWorkspace(): Promise<string> {
   const workspace = await mkdtemp(join(root, "workspace-"));
-  const git = (...args: string[]) => execFileAsync("git", args, { cwd: workspace });
-  await git("init", "--quiet");
-  await git("-c", "user.name=conformance", "-c", "user.email=conformance@invalid", "commit", "--quiet", "--allow-empty", "-m", "initial");
+  await cp(repository, workspace, { recursive: true });
   return workspace;
 }
 

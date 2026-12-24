@@ -1,3 +1,5 @@
+// Which dollars in a text are formulas and which are prices or code.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { escapeCurrencyDollars as esc } from "@/components/content/markdown/math"
 

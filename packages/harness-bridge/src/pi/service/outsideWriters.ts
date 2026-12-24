@@ -13,7 +13,7 @@
 //   hence `START_TIME_TOLERANCE_MS`
 // Used by `writerLock.ts` at the start of every `withWriter` that names a session on disk.
 import { readdir, readFile, readlink } from "node:fs/promises";
-import { basename, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 
 import type { SessionId } from "harness-bridge";
 
@@ -44,6 +44,8 @@ export type SessionFacts = {
 /** Who is asking: the service's own process and the command it runs Pi with. */
 export type ServiceIdentity = { pid: number; piCommand: readonly string[] };
 
+/** Where Linux shows the running processes. */
+export const PROCESS_DIRECTORY = "/proc";
 /** How far a process start time read from `/proc` may lie off the wall clock. */
 const START_TIME_TOLERANCE_MS = 1000;
 /** How long after its start an rpc Pi may write the header of the session it created. */
@@ -129,24 +131,35 @@ function isDescendantOf(pid: number, ancestorPid: number, parentOf: Map<number, 
   return false;
 }
 
-/** Every running process from `/proc`, with the cwd of those running Pi. */
-export async function listProcesses(piCommand: readonly string[]): Promise<ProcessEntry[]> {
-  const [directoryNames, uptime] = await Promise.all([readdir("/proc"), readFile("/proc/uptime", "utf8")]);
+/** Every running process from `/proc` (`processDirectory`), with the cwd of those running Pi. */
+export async function listProcesses(
+  piCommand: readonly string[],
+  processDirectory = PROCESS_DIRECTORY,
+): Promise<ProcessEntry[]> {
+  const [directoryNames, uptime] = await Promise.all([
+    readdir(processDirectory),
+    readFile(join(processDirectory, "uptime"), "utf8"),
+  ]);
   const bootedAtMs = Date.now() - Number.parseFloat(uptime) * 1000;
   const pids = directoryNames.filter((name) => /^\d+$/.test(name)).map(Number);
-  const processes = await Promise.all(pids.map((pid) => readProcess(pid, bootedAtMs, piCommand)));
+  const processes = await Promise.all(pids.map((pid) => readProcess(join(processDirectory, String(pid)), pid, bootedAtMs, piCommand)));
   return processes.filter((process) => process !== null);
 }
 
-async function readProcess(pid: number, bootedAtMs: number, piCommand: readonly string[]): Promise<ProcessEntry | null> {
+async function readProcess(
+  directory: string,
+  pid: number,
+  bootedAtMs: number,
+  piCommand: readonly string[],
+): Promise<ProcessEntry | null> {
   try {
     const [stat, commandLine] = await Promise.all([
-      readFile(`/proc/${pid}/stat`, "utf8"),
-      readFile(`/proc/${pid}/cmdline`, "utf8"),
+      readFile(join(directory, "stat"), "utf8"),
+      readFile(join(directory, "cmdline"), "utf8"),
     ]);
     const argv = commandLine.split("\0").slice(0, -1);
     const isPi = piArgumentsOf(argv, piCommand) !== null;
-    const cwd = isPi ? await readlink(`/proc/${pid}/cwd`) : null;
+    const cwd = isPi ? await readlink(join(directory, "cwd")) : null;
     // The command name in parentheses may hold spaces: fields are counted after its closing parenthesis.
     const fieldsAfterName = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
     const statField = (field: number) => Number(fieldsAfterName[field - 3]);

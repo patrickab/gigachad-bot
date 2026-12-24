@@ -1,7 +1,8 @@
-"""Which steps and tests factory/gates.sh selects for a change, read from its dry run, how it judges flaky tests, and that
-a run leaves nothing behind.
+"""Which steps and tests factory/gates.sh selects for a change, read from its dry run, how it judges flaky tests, that
+a run leaves nothing behind, and the test times a full run records.
 
-Runs in a committed copy of this working tree, so the import graph and the selected test files are the real ones.
+Runs in a committed copy of this working tree, so the import graph and the selected test files are the real ones. Only
+the sources of UNREAD_PARTS are emptied there: no test may expect an import between them.
 """
 
 from collections.abc import Callable, Iterator
@@ -21,6 +22,9 @@ from tests.shell import REPOSITORY, environment_with, fake_command
 
 STEPS = "lint|types|python|frontend|genai-host|packages|openapi|desktop"
 STEP_OUTPUT = re.compile(rf"^-- ({STEPS})\n(.*?)(?=^-- [a-z-]+$|^all passed)", re.M | re.S)
+# Half of the repository's code, whose imports no test here asks about: parsing it would take most of this file's time.
+UNREAD_PARTS = ("src/frontend/", "packages/agent-factory/")
+EMPTY_MODULE = "export {};\n"
 BROAD_SUITE_FILES = 40
 RUN_START_SECONDS = 120
 CLEAN_UP_SECONDS = 30
@@ -38,7 +42,10 @@ def repository_copy(tmp_path_factory: pytest.TempPathFactory) -> Path:
         source = REPOSITORY / name
         if name and source.is_file():
             (copy / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(source, copy / name)
+            if name.startswith(UNREAD_PARTS) and source.suffix in {".ts", ".tsx"}:
+                (copy / name).write_text(EMPTY_MODULE)
+            else:
+                shutil.copy(source, copy / name)
     git(copy, "init", "-q", "-b", "master")
     git(copy, "add", "-A")
     git(copy, "commit", "-q", "-m", "base")
@@ -48,18 +55,22 @@ def repository_copy(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 def gates_result(repository: Path, *arguments: str, **variables: str) -> subprocess.CompletedProcess[str]:
-    """A finished run with an empty home and a Docker without images, so it starts no database."""
+    """A finished run with an empty home and a Docker without images, so it starts no database.
+
+    The import graph is parsed without workers: each costs more CPU time to start than it saves here.
+    """
     home = repository.parent / "home"
     home.mkdir(exist_ok=True)
     fake_command(home, "docker", "echo 'No such image' >&2; exit 1")
+    fake_command(home, "bun", f'REPO_MAP_PARSE_WORKERS=0 exec {shutil.which("bun")} "$@"')
     environment = environment_with(home, HOME=str(home), FACTORY_SLOT_HELD="1", **variables)
     command = ["bash", "factory/gates.sh", *arguments]
     return subprocess.run(command, cwd=repository, env=environment, text=True, capture_output=True, check=False)
 
 
-def run_gates(repository: Path, *arguments: str) -> str:
+def run_gates(repository: Path, *arguments: str, **variables: str) -> str:
     """The output of a passing run."""
-    run = gates_result(repository, *arguments)
+    run = gates_result(repository, *arguments, **variables)
     assert run.returncode == 0, run.stdout + run.stderr
     return run.stdout
 
@@ -169,19 +180,28 @@ def test_a_change_of_no_known_part_checks_every_package(selected_steps) -> None:
     assert "packages/memory-store" in selected_steps("pyproject.toml", "--changed")["packages"]
 
 
+@pytest.fixture(scope="module")
+def passed_test(repository_copy: Path) -> str:
+    """A test whose pass on the committed files is recorded. A named test is the only step quick enough to really run."""
+    test_file = "tests/test_text_merge.py"
+    run_gates(repository_copy, "--reuse", test_file)
+    return test_file
+
+
 @pytest.mark.parametrize(
     ("fixed_path", "is_reused"),
     [("src/frontend/lib/domain/edgeRouting.ts", True), ("src/lib/text_merge.py", False), ("factory/gates.sh", False)],
 )
-def test_a_pass_is_reused_until_a_file_the_step_reads_changes(repository_copy, selected_steps, fixed_path, is_reused) -> None:
-    """A named test, the only step quick enough to really run; the dry run records no pass."""
-    run_gates(repository_copy, "--reuse", "tests/test_text_merge.py")
-
-    after_fix = selected_steps(fixed_path, "--reuse", "tests/test_text_merge.py")["python"]
-    whole_step = selected_steps(fixed_path, "--reuse", "python")["python"]
+def test_a_pass_is_reused_until_a_file_the_step_reads_changes(selected_steps, passed_test, fixed_path, is_reused) -> None:
+    after_fix = selected_steps(fixed_path, "--reuse", passed_test)["python"]
 
     assert ("skipped" in after_fix) == is_reused
-    assert "-m pytest" in whole_step
+
+
+def test_a_pass_of_one_test_does_not_count_for_the_whole_step(repository_copy, passed_test) -> None:
+    output = run_gates(repository_copy, "--dry-run", "--reuse", "python")
+
+    assert "-m pytest" in dict(STEP_OUTPUT.findall(output))["python"]
 
 
 # An error between tests, which bun's --retry does not repeat, in the first run only.
@@ -266,6 +286,87 @@ def test_genai_host_test_files_that_fail_again_are_all_the_rerun_line_names(repo
 
     assert run.returncode == 1
     assert run.stderr.splitlines()[-1] == f"rerun: factory/gates.sh {samples[1]} {samples[2]}"
+
+
+PYTEST_TIMES = """
+import time
+
+def test_fast() -> None: pass
+
+class TestGroup:
+    def test_slow(self) -> None: time.sleep(0.3)
+"""
+BUN_TIMES = """
+import { describe, test } from "bun:test";
+describe("group", () => {
+  test("fast", () => {});
+  test("slow", () => Bun.sleep(300));
+});
+"""
+
+
+@pytest.fixture(scope="module")
+def timed_run(repository_copy: Path) -> Iterator[Path]:
+    """The check-logs folder of a full run of two suites that hold one test file each."""
+    for suite, pattern in (("tests", "test_*.py"), ("genai-host", "*.test.ts")):
+        for test_file in (repository_copy / suite).rglob(pattern):
+            test_file.unlink()
+    (repository_copy / "tests/conftest.py").unlink()  # its imports cost every worker a second, and no test here needs it
+    (repository_copy / "tests/test_times.py").write_text(PYTEST_TIMES)
+    for name in "ab":  # two files, so that bun really runs them in parallel
+        (repository_copy / f"genai-host/{name}.test.ts").write_text(BUN_TIMES)
+    try:
+        run_gates(repository_copy, "python", "genai-host", FACTORY_TEST_JOBS="2")
+    finally:
+        git(repository_copy, "checkout", "-q", ".")
+        git(repository_copy, "clean", "-fdq")
+    [record] = (repository_copy / ".git/check-logs").glob("*/times-python.json")
+    yield record.parent
+
+
+def test_a_full_run_records_the_time_of_every_test_slowest_first(repository_copy, timed_run) -> None:
+    report = run_gates(repository_copy, "--times", timed_run.name)
+
+    tests = re.findall(r" s  (\S+ > .+)$", report, re.M)
+    assert tests[:2] == ["tests/test_times.py > TestGroup::test_slow", "tests/test_times.py > test_fast"]
+    assert set(tests[2:4]) == {"genai-host/a.test.ts > group > slow", "genai-host/b.test.ts > group > slow"}
+    assert set(tests[4:]) == {"genai-host/a.test.ts > group > fast", "genai-host/b.test.ts > group > fast"}
+
+
+def test_a_missing_report_of_one_suite_leaves_the_times_of_the_others(repository_copy, timed_run) -> None:
+    damaged_run = shutil.copytree(timed_run, timed_run.with_name("damaged"))
+    (damaged_run / "times-python.xml").unlink()
+
+    report = run_gates(repository_copy, "--times", damaged_run.name)
+
+    shutil.rmtree(damaged_run)
+    assert "times-python: unreadable" in report
+    assert "genai-host/a.test.ts > group > slow" in report
+
+
+@pytest.mark.parametrize("exit_code", [0, 3])
+def test_a_record_that_cannot_be_written_keeps_the_suites_exit_code(tmp_path, exit_code) -> None:
+    record = tmp_path / "missing-folder/times-python.json"
+    measure = [sys.executable, REPOSITORY / "factory/suite_times.py", "measure", record, "python", "1"]
+    suite = ["sh", "-c", f"exit {exit_code}"]
+
+    assert subprocess.run([*measure, *suite], capture_output=True, check=False).returncode == exit_code
+
+
+def test_runs_of_single_tests_push_no_test_times_out_of_the_kept_logs(repository_copy, sample_package) -> None:
+    check_logs = repository_copy / ".git/check-logs"
+    timed, *narrow = [check_logs / f"20200101-0000{number:02}-1" for number in range(26)]
+    for age, run in enumerate([*reversed(narrow), timed], start=1):
+        run.mkdir(parents=True)
+        (run / ("times-python.json" if run == timed else "python")).touch()
+        os.utime(run, (time.time() - age * 60,) * 2)
+
+    run_gates(repository_copy, "packages/sample/a.test.ts")
+
+    assert timed.exists()
+    assert not narrow[0].exists()
+    assert narrow[-1].exists()
+    shutil.rmtree(timed)
 
 
 # Leaves a process in a session of its own, then ends or waits to be killed, as its file name says.

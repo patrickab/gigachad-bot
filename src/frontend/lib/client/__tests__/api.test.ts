@@ -1,4 +1,6 @@
 /**
+ * @vitest-environment node
+ *
  * Tests for the api.ts HTTP-helper refactor: post/put/patch/del/fileForm
  * are not exported, so we assert behavior through the exported endpoints that
  * use them. We stub global `fetch` and inspect the resulting URL + RequestInit.

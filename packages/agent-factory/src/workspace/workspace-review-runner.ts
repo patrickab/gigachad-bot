@@ -115,9 +115,21 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
   });
 }
 
-async function main(id: string): Promise<void> {
+/** The review job's work: reviews the `reviewing` workspace `id` and records the outcome; a SIGTERM meanwhile stops it. */
+export async function runWorkspaceReview(id: string): Promise<void> {
   let isStopping = false;
-  process.on("SIGTERM", () => (isStopping = true));
+  const stop = () => {
+    isStopping = true;
+  };
+  process.on("SIGTERM", stop);
+  try {
+    await reviewAndRecord(id, () => isStopping);
+  } finally {
+    process.off("SIGTERM", stop);
+  }
+}
+
+async function reviewAndRecord(id: string, isStopping: () => boolean): Promise<void> {
   const record = await findWorkspace(id);
   if (record.state !== "reviewing") {
     await dropReviewSnapshot(record.repo, id);
@@ -125,7 +137,7 @@ async function main(id: string): Promise<void> {
   }
   let outcome: ReviewOutcome;
   try {
-    const run = await review(record, () => isStopping);
+    const run = await review(record, isStopping);
     if (run === null) return;
     if (run.status === "aborted") {
       // The resume pays for a second run: the first one's cost is kept.
@@ -142,5 +154,5 @@ async function main(id: string): Promise<void> {
 
 if (import.meta.main) {
   const id = process.argv[2];
-  await runJob(reviewJob, id, () => main(id));
+  await runJob(reviewJob, id, () => runWorkspaceReview(id));
 }

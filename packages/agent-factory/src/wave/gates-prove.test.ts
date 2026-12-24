@@ -8,7 +8,9 @@ import { worktreePath } from "../base/git.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
 import type { WaveView } from "../answers.ts";
 import { readWave } from "./wave-store.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
+useInProcessRunners();
 useCoreFixture();
 
 const ORIGIN = "session-of-the-supervisor";

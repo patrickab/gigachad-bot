@@ -1,3 +1,4 @@
+/** Tests of ./page.ts on temporary git repositories: the page of a directory, its overview's writes, versions and stale reasons. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -5,7 +6,7 @@ import { Log, line, record, text } from "../../index.ts";
 import {
   cleanUpTestWorld,
   commitAll,
-  createRepository,
+  createCommittedRepository,
   createTemporaryDirectory,
   git,
   writeRepositoryFile,
@@ -41,16 +42,16 @@ interface World {
 }
 
 function createWorld(): World {
-  const repositoryDir = createRepository();
-  writeRepositoryFile(repositoryDir, ".repomapignore", "ts/gen/\n");
-  writeRepositoryFile(repositoryDir, "ts/a.ts", "/** Alpha module. */\nexport const a = 1;\n");
-  writeRepositoryFile(repositoryDir, "ts/b.ts", "// Beta.\nexport const b = 2;\n");
-  writeRepositoryFile(repositoryDir, "ts/plain.ts", "export const plain = 3;\n");
-  writeRepositoryFile(repositoryDir, "ts/a.test.ts", "// Alpha tests.\n");
-  writeRepositoryFile(repositoryDir, "ts/tests/helper.ts", "// Helper.\n");
-  writeRepositoryFile(repositoryDir, "ts/gen/out.ts", "// Generated.\n");
-  writeRepositoryFile(repositoryDir, "ts/sub/c.ts", "/** Gamma. */\n");
-  const firstCommit = commitAll(repositoryDir, "initial");
+  const { repositoryDir, commit: firstCommit } = createCommittedRepository({
+    ".repomapignore": "ts/gen/\n",
+    "ts/a.ts": "/** Alpha module. */\nexport const a = 1;\n",
+    "ts/b.ts": "// Beta.\nexport const b = 2;\n",
+    "ts/plain.ts": "export const plain = 3;\n",
+    "ts/a.test.ts": "// Alpha tests.\n",
+    "ts/tests/helper.ts": "// Helper.\n",
+    "ts/gen/out.ts": "// Generated.\n",
+    "ts/sub/c.ts": "/** Gamma. */\n",
+  });
   return { repositoryDir, storeRoot: createTemporaryDirectory(), firstCommit };
 }
 

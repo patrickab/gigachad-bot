@@ -1,3 +1,5 @@
+// The lines that tell a document chat's agent which file it is about, and when a message still owes them.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { OpenedWorkbenchChat } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"

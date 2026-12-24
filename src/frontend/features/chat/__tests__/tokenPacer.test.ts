@@ -1,3 +1,5 @@
+// The pace at which streamed text is handed on, on a scheduler the test drives.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { createTokenPacer } from "../tokenPacer"
 

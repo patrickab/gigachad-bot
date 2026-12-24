@@ -4,7 +4,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
-import { startPlanStore, caseDir, caseTests, fakeRecord, git, makeRepo, registeredRepo, runnerHolding, spec, startWave, TASK_ENTRY, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { startPlanStore, caseDir, caseTests, fakeRecord, git, makeRepo, registeredRepo, runnerHolding, spec, TASK_ENTRY, taskEntry, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import type { BrainstormAnswer, BrainstormGraph, FactoryTree } from "../answers.ts";
 import { taskLockPath, writeTask } from "../task/tasks.ts";
@@ -13,6 +13,13 @@ import { appendWaveEvent, createWave, RECENT_WAVES_MS } from "../wave/wave-store
 useCoreFixture();
 
 const test = caseTests();
+
+/** A wave of the plan `store` written as `waves.start` declares it, without its branch or runner; its id. */
+async function declareWave(repo: string, tag: string, store: string, after: string[] = []): Promise<string> {
+  const id = crypto.randomUUID();
+  await createWave({ id, repo, tag, plan: store, specifications: [], title: "feat: Wave", request: "r", branch: `main-${tag.replace("/", "-")}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, after });
+  return id;
+}
 
 describe("waves", () => {
   test("waves.list {origin} answers the brainstorm of a session marked by brainstorm.open, null for an unmarked one", async () => {
@@ -72,7 +79,8 @@ describe("waves", () => {
     await plans.edit("plan-1", { factory_plans: [store] }, "factory", 1);
     const startedPlan = await plans.add({ plan_name: "started-plan", approved: "yes" }, "user");
     await plans.edit(startedPlan.id, { factory_plans: [startedStore] }, "factory", startedPlan.seq);
-    const { id } = await startWave(factoryRepo, [spec("a")], { plan: store });
+    const id = await declareWave(factoryRepo, "linked/landed", store);
+    await appendWaveEvent(id, { kind: "tasks", tasks: [taskEntry("a")] });
     const longAgo = new Date(Date.now() - 2 * RECENT_WAVES_MS).toISOString();
     await appendWaveEvent(id, { at: longAgo, kind: "stage", stage: "merged", reason: null });
     await appendPlanEvent(store, { kind: "landed", target, commit: git(worktree, "rev-parse", "HEAD").trim() });
@@ -92,13 +100,8 @@ describe("waves", () => {
     const plans = (await openBrainstorm(repo)).logs.plan;
     const planRecord = await plans.add({ plan_name: "timeline", approved: "yes" }, "user");
     await plans.edit(planRecord.id, { factory_plans: [store] }, "factory", planRecord.seq);
-    const declare = async (tag: string, after: string[]) => {
-      const id = crypto.randomUUID();
-      await createWave({ id, repo, tag, plan: store, specifications: [], title: "feat: timeline", request: "r", branch: `main-${tag.replace("/", "-")}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, after });
-      return id;
-    };
-    const building = await declare("timeline/building", []);
-    const queued = await declare("timeline/queued", [building]);
+    const building = await declareWave(repo, "timeline/building", store);
+    const queued = await declareWave(repo, "timeline/queued", store, [building]);
     const merged = git(repo, "rev-parse", "HEAD").trim();
     const subject = git(repo, "log", "-1", "--format=%s").trim();
     const stateEntry = (state: string, timestamp: string) => ({ type: "custom", customType: "factory-state", timestamp, data: { state, round: 1, reason: "test" } });
@@ -136,7 +139,7 @@ describe("waves", () => {
     const plans = (await openBrainstorm(brainstormRepo)).logs.plan;
     const plan = await plans.add({ plan_name: "gone", approved: "yes" }, "user");
     await plans.edit(plan.id, { factory_plans: [store] }, "factory", plan.seq);
-    const { id } = await startWave(factoryRepo, [spec("a")], { plan: store });
+    const id = await declareWave(factoryRepo, "gone/merged", store);
     const merged = git(factoryRepo, "rev-parse", "HEAD").trim();
     const task = { ...fakeRecord(taskId(1), factoryRepo), wave: id, plan: store };
     await writeTask(task);
@@ -162,8 +165,8 @@ describe("waves", () => {
       const { plan: store } = await startPlanStore(factoryRepo);
       const plan = await plans.add({ plan_name: planName, approved: "yes" }, "user");
       await plans.edit(plan.id, { factory_plans: [store] }, "factory", plan.seq);
-      for (const stage of stages) {
-        const { id } = await startWave(factoryRepo, [spec("a")], { plan: store });
+      for (const [index, stage] of stages.entries()) {
+        const id = await declareWave(factoryRepo, `${planName}/w${index}`, store);
         await appendWaveEvent(id, { at: new Date().toISOString(), kind: "stage", stage, reason: null });
       }
       return plan.id;

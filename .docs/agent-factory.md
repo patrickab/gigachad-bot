@@ -164,8 +164,17 @@ flowchart LR
     a database of its own. A failed test, in the bun suites (`packages`, `genai-host`) a failed test file, is rerun once, alone:
     passing then, the step passes and says `flaky`. A bun run that broke off, or whose failure names no test file, stays failed.
   - Output: a passed step is one line, a failed one a summary (at most 50 lines) and the path of its full log
-    (`<git common dir>/check-logs/`, last 20 runs). A failed run ends with one `rerun:` command per failed step that
+    (`<git common dir>/check-logs/`, last 20 runs and the last 20 with test times). A failed run ends with one `rerun:` command per failed step that
     repeats only what failed. That is all the coder gets back.
+  - Test times: every suite that runs in full leaves the time of each test, its duration, CPU time and load average with
+    its logs. `factory/gates.sh --times [RUN]` prints them slowest first (default: the newest run that has them) and runs
+    no test. Compare two runs by CPU time: the duration depends on what else loads the machine.
+  - What makes a test expensive, and what to do instead:
+    - Every suite: use a real process, server, git repository or database once per behaviour, a stand-in or one shared per file otherwise; wait for an event or use a fake clock, never a fixed pause
+    - `packages/agent-factory`: a started task or wave runs detached processes the CPU time misses. Most tests need only its record (`writeRestingTask`, `stubTaskRunners`) or a cheap runner (`workspace/runner-test-kit.ts`, `wave/stand-in-runners-test-kit.ts`)
+    - Other bun suites: share one Pi service per file (`harness-bridge`) and call a command's function in the test process instead of starting the command (`memory-store`)
+    - Python: building a FastAPI app per test; use `route_client` (`tests/support/routes.py`). Each of the 10 workers imports every test file, so an expensive import at its top is paid 10 times
+    - Frontend: a file costs more before its first test than in its tests. Keep the tests of one component or hook in one file, run pure logic with `// @vitest-environment node`, import the narrow module instead of a whole tab, and add nothing to `vitest.setup.ts` that only some tests need
   - A run owns what it creates: one temp folder (the `TMPDIR` of its steps), the processes started with it and one
     PostgreSQL container with its data in RAM. An owner process in a session of its own removes them however the run
     ends, also when the factory kills its process group. A daemon a step starts for longer needs a `TMPDIR` of its own.

@@ -1,5 +1,6 @@
 // The thread socket's per-thread resume against a fake socket: cursors survive a drop, the server's `resync` reloads one
 // thread, an `error` frame resubscribes the thread from its cursor after the backoff.
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { EngineEvent, ThreadId } from "@/lib/domain/threads"
 import type { ConnectionState } from "../connection"
@@ -78,6 +79,9 @@ function currentSocket(): FakeSocket {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal("WebSocket", FakeSocket)
+  // The platform's online and focus signals listen on both, the only DOM a stream needs
+  vi.stubGlobal("window", new EventTarget())
+  vi.stubGlobal("document", new EventTarget())
   FakeSocket.instances = []
 })
 

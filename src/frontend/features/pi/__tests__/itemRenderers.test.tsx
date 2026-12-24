@@ -1,12 +1,22 @@
-import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+// Tests of the cards Pi's custom messages show in a transcript: each reached through its registered renderer, then card by card.
+import { fireEvent, render, screen } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { renderHarnessItem, type HarnessItem } from "@/features/threads/renderers"
 import type { Json } from "@/lib/client"
 import "../BrainstormDiffNotice"
 import "../FactoryNotices"
-import "../ShellNotices"
+import { isSilentShellNotice } from "../ShellNotices"
 import "../SubagentMessages"
 import "../VideoPreview"
+import { textOf } from "../renderers"
+import type { CustomMessage } from "../types"
+import { renderCustomMessageItem } from "./customMessageItem"
+
+const callFactory = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/client/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api")>(),
+  callFactory,
+}))
 
 const FALLBACK_TEXT = "fallback"
 const video = { path: "clip.mp4", durationSeconds: 3, width: 320, height: 240, fps: 25, frames: [{ seconds: 0, image: { data: "f0", mimeType: "image/jpeg" } }] }
@@ -33,5 +43,165 @@ describe("Pi custom message renderers as thread item renderers", () => {
     const [customType, payload] = piPayloads[1]
     render(<>{renderHarnessItem({ ...piItem(customType, payload), harness: "codex" }, () => <p>{FALLBACK_TEXT}</p>)}</>)
     expect(screen.getByText(FALLBACK_TEXT)).toBeTruthy()
+  })
+})
+
+describe("brainstorm diff notice", () => {
+  const show = (details: unknown, content = "question-3 added") =>
+    render(<>{renderCustomMessageItem({ role: "custom", customType: "brainstorm-diff", content, display: true, timestamp: 0, details } as CustomMessage, () => <p>raw text</p>)}</>)
+
+  it("shows a collapsed card that opens to the rows and text", () => {
+    show({ repo: "gigachad-bot", logs: { plan: { from_seq: 2, to_seq: 4 }, question: { from_seq: 3, to_seq: 5 } } })
+    const card = screen.getByRole("button", { name: "Received: question, plan" })
+    expect(screen.queryByText("question-3 added")).toBeNull()
+    fireEvent.click(card)
+    expect(screen.getByText("seq 3 → 5")).toBeTruthy()
+    expect(screen.getByText("seq 2 → 4")).toBeTruthy()
+    expect(screen.getByText("question-3 added")).toBeTruthy()
+  })
+
+  it.each([
+    undefined,
+    { repo: 1, logs: {} },
+    { repo: "r", logs: {} },
+    { repo: "r", logs: { nonsense: { from_seq: 1, to_seq: 2 }, idea: { from_seq: "1", to_seq: 2 } } },
+  ])("falls back for malformed details %#", (details) => {
+    show(details)
+    expect(screen.getByText("raw text")).toBeTruthy()
+    expect(screen.queryByRole("button")).toBeNull()
+  })
+})
+
+describe("subagent message cards", () => {
+  const show = (message: CustomMessage) => render(<>{renderCustomMessageItem(message, () => <p>raw text</p>)}</>)
+
+  it("folds an intercom message to its sender and first line", () => {
+    show({
+      role: "custom", customType: "intercom_message", display: true, timestamp: 1,
+      content: "**From subagent-control** (/x)\n\nlong raw text",
+      details: { from: { name: "subagent-control" }, message: { content: { text: "Subagent needs attention: worker\nRun: 1" } } },
+    })
+    expect(screen.getByText("subagent-control")).toBeInTheDocument()
+    expect(screen.getByText("Subagent needs attention: worker")).toBeInTheDocument()
+    expect(screen.queryByText(/long raw text/)).toBeNull()
+  })
+})
+
+describe("interactive-shell notices", () => {
+  const notice = (details: unknown): CustomMessage => ({ role: "custom", customType: "interactive-shell-transfer", content: "Session w completed. Full output: /x.log", display: true, details } as CustomMessage)
+  const show = (details: unknown) => render(<>{renderCustomMessageItem(notice(details), () => <p>raw text</p>)}</>)
+
+  it("leaves a session that ended well out of the transcript, a failed or unreadable one in", () => {
+    expect(isSilentShellNotice(notice({ sessionId: "wait-w1", duration: "4m 24s", exitCode: 0 }))).toBe(true)
+    expect(isSilentShellNotice(notice({ sessionId: "build", exitCode: 2 }))).toBe(false)
+    expect(isSilentShellNotice(notice(undefined))).toBe(false)
+  })
+
+  it("names a failed session's exit code", () => {
+    show({ sessionId: "build", duration: "2s", exitCode: 2 })
+    expect(screen.getByText("build failed (exit 2) · 2s")).toBeTruthy()
+  })
+
+  it("keeps the text of a notice it cannot read", () => {
+    show(undefined)
+    expect(screen.getByText("raw text")).toBeTruthy()
+  })
+})
+
+describe("video-preview card", () => {
+  const facts = { path: ".pi/pastes/20261119-120000-clip.mp4", durationSeconds: 3, width: 320, height: 240, fps: 25 }
+  const frame = (seconds: number) => ({ seconds, image: { data: `frame${seconds}`, mimeType: "image/jpeg" } })
+  const video = { ...facts, frames: [frame(0), frame(62.5)] }
+
+  const preview = (details: unknown): CustomMessage => ({ role: "custom", customType: "video-preview", content: "Video preview: clip", display: true, details, timestamp: 2 })
+  const show = (message: CustomMessage) => render(<>{renderCustomMessageItem(message, () => <p>{textOf(message.content)}</p>)}</>)
+
+  it("shows each frame with its time and the metadata from the message's details", () => {
+    show(preview({ videos: [video] }))
+    expect(screen.getByRole("img", { name: `${video.path} at 0:00.0` })).toHaveAttribute("src", "data:image/jpeg;base64,frame0")
+    expect(screen.getByRole("img", { name: `${video.path} at 1:02.5` })).toBeInTheDocument()
+    expect(screen.getByText("1:02.5")).toBeInTheDocument()
+    expect(screen.getByText("20261119-120000-clip.mp4 · 3.0 s · 320×240 · 25 fps")).toBeInTheDocument()
+    expect(screen.queryByText("Video preview: clip")).toBeNull()
+  })
+
+  it("shows the single frame grid older sessions stored", () => {
+    show(preview({ videos: [{ ...facts, columns: 4, rows: 3, image: { data: "grid", mimeType: "image/png" } }] }))
+    expect(screen.getByRole("img", { name: `Frames of ${facts.path}` })).toHaveAttribute("src", "data:image/png;base64,grid")
+  })
+
+  it("falls back to the message text without usable details", () => {
+    show(preview({ videos: [{ path: "x" }] }))
+    expect(screen.getByText("Video preview: clip")).toBeInTheDocument()
+    expect(screen.queryByRole("img")).toBeNull()
+  })
+})
+
+describe("factory notices", () => {
+  const showCard = (card: Record<string, unknown>) =>
+    render(<>{renderCustomMessageItem({ role: "custom", customType: "factory-notice", content: `factory: ${card.title}`, display: true, timestamp: 0, details: { key: `wave:${card.id}`, card } } as CustomMessage, () => <p>raw text</p>)}</>)
+
+  const QUESTION_CARD = { v: 1, kind: "wave", tone: "attention", title: "the orchestrator asks", id: "abcd1234", text: "Which route?", rows: [{ label: "next", text: "waves.message" }] }
+
+  const show = (content: string) =>
+    render(<>{renderCustomMessageItem({ role: "custom", customType: "factory-notice", content, display: true, timestamp: 0 } as CustomMessage, () => <p>raw text</p>)}</>)
+
+  it("shows the first line, the rest only when opened", () => {
+    show("factory: wave board/w4 was rejected\nwave 2a9081c8  rejected\n  major  a.ts:1  broken")
+    const row = screen.getByRole("button", { name: "wave board/w4 was rejected" })
+    expect(screen.queryByText(/major/)).toBeNull()
+    fireEvent.click(row)
+    expect(screen.getByText(/major a\.ts:1 broken/)).toBeTruthy()
+  })
+
+  it("keeps a one-line notice as one line and an empty one as its text", () => {
+    show("factory: wave x was merged")
+    expect(screen.getByText("wave x was merged")).toBeTruthy()
+    expect(screen.queryByRole("button")).toBeNull()
+    show("")
+    expect(screen.getByText("raw text")).toBeTruthy()
+  })
+
+  it("shows an orchestrator question open, in the warning ink", () => {
+    const title = "the orchestrator of wave ui/2 asks: answer it with waves.message"
+    const card = { v: 1, kind: "wave", tone: "attention", title, tag: "ui/2", id: "2a9081c8", text: "Should the **row** be shown?", rows: [{ label: "next", text: "waves.message" }] }
+    render(<>{renderCustomMessageItem({ role: "custom", customType: "factory-notice", content: `factory: ${title}`, display: true, timestamp: 0, details: { key: "wave:2a9081c8:question", card } } as CustomMessage, () => <p>raw text</p>)}</>)
+    expect(screen.getByText(title).closest(".text-warning")).toBeTruthy()
+    expect(screen.getByText(/Should the/)).toBeTruthy()
+    expect(screen.getByText("next")).toBeTruthy()
+    expect(screen.getByText("waves.message")).toBeTruthy()
+  })
+
+  describe("answering the orchestrator", () => {
+    beforeEach(() => callFactory.mockReset())
+
+    const answer = (text: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "Answer the orchestrator" }))
+      const input = screen.getByRole("textbox", { name: "Answer" })
+      fireEvent.change(input, { target: { value: text } })
+      fireEvent.keyDown(input, { key: "Enter" })
+    }
+
+    it("sends waves.message and shows the answer", async () => {
+      callFactory.mockResolvedValueOnce({})
+      showCard(QUESTION_CARD)
+      answer("use the old route")
+      expect(await screen.findByText("answered: use the old route")).toBeTruthy()
+      expect(callFactory).toHaveBeenCalledWith("waves.message", { id: "abcd1234", text: "use the old route" })
+      expect(screen.queryByRole("textbox", { name: "Answer" })).toBeNull()
+    })
+
+    it("keeps the text and shows the error when sending fails", async () => {
+      callFactory.mockRejectedValueOnce(new Error("wave abcd1234 is merged"))
+      showCard(QUESTION_CARD)
+      answer("use the old route")
+      expect(await screen.findByText("wave abcd1234 is merged")).toBeTruthy()
+      expect((screen.getByRole("textbox", { name: "Answer" }) as HTMLInputElement).value).toBe("use the old route")
+    })
+
+    it("offers no answer on another wave card", () => {
+      showCard({ v: 1, kind: "wave", tone: "quiet", title: "wave ui/2 was merged", id: "abcd1234", rows: [{ label: "state", text: "merged" }] })
+      expect(screen.queryByRole("button", { name: "Answer the orchestrator" })).toBeNull()
+    })
   })
 })

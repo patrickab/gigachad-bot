@@ -1,4 +1,5 @@
 // The harness catalog's pure model rules of `lib/domain/threads.ts`: selectable harnesses, a stored Claude choice on Pi, first named model.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { choiceOnServedHarness, firstNamedModel, selectableHarnesses } from "../threads"
 import type { Harness } from "../threads"

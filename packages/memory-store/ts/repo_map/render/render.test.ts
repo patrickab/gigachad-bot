@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
-import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
 import { readCurrentBaselines, readNotes } from "../notes/read.ts";
 import { readRepository } from "../notes/snapshot.ts";
 import { appendNote } from "../notes/versions.ts";
@@ -33,13 +33,13 @@ interface World {
  * - app/main.ts noted with an entry line; lib/util.ts noted, then changed (stale); "lib/my dir/x y.ts" unexplored
  */
 async function createWorld(): Promise<World> {
-  const repositoryDir = createRepository();
-  writeRepositoryFile(repositoryDir, "README.md", "# Readme\n");
-  writeRepositoryFile(repositoryDir, "app/main.ts", 'import { util } from "../lib/util";\n');
-  writeRepositoryFile(repositoryDir, "app/gone.ts", "export const gone = 1;\n");
-  writeRepositoryFile(repositoryDir, "lib/util.ts", 'import { x } from "./my dir/x y";\nexport const util = x;\n');
-  writeRepositoryFile(repositoryDir, "lib/my dir/x y.ts", "export const x = 1;\n");
-  commitAll(repositoryDir, "first");
+  const { repositoryDir } = createCommittedRepository({
+    "README.md": "# Readme\n",
+    "app/main.ts": 'import { util } from "../lib/util";\n',
+    "app/gone.ts": "export const gone = 1;\n",
+    "lib/util.ts": 'import { x } from "./my dir/x y";\nexport const util = x;\n',
+    "lib/my dir/x y.ts": "export const x = 1;\n",
+  });
   const world = { repositoryDir, options: { store: "repo", root: createTemporaryDirectory() } };
 
   await noteFile(world, "app/main.ts", "Starts the app.", "Run the app from here.");

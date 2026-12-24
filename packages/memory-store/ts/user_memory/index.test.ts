@@ -72,7 +72,7 @@ test(
       [
         process.execPath,
         Bun.resolveSync("typescript/bin/tsc", REPOSITORY),
-        ...["--noEmit", "--strict", "--target", "ESNext", "--module", "Preserve", "--moduleResolution", "bundler"],
+        ...["--noEmit", "--strict", "--target", "ESNext", "--lib", "ESNext", "--module", "Preserve", "--moduleResolution", "bundler"],
         ...["--allowImportingTsExtensions", "--skipLibCheck", "--types", "bun"],
         // Resolved, not under REPOSITORY/node_modules: in a workspace the packages sit at the workspace root.
         ...["--typeRoots", dirname(dirname(Bun.resolveSync("@types/bun/package.json", REPOSITORY)))],

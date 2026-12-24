@@ -1,6 +1,7 @@
 // The phone's thread session at 390x844 against a fake backend (thread routes faked at fetch, the thread socket faked
 // as lib/client's stream tests do): the transcript lists tool calls as one line that opens on tap, the composer sends a
-// prompt when idle, steers or queues a follow-up while running, interrupts, and the picker changes the model.
+// prompt when idle, steers or queues a follow-up while running, interrupts, and the picker changes the model. Across a
+// dropped socket it shows the thread reconnecting, then every event once, though the backend delivers the last one again.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { EngineEvent, Harness, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
@@ -9,6 +10,7 @@ import { ThreadConversation } from "../thread/ThreadConversation"
 /** An engine event without the fields the fake socket fills in. */
 type EventBody = EngineEvent extends infer Event ? (Event extends unknown ? Omit<Event, "cursor" | "session" | "at"> : never) : never
 
+const RECONNECT_WAIT_MS = 5_000
 const PHONE_WIDTH_PX = 390
 const PHONE_HEIGHT_PX = 844
 const at = "2026-01-01T00:00:00Z"
@@ -18,6 +20,7 @@ class FakeSocket {
   static OPEN = 1
   static instances: FakeSocket[] = []
   readyState = 0
+  subscribes: { threadId: string; cursor?: string }[] = []
   onopen: (() => void) | null = null
   onmessage: ((message: { data: string }) => void) | null = null
   onclose: ((event: { reason: string }) => void) | null = null
@@ -26,7 +29,10 @@ class FakeSocket {
     FakeSocket.instances.push(this)
   }
 
-  send() {}
+  send(data: string) {
+    const { type, threadId, cursor } = JSON.parse(data) as { type: string; threadId: string; cursor?: string }
+    if (type === "subscribe") this.subscribes.push({ threadId, cursor })
+  }
 
   close() {}
 
@@ -36,10 +42,23 @@ class FakeSocket {
   }
 
   emit(threadId: string, event: EventBody) {
-    cursor += 1
-    const frame = { type: "event", threadId, event: { ...event, cursor: `c${cursor}`, session: threadId, at } }
-    act(() => this.onmessage?.({ data: JSON.stringify(frame) }))
+    this.deliver([engineEvent(threadId, event)])
   }
+
+  deliver(events: EngineEvent[]) {
+    act(() => events.forEach((event) => this.onmessage?.({ data: JSON.stringify({ type: "event", threadId: event.session, event }) })))
+  }
+
+  /** The connection breaks under the client. */
+  drop() {
+    this.readyState = 3
+    act(() => this.onclose?.({ reason: "" }))
+  }
+}
+
+function engineEvent(threadId: string, event: EventBody): EngineEvent {
+  cursor += 1
+  return { ...event, cursor: `c${cursor}`, session: threadId, at }
 }
 
 const harness: Harness = {
@@ -248,4 +267,29 @@ describe("the phone's thread session", () => {
       { method: "PUT", route: "/model", body: { model: { harness: "pi-bare", model: "openai/gpt", thinking: null } } },
     ]))
   })
+
+  it("shows the thread reconnecting after a dropped socket, then every event once after the reopen", async () => {
+    const toolCall = (name: string) => engineEvent("resuming", {
+      type: "item.added", item: { id: name, turn: "t2", at, type: "tool_call", callId: name, name, input: {} },
+    })
+    await openThread("resuming")
+    const droppedSocket = socket()
+    droppedSocket.emit("resuming", { type: "turn.started", turn: "t2" })
+    const [firstSeen, lastSeen] = [toolCall("event-1"), toolCall("event-2")]
+    droppedSocket.deliver([firstSeen, lastSeen])
+    await screen.findByText("event-2")
+
+    droppedSocket.drop()
+    expect(await screen.findByRole("status", { name: "Thread connection" })).toHaveTextContent("Reconnecting")
+    const missed = [toolCall("event-3"), toolCall("event-4")]
+
+    await waitFor(() => expect(FakeSocket.instances.at(-1)).not.toBe(droppedSocket), { timeout: RECONNECT_WAIT_MS })
+    const reopenedSocket = socket()
+    await waitFor(() => expect(reopenedSocket.subscribes).toEqual([{ threadId: "resuming", cursor: lastSeen.cursor }]))
+    reopenedSocket.deliver([lastSeen, ...missed])
+
+    await screen.findByText("event-4")
+    for (const name of ["event-1", "event-2", "event-3", "event-4"]) expect(screen.getAllByText(name)).toHaveLength(1)
+    await waitFor(() => expect(screen.queryByRole("status", { name: "Thread connection" })).toBeNull())
+  }, RECONNECT_WAIT_MS * 2)
 })

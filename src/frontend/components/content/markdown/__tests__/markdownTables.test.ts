@@ -1,3 +1,5 @@
+// Finding tables in markdown source, and edits of their cells, rows and columns written back to it.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { cellToText, sourceTables, textToCell, withCell, withColumnAdded, withoutEmptyLine, withRowAdded } from "@/components/content/markdown/markdownTables"
 

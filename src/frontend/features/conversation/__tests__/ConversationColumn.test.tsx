@@ -1,7 +1,7 @@
 /** ConversationColumn: windowing, keyboard focus, the clip under the top bar and column resizing, on jsdom without layout. */
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NO_TOP_BAR_FIT, TopBarFitContext } from "@/components/ui/TopBarFit"
 import { ConversationColumn, TURN_PAGE_SIZE, type ConversationReveal, type ConversationTurn } from "../ConversationColumn"
@@ -50,6 +50,7 @@ beforeEach(() => {
   })
 })
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   Reflect.deleteProperty(HTMLElement.prototype, "scrollTop")
@@ -139,7 +140,8 @@ describe("ConversationColumn edges", () => {
 })
 
 describe("ConversationColumn turn rail", () => {
-  it("shows the open card of the turn under the pointer and mounts, opens and glides to it on click", async () => {
+  it("shows the open card of the turn under the pointer and mounts, opens and glides to it on click", () => {
+    vi.useFakeTimers()
     const { container } = render(<Column turns={turnsOf(45)} />)
     const strip = container.querySelector<HTMLElement>("[data-turn-rail] > div")!
     expect(strip.children).toHaveLength(45)
@@ -158,12 +160,14 @@ describe("ConversationColumn turn rail", () => {
 
     fireEvent.click(card)
     expect(scroller.scrollTop).toBe(900)
-    await waitFor(() => expect(scroller.scrollTop).toBe(300), { timeout: 2000 })
+    act(() => vi.advanceTimersByTime(2000))
+    expect(scroller.scrollTop).toBe(300)
     rect.mockRestore()
     expect(container.querySelector('[data-turn-key="k2"]')).toHaveTextContent("Collapse")
   })
 
-  it("stops the glide when the reader scrolls", async () => {
+  it("stops the glide when the reader scrolls", () => {
+    vi.useFakeTimers()
     const { container } = render(<Column turns={turnsOf(45)} />)
     const strip = container.querySelector<HTMLElement>("[data-turn-rail] > div")!
     const scroller = container.querySelector<HTMLElement>("[data-chat-column]")!.parentElement!
@@ -172,11 +176,12 @@ describe("ConversationColumn turn rail", () => {
       return this === strip ? new DOMRect(0, 0, 16, 450) : new DOMRect(0, this.getAttribute("data-turn-key") === "k2" ? 300 - scroller.scrollTop : 0, 0, 0)
     })
     fireEvent.click(strip, { clientY: 25 })
-    await waitFor(() => expect(scroller.scrollTop).toBeLessThan(900))
+    act(() => vi.advanceTimersByTime(200))
+    expect(scroller.scrollTop).toBeLessThan(900)
     fireEvent.wheel(scroller)
     const stopped = scroller.scrollTop
     expect(stopped).toBeGreaterThan(300)
-    await new Promise((resolve) => setTimeout(resolve, 600))
+    act(() => vi.advanceTimersByTime(2000))
     expect(scroller.scrollTop).toBe(stopped)
     rect.mockRestore()
   })

@@ -1,8 +1,9 @@
 /**
  * Notifications delivered by the extension, against a temp factory home: task records with an origin and session files
  * holding their state, a fake `pi` that notes `sendMessage`. No runner, no model.
+ * A look runs its action in this process; one test keeps the CLI child (`useCliChild`), the way of the real extension.
  */
-import { afterAll, afterEach, describe, expect, setSystemTime } from "bun:test";
+import { afterAll, afterEach, describe, expect, setSystemTime, spyOn } from "bun:test";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +16,9 @@ import { agentTable, factoryTree, type TreeInput } from "../views/view-rows.ts";
 import { callAction } from "../core.ts";
 import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
-import { writeTask, type TaskRecord } from "../task/tasks.ts";
+import { useKeptCliSpecs } from "./cli-test-kit.ts";
+import * as cliCalls from "./tool.ts";
+import { taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { lockFile } from "../base/lock.ts";
 import { recordScoutState, scoutDir, scoutLockPath, writeScoutDeclaration } from "../agents/scouts.ts";
 import { appendArchitectEvent } from "../plan/architect.ts";
@@ -30,7 +33,18 @@ const stops: (() => void)[] = [];
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
 
+useKeptCliSpecs();
+
+type FactoryCall = typeof cliCalls.factoryCall;
+const asJson = <Value>(value: Value): Value => JSON.parse(JSON.stringify(value)) as Value;
+/** `factoryCall` on this process's core, its params and result JSON as through the child. */
+const callInProcess = (async (action, params, options) => asJson(await callAction(action, asJson(params), options))) as FactoryCall;
+let useCliChild = () => {};
+afterEach(() => useCliChild());
+
 const test = caseTests(() => {
+  const calls = spyOn(cliCalls, "factoryCall").mockImplementation(callInProcess);
+  useCliChild = () => calls.mockRestore();
   delete process.env[ASSIGNMENT_ENV];
   process.env.PI_CODING_AGENT_DIR = join(scratch, `agent-${caseSerial()}`);
 });
@@ -180,7 +194,6 @@ describe("the widget's input", () => {
     expect(last.plans.map((plan) => plan.plan)).toEqual([store]);
   });
 
-  // The plugin reads through a CLI child, which runs on the real clock: the times are set relative to it.
   test("builds the same tree and agents as waves.list {origin}, a cached final look included; a wave ended before the window comes as its fold", async () => {
     process.env.MEMORY_STORE_ROOT = join(scratch, `stores-${caseSerial()}`);
     const store = `app/plan-${caseSerial()}`;
@@ -213,6 +226,7 @@ describe("the widget's input", () => {
 
 describe("the extension delivers notices", () => {
   test("on start: the notice of its own task, as a message that starts a turn; another session's is left alone", async () => {
+    useCliChild();
     await taskOf(1, "sess-A", "blocked");
     await taskOf(2, "sess-B", "blocked");
     const a = piSession("sess-A");
@@ -354,6 +368,8 @@ describe("peer notes: what other sessions' work did on the repository", () => {
     test(`${name}: the causing session gets none, the other one once`, async () => {
       await taskOf(1, "sess-A", "running");
       await taskOf(2, "sess-B", "running");
+      // Held by this process, as by live runners: the open tasks are not interrupted, so no look retries them.
+      for (const n of [1, 2]) await lockFile(taskLockPath(ID(n)), "held by the test");
       const [a, b] = [notifierOf("sess-A"), notifierOf("sess-B")];
       const lookBoth = async () => {
         await a.look();

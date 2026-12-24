@@ -1,3 +1,5 @@
+// How speech input cuts sound into segments and which words two passes agree on.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { agree, Segmenter } from "../useSpeechInput"
 

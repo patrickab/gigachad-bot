@@ -9,7 +9,8 @@ import { loadExtraModules, sessionMethods } from "./sessionMethods";
 
 const launch = JSON.parse(process.argv[2] ?? "") as ServiceLaunch;
 const extras = await loadExtraModules(launch.extraModules ?? []);
-const settings = { agentDir: launch.agentDir, stateDir: launch.stateDir, piCommand: launch.piCommand };
+const { agentDir, stateDir, piCommand, processDirectory } = launch;
+const settings = { agentDir, stateDir, piCommand, processDirectory };
 const service = await runService(
   settings,
   [sessionMethods(extras.groups), ...extras.modules],

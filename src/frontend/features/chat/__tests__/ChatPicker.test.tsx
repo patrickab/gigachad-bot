@@ -1,3 +1,4 @@
+// The chat picker (Alt+C): groups and order of chats, content search with its hits, and when it closes.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { ReactNode } from "react"
@@ -14,6 +15,8 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   listAllChats: async () => api.chats,
   searchChats: (query: string, limit?: number, signal?: AbortSignal) => api.search(query, limit, signal),
 }))
+// Not shown here, and most of what this file would import
+vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
 vi.mock("@/contexts/ProjectContext", () => ({
   useProject: () => ({ projects: [{ name: "Thesis", slug: "thesis" }, { name: "Garden", slug: "garden" }] }),
 }))

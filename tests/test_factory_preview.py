@@ -168,12 +168,17 @@ def test_a_process_that_exits_at_once_reads_failed_with_its_log_tail_and_starts_
 
 
 def test_a_preview_that_never_answers_fails_after_its_timeout(tmp_path):
-    task = _task(tmp_path, _shell("echo compiling; exec sleep 30", ready_timeout_s=1))
+    task = _task(tmp_path, _shell("echo compiling; exec sleep 30", ready_timeout_s=60))
 
     assert start_preview(task).state == "starting"
+    assert _log(task.id) == "compiling\n"
+    assert get_preview(task.id).state == "starting"
+    state = _state(task.id)
+    state.started_at -= 60
+    factory_preview._write_state(state)
 
-    failed = _wait_for(task.id, "failed")
-    assert failed.error == "The preview was not ready after 1 s: web:\ncompiling"
+    failed = get_preview(task.id)
+    assert (failed.state, failed.error) == ("failed", "The preview was not ready after 60 s: web:\ncompiling")
     pid = _state(task.id).processes[0].pid
     assert is_running(pid)
 
@@ -468,7 +473,8 @@ def _reviewed_task(
 
 
 def _review(command: str, task: FactoryTaskRef, monkeypatch, capsys) -> tuple[int, str, str]:
-    """Exit code, stdout and stderr of `python -m lib.factory_preview <command>` run as factory/preview.sh runs it."""
+    """Exit code, stdout and stderr of `python -m lib.factory_preview <command>` run as factory/preview.sh runs it, polling faster."""
+    monkeypatch.setattr(factory_preview, "REVIEW_POLL_SECONDS", 0.05)
     monkeypatch.chdir(task.repo)
     monkeypatch.setenv("FACTORY_TASK_ID", task.id)
     exit_code = factory_preview._main([command])
@@ -477,7 +483,7 @@ def _review(command: str, task: FactoryTaskRef, monkeypatch, capsys) -> tuple[in
 
 
 def test_a_review_start_blocks_until_every_process_answers_and_prints_the_url_on_its_own_gate_last(tmp_path, monkeypatch, capsys):
-    slow_web = {**WEB, "argv": ["sh", "-c", f"sleep 1; exec {' '.join(SERVER)}"]}
+    slow_web = {**WEB, "argv": ["sh", "-c", f"sleep 0.3; exec {' '.join(SERVER)}"]}
     task = _reviewed_task(tmp_path, {**SERVED, "processes": [slow_web]})
 
     exit_code, stdout, _ = _review("review-start", task, monkeypatch, capsys)

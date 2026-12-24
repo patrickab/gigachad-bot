@@ -36,14 +36,15 @@ async function dispatch(args: readonly string[]): Promise<number> {
   return viewer.run(args);
 }
 
-async function main(args: readonly string[]): Promise<void> {
+/** Run the command line `args` and answer its exit code; a failure is reported on stderr. */
+export async function runCommandLine(args: readonly string[]): Promise<number> {
   try {
-    process.exitCode = await dispatch(args);
+    return await dispatch(args);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`repo-map: ${message}\n`);
-    process.exitCode = EXIT_FAILURE;
+    return EXIT_FAILURE;
   }
 }
 
-void main(process.argv.slice(2));
+if (import.meta.main) process.exitCode = await runCommandLine(process.argv.slice(2));

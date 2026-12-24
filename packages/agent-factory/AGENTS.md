@@ -175,5 +175,7 @@ a model or the network.
   module, the CLI or the Pi plugin
 - Run a single test file with `env bun test <file>`: an output filter on some machines rewrites plain `bun test` output
   to a wrong summary
+- Tests load `@earendil-works/pi-coding-agent` only at the first call of one of its functions: a module that imports
+  another function of it as a value lists it in `src/pi/test-preload.ts`, else tests fail with `Export named … not found`
 - Every enumeration has one home; everything else reads it, and a new member is added there and nowhere else. Every
   type and enumeration a client's answer reaches lives in `src/answers.ts`, which imports nothing

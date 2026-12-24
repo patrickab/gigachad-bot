@@ -1,16 +1,23 @@
-/** The Pi factory tool through its child call (`bun src/cli.ts <action> - --tool`) and `factoryCall` (`--call`) on the real core. */
+/**
+ * The Pi factory tool through its child call (`bun src/cli.ts <action> - --tool`) and `factoryCall` (`--call`) on the
+ * real core. Its calls always run the real child: other files of `src/pi/` replace it and count on this one.
+ */
 import { beforeEach, expect, test } from "bun:test";
+import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../core.ts";
-import { commitSettings, makeRepo, TASK_ENTRY, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, commitSettings, fakeRecord, ID_1, makeRepo, runnerHolding, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { factoryToolError } from "../views/agent-view.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
+import { taskLockPath, writeTask } from "../task/tasks.ts";
 import type { TaskView } from "../task/task-views.ts";
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
+import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import { FactoryError } from "../base/util.ts";
 import { factoryCall, registerFactoryTool } from "./tool.ts";
 
 useCoreFixture();
+useKeptCliSpecs();
 // The suite may run inside a factory pi: only the session's branch says whether a call is a task session's.
 beforeEach(() => delete process.env[ASSIGNMENT_ENV]);
 
@@ -53,15 +60,17 @@ test("a task session is offered no mutating action", async () => {
 });
 
 test("an abort ends a waiting call", async () => {
-  process.env.FAKE_PI_HOLD = "1";
   const repo = makeRepo();
   const call = factoryTool(repo);
-  const started = await call({ action: "tasks.start", title: "feat: add b", request: "add b.txt" });
-  const task = started.details.result as TaskView;
+  const task = fakeRecord(ID_1, repo);
+  await writeTask(task);
+  writeSession(task, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:01:00.000Z", data: { state: "running", round: 1, reason: "start" } }]);
+  await runnerHolding(taskLockPath(task.id), task.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
   const abort = new AbortController();
   const waiting = call({ action: "tasks.wait", ids: [task.id], timeoutMs: 60_000 }, abort.signal);
   setTimeout(() => abort.abort(), 500);
   expect((await waiting).isError).toBe(true);
+  expect(abort.signal.aborted).toBe(true);
 }, 20_000);
 
 test("factoryCall answers an action's result, and a refused action throws a FactoryError with the core's code", async () => {

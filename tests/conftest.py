@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 import fcntl
+import gc
 import json
 import os
 from pathlib import Path
@@ -39,6 +40,21 @@ from tests.support.repositories import MemoryRepositoryStore
 TRUNCATE_ALL = "TRUNCATE changes, assets, vault_roots, devices, documents, users CASCADE"
 SRC = Path(__file__).resolve().parents[1] / "src"
 requires_proc = pytest.mark.skipif(not Path("/proc/self/environ").exists(), reason="reads processes from /proc (Linux)")
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_collection() -> Iterator[None]:
+    """Collect without the garbage collector, and keep what stays loaded out of its later runs.
+
+    Collecting only adds modules and test items that live to the end, yet each collector run visits all of them. That is
+    a quarter of the CPU time of collecting, in every xdist worker.
+    """
+    gc.disable()
+    try:
+        return (yield)
+    finally:
+        gc.freeze()
+        gc.enable()
 
 
 @pytest.fixture(autouse=True)

@@ -1,7 +1,7 @@
 """Blocking store and file work never stalls the event loop or starves short thread offloads."""
 
 import asyncio
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 import contextlib
 import os
 from pathlib import Path
@@ -10,7 +10,7 @@ import threading
 from types import SimpleNamespace
 from typing import Any, Self
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter
 from fastapi.testclient import TestClient
 import httpx
 import pytest
@@ -35,6 +35,12 @@ from tests.support.routes import request_identity, route_client
 # Long enough to notice a stalled loop, short enough that a regression fails fast.
 _BLOCK_SECONDS = 2
 _ORIGIN = {"origin": "http://localhost:2999"}
+_ping_router = APIRouter()
+
+
+@_ping_router.get("/ping")
+async def _ping() -> dict[str, bool]:
+    return {"ok": True}
 
 
 class BlockingStore:
@@ -72,18 +78,25 @@ class BlockingRoots(BlockingStore):
 
 
 @pytest.mark.parametrize(
-    ("path", "dependency", "results"),
+    ("router", "path", "dependency", "results"),
     [
-        ("/api/config", get_model_provider_store, {"load_defaults": {}}),
-        ("/api/models", get_model_provider_store, {"load": {}, "load_defaults": DEFAULT_MODEL_DEFAULTS, "load_tab_order": []}),
-        ("/api/projects", get_project_store, {"list_projects": []}),
-        ("/api/prompts", get_prompt_store, {"prompt_map": {}}),
-        ("/api/prompts/list", get_prompt_store, {"list_prompts": []}),
-        ("/api/documents/notes", get_document_store, {"list": []}),
+        (config.router, "/api/config", get_model_provider_store, {"load_defaults": {}}),
+        (
+            models.router,
+            "/api/models",
+            get_model_provider_store,
+            {"load": {}, "load_defaults": DEFAULT_MODEL_DEFAULTS, "load_tab_order": []},
+        ),
+        (projects.router, "/api/projects", get_project_store, {"list_projects": []}),
+        (models.router, "/api/prompts", get_prompt_store, {"prompt_map": {}}),
+        (models.router, "/api/prompts/list", get_prompt_store, {"list_prompts": []}),
+        (documents.router, "/api/documents/notes", get_document_store, {"list": []}),
     ],
 )
-async def test_a_blocked_store_read_does_not_stall_other_requests(path: str, dependency: Any, results: dict[str, Any]) -> None:
-    await _assert_off_the_loop(BlockingStore(results), dependency, "GET", path)
+async def test_a_blocked_store_read_does_not_stall_other_requests(
+    router: APIRouter, path: str, dependency: Any, results: dict[str, Any]
+) -> None:
+    await _assert_off_the_loop(router, BlockingStore(results), dependency, "GET", path)
 
 
 @pytest.mark.parametrize(
@@ -94,7 +107,7 @@ async def test_a_blocked_store_read_does_not_stall_other_requests(path: str, dep
     ],
 )
 async def test_a_blocked_chat_upload_store_does_not_stall_other_requests(path: str, upload: Any, results: dict[str, Any]) -> None:
-    await _assert_off_the_loop(BlockingStore(results), get_asset_store, "POST", path, files=upload)
+    await _assert_off_the_loop(files.router, BlockingStore(results), get_asset_store, "POST", path, files=upload)
 
 
 @pytest.mark.parametrize("blocked", ["contains", "root_of"])
@@ -105,13 +118,14 @@ async def test_blocked_file_roots_of_a_kernel_request_do_not_stall_other_request
     notebook = tmp_path / "a.ipynb"
     host = SimpleNamespace(start_kernel=lambda _notebook, name, _folder: {"kernel_id": "k1", "name": name})
     await _assert_off_the_loop(
+        jupyter.router,
         BlockingRoots(blocked, notebook),
         get_file_roots,
         "POST",
         "/api/jupyter/kernel",
         overrides={
-            jupyter.get_jupyter_host: lambda: host,
-            get_request_identity: lambda: request_identity(has_host_access=True),
+            jupyter.get_jupyter_host: host,
+            get_request_identity: request_identity(has_host_access=True),
         },
         json={"path": str(notebook), "name": "python3"},
         headers=_ORIGIN,
@@ -119,25 +133,17 @@ async def test_blocked_file_roots_of_a_kernel_request_do_not_stall_other_request
 
 
 async def _assert_off_the_loop(
+    router: APIRouter,
     store: BlockingStore,
     dependency: Any,
     method: str,
     path: str,
     *,
-    overrides: dict[Callable[..., Any], Callable[[], Any]] | None = None,
+    overrides: Mapping[Callable[..., Any], Any] | None = None,
     **kwargs: Any,
 ) -> None:
-    app = FastAPI()
-    for router in (config.router, documents.router, files.router, jupyter.router, models.router, projects.router):
-        app.include_router(router)
-    app.dependency_overrides[dependency] = lambda: store
-    app.dependency_overrides[get_request_identity] = lambda: request_identity(has_host_access=False)
-    app.dependency_overrides.update(overrides or {})
-
-    @app.get("/ping")
-    async def ping() -> dict[str, bool]:
-        return {"ok": True}
-
+    all_overrides = {dependency: store, get_request_identity: request_identity(has_host_access=False), **(overrides or {})}
+    app = route_client(router, _ping_router, overrides=all_overrides).app
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         pending = asyncio.create_task(client.request(method, path, **kwargs))
         assert await asyncio.to_thread(store.entered.wait, _BLOCK_SECONDS)
@@ -186,15 +192,9 @@ def _neovim_socket(monkeypatch: pytest.MonkeyPatch, roots: BlockingRoots) -> Ite
     monkeypatch.setattr(neovim, "is_neovim_installed", lambda: True)
     monkeypatch.setattr(neovim, "NeovimSession", RecordingNeovim)
     monkeypatch.setattr(RecordingNeovim, "calls", queue.Queue(), raising=False)
-    ping_router = APIRouter()
-
-    @ping_router.get("/ping")
-    async def ping() -> dict[str, bool]:
-        return {"ok": True}
-
     overrides = {get_request_identity: request_identity(), get_file_roots: roots}
     with (
-        route_client(neovim.router, ping_router, overrides=overrides) as client,
+        route_client(neovim.router, _ping_router, overrides=overrides) as client,
         client.websocket_connect("/api/neovim/session", headers=_ORIGIN) as socket,
     ):
         yield client, socket

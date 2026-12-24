@@ -2,7 +2,7 @@
  * The wave runner's plan stage (`plan-stage.ts`), run by `runWave` over real git repos with the fake `pi` of
  * `wave-test-kit.ts`.
  */
-import { describe, expect } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, spyOn } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { loadDefaults } from "../base/settings.ts";
 import { basename, join } from "node:path";
@@ -15,20 +15,21 @@ import { appendPlanEvent, readPlanState } from "./plan-state.ts";
 import { appendPoints, planPoints, type Point } from "./plan-points.ts";
 import { landFinishedPlan } from "./plan-stage.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
+import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
 import { runWave } from "../wave/wave-runner.ts";
-import { caseDir, commit, getWave, useWaveFixture, WAVE, waveRepo } from "../wave/wave-test-kit.ts";
+import { caseDir, commit, eachWave, getWave, useWaveFixture, WAVE } from "../wave/wave-test-kit.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 
 const test = useWaveFixture();
 
 describe("the wave runner", () => {
-  /** A wave of a declared plan whose tasks rest in `state`, and the path of the plan's report. */
+  /** A wave of a declared plan whose one task rests in `state` with nothing merged, so it ends without a review; answers the path of the plan's report. */
   async function planWave(state: string): Promise<string> {
     const store = `report-${crypto.randomUUID()}`;
     // The store exists before the wave is declared, so the wave's home lies in it.
     mkdirSync(join(memoryStoreRoot(), store), { recursive: true });
-    const repo = await waveRepo(undefined, state, {}, store);
+    const repo = await eachWave(["a"], state, store);
     await appendPlanEvent(store, { kind: "declared", repo, planName: store, branch: "plan", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
     return join(memoryStoreRoot(), store, "run", "report.md");
   }
@@ -49,6 +50,12 @@ describe("the wave runner", () => {
 });
 
 describe("landFinishedPlan and the plan's minor findings", () => {
+  // The approval declares its waves without their runners: each would start an orchestrator no test here looks at.
+  beforeEach(() => {
+    spyOn(waveStore, "pokeWaveRunner").mockResolvedValue();
+  });
+  afterEach(() => mock.restore());
+
   const minor = (waveId: string, text: string): Point => ({ id: text, kind: "minor", state: "open", text, file: "a.ts", line: 1, waveId, wave: "p/specification-1", task: "a", why: null });
 
   const FIX_MINORS_OFF = "gates: []\nsettings:\n  fixMinors: false\n";
@@ -143,7 +150,8 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     await brainstorm.logs.specification.edit(served.id, { title: "not conventional" }, "user", served.seq, "break the title");
     await land(waveId);
     const { events } = await readWave(waveId);
-    expect(events.some((event) => event.kind === "note" && event.by === "plan_failed" && event.text.includes("approval"))).toBe(true);
+    // The landing notes its own failed approval too: only the opening tells the plan stage's note from it.
+    expect(events.filter((event) => event.kind === "note" && event.by === "plan_failed" && event.text.startsWith("the approval of plan p failed"))).toHaveLength(1);
     expect((await readPlanState(store))!.stage).toBe("landed");
   });
 

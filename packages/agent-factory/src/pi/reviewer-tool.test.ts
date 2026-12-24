@@ -16,9 +16,11 @@ import { decisionsOfFact } from "../wave/contracts.ts";
 import { pendingNotices } from "../notify/notify.ts";
 import { lockFile, unlockFile } from "../base/lock.ts";
 import { waveLockPath, createWave, readWave } from "../wave/wave-store.ts";
+import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import defaultExtension, { NOTIFY_TOOL, registerReviewerTools, type ReviewerIds } from "./reviewer-tool.ts";
 
 useCoreFixture();
+useKeptCliSpecs();
 
 type Result = { isError?: boolean; terminate?: boolean; content: { text: string }[]; details: unknown };
 type Execute = (id: string, params: unknown, signal: AbortSignal | undefined, onUpdate: undefined, ctx: ExtensionContext) => Promise<Result>;

@@ -35,6 +35,7 @@ import {
   revealConversation,
   writeFileToolCall,
 } from "../support/fakePi";
+import { startQuietService } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -212,7 +213,8 @@ test("after stopService no process of the test is left", async () => {
   expect(await processesUnder(root)).toEqual([]);
 });
 
-function connectEngine(): Promise<Engine> {
+async function connectEngine(): Promise<Engine> {
+  await startQuietService({ agentDir, stateDir });
   return connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
 }
 

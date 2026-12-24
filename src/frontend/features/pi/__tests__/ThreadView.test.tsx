@@ -1,11 +1,12 @@
-// Tests of the thread view over a faked `useThread`: transcript rows, sends and commands with images, turn actions, live state.
+// Tests of the thread view over a faked `useThread`: transcript rows, sends and commands with images, turn actions, live state;
+// and of the model and harness choices a thread offers.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { composerEditor, draftText, sendText as sendComposerText } from "@/components/ui/__tests__/composerDriver"
 import { registerItemRenderer } from "@/features/threads/renderers"
-import { ApiError, fetchThreadCommands, keepLocalFile, type LiveNotice, type PendingMessage, type ThreadItem, type Transcript } from "@/lib/client"
+import { ApiError, fetchThreadCommands, keepLocalFile, type Harness, type LiveNotice, type PendingMessage, type ThreadItem, type Transcript } from "@/lib/client"
 import type { PiInsertion } from "../PiComposer"
-import { ThreadView } from "../ThreadView"
+import { fixedHarness, threadModelControls, ThreadView } from "../ThreadView"
 
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
@@ -321,5 +322,45 @@ describe("ThreadView", () => {
 
     await waitFor(() => expect(onInserted).toHaveBeenCalledOnce())
     expect(draftText(composerEditor())).toBe("> a quoted line")
+  })
+})
+
+describe("threadModelControls", () => {
+  const piBare = {
+    id: "pi-bare",
+    label: "Pi",
+    capabilities: [],
+    models: [
+      { id: "default", label: "Pi default", contextWindow: null, thinkingLevels: [] },
+      { id: "anthropic/claude-haiku-4-5", label: "Claude Haiku 4.5", contextWindow: 200000, thinkingLevels: ["low"] },
+    ],
+  } as unknown as Harness
+  const claude = {
+    id: "claude-bare",
+    label: "Claude",
+    capabilities: [],
+    models: [{ id: "claude-opus-5-5", label: "Claude Opus 5.5", contextWindow: 200000, thinkingLevels: [] }],
+  } as unknown as Harness
+
+  it("does not list Pi's inherited default model, which names no model", () => {
+    const { controls } = threadModelControls([piBare], { harness: "pi-bare", model: "anthropic/claude-haiku-4-5", thinking: null }, () => {})
+    expect(controls.models.map((model) => model.name)).toEqual(["Claude Haiku 4.5"])
+  })
+
+  it("keeps the default model shown while a thread still runs on it", () => {
+    const { controls } = threadModelControls([piBare], { harness: "pi-bare", model: "default", thinking: null }, () => {})
+    expect(controls.model?.name).toBe("Pi default")
+  })
+
+  it("switches to a harness's first named model, not its default", () => {
+    const picked: unknown[] = []
+    const { harnessChoice } = threadModelControls([claude, piBare], { harness: "claude-bare", model: "claude-opus-5-5", thinking: null }, (model) => picked.push(model))
+    harnessChoice?.onHarness("pi-bare")
+    expect(picked).toEqual([expect.objectContaining({ harness: "pi-bare", model: "anthropic/claude-haiku-4-5" })])
+  })
+
+  it("offers a started thread only its own harness, which the engine never lets it leave", () => {
+    const { harnessChoice } = threadModelControls([claude, piBare], { harness: "pi-bare", model: "anthropic/claude-haiku-4-5", thinking: null }, () => {})
+    expect(fixedHarness(harnessChoice!).harnesses.map(({ id }) => id)).toEqual(["pi-bare"])
   })
 })

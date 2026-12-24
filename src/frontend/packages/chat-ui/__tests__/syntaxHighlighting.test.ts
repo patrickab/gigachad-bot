@@ -1,4 +1,5 @@
 /** Tests of the code highlighter: names it colours, failed loads, and streamed markup equal to the markup of a whole highlight. */
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createIncrementalHighlighter, highlightCode } from "../src/syntaxHighlighting"
 

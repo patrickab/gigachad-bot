@@ -34,6 +34,7 @@ import {
   setStatusLine,
   type FakePiDialog,
 } from "../support/fakePi";
+import { startQuietService } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -54,6 +55,7 @@ beforeAll(async () => {
   stateDir = join(root, "state");
   workspace = join(root, "workspace");
   await Promise.all([mkdir(agentDir), mkdir(workspace)]);
+  await startQuietService({ agentDir, stateDir });
   engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
 });
 

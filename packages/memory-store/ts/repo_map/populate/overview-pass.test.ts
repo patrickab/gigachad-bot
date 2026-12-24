@@ -1,19 +1,29 @@
 /**
  * Tests of ./overview-pass.ts on a temp git repository with a fake factory command.
  *
- * - The fake factory plays a scout: it writes a structured overview through repo-map's writeOverview for every
- *   directory of its `writes` param, following a plan file of the test; it logs each call's params, the text of its
- *   part files and its start and end time
+ * - The fake factory plays an overviews scout (./test-support.ts) following the test's plan; each call's params, the
+ *   text of its part files and its start and end time are kept
  * - repo-map's store root points at a temp directory (MEMORY_STORE_ROOT); no real scout runs
  * - An overview's staleness baseline holds its children's overviews, so a test writes children before their parents
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { readRepository, repoStoreName, writeOverview } from "../index.ts";
+import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory } from "../module-map/test-support.ts";
 import { predictOverviewGroups, writeOverviews, type OverviewGroupOutcome } from "./overview-pass.ts";
 import { depthOf } from "./overview-views.ts";
+import {
+  finishedScoutReply,
+  isRetry,
+  partPathsOf,
+  startFakeFactory,
+  writeScoutOverviews,
+  type FactoryCall,
+  type FactoryReply,
+  type FakeFactory,
+  type ScoutParams,
+} from "./test-support.ts";
 
 const TEST_TIMEOUT_MS = 60_000;
 const LARGE_TARGET_TOKENS = 1_000_000;
@@ -28,38 +38,37 @@ interface FakePlan {
 }
 
 interface LoggedCall {
-  params: { concern: string; repo: string; writes?: string[] };
+  params: ScoutParams;
   partsText: string;
   startedMs: number;
   endedMs: number;
 }
 
-let world: string;
 let repositoryDir: string;
 let workDirectory: string;
-let callLogDirectory: string;
-let planPath: string;
 let fakeFactoryPath: string;
+let fakeFactory: FakeFactory;
+let plan: FakePlan;
+let calls: LoggedCall[];
 const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
 
 beforeEach(() => {
-  world = mkdtempSync(join(tmpdir(), "overview-pass-test-"));
-  repositoryDir = join(world, "repository");
+  const world = createTemporaryDirectory();
   workDirectory = join(world, "work");
-  callLogDirectory = join(world, "calls");
-  planPath = join(world, "plan.json");
-  const binDirectory = join(world, "bin");
   const storeRoot = join(world, "store");
-  for (const directory of [repositoryDir, workDirectory, callLogDirectory, binDirectory, storeRoot]) mkdirSync(directory);
-  fakeFactoryPath = writeFakeFactory(binDirectory);
+  for (const directory of [workDirectory, storeRoot]) mkdirSync(directory);
+  plan = {};
+  calls = [];
+  fakeFactoryPath = join(world, "fake-factory");
+  fakeFactory = startFakeFactory(fakeFactoryPath, replyByPlan);
   process.env.MEMORY_STORE_ROOT = storeRoot;
-  writePlan({});
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await fakeFactory.stop();
   if (savedStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
   else process.env.MEMORY_STORE_ROOT = savedStoreRoot;
-  rmSync(world, { recursive: true, force: true });
+  cleanUpTestWorld();
 });
 
 describe("writeOverviews", () => {
@@ -81,7 +90,6 @@ describe("writeOverviews", () => {
 
     await runPass({ targetTokens: 1 });
 
-    const calls = loggedCalls();
     const depthOfCall = (call: LoggedCall): number => depthOf(directoryOfWrites(call.params.writes![0]));
     for (const call of calls) {
       const callsBelow = calls.filter((other) => depthOfCall(other) > depthOfCall(call));
@@ -97,21 +105,13 @@ describe("writeOverviews", () => {
 
     await runPass();
 
-    const writesOfCalls = loggedCalls().map((call) => call.params.writes).sort();
+    const writesOfCalls = calls.map((call) => call.params.writes).sort();
     expect(writesOfCalls).toEqual([["."], ["a", "c"], ["a/b"]]);
-  }, TEST_TIMEOUT_MS);
-
-  test("every overviews request carries writes", async () => {
-    createRepository(["top.ts", "a/x.ts"]);
-
-    await runPass();
-
-    for (const call of loggedCalls()) expect(call.params.writes).toBeDefined();
   }, TEST_TIMEOUT_MS);
 
   test("a directory left out gets exactly one retry asking only for it, then is missed; written overviews stay", async () => {
     createRepository(["a/b/y.ts", "a/e/w.ts", "f/g/v.ts"]);
-    writePlan({ omitAlways: ["a/b"], omitOnFirstRun: ["f/g"] });
+    plan = { omitAlways: ["a/b"], omitOnFirstRun: ["f/g"] };
 
     const outcomes = await runPass();
 
@@ -119,7 +119,7 @@ describe("writeOverviews", () => {
     expect(deepestOutcome.written).toEqual(["a/e", "f/g"]);
     expect(deepestOutcome.missed).toEqual(["a/b"]);
     expect(deepestOutcome.scoutRuns).toHaveLength(2);
-    const writesOfDepthTwo = loggedCalls()
+    const writesOfDepthTwo = calls
       .map((call) => call.params.writes!)
       .filter((writes) => depthOf(writes[0]) === 2);
     expect(writesOfDepthTwo).toContainEqual(["a/b", "f/g"]);
@@ -134,13 +134,13 @@ describe("writeOverviews", () => {
     const outcomes = await runPass();
 
     expect(outcomes).toEqual([]);
-    expect(loggedCalls()).toEqual([]);
+    expect(calls).toEqual([]);
   }, TEST_TIMEOUT_MS);
 
   test("under rewrite every directory is asked; one whose overview keeps its version is missed", async () => {
     createRepository(["top.ts", "a/x.ts", "a/b/y.ts", "c/z.ts"]);
     for (const directory of ["a/b", "a", "c", ""]) await writeTestOverview(directory);
-    writePlan({ omitAlways: ["c"] });
+    plan = { omitAlways: ["c"] };
 
     const outcomes = await runPass({ isRewrite: true });
 
@@ -174,7 +174,7 @@ describe("predictOverviewGroups", () => {
     expect(groups.map((group) => group.depth)).toEqual([2, 1, 0]);
     expect(groups.map((group) => group.index)).toEqual([1, 2, 3]);
     expect(groups.map((group) => group.directories.map((directory) => directory.path))).toEqual([["a/b"], ["a"], [""]]);
-    expect(loggedCalls()).toEqual([]);
+    expect(calls).toEqual([]);
   }, TEST_TIMEOUT_MS);
 });
 
@@ -193,23 +193,10 @@ function directoryOfWrites(writesEntry: string): string {
   return writesEntry === "." ? "" : writesEntry;
 }
 
-/** Commits one small file per path into the repository. */
+/** Commits one small file per path into a new repository. */
 function createRepository(paths: string[]): void {
-  git("init", "-q");
-  git("config", "user.name", "Test");
-  git("config", "user.email", "test@example.com");
-  for (const path of paths) {
-    const filePath = join(repositoryDir, path);
-    mkdirSync(dirname(filePath), { recursive: true });
-    writeFileSync(filePath, `export const value = "${path}";\n`);
-  }
-  git("add", "-A");
-  git("commit", "-q", "-m", "files");
-}
-
-function git(...args: string[]): void {
-  const result = Bun.spawnSync(["git", ...args], { cwd: repositoryDir });
-  if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr.toString()}`);
+  const files = Object.fromEntries(paths.map((path) => [path, `export const value = "${path}";\n`]));
+  repositoryDir = createCommittedRepository(files).repositoryDir;
 }
 
 /** Writes a structured overview, or free prose when `text` is given, over whatever the directory has now. */
@@ -231,48 +218,11 @@ async function directoriesNeedingOverview(): Promise<string[]> {
   return directories.filter((directory) => !isStructuredAndCurrent(directory.overview)).map((directory) => directory.path);
 }
 
-function writePlan(plan: FakePlan): void {
-  writeFileSync(planPath, JSON.stringify(plan));
-}
-
-function loggedCalls(): LoggedCall[] {
-  return readdirSync(callLogDirectory).map((name) => JSON.parse(readFileSync(join(callLogDirectory, name), "utf8")) as LoggedCall);
-}
-
-/** A bun script playing `factory scouts.start - --call`; paths of the test world are baked in. */
-function writeFakeFactory(binDirectory: string): string {
-  const repoMapEntry = join(import.meta.dir, "../index.ts");
-  const script = `#!${process.execPath}
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { readRepository, repoStoreName, writeOverview } from ${JSON.stringify(repoMapEntry)};
-
-const startedMs = Date.now();
-const callId = crypto.randomUUID();
-const params = JSON.parse(await Bun.stdin.text());
-const plan = JSON.parse(readFileSync(${JSON.stringify(planPath)}, "utf8"));
-const partPaths = [...params.concern.matchAll(/^- (\\S*part-\\d+\\.txt)$/gm)].map((match) => match[1]);
-const partsText = partPaths.map((partPath) => readFileSync(partPath, "utf8")).join("");
-const isRetry = partPaths[0].includes("-retry/");
-
-const omitted = new Set([...(plan.omitAlways ?? []), ...(isRetry ? [] : plan.omitOnFirstRun ?? [])]);
-const store = await repoStoreName(params.repo);
-for (const writesEntry of params.writes) {
-  const directory = writesEntry === "." ? "" : writesEntry;
-  if (omitted.has(directory)) continue;
-  const { directories } = await readRepository(params.repo);
-  const base = directories.find((view) => view.path === directory)?.overview?.version ?? null;
-  const parts = { summary: "Scout summary of '" + directory + "'", description: "Written by the fake scout." };
-  const result = await writeOverview({ store, repositoryDir: params.repo, directory, base, author: { role: "scout", id: "fake" }, parts });
-  if (!result.ok) throw new Error("overview of " + directory + " refused");
-}
-
-const scout = { id: callId, state: "done", error: null, interrupted: false, usage: null, report: null };
-writeFileSync(join(${JSON.stringify(callLogDirectory)}, callId + ".json"), JSON.stringify({ params, partsText, startedMs, endedMs: Date.now() }));
-console.log(JSON.stringify({ result: { scout, timedOut: false, joined: false } }));
-`;
-  const scriptPath = join(binDirectory, "fake-factory");
-  writeFileSync(scriptPath, script);
-  chmodSync(scriptPath, 0o755);
-  return scriptPath;
+async function replyByPlan({ params }: FactoryCall): Promise<FactoryReply> {
+  const startedMs = performance.now();
+  const partsText = partPathsOf(params).map((partPath) => readFileSync(partPath, "utf8")).join("");
+  const omittedOnThisRun = isRetry(params) ? [] : (plan.omitOnFirstRun ?? []);
+  await writeScoutOverviews(params, new Set([...(plan.omitAlways ?? []), ...omittedOnThisRun]));
+  calls.push({ params, partsText, startedMs, endedMs: performance.now() });
+  return finishedScoutReply();
 }

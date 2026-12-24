@@ -7,10 +7,12 @@ import { lockHeld } from "../base/lock.ts";
 import { stopJob } from "../base/job.ts";
 import { registerRepo } from "../base/settings.ts";
 import { caseDir, git, makeRepo, noted, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { useInProcessRunners } from "./runner-test-kit.ts";
 import { reviewJob } from "./workspace-review.ts";
 import { announceSession } from "./workspace-turns.ts";
 import { findWorkspace, updateWorkspace } from "./workspaces.ts";
 
+const runners = useInProcessRunners();
 useCoreFixture();
 
 const REVIEW_TEST_TIMEOUT_MS = 60_000;
@@ -127,6 +129,7 @@ test.each([
 test(
   "a review whose runner was stopped is resumed with the brief it was started with",
   async () => {
+    runners.isolated();
     const gate = join(caseDir, "review-gate");
     process.env.FAKE_REVIEW_GATE = gate;
     const workspace = await workspaceWithOpenWork();

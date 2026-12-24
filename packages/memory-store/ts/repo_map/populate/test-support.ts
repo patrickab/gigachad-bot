@@ -1,0 +1,158 @@
+/**
+ * Shared test helpers of populate: a fake `factory` command, and the notes and overviews its fake scouts write.
+ *
+ * - The calls played are `scouts.start`, which may answer a finished scout at once, and `scouts.get`, the wait for one
+ * - Every call of the fake command is a process of its own, so starts, exit codes and concurrency are real; the process
+ *   only hands the call to a server in the test's process, whose `reply` decides the answer. That spares each call
+ *   loading repo-map
+ * - A scout played in the test's process shares module state with the code under test, so a test about reading what
+ *   another process wrote uses a script of its own (populate.test.ts, the full run)
+ */
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { readRepository, repoStoreName, writeNote, writeOverview } from "../index.ts";
+
+const FAKE_SCOUT = { role: "scout", id: "fake" };
+
+/** The params of `scouts.start` as the fake command got them on stdin. */
+export interface ScoutParams {
+  concern: string;
+  repo: string;
+  length: string;
+  writes?: string[];
+}
+
+export interface FactoryCall {
+  argv: string[];
+  params: ScoutParams;
+}
+
+/** What the fake command prints as JSON, and its exit code. */
+export interface FactoryReply {
+  answer: unknown;
+  exitCode: number;
+}
+
+export interface FakeFactory {
+  stop(): Promise<void>;
+}
+
+/**
+ * Write a `factory` command to `scriptPath` that answers each `scouts.start` with `replyToStart` and each `scouts.get`
+ * with `replyToWait`; a rejected reply fails the call, and so does every wait without `replyToWait`.
+ */
+export function startFakeFactory(
+  scriptPath: string,
+  replyToStart: (call: FactoryCall) => Promise<FactoryReply>,
+  replyToWait: (scoutId: string) => Promise<FactoryReply> = refuseWait,
+): FakeFactory {
+  async function replyTo({ argv, params }: { argv: string[]; params: unknown }): Promise<FactoryReply> {
+    if (argv[0] === "scouts.get") return replyToWait((params as { id: string }).id);
+    return replyToStart({ argv, params: params as ScoutParams });
+  }
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    idleTimeout: 0,
+    fetch: async (request) => {
+      try {
+        return Response.json(await replyTo((await request.json()) as { argv: string[]; params: unknown }));
+      } catch (error) {
+        return new Response(String(error), { status: 500 });
+      }
+    },
+  });
+  writeExecutable(
+    scriptPath,
+    `#!${process.execPath}
+const call = { argv: process.argv.slice(2), params: JSON.parse(await Bun.stdin.text()) };
+const response = await fetch(${JSON.stringify(server.url.href)}, { method: "POST", body: JSON.stringify(call) });
+if (!response.ok) throw new Error(await response.text());
+const { answer, exitCode } = await response.json();
+console.log(JSON.stringify(answer));
+process.exitCode = exitCode;
+`,
+  );
+  return { stop: () => server.stop(true) };
+}
+
+async function refuseWait(scoutId: string): Promise<FactoryReply> {
+  throw new Error(`no answer to a wait for scout ${scoutId}`);
+}
+
+export function writeExecutable(path: string, script: string): void {
+  writeFileSync(path, script);
+  chmodSync(path, 0o755);
+}
+
+/** The reply of a scout that ended in state done; `scoutChanges` replace parts of the scout. */
+export function finishedScoutReply(scoutChanges: Record<string, unknown> = {}): FactoryReply {
+  const scout = { id: crypto.randomUUID(), state: "done", error: null, interrupted: false, usage: null, report: null, ...scoutChanges };
+  return { answer: { result: { scout, timedOut: false, joined: false } }, exitCode: 0 };
+}
+
+export function runningScoutReply(scoutId: string): FactoryReply {
+  return finishedScoutReply({ id: scoutId, state: "running" });
+}
+
+/** The part files the concern names, in order. */
+export function partPathsOf(params: ScoutParams): string[] {
+  return [...params.concern.matchAll(/^- (\S*part-\d+\.txt)$/gm)].map((match) => match[1]!);
+}
+
+export function isRetry(params: ScoutParams): boolean {
+  return partPathsOf(params)[0]!.includes("-retry/");
+}
+
+/** The [path, content hash] pairs of the header a notes scout reads in its first part file. */
+export function hashedFilesOf(params: ScoutParams): [path: string, contentHash: string][] {
+  const headerLines = readFileSync(partPathsOf(params)[0]!, "utf8").split("\n").slice(1);
+  const hashLines = headerLines.slice(0, headerLines.findIndex((line) => !line.includes("\t")));
+  return hashLines.map((line) => line.split("\t") as [string, string]);
+}
+
+/** Play a notes scout: a note for each file of its pack but the `omitted` ones. */
+export async function writeScoutNotes(params: ScoutParams, omitted: ReadonlySet<string>): Promise<void> {
+  for (const [path, contentHash] of hashedFilesOf(params)) {
+    if (omitted.has(path)) continue;
+    const content = { summary: `Fake note of ${path}`, description: "", consumes: [], provides: [] };
+    await writeNote({ repositoryDir: params.repo, path, contentHash, author: FAKE_SCOUT, ...content });
+  }
+}
+
+/** Play an overviews scout: a structured overview for each directory of `writes` but the `omitted` ones (the root as ""). */
+export async function writeScoutOverviews(params: ScoutParams, omitted: ReadonlySet<string>): Promise<void> {
+  for (const writesEntry of params.writes ?? []) {
+    const directory = writesEntry === "." ? "" : writesEntry;
+    if (!omitted.has(directory)) await writeScoutOverview(params.repo, directory, `Scout summary of '${directory}'`);
+  }
+}
+
+/** Write the overview of `directory` as a fake scout, over whatever it has now. */
+export async function writeScoutOverview(repositoryDir: string, directory: string, summary: string): Promise<void> {
+  const store = await repoStoreName(repositoryDir);
+  const { directories } = await readRepository(repositoryDir);
+  const base = directories.find((view) => view.path === directory)?.overview?.version ?? null;
+  const parts = { summary, description: "Written by the fake scout." };
+  const result = await writeOverview({ store, repositoryDir, directory, base, author: FAKE_SCOUT, parts });
+  if (!result.ok) throw new Error(`overview of "${directory}" refused`);
+}
+
+export function isCheckScout(params: ScoutParams): boolean {
+  return params.concern.startsWith("Check these");
+}
+
+/** The list the concern opens with: pages to check, folders to examine or findings to judge. */
+export function listedItemsOf(params: ScoutParams): string[] {
+  const [firstParagraph] = params.concern.split("\n\n");
+  return firstParagraph!.split("\n").filter((line) => line.startsWith("- ")).map((line) => line.slice("- ".length));
+}
+
+/** A check scout's verdict on a page it found nothing wrong with. */
+export function holdingVerdict(path: string): Record<string, unknown> {
+  return { path, verdict: "holds", errors: [], absolutes: [] };
+}
+
+/** A scout's report holding `content` as its JSON block. */
+export function blockReport(content: Record<string, unknown>): string {
+  return ["```json", JSON.stringify(content), "```"].join("\n");
+}

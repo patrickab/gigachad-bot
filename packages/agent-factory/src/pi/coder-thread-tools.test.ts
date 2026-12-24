@@ -1,7 +1,8 @@
 /**
  * A coder thread's `factory_ask_supervisor` and `factory_note` (`agent-tools.ts`), run as the tool server runs them:
  * `agent-call.ts` in a child process, its caller from a thread record naming the task. What they leave is read from
- * the task's tool outbox, as the task runner drains it.
+ * the task's tool outbox, as the task runner drains it. The refusals of `factory_note` run the table's tool in this
+ * process (`callInProcess`): the refused ask goes through the child.
  */
 import { afterAll, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
@@ -15,6 +16,8 @@ import { TASK_ID_VALUE } from "../task/launch.ts";
 import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import { drainOutbox, type OutboxLine } from "../task/tool-outbox.ts";
+import { AGENT_TOOLS, type AgentToolResult } from "./agent-tools.ts";
+import { ASSIGNMENT_ENV } from "./agent-values.ts";
 
 const AGENT_CALL = join(import.meta.dirname, "..", "agent-call.ts");
 const scratch = await mkdtemp(join(tmpdir(), "coder-thread-tools-test-"));
@@ -48,6 +51,19 @@ async function agentCall(tool: string, session: string, params: Record<string, u
   return JSON.parse(output) as { text: string; isError: boolean };
 }
 
+/** The tool as the child runs it: the thread record is the assignment. */
+async function callInProcess(name: string, session: string, task: TaskRecord, params: Record<string, unknown>): Promise<AgentToolResult> {
+  const savedAssignment = process.env[ASSIGNMENT_ENV];
+  process.env[ASSIGNMENT_ENV] = threadRecordPath(session);
+  try {
+    const tool = AGENT_TOOLS.find((candidate) => candidate.name === name)!;
+    return await tool.execute(params, { cwd: task.repo, sessionId: session, signal: new AbortController().signal });
+  } finally {
+    if (savedAssignment === undefined) delete process.env[ASSIGNMENT_ENV];
+    else process.env[ASSIGNMENT_ENV] = savedAssignment;
+  }
+}
+
 const outbox = (task: TaskRecord): Promise<OutboxLine[]> => drainOutbox({ dir: task.sessionDir, id: task.sessionId });
 
 test("an ask on a running task appends exactly one ask line", async () => {
@@ -78,7 +94,7 @@ const NOTE_REFUSALS: [string, Record<string, string>, string][] = [
 
 test.each(NOTE_REFUSALS)("a note refuses %s as the Pi session's tool does", async (_case, params, refusal) => {
   const { session, task } = await coderThread("running");
-  expect(await agentCall("factory_note", session, params)).toEqual({ text: `factory_note: ${refusal}`, isError: true });
+  expect(await callInProcess("factory_note", session, task, params)).toEqual({ text: `factory_note: ${refusal}`, isError: true });
   expect(await outbox(task)).toEqual([]);
 });
 

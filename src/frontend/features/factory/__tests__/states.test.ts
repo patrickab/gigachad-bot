@@ -1,3 +1,5 @@
+// @vitest-environment node
+// Tests of how a factory task's state is shown.
 import { describe, it, expect } from "vitest"
 import { BOARD_COLUMNS, STATE_LABELS, shownState, statusTone, taskStatusLine, taskTone } from "@/features/factory/states"
 import type { FactoryTaskState } from "@/lib/domain/factory"

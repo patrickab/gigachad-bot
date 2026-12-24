@@ -1,3 +1,5 @@
+// @vitest-environment node
+// Tests of the brainstorm's overview model: its cards and sections from the factory's answer.
 import type { BrainstormRecordName, GraphNodeKind, GraphStatus } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"

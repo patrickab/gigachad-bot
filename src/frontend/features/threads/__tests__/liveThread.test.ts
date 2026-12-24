@@ -1,9 +1,10 @@
-// A thread's checkpoints against a fake backend: a rewind re-reads items and checkpoints, `turn.ended` re-reads checkpoints.
+// A thread's checkpoints against a fake backend: a rewind re-reads items and checkpoints, `turn.ended` re-reads checkpoints,
+// `removeTurn` re-reads the thread before it resolves and changes nothing in a dry run.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
-import type { Checkpoint, EngineEvent, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
+import type { Checkpoint, EngineEvent, ThreadSummary, TranscriptItem, TurnId } from "@/lib/domain/threads"
 import { errorLine, liveThread } from "@/lib/client"
-import { useThread } from "../useThread"
+import { useThread, useThreadActions } from "../useThread"
 
 /** An engine event without the fields the fake socket fills in. */
 type EventBody = EngineEvent extends infer Event ? (Event extends unknown ? Omit<Event, "cursor" | "session" | "at"> : never) : never
@@ -77,9 +78,18 @@ function rewind(threadId: string, checkpointId: string) {
   thread.checkpoints = thread.checkpoints.slice(0, kept + 1)
 }
 
+/** Drop `turn` and the later ones, unless a dry run; answers the dropped turns. */
+function removeTurn(threadId: string, { turn, dryRun }: { turn: TurnId; dryRun: boolean }): TurnId[] {
+  const thread = persisted.get(threadId)!
+  const turns = [...new Set(thread.items.map((item) => item.turn))]
+  const droppedTurns = turns.slice(turns.indexOf(turn))
+  if (!dryRun) thread.items = thread.items.filter((item) => !droppedTurns.includes(item.turn))
+  return droppedTurns
+}
+
 async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const path = new URL(String(input)).pathname
-  const [, threadId, rest = ""] = path.match(/\/threads\/([^/]+)(\/[a-z]+)?$/) ?? []
+  const [, threadId, rest = ""] = path.match(/\/threads\/([^/]+)(\/[a-z-]+)?$/) ?? []
   const thread = threadId ? persisted.get(threadId) : undefined
   if (!thread) throw new Error(`Unexpected request ${path}`)
   requests.push(`${init?.method ?? "GET"} ${rest || "/"}`)
@@ -97,6 +107,10 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     case "/rewind":
       rewind(threadId, JSON.parse(String(init?.body)).checkpointId)
       return new Response(null, { status: 204 })
+    case "/remove-turn":
+      return jsonResponse({ droppedTurns: removeTurn(threadId, JSON.parse(String(init?.body))) })
+    case "/ui-parts":
+      return jsonResponse({ parts: [] })
   }
   throw new Error(`Unexpected request ${path}`)
 }
@@ -183,6 +197,25 @@ describe("a live thread's revision", () => {
 
     socket().emit("rv", { type: "turn.ended", turn: "t2", result: { status: "completed", usage: null } })
     await vi.waitFor(() => expect(revision()).toBe(loadedRevision + 1))
+  })
+})
+
+describe("removeTurn", () => {
+  it("re-reads the thread before a non-dry run resolves; a dry run changes nothing", async () => {
+    persisted.set("rt", { items: [assistant("a1", "t1"), assistant("a2", "t2"), assistant("a3", "t3")], checkpoints: [] })
+    const live = liveThread("rt")
+    unmounts.push(live.attach())
+    socket()
+    const itemIds = () => live.store.get().thread.transcript.items.map(({ itemId }) => itemId)
+    await vi.waitFor(() => expect(itemIds()).toEqual(["a1", "a2", "a3"]))
+    const { result: actions } = renderHook(() => useThreadActions("rt"))
+
+    // Awaited without `act`, which would also flush a re-read that `removeTurn` did not wait for
+    expect(await actions.current.removeTurn("t2", { dryRun: true })).toEqual(["t2", "t3"])
+    expect(itemIds()).toEqual(["a1", "a2", "a3"])
+
+    expect(await actions.current.removeTurn("t2", { restoreFiles: false })).toEqual(["t2", "t3"])
+    expect(itemIds()).toEqual(["a1"])
   })
 })
 

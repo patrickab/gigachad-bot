@@ -130,10 +130,10 @@ const ranCommandNames = () => agentBrowser.commands.map((command) => command.fil
 
 describe("screenshot pixel budget", () => {
   test.each([
-    ["viewport", "low", "screenshot", { width: 1440, height: 900 }],
-    ["viewport", "medium", "screenshot", { width: 1440, height: 900 }],
+    ["viewport", "low", "screenshot", { width: 720, height: 450 }],
+    ["viewport", "medium", "screenshot", { width: 960, height: 600 }],
     ["viewport", "high", "screenshot", { width: 1440, height: 900 }],
-    ["element crop", "medium", "screenshot #chart", { width: 600, height: 1800 }],
+    ["element crop", "medium", "screenshot #chart", { width: 400, height: 1200 }],
   ] as const)("%s at %s: within the level's budget, aspect kept", async (_kind, level, command, captureSize) => {
     agentBrowser.captureSize = captureSize;
     const result = await callBrowser({ command, level });
@@ -164,7 +164,7 @@ describe("full-page screenshots", () => {
 
   test("taller than 2 viewports: captured at low", async () => {
     agentBrowser.page = { viewportHeight: 900, scrollHeight: 2_000 };
-    agentBrowser.captureSize = { width: 1440, height: 2_000 };
+    agentBrowser.captureSize = { width: 144, height: 200 };
     const result = await callBrowser({ command: "screenshot --full", level: "low" });
     expect(result.isError).toBe(false);
     expect(ranCommandNames()).toContain("screenshot");

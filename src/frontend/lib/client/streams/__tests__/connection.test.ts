@@ -1,3 +1,5 @@
+// The reconnecting stream core on a transport driven by hand: resume, resync, backoff and connection states.
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { clientPlatform, configureClient, type ClientPlatform } from "../../setup"
 import type { StreamDefinition, StreamLink } from "../connection"
@@ -42,6 +44,7 @@ beforeEach(() => {
       networkListeners.online.add(listener)
       return () => networkListeners.online.delete(listener)
     },
+    onForeground: () => () => {},
     onOffline(listener) {
       networkListeners.offline.add(listener)
       return () => networkListeners.offline.delete(listener)

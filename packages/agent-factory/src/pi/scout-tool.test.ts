@@ -1,11 +1,12 @@
 /**
  * The `scout` tool on the real core, the scout's child the fake `pi` of `core-test-kit.ts`: a report reaches a coder or
- * a supervisor exactly once, and a stopped wait leaves no process behind.
+ * a supervisor exactly once, and a stopped wait leaves no process behind. The tests that need neither a CLI child nor a
+ * scout's run call the core in this process and end idle scouts themselves (`answerInProcess`).
  *
  * - Its own time limit: a test starts one CLI child after another and exceeds the suite's 30 s on a loaded machine. Bun
  *   then kills the running child, which fails as `the factory CLI exited 143` between tests
  */
-import { beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
 import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../core.ts";
@@ -13,11 +14,15 @@ import { caseDir, makeRepo, until, useCoreFixture } from "../task/core-test-kit.
 import { readDelivered } from "../notify/notified.ts";
 import { scoutNoticeKey } from "../notify/notify.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
-import type { ScoutView } from "../agents/scouts.ts";
+import { actionView, callFactoryTool } from "../actions/factory-tool.ts";
+import { reportScout, startIdleScouts } from "../agents/scout-test-kit.ts";
+import { scoutDirOf, scoutDirs, type ScoutView } from "../agents/scouts.ts";
 import { createScoutTracker, scoutEnded } from "./scout-tool.ts";
+import * as cliCalls from "./tool.ts";
 
 const TEST_TIMEOUT_MS = 120_000;
 setDefaultTimeout(TEST_TIMEOUT_MS);
+const REPORT = "RESULT\nthe answer\n\nKEY FACTS\n- a.txt:1 holds a";
 useCoreFixture();
 
 let ctx: ExtensionContext;
@@ -26,6 +31,19 @@ beforeEach(() => {
   Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
   ctx = { cwd: makeRepo(), sessionManager: { getSessionId: () => "supervisor-session" } } as unknown as ExtensionContext;
 });
+
+const undos: (() => void)[] = [];
+afterEach(() => {
+  for (const undo of undos.splice(0)) undo();
+});
+
+/** The CLI children's answers from this process's core; scouts started from here on are idle until `reportScout`. */
+function answerInProcess(): void {
+  const toolCall = spyOn(cliCalls, "callFactoryToolChild").mockImplementation(({ params, role, cwd, origin, signal }) => callFactoryTool(params, role, { cwd, origin, signal }));
+  const actionCall = spyOn(cliCalls, "factoryCall").mockImplementation(callAction as typeof cliCalls.factoryCall);
+  const view = spyOn(cliCalls, "factoryView").mockImplementation(async (action, params, result) => actionView(action, params, result));
+  undos.push(startIdleScouts(), ...[toolCall, actionCall, view].map((spy) => () => spy.mockRestore()));
+}
 
 const scoutNow = async (id: string) => ((await callAction("scouts.get", { id })) as { scout: ScoutView }).scout;
 
@@ -47,13 +65,20 @@ describe("a coder's scouts", () => {
   });
 
   test("a report arrives once: held until the turn end, or answered by a wait and not repeated", async () => {
+    answerInProcess();
     const tracker = createScoutTracker({ isCoder: () => true });
     const { result } = await tracker.call({ concern: "how a works", writes: ["map/a/b"] }, undefined, ctx);
-    const reports = await tracker.held(() => false);
+    const held = tracker.held(() => false);
+    await reportScout(await scoutDirOf(result.scout.id), REPORT);
+    const reports = await held;
     expect(reports.map((report) => report.details.scout)).toEqual([result.scout.id]);
     expect(reports[0].content).toContain("KEY FACTS");
     expect(await tracker.held(() => false)).toEqual([]);
-    const waited = await tracker.call({ concern: "how a works", writes: ["map/a/b"], wait: true }, undefined, ctx);
+    const waitedCall = tracker.call({ concern: "how a works", writes: ["map/a/b"], wait: true }, undefined, ctx);
+    const secondScout = async () => (await scoutDirs()).find((dir) => !dir.endsWith(result.scout.id));
+    await until(async () => (await secondScout()) !== undefined);
+    await reportScout((await secondScout())!, REPORT);
+    const waited = await waitedCall;
     expect(waited.result).toMatchObject({ timedOut: false, scout: { state: "done" } });
     expect(await tracker.held(() => false)).toEqual([]);
   });
@@ -61,10 +86,11 @@ describe("a coder's scouts", () => {
 
 describe("a supervisor's scouts", () => {
   test("wait: false answers at once and owes the coder path nothing: the factory report delivers it", async () => {
+    answerInProcess();
     const tracker = createScoutTracker({ isCoder: () => false });
     const { result } = await tracker.call({ concern: "how a works", writes: ["map/a/b"] }, undefined, ctx);
     expect(await tracker.held(() => false)).toEqual([]);
-    await until(async () => (await scoutNow(result.scout.id)).state === "done", TEST_TIMEOUT_MS);
+    await reportScout(await scoutDirOf(result.scout.id), REPORT);
     const notices = namespaceNotices({ scouts: [await scoutNow(result.scout.id)] });
     expect(notices.map((notice) => [notice.key, notice.origin])).toEqual([[scoutNoticeKey(result.scout.id), "supervisor-session"]]);
   });

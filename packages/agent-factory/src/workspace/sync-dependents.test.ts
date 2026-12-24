@@ -11,11 +11,13 @@ import { registerRepo } from "../base/settings.ts";
 import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import * as syncFacts from "../plan/sync-facts.ts";
 import * as slotFolder from "../pool/pi-slots-folder.ts";
+import { useInProcessRunners } from "./runner-test-kit.ts";
 import { syncDependents } from "./sync-dependents.ts";
 import { proofsOfCommit } from "../wave/gates-prove.ts";
 import { syncAtStep } from "./workspace-sync.ts";
 import { announceSession, beginTurn, endTurn, workspaceOfRoot } from "./workspace-turns.ts";
 
+const runners = useInProcessRunners();
 useCoreFixture();
 
 async function openOn(repo: string, target = "main", isAnnounced = true): Promise<{ id: string; path: string }> {
@@ -248,7 +250,10 @@ test("a red tip reaches nobody; the passing proof of the next one syncs by itsel
   writeFileSync(join(repo, "factory.yaml"), `${readFileSync(join(repo, "factory.yaml"), "utf8")}\nmerge_gates:\n  - [test, -f, green.txt]\n`);
   commitTo(repo, "red.txt", "red\n");
   await callAction("workspaces.targetMoved", { repo, target: "main" });
-  await Bun.sleep(3000);
+  const redTip = git(repo, "rev-parse", "main");
+  await until(async () => (await proofsOfCommit(repo, redTip))[0]?.state === "failing");
+  await runners.ended();
+  await syncDependents(repo, "main", process.env);
   expect(holds(path, "red.txt")).toBe(false);
 
   commitTo(repo, "green.txt", "green\n");

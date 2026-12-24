@@ -1,3 +1,5 @@
+// Git patches parsed into files and rows, unified and side by side.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { parsePatch, parsePatchFiles, toSplitRows } from "@/lib/diff"
 

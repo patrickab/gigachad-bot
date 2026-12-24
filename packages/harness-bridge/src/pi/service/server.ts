@@ -39,6 +39,8 @@ export type ServiceSettings = {
   stateDir: string;
   /** Argv that runs Pi, without Pi's own arguments. */
   piCommand: string[];
+  /** Where the machine's processes are read before each session write; default `/proc`. Tests pass one without processes. */
+  processDirectory?: string;
 };
 
 /** How a client starts a service: its settings plus what tests add. */
@@ -126,7 +128,7 @@ class PiService {
     private readonly protocolVersion: number,
   ) {
     this.eventLog = EventLog.open(paths.events);
-    this.writerLocks = new SessionWriterLocks(settings.piCommand, paths.ownWrites);
+    this.writerLocks = new SessionWriterLocks(settings.piCommand, paths.ownWrites, settings.processDirectory);
     this.ready = new Promise((resolve) => (this.resolveReady = resolve));
     this.stopped = new Promise((resolve) => (this.resolveStopped = resolve));
     this.api = {

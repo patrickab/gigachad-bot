@@ -2,7 +2,8 @@
  * The `terminal` tool (contract gigachad-tool-server) through the MCP endpoint: its ops, exit reports and notify
  * wakes, its refusals for a session that only reads, and secrets injected by name and masked everywhere. Hermetic: a tmux socket and state directory per test,
  * the tmux server killed afterwards, so no process outlives a test. A `tmux` wrapper on PATH ends a runner at the one
- * moment its output pipe's shell could be left behind. The exit report's cases: processExit.test.ts.
+ * moment its output pipe's shell could be left behind. The exit report's cases: processExit.test.ts, which relies on the
+ * real exits, the masked exit report, the notify wake and the silent stop tested here.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { chmod, readFile, readdir } from "node:fs/promises";
@@ -152,7 +153,7 @@ describe("terminal", () => {
     await waitFor("the end of every process of the window", async () => (await processesWithEnvironment(wrapperDirectory)).length === 0 || undefined);
   });
 
-  test("a line matching notify wakes the session while the process runs", async () => {
+  test("a line matching notify wakes the session while the process runs, and stopping it reports nothing", async () => {
     const harness = await startTerminal();
     await callTerminal(harness, { op: "start", name: "server", command: "echo Listening on 1234; sleep 100", notify: "listening" });
     const wake = await waitFor("the notify wake", () => harness.deps.wakes[0]);
@@ -160,6 +161,10 @@ describe("terminal", () => {
     expect(wake.line).toContain("still running");
     expect(wake.line).not.toContain("1234");
     await callTerminal(harness, { op: "stop", name: "server" });
+    await harness.processTools.poll();
+    expect(harness.deps.wakes).toHaveLength(1);
+    expect(harness.deps.injections).toEqual([]);
+    expect(harness.deps.publishedUiParts).toEqual([]);
   });
 
   test("a process gets the child allowlist, not genai-host's tokens and keys", async () => {
@@ -168,8 +173,8 @@ describe("terminal", () => {
       delete process.env.GIGACHAD_TOOLS_TOKEN;
     });
     const harness = await startTerminal();
-    await callTerminal(harness, { op: "start", name: "env", command: 'echo "home=$HOME"; env' });
-    await waitFor("the exit report", () => harness.deps.injections[0]);
+    await callTerminal(harness, { op: "start", name: "env", command: 'echo "home=$HOME"; env; echo end of environment; sleep 100' });
+    await logContaining(harness, "env", "end of environment");
     const output = (await callTerminal(harness, { op: "logs", name: "env", lines: 1000 })).text;
     expect(output).toContain(`home=${process.env.HOME}`);
     expect(output).not.toContain("GIGACHAD_TOOLS_TOKEN");

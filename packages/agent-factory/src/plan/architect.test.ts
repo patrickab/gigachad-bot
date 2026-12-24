@@ -1,13 +1,14 @@
 /** The architect's turn (`architect.ts`) and its tools in the role child's extension, over the fixture of `core-test-kit.ts`. */
-import { describe, expect } from "bun:test";
+import { describe, expect, spyOn } from "bun:test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../core.ts";
-import { startPlanStore, assignAgentValues, caseDir, caseTests, git, makeRepo, noted, restoreEnv, stopPiSlotHosts, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { architectDir, readArchitectLog, runArchitect, type ArchitectEvent } from "./architect.ts";
+import { startPlanStore, assignAgentValues, caseDir, caseTests, git, makeRepo, noted, restoreEnv, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { appendArchitectEvent, architectContracts, architectDir, readArchitectLog, runArchitect, type ArchitectEvent } from "./architect.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
+import * as waveStore from "../wave/wave-store.ts";
 import { listWaves } from "../wave/wave-store.ts";
 import { readPlanState } from "./plan-state.ts";
 import { loadSettings, resolveSettings } from "../base/settings.ts";
@@ -107,18 +108,17 @@ describe("runArchitect", () => {
 
   test("a turn without architect_done fails and keeps the earlier done turn", async () => {
     const plan = await plannedPlan();
-    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [{ name: "api", op: { op: "add", path: "shape", description: "The api shape", text: "the api shape" } }], done: DONE });
-    expect(await architect(plan)).toBeNull();
+    const earlierTurn = crypto.randomUUID();
+    await appendArchitectEvent(plan.store, { kind: "turn", id: earlierTurn, origin: null });
+    await appendArchitectEvent(plan.store, { kind: "end", id: earlierTurn, state: "done", ...DONE });
     const earlier = (await ends(plan)).at(-1);
-    delete process.env.FAKE_ARCHITECT;
-    // A warm host keeps the environment it started with: the next turn needs a host without the knob.
-    await stopPiSlotHosts();
 
     const error = await architect(plan);
     expect(error).toContain("architect_done");
     const turnEnds = await ends(plan);
     expect(turnEnds.at(-1)).toMatchObject({ state: "failed", error });
     expect(turnEnds.at(-2)).toEqual(earlier!);
+    expect(await architectContracts(plan.store)).toEqual(DONE.specifications);
   });
 });
 
@@ -126,14 +126,17 @@ describe("approval with the architect", () => {
   const API_CONTRACT = { name: "c", op: { op: "add", path: "shape", description: "The c shape", text: "the c shape" } };
   const specification = (title: string) => ({ plan_name: "p", title, today: [], requirements: [`REQ ${title}`], constraints: [] });
 
-  /** A registered repository whose brainstorm holds specifications A and B and the unapproved plan `p`. */
+  /** A registered repository whose brainstorm holds a specification per title, each building on the one before (only the first wave starts), and the unapproved plan `p`. */
   async function approvablePlan(architect: "yes" | "no", titles: string[]) {
     mkdirSync(storeRoot(), { recursive: true });
     Object.assign(process.env, { MEMORY_STORE_ROOT: storeRoot() });
     const repo = makeRepo(true, "repo");
     await callAction("repos.add", {}, { cwd: repo });
     const brainstorm = await openBrainstorm(repo);
-    for (const title of titles) await brainstorm.logs.specification.add(specification(title), "user");
+    for (const [index, title] of titles.entries()) {
+      const from = index === 0 ? [] : [`specification-${index}`];
+      await brainstorm.logs.specification.add({ ...specification(title), from }, "user");
+    }
     const plan = await brainstorm.logs.plan.add({ plan_name: "p", approved: "no", architect }, "user");
     const approve = () => callAction("brainstorm.call", { repo, record: "plan", op: "edit", id: plan.id, based_on_seq: plan.seq, data: { approved: "yes" } }, { origin: "view-session" });
     const waves = async () => (await listWaves({ repo })).map((wave) => wave.declaration);
@@ -157,7 +160,13 @@ describe("approval with the architect", () => {
 
   test("declares the wave at once and runs no architect turn by default", async () => {
     const plan = await approvablePlan("no", ["feat: a"]);
-    await plan.approve();
+    // The wave without its runner, which would start an orchestrator.
+    const pokeWaveRunner = spyOn(waveStore, "pokeWaveRunner").mockResolvedValue();
+    try {
+      await plan.approve();
+    } finally {
+      pokeWaveRunner.mockRestore();
+    }
     expect((await plan.waves()).map((wave) => wave.specifications)).toEqual([["specification-1"]]);
     expect(await readArchitectLog(plan.store)).toEqual([]);
   });

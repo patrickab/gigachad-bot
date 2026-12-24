@@ -33,11 +33,19 @@ const launchedStateDirs: string[] = [];
 const openConnections: Promise<ServiceClient>[] = [];
 let caseCount = 0;
 
-async function throwawayLaunch(stateDir?: string): Promise<ServiceLaunch> {
+async function newLaunch(stateDir?: string): Promise<ServiceLaunch> {
   const caseDirectory = join(root, `case-${++caseCount}`);
   const agentDir = join(caseDirectory, "agent");
   await mkdir(agentDir, { recursive: true });
-  const launch = { agentDir, stateDir: stateDir ?? join(caseDirectory, "state"), piCommand: ["true"], extraModules: [TEST_MODULE] };
+  return { agentDir, stateDir: stateDir ?? join(caseDirectory, "state"), piCommand: ["true"], extraModules: [TEST_MODULE] };
+}
+
+/** For the tests that only talk to a running service: one stays up for all of them, `afterAll` stops it. */
+const sharedLaunch = await newLaunch();
+
+/** A launch whose service is stopped after its test. */
+async function throwawayLaunch(stateDir?: string): Promise<ServiceLaunch> {
+  const launch = await newLaunch(stateDir);
   launchedStateDirs.push(launch.stateDir);
   return launch;
 }
@@ -121,6 +129,7 @@ afterEach(async () => {
 }, TEARDOWN_TIMEOUT_MS);
 
 afterAll(async () => {
+  await stopService(sharedLaunch.stateDir);
   expect(await serviceProcessesOf(root)).toEqual([]);
   await rm(root, { recursive: true, force: true });
 });
@@ -159,24 +168,18 @@ describe("Pi service core", () => {
     expect(await serviceProcessesOf(launch.stateDir)).toEqual([String(first.service.pid)]);
   });
 
-  test("connections started at once reach one service", async () => {
+  test("a start race leaves only the service both connections reach, and none after its stop", async () => {
     const launch = await throwawayLaunch();
     const [first, second] = await Promise.all([connect(launch), connect(launch)]);
 
     expect(second.service.pid).toBe(first.service.pid);
-  });
-
-  test("a start race leaves only the service both connections reach, and none after its stop", async () => {
-    const launch = await throwawayLaunch();
-    const [first] = await Promise.all([connect(launch), connect(launch)]);
-
     expect(await serviceProcessesOf(launch.stateDir)).toEqual([String(first.service.pid)]);
     await stopService(launch.stateDir);
     expect(await serviceProcessesOf(launch.stateDir)).toEqual([]);
   });
 
   test("a method's EngineError arrives with every field", async () => {
-    const connection = await connect(await throwawayLaunch());
+    const connection = await connect(sharedLaunch);
 
     const error = await rejection(connection.call("test.fail"));
 
@@ -184,7 +187,7 @@ describe("Pi service core", () => {
   });
 
   test("a Uint8Array round-trips", async () => {
-    const connection = await connect(await throwawayLaunch());
+    const connection = await connect(sharedLaunch);
     const value = { image: new Uint8Array([0, 1, 127, 128, 255]), nested: [{ data: new Uint8Array([]) }] };
 
     expect(await connection.call("test.echo", value)).toEqual(value);
@@ -213,7 +216,7 @@ describe("Pi service core", () => {
   });
 
   test("a session cursor resumes only its session; the all scope carries session.updated / deleted, dialog.requested / ended only", async () => {
-    const connection = await connect(await throwawayLaunch());
+    const connection = await connect(sharedLaunch);
     const allScope = iterate(connection, { all: true });
     const sessionScope = iterate(connection, { session: sessionA });
     await append(connection, turnStarted(sessionA, "1"), sessionUpdated(sessionA));
@@ -228,7 +231,7 @@ describe("Pi service core", () => {
   });
 
   test("a cursor of the other scope kind or another session rejects invalid_input", async () => {
-    const connection = await connect(await throwawayLaunch());
+    const connection = await connect(sharedLaunch);
     const allScope = iterate(connection, { all: true });
     const sessionScope = iterate(connection, { session: sessionA });
     await append(connection, sessionUpdated(sessionA));
@@ -267,19 +270,18 @@ describe("Pi service core", () => {
   });
 
   test("closing a connection ends its open iteration and leaves the service running", async () => {
-    const launch = await throwawayLaunch();
-    const connection = await connect(launch);
+    const connection = await connect(sharedLaunch);
     const pendingEvent = iterate(connection, { all: true }).next();
 
     await connection.close();
 
     expect(await pendingEvent).toEqual({ done: true, value: undefined });
-    const other = await connect(launch);
+    const other = await connect(sharedLaunch);
     expect(other.service.pid).toBe(connection.service.pid);
   });
 
   test("an iteration its consumer left is done, though later events had already arrived", async () => {
-    const connection = await connect(await throwawayLaunch());
+    const connection = await connect(sharedLaunch);
     const left = iterate(connection, { session: sessionA });
     const witness = iterate(connection, { session: sessionA });
     await append(connection, turnStarted(sessionA, "1"), turnStarted(sessionA, "2"));
@@ -380,9 +382,8 @@ describe("Pi service core", () => {
   });
 
   test("a frame that is no JSON closes only its connection", async () => {
-    const launch = await throwawayLaunch();
-    const connection = await connect(launch);
-    const badClient = createConnection(servicePaths(launch.stateDir).socket);
+    const connection = await connect(sharedLaunch);
+    const badClient = createConnection(servicePaths(sharedLaunch.stateDir).socket);
     const badClientClosed = new Promise((resolve) => badClient.once("close", resolve));
 
     badClient.write("not json\n");

@@ -12,9 +12,9 @@ import subprocess
 
 import pytest
 
-from lib.factory_changes import WINDOW_SECONDS, FactoryChanges
+from lib.factory_changes import FactoryChanges
 from tests.conftest import git
-from tests.test_factory_changes import Notices
+from tests.test_factory_changes import WINDOW_SECONDS, Notices, write_as_one_event
 
 FACTORY_PACKAGE = Path(__file__).resolve().parents[1] / "packages" / "agent-factory"
 CLI = FACTORY_PACKAGE / "src" / "cli.ts"
@@ -125,23 +125,24 @@ async def test_the_reads_of_open_pages_cause_no_notice(tmp_path):
         "workspaces.list": repo,
         "release.status": repo,
     }
-    notices = Notices(FactoryChanges(factory.root, factory.memory_store), WINDOW_SECONDS)
+    notices = Notices(FactoryChanges(factory.root, factory.memory_store, window_seconds=WINDOW_SECONDS))
     try:
         await notices.running(factory.root / "tasks" / "probe")
         factory.drop_folds()
         await notices.quiet_count()
 
-        answers, notice_counts = {}, {}
+        answers, counts_so_far = {}, {}
         for action, params in reads.items():
             answers[action] = await asyncio.to_thread(factory.read, action, params)
-            notice_counts[action] = await notices.quiet_count()
+            counts_so_far[action] = notices.count
+        notice_count = await notices.quiet_count()
 
-        assert notice_counts == dict.fromkeys(reads, 0)
+        assert notice_count == 0, f"notices counted when each read ended: {counts_so_far}"
         assert [wave["id"] for wave in answers["waves.list"]["waves"]] == [WAVE_ID]
         assert [task["id"] for task in answers["tasks.list"]["tasks"]] == [TASK_ID]
         assert [workspace["id"] for workspace in answers["workspaces.list"]["workspaces"]] == [WORKSPACE_ID]
 
-        task_record.write_text(task_record.read_text().replace("feat: Task a", "feat: Task b"))
+        write_as_one_event(task_record, task_record.read_text().replace("feat: Task a", "feat: Task b"), tmp_path)
         assert await notices.quiet_count() == 1
     finally:
         notices.close()

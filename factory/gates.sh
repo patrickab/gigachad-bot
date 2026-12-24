@@ -14,6 +14,8 @@
 #   factory/gates.sh --fix ...            ruff and eslint first repair the changed files, then `lint` checks what is left
 #   factory/gates.sh --reuse ...          skip a step that passed on the same files before (the factory's gates)
 #   factory/gates.sh --dry-run ...        print each step's commands instead of running them
+#   factory/gates.sh --times [RUN]        print the test times a run recorded, slowest first, and run nothing. RUN is a folder in
+#                                         `<git common dir>/check-logs/`, by default the newest with times
 #
 # - Hermetic: the steps run under `env -i` with only HOME, USER, PATH, LANG, TERM and TMPDIR, so nothing a parent
 #   exports (run.sh's GIGACHAD_*, the production unit, a Pi session, the factory engine) changes a result
@@ -21,7 +23,10 @@
 #   stay responsive while a check runs
 # - Output, once all ended: a passed step is one line (and one per flaky run), a failed one the summary of its failures
 #   (`summary`: failing tests with their error, type and lint errors), at most 50 lines, and the path of its full log, kept in
-#   `<git common dir>/check-logs/` (the last 20 runs). The factory hands this output to the coder
+#   `<git common dir>/check-logs/` (the last 20 runs, and the last 20 with test times). The factory hands this output to
+#   the coder
+# - A suite that runs in full leaves its test times beside the logs (`measure_suite`, factory/suite_times.py): the runner's
+#   JUnit report, the duration, the CPU time and the load average. No record, or a broken one, fails no run
 # - The last lines of a failed run name per failed step the command that reruns only what failed (`rerun: ...`). A
 #   failure no test or script can be named for, or too many to name in the output the factory keeps, reruns its whole step
 # - Exit 0 passed, 1 a step failed, 75 (EX_TEMPFAIL) the environment is broken (missing tools or packages, an empty
@@ -85,6 +90,10 @@ all_steps=(lint types python frontend genai-host packages openapi)
 known_steps=("${all_steps[@]}" desktop)
 INFRA=75
 cd -- "$root"
+
+if [[ ${1:-} == --times ]]; then
+    exec python3 factory/suite_times.py report "$(git rev-parse --git-common-dir)/check-logs" "${@:2}"
+fi
 
 # The owner of run $1 (its pid): starts the PostgreSQL container when the run asks for it, waits for the run's end and removes
 # all the run created, its temp folder $2 last. It starts the container itself: a `docker run` killed with the run could
@@ -678,8 +687,29 @@ test_workers() {
     printf '%s' "${FACTORY_TEST_JOBS:-$((cores > 10 ? 10 : cores > 2 ? cores - 1 : 1))}"
 }
 
+# Whether this run covers every test of step $1.
+is_full_suite() {
+    local every_package=(packages/*/)
+    [[ $dry_run -eq 0 && $named_tests -eq 0 ]] || return 1
+    case "$1" in
+        packages) [[ ${#package_dirs[@]} -eq ${#every_package[@]} ]] ;;
+        frontend) [[ $frontend_all -eq 1 ]] && ! is_narrowed frontend ;;
+        *) ! is_narrowed "$1" ;;
+    esac
+}
+
+# Sets `measured`, the command prefix that records the times of suite $1 (a step or packages/NAME), and `junit_report`, where
+# its test runner writes the time per test. Both stay empty when the suite does not run in full.
+measure_suite() {
+    local record="$logs/times-${1//\//-}"
+    measured=() junit_report=""
+    is_full_suite "${1%%/*}" || return 0
+    measured=("$python" "$root/factory/suite_times.py" measure "$record.json" "$1" "$(test_workers)")
+    junit_report="$record.xml"
+}
+
 step_python() {
-    local url="${POSTGRES_TEST_DATABASE_URL:-}" status=0 cache workers selection
+    local url="${POSTGRES_TEST_DATABASE_URL:-}" status=0 cache workers selection measured junit_report
     has_no_affected_test python ${#python_tests[@]} && return
     workers="$(test_workers)"
     if [[ -z $url && $dry_run -eq 0 ]]; then
@@ -689,7 +719,10 @@ step_python() {
     # Each worker has a database of its own (tests/conftest.py).
     selection=("${python_tests[@]}")
     [[ $named_tests -gt 0 ]] || selection+=(-n "$workers" --dist loadfile)
-    slot_run env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" "${selection[@]}" || status=$?
+    measure_suite python
+    # xunit1 names each test's file.
+    [[ -z $junit_report ]] || selection+=(--junitxml="$junit_report" -o junit_family=xunit1)
+    slot_run "${measured[@]}" env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" "${selection[@]}" || status=$?
     # Exit 1 is failed tests: those run once more, alone. Anything else (collection, usage) is not flaky.
     if [[ $status -eq 1 ]]; then
         printf '\n-- rerunning the failed tests once\n'
@@ -706,7 +739,7 @@ step_python() {
 }
 
 step_frontend() {
-    local args=(run --retry=1)
+    local args=(run --retry=1) measured junit_report
     has_no_affected_test frontend ${#frontend_files[@]} && return
     need_node_modules src/frontend || return
     if [[ ${#frontend_files[@]} -gt 0 ]]; then
@@ -715,7 +748,9 @@ step_frontend() {
         args+=(--changed "$base" --passWithNoTests)
     fi
     args+=(--maxWorkers="$(test_workers)")
-    (cd src/frontend && slot_run node_modules/.bin/vitest "${args[@]}")
+    measure_suite frontend
+    [[ -z $junit_report ]] || args+=(--reporter=default --reporter=junit --outputFile.junit="$junit_report")
+    (cd src/frontend && slot_run "${measured[@]}" node_modules/.bin/vitest "${args[@]}")
 }
 
 step_genai_host() {
@@ -762,7 +797,7 @@ BUN_TEST_TIMEOUT_MS=60000
 # Failed test files run once more, each alone, and the target passes when all of them pass then: --retry repeats a failed
 # test, but not an error between tests, as a loaded machine causes.
 test_package() {
-    local target="$1" tests=("${@:2}") folder output status=0 file files=() flaky=()
+    local target="$1" tests=("${@:2}") folder output status=0 file files=() flaky=() measured junit_report report_options=()
     local bun_test=(bun test --retry=1 --timeout="$BUN_TEST_TIMEOUT_MS")
     [[ ${#tests[@]} -ne 1 ]] || target="${tests[0]}"
     folder="$(test_root "${target%:*}")"
@@ -770,7 +805,9 @@ test_package() {
     tests=("${tests[@]/#"$folder"\//./}")
     # A file, not a pipe: a process that a test leaves behind would keep a pipe open.
     output="$(mktemp)"
-    run_in_folder "$target" slot_run "${bun_test[@]}" --parallel="$(test_workers)" "${tests[@]}" >"$output" 2>&1 || status=1
+    measure_suite "$folder"
+    [[ -z $junit_report ]] || report_options=(--reporter=junit --reporter-outfile="$junit_report")
+    run_in_folder "$target" slot_run "${measured[@]}" "${bun_test[@]}" --parallel="$(test_workers)" "${report_options[@]}" "${tests[@]}" >"$output" 2>&1 || status=1
     # Without its last line the run broke off, by a test that exits the only worker: the files after it never ran.
     if [[ $status -ne 0 ]] && ! grep -qE '^Ran [0-9]+ tests? across ' "$output"; then
         printf -- '-- broke off: %s\n' "$target" >>"$output"  # read by `failed_bun_targets`
@@ -1069,6 +1106,19 @@ rerun_commands() {
     done
 }
 
+# Keeps the last 20 runs in check-logs folder $1, and the last 20 with test times: runs of single tests push none out.
+remove_old_logs() {
+    local run runs=0 timed_runs=0
+    while IFS= read -r run; do
+        runs=$((runs + 1))
+        if compgen -G "${run}times-*.json" >/dev/null; then
+            timed_runs=$((timed_runs + 1))
+            [[ $timed_runs -gt 20 ]] || continue
+        fi
+        [[ $runs -le 20 ]] || rm -rf "$run"
+    done < <(ls -1dt "$1"/*/ 2>/dev/null)
+}
+
 logs="$(mktemp -d)"
 kept="$(git rev-parse --git-common-dir)/check-logs/$(date +%Y%m%d-%H%M%S)-$$"
 declare -A pids exit_codes
@@ -1116,8 +1166,7 @@ for step in "${steps[@]}"; do
 done
 if [[ $dry_run -eq 0 ]]; then
     mkdir -p "$kept" && cp "$logs"/* "$kept"/ 2>/dev/null || true
-    # Keep the last 20 runs' logs.
-    ls -1dt "$(dirname "$kept")"/*/ 2>/dev/null | tail -n +21 | xargs -r rm -rf
+    remove_old_logs "$(dirname "$kept")"
 fi
 for step in "${steps[@]}"; do
     [[ " ${failed[*]} ${broken[*]} " == *" $step "* ]] || printf '== %s: %s\n' "$step" "$(tail -n 1 "$logs/$step" | grep -q 'passed on these files before' && echo 'passed before on these files' || echo passed)"

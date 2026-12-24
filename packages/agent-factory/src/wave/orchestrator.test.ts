@@ -82,16 +82,6 @@ test("messages reach the next turn once, with the question they answer", async (
   expect(await toldEvents(id)).toHaveLength(1);
 }, 30_000);
 
-test("a failed turn tells its messages again", async () => {
-  const { id, repo } = await orchestrateableWave("GOAL", [{ kind: "message", text: "ANSWER-2" }]);
-  process.env.FAKE_PI_EXIT = "1";
-  await orchestrate(id, repo);
-  expect(await toldEvents(id)).toHaveLength(0);
-  delete process.env.FAKE_PI_EXIT;
-  await orchestrate(id, repo);
-  expect(lastPrompt()).toContain("ANSWER-2");
-}, 30_000);
-
 /** A wave whose log holds a change by another wave's orchestrator (`FACT-OTHER`) and one by its own (`FACT-OWN`). */
 async function waveWithContractChanges() {
   const change = (text: string) => [{ path: "run/contract/api/fact", old: null, new: text }];
@@ -100,53 +90,6 @@ async function waveWithContractChanges() {
   await appendWaveEvent(wave.id, { kind: "contract", name: "api", paths: ["run/contract/api/fact"], changes: change("FACT-OWN"), done: [], orchestrator: wave.id });
   return wave;
 }
-
-test("contract changes of others reach the next turn once, its own never", async () => {
-  const { id, repo } = await waveWithContractChanges();
-  await orchestrate(id, repo);
-  expect(lastPrompt()).toContain("FACT-OTHER");
-  expect(lastPrompt()).not.toContain("FACT-OWN");
-  expect((await toldEvents(id)).at(-1)).toMatchObject({ contracts: 1 });
-  const { fold } = await readWave(id);
-  await answerQuestion({ ...fold, plan: fold.plan as string }, { id: "task-1", key: "a", question: "Which?" }, deps);
-  for (const text of ["FACT-OTHER", "FACT-OWN"]) expect(lastPrompt()).not.toContain(text);
-}, 30_000);
-
-test("a failed turn tells its contract changes again", async () => {
-  const { id, repo } = await waveWithContractChanges();
-  process.env.FAKE_PI_EXIT = "1";
-  await orchestrate(id, repo);
-  delete process.env.FAKE_PI_EXIT;
-  await orchestrate(id, repo);
-  expect(lastPrompt()).toContain("FACT-OTHER");
-}, 30_000);
-
-/** relayChanges on a wave whose log holds a message and another wave's contract change, neither told. */
-const relay = async () => {
-  const { id, repo } = await waveWithContractChanges();
-  await appendWaveEvent(id, { kind: "message", text: "RELAY-MESSAGE" });
-  const { fold } = await readWave(id);
-  const relayed = await relayChanges({ ...fold, plan: fold.plan as string }, [{ key: "api-task", title: "t", state: "running" }], "REASON", deps);
-  return { id, relayed };
-};
-
-test("relayChanges: a turn that ran tells the message and the contract change", async () => {
-  const { id, relayed } = await relay();
-  expect(relayed).toBe(true);
-  const prompt = lastPrompt();
-  for (const text of ["RELAY-MESSAGE", "FACT-OTHER", "api-task"]) expect(prompt).toContain(text);
-  expect(await lastLaunchedTurn(id)).toBe("relaying");
-  expect((await toldEvents(id)).at(-1)).toMatchObject({ count: 1, contracts: 1 });
-  expect((await readWave(id)).events.findLast((event) => event.kind === "orchestrated")).toMatchObject({ summary: "orchestrated", goal: "GOAL" });
-}, 30_000);
-
-test("relayChanges: a failed turn answers false and tells nothing", async () => {
-  process.env.FAKE_PI_EXIT = "1";
-  const { id, relayed } = await relay();
-  delete process.env.FAKE_PI_EXIT;
-  expect(relayed).toBe(false);
-  expect(await toldEvents(id)).toHaveLength(0);
-}, 30_000);
 
 /** Adds to the wave `waveId` the started task `key`, resting `state`, its coder's report `report`; `later` entries follow in its session. */
 async function reportedTask(waveId: string, repo: string, key: string, report: string, state: State, later: object[] = []): Promise<void> {
@@ -162,25 +105,33 @@ async function reportedTask(waveId: string, repo: string, key: string, report: s
 
 const SINCE_HEADING = "## Since your last turn (oldest first)";
 
-/** relayChanges on a wave whose only untold item is the handoff `HANDOFF-TEXT` of `api-task`, whose review still runs. */
-const relayHandoff = async () => {
-  const { id, repo } = await orchestrateableWave("GOAL", []);
+/** What a relay turn on the wave of `relayUntold` tells. */
+const UNTOLD_TEXTS = ["RELAY-MESSAGE", "FACT-OTHER", "HANDOFF-TEXT"];
+
+/** relayChanges on a wave with an untold message, contract change of another wave and handoff of `api-task`, whose review still runs. */
+const relayUntold = async () => {
+  const { id, repo } = await waveWithContractChanges();
+  await appendWaveEvent(id, { kind: "message", text: "RELAY-MESSAGE" });
   await reportedTask(id, repo, "api-task", "Done.\n## Handoff\nHANDOFF-TEXT", "reviewing");
   const { fold } = await readWave(id);
   const relayed = await relayChanges({ ...fold, plan: fold.plan as string }, [{ key: "api-task", title: "t", state: "reviewing" }], "REASON", deps);
   return { id, fold, relayed };
 };
 
-test("relayChanges: a reviewing task's handoff reaches the turn under its heading once", async () => {
-  const { id, fold, relayed } = await relayHandoff();
+test("relayChanges: a message, another wave's contract change and a reviewing task's handoff reach the turn under its heading once, the wave's own change never", async () => {
+  const { id, fold, relayed } = await relayUntold();
   expect(relayed).toBe(true);
   const prompt = lastPrompt();
   const headingAt = prompt.indexOf(SINCE_HEADING);
   expect(headingAt).toBeGreaterThan(-1);
-  expect(prompt.indexOf("HANDOFF-TEXT")).toBeGreaterThan(headingAt);
-  expect((await toldEvents(id)).at(-1)).toMatchObject({ handoffs: ["api-task"] });
+  for (const text of UNTOLD_TEXTS) expect(prompt.indexOf(text)).toBeGreaterThan(headingAt);
+  expect(prompt).not.toContain("FACT-OWN");
+  expect(prompt.slice(prompt.indexOf("## This turn"))).toContain("api-task");
+  expect(await lastLaunchedTurn(id)).toBe("relaying");
+  expect((await toldEvents(id)).at(-1)).toMatchObject({ count: 1, contracts: 1, handoffs: ["api-task"] });
+  expect((await readWave(id)).events.findLast((event) => event.kind === "orchestrated")).toMatchObject({ summary: "orchestrated", goal: "GOAL" });
   await answerQuestion({ ...fold, plan: fold.plan as string }, { id: "task-1", key: "a", question: "Which?" }, deps);
-  expect(lastPrompt()).not.toContain("HANDOFF-TEXT");
+  for (const text of [...UNTOLD_TEXTS, "FACT-OWN"]) expect(lastPrompt()).not.toContain(text);
 }, 30_000);
 
 test("a turn opens with everything untold, oldest first, before its own text", async () => {
@@ -194,6 +145,7 @@ test("a turn opens with everything untold, oldest first, before its own text", a
   const positions = [SINCE_HEADING, "SYNC-TEXT", "HANDOFF-TEXT", "MESSAGE-TEXT", "WHICH-TABLE"].map((text) => prompt.indexOf(text));
   expect(positions[0]).toBeGreaterThan(-1);
   expect(positions).toEqual(positions.toSorted((left, right) => left - right));
+  expect(await lastLaunchedTurn(id)).toEqual({ task: "a", question: "WHICH-TABLE" });
 }, 30_000);
 
 test("a handoff's limit runs from its first report, through every later round", async () => {
@@ -227,13 +179,13 @@ test("a done task without a handoff is told as (no handoff); a running one witho
   expect((await toldEvents(id)).at(-1)?.handoffs).toEqual(["done-task"]);
 }, 30_000);
 
-test("relayChanges: a failed turn gives the handoff again", async () => {
+test("relayChanges: a failed turn answers false and tells nothing: the next turn is given the message, the contract change and the handoff again", async () => {
   process.env.FAKE_PI_EXIT = "1";
-  const { id, fold, relayed } = await relayHandoff();
+  const { id, fold, relayed } = await relayUntold();
   delete process.env.FAKE_PI_EXIT;
   expect([relayed, await toldEvents(id)]).toEqual([false, []]);
   await answerQuestion({ ...fold, plan: fold.plan as string }, { id: "task-1", key: "a", question: "Which?" }, deps);
-  expect(lastPrompt()).toContain("HANDOFF-TEXT");
+  for (const text of UNTOLD_TEXTS) expect(lastPrompt()).toContain(text);
 }, 30_000);
 
 test("a sync with a message makes a relay due and reaches one turn's prompt exactly once; a null message makes no turn", async () => {
@@ -256,14 +208,6 @@ test("a sync with a message makes a relay due and reaches one turn's prompt exac
   expect(lastPrompt()).not.toContain("SYNC-MESSAGE");
 }, 30_000);
 
-test("a question turn is given the messages too", async () => {
-  const { id, repo } = await orchestrateableWave("GOAL", [{ kind: "message", text: "ANSWER-3" }]);
-  const { fold } = await readWave(id);
-  await answerQuestion({ ...fold, plan: fold.plan as string }, { id: "task-1", key: "a", question: "Which?" }, deps);
-  const prompt = lastPrompt();
-  expect(prompt).toContain("ANSWER-3");
-  expect(await lastLaunchedTurn(id)).toEqual({ task: "a", question: "Which?" });
-}, 30_000);
 test("each wave of a plan has its own orchestrator session and brief, none in the plan's store", async () => {
   const a = await orchestrateableWave("GOAL-A", [], "plan-shared");
   const b = await orchestrateableWave("GOAL-B", [], "plan-shared");
@@ -338,24 +282,31 @@ test("the changelog turn answers the orchestrator's text as the entry", async ()
   expect(typeof entry).toBe("string");
 }, 30_000);
 
-test("every kind of turn runs at its wave's level", async () => {
-  const cases: [ThinkingLevel | undefined, string][] = [["low", "low"], ["high", "high"], [undefined, "medium"]];
-  const lastThinking = () => noted<{ type: string; level: string }>("rpc").findLast((command) => command.type === "set_thinking_level")?.level as string;
-  for (const [thinking, expected] of cases) {
-    const { id, repo } = await orchestrateableWave("GOAL", [], undefined, undefined, thinking);
-    const { fold } = await readWave(id);
-    const planned = { ...fold, plan: fold.plan as string };
-    const levels: string[] = [];
-    await orchestrate(id, repo);
+const launchesOf = async (id: string) => (await readWave(id)).events.filter((event): event is Extract<WaveEvent, { kind: "orchestrator_launch" }> => event.kind === "orchestrator_launch");
+
+// Each turn takes its launch from the wave alone, whatever its kind: every kind runs on one wave, every other case on one turn.
+test("every kind of turn runs at its wave's level, medium without one, and on huge when the goal names no path", async () => {
+  const lastThinking = () => noted<{ type: string; level: string }>("rpc").findLast((command) => command.type === "set_thinking_level")?.level;
+  const { id, repo } = await orchestrateableWave("GOAL", [], undefined, undefined, "high");
+  const { fold } = await readWave(id);
+  const planned = { ...fold, plan: fold.plan as string };
+  const turns = [
+    () => orchestrate(id, repo),
+    () => answerQuestion(planned, { id: "task-1", key: "a", question: "Which?" }, deps),
+    () => ruleOn(planned, { id: "task-1", key: "a" }, "blocked", deps),
+    () => ruleOn(planned, null, "rejected", deps),
+  ];
+  const levels: (string | undefined)[] = [];
+  for (const turn of turns) {
+    await turn();
     levels.push(lastThinking());
-    await answerQuestion(planned, { id: "task-1", key: "a", question: "Which?" }, deps);
-    levels.push(lastThinking());
-    await ruleOn(planned, { id: "task-1", key: "a" }, "blocked", deps);
-    levels.push(lastThinking());
-    await ruleOn(planned, null, "rejected", deps);
-    levels.push(lastThinking());
-    expect(levels).toEqual([expected, expected, expected, expected]);
   }
+  expect(levels).toEqual(["high", "high", "high", "high"]);
+  expect((await launchesOf(id)).map((launch) => launch.agent?.tier)).toEqual(["huge", "huge", "huge", "huge"]);
+
+  const unset = await orchestrateableWave("GOAL", []);
+  await orchestrate(unset.id, unset.repo);
+  expect(lastThinking()).toBe("medium");
 }, 60_000);
 test("a turn runs on the orchestrator role tier when the goal names a path of the map, else on huge, and records that tier and model", async () => {
   const defaults = resolveSettings([]);
@@ -373,11 +324,14 @@ test("a turn runs on the orchestrator role tier when the goal names a path of th
     const { fold } = await readWave(id);
     const planned = { ...fold, plan: fold.plan as string };
     await orchestrate(id, repo);
-    await answerQuestion(planned, { id: "task-1", key: "a", question: "Which?" }, deps);
-    await ruleOn(planned, null, "rejected", deps);
+    const runsEveryKind = tier === "small";
+    if (runsEveryKind) {
+      await answerQuestion(planned, { id: "task-1", key: "a", question: "Which?" }, deps);
+      await ruleOn(planned, null, "rejected", deps);
+    }
     const model = defaults.models[tier];
-    const launches = (await readWave(id)).events.filter((event): event is Extract<WaveEvent, { kind: "orchestrator_launch" }> => event.kind === "orchestrator_launch");
-    expect(launches.map((launch) => [launch.agent?.tier, launch.agent?.model])).toEqual([[tier, model], [tier, model], [tier, model]]);
+    const launches = (await launchesOf(id)).map((launch) => [launch.agent?.tier, launch.agent?.model]);
+    expect(launches).toEqual(Array(runsEveryKind ? 3 : 1).fill([tier, model]));
     const launched = lastModel();
     expect(`${launched?.provider}/${launched?.modelId}`).toBe(model);
   }

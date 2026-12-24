@@ -1,3 +1,5 @@
+// Which tags in a model's text stay visible as text instead of becoming HTML.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { escapeLiteralTags } from "@/components/content/markdown/literalTags"
 

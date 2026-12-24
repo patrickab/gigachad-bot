@@ -1,3 +1,5 @@
+// The plain text form of a notebook that Neovim edits, written from the model and applied to it.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { JsonObject, NotebookCellContent, NotebookContent } from "../notebookSync"
 import { applyNotebookText, cellAtLine, modelText, notebookToText, parseNotebookText } from "../notebookText"

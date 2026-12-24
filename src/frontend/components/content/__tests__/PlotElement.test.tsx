@@ -1,31 +1,31 @@
+// Plots through the real react-plotly component, with only Plotly itself faked: the layout and the redraws it receives.
 import { act, render } from "@testing-library/react"
+import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const plotProps = vi.hoisted(() => [] as Array<{ layout: Record<string, unknown> }>)
+const draws = vi.hoisted(() => [] as Array<{ layout: Record<string, unknown> }>)
 
-vi.mock("next/dynamic", () => ({
-  default: () => (props: { layout: Record<string, unknown> }) => {
-    plotProps.push(props)
-    return null
-  },
-}))
+vi.mock("next/dynamic", async () => {
+  // Inside vi.mock's factory a static import is unavailable; the module is fixed.
+  const { default: createPlotlyComponent } = await import("react-plotly.js/factory")
+  const fakePlotly = {
+    react: async (element: HTMLElement, figure: { layout: Record<string, unknown> }) => { draws.push(figure); return element },
+    newPlot: async (element: HTMLElement) => element,
+    purge: () => {},
+    Plots: { resize: () => {} },
+  }
+  const Plot = createPlotlyComponent(fakePlotly as never)
+  return { default: () => Plot }
+})
 
 import { hasFormula, PlotElement } from "@/components/content/PlotElement"
 
-const resizeObservers: TestResizeObserver[] = []
+const HOST_WIDTH_PX = 480
 
-class TestResizeObserver {
-  constructor(private readonly callback: ResizeObserverCallback) {
-    resizeObservers.push(this)
-  }
-
-  observe() {}
-  unobserve() {}
+class MeasuredResizeObserver {
+  constructor(private readonly callback: ResizeObserverCallback) {}
+  observe() { this.callback([{ contentRect: { width: HOST_WIDTH_PX } } as ResizeObserverEntry], this as unknown as ResizeObserver) }
   disconnect() {}
-
-  resize(width: number) {
-    this.callback([{ contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver)
-  }
 }
 
 describe("hasFormula", () => {
@@ -46,9 +46,8 @@ describe("hasFormula", () => {
 
 describe("PlotElement", () => {
   beforeEach(() => {
-    plotProps.length = 0
-    resizeObservers.length = 0
-    vi.stubGlobal("ResizeObserver", TestResizeObserver)
+    draws.length = 0
+    vi.stubGlobal("ResizeObserver", MeasuredResizeObserver)
     vi.stubGlobal("getComputedStyle", () => ({
       getPropertyValue: (property: string) => ({
         "--ink": "#1a1816",
@@ -63,49 +62,63 @@ describe("PlotElement", () => {
     vi.unstubAllGlobals()
   })
 
-  it("allocates a chart-height slice for each subplot row", () => {
-    render(
-      <PlotElement
-        figure={{
-          data: [],
-          layout: {
-            yaxis: { domain: [0.55, 1] },
-            yaxis2: { domain: [0.55, 1] },
-            yaxis3: { domain: [0, 0.45] },
-            yaxis4: { domain: [0, 0.45] },
-          },
-        }}
-      />,
-    )
+  /** The layout Plotly draws `figure` with. */
+  async function drawnLayout(figure: React.ComponentProps<typeof PlotElement>["figure"]) {
+    render(<PlotElement figure={figure} />)
+    await act(async () => {})
+    return draws.at(-1)!.layout
+  }
 
-    act(() => resizeObservers[0]!.resize(480))
-    expect(plotProps.at(-1)!.layout).toMatchObject({ width: 480, height: 600 })
+  it("allocates a chart-height slice for each subplot row", async () => {
+    const layout = await drawnLayout({
+      data: [],
+      layout: {
+        yaxis: { domain: [0.55, 1] },
+        yaxis2: { domain: [0.55, 1] },
+        yaxis3: { domain: [0, 0.45] },
+        yaxis4: { domain: [0, 0.45] },
+      },
+    })
+
+    expect(layout).toMatchObject({ width: HOST_WIDTH_PX, height: 600 })
   })
 
-  it("keeps model-provided grid and scene chrome aligned with the active theme", () => {
-    render(
-      <PlotElement
-        figure={{
-          data: [],
-          layout: {
-            xaxis: { gridcolor: "white" },
-            xaxis2: { gridcolor: "white" },
-            scene: { bgcolor: "black", xaxis: { gridcolor: "white", showbackground: true } },
-          },
-        }}
-      />,
-    )
-
-    act(() => resizeObservers[0]!.resize(480))
-
+  it("keeps model-provided grid and scene chrome aligned with the active theme", async () => {
     // The theme's own colours are not the contract: every axis takes the same theme colour instead of the model's
     type Axis = Record<string, unknown>
-    const layout = plotProps.at(-1)!.layout as { xaxis: Axis; xaxis2: Axis; scene: { xaxis: Axis } }
+    const layout = await drawnLayout({
+      data: [],
+      layout: {
+        xaxis: { gridcolor: "white" },
+        xaxis2: { gridcolor: "white" },
+        scene: { bgcolor: "black", xaxis: { gridcolor: "white", showbackground: true } },
+      },
+    }) as { xaxis: Axis; xaxis2: Axis; scene: { xaxis: Axis } }
+
     const grid = layout.xaxis.gridcolor
     expect(grid).not.toBe("white")
     for (const axis of [layout.xaxis, layout.xaxis2, layout.scene.xaxis]) {
       expect(axis).toMatchObject({ gridcolor: grid, zerolinecolor: grid, linecolor: grid })
     }
     expect(layout).toMatchObject({ paper_bgcolor: "transparent", plot_bgcolor: "transparent", scene: { bgcolor: "transparent", xaxis: { showbackground: false } } })
+  })
+
+  // On a canvas the host re-renders on every pan and draw event, and react-plotly redraws whenever data, layout or config change identity
+  it("does not redraw the plot when its host re-renders with the same figure", async () => {
+    const figure = { data: [{ type: "scatter", x: [1], y: [1] }], layout: {} }
+    let rerenderHost = () => {}
+    function Host() {
+      const [tick, setTick] = useState(0)
+      rerenderHost = () => setTick(tick + 1)
+      return <div data-tick={tick}><PlotElement figure={figure} /></div>
+    }
+    render(<Host />)
+    await act(async () => {})
+    expect(draws).toHaveLength(1)
+
+    for (let i = 0; i < 20; i++) act(() => rerenderHost())
+    await act(async () => {})
+
+    expect(draws).toHaveLength(1)
   })
 })

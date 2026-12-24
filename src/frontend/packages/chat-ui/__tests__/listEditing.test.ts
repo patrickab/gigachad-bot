@@ -1,3 +1,5 @@
+// What Enter and Tab do to a markdown list while typing.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { itemEnd, listEnter, listTab, type TextEdit } from "../src/listEditing.ts"
 

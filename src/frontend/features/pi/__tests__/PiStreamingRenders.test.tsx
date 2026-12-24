@@ -1,3 +1,7 @@
+// What a transcript change renders in a Pi tab.
+// - On a thread (faked backend, `fakeThreadBackend`) a streamed frame renders neither the top bar, the composer nor a settled turn
+// - In the bare `ThreadTranscript` a settled turn still follows every change that concerns it
+// - Text is counted where it renders (`LaTeXMarkdown`)
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { Profiler, type ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
@@ -8,13 +12,6 @@ import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { PiTab } from "../PiTab"
 import { ThreadTranscript } from "../ThreadTranscript"
 import { assistantItem, backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
-
-/**
- * What a transcript change renders in a Pi tab.
- * - On a thread (faked backend, `fakeThreadBackend`) a streamed frame renders neither the top bar, the composer nor a settled turn
- * - In the bare `ThreadTranscript` a settled turn still follows every change that concerns it
- * - Text is counted where it renders (`LaTeXMarkdown`)
- */
 
 const { renders, durations, stable } = vi.hoisted(() => ({
   renders: new Map<string, number>(),
@@ -87,6 +84,10 @@ vi.stubGlobal("localStorage", {
 
 const noop = () => {}
 
+/** Socket frames each test streams. A part that renders per frame shows after one; the others tell a stray render from a steady one. */
+const STREAMED_FRAMES = 10
+const SETTLED_TURNS = 5
+
 const PI: Harness = {
   id: "pi-bare", label: "Pi", capabilities: [], available: true,
   models: [{ id: "anthropic/claude", label: "Claude", contextWindow: 200000, thinkingLevels: ["off", "medium", "high"] }],
@@ -103,9 +104,9 @@ const tabValue: TabContextValue = {
   setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
 }
 
-/** A Pi tab with its top bar slots on running thread `threadId` of 20 settled turns and a live prompt: answers the thread's socket. */
+/** A Pi tab with its top bar slots on running thread `threadId` of `SETTLED_TURNS` settled turns and a live prompt: answers the thread's socket. */
 async function streamingTab(threadId: string) {
-  const settledItems = Array.from({ length: 20 }, (_, index): TranscriptItem[] => [
+  const settledItems = Array.from({ length: SETTLED_TURNS }, (_, index): TranscriptItem[] => [
     userItem(`u${index}`, `t${index}`, `Prompt ${index}`),
     assistantItem(`a${index}`, `t${index}`, `Answer ${index}`),
   ]).flat()
@@ -122,7 +123,7 @@ async function streamingTab(threadId: string) {
   )
   const { rerender } = render(tabWhile(true))
   const threadSocket = socket()
-  await waitFor(() => expect(renders.get("Answer 19")).toBeGreaterThan(0))
+  await waitFor(() => expect(renders.get(`Answer ${SETTLED_TURNS - 1}`)).toBeGreaterThan(0))
   await waitFor(() => expect(renders.get("ModelDropdown")).toBeGreaterThan(0))
   return { thread: threadSocket, setActive: (isActive: boolean) => rerender(tabWhile(isActive)) }
 }
@@ -134,7 +135,7 @@ function toolOutputOf(threadId: string, callId: string): string | undefined {
   return call?.kind === "toolCall" ? call.result?.content : undefined
 }
 
-/** Renders of the top bar's model dropdown and of the composer while `step` runs 100 times (one socket frame each), logged with their share of render time. */
+/** Renders of the top bar's model dropdown and of the composer while `step` runs `STREAMED_FRAMES` times (one socket frame each), logged with their share of render time. */
 async function barAndComposerRenders(label: string, step: () => Promise<void>) {
   await step()
   await step()
@@ -142,11 +143,11 @@ async function barAndComposerRenders(label: string, step: () => Promise<void>) {
   const before = Object.fromEntries(watched.map((key) => [key, renders.get(key) ?? 0]))
   durations.ms.clear()
   durations.measuring = true
-  for (let index = 0; index < 100; index++) await step()
+  for (let index = 0; index < STREAMED_FRAMES; index++) await step()
   durations.measuring = false
   const counts = Object.fromEntries(watched.map((key) => [key, (renders.get(key) ?? 0) - before[key]]))
   const { bar = 0, composer = 0, tab: total = 0 } = Object.fromEntries(durations.ms)
-  console.info(`pi, 100 ${label} frames: ${JSON.stringify(counts)}; bar ${(100 * bar / total).toFixed(1)}%, composer ${(100 * composer / total).toFixed(1)}% of ${total.toFixed(0)} ms`)
+  console.info(`pi, ${STREAMED_FRAMES} ${label} frames: ${JSON.stringify(counts)}; bar ${(100 * bar / total).toFixed(1)}%, composer ${(100 * composer / total).toFixed(1)}% of ${total.toFixed(0)} ms`)
   return counts
 }
 
@@ -177,7 +178,7 @@ describe("a Pi tab while its answer streams", () => {
     })
     // The view reads its chrome through selectors: a text frame renders the transcript only
     expect(counts).toEqual({ ModelDropdown: 0, PiComposer: 0 })
-  }, 20_000)
+  })
 
   it("renders no turn per delta in a hidden tab, and the current transcript once shown", async () => {
     const { thread, setActive } = await streamingTab("t-hidden")
@@ -193,7 +194,7 @@ describe("a Pi tab while its answer streams", () => {
 
     setActive(false)
     const rendersWhenHidden = new Map(renders)
-    for (let index = 0; index < 20; index++) await streamDelta()
+    for (let index = 0; index < STREAMED_FRAMES; index++) await streamDelta()
     expect(renders).toEqual(rendersWhenHidden)
 
     setActive(true)
@@ -211,35 +212,34 @@ describe("a Pi tab while its answer streams", () => {
       await act(async () => {})
     })
     expect(counts).toEqual({ ModelDropdown: 0, PiComposer: 0 })
-  // 100 frames through the whole tab: takes about as long as the default limit on a busy machine
-  }, 20_000)
+  })
 
   it("renders no settled turn per delta frame, open or collapsed", async () => {
     const { thread } = await streamingTab("t-settled-delta")
-    fireEvent.click(screen.getByRole("button", { name: "Prompt 10" }))
+    fireEvent.click(screen.getByRole("button", { name: "Prompt 2" }))
     const before = settledTurnRenders()
     let answer = ""
-    for (let frame = 0; frame < 100; frame++) {
+    for (let frame = 0; frame < STREAMED_FRAMES; frame++) {
       answer += "b"
       thread.emit("t-settled-delta", { type: "item.updated", item: assistantItem("a-live", "t-live", answer) })
       await waitFor(() => expect(renders.get(answer)).toBeGreaterThan(0))
     }
     expect(settledTurnRenders()).toEqual(before)
-  }, 20_000)
+  })
 
   it("renders no settled turn per tool-output frame, open or collapsed", async () => {
     const { thread } = await streamingTab("t-settled-tool")
-    fireEvent.click(screen.getByRole("button", { name: "Prompt 10" }))
+    fireEvent.click(screen.getByRole("button", { name: "Prompt 2" }))
     thread.emit("t-settled-tool", { type: "item.added", item: { id: "bash-1", turn: "t-live", at: "", type: "tool_call", callId: "bash-1", name: "bash", input: { command: "make" } } })
     fireEvent.click(await screen.findByRole("button", { name: /bash.*make/ }))
     const before = settledTurnRenders()
-    for (let frame = 0; frame < 100; frame++) {
+    for (let frame = 0; frame < STREAMED_FRAMES; frame++) {
       const output = `output ${frame}`
       thread.emit("t-settled-tool", { type: "item.updated", item: { id: "bash-1:result", turn: "t-live", at: "", type: "tool_result", callId: "bash-1", output, isError: false } })
       await waitFor(() => expect(screen.getByText(output)).toBeTruthy())
     }
     expect(settledTurnRenders()).toEqual(before)
-  }, 20_000)
+  })
 })
 
 describe("a transcript's settled turns", () => {

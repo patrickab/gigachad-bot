@@ -5,7 +5,7 @@
  * Its start: behind the plans it waits for, once whatever calls race, and completed after it was cut off.
  * Uses the wave fixture (`wave-test-kit.ts`) for a home with a faked `pi`.
  */
-import { expect } from "bun:test";
+import { afterEach, beforeEach, expect, mock, spyOn } from "bun:test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { memoryStoreRoot } from "../base/store.ts";
@@ -14,6 +14,7 @@ import { loadDefaults } from "../base/settings.ts";
 import { callAction } from "../core.ts";
 import { git } from "../task/core-test-kit.ts";
 import { declareWave } from "../wave/wave-declare.ts";
+import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave, listWaves, waveLogPath } from "../wave/wave-store.ts";
 import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { openBrainstorm, type Brainstorm } from "./brainstorm.ts";
@@ -22,6 +23,14 @@ import { appendPlanEvent, readPlanState } from "./plan-state.ts";
 import { createPlanStore, specificationMarkdown, WAVE_PLAN_STEPS } from "./plan-store.ts";
 
 const test = useWaveFixture();
+
+// The approval declares its waves and looks at them again without their runners: each would start an orchestrator that
+// only the test of a missing runner looks at.
+beforeEach(() => {
+  spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+  spyOn(waveStore, "pokeWaveRunner").mockResolvedValue();
+});
+afterEach(() => mock.restore());
 
 const FACTORY_YAML = "gates: []\n";
 const HEADED_SOURCE = "/** Says hello. */\nexport const hello = 1;\n";
@@ -107,6 +116,7 @@ for (const { name, leave } of CUT_OFF_CASES) test(`a start cut off after the rec
 }, 30_000);
 
 test("a wave whose declaration was cut off before its runner started gets one by the next call", async () => {
+  mock.restore();
   const { repo, brainstorm } = await plannedRepo("runnerless");
   const plan = (await brainstorm.logs.plan.get(await approvedPlan(brainstorm, "p")))!;
   const store = `${basename(repo)}/p`;

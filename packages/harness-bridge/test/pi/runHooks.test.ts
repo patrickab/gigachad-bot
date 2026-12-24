@@ -1,9 +1,9 @@
 // Run hooks of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: onRunEnd
-// once per run end with its result and final text and its continue / stop honoured, onUsage once per turn's usage
-// update and its stop, never an empty context once the open message reported usage, attachHooks taking over on a
-// second connection, hooks that throw, and hooks that survive their service being replaced, also many times without an
-// event in between. No process is left
-// after the services stop.
+// once per run end with its result and final text and its continue honoured, onUsage once per turn's usage update,
+// never an empty context once the open message reported usage, attachHooks taking over on a second connection, hooks
+// that throw, and hooks that survive their service being replaced, also many times without an event in between. The
+// `stop` of both hooks is the conformance kit's (`src/conformance/runHooks.ts`). No process is left after the
+// services stop.
 import { afterAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -47,6 +47,7 @@ import {
   streamedUsage,
   writeFileToolCall,
 } from "../support/fakePi";
+import { startQuietService } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -67,6 +68,10 @@ const stateDirs: string[] = [];
 const openEngines: Engine[] = [];
 
 type Directories = { agentDir: string; stateDir: string };
+
+/** For the tests that leave their service running. */
+const sharedDirectories = await newDirectories();
+await startQuietService(sharedDirectories);
 
 async function newDirectories(): Promise<Directories> {
   const caseDirectory = join(root, `case-${stateDirs.length + 1}`);
@@ -105,11 +110,6 @@ function send(engine: Engine, session: SessionId, prompt: string, delivery?: "qu
   return engine.send(session, { message: [{ type: "text", text: prompt }], ...(delivery === undefined ? {} : { delivery }) });
 }
 
-/** A reply streamed slowly enough for a message to be queued while it runs. */
-function slowReply(): string {
-  return fakePiPrompt(streamedText(["a slow", " reply", " that", " takes", " a while"], { pauseMs: 200 }));
-}
-
 /** Entries recorded by a hook, awaited by count. */
 class Recording<Entry> {
   readonly entries: Entry[] = [];
@@ -144,7 +144,7 @@ function recordingRunEnds(decisions: RunEndDecision[] = []) {
 test(
   "onRunEnd is called once per ended run with its result and final text, and continue runs the message",
   async () => {
-    const engine = await connect(await newDirectories());
+    const engine = await connect(sharedDirectories);
     const continuation: RunEndDecision = { action: "continue", message: fakePiPrompt(reply("continued")) };
     const { runEnds, onRunEnd } = recordingRunEnds([{ action: "done" }, { action: "done" }, continuation]);
     const session = await newSession(engine, { onRunEnd });
@@ -173,28 +173,9 @@ test(
 );
 
 test(
-  "stop drops the queued message: its turn awaits interrupted and the session is idle",
+  "onUsage reports each turn's usage once",
   async () => {
-    const engine = await connect(await newDirectories());
-    const { runEnds, onRunEnd } = recordingRunEnds([{ action: "stop" }]);
-    const session = await newSession(engine, { onRunEnd });
-
-    const running = await send(engine, session, slowReply());
-    const queued = await send(engine, session, fakePiPrompt(busyUntilAborted()), "queue");
-    expect((await engine.awaitTurn(running)).status).toBe("completed");
-    expect(await engine.awaitTurn(queued)).toEqual({ status: "interrupted" });
-
-    expect((await runEnds.untilCount(1))[0]!.turn).toBe(running);
-    expect((await engine.getSession(session)).status).toBe("idle");
-    expect(await engine.pendingMessages(session)).toEqual([]);
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
-  "onUsage reports each turn's usage once, and its stop interrupts the run",
-  async () => {
-    const engine = await connect(await newDirectories());
+    const engine = await connect(sharedDirectories);
     const usages = new Recording<RunUsage>();
     const onUsage = (usage: RunUsage) => {
       usages.add(usage);
@@ -214,12 +195,6 @@ test(
     const reportedResults: TurnResult[] = usages.entries.map((usage) => ({ status: "completed", usage: usage.run }));
     expect(reportedResults).toEqual([firstResult, secondResult]);
     for (const usage of usages.entries) expect(usage.context.usedTokens).toBeGreaterThan(0);
-
-    const { runEnds, onRunEnd } = recordingRunEnds();
-    const stopping = await newSession(engine, { onRunEnd, onUsage: () => "stop" });
-    const stopped = await send(engine, stopping, reportUsage());
-    expect(await engine.awaitTurn(stopped)).toEqual({ status: "interrupted" });
-    expect((await runEnds.untilCount(1))[0]).toMatchObject({ turn: stopped, result: { status: "interrupted" } });
   },
   TURN_TIMEOUT_MS,
 );
@@ -241,7 +216,7 @@ function isSameReport(usage: RunUsage, report: RunUsageReport): boolean {
 test(
   "onUsage never names an empty context once the open message reported usage, also after its later deltas",
   async () => {
-    const directories = await newDirectories();
+    const directories = sharedDirectories;
     const client = await connectService({ ...directories, piCommand: fakePiNativeCommand() });
     const engine = new PiEngine(client);
     openEngines.push(engine);
@@ -277,7 +252,7 @@ test(
 test(
   "attachHooks on a second connection takes over a session whose creating connection closed",
   async () => {
-    const directories = await newDirectories();
+    const directories = sharedDirectories;
     const creator = await connect(directories);
     const creatorHooks = recordingRunEnds();
     const session = await newSession(creator, { onRunEnd: creatorHooks.onRunEnd });
@@ -297,7 +272,7 @@ test(
 test(
   "a throwing hook does not end the connection's hooks: later runs still reach them",
   async () => {
-    const engine = await connect(await newDirectories());
+    const engine = await connect(sharedDirectories);
     const runEnds = new Recording<RunEnd>();
     const usages = new Recording<RunUsage>();
     const session = await newSession(engine, {
@@ -349,15 +324,22 @@ test(
   TURN_TIMEOUT_MS,
 );
 
-/** Stops the service again and again, each time once the session's hook alone started and reached the next one. */
-async function loseServices(engine: Engine, session: SessionId, stateDir: string): Promise<void> {
+/** Resolves once the session's hook alone started the next service and reached it. */
+async function hookReachedService(engine: Engine, session: SessionId, stateDir: string): Promise<void> {
   const { socket } = servicePaths(stateDir);
+  while (!existsSync(socket)) await Bun.sleep(SOCKET_POLL_MS);
+  // Answered after the hook's own call, which was sent first on this connection.
+  await engine.getSession(session);
+}
+
+/** Stops the service again and again; once this resolves the hook follows its session on the last one. */
+async function loseServices(engine: Engine, session: SessionId, stateDir: string): Promise<void> {
   for (let loss = 0; loss < SERVICE_LOSSES; loss++) {
-    while (!existsSync(socket)) await Bun.sleep(SOCKET_POLL_MS);
-    // Answered after the hook's own call, which was sent first on this connection.
-    await engine.getSession(session);
+    await hookReachedService(engine, session, stateDir);
     await stopService(stateDir);
   }
+  // A hook that has seen no event yet misses a run that ends before it reaches the service again.
+  await hookReachedService(engine, session, stateDir);
 }
 
 test.each<["onRunEnd" | "beforeTool"]>([["onRunEnd"], ["beforeTool"]])(

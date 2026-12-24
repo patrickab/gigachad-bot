@@ -1,19 +1,81 @@
+// The tab manager's rules for files: a file closed in its tab reopens there, a deleted one closes the tab showing it, and every
+// file no tab holds any more is announced once. And which tab the app's chrome sees and acts on.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createRef, useContext } from "react"
 import { act, cleanup, render } from "@testing-library/react"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { TabStripContext, filesOfTabs, nextTab, type TabStripValue } from "@/features/navigation/tabs"
-import { showingItem, useTab, type Tab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
-import { onFileClosed } from "@/lib/client"
+import { showingItem, tabSurface, useTab, type Tab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { announceFileRemoval, onFileClosed } from "@/lib/client"
 
 vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {} }))
 vi.mock("@/contexts/ProjectContext", () => ({ useDisplayName: () => () => undefined }))
 
+const doc: WorkspaceItem = { kind: "document", path: "/work/a.md", projectSlug: null }
 const NOTEBOOK = "/work/a.ipynb"
 const tabShowing = (item: WorkspaceItem): Tab => ({ ...nextTab(), ...showingItem(item) })
 const notebookTab = (path = NOTEBOOK) => tabShowing({ kind: "document", path, projectSlug: null })
 
 afterEach(cleanup)
+
+describe("a file closed in its tab", () => {
+  function mount() {
+    const manager = createRef<TabManagerHandle>()
+    const probe: { tab?: TabContextValue } = {}
+    function Probe() {
+      const tab = useTab()
+      if (tab.isActive) probe.tab = tab
+      return null
+    }
+    render(<TabManager ref={manager}><Probe /></TabManager>)
+    return { manager, probe }
+  }
+
+  it("reopens a closed file in its tab", () => {
+    const { manager, probe } = mount()
+    act(() => manager.current!.showItem(doc))
+    act(() => probe.tab!.hideItem())
+    expect(tabSurface(probe.tab!.tab)).toBe("chat")
+    act(() => manager.current!.showItem(doc))
+    expect(tabSurface(probe.tab!.tab)).toBe("document")
+    expect(manager.current!.getTabs()).toHaveLength(1)
+  })
+
+  it("reopens a closed file in its tab from another tab", () => {
+    const { manager, probe } = mount()
+    act(() => manager.current!.showItem(doc))
+    const first = probe.tab!.tab.id
+    act(() => probe.tab!.hideItem())
+    act(() => manager.current!.openTab(nextTab()))
+    act(() => manager.current!.showItem(doc))
+    expect(probe.tab!.tab.id).toBe(first)
+    expect(tabSurface(probe.tab!.tab)).toBe("document")
+    expect(manager.current!.getTabs()).toHaveLength(2)
+  })
+
+  it("deleting a hidden file keeps the tab", () => {
+    const { manager, probe } = mount()
+    const closed = vi.fn()
+    const off = onFileClosed(closed)
+    act(() => manager.current!.showItem(doc))
+    const id = probe.tab!.tab.id
+    act(() => probe.tab!.hideItem())
+    act(() => announceFileRemoval(doc.path))
+    off()
+    expect(manager.current!.getTabs()).toHaveLength(1)
+    expect(probe.tab!.tab).toMatchObject({ id, workspaceItem: null })
+    expect(closed).toHaveBeenCalledWith(doc.path)
+  })
+
+  it("deleting a shown file closes the tab", () => {
+    const { manager, probe } = mount()
+    act(() => manager.current!.showItem(doc))
+    const id = probe.tab!.tab.id
+    act(() => announceFileRemoval(doc.path))
+    expect(manager.current!.getTabs()).toHaveLength(1)
+    expect(probe.tab!.tab.id).not.toBe(id)
+  })
+})
 
 describe("files closed by tabs", () => {
   /** A tab manager with the closed files collected, and the strip's close action. */

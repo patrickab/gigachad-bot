@@ -1,14 +1,19 @@
-/** Declaring a wave and adding its tasks (`wave-declare.ts`), over the fixture of `core-test-kit.ts`. */
+/**
+ * Declaring a wave and adding its tasks (`wave-declare.ts`), over the fixture of `core-test-kit.ts`. A test of what a
+ * declaration records runs on stand-in runners (`stand-in-runners-test-kit.ts`) and starts the wave's tasks itself.
+ */
 import { describe, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { waveCard } from "../views/cards.ts";
 import { callAction } from "../core.ts";
 import type { TaskView } from "../task/task-views.ts";
-import { approvedPlanStore, startPlanStore, caseDir, caseTests, expectError, getWave, git, makeRepo, recordById, registeredRepo, reviewGate, spec, startWave, TAG, taskOf, until, useCoreFixture, waveId } from "../task/core-test-kit.ts";
+import { approvedPlanStore, startPlanStore, caseDir, caseTests, expectError, getWave, git, makeRepo, recordById, registeredRepo, reviewGate, spec, startWave, TAG, taskOf, until, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
 import { listTasks } from "../task/tasks.ts";
-import { liveWaveRunners, pokeWave, stopWaveRunners, wavePokePath, appendWaveEvent, listWaves, readWave } from "./wave-store.ts";
-import type { WaveView } from "../answers.ts";
+import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
+import { startWaveTasks } from "./wave-task-start.ts";
+import { liveWaveRunners, stopWaveRunners, wavePokePath, appendWaveEvent, listWaves, readWave } from "./wave-store.ts";
+import type { State, WaveView } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
 import { readPromptText, readRunFacts } from "../base/run-facts.ts";
 
@@ -16,9 +21,23 @@ useCoreFixture();
 
 const test = caseTests();
 
+/** `registeredRepo` whose waves and tasks run on stand-in runners. */
+async function standInRepo(): Promise<string> {
+  installStandInRunners();
+  return registeredRepo();
+}
+
+/** Records the wave's pending task `key` as started before and resting in `state`, without a runner. */
+async function recordRestingTask(id: string, key: string, state: State): Promise<void> {
+  const { fold } = await readWave(id);
+  const taskId = fold.tasks.find((task) => task.key === key)!.id;
+  const { sessionId } = await writeRestingTask(fold.repo, state, { id: taskId, wave: id });
+  await appendWaveEvent(id, { kind: "task", key, taskId, sessionId });
+}
+
 describe("waves", () => {
   test("a wave declared without an origin is accepted and its card says it reports to nobody", async () => {
-    const repo = await registeredRepo();
+    const repo = await standInRepo();
     const params = { tag: TAG, title: "feat: Wave one", request: "r", tasks: [{ key: "a", title: "feat: A", request: "do a" }] };
     const { wave } = (await callAction("waves.start", params, { cwd: repo })) as { wave: WaveView };
     expect(wave.origin).toBeNull();
@@ -26,7 +45,7 @@ describe("waves", () => {
   });
 
   test("a declared wave is covered by the run facts, its factory.yaml at its base readable by the wave fact's hash", async () => {
-    const repo = await registeredRepo();
+    const repo = await standInRepo();
     const wave = await startWave(repo, [spec("a")]);
     try {
       const facts = await readRunFacts({ wave: wave.id });
@@ -57,7 +76,7 @@ describe("waves", () => {
   test("a wave names the plan's specifications it serves; specifications without a plan, an unknown id or a plan without a plan record are refused", async () => {
     mkdirSync(join(caseDir, "stores"));
     Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
-    const repo = await registeredRepo();
+    const repo = await standInRepo();
     const specification = (id: string) => ({ title: `feat: ${id}`, requirements: [`${id} works`] });
     const { plan: { plan }, specificationIds: [a, b] } = await approvedPlanStore(repo, [specification("a"), specification("b")]);
     const { plan: planWithoutRecord } = await startPlanStore(repo);
@@ -75,22 +94,19 @@ describe("waves", () => {
   });
 
   test("waves.add to a rejected wave returns it to building; after may name existing keys", async () => {
-    const repo = await registeredRepo();
+    const repo = await standInRepo();
     const wave = await startWave(repo, [spec("a")]);
-    await until(async () => taskOf(await getWave(wave.id), "a").taskId !== null);
+    await stopWaveRunners(wave.id);
+    await recordRestingTask(wave.id, "a", "blocked");
     await appendWaveEvent(wave.id, { kind: "stage", stage: "blocked", reason: "rejected" });
     expect((await getWave(wave.id)).stage).toBe("blocked");
-    // A stage change pokes the runner (as the actions do), which sees the wave rest and ends.
-    await pokeWave(wave.id);
-    await until(async () => (await liveWaveRunners(wave.id)).length === 0);
     const added = ((await callAction("waves.add", { id: wave.id.slice(0, 8), tasks: [spec("fix", ["a"]), spec("more")] })) as { wave: WaveView }).wave;
     expect(added.stage).toBe("building");
     expect(taskOf(added, "fix").state).toBe("pending");
     expect(added.counts).toEqual({ total: 3, done: 0 });
-    // The poke started a runner again: it starts what can start.
-    await until(async () => taskOf(await getWave(wave.id), "more").taskId !== null);
-    expect(taskOf(await getWave(wave.id), "fix").taskId).toBeNull();
-    await stopWaveRunners(wave.id);
+    // The poke started a runner again; what it finds to start is the task that waits for none.
+    expect(await liveWaveRunners(wave.id)).toHaveLength(1);
+    expect(await startWaveTasks(wave.id)).toEqual(["more"]);
     await expectError(callAction("waves.add", { id: wave.id, tasks: [spec("a")] }), "invalid");
     await appendWaveEvent(wave.id, { kind: "stage", stage: "merged", reason: null });
     await expectError(callAction("waves.add", { id: wave.id, tasks: [spec("late")] }), "refused");
@@ -98,44 +114,26 @@ describe("waves", () => {
   });
 
   test("a task may name a file a done task of the wave named", async () => {
-    process.env.FAKE_PI_START_END = "done";
-    const repo = await registeredRepo();
+    const repo = await standInRepo();
     const wave = await startWave(repo, [{ ...spec("a"), files: ["src/x.ts"] }]);
-    await until(async () => taskOf(await getWave(wave.id), "a").state === "done");
+    await recordRestingTask(wave.id, "a", "done");
     await callAction("waves.add", { id: wave.id, tasks: [{ ...spec("b"), files: ["src/x.ts"] }] });
     expect(taskOf(await getWave(wave.id), "b").after).toEqual([]);
-    await stopWaveRunners(wave.id);
   });
 
-  test("waves.add with replaces cancels the replaced blocked task and every after points at the new one", async () => {
-    process.env.FAKE_PI_START_END = "blocked";
-    const repo = await registeredRepo();
-    const wave = await startWave(repo, [spec("a"), spec("c", ["a"])]);
-    await until(async () => taskOf(await getWave(wave.id), "a").state === "blocked");
-    await stopWaveRunners(wave.id);
-    delete process.env.FAKE_PI_START_END;
-    await callAction("waves.add", { id: wave.id, tasks: [{ ...spec("b"), replaces: "a" }] });
-    expect(taskOf(await getWave(wave.id), "c").after).toEqual(["b"]);
-    await until(async () => taskOf(await getWave(wave.id), "a").state === "cancelled");
-    await stopWaveRunners(wave.id);
-  });
-
-  test("waves.add with replaces accepts a replacement that keeps the order of a task that waited for the replaced one", async () => {
-    process.env.FAKE_PI_START_END = "blocked";
+  test("waves.add with replaces cancels the replaced blocked task and every after points at the new one, which keeps the order of the tasks on one file", async () => {
+    installStandInRunners(["wave"]);
     const repo = await registeredRepo();
     const wave = await startWave(repo, [{ ...spec("a"), files: ["src/x.ts"] }, { ...spec("c", ["a"]), files: ["src/x.ts"] }]);
-    await until(async () => taskOf(await getWave(wave.id), "a").state === "blocked");
-    await stopWaveRunners(wave.id);
-    delete process.env.FAKE_PI_START_END;
+    await recordRestingTask(wave.id, "a", "blocked");
     await callAction("waves.add", { id: wave.id, tasks: [{ ...spec("b"), files: ["src/x.ts"], replaces: "a" }] });
     expect(taskOf(await getWave(wave.id), "c").after).toEqual(["b"]);
-    await stopWaveRunners(wave.id);
+    await until(async () => taskOf(await getWave(wave.id), "a").state === "cancelled");
   });
 
   test("waves.add names every overlapping pair in one refusal", async () => {
-    const repo = await registeredRepo();
+    const repo = await standInRepo();
     const wave = await startWave(repo, [spec("a")]);
-    await stopWaveRunners(wave.id);
     const tasks = [
       { ...spec("y-one"), files: ["src/y.ts"] },
       { ...spec("y-two"), files: ["src/y.ts"] },
@@ -149,7 +147,7 @@ describe("waves", () => {
   });
 
   test("a wave's small task runs its coder on the small model, its neighbour and the reviewer on the big one", async () => {
-    const repo = await registeredRepo();
+    const repo = await standInRepo();
     const models = { small: "c/d", big: "a/b" };
     const wave = await startWave(repo, [{ ...spec("cheap"), model: "small" }, spec("other")], { overrides: { models } });
     expect(taskOf(wave, "cheap").model).toBe("small");
@@ -158,8 +156,7 @@ describe("waves", () => {
       const { agents } = (await callAction("tasks.get", { id: taskOf(await getWave(wave.id), key).taskId })) as TaskView;
       return agents && agents.coder.model;
     };
-    // The coder's session names its settings once its runner started it.
-    await until(async () => (await getWave(wave.id)).tasks.every((task) => task.taskId !== null) && (await settingsOf("cheap")) !== null && (await settingsOf("other")) !== null);
+    await startWaveTasks(wave.id);
     expect(await settingsOf("cheap")).toBe("c/d");
     expect(await settingsOf("other")).toBe("a/b");
     expect((await readWave(wave.id)).declaration.overrides.models).toMatchObject(models);
@@ -190,7 +187,7 @@ describe("waves", () => {
   });
 
   test("waves.start without a plan targets the branch checked out in the caller's cwd", async () => {
-    const repo = await registeredRepo();
+    const repo = await standInRepo();
     const side = join(caseDir, "side");
     git(repo, "worktree", "add", "--quiet", "-b", "side", side);
     const unconfigured = join(caseDir, "unconfigured");
@@ -209,7 +206,7 @@ describe("waves", () => {
   });
 
   test("a wave stores the thinking level it is declared with", async () => {
-    const repo = await registeredRepo();
+    const repo = await standInRepo();
     const low = await startWave(repo, [spec("a")], { tag: `${TAG}-low`, thinking: "low" });
     const unset = await startWave(repo, [spec("a")], { tag: `${TAG}-unset` });
     try {
@@ -221,11 +218,11 @@ describe("waves", () => {
   });
 
   test("a structured task's coder starts with its rendering, and waves.get answers the same text", async () => {
-    const repo = await registeredRepo();
+    const repo = await standInRepo();
     const unitTest = { file: "src/a.test.ts", kind: "lasting", proves: "a answers when it runs" };
     const structured = { key: "a", title: "feat: Task a", change: "Build the a module", contracts: [{ name: "api", fact: "shape" }], files: ["src/a.ts"], tests: [unitTest] };
     const started = await startWave(repo, [structured]);
-    await until(async () => taskOf(await getWave(started.id), "a").taskId !== null);
+    await startWaveTasks(started.id);
     const task = taskOf(await getWave(started.id), "a") as WaveView["tasks"][number] & Record<string, unknown>;
     expect(typeof task.request).toBe("string");
     expect(task.request).toContain("Build the a module");
@@ -238,7 +235,7 @@ describe("waves", () => {
 
 
   test("waves.start that fails midway (its runner does not start) leaves no branch and no record behind", async () => {
-    const repo = await registeredRepo();
+    const repo = await standInRepo();
     const id = waveId(2, 6) as `${string}-${string}-${string}-${string}-${string}`;
     // The poke's marker cannot be written: a directory lies where it goes.
     mkdirSync(wavePokePath(id), { recursive: true });
@@ -255,7 +252,5 @@ describe("waves", () => {
     // Nothing of it is in the way of the next declaration.
     const again = await startWave(repo, [spec("a")]);
     expect(again.branch).toBe("main-factory-w1");
-    // Its runner's launch ends before the test does.
-    await until(async () => taskOf(await getWave(again.id), "a").taskId !== null);
   });
 });

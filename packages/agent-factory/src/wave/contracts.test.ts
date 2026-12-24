@@ -5,13 +5,15 @@ import { join } from "node:path";
 import { contractChanges, contractCheck, contractKind, contractsForLaunch, onlyAdds, readContract, stampOf, type ContractChange, type ContractFacts } from "./contracts.ts";
 import { waveContracts, writeWaveContract } from "./contracts.ts";
 import { callAction } from "../core.ts";
-import { caseDir, expectError, fakeRecord, git, makeRepo, prompts, RUN, until, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { caseDir, expectError, fakeRecord, makeRepo, prompts, RUN, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { read } from "../base/store.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
 import { readTask, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { WaveView } from "../answers.ts";
+import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { untoldContractChanges } from "./wave-record.ts";
 import { appendWaveEvent, createWave, readWave } from "./wave-store.ts";
+import { startWaveTasks } from "./wave-task-start.ts";
 
 useCoreFixture();
 
@@ -66,6 +68,7 @@ describe("waves.start contracts", () => {
     callAction("waves.start", { tag: "team/w1", title: "feat: Wave", request: "review it", tasks: [{ key: "a", title: "feat: Task a", request: "do a" }], ...extra }, { cwd: repo, origin: "session-0" });
 
   test("a wave without contracts reads no store and stores none", async () => {
+    installStandInRunners();
     const repo = await registeredRepo();
     process.env.MEMORY_STORE_ROOT = join(caseDir, "no-stores");
     const { wave } = (await start(repo, { plan: STORE })) as { wave: WaveView };
@@ -82,12 +85,13 @@ describe("waves.start contracts", () => {
 
 describe("the launch prefix", () => {
   test("a structured wave task's start payload holds its referenced contract fact, and the read command of the other contract", async () => {
+    installStandInRunners();
     const repo = await registeredRepo();
     const task = { key: "a", title: "feat: Task a", change: "Build a", contracts: [{ name: "api", fact: "answer" }], tests: [] };
     const started = (await callAction("waves.start", { tag: "team/w1", title: "feat: Wave", request: "r", plan: STORE, contracts: ["one", "api"], tasks: [task] }, { cwd: repo, origin: "session-0" })) as { wave: WaveView };
-    const taskId = async () => ((await callAction("waves.get", { id: started.wave.id })) as { wave: WaveView }).wave.tasks[0].taskId;
-    await until(async () => (await taskId()) !== null, 20_000);
-    const record = await readTask((await taskId()) as string);
+    await startWaveTasks(started.wave.id);
+    const { wave } = (await callAction("waves.get", { id: started.wave.id })) as { wave: WaveView };
+    const record = await readTask(wave.tasks[0].taskId as string);
     const { prefix } = JSON.parse(record.start.slice("/factory start ".length)) as { prefix: string };
     expect(prefix).toContain("{ok}");
     expect(prefix).toContain(`memory-store read ${STORE} run/contract/one.md`);
@@ -225,15 +229,7 @@ describe("a contract change on an orchestrated wave", () => {
 
 describe("the runner's check", () => {
   async function blockedTask(repo: string): Promise<TaskRecord> {
-    const record: TaskRecord = { ...fakeRecord(ID_4, repo), plan: STORE, contracts: { api: stampOf(await readContract(STORE, "api")) } };
-    git(repo, "branch", record.branch, "main");
-    await writeTask(record);
-    writeSession(record, [
-      { type: "session", version: 3, id: record.sessionId, cwd: join(caseDir, "gone") },
-      { ...TASK_ENTRY, data: { ...TASK_ENTRY.data, branch: record.branch } },
-      { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:00.000Z", data: { state: "blocked", round: 1, reason: "gates" } },
-    ]);
-    return record;
+    return writeRestingTask(repo, "blocked", { id: ID_4, plan: STORE, contracts: { api: stampOf(await readContract(STORE, "api")) } });
   }
 
   test("a direct edit of the store is caught before the next coder turn: the facts that differ, said once", async () => {
