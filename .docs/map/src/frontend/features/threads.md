@@ -30,7 +30,7 @@ An agent thread is a conversation with a coding agent, run by one of several har
 | [`threadLists.ts`](threads/threadLists.ts.md)                     | Gives components the catalogue of available agent engines and their models. |
 | [`threadSessions.ts`](threads/threadSessions.ts.md)               | Gives components the live session lists and works out each session's status dot, including unread and cache state. |
 | [`threadUsage.ts`](threads/threadUsage.ts.md)                     | Gives components an agent thread's token and cost totals, kept current while the thread is shown. |
-| [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)             | Gives components the state of an agent thread's workspace and its preview, kept up to date by polling. |
+| [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)             | Gives components the state of an agent thread's workspace and its preview, kept up to date by polling while in view. |
 | [`useThread.ts`](threads/useThread.ts.md)                         | Connects a view to one agent thread: its live transcript and status, and every action a user can take on it. |
 | [`useThreadFollowUps.ts`](threads/useThreadFollowUps.ts.md)       | Queues messages written while an agent is still working and sends them one by one as its turns end. |
 | [`useThreadReviewTarget.ts`](threads/useThreadReviewTarget.ts.md) | Lets a diff review be sent to an agent thread that works in the reviewed folder. |

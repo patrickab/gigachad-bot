@@ -8,7 +8,7 @@
   inherit it) and `GIGACHAD_PREVIEW_URL`, where the browser reaches the preview gate (default 127.0.0.1:30185)
 - Provides `start_preview`, `get_preview` and `stop_preview`: the processes of one task on loopback ports
   `PREVIEW_PORTS`, each in its own process group and session, with an empty database and a data directory of their own.
-  They get PATH, HOME, USER and LANG plus the config's `env`, nothing else of the backend's environment, and
+  They get PATH, HOME, USER and LANG plus `POOL_ENVIRONMENT` and the config's `env`, nothing else of the backend's, and
   `FACTORY_SANDBOX_ENV` naming that `env`, so their calls to the real factory pass none of it on to its runners
 - Provides the factory's review preview (contract review-preview, run by `factory/preview.sh` as
   `python -m lib.factory_preview review-start|review-stop`): the commit checked out in the working directory, its
@@ -71,6 +71,8 @@ DEFAULT_PREVIEW_URL = "http://127.0.0.1:30185"
 PREVIEW_DATABASE_VARIABLE = "GIGACHAD_PREVIEW_DATABASE_URL"
 LOOPBACK = "127.0.0.1"
 INHERITED_ENVIRONMENT = ("PATH", "HOME", "USER", "LANG")
+# Warm previews share the development server's connections. A preview's backend holds one for long, its usage refresh.
+POOL_ENVIRONMENT = {"GIGACHAD_PG_POOL_MIN_SIZE": "1", "GIGACHAD_PG_POOL_MAX_SIZE": "3"}
 READY_REQUEST_TIMEOUT_SECONDS = 2.0
 # How long a process group gets to end after SIGTERM, then after SIGKILL.
 TERMINATE_WAIT_SECONDS = 5.0
@@ -423,8 +425,9 @@ def _placeholder_values(state: PreviewState, paths: dict[str, str]) -> dict[str,
 
 
 def _process_environment(config: PreviewConfig, values: dict[str, str]) -> dict[str, str]:
-    """All a preview's process gets: the few inherited variables and the section's `env`, whose names it marks as sandboxed."""
+    """All a preview's process gets: few inherited variables, a small pool and the section's `env`, its names marked as sandboxed."""
     environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
+    environment.update(POOL_ENVIRONMENT)
     environment.update({name: _filled(value, values) for name, value in config.env.items()})
     environment[FACTORY_SANDBOX_VARIABLE] = ",".join(config.env)
     return environment
