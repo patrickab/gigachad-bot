@@ -1,4 +1,4 @@
-// Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi-host settings (`backend/routes/pi.py`).
+// Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and genai-host settings (`backend/routes/pi.py`).
 // - Typed by the backend's schema through `apiClient`; the paste's multipart form comes from a body serializer over a placeholder body
 import type { components } from "../generated/openapi"
 import { apiClient, dataOf, fileForm } from "../http/request"

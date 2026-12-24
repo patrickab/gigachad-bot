@@ -1,4 +1,4 @@
-"""UI-only parts of agent threads: posted by pi-host, read by the owner, gone with the thread, announced to sockets."""
+"""UI-only parts of agent threads: posted by genai-host, read by the owner, gone with the thread, announced to sockets."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -16,8 +16,8 @@ from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
-PI_HOST_TOKEN = "pi-host-full-token"
-AUTHORIZED = {"Authorization": f"Bearer {PI_HOST_TOKEN}"}
+GENAI_HOST_TOKEN = "genai-host-full-token"
+AUTHORIZED = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
 ORIGIN = "http://localhost:2999"
 SOCKET = "/api/threads/ws"
 OLDER_PART = {
@@ -34,10 +34,10 @@ NEWER_PART.pop("toolCallId")
 
 
 @pytest.fixture(autouse=True)
-def pi_host_token(tmp_path, monkeypatch) -> None:
-    path = tmp_path / "pi-host.token"
-    path.write_text(PI_HOST_TOKEN)
-    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(path))
+def genai_host_token(tmp_path, monkeypatch) -> None:
+    path = tmp_path / "genai-host.token"
+    path.write_text(GENAI_HOST_TOKEN)
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
 
 
 @pytest.fixture
@@ -71,7 +71,7 @@ def _post_part(thread_id: str, part: dict, headers: dict[str, str] = AUTHORIZED)
     return client.post(f"/api/internal/tools/threads/{thread_id}/ui-parts", json=part, headers=headers).status_code
 
 
-def test_parts_posted_with_pi_hosts_token_are_listed_for_the_owner_oldest_first(alice):
+def test_parts_posted_with_genai_hosts_token_are_listed_for_the_owner_oldest_first(alice):
     assert _post_part("mine", NEWER_PART) == 204
     assert _post_part("mine", OLDER_PART) == 204
     assert _post_part("other", OLDER_PART) == 204
@@ -90,7 +90,7 @@ def test_parts_posted_with_pi_hosts_token_are_listed_for_the_owner_oldest_first(
     ]
 
 
-def test_a_part_is_refused_without_pi_hosts_token_or_for_an_unknown_thread(alice):
+def test_a_part_is_refused_without_genai_hosts_token_or_for_an_unknown_thread(alice):
     assert _post_part("mine", OLDER_PART, headers={"Authorization": "Bearer wrong"}) == 401
     assert _post_part("unknown", OLDER_PART) == 404
     assert _client(alice).get("/api/threads/mine/ui-parts").json() == {"parts": []}
@@ -110,7 +110,7 @@ def _widget_part(call_id: str, minute: int, html: str) -> dict:
     return {"session": "s", "role": "", "tool": "show_widget", "callId": call_id, "at": at, "content": content}
 
 
-def test_a_widget_answers_its_newest_version_to_pi_host_and_as_a_sandboxed_page(alice):
+def test_a_widget_answers_its_newest_version_to_genai_host_and_as_a_sandboxed_page(alice):
     _post_part("mine", _widget_part("v2", 2, "<p>new</p>"))
     _post_part("mine", _widget_part("v1", 1, "<p>old</p>"))
     internal = route_client(tool_server.router)

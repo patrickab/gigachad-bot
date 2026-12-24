@@ -88,14 +88,14 @@ def test_a_model_the_gateway_does_not_serve_reaches_the_browser_as_an_error_even
     """The plain path opens the gateway stream inside the SSE response, so the named model reaches the UI."""
 
     def unserved(model: str, *_: Any, **__: Any) -> Any:
-        raise completions.ModelNotServed(f"Model {model} is not served by pi-host's gateway (unknown model nope/x).")
+        raise completions.ModelNotServed(f"Model {model} is not served by genai-host's gateway (unknown model nope/x).")
 
     monkeypatch.setattr(completions, "stream", unserved)
 
     response = _chat_client(monkeypatch).post("/api/chat", json={"model": "nope/x", "chat_id": "c1", "user_msg": "hello"})
 
     assert response.status_code == 200, response.text
-    assert _sse_events(response.text) == [("error", "Model nope/x is not served by pi-host's gateway (unknown model nope/x).")]
+    assert _sse_events(response.text) == [("error", "Model nope/x is not served by genai-host's gateway (unknown model nope/x).")]
 
 
 @pytest.mark.parametrize("tools", [["memory"], ["web_search", "memory"]])

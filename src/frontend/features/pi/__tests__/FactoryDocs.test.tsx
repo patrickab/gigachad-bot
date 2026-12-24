@@ -45,7 +45,7 @@ describe("FactoryDocs", () => {
     const moduleMap = screen.getByRole("button", { name: /^module map/ })
     expect(moduleMap).toHaveTextContent("module mapalways loaded17.9k")
     expect(screen.getByRole("button", { name: /^\(repository root\)/ })).toHaveTextContent("on demand347")
-    expect(screen.getByRole("button", { name: /^pi-host\// })).toHaveTextContent("pi-host/1.46k")
+    expect(screen.getByRole("button", { name: /^genai-host\// })).toHaveTextContent("genai-host/1.46k")
 
     fireEvent.click(moduleMap)
     expect(screen.getByText(/\.gitmodules/)).toBeInTheDocument()
@@ -57,12 +57,12 @@ describe("FactoryDocs", () => {
     const metaOf = (row: HTMLElement) =>
       [...row.querySelectorAll("[data-cell='meta'] [data-column]")].map((cell) => [cell.getAttribute("data-column"), cell.textContent])
 
-    const piHost = await screen.findByRole("button", { name: /^pi-host\// })
-    expect(piHost).toHaveAttribute("aria-expanded", "false")
-    expect(metaOf(piHost)).toEqual([["kind", ""], ["tokens", "1.46k"]])
+    const genaiHost = await screen.findByRole("button", { name: /^genai-host\// })
+    expect(genaiHost).toHaveAttribute("aria-expanded", "false")
+    expect(metaOf(genaiHost)).toEqual([["kind", ""], ["tokens", "1.46k"]])
     expect(screen.queryByRole("button", { name: /^this directory/ })).toBeNull()
 
-    fireEvent.click(piHost)
+    fireEvent.click(genaiHost)
     expect(metaOf(screen.getByRole("button", { name: /^this directory/ }))).toEqual([["kind", "on demand"], ["tokens", "44"]])
     const source = screen.getByRole("button", { name: /^src\// })
     expect(metaOf(source)).toEqual([["kind", ""], ["tokens", "1.41k"]])
@@ -72,7 +72,7 @@ describe("FactoryDocs", () => {
     expect(metaOf(host)).toEqual([["kind", "on demand"], ["tokens", "1.17k"]])
     fireEvent.click(host)
     expect(host).toHaveAttribute("aria-expanded", "true")
-    expect(screen.getByText(/pi-host\/src\/host\/ — \?/)).toBeInTheDocument()
+    expect(screen.getByText(/genai-host\/src\/host\/ — \?/)).toBeInTheDocument()
   })
 
   it("reads the coder's view on the role switch", async () => {

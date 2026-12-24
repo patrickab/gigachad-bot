@@ -46,7 +46,7 @@ task_gates:
 # The browser reaches a preview only through the preview gate (`src/backend/preview_gate.py`), which picks it by the port in
 # the path: the frontend is served under `/preview/<port>`, its API base is the gate path of the backend (a path, resolved
 # against the gate's origin in the browser). Every process listens on loopback only, they run agent-written code.
-# pi-host connects to the one shared Pi engine service and binds nothing of the dev pi-host's.
+# genai-host connects to the one shared Pi engine service and binds nothing of the dev genai-host's.
 preview:
   # A task's preview runs in a plain export of the task's code, which has no `node_modules`. A workspace's live preview
   # (src/lib/workspace_preview.py) runs in the workspace's worktree itself and uses `live` below in place of what it names.
@@ -60,11 +60,11 @@ preview:
     # The tool server writes its state there without creating it.
     - [mkdir, -p, "{data_dir}/tools"]
   processes:
-    # Plain `bun`, not `bun run`, like run-pi-host.sh. First, so the backend's first requests find it.
-    - name: pi_host
-      argv: [bun, --cwd, pi-host, src/server.ts]
-      ready_url: "http://127.0.0.1:{port.pi_host}/health"
-      restart_on: ["pi-host/*", "packages/*", bun.lock, package.json]
+    # Plain `bun`, not `bun run`, like run-genai-host.sh. First, so the backend's first requests find it.
+    - name: genai_host
+      argv: [bun, --cwd, genai-host, src/server.ts]
+      ready_url: "http://127.0.0.1:{port.genai_host}/health"
+      restart_on: ["genai-host/*", "packages/*", bun.lock, package.json]
     - name: backend
       argv: ["{repo_path}/.venv/bin/python3", -m, uvicorn, src.backend.server:app, --host, 127.0.0.1, --port, "{port.backend}"]
       ready_url: "http://127.0.0.1:{port.backend}/healthz"
@@ -76,7 +76,7 @@ preview:
       keeps_running: true
       # The installed framework itself: a running dev server cannot replace its own code.
       restart_on: [src/frontend/next.config.mjs, src/frontend/node_modules/next/package.json]
-  # pi-host's tool server.
+  # genai-host's tool server.
   extra_ports: [tools]
   # Only the factory's review preview (factory/preview.sh) runs it: a preview gate of its own, whose origin serves the
   # frontend and the API, because the shared gate refuses a browser without a Tailnet login in production.
@@ -93,11 +93,11 @@ preview:
     GIGACHAD_BASE_DIR: "{data_dir}"
     NEXT_PUBLIC_BASE_PATH: "/preview/{port.frontend}"
     NEXT_PUBLIC_API_BASE: "/preview-api/{port.backend}/api"
-    GIGACHAD_PI_HOST_URL: "http://127.0.0.1:{port.pi_host}"
-    PI_HOST_PORT: "{port.pi_host}"
-    PI_HOST_TOKEN_FILE: "{data_dir}/pi-host.token"
+    GIGACHAD_GENAI_HOST_URL: "http://127.0.0.1:{port.genai_host}"
+    GENAI_HOST_PORT: "{port.genai_host}"
+    GENAI_HOST_TOKEN_FILE: "{data_dir}/genai-host.token"
     PI_GATEWAY_TOKEN_FILE: "{data_dir}/pi-gateway.token"
-    PI_HOST_OMP_GATEWAY: "0"
+    GENAI_HOST_OMP_GATEWAY: "0"
     GIGACHAD_TOOLS_PORT: "{port.tools}"
     GIGACHAD_TOOLS_STATE_DIR: "{data_dir}/tools"
     # Keeps a reviewer's checks off the host's real ~/.pi/memory_store.
@@ -105,7 +105,7 @@ preview:
     # Its database holds the owner's project slugs: a rename in a preview would move the host's real plugins.
     GIGACHAD_PLUGINS_DIR: "{data_dir}/plugins"
     GIGACHAD_BACKEND_URL: "http://127.0.0.1:{port.backend}"
-    # Every model call of the preview's pi-host (contract preview-model-pin).
+    # Every model call of the preview's genai-host (contract preview-model-pin).
     GIGACHAD_PREVIEW_MODEL: mistral/mistral-5-0-nano
   database: true
   url: "http://127.0.0.1:{port.frontend}/preview/{port.frontend}"
@@ -116,8 +116,8 @@ preview:
   # so edits reload. `setup` replaces the section's setup, `argv` the argv of the processes it names (the frontend's
   # `next dev` reloads as it is). `{worktree_path}` is the worktree, `{repo_path}` stays the main checkout.
   live:
-    # No frontend build cache is seeded from the main checkout: the disk cache is off (next.config.mjs), and Turbopack would
-    # reuse one only in the folder and under the NEXT_PUBLIC_* values it was made with.
+    # No frontend build cache is seeded from the main checkout: Turbopack reuses one only in the folder and under the
+    # NEXT_PUBLIC_* values it was made with. Each worktree and app slot keeps its own.
     setup:
       # The worktree's own root workspace packages, when its lockfile moved away from the main checkout's.
       - [bash, -c, 'cmp -s "$1/bun.lock" bun.lock || bun install --frozen-lockfile', _, "{repo_path}"]
@@ -125,7 +125,7 @@ preview:
     argv:
       # `bun --watch` re-runs itself with the same arguments from the directory it changed into: a relative `--cwd`
       # breaks on the first reload.
-      pi_host: [bun, --cwd, "{worktree_path}/pi-host", --watch, src/server.ts]
+      genai_host: [bun, --cwd, "{worktree_path}/genai-host", --watch, src/server.ts]
       # Watch only the Python packages, like run-backend.sh: src/ also holds node_modules and .next build output.
       backend: ["{repo_path}/.venv/bin/python3", -m, uvicorn, src.backend.server:app, --host, 127.0.0.1, --port, "{port.backend}", --reload, --reload-dir, src/backend, --reload-dir, src/lib, --timeout-graceful-shutdown, "1"]
     # The owner's data: a copy of the development database without uploaded files (and all that references them, in
@@ -145,7 +145,7 @@ preview:
   apps:
     main:
       description: "The whole gigachad-bot app (chat UI, backend, agent host) with an empty database. Use it to check anything a user sees or does."
-      processes: [pi_host, backend, frontend]
+      processes: [genai_host, backend, frontend]
       # Run in the slot, in place, when a lockfile changed.
       sync:
         - when: [src/frontend/package-lock.json, src/frontend/package.json]
@@ -165,5 +165,5 @@ app_slots: [bash, factory/preview.sh, app]
 review_preview:
   start: [bash, factory/preview.sh, start]
   stop: [bash, factory/preview.sh, stop]
-  user_visible: ["src/frontend/**", "src/frontend/packages/chat-ui/**", "pi-host/src/**", "src/backend/routes/**"]
+  user_visible: ["src/frontend/**", "src/frontend/packages/chat-ui/**", "genai-host/src/**", "src/backend/routes/**"]
   ready_timeout_s: 120

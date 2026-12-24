@@ -9,7 +9,7 @@
  *   - Set first thing in `session_start`: user extensions run before `builtin:mcp`, whose connections resolve their
  *     headers only after a `setImmediate`, and reconnect per session
  * - A wake line becomes one follow-up message that triggers a turn; a UI-only part one custom entry, never model context
- * - A dropped stream resumes from its last event id after `RECONNECT_DELAY_MS`; 410 (the cursor is gone, e.g. pi-host
+ * - A dropped stream resumes from its last event id after `RECONNECT_DELAY_MS`; 410 (the cursor is gone, e.g. genai-host
  *   restarted) reconnects without one; 401 stops with a notice (wrong token); `session_shutdown` ends the stream
  */
 import { setTimeout as sleep } from "node:timers/promises";
@@ -96,7 +96,7 @@ async function followEvents(
         }
       }
     } catch {
-      // A refused connection (pi-host restarting) or a dropped stream: try again below, unless shutting down.
+      // A refused connection (genai-host restarting) or a dropped stream: try again below, unless shutting down.
     }
     await delay(RECONNECT_DELAY_MS, signal);
   }

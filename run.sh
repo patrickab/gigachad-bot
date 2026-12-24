@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Starts the development stack: the Pi engine, pi-host, the preview gate, backend and frontend.
+# Starts the development stack: the Pi engine, genai-host, the preview gate, backend and frontend.
 #
 # - The Pi engine runs every thread: it is always started, a unit that fails to start ends the run
 # - Optional services opt out with GIGACHAD_<SERVICE>=0 and reuse an instance already on their port
-# - pi-host is started again by this run whenever it ends, also after a landing changed its sources
-#   (PI_HOST_FOLLOW_COMMITS); production's has its own systemd unit
+# - genai-host is started again by this run whenever it ends, also after a landing changed its sources
+#   (GENAI_HOST_FOLLOW_COMMITS); production's has its own systemd unit
 # - Only the backend or the frontend ending ends the run; cleanup then stops this run's own cgroup, so factory
 #   runners (own systemd scopes) and the engines' systemd units survive a restart of the stack
 # - Frees ports an earlier killed run left behind, syncs Python and frontend deps once before any service starts
@@ -52,7 +52,6 @@ cleanup() {
     for pid in "$backend_pid" "$frontend_pid" "${service_pids[@]}"; do
         [[ -n "$pid" ]] && launchers+=("$pid")
     done
-    pkill -f "mineru.cli.fast_api" 2>/dev/null || true
     stop_processes 15 "${launchers[@]}"
     local left=()
     for pid in "${tree[@]}"; do running "$pid" && left+=("$pid"); done
@@ -61,7 +60,7 @@ cleanup() {
 }
 
 # Runs `command` again 5 s after each failure, until it exits 0 (e.g. it reuses an instance already on its port);
-# at once after status 75, with which run-pi-host.sh asks for a restart.
+# at once after status 75, with which run-genai-host.sh asks for a restart.
 # For a service in the background: TERM is passed on to the running command and ends the loop.
 restart_on_failure() {
     local child='' status
@@ -105,8 +104,8 @@ export GIGACHAD_FRONTEND_DEPS_INSTALLED=1
 
 # The Pi engine's service, the engine every thread runs on. It holds running threads, so the systemd unit owns it when
 # installed (started there, its start returns once the service is up, a running one is left alone, never stopped by
-# this run's cleanup). Without the unit, this run starts and owns it. Started before pi-host, whose connectPi would
-# otherwise start the service in pi-host's place.
+# this run's cleanup). Without the unit, this run starts and owns it. Started before genai-host, whose connectPi would
+# otherwise start the service in genai-host's place.
 if systemctl --user cat gigachad-bot-pi-engine.service >/dev/null 2>&1; then
     if ! systemctl --user start gigachad-bot-pi-engine.service; then
         printf 'gigachad-bot-pi-engine.service did not start: journalctl --user -u gigachad-bot-pi-engine.service\n' >&2
@@ -117,10 +116,10 @@ else
     service_pids+=($!)
 fi
 
-# Opt out with GIGACHAD_PI_HOST=0. Serves the completion gateway the backend's chats and model list use, the engine
+# Opt out with GIGACHAD_GENAI_HOST=0. Serves the completion gateway the backend's chats and model list use, the engine
 # bridge and the tool server, reusing an instance already on its port. Started before the backend so its first requests find it.
-if [[ "${GIGACHAD_PI_HOST:-1}" != "0" ]]; then
-    PI_HOST_FOLLOW_COMMITS=1 restart_on_failure "$root_dir/run-pi-host.sh" &
+if [[ "${GIGACHAD_GENAI_HOST:-1}" != "0" ]]; then
+    GENAI_HOST_FOLLOW_COMMITS=1 restart_on_failure "$root_dir/run-genai-host.sh" &
     service_pids+=($!)
 fi
 

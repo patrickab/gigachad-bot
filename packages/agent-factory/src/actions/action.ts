@@ -5,7 +5,7 @@
  * - `params` is a pi-schema `Properties` record: a key is required unless `opt()`; the spec holds `obj(params)`, whose
  *   `required` is absent when no key is required. `run`, `view` and `decides` get the params typed from it
  * - `callAction` (`namespaces.ts`) checks params against the schema once; a run checks only what it cannot
- * - `run`, `view` and `decides` are functions: the JSON of an action (CLI `--json`, pi-host) carries only its spec
+ * - `run`, `view` and `decides` are functions: the JSON of an action (CLI `--json`, genai-host) carries only its spec
  * - A `repo` param is a path inside the repository, relative to the caller's `cwd`; `primaryOf` is its primary checkout
  */
 import { isAbsolute, resolve } from "node:path";

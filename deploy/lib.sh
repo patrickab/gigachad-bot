@@ -126,15 +126,15 @@ install_frontend_deps() {
     uv --directory "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)" run --no-sync gigachad-install
 }
 
-# Installs the bun workspace of the repository root (pi-host and packages/*: one lockfile, one node_modules) when
-# node_modules is missing or older than a manifest or the lockfile. pi-host's and the Pi engine's launchers both call
+# Installs the bun workspace of the repository root (genai-host and packages/*: one lockfile, one node_modules) when
+# node_modules is missing or older than a manifest or the lockfile. genai-host's and the Pi engine's launchers both call
 # it: a lock on the root package.json keeps two installs from running at once.
 install_workspace_deps() {
     local root lock
     root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
     exec {lock}<"$root/package.json"
     flock "$lock"
-    if [[ ! -d "$root/node_modules" || "$root/pi-host/package.json" -nt "$root/node_modules" \
+    if [[ ! -d "$root/node_modules" || "$root/genai-host/package.json" -nt "$root/node_modules" \
         || "$root/package.json" -nt "$root/node_modules" || "$root/bun.lock" -nt "$root/node_modules" ]]; then
         printf 'Installing workspace deps\n'
         (cd -- "$root" && bun install --frozen-lockfile)
@@ -144,24 +144,24 @@ install_workspace_deps() {
 }
 
 # Exports PI_GATEWAY_URL and PI_GATEWAY_TOKEN for the Pi engine, whose Pi children inherit them to reach
-# pi-host's completion gateway like pi-host's own children: the gateway-only token from pi-host's token file, created
-# there the way pi-host creates it when missing. As a unit (GIGACHAD_ENV_FILE set) the URL is production's always-on
-# pi-host (8301), otherwise ${PI_HOST_PORT:-8300}. The token never enters argv or a log; a replaced one needs an engine
+# genai-host's completion gateway like genai-host's own children: the gateway-only token from genai-host's token file, created
+# there the way genai-host creates it when missing. As a unit (GIGACHAD_ENV_FILE set) the URL is production's always-on
+# genai-host (8301), otherwise ${GENAI_HOST_PORT:-8300}. The token never enters argv or a log; a replaced one needs an engine
 # restart.
 export_pi_gateway_environment() {
     local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/gigachad-bot"
     local token_file="${PI_GATEWAY_TOKEN_FILE:-$state_dir/pi-gateway.token}" port token
     if [[ -n ${GIGACHAD_ENV_FILE+x} ]]; then
-        port="${PI_HOST_PORT:-8301}"
+        port="${GENAI_HOST_PORT:-8301}"
     else
-        port="${PI_HOST_PORT:-8300}"
+        port="${GENAI_HOST_PORT:-8300}"
     fi
     if [[ ! -s "$token_file" ]]; then
         mkdir -p "$state_dir"
-        # Exclusive and 0600 from the first byte, like pi-host's loadToken: whichever starts first creates it, the other reads it.
+        # Exclusive and 0600 from the first byte, like genai-host's loadToken: whichever starts first creates it, the other reads it.
         (umask 077 && set -o noclobber && printf '%s\n' "$(python3 -c 'import secrets; print(secrets.token_hex(32))')" >"$token_file") 2>/dev/null || true
     fi
-    # pi-host may have created the file without writing it yet: give it a moment, like its loadToken
+    # genai-host may have created the file without writing it yet: give it a moment, like its loadToken
     for _ in 1 2 3 4 5 6 7 8 9 10; do
         [[ -s "$token_file" ]] && break
         sleep 0.1
@@ -192,10 +192,10 @@ postgres_profile() {
 }
 
 # Reads changed repository paths on stdin, prints each deploy area they need once, in the order
-# backend, pi-host, factory. The one kind is `gigachad`.
+# backend, genai-host, factory. The one kind is `gigachad`.
 # A path no rule names needs the backend (fail safe); frontend, docs and tests need nothing (Vercel builds).
 deploy_areas() {
-    local kind=$1 path backend=false pi_host=false factory=false
+    local kind=$1 path backend=false genai_host=false factory=false
     if [[ $kind != gigachad ]]; then
         printf "deploy_areas: unknown kind %s, expected gigachad\n" "$kind" >&2
         return 2
@@ -204,14 +204,14 @@ deploy_areas() {
         [[ -z $path ]] && continue
         if [[ $path == packages/agent-factory/* ]]; then
             factory=true
-        elif [[ $path == pi-host/* || $path == packages/* || $path == package.json || $path == bun.lock ]]; then
-            pi_host=true
+        elif [[ $path == genai-host/* || $path == packages/* || $path == package.json || $path == bun.lock ]]; then
+            genai_host=true
         elif ! is_push_only_path "$path"; then
             backend=true
         fi
     done
     [[ $backend == true ]] && echo backend
-    [[ $pi_host == true ]] && echo pi-host
+    [[ $genai_host == true ]] && echo genai-host
     [[ $factory == true ]] && echo factory
     return 0
 }

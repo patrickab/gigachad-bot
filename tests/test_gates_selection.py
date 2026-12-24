@@ -14,7 +14,7 @@ import pytest
 
 from tests.shell import REPOSITORY, environment_with
 
-STEPS = "lint|types|python|frontend|pi-host|packages|openapi|desktop"
+STEPS = "lint|types|python|frontend|genai-host|packages|openapi|desktop"
 STEP_OUTPUT = re.compile(rf"^-- ({STEPS})\n(.*?)(?=^-- [a-z-]+$|^all passed)", re.M | re.S)
 BROAD_SUITE_FILES = 40
 
@@ -117,7 +117,7 @@ def test_affected_builds_the_desktop_app_for_a_changed_platform_module(selected_
 def test_a_package_imported_by_name_runs_the_tests_of_its_users(selected_steps) -> None:
     steps = selected_steps("packages/harness-bridge/src/contract.ts", "--affected")
 
-    assert "engine.test.ts" in steps["pi-host"]
+    assert "engine.test.ts" in steps["genai-host"]
 
 
 def test_a_package_runs_the_test_files_on_disk(repository_copy, selected_steps) -> None:

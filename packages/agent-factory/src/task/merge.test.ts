@@ -420,8 +420,8 @@ describe("mergeTask", () => {
   test("a merge that changes a lockfile runs after_merge in the primary checkout", async () => {
     const worktree = addWorktree("task-d");
     const task = await taskIn(worktree);
-    mkdirSync(join(worktree, "pi-host"));
-    writeFileSync(join(worktree, "pi-host", "bun.lock"), "lock\n");
+    mkdirSync(join(worktree, "genai-host"));
+    writeFileSync(join(worktree, "genai-host", "bun.lock"), "lock\n");
     const config: FactoryConfig = { ...noGates, hooks: { after_create: [], after_merge: [["touch", "synced"]], after_land: [] } };
 
     const outcome = await mergeTask(input(worktree, task, config, 1));

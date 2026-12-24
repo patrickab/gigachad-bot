@@ -28,7 +28,7 @@ export interface DeviceSize {
 /** What the browser panel shows and does. */
 export interface BrowserView {
   connection: BrowserConnection
-  /** Null while disconnected or before pi-host's first status. */
+  /** Null while disconnected or before genai-host's first status. */
   status: BrowserStatus | null
   /** The page size of the last frame in CSS pixels, null before the first frame. */
   deviceSize: DeviceSize | null

@@ -2,7 +2,7 @@
 
 - Every HTTP route needs host access; a thread id in the path passes `owned_thread` (another user's or unknown: 404)
 - Routes that change a thread also list `changes_thread`: a preview answers 409 for a thread it did not create, before
-  any other effect (contract own-threads). The browser socket closes for such a thread before reaching pi-host:
+  any other effect (contract own-threads). The browser socket closes for such a thread before reaching genai-host:
   agent-browser's sessions are machine-wide and named from the thread id, so it would steer the real thread's browser
 - `GET /api/threads` mounts the git repository of every listed thread (the primary checkout, a worktree's main clone)
   as a file root with a linked project, once per repository, so the file tree shows where threads work
@@ -12,7 +12,7 @@
   its role (`coding` by default) and an explicitly chosen model as deviations, a fork or side question a copy of its
   parent's record. `PUT /{id}/model` pins the record's model and thinking once the engine took the switch
 - `GET /{id}/configuration` (the 'why' answer) and `GET /defaults` (a new thread's harness, model and thinking) ask
-  pi-host's resolve route (`engine.resolve`); nothing here resolves or hard-codes a default model
+  genai-host's resolve route (`engine.resolve`); nothing here resolves or hard-codes a default model
 - Side questions (/btw, contract thread-tab-parts): `POST /{id}/side-questions` forks the thread at its latest
   checkpoint (a new thread in its folder, of its role and deviations, when it has none) and records the fork as
   hidden; thread lists and search read `ThreadOwners.listed()`, so hidden forks never show there, and no
@@ -29,8 +29,8 @@
 - `GET /{id}/images/{imageId}?mime=` serves `image/*` types only, so an agent's bytes never run as a page of this origin;
   `imageId` is a path parameter: a Pi image id holds a `/` (its item id), which the URL decodes before routing
 - `/{id}/secrets` lists and settles the thread's secret requests (`lib.thread_secrets`); a refused reference answers
-  422 with the CLI's reason. A `value` answer goes only to pi-host (`pi_host.put_secret_value`) before the request
-  settles; pi-host down answers 503 and the request stays open
+  422 with the CLI's reason. A `value` answer goes only to genai-host (`genai_host.put_secret_value`) before the request
+  settles; genai-host down answers 503 and the request stays open
 - `/legacy/{sessionId}/...` reads Pi/OMP session files that are not threads (`lib.pi_session_files`, contract
   legacy-session-transcript): host access only, no ownership check, no engine; the session roots are the
   `session_roots` dependency so tests point it at a temp dir
@@ -52,17 +52,17 @@
     the thread on every worker: while any socket is open, the process holds one Postgres LISTEN each
     (`ThreadSecrets.changes`, `ThreadUiParts.changes`, `ThreadToolStatus.changes` and `.notices`), ready before the
     first socket handles a frame
-- `/{id}/ui-parts` lists the thread's UI-only parts (`lib.thread_ui_parts`); pi-host adds them through
+- `/{id}/ui-parts` lists the thread's UI-only parts (`lib.thread_ui_parts`); genai-host adds them through
   `backend.routes.tool_server`
-- `/{id}/tool-status` lists the tool-server status lines set now (`lib.thread_tool_status`); pi-host sets them
+- `/{id}/tool-status` lists the tool-server status lines set now (`lib.thread_tool_status`); genai-host sets them
   through `backend.routes.tool_server`
 - `/{id}/remove-turn` drops a turn and every later one; only a real removal (not `dryRun`) announces the thread
 - `/{id}/shell` (the Pi tab's `!`/`!!`, `lib.thread_shell`) runs a command in the thread's cwd and records it as a
   UI part; `/{id}/send` takes the pending `!` parts once and prepends them to the text (`lib.thread_sends`)
 - `WS /{id}/browser` (contract session-browser) relays text frames, close codes and reasons unchanged between the
-  Browser panel and pi-host's `/browser/stream` of the thread; same gate as `/ws` (1008), a thread that is not the
-  login's closes with 4404 before pi-host is contacted, pi-host unreachable closes with 1011. Close codes no peer may
-  send (1005, 1006, 1015) become 1000 towards pi-host and 1011 towards the panel
+  Browser panel and genai-host's `/browser/stream` of the thread; same gate as `/ws` (1008), a thread that is not the
+  login's closes with 4404 before genai-host is contacted, genai-host unreachable closes with 1011. Close codes no peer may
+  send (1005, 1006, 1015) become 1000 towards genai-host and 1011 towards the panel
 """
 
 import asyncio
@@ -112,7 +112,7 @@ from backend.routes.factory import factory_result
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib import (
     engine,
-    pi_host,
+    genai_host,
     pi_session_files,
     repository_index,
     thread_imports,
@@ -122,7 +122,7 @@ from lib import (
     usage_report,
 )
 from lib.file_roots import FileRoots
-from lib.pi_host import ContractModel
+from lib.genai_host import ContractModel
 from lib.postgres_pool import get_postgres_pool
 from lib.project_store import ProjectStore
 from lib.thread_configs import ROLE_NAME_PATTERN, Deviations, RoleName, ThreadConfig, ThreadConfigs
@@ -208,7 +208,7 @@ class NewThreadBody(ContractModel):
 
 
 class ThreadConfiguration(engine.Resolution):
-    """A thread's record and what pi-host resolves it to now."""
+    """A thread's record and what genai-host resolves it to now."""
 
     role: str
     deviations: Deviations
@@ -1060,13 +1060,13 @@ async def get_secrets(thread_id: OwnedThread, secrets: Secrets) -> SecretRequest
 
 @http_router.post("/{thread_id}/secrets/{request_id}", status_code=204)
 async def post_secret_answer(thread_id: OwnedThread, request_id: str, body: SecretAnswerBody, secrets: Secrets) -> None:
-    """Answer an open request with a reference that resolves now or with a value pi-host takes, or decline it."""
+    """Answer an open request with a reference that resolves now or with a value genai-host takes, or decline it."""
     with http_errors((SecretRequestNotFound, 404, SECRET_REQUEST_NOT_FOUND), (SecretReferenceRefused, 422, None)):
         if body.reference is not None:
             await asyncio.to_thread(secrets.answer, thread_id, request_id, body.reference)
         elif body.value is not None:
             await asyncio.to_thread(secrets.require_open, thread_id, request_id)
-            await pi_host.put_secret_value(request_id, thread_id, body.value.get_secret_value())
+            await genai_host.put_secret_value(request_id, thread_id, body.value.get_secret_value())
             await asyncio.to_thread(secrets.answer_by_value, thread_id, request_id)
         else:
             await asyncio.to_thread(secrets.decline, thread_id, request_id)
@@ -1216,7 +1216,7 @@ def _sendable_close_code(code: int | None, fallback: int) -> int:
 
 
 async def _panel_to_browser_stream(websocket: WebSocket, upstream: ClientConnection) -> None:
-    """Forward the panel's text frames until it leaves, then close pi-host's socket with the panel's code."""
+    """Forward the panel's text frames until it leaves, then close genai-host's socket with the panel's code."""
     while True:
         message = await websocket.receive()
         if message["type"] == "websocket.disconnect":
@@ -1228,7 +1228,7 @@ async def _panel_to_browser_stream(websocket: WebSocket, upstream: ClientConnect
 
 
 async def _browser_stream_to_panel(websocket: WebSocket, upstream: ClientConnection) -> None:
-    """Forward pi-host's text frames until it closes."""
+    """Forward genai-host's text frames until it closes."""
     async for message in upstream:
         if isinstance(message, str):
             await websocket.send_text(message)
@@ -1271,8 +1271,8 @@ async def thread_browser_socket(
         await websocket.close(code=POLICY_VIOLATION, reason=FOREIGN_THREAD)
         return
     try:
-        upstream = await pi_host.open_browser_stream(thread_id)
-    except pi_host.PiHostUnavailable as exc:
+        upstream = await genai_host.open_browser_stream(thread_id)
+    except genai_host.GenaiHostUnavailable as exc:
         reason = str(exc).encode()[:MAX_CLOSE_REASON_LENGTH].decode(errors="ignore")
         await websocket.close(code=status.WS_1011_INTERNAL_ERROR, reason=reason)
         return

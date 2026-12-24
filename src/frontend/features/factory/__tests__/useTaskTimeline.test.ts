@@ -182,13 +182,13 @@ describe("useTaskTimeline", () => {
   it("keeps the entries and reports a failed read, the next read clears the error", async () => {
     core.timeline
       .mockResolvedValueOnce({ entries: ENTRIES.slice(0, 2), next: 200 })
-      .mockRejectedValueOnce(new Error("pi-host is down"))
+      .mockRejectedValueOnce(new Error("genai-host is down"))
       .mockResolvedValueOnce({ entries: [], next: 200 })
     const hook = renderHook(({ revision }) => useTaskTimeline("t1", revision, false), { initialProps: { revision: "a" } })
     await waitFor(() => expect(hook.result.current.entries).toHaveLength(2))
 
     hook.rerender({ revision: "b" })
-    await waitFor(() => expect(hook.result.current.error).toBe("pi-host is down"))
+    await waitFor(() => expect(hook.result.current.error).toBe("genai-host is down"))
     expect(hook.result.current.entries).toHaveLength(2)
 
     hook.rerender({ revision: "c" })

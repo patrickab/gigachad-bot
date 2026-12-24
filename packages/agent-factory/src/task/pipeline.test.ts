@@ -322,9 +322,9 @@ describe("runMerge", () => {
   });
 
   test("a merge gate that exits 75 blocks the task as infra", async () => {
-    const run = failedRun(75, "pi-host/node_modules is missing", "infra");
+    const run = failedRun(75, "genai-host/node_modules is missing", "infra");
     const entries = await runMerge(merging({}, 1, 1), config, fakeSteps({ merge: async () => ({ gates: [], result: { kind: "gate_failed", run } }) }));
-    expect(lastState(entries)).toEqual({ state: "blocked", round: 1, reason: "infra: pi-host/node_modules is missing" });
+    expect(lastState(entries)).toEqual({ state: "blocked", round: 1, reason: "infra: genai-host/node_modules is missing" });
   });
 
   test("stale notes on the rebased branch go back to the coder as a map round, nothing merged", async () => {

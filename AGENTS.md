@@ -5,20 +5,20 @@
 
 ## Testing
 
-- `factory/gates.sh [lint|types|python|frontend|pi-host|packages|openapi]` is the one pipeline: local runs, factory gates (`factory.yaml`) and before a redeploy. Exit 75 means a broken environment, not a failed test.
+- `factory/gates.sh [lint|types|python|frontend|genai-host|packages|openapi]` is the one pipeline: local runs, factory gates (`factory.yaml`) and before a redeploy. Exit 75 means a broken environment, not a failed test.
 - Before you call work done: `factory/gates.sh --changed --fix lint types` (repairs what ruff and eslint can, in the changed files), then `factory/gates.sh --affected` (types, openapi and only the tests the change affects: what blocks a merge). The full run comes later by itself (`.docs/agent-factory.md`, "Checks").
 - A backend change that alters the API schema needs `npm --prefix src/frontend run openapi:generate`: the `openapi` step fails while `src/frontend/lib/client/generated/openapi.ts` lags behind. The pre-commit hook `.githooks/pre-commit` refuses such a commit; `run.sh` activates it, by hand: `git config core.hooksPath .githooks`.
-- One test: `factory/gates.sh tests/test_x.py::test_name` (a pytest node id, or a test file under `tests/`, `src/frontend/`, `pi-host/` or `packages/`), same hermetic run and throwaway database. One script of a package: `factory/gates.sh packages/harness-bridge:types`.
+- One test: `factory/gates.sh tests/test_x.py::test_name` (a pytest node id, or a test file under `tests/`, `src/frontend/`, `genai-host/` or `packages/`), same hermetic run and throwaway database. One script of a package: `factory/gates.sh packages/harness-bridge:types`.
 - A failed run ends with a `rerun: factory/gates.sh ...` line per failed step: run it as printed to repeat only what failed.
 - It is hermetic (`env -i`), and gives the Postgres-backed tests a throwaway database on the dev or production PostgreSQL. Never rely on variables from your shell in tests: `tests/__init__.py` strips the host's `GIGACHAD_*`, `PI_*` and similar for plain `pytest` too.
-- Tests never reach the network or a real model: stub `completions`, pi-host and the engine.
+- Tests never reach the network or a real model: stub `completions`, genai-host and the engine.
 - `lint` runs ruff on Python files changed since `origin/master`: fix what ruff reports in a file you touch.
 
 ## Packages
 
 - The code of the agent factory, harness-bridge, memory-store and repo-map (`packages/memory-store/ts/repo_map`) lives only in `packages/`. Their former repositories are archived: never clone or edit them.
-- `packages/completion-bridge` runs pi-host's chat completions, model catalogue and provider quota, with one adapter for Pi and one for OMP; pi-host keeps only the HTTP routes. Read its README before changing either side.
-- The root `package.json` is a bun workspace of `pi-host` and `packages/*`: one `bun.lock` and one `node_modules` at the root (`bun install` there). A package under `packages/` keeps its own README, types and tests; pi-host imports it as `workspace:*`.
+- `packages/completion-bridge` runs genai-host's chat completions, model catalogue and provider quota, with one adapter for Pi and one for OMP; genai-host keeps only the HTTP routes. Read its README before changing either side.
+- The root `package.json` is a bun workspace of `genai-host` and `packages/*`: one `bun.lock` and one `node_modules` at the root (`bun install` there). A package under `packages/` keeps its own README, types and tests; genai-host imports it as `workspace:*`.
 - Keep the `package.json` overrides `@jupyter/web-components` and `@jupyter/react-components` at `^0.17.1`: without them the page freezes.
 - No patch-package: production installs with `npm ci --ignore-scripts`. Library fixes go into `next.config.mjs`, in both the `turbopack` and the `webpack` block.
 
@@ -38,7 +38,7 @@
 | `.docs/remote-inference.md` | Remote OCR and Ollama: SSH tunnels, environment |
 | `.docs/desktop.md` | The Linux desktop app (`src/desktop/`, Tauri): build, run, hand checks, WebKitGTK issues |
 | `.docs/agent-factory.md` | Factory tasks, `src/lib/factory*.py`, `src/frontend/features/factory/`, `factory.yaml` |
-| `.docs/pi-migration.md` | pi-host's completion gateway, lasting Pi decisions, the Pi extensions gigachad relies on |
+| `.docs/pi-migration.md` | genai-host's completion gateway, lasting Pi decisions, the Pi extensions gigachad relies on |
 | `templates/latex/AGENTS.md` | The LaTeX presentation template sets |
 
 - `system-overview.md` and `architecture.md` are refreshed or regenerated through `/repomix`.

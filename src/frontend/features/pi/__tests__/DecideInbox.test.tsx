@@ -104,11 +104,11 @@ describe("DecideInbox structured ask", () => {
   })
 
   it("shows a failed delivery's error in the row", async () => {
-    api.answerAsk.mockResolvedValue(answered({ delivery: "failed", deliveryError: "pi-host unreachable" }))
+    api.answerAsk.mockResolvedValue(answered({ delivery: "failed", deliveryError: "genai-host unreachable" }))
     const onAskAnswered = vi.fn()
     render(<Inbox items={[ASK_ITEM]} expandedId={ASK_ITEM.id} onAskAnswered={onAskAnswered} />)
     fireEvent.click(screen.getByRole("button", { name: "Accept PostgreSQL" }))
-    expect(await screen.findByText(/pi-host unreachable/)).toBeInTheDocument()
+    expect(await screen.findByText(/genai-host unreachable/)).toBeInTheDocument()
     expect(onAskAnswered).not.toHaveBeenCalled()
   })
 

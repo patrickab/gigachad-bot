@@ -6,7 +6,7 @@
 #   redeploy.sh landed gigachad <repo> <branch> <commit>     push a landed plan, deploy what it needs
 #   redeploy.sh landed <upstream> <repo> <branch> <commit>   make an upstream's landing live (deploy_upstream):
 #                                                            pi-context-prune
-#   redeploy.sh restart-pi-host <report file>                the deferred pi-host restart job
+#   redeploy.sh restart-genai-host <report file>                the deferred genai-host restart job
 #
 # Full and landed runs hold $HOME/.local/state/gigachad-bot/deploy.lock and write a report
 # (deploys/<time>-<mode>.log there, `<status> <step>: <detail>` per step, path printed first).
@@ -14,17 +14,17 @@
 # Areas (deploy_areas in deploy/lib.sh):
 # - backend: rebases the production worktree onto origin/master (deps as needed), restarts gigachad-bot.service
 #   (which also starts the C4 service) and the preview gate.
-# - pi-host: request the deferred job (systemd-run unit gigachad-bot-pi-host-restart), never waited for.
-#   It restarts gigachad-bot-pi-host.service at once: pi-host holds no agent runs (threads run in the Pi engine's
+# - genai-host: request the deferred job (systemd-run unit gigachad-bot-genai-host-restart), never waited for.
+#   It restarts gigachad-bot-genai-host.service at once: genai-host holds no agent runs (threads run in the Pi engine's
 #   own unit, factory runners are the backend's). The full deploy also requests it when the installed pi differs from
-#   the served one or pi-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
+#   the served one or genai-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
 # - factory (packages/agent-factory): a landed run promotes the factory release from the main checkout the landing
 #   happened in (`release.ts promote`, scenarios included; open Pi sessions keep theirs until /reload). The full
 #   deploy leaves the release: release.promote moves it.
 # - Pi engine (gigachad-bot-pi-engine.service), the engine every thread runs on: the unit runs a keeper that started
 #   the Pi service; restarting the unit restarts only the keeper, never the service (KillMode=process). The deferred
-#   pi-host job restarts the keeper before pi-host, so the keeper, with the harness-bridge the deploy brought, replaces
-#   an older idle service before pi-host could (pi-host's replacement would live in pi-host's cgroup). Every full run and landed master run starts
+#   genai-host job restarts the keeper before genai-host, so the keeper, with the harness-bridge the deploy brought, replaces
+#   an older idle service before genai-host could (genai-host's replacement would live in genai-host's cgroup). Every full run and landed master run starts
 #   the unit when it is not active. A unit that is not installed or does not come up is a failed step.
 # Upstreams: each upstream's factory.yaml `after_land` calls `landed <upstream>`; the factory tested and pushed the
 # landing, so it goes live without further checks.
@@ -54,9 +54,11 @@ main_dir="${GIGACHAD_MAIN_DIR:-$HOME/git/gigachad-bot}"
 state_dir="$HOME/.local/state/gigachad-bot"
 pending_failures="$state_dir/deploy-failures.pending"
 
+genai_host_unit=gigachad-bot-genai-host.service
+# genai-host's unit before its rename; a host that still has it is moved over once (replace_pi_host_unit).
 pi_host_unit=gigachad-bot-pi-host.service
-pi_host_url=http://127.0.0.1:8301
-pi_host_restart_unit=gigachad-bot-pi-host-restart
+genai_host_url=http://127.0.0.1:8301
+genai_host_restart_unit=gigachad-bot-genai-host-restart
 
 preview_gate_unit=gigachad-bot-preview-gate.service
 preview_gate_url=http://127.0.0.1:30185
@@ -78,7 +80,7 @@ script="$(realpath -- "${BASH_SOURCE[0]}")"
 source "$(dirname -- "$script")/deploy/lib.sh"
 
 usage() {
-    printf "usage: %s\n       %s landed <gigachad|pi-context-prune> <repo dir> <branch> <commit>\n       %s restart-pi-host <report file>\n" \
+    printf "usage: %s\n       %s landed <gigachad|pi-context-prune> <repo dir> <branch> <commit>\n       %s restart-genai-host <report file>\n" \
         "$0" "$0" "$0" >&2
     exit 2
 }
@@ -113,14 +115,14 @@ preview_gate_up() {
     systemctl --user is-active --quiet "$preview_gate_unit" && [[ $(curl -s -o /dev/null -w '%{http_code}' "$preview_gate_url/") == 403 ]]
 }
 
-# The Pi version the running pi-host checked at its start (M13), empty when it does not answer.
-pi_host_version() {
-    curl -sf -H "Authorization: Bearer $(cat "$pi_host_token_file")" "$pi_host_url/health" \
+# The Pi version the running genai-host checked at its start (M13), empty when it does not answer.
+genai_host_version() {
+    curl -sf -H "Authorization: Bearer $(cat "$genai_host_token_file")" "$genai_host_url/health" \
         | python3 -c 'import json, sys; print(json.load(sys.stdin)["piVersion"])'
 }
 
-pi_host_up() {
-    systemctl --user is-active --quiet "$pi_host_unit" && [[ -n $(pi_host_version 2>/dev/null) ]]
+genai_host_up() {
+    systemctl --user is-active --quiet "$genai_host_unit" && [[ -n $(genai_host_version 2>/dev/null) ]]
 }
 
 # Stops the run when a lockfile of <commit> in <repo> differs from the main checkout's, whose packages production takes.
@@ -195,23 +197,23 @@ ensure_backend_entry_points() {
     report ran "python deps" "uv sync --frozen: the venv had no working ${backend_entry_points[*]}"
 }
 
-# The deferred job: restarts pi-host and waits until it answers.
-restart_pi_host_job() {
+# The deferred job: restarts genai-host and waits until it answers.
+restart_genai_host_job() {
     if ! command -v pi >/dev/null; then
-        fail pi-host "no pi on PATH"
+        fail genai-host "no pi on PATH"
     fi
-    if ! systemctl --user cat "$pi_host_unit" >/dev/null 2>&1; then
-        fail pi-host "$pi_host_unit is not installed: run $prod/deploy/install-systemd-service.sh"
+    if ! systemctl --user cat "$genai_host_unit" >/dev/null 2>&1; then
+        fail genai-host "$genai_host_unit is not installed: run $prod/deploy/install-systemd-service.sh"
     fi
-    pi_host_token_file="$(prod_setting PI_HOST_TOKEN_FILE "$state_dir/pi-host.token")"
+    genai_host_token_file="$(prod_setting GENAI_HOST_TOKEN_FILE "$state_dir/genai-host.token")"
     restart_pi_engine_keeper
-    systemctl --user restart "$pi_host_unit"
-    # The first start installs pi-host's dependencies (bun install).
-    if ! wait_until 300 1 pi_host_up; then
-        journalctl --user -u "$pi_host_unit" -n 30 --no-pager -o cat >&2 || true
-        fail pi-host "$pi_host_unit did not come up within 5 min"
+    systemctl --user restart "$genai_host_unit"
+    # The first start installs genai-host's dependencies (bun install).
+    if ! wait_until 300 1 genai_host_up; then
+        journalctl --user -u "$genai_host_unit" -n 30 --no-pager -o cat >&2 || true
+        fail genai-host "$genai_host_unit did not come up within 5 min"
     fi
-    report ran pi-host "restarted with Pi $(pi_host_version)"
+    report ran genai-host "restarted with Pi $(genai_host_version)"
 }
 
 # Restarts the Pi engine unit's keeper, which ends no turn: the service it started keeps running. The new keeper installs
@@ -231,15 +233,15 @@ restart_pi_engine_keeper() {
 }
 
 # Starts the deferred job unless one is pending (it then does this request's work too).
-request_pi_host_restart() {
-    if systemctl --user is-active --quiet "$pi_host_restart_unit"; then
-        report deferred pi-host "already pending"
+request_genai_host_restart() {
+    if systemctl --user is-active --quiet "$genai_host_restart_unit"; then
+        report deferred genai-host "already pending"
         return
     fi
-    if ! systemd-run --user --collect --unit="$pi_host_restart_unit" bash "$script" restart-pi-host "$report_file"; then
-        fail pi-host "systemd-run could not start $pi_host_restart_unit"
+    if ! systemd-run --user --collect --unit="$genai_host_restart_unit" bash "$script" restart-genai-host "$report_file"; then
+        fail genai-host "systemd-run could not start $genai_host_restart_unit"
     fi
-    report deferred pi-host "restart requested"
+    report deferred genai-host "restart requested"
 }
 
 # Rebases the production worktree onto origin/master (fetched) and takes the main checkout's packages the range changed.
@@ -268,9 +270,29 @@ update_production_clone() {
     else
         report skipped "c4 deps" unchanged
     fi
-    if ! git -C "$prod" diff --quiet "$old" "$new" -- 'deploy/*.service' 'deploy/*.timer' deploy/install-systemd-service.sh; then
+    if [[ -e $HOME/.config/systemd/user/$pi_host_unit ]]; then
+        replace_pi_host_unit
+    elif ! git -C "$prod" diff --quiet "$old" "$new" -- 'deploy/*.service' 'deploy/*.timer' deploy/install-systemd-service.sh; then
         report skipped "systemd units" "unit files changed: run deploy/install-systemd-service.sh"
     fi
+}
+
+# Installs the current units and removes genai-host's former one, which holds the same ports. Runs before the backend's
+# restart, whose unit names genai-host's address under the new variable. The genai-host area then starts the new unit.
+# The token moves over: development's host still runs under the former name and shares it with the new code. A token that
+# already exists under the new name is in use and stays.
+replace_pi_host_unit() {
+    if [[ -e $state_dir/pi-host.token ]]; then
+        mv -n -- "$state_dir/pi-host.token" "$state_dir/genai-host.token"
+        rm -f -- "$state_dir/pi-host.token"
+    fi
+    "$prod/deploy/install-systemd-service.sh"
+    systemctl --user disable --now "$pi_host_unit"
+    rm -- "$HOME/.config/systemd/user/$pi_host_unit"
+    systemctl --user daemon-reload
+    report ran "systemd units" "installed, $pi_host_unit replaced by $genai_host_unit"
+    # Its running launcher watches the former folder, so it cannot restart itself across the rename.
+    report skipped development "needs one restart: systemctl --user restart gigachad-bot-dev.service"
 }
 
 restart_backend() {
@@ -295,7 +317,7 @@ restart_preview_gate() {
 }
 
 # Starts the Pi engine's unit when it is not active (it then starts the service when none runs); a running one is left
-# to the pi-host job.
+# to the genai-host job.
 start_pi_engine() {
     if systemctl --user is-active --quiet "$pi_engine_unit"; then
         report skipped "pi engine" "$pi_engine_unit is running, never restarted"
@@ -314,12 +336,12 @@ start_pi_engine() {
     report ran "pi engine" "$pi_engine_unit started"
 }
 
-# Succeeds when the full deploy must restart pi-host besides a pi-host/ change: another pi or pi-host down.
-is_pi_host_stale() {
+# Succeeds when the full deploy must restart genai-host besides a genai-host/ change: another pi or genai-host down.
+is_genai_host_stale() {
     local pi_installed pi_served
     pi_installed="$(timeout 30 pi --version 2>/dev/null || true)"
-    pi_served="$(pi_host_version 2>/dev/null || true)"
-    [[ -z $pi_served || $pi_served != "$pi_installed" ]] || ! pi_host_up
+    pi_served="$(genai_host_version 2>/dev/null || true)"
+    [[ -z $pi_served || $pi_served != "$pi_installed" ]] || ! genai_host_up
 }
 
 # Opens the report file, prints its path and writes the header line.
@@ -379,7 +401,7 @@ has_area() {
 deploy_gigachad() {
     local old=$1 new=$2 step
     if [[ -z $areas ]]; then
-        for step in "production clone" "python deps" "c4 deps" backend "preview gate" pi-host; do
+        for step in "production clone" "python deps" "c4 deps" backend "preview gate" genai-host; do
             report skipped "$step" unchanged
         done
         return
@@ -392,11 +414,11 @@ deploy_gigachad() {
         report skipped backend unchanged
         report skipped "preview gate" unchanged
     fi
-    pi_host_token_file="$(prod_setting PI_HOST_TOKEN_FILE "$state_dir/pi-host.token")"
-    if has_area pi-host || { [[ $mode == full ]] && is_pi_host_stale; }; then
-        request_pi_host_restart
+    genai_host_token_file="$(prod_setting GENAI_HOST_TOKEN_FILE "$state_dir/genai-host.token")"
+    if has_area genai-host || { [[ $mode == full ]] && is_genai_host_stale; }; then
+        request_genai_host_restart
     else
-        report skipped pi-host unchanged
+        report skipped genai-host unchanged
     fi
 }
 
@@ -407,8 +429,8 @@ deploy_full() {
     new="$(git -C "$prod" rev-parse origin/master)"
     start_report full "$(short "$prod" "$old")..$(short "$prod" "$new")"
     areas=backend
-    if ! git -C "$prod" diff --quiet "$old" "$new" -- pi-host; then
-        areas+=$'\npi-host'
+    if ! git -C "$prod" diff --quiet "$old" "$new" -- genai-host; then
+        areas+=$'\ngenai-host'
     fi
     deploy_gigachad "$old" "$new"
     start_pi_engine
@@ -492,12 +514,12 @@ case ${1:-} in
             *) usage ;;
         esac
         ;;
-    restart-pi-host)
+    restart-genai-host)
         [[ $# -eq 2 ]] || usage
-        mode=restart-pi-host
+        mode=restart-genai-host
         report_file=$2
         trap 'finish_run $? "$BASH_COMMAND"' EXIT
-        restart_pi_host_job
+        restart_genai_host_job
         exit
         ;;
     *)

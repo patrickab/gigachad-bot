@@ -1,4 +1,4 @@
-"""pi-host's `/usage` becomes one row per configured login with its worst limit per window, the last good one per
+"""genai-host's `/usage` becomes one row per configured login with its worst limit per window, the last good one per
 provider outliving failures."""
 
 from datetime import UTC, datetime
@@ -83,11 +83,11 @@ def test_an_unreadable_answer_is_unavailable_not_empty():
 
 
 @pytest.fixture
-def pi_host_usage(monkeypatch, tmp_path):
-    """pi-host answering `/usage` from a queue of responses, with the clocks pinned."""
-    (tmp_path / "pi-host.token").write_text("host-token\n", encoding="utf-8")
-    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(tmp_path / "pi-host.token"))
-    monkeypatch.setenv("GIGACHAD_PI_HOST_URL", "http://127.0.0.1:8399")
+def genai_host_usage(monkeypatch, tmp_path):
+    """genai-host answering `/usage` from a queue of responses, with the clocks pinned."""
+    (tmp_path / "genai-host.token").write_text("host-token\n", encoding="utf-8")
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(tmp_path / "genai-host.token"))
+    monkeypatch.setenv("GIGACHAD_GENAI_HOST_URL", "http://127.0.0.1:8399")
     monkeypatch.setattr(usage, "_last_good", {})
     monkeypatch.setattr(usage.time, "time", lambda: NOW)
     answers: list[httpx.Response] = []
@@ -105,8 +105,8 @@ def pi_host_usage(monkeypatch, tmp_path):
     return answers, requests
 
 
-def test_refresh_bypasses_pi_hosts_cache_with_the_bearer(pi_host_usage):
-    answers, requests = pi_host_usage
+def test_refresh_bypasses_genai_hosts_cache_with_the_bearer(genai_host_usage):
+    answers, requests = genai_host_usage
     answers.append(httpx.Response(200, json=_payload(_provider("anthropic"))))
 
     usage.provider_usage(refresh=True)
@@ -115,8 +115,8 @@ def test_refresh_bypasses_pi_hosts_cache_with_the_bearer(pi_host_usage):
     assert requests[0].headers["Authorization"] == "Bearer host-token"
 
 
-def test_a_failed_provider_serves_its_own_last_report_aged_then_becomes_unavailable(pi_host_usage, monkeypatch):
-    answers, _ = pi_host_usage
+def test_a_failed_provider_serves_its_own_last_report_aged_then_becomes_unavailable(genai_host_usage, monkeypatch):
+    answers, _ = genai_host_usage
     answers += [
         httpx.Response(200, json=_payload(_provider("mistral", {"window": "month", "usedPercent": 10, "resetsAt": _iso(120 * 60)}))),
         httpx.Response(200, json=_payload({"provider": "mistral", "error": {"message": "quota endpoint 429", "status": 429}})),
@@ -133,8 +133,8 @@ def test_a_failed_provider_serves_its_own_last_report_aged_then_becomes_unavaila
     assert unavailable["unavailable"] is True
 
 
-def test_a_provider_pi_host_no_longer_reports_loses_its_cached_report(pi_host_usage, monkeypatch):
-    answers, _ = pi_host_usage
+def test_a_provider_genai_host_no_longer_reports_loses_its_cached_report(genai_host_usage, monkeypatch):
+    answers, _ = genai_host_usage
     answers += [
         httpx.Response(200, json=_payload(_provider("mistral", {"window": "month", "usedPercent": 10, "resetsAt": _iso(60)}))),
         httpx.Response(200, json=_payload(_provider("anthropic", {"window": "5h", "usedPercent": 20, "resetsAt": _iso(60)}))),
@@ -148,8 +148,8 @@ def test_a_provider_pi_host_no_longer_reports_loses_its_cached_report(pi_host_us
     assert usage._last_good.keys() == {"anthropic"}
 
 
-def test_pi_host_down_serves_the_last_reports_aged_then_fails(pi_host_usage, monkeypatch):
-    answers, _ = pi_host_usage
+def test_genai_host_down_serves_the_last_reports_aged_then_fails(genai_host_usage, monkeypatch):
+    answers, _ = genai_host_usage
     answers += [
         httpx.Response(200, json=_payload(_provider("anthropic", {"window": "5h", "usedPercent": 40, "resetsAt": _iso(120 * 60)}))),
         httpx.Response(429, json={"error": {"message": "rate limited", "status": 429}}),
@@ -166,7 +166,7 @@ def test_pi_host_down_serves_the_last_reports_aged_then_fails(pi_host_usage, mon
         usage.provider_usage()
 
 
-def test_pi_host_down_without_a_last_report_is_unavailable(pi_host_usage, monkeypatch):
-    monkeypatch.setenv("PI_HOST_TOKEN_FILE", "/nonexistent/pi-host.token")
-    with pytest.raises(UsageUnavailable, match="pi-host"):
+def test_genai_host_down_without_a_last_report_is_unavailable(genai_host_usage, monkeypatch):
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", "/nonexistent/genai-host.token")
+    with pytest.raises(UsageUnavailable, match="genai-host"):
         usage.provider_usage()

@@ -29,7 +29,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`chat_cleanup.py`](lib/chat_cleanup.py.md)                     | Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state. |
 | [`chat_store.py`](lib/chat_store.py.md)                         | Single seam for all chat-file I/O, validation, indexing, and cleanup. |
 | [`clock.py`](lib/clock.py.md)                                   | Shared timestamp helpers. |
-| [`completions.py`](lib/completions.py.md)                       | Chat completions through pi-host's OpenAI-compatible gateway, the one path every backend model call takes. |
+| [`completions.py`](lib/completions.py.md)                       | Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes. |
 | [`data_store.py`](lib/data_store.py.md)                         | Backend-neutral storage for application-owned data. |
 | [`database_copy.py`](lib/database_copy.py.md)                   | Copies a PostgreSQL database under a new name on its own server. |
 | [`db_schema.py`](lib/db_schema.py.md)                           | Apply checksum-protected PostgreSQL schema steps. |
@@ -50,6 +50,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`file_roots_repository.py`](lib/file_roots_repository.py.md)   | Stores a user's file root list as vault_roots rows. |
 | [`file_walk.py`](lib/file_walk.py.md)                           | Ignore-aware listing of a directory, as the file tree and the flat file lists show it. |
 | [`file_watch.py`](lib/file_watch.py.md)                         | Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`. |
+| [`genai_host.py`](lib/genai_host.py.md)                         | Server-to-server client for genai-host, the Bun service that serves the completion gateway, the engine and the tool… |
 | [`git.py`](lib/git.py.md)                                       | One way to run git: captured output, a timeout, and a locale-independent environment. |
 | [`git_diff.py`](lib/git_diff.py.md)                             | Working-tree changes of a git directory, as the file list and unified patches the diff viewer shows. |
 | [`git_worktree.py`](lib/git_worktree.py.md)                     | Clones and their worktrees: clone, list, create, remove, and delete branches. |
@@ -73,8 +74,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`neovim_setup.lua`](lib/neovim_setup.lua.md)                   | ? |
 | [`ollama_models.py`](lib/ollama_models.py.md)                   | Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`. |
 | [`os_theme.py`](lib/os_theme.py.md)                             | Turns the user's desktop color scheme file into CSS variables that override the app's built-in colors. |
-| [`pi_host.py`](lib/pi_host.py.md)                               | The backend's only client of pi-host: URL, tokens, HTTP plumbing, secrets, memory calls and browser stream. |
-| [`pi_models.py`](lib/pi_models.py.md)                           | Pi as a model source: chats reach Pi's logins through pi-host's completion gateway. |
+| [`pi_models.py`](lib/pi_models.py.md)                           | Pi as a model source: chats reach Pi's logins through genai-host's completion gateway. |
 | [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir. |
 | [`pi_pastes.py`](lib/pi_pastes.py.md)                           | Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension… |
 | [`pi_session_files.py`](lib/pi_session_files.py.md)             | Read-only parser and lister of Pi and OMP session files: headers, facts, branch transcripts and images. |
@@ -88,12 +88,12 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`project_rename.py`](lib/project_rename.py.md)                 | Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk… |
 | [`project_store.py`](lib/project_store.py.md)                   | The project catalog: slug-named projects with kanban cards, chat tabs, files and an optional linked folder. |
 | [`prompt_store.py`](lib/prompt_store.py.md)                     | Prompt store backed by the database-native ``prompt`` namespace. |
-| [`provider_usage.py`](lib/provider_usage.py.md)                 | Subscription quota usage of Pi's logins, read from pi-host's `/usage`. |
+| [`provider_usage.py`](lib/provider_usage.py.md)                 | Subscription quota usage of Pi's logins, read from genai-host's `/usage`. |
 | [`pty_process.py`](lib/pty_process.py.md)                       | A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close. |
 | [`reasoning_levels.py`](lib/reasoning_levels.py.md)             | Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`. |
 | [`references.py`](lib/references.py.md)                         | What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more. |
 | [`repository_index.py`](lib/repository_index.py.md)             | Scans the home folder for where Pi sessions may start and keeps the host-wide list in the repositories table. |
-| [`research.py`](lib/research.py.md)                             | Configure and execute serialized GPT-Researcher runs, its chat models served by pi-host's gateway. |
+| [`research.py`](lib/research.py.md)                             | Configure and execute serialized GPT-Researcher runs, its chat models served by genai-host's gateway. |
 | [`sandbox_plot.py`](lib/sandbox_plot.py.md)                     | Create interactive Plotly figures through the fast or persistent sandbox path. |
 | [`sandbox_service.py`](lib/sandbox_service.py.md)               | Coordinate workspace snapshots and durable rich sandbox outputs. |
 | [`sandbox_store.py`](lib/sandbox_store.py.md)                   | Persist chat-scoped sandbox metadata. |
@@ -172,7 +172,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:35-41` |
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:70-80` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:70-509` |
-| [`ContractModel`](lib/pi_host.py.md#interface-ContractModel) | class | ×2 | ×48 | pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/pi_host.py:80-83` |
+| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×48 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:80-83` |
 | [`Deviations`](lib/thread_configs.py.md#interface-Deviations) | class | ×2 | ×4 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:33-34` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:29-30` |
@@ -286,7 +286,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:53-143` |
 | [`ToolContext`](lib/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:31-44` |
 | [`ToolOptions`](lib/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:16-27` |
-| [`UsageUnavailable`](lib/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | pi-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/provider_usage.py:34-35` |
+| [`UsageUnavailable`](lib/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/provider_usage.py:34-35` |
 | [`UserSettings`](lib/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-56` |
 | [`View`](lib/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/share_links.py:35` |
 | [`WorkspacePreview`](lib/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×1 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/workspace_preview.py:79-90` |
@@ -297,6 +297,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`attach_host_file`](lib/attachments.py.md#interface-attach_host_file) | function | ×1 | ×1 | A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text. | `src/lib/attachments.py:81-88` |
 | [`attach_library_pdf`](lib/attachments.py.md#interface-attach_library_pdf) | function | ×1 | ×1 | A library PDF key (`PDFs/&lt;name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError. | `src/lib/attachments.py:91-101` |
 | [`build_tree`](lib/file_walk.py.md#interface-build_tree) | function | ×1 | ×1 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/file_walk.py:130-142` |
+| [`cancel_parses`](lib/mineru.py.md#interface-cancel_parses) | function | ×1 | ×1 | Set the cancel flag and stop every running parse. | `src/lib/mineru.py:46-51` |
 | [`close_postgres_pool`](lib/postgres_pool.py.md#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/postgres_pool.py:29-34` |
 | [`database_url`](lib/db_schema.py.md#interface-database_url) | function | ×1 | ×2 | Return an explicit URL or the required runtime configuration value. | `src/lib/db_schema.py:40-47` |
 | [`document_folder`](lib/workbench/__init__.py.md#interface-document_folder) | function | ×1 | ×3 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/workbench/__init__.py:46-48` |
@@ -305,7 +306,6 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`get_preview`](lib/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/factory_preview.py:459-468` |
 | [`head_cursor`](lib/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/changes.py:84-87` |
 | [`holds_root_document`](lib/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 | Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder. | `src/lib/latex.py:348-350` |
-| [`kill_all_mineru_servers`](lib/mineru.py.md#interface-kill_all_mineru_servers) | function | ×1 | ×1 | Set the cancel flag and stop every registered server. | `src/lib/mineru.py:30-40` |
 | [`kind_directory`](lib/workbench/__init__.py.md#interface-kind_directory) | function | ×1 | ×3 | The folder of every *kind* document, where their chats run unless they have a project folder of their own. | `src/lib/workbench/__init__.py:41-43` |
 | [`latest_changes`](lib/changes.py.md#interface-latest_changes) | function | ×1 | ×1 | Return this user's latest change per resource after `since`, oldest first, keyed by `EVENT_KEYS`. | `src/lib/changes.py:61-81` |
 | [`library_markdown`](lib/storage_namespace.py.md#interface-library_markdown) | function | ×1 | ×1 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage_namespace.py:80-82` |
@@ -322,7 +322,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`read_text_or_none`](lib/attachments.py.md#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/attachments.py:52-57` |
 | [`render_theme_css`](lib/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS overriding the fallback scheme, or None when there is no usable palette file. | `src/lib/os_theme.py:16-28` |
 | [`require_project`](lib/architecture_service.py.md#interface-require_project) | function | ×1 | ×3 | Raise ``ArchitectureNotFound`` unless *slug* is one of the user's projects. | `src/lib/architecture_service.py:40-45` |
-| [`reset_cancel`](lib/mineru.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/mineru.py:43-44` |
+| [`reset_cancel`](lib/mineru.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/mineru.py:54-55` |
 | [`resolve_chat_image_paths`](lib/image_paths.py.md#interface-resolve_chat_image_paths) | function | ×1 | ×1 | Load chat upload images, optionally downscaled to 2048 tokens. Missing files are skipped. | `src/lib/image_paths.py:38-50` |
 | [`resolve_sandbox_prompt_images`](lib/image_paths.py.md#interface-resolve_sandbox_prompt_images) | function | ×1 | ×1 | Read only this user's chat uploads for the workspace agent. | `src/lib/image_paths.py:29-35` |
 | [`resolve_user`](lib/identity_store.py.md#interface-resolve_user) | function | ×1 | ×1 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/identity_store.py:17-49` |
@@ -602,13 +602,13 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
-**`ContractModel`** · `src/lib/pi_host.py:80-83` · class · ×2 files · ×48 uses
+**`ContractModel`** · `src/lib/genai_host.py:80-83` · class · ×2 files · ×48 uses
 
 ```python
 class ContractModel(BaseModel)
 ```
 
-pi-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes).
+genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes).
 
 **`Deviations`** · `src/lib/thread_configs.py:41-64` · class · ×2 files · ×4 uses
 
@@ -1502,7 +1502,7 @@ Hold the per-request settings the browser already owns.
 class UsageUnavailable(RuntimeError)
 ```
 
-pi-host did not answer, or answered something unreadable, and no provider has a recent report.
+genai-host did not answer, or answered something unreadable, and no provider has a recent report.
 
 **`UserSettings`** · `src/lib/user_settings.py:38-56` · class · ×1 files · ×5 uses
 
@@ -1582,6 +1582,14 @@ def build_tree(directory: Path | str, inherited: _IgnoreLayers = ()) -> list[dic
 
 Folder and file nodes below *directory*, folders without listed files pruned.
 
+**`cancel_parses`** · `src/lib/mineru.py:46-51` · function · ×1 files · ×1 uses
+
+```python
+def cancel_parses() -> None
+```
+
+Set the cancel flag and stop every running parse.
+
 **`close_postgres_pool`** · `src/lib/postgres_pool.py:29-34` · function · ×1 files · ×1 uses
 
 ```python
@@ -1649,14 +1657,6 @@ def holds_root_document(folder: Path) -> bool
 ```
 
 Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder.
-
-**`kill_all_mineru_servers`** · `src/lib/mineru.py:30-40` · function · ×1 files · ×1 uses
-
-```python
-def kill_all_mineru_servers() -> None
-```
-
-Set the cancel flag and stop every registered server.
 
 **`kind_directory`** · `src/lib/workbench/__init__.py:41-43` · function · ×1 files · ×3 uses
 
@@ -1795,7 +1795,7 @@ def require_project(projects: ProjectStore, slug: str) -> None
 
 Raise ``ArchitectureNotFound`` unless *slug* is one of the user's projects.
 
-**`reset_cancel`** · `src/lib/mineru.py:43-44` · function · ×1 files · ×1 uses
+**`reset_cancel`** · `src/lib/mineru.py:54-55` · function · ×1 files · ×1 uses
 
 ```python
 def reset_cancel() -> None

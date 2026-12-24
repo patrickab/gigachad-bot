@@ -173,7 +173,7 @@ if [[ "$profile" == development ]]; then
 fi
 # A user unit started at boot has systemd's bare PATH, without the mise shims node lives behind. The backend runs the
 # factory CLI (src/lib/factory_cli.py), whose runners inherit this PATH: it needs ~/.local/bin/factory, bun (linuxbrew)
-# and pi (mise), as pi-host's unit gives them.
+# and pi (mise), as genai-host's unit gives them.
 export PATH="$root_dir/.venv/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:/home/linuxbrew/.linuxbrew/bin:$PATH"
 if ! command -v node >/dev/null; then
     printf 'error: node is not on PATH (%s); the C4 service cannot start\n' "$PATH" >&2

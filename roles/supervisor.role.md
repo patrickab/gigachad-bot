@@ -15,6 +15,6 @@ hide:
   harness:
     pi-bare:
       extensions:
-        - ../pi-host/extensions/user-memory.ts
+        - ../genai-host/extensions/user-memory.ts
         - ~/.pi/agent/factory/releases/current/src/pi/index.ts
 ---

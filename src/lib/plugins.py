@@ -9,7 +9,7 @@
 - Open pages hear `changed` (read the data again: a watched project file changed, or the server says so) and `reload`
   (a file of the plugin changed)
 - One host serves all backend workers: it runs in the plugin service, routes reach it through `lib.plugin_service`
-- The process has the rights of the backend's user: every route to it needs host access or pi-host's token
+- The process has the rights of the backend's user: every route to it needs host access or genai-host's token
 """
 
 from __future__ import annotations

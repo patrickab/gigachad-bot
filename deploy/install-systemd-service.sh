@@ -19,13 +19,13 @@ if [[ ! -x $backend ]]; then
     exit 1
 fi
 require_runner backend "${worktree}/run-backend.sh"
-require_runner pi-host "${script_dir}/run-production-pi-host.sh"
+require_runner genai-host "${script_dir}/run-production-genai-host.sh"
 require_runner "Pi engine" "${worktree}/run-pi-engine.sh"
 require_runner "preview gate" "${worktree}/run-preview-gate.sh"
 
 readonly units=(
     gigachad-bot.service
-    gigachad-bot-pi-host.service
+    gigachad-bot-genai-host.service
     gigachad-bot-pi-engine.service
     gigachad-bot-preview-gate.service
 )

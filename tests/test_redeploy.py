@@ -10,14 +10,14 @@ import pytest
 
 from tests.shell import REPOSITORY, environment_with, fake_command, run_script
 
-ACTIVE_UNITS = "gigachad-bot.service gigachad-bot-pi-host.service gigachad-bot-preview-gate.service"
+ACTIVE_UNITS = "gigachad-bot.service gigachad-bot-genai-host.service gigachad-bot-preview-gate.service"
 GIGACHAD_FILES = {
     "src/backend/server.py": "app = 1\n",
     "src/frontend/app/page.tsx": "page\n",
-    "pi-host/src/server.ts": "serve\n",
+    "genai-host/src/server.ts": "serve\n",
     "deploy/load-env.sh": (REPOSITORY / "deploy/load-env.sh").read_text(),
     "uv.lock": "locked\n",
-    "pi-host/package.json": '"harness-bridge": "workspace:*"\n',
+    "genai-host/package.json": '"harness-bridge": "workspace:*"\n',
     "bun.lock": "old\n",
 }
 
@@ -235,21 +235,50 @@ def test_landed_backend_change_restarts_the_backend(deployment: Deployment):
     assert deployment.calls("systemd-run") == []
     lines = report_lines(done)
     assert has_line(lines, "ran backend")
-    assert has_line(lines, "skipped pi-host: unchanged")
+    assert has_line(lines, "skipped genai-host: unchanged")
 
 
-def test_landed_pi_host_change_requests_the_deferred_restart(deployment: Deployment):
-    landed_commit = commit(deployment.landed, "pi-host/src/server.ts", "serve again\n")
+def test_landed_genai_host_change_requests_the_deferred_restart(deployment: Deployment):
+    landed_commit = commit(deployment.landed, "genai-host/src/server.ts", "serve again\n")
 
     done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
 
     assert done.returncode == 0, done.stderr
     report_file = done.stdout.splitlines()[0].removeprefix("report: ")
     [request] = deployment.calls("systemd-run")
-    assert "--unit=gigachad-bot-pi-host-restart" in request
-    assert request.endswith(f"restart-pi-host {report_file}")
-    assert "--user restart gigachad-bot-pi-host.service" not in deployment.calls("systemctl")
-    assert has_line(report_lines(done), "deferred pi-host")
+    assert "--unit=gigachad-bot-genai-host-restart" in request
+    assert request.endswith(f"restart-genai-host {report_file}")
+    assert "--user restart gigachad-bot-genai-host.service" not in deployment.calls("systemctl")
+    assert has_line(report_lines(done), "deferred genai-host")
+
+
+def test_deploy_replaces_the_former_pi_host_unit_before_the_backend_restarts(deployment: Deployment):
+    unit_dir = Path(deployment.environment["HOME"]) / ".config/systemd/user"
+    unit_dir.mkdir(parents=True)
+    former_unit = unit_dir / "gigachad-bot-pi-host.service"
+    former_unit.touch()
+    former_token = deployment.state / "pi-host.token"
+    former_token.parent.mkdir(parents=True)
+    former_token.write_text("shared\n")
+    installer = deployment.landed / "deploy/install-systemd-service.sh"
+    installer.write_text(f"#!/usr/bin/env bash\necho install-units >>{deployment.root}/log/systemctl\n")
+    installer.chmod(0o755)
+    git(deployment.landed, "add", "deploy")
+    git(deployment.landed, "commit", "-qm", "installer")
+    commit(deployment.landed, "genai-host/src/server.ts", "renamed\n")
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 11\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    assert not former_unit.exists()
+    assert not former_token.exists()
+    assert (deployment.state / "genai-host.token").read_text() == "shared\n"
+    assert has_line(report_lines(done), "skipped development")
+    calls = deployment.calls("systemctl")
+    steps = ["install-units", "--user disable --now gigachad-bot-pi-host.service", "--user restart gigachad-bot.service"]
+    assert [call for call in calls if call in steps] == steps
+    assert any("restart-genai-host" in call for call in deployment.calls("systemd-run"))
 
 
 def test_landed_commit_not_on_the_branch_is_refused(deployment: Deployment):
@@ -263,17 +292,17 @@ def test_landed_commit_not_on_the_branch_is_refused(deployment: Deployment):
     assert git(deployment.gigachad_origin, "rev-parse", "master") == origin_master
 
 
-def test_restart_job_restarts_pi_host_without_waiting_for_agents(deployment: Deployment):
+def test_restart_job_restarts_genai_host_without_waiting_for_agents(deployment: Deployment):
     """Live factory runners no longer hold the restart back: threads run in the Pi engine."""
     fake_command(deployment.root / "bin", "pgrep", "echo 2\n")
     report_file = deployment.root / "report.log"
 
-    done = deployment.run("restart-pi-host", str(report_file))
+    done = deployment.run("restart-genai-host", str(report_file))
 
     assert done.returncode == 0, done.stderr
-    assert "--user restart gigachad-bot-pi-host.service" in deployment.calls("systemctl")
+    assert "--user restart gigachad-bot-genai-host.service" in deployment.calls("systemctl")
     lines = report_file.read_text().splitlines()
-    assert has_line(lines, "ran pi-host")
+    assert has_line(lines, "ran genai-host")
 
 
 def test_full_deploy_restarts_the_backend_and_the_preview_gate(deployment: Deployment):
@@ -368,12 +397,12 @@ esac
 """,
     )
 
-    job = deployment.run("restart-pi-host", str(deployment.root / "report.log"))
+    job = deployment.run("restart-genai-host", str(deployment.root / "report.log"))
 
     assert job.returncode == 1, job.stderr
-    assert "--user restart gigachad-bot-pi-host.service" not in deployment.calls("systemctl")
+    assert "--user restart gigachad-bot-genai-host.service" not in deployment.calls("systemctl")
     [pending] = deployment.pending_failures.read_text().splitlines()
-    assert pending.startswith("failed pi-host")
+    assert pending.startswith("failed genai-host")
 
     landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "page 2\n")
     landed = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
@@ -396,7 +425,7 @@ esac
     )
 
 
-@pytest.mark.parametrize("entry", ["landed", "restart-pi-host"])
+@pytest.mark.parametrize("entry", ["landed", "restart-genai-host"])
 @pytest.mark.parametrize(
     ("is_unit_installed", "expected_line"),
     [
@@ -417,7 +446,7 @@ def test_missing_pi_engine_unit_fails_the_run(
         lines = report_lines(done)
     else:
         report_file = deployment.root / "report.log"
-        done = deployment.run("restart-pi-host", str(report_file))
+        done = deployment.run("restart-genai-host", str(report_file))
         lines = report_file.read_text().splitlines()
         assert deployment.pending_failures.exists() == is_failure_expected
 
@@ -425,22 +454,22 @@ def test_missing_pi_engine_unit_fails_the_run(
     assert done.returncode == (1 if is_failure_expected else 0), done.stderr
 
 
-def test_deploy_without_the_retired_engine_restarts_pi_host_cleanly(deployment: Deployment):
+def test_deploy_without_the_retired_engine_restarts_genai_host_cleanly(deployment: Deployment):
     """No retired engine unit and no thread move script: the Pi engine is the only engine a deploy reports."""
     uninstall_unit(deployment, "gigachad-bot-t3-engine.service")
-    commit(deployment.landed, "pi-host/src/server.ts", "serve again\n")
+    commit(deployment.landed, "genai-host/src/server.ts", "serve again\n")
     git(deployment.landed, "push", "-q", "origin", "master")
 
     full = deployment.run()
     report_file = full.stdout.splitlines()[0].removeprefix("report: ")
-    job = deployment.run("restart-pi-host", report_file)
+    job = deployment.run("restart-genai-host", report_file)
 
     assert full.returncode == 0, full.stderr
     assert job.returncode == 0, job.stderr
-    assert "--user restart gigachad-bot-pi-host.service" in deployment.calls("systemctl")
+    assert "--user restart gigachad-bot-genai-host.service" in deployment.calls("systemctl")
     assert deployment.calls("bun") == []
     lines = Path(report_file).read_text().splitlines()
-    assert has_line(lines, "ran pi-host")
+    assert has_line(lines, "ran genai-host")
     assert not has_line(lines, "failed")
     assert [line for line in lines if "engine" in line and " pi engine:" not in line] == []
 
@@ -529,7 +558,7 @@ def test_unit_installer_installs_the_current_units(tmp_path: Path):
     enable_call = next(call for call in (tmp_path / "systemctl.log").read_text().splitlines() if " enable " in call)
     assert set(enable_call.split()[2:]) == {
         "gigachad-bot.service",
-        "gigachad-bot-pi-host.service",
+        "gigachad-bot-genai-host.service",
         "gigachad-bot-pi-engine.service",
         "gigachad-bot-preview-gate.service",
     }

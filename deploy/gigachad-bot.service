@@ -1,24 +1,24 @@
 [Unit]
 Description=gigachad-bot FastAPI backend
-Wants=network-online.target gigachad-bot-pi-host.service
-After=network-online.target gigachad-bot-pi-host.service
+Wants=network-online.target gigachad-bot-genai-host.service
+After=network-online.target gigachad-bot-genai-host.service
 
 [Service]
 Type=exec
 WorkingDirectory=%h/git/gigachad-bot-prod
 Environment=GIGACHAD_ENV_FILE=%h/.config/gigachad-bot/env
 # The backend runs the factory CLI (~/.local/bin/factory, a bun script) and its runners inherit this PATH: bun
-# (linuxbrew), pi (mise's shims), as gigachad-bot-pi-host.service gives them. run-backend.sh adds the venv in front
+# (linuxbrew), pi (mise's shims), as gigachad-bot-genai-host.service gives them. run-backend.sh adds the venv in front
 Environment=PATH=%h/.local/bin:%h/.local/share/mise/shims:/home/linuxbrew/.linuxbrew/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/bin
-# Production's pi-host (gigachad-bot-pi-host.service), development's runs on the default 127.0.0.1:8300
-Environment=GIGACHAD_PI_HOST_URL=http://127.0.0.1:8301
-# Sandbox containers reach that pi-host's completion gateway (the AiB profiles default to development's 8300)
+# Production's genai-host (gigachad-bot-genai-host.service), development's runs on the default 127.0.0.1:8300
+Environment=GIGACHAD_GENAI_HOST_URL=http://127.0.0.1:8301
+# Sandbox containers reach that genai-host's completion gateway (the AiB profiles default to development's 8300)
 Environment=PI_GATEWAY_PORT=8301
 ExecStart=%h/git/gigachad-bot-prod/run-backend.sh --prod
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=30s
-# No NoNewPrivileges, PrivateTmp or UMask, like gigachad-bot-pi-host.service: the factory runners the backend starts
+# No NoNewPrivileges, PrivateTmp or UMask, like gigachad-bot-genai-host.service: the factory runners the backend starts
 # inherit them, `systemd-run --scope` does not undo them, and a runner needs the real /tmp, sudo and normal file modes
 
 [Install]

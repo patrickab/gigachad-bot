@@ -53,7 +53,7 @@ def repository_store() -> Iterator[MemoryRepositoryStore]:
 
 @pytest.fixture(autouse=True)
 def idle_all_threads_events(monkeypatch: pytest.MonkeyPatch) -> None:
-    """An all-threads engine stream that stays silent, so no thread socket's summary watch reaches pi-host."""
+    """An all-threads engine stream that stays silent, so no thread socket's summary watch reaches genai-host."""
 
     async def silent_events() -> AsyncIterator[engine.Event]:
         await asyncio.Event().wait()

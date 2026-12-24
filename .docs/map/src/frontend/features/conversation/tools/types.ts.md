@@ -27,7 +27,7 @@ A tool call and its run as a tool row reads them: Pi's protocol shapes (`feature
 | [`TextContent`](#interface-TextContent) | interface | ×3 | ×3 |  | `src/frontend/features/conversation/tools/types.ts:4` |
 | [`ImageContent`](#interface-ImageContent) | interface | ×2 | ×3 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`MediaImage`](#interface-MediaImage) | interface | ×0 | ×0 | A tool-result image stored under the sha256 of its bytes. | `src/frontend/features/conversation/tools/types.ts:7` |
-| [`ToolImage`](#interface-ToolImage) | type | ×0 | ×0 | An image block of a tool result: a stored one, or inline base64 when pi-host could not store it. | `src/frontend/features/conversation/tools/types.ts:9` |
+| [`ToolImage`](#interface-ToolImage) | type | ×0 | ×0 | An image block of a tool result: a stored one, or inline base64 when genai-host could not store it. | `src/frontend/features/conversation/tools/types.ts:9` |
 
 <a id="interface-ToolCall"></a>
 
@@ -83,4 +83,4 @@ A tool-result image stored under the sha256 of its bytes.
 export type ToolImage
 ```
 
-An image block of a tool result: a stored one, or inline base64 when pi-host could not store it.
+An image block of a tool result: a stored one, or inline base64 when genai-host could not store it.

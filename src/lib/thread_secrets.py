@@ -2,11 +2,11 @@
 
 - The user answers a request with a reference (`bw://<item>/<field>`, `op://<vault>/<item>/<field>`): `resolve`
   fetches the value from the Bitwarden (`bw`) or 1Password (`op`) CLI at the moment of use
-- Or with a literal value: the route hands it to pi-host, which holds it in memory; the row only records
-  `answered_by_value`, and `resolve` of such a handle is `SecretHandleUnusable` (only pi-host can answer it)
+- Or with a literal value: the route hands it to genai-host, which holds it in memory; the row only records
+  `answered_by_value`, and `resolve` of such a handle is `SecretHandleUnusable` (only genai-host can answer it)
 - A value is never stored, logged or returned anywhere but to `resolve`'s caller; answering fetches it once and
   discards it, so a reference that does not resolve is refused at once
-- `request` opens a request and waits for it (pi-host's `request_secret` tool, `backend.routes.tool_server`); one
+- `request` opens a request and waits for it (genai-host's `request_secret` tool, `backend.routes.tool_server`); one
   still open at its timeout is declined, so its card disappears
 - The CLIs run with this process's environment: `bw` needs `BW_SESSION` (an unlocked vault), `op` a signed-in session
   (`OP_SERVICE_ACCOUNT_TOKEN` or `OP_SESSION_<account>`). They never prompt and are killed after a timeout, so a
@@ -118,7 +118,7 @@ class ThreadSecrets:
         self._settle(thread_id, request_id, "answered", reference)
 
     def answer_by_value(self, thread_id: str, request_id: str) -> None:
-        """Settle an open request as answered with a value pi-host already holds; the value never comes here."""
+        """Settle an open request as answered with a value genai-host already holds; the value never comes here."""
         self._settle(thread_id, request_id, "answered", None, is_by_value=True)
 
     def decline(self, thread_id: str, request_id: str) -> None:
@@ -142,7 +142,7 @@ class ThreadSecrets:
         """The value behind the thread's request *handle* answered with a reference, fetched now.
 
         - `SecretRequestNotFound`: no such request of this thread
-        - `SecretHandleUnusable`: open, declined, or answered with a value (held by pi-host only)
+        - `SecretHandleUnusable`: open, declined, or answered with a value (held by genai-host only)
         - `SecretUnresolvable`: the CLI cannot fetch the reference now
         """
         with self._pool.connection() as connection:

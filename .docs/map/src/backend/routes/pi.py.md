@@ -30,7 +30,7 @@ Invariants:
 - [`src/lib/engine.py`](../../lib/engine.py.md)
 - [`src/lib/file_roots.py`](../../lib/file_roots.py.md)
 - [`src/lib/file_walk.py`](../../lib/file_walk.py.md)
-- [`src/lib/pi_host.py`](../../lib/pi_host.py.md)
+- [`src/lib/genai_host.py`](../../lib/genai_host.py.md)
 - [`src/lib/pi_models_json.py`](../../lib/pi_models_json.py.md)
 - [`src/lib/pi_pastes.py`](../../lib/pi_pastes.py.md)
 - [`src/lib/repository_index.py`](../../lib/repository_index.py.md)
@@ -156,7 +156,7 @@ ranks it), cut to *limit* when given.
 **`get_memory_topic`** · `src/backend/routes/pi.py:221-223` · function · ×0 files · ×0 uses
 
 ```python
-async def get_memory_topic(path: str | None = None) -> pi_host.Topic | JSONResponse
+async def get_memory_topic(path: str | None = None) -> genai_host.Topic | JSONResponse
 ```
 
 The user memory's topic *path* with its facts.
@@ -166,7 +166,7 @@ The user memory's topic *path* with its facts.
 **`get_memory_tree`** · `src/backend/routes/pi.py:215-217` · function · ×0 files · ×0 uses
 
 ```python
-async def get_memory_tree(path: str | None = None) -> list[pi_host.TopicNode] | JSONResponse
+async def get_memory_tree(path: str | None = None) -> list[genai_host.TopicNode] | JSONResponse
 ```
 
 The user memory's topics below *path*, the whole tree without it.
@@ -207,7 +207,7 @@ http_router
 **`post_memory_edit`** · `src/backend/routes/pi.py:227-229` · function · ×0 files · ×0 uses
 
 ```python
-async def post_memory_edit(request: MemoryEditRequest) -> pi_host.EditResults | JSONResponse
+async def post_memory_edit(request: MemoryEditRequest) -> genai_host.EditResults | JSONResponse
 ```
 
 Apply *edits* to the user memory as the user, one result per edit.

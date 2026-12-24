@@ -47,7 +47,7 @@ function runningSummary(threadId: string): ThreadSummary {
   }
 }
 
-/** How `/send` fails: engine still to be replaced, pi-host away, pi-host's answer lost after the message arrived, refused for good. */
+/** How `/send` fails: engine still to be replaced, genai-host away, genai-host's answer lost after the message arrived, refused for good. */
 type SendFailure = "outdated" | "unreachable" | "answer lost" | "refused"
 let sendFailure: SendFailure | null = null
 
@@ -72,7 +72,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     case "":
       return jsonResponse(runningSummary(threadId))
     case "/items":
-      if (userTexts === null) return refusal(503, "pi-host is not reachable")
+      if (userTexts === null) return refusal(503, "genai-host is not reachable")
       return jsonResponse({
         items: (userTexts[threadId] ?? []).map((text, index) => (
           { id: `u${index}`, turn: `t${index}`, at, type: "user", content: [{ type: "text", text }] }
@@ -91,7 +91,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
       if (sendFailure === "outdated") return refusal(503, { code: "engine_outdated", message: "The engine must be updated first" })
       if (sendFailure === "refused") return refusal(409, "The workspace ended")
       if (sendFailure === "answer lost") userTexts = { [threadId]: [`A note first\n\n${text}`] }
-      if (sendFailure !== null) return refusal(503, "pi-host is not reachable")
+      if (sendFailure !== null) return refusal(503, "genai-host is not reachable")
       sent.push({ threadId, text, mode })
       return new Response(null, { status: 204 })
     }
@@ -204,7 +204,7 @@ describe("useThreadFollowUps", () => {
 
   const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
-  it("repeats a send the outdated engine refused until it goes out, also when pi-host is away meanwhile", async () => {
+  it("repeats a send the outdated engine refused until it goes out, also when genai-host is away meanwhile", async () => {
     const followUps = await mountFailed("outdated", "outdated")
     const outdated = "The engine must be updated first. Your message is sent again automatically."
     expect(followUps.current).toMatchObject({ texts: ["go on"], waiting: outdated })
@@ -212,7 +212,7 @@ describe("useThreadFollowUps", () => {
     sendFailure = "unreachable"
     userTexts = null
     await pass(10_000)
-    const unreachable = "pi-host is not reachable. Your message is sent again automatically."
+    const unreachable = "genai-host is not reachable. Your message is sent again automatically."
     expect(followUps.current).toMatchObject({ texts: ["go on"], waiting: unreachable, isSending: false })
 
     sendFailure = null

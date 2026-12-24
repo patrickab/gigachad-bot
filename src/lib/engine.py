@@ -1,9 +1,9 @@
-"""The backend's one client of the agent engine: threads over pi-host's engine bridge (contract engine-client).
+"""The backend's one client of the agent engine: threads over genai-host's engine bridge (contract engine-client).
 
-- Speaks only pi-host's engine routes (contract engine-host-api): `POST /engine/call` runs one harness-bridge `Engine`
+- Speaks only genai-host's engine routes (contract engine-host-api): `POST /engine/call` runs one harness-bridge `Engine`
   method, `WS /engine/events` streams its `EngineEvent`s (one thread's, or every thread's through `?all=1`).
   A resume sends its cursor in a first `resume` frame (contract engine-events-resume), never in the URL
-- Reuses `lib.pi_host` for pi-host's URL, bearer token and HTTP plumbing, so pi-host stays configured in one place
+- Reuses `lib.genai_host` for genai-host's URL, bearer token and HTTP plumbing, so genai-host stays configured in one place
 - Maps harness-bridge shapes to the client's: `SessionSummary` -> `ThreadSummary` (`waiting` while a dialog is pending),
   send modes prompt/steer/followUp -> deliveries send/steer/queue; transcript items and events pass through as JSON
 - Errors map by the error body's `code`, never by status: `not_found` -> `ThreadNotFound`, `unsupported` ->
@@ -11,12 +11,12 @@
   `EngineOutdated`, others -> `EngineRejected`
 - Never checks thread ownership: callers do (contract thread-ownership)
 - `create_thread` sends the thread's role and deviations (contract thread-config), never a top-level harness, model or
-  thinking: pi-host resolves them from the places, `{}` starting the thread on the defaults
-- `resolve` asks pi-host's `POST /engine/resolve` what a role and deviations resolve to in a workspace, also whether its
+  thinking: genai-host resolves them from the places, `{}` starting the thread on the defaults
+- `resolve` asks genai-host's `POST /engine/resolve` what a role and deviations resolve to in a workspace, also whether its
   place wants a worktree of its own (`Resolution.worktree`); it writes nothing
-- `skills` and `skill` read the user's skill library (pi-host's `GET /engine/skills`), which no thread loads
+- `skills` and `skill` read the user's skill library (genai-host's `GET /engine/skills`), which no thread loads
 - `list_sessions` pages through every session the engine lists, for adoption (`lib.factory_sessions`)
-- `image` reads pi-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
+- `image` reads genai-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
 - `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
   is fetched once and kept current by the all-threads event stream; without it (tests, scripts) it asks per thread
 - `thread_usage` keeps each ended turn's usage in this process, so it asks the engine (`awaitTurn`) once per turn, a few at once; the
@@ -41,8 +41,8 @@ from pydantic import Field, JsonValue, TypeAdapter, ValidationError
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, ConnectionClosedError, InvalidStatus, WebSocketException
 
-from lib import pi_host
-from lib.pi_host import ContractModel
+from lib import genai_host
+from lib.genai_host import ContractModel
 from lib.thread_configs import Deviations
 from lib.upstream import TIMEOUT_SECONDS, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
@@ -50,7 +50,7 @@ log = logging.getLogger(__name__)
 
 LABEL = "engine"
 # Calls that wait on the harness (starting, forking or rewinding a session, a turn, a command) get longer than reads'
-# `TIMEOUT_SECONDS`, so the backend does not hang up on work pi-host's engine is still doing.
+# `TIMEOUT_SECONDS`, so the backend does not hang up on work genai-host's engine is still doing.
 HARNESS_TIMEOUT_SECONDS = 75.0
 _REPLY_WIDGET = "pi.widget/subagent-inspect"
 # Summaries one list asks for at once. Hundreds at once queue in the HTTP pool, whose waiters block the event loop for
@@ -63,7 +63,7 @@ USAGE_CONCURRENCY = 4
 OPEN_TURN_WAIT_SECONDS = 2.0
 # The thread directory's fill reads `list` in pages; the engine asks its runs per listed thread, so a page stays bounded.
 DIRECTORY_RETRY_SECONDS = 2.0
-# pi-host's status per error code (contract engine-host-api); used for codes arriving on the event socket.
+# genai-host's status per error code (contract engine-host-api); used for codes arriving on the event socket.
 ERROR_STATUS = {
     "invalid_input": 400,
     "not_found": 404,
@@ -90,11 +90,11 @@ DELIVERY_BY_MODE: dict[SendMode, str] = {"prompt": "send", "steer": "steer", "fo
 
 
 class EngineUnavailable(UpstreamUnavailable):
-    """The engine, or pi-host in front of it, does not answer."""
+    """The engine, or genai-host in front of it, does not answer."""
 
 
 class EngineUnreached(EngineUnavailable):
-    """The request never got to pi-host, so it had no effect: it may be repeated."""
+    """The request never got to genai-host, so it had no effect: it may be repeated."""
 
 
 class EngineOutdated(EngineUnavailable):
@@ -106,7 +106,7 @@ class EngineBadResponse(UpstreamContractError):
 
 
 class EngineRejected(UpstreamRequestFailed):
-    """The engine refused the request: `status` is pi-host's, `code` harness-bridge's `ErrorCode` (None when absent)."""
+    """The engine refused the request: `status` is genai-host's, `code` harness-bridge's `ErrorCode` (None when absent)."""
 
     def __init__(self, status: int, message: str, code: str | None = None) -> None:
         super().__init__(status, message)
@@ -390,8 +390,8 @@ def _error(code: object, message: str, capability: object = None, status: int | 
     return EngineRejected(status, message, code if isinstance(code, str) else None)
 
 
-def _rejection(exc: pi_host.PiHostRejected) -> Exception:
-    """pi-host's refusal `{error: {code, message, capability?}}` as the client's exception."""
+def _rejection(exc: genai_host.GenaiHostRejected) -> Exception:
+    """genai-host's refusal `{error: {code, message, capability?}}` as the client's exception."""
     error = exc.body.get("error") if isinstance(exc.body, dict) else None
     if not isinstance(error, dict):
         return EngineRejected(exc.status, str(exc))
@@ -402,19 +402,19 @@ def _rejection(exc: pi_host.PiHostRejected) -> Exception:
 async def _request(
     method: str, path: str, *, json: JsonValue = None, params: dict[str, str] | None = None, timeout: float = TIMEOUT_SECONDS
 ) -> httpx.Response:
-    """One request to pi-host's engine routes, its failures as the client's exceptions."""
+    """One request to genai-host's engine routes, its failures as the client's exceptions."""
     try:
-        return await pi_host._send(method, path, json=json, params=params, timeout=timeout)
-    except pi_host.PiHostUnreached as exc:
+        return await genai_host._send(method, path, json=json, params=params, timeout=timeout)
+    except genai_host.GenaiHostUnreached as exc:
         raise EngineUnreached(str(exc)) from exc
-    except pi_host.PiHostUnavailable as exc:
+    except genai_host.GenaiHostUnavailable as exc:
         raise EngineUnavailable(str(exc)) from exc
-    except pi_host.PiHostRejected as exc:
+    except genai_host.GenaiHostRejected as exc:
         raise _rejection(exc) from exc
 
 
 async def _call(method: str, *args: JsonValue, timeout: float = TIMEOUT_SECONDS) -> JsonValue:
-    """Run the engine's *method* with *args* through pi-host and return its `result`."""
+    """Run the engine's *method* with *args* through genai-host and return its `result`."""
     body: JsonValue = {"method": method, "args": list(args)}
     response = await _request("POST", "/engine/call", json=body, timeout=timeout)
     try:
@@ -496,7 +496,7 @@ async def create_thread(
 ) -> ThreadSummary:
     """A new thread in *cwd* of role file *role*, on what the places resolve with *deviations*.
 
-    pi-host's `role: null` is the empty definition (no tools, no extensions, no gateway), never what a user's thread
+    genai-host's `role: null` is the empty definition (no tools, no extensions, no gateway), never what a user's thread
     wants, so it is never sent.
     """
     request: dict[str, JsonValue] = {"role": role, "workspace": str(cwd), "deviations": deviations.as_json()}
@@ -539,9 +539,9 @@ class ThreadDefaults(ContractModel):
 
 
 class Resolution(ThreadDefaults):
-    """pi-host's resolve answer: what a thread runs on and where each value comes from; `version` is opaque.
+    """genai-host's resolve answer: what a thread runs on and where each value comes from; `version` is opaque.
 
-    `worktree`: the resolved place asks for a workspace of its own (contract places-worktree); a pi-host that does
+    `worktree`: the resolved place asks for a workspace of its own (contract places-worktree); a genai-host that does
     not answer it yet asks for none.
     """
 
@@ -615,7 +615,7 @@ class _Directory:
     """The summaries of the threads lists asked for, in memory: each fetched once, the all-threads event stream keeps them current.
 
     - A repeated thread list then costs no engine call. Asking `getSession` per thread on every list made each list hundreds
-      of calls, and the reloads after a backend restart queued them in pi-host until other calls timed out
+      of calls, and the reloads after a backend restart queued them in genai-host until other calls timed out
     - Lazy on purpose: the engine's paged `list` asks a run projection per listed thread, so filling every thread (hidden
       factory threads included) made thousands of engine calls per backend worker after each restart
     - The stream is opened before any fetch, so no change between the two is lost; an event outranks a fetch still in flight
@@ -1023,17 +1023,17 @@ def _connection_failure(exc: Exception) -> str:
 
 
 async def _connect_events(scope: dict[str, str], cursor: Cursor | None) -> ClientConnection:
-    """pi-host's event socket for *scope* (`session` or `all`), from after *cursor* when given.
+    """genai-host's event socket for *scope* (`session` or `all`), from after *cursor* when given.
 
     - A cursor travels in the first frame (contract engine-events-resume): in the URL a long thread's cursor makes
-      pi-host answer 431. Errors name neither URL nor cursor, they reach the browser as the thread's error
+      genai-host answer 431. Errors name neither URL nor cursor, they reach the browser as the thread's error
     """
     query = scope | ({"resume": "1"} if cursor is not None else {})
-    url = "ws" + pi_host.base_url().removeprefix("http") + "/engine/events?" + urlencode(query)
+    url = "ws" + genai_host.base_url().removeprefix("http") + "/engine/events?" + urlencode(query)
     try:
-        headers = {"Authorization": f"Bearer {pi_host.token()}"}
-    except pi_host.PiHostUnavailable as exc:
-        raise EngineUnavailable(f"{LABEL} events: pi-host has no token, is it running?") from exc
+        headers = {"Authorization": f"Bearer {genai_host.token()}"}
+    except genai_host.GenaiHostUnavailable as exc:
+        raise EngineUnavailable(f"{LABEL} events: genai-host has no token, is it running?") from exc
     try:
         socket = await connect(url, additional_headers=headers, max_size=None, compression=None, proxy=None)
     except (OSError, WebSocketException, TimeoutError) as exc:

@@ -3,9 +3,9 @@
 - Consumes Ollama's API at `config.OLLAMA_BASE_URL`: `/api/tags` (installed models) and `/api/show` (capabilities,
   context window), never starts Ollama
 - Provides `sync_pi_provider`, which writes the installed chat models into Pi's `models.json` (`pi_models_json`) so
-  pi-host's gateway serves `ollama/<tag>`, and returns their tags
+  genai-host's gateway serves `ollama/<tag>`, and returns their tags
 
-pi-host reloads `models.json` when it changes, so a newly pulled model is served after the next sync.
+genai-host reloads `models.json` when it changes, so a newly pulled model is served after the next sync.
 """
 
 from __future__ import annotations

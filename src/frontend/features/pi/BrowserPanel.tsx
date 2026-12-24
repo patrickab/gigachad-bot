@@ -2,7 +2,7 @@
 // - Pure view over `useThreadBrowser.tsx`'s `BrowserView`: the canvas it draws frames into, control status, take/release
 // - Reports whether it is shown from its own size (a hidden pinned tab is `display: none`, so 0x0): the stream runs only then
 // - The page's viewport follows the panel's aspect (debounced), so the canvas fills it; a frame of another size is fitted
-// - The stream pauses on the last image while the agent is quiet (pi-host); the tab's dot shows it acting, also while hidden
+// - The stream pauses on the last image while the agent is quiet (genai-host); the tab's dot shows it acting, also while hidden
 // - Input is mapped to page coordinates
 //   (`x * deviceWidth / canvas CSS width`) and sent only while this view holds control
 "use client"

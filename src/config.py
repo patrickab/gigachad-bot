@@ -50,7 +50,7 @@ def is_preview() -> bool:
 
 
 def own_threads_file() -> Path | None:
-    """The JSON list of the threads a preview may change, written by pi-host; None when threads are not restricted."""
+    """The JSON list of the threads a preview may change, written by genai-host; None when threads are not restricted."""
     path = os.environ.get("GIGACHAD_OWN_THREADS_FILE")
     return Path(path) if path else None
 
@@ -69,13 +69,13 @@ def is_cors_unsafe_for_production() -> bool:
 # The user-editable defaults in `model-defaults.yaml` name the helper models (small, vision). Chats, new threads and
 # the sandbox run on the user's most recently used model, the `last_model` user setting (`lib/user_settings.py`).
 # Nothing here may name a production model.
-# A model is a stored selector `<provider>/<model>`, answered by pi-host's gateway (`lib/completions.py`).
+# A model is a stored selector `<provider>/<model>`, answered by genai-host's gateway (`lib/completions.py`).
 MODEL_DEFAULT_KEYS = ("small_model", "vision_model")
 # Every test runs against this model, and it seeds a store that has no defaults yet.
 TEST_MODEL = "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
 
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
 
-# External MinerU OCR server (mineru.cli.fast_api). When unset, the backend
-# spawns one per parse from its own environment.
+# External MinerU server (`mineru-kit api-server`). When unset, the backend parses
+# locally, one MinerU process per PDF.
 MINERU_SERVER_URL = os.environ.get("MINERU_SERVER_URL")

@@ -23,7 +23,7 @@
 | [`latex.ts`](api/latex.ts.md)                     | LaTeX build, SyncTeX and template routes, typed by the backend's schema through `apiClient`. |
 | [`memory.ts`](api/memory.ts.md)                   | The host's user memory through the backend relay `/api/pi/memory/*` (contract user-memory-wiring); typed by the… |
 | [`models.ts`](api/models.ts.md)                   | Model catalog, model settings and prompt routes. |
-| [`pi.ts`](api/pi.ts.md)                           | Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi-host settings (`backend/routes/pi.py`). |
+| [`pi.ts`](api/pi.ts.md)                           | Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and genai-host settings… |
 | [`plugins.ts`](api/plugins.ts.md)                 | A project's plugins (`/api/plugins`): their list, a plugin's page and its actions. |
 | [`projects.ts`](api/projects.ts.md)               | Project, kanban card and project tab routes under /api/projects, typed by the backend's schema through `apiClient`. |
 | [`references.ts`](api/references.ts.md)           | Live chat references: attach any app or disk file by path, re-read on every send, and write a text reference back to… |

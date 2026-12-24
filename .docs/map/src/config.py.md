@@ -30,11 +30,11 @@ Provides:
 - [`src/lib/document_library.py`](lib/document_library.py.md)
 - [`src/lib/factory_preview.py`](lib/factory_preview.py.md)
 - [`src/lib/factory_sessions.py`](lib/factory_sessions.py.md)
+- [`src/lib/genai_host.py`](lib/genai_host.py.md)
 - [`src/lib/latex_templates.py`](lib/latex_templates.py.md)
 - [`src/lib/mineru.py`](lib/mineru.py.md)
 - [`src/lib/model_provider_store.py`](lib/model_provider_store.py.md)
 - [`src/lib/ollama_models.py`](lib/ollama_models.py.md)
-- [`src/lib/pi_host.py`](lib/pi_host.py.md)
 - [`src/lib/project_rename.py`](lib/project_rename.py.md)
 - [`src/lib/prompt_store.py`](lib/prompt_store.py.md)
 - [`src/lib/references.py`](lib/references.py.md)
@@ -58,7 +58,7 @@ Provides:
 | [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:63-65` |
 | [`is_development`](#interface-is_development) | function | ×1 | ×1 | Whether this process runs as a local development checkout. | `src/config.py:32-34` |
 | [`is_preview`](#interface-is_preview) | function | ×1 | ×1 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:47-49` |
-| [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, written by pi-host; None when threads are not restricted. | `src/config.py:52-55` |
+| [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, written by genai-host; None when threads are not restricted. | `src/config.py:52-55` |
 | [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty. | `src/config.py:37-39` |
 | [`REMOTE_ROOT`](#interface-REMOTE_ROOT) | constant | ×0 | ×0 |  | `src/config.py:11` |
 | [`TEMPLATES`](#interface-TEMPLATES) | constant | ×0 | ×0 |  | `src/config.py:16` |
@@ -177,7 +177,7 @@ Whether this backend runs in a preview, beside the instance that owns the real s
 def own_threads_file() -> Path | None
 ```
 
-The JSON list of the threads a preview may change, written by pi-host; None when threads are not restricted.
+The JSON list of the threads a preview may change, written by genai-host; None when threads are not restricted.
 
 <a id="interface-session_owner_login"></a>
 

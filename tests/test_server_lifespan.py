@@ -17,7 +17,7 @@ SYNC_DEPENDENCIES = {
         "database_url",
         "reset_cancel",
         "get_postgres_pool",
-        "kill_all_mineru_servers",
+        "cancel_parses",
         "close_postgres_pool",
     ],
     server.ollama_models: ["sync_pi_provider"],

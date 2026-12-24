@@ -186,7 +186,7 @@ async def get_models(store: Models) -> dict:
 # The libs never set `unavailable`; it stays out of the answer like `source` above.
 @router.get("/provider-usage", response_model=ProviderUsage, response_model_exclude_unset=True)
 async def get_provider_usage(refresh: bool = False) -> dict:
-    """Subscription rate-limit usage of Pi's login; `refresh` bypasses pi-host's 60 s cache."""
+    """Subscription rate-limit usage of Pi's login; `refresh` bypasses genai-host's 60 s cache."""
     with http_errors((UsageUnavailable, 502, None)):
         return await asyncio.to_thread(provider_usage, refresh)
 
@@ -222,9 +222,9 @@ async def save_model_tab_order(body: OrderBody, store: Models) -> dict:
 
 @router.get("/models/pi", response_model=PiCatalog)
 async def get_pi_models(refresh: bool = False) -> dict:
-    """Providers pi-host's gateway serves, and their models.
+    """Providers genai-host's gateway serves, and their models.
 
-    Reachability is part of the payload, never an HTTP error: pi-host can be
+    Reachability is part of the payload, never an HTTP error: genai-host can be
     stopped, and the settings panel renders that instead of failing to load.
     """
     return await asyncio.to_thread(pi_models.catalog, refresh=refresh)

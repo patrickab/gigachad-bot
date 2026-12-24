@@ -1,10 +1,10 @@
 [Unit]
-Description=gigachad-bot Pi engine (harness-bridge's Pi service running agent threads for pi-host)
+Description=gigachad-bot Pi engine (harness-bridge's Pi service running agent threads for genai-host)
 Wants=network-online.target
 After=network-online.target
 
 [Service]
-# Ready once the keeper has reached the service (systemd-notify, a child of the keeper): pi-host starts after that
+# Ready once the keeper has reached the service (systemd-notify, a child of the keeper): genai-host starts after that
 Type=notify
 NotifyAccess=all
 WorkingDirectory=%h/git/gigachad-bot-prod
@@ -22,7 +22,7 @@ RestartSec=5s
 # The first start after a deploy installs the workspace (bun install)
 TimeoutStartSec=5min
 TimeoutStopSec=10s
-# No NoNewPrivileges, PrivateTmp or UMask: like pi-host, the service runs the user's agents, which need the real /tmp,
+# No NoNewPrivileges, PrivateTmp or UMask: like genai-host, the service runs the user's agents, which need the real /tmp,
 # sudo and normal file modes
 
 [Install]

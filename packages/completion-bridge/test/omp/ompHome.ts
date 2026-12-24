@@ -39,8 +39,8 @@ export function createOmpHome(binds: { broker: string; gateway: string }): OmpHo
     environment: {
       PATH: join(directory, "bin"),
       PI_CONFIG_DIR: directory,
-      PI_HOST_OMP_BROKER_BIND: binds.broker,
-      PI_HOST_OMP_GATEWAY_BIND: binds.gateway,
+      GENAI_HOST_OMP_BROKER_BIND: binds.broker,
+      GENAI_HOST_OMP_GATEWAY_BIND: binds.gateway,
     },
     remove: () => rmSync(directory, { recursive: true, force: true }),
   };

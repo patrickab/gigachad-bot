@@ -24,7 +24,7 @@ _SECRET_NAMES = frozenset({
 })
 _OMP_SECRET_NAMES = ("agent.db", "models.yml")
 _PI_SECRET_NAMES = frozenset({"auth.json", "auth.json.lock"})
-_GIGACHAD_SECRET_NAMES = frozenset({"env", "pi-host.token"})
+_GIGACHAD_SECRET_NAMES = frozenset({"env", "genai-host.token"})
 
 
 def is_secret_path(path: Path) -> bool:

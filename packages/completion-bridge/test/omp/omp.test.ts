@@ -152,7 +152,7 @@ test("no bridge without the credential store", () => {
 });
 
 test("no bridge when switched off", () => {
-  expect(createOmpBridge({ environment: { ...ompHome().environment, PI_HOST_OMP_GATEWAY: "0" } })).toBeUndefined();
+  expect(createOmpBridge({ environment: { ...ompHome().environment, GENAI_HOST_OMP_GATEWAY: "0" } })).toBeUndefined();
 });
 
 // Starting, reusing and stopping the services

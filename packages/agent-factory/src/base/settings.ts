@@ -125,7 +125,7 @@ export interface AgentConfig {
   harnesses?: Partial<Record<Tier, string>>;
 }
 
-/** `connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's pi-host uses). */
+/** `connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's genai-host uses). */
 export type EngineConfig = { agents: boolean; agentDir?: string; stateDir?: string; piCommand?: string[] };
 
 const ENGINE_KEYS: readonly (keyof EngineConfig)[] = ["agents", "agentDir", "stateDir", "piCommand"];
@@ -260,7 +260,7 @@ export async function linkedCommit(name: string): Promise<string | null> {
   return (await linkTarget(name))?.split("/")[0] ?? null;
 }
 
-/** Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as pi-host names it. */
+/** Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. */
 export function repoDirName(repo: string): string {
   return `--${resolve(repo).replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}--`;
 }

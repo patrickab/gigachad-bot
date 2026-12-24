@@ -409,7 +409,7 @@ Two operations of the engine contract (`Engine`, from `harness-bridge`): `setAge
 
 ### Replace a session's setup (`setAgent`)
 
-`engine.setAgent(session, agent)` replaces the session's `AgentDefinition`, the one `createSession`'s `agent` set. Harness, model, thinking, workspace, title and history stay. gigachad's pi-host calls it when a thread's place changed.
+`engine.setAgent(session, agent)` replaces the session's `AgentDefinition`, the one `createSession`'s `agent` set. Harness, model, thinking, workspace, title and history stay. gigachad's genai-host calls it when a thread's place changed.
 
 ```ts
 // Before the next turn (see "Snapshot rule"):

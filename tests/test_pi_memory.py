@@ -1,4 +1,4 @@
-"""`/api/pi/memory/*`: the Memory window's host-only relay to pi-host's user memory routes (pi-host stubbed)."""
+"""`/api/pi/memory/*`: the Memory window's host-only relay to genai-host's user memory routes (genai-host stubbed)."""
 
 import json
 
@@ -8,7 +8,7 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes.pi import router
-from lib import pi_host
+from lib import genai_host
 from tests.support.routes import request_identity, route_client
 
 TREE = [
@@ -29,9 +29,9 @@ EDIT_RESULTS = {"results": [{"ok": True, "id": "f2"}, {"ok": True}, {"ok": False
 
 @pytest.fixture(autouse=True)
 def token_file(tmp_path, monkeypatch):
-    path = tmp_path / "pi-host.token"
+    path = tmp_path / "genai-host.token"
     path.write_text("secret-token\n")
-    monkeypatch.setenv("PI_HOST_TOKEN_FILE", str(path))
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
 
 
 class FakeHost:
@@ -49,7 +49,7 @@ class FakeHost:
 
 def _serve(monkeypatch, routes: dict[str, tuple[int, object]]) -> FakeHost:
     host = FakeHost(routes)
-    monkeypatch.setattr(pi_host, "_transport", httpx.MockTransport(host.handle))
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(host.handle))
     return host
 
 
@@ -66,7 +66,7 @@ def test_a_login_without_host_access_is_refused(monkeypatch):
     assert host.requests == []
 
 
-def test_pi_hosts_answers_pass_through_unchanged(monkeypatch):
+def test_genai_hosts_answers_pass_through_unchanged(monkeypatch):
     routes = {"GET /memory/tree": (200, TREE), "GET /memory/topic": (200, TOPIC), "POST /memory/edit": (200, EDIT_RESULTS)}
     host = _serve(monkeypatch, routes)
     edits = [
@@ -95,7 +95,7 @@ def test_pi_hosts_answers_pass_through_unchanged(monkeypatch):
         ("GET", "/memory/topic", 500, {"code": "corrupt", "message": "broken log"}),
     ],
 )
-def test_pi_hosts_error_status_and_body_pass_through(monkeypatch, method, path, status, body):
+def test_genai_hosts_error_status_and_body_pass_through(monkeypatch, method, path, status, body):
     _serve(monkeypatch, {f"{method} {path}": (status, body)})
 
     response = _client().request(method, f"/api/pi{path}", json={"edits": []} if method == "POST" else None)

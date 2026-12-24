@@ -1,6 +1,6 @@
 # `src/frontend/lib/client/api/pi.ts`
 
-Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and pi-host settings (`backend/routes/pi.py`).
+Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and genai-host settings…
 
 ## Directory
 

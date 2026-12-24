@@ -29,7 +29,7 @@ The contract every completion adapter fulfils: OpenAI's chat-completions JSON as
 | [`CompletionRequest`](#interface-CompletionRequest) | type | ×3 | ×6 |  | `packages/completion-bridge/src/contract.ts:47-58` |
 | [`StreamFailure`](#interface-StreamFailure) | type | ×3 | ×5 | A failure after the first chunk; always the last value of a stream. | `packages/completion-bridge/src/contract.ts:112` |
 | [`Completion`](#interface-Completion) | type | ×2 | ×2 |  | `packages/completion-bridge/src/contract.ts:70-87` |
-| [`CompletionBridge`](#interface-CompletionBridge) | interface | ×2 | ×3 | Completions plus the catalogue and the quota: what pi-host holds. | `packages/completion-bridge/src/contract.ts:139-149` |
+| [`CompletionBridge`](#interface-CompletionBridge) | interface | ×2 | ×3 | Completions plus the catalogue and the quota: what genai-host holds. | `packages/completion-bridge/src/contract.ts:139-149` |
 | [`CompletionMessage`](#interface-CompletionMessage) | type | ×2 | ×6 |  | `packages/completion-bridge/src/contract.ts:34-40` |
 | [`CompletionResult`](#interface-CompletionResult) | type | ×2 | ×2 |  | `packages/completion-bridge/src/contract.ts:114-118` |
 | [`TokenUsage`](#interface-TokenUsage) | type | ×2 | ×2 |  | `packages/completion-bridge/src/contract.ts:60-66` |
@@ -108,7 +108,7 @@ export type Completion
 export interface CompletionBridge extends Completer
 ```
 
-Completions plus the catalogue and the quota: what pi-host holds.
+Completions plus the catalogue and the quota: what genai-host holds.
 
 <a id="interface-CompletionMessage"></a>
 

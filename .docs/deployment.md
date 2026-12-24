@@ -73,7 +73,7 @@ Use the Arch package; the universal installer may not recognize Omarchy.
 
 - **Never use `run.sh` in production**: it installs dev dependencies, starts reload mode and a development frontend.
 - Services do not resync Python on restart.
-- Production sync includes local OCR. Leave `MINERU_SERVER_URL` unset unless you intend remote OCR.
+- PDFs are parsed locally, the first extraction downloads MinerU's models (about 2 GB) to `~/.mineru`. Leave `MINERU_SERVER_URL` unset unless you intend remote OCR.
 - Dictation runs `voxtype transcribe` on the backend host and uses that user's voxtype config (`~/.config/voxtype/config.toml`). Without voxtype on `PATH` the mic button answers 503.
 - **Never set `GIGACHAD_BASE_DIR`** in production artifacts: keep the shared default Documents mirror.
 
@@ -83,7 +83,7 @@ Use the Arch package; the universal installer may not recognize Omarchy.
 - Development launchers repair missing/outdated locks with `uv lock` (without `--upgrade`) or `npm install --package-lock-only`, then retry installation once. Review and commit regenerated locks with their manifests.
 - Production never regenerates locks; any other installation failure stops startup.
 - `run.sh` syncs Python once and exports `GIGACHAD_DEPS_SYNCED=1`, so `run-backend.sh`/`run-frontend.sh` skip their own sync (it would race on the shared venv).
-- Default groups (`dev`, `ocr`, `sandbox-plot`) come with every `uv sync` and `uv run`; production's `--no-dev` drops only `dev`, so `polars` stays.
+- Default groups (`dev`, `sandbox-plot`) come with every `uv sync` and `uv run`; production's `--no-dev` drops only `dev`, so `polars` stays.
 - `pyproject.toml` requires uv 0.13+ (`required-version`): an older uv refuses rather than rewriting `uv.lock`.
 - Development npm installs (`src/backend/install_deps.py`) run `npm ci` only when `package.json`, the lock or `.npmrc` changed since the last successful install (stamp: `node_modules/.gigachad-npm-inputs.sha256`). Production runs `npm ci` on every start.
 - `run.sh` installs the frontend once and exports `GIGACHAD_FRONTEND_DEPS_INSTALLED=1`, so `run-frontend.sh` skips it. A running install restarts the backend's reloader.
@@ -140,7 +140,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 
 ### Provision the systemd services
 
-1. Install the units (backend, pi-host, others) without starting them; enable lingering so services survive logout and start at boot:
+1. Install the units (backend, genai-host, others) without starting them; enable lingering so services survive logout and start at boot:
 
    ```bash
    "$PROD/deploy/install-systemd-service.sh"
@@ -152,8 +152,8 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 2. Only once configuration is ready, start and check:
 
    ```bash
-   systemctl --user start gigachad-bot-pi-engine.service gigachad-bot-pi-host.service gigachad-bot.service
-   systemctl --user status gigachad-bot.service gigachad-bot-pi-host.service
+   systemctl --user start gigachad-bot-pi-engine.service gigachad-bot-genai-host.service gigachad-bot.service
+   systemctl --user status gigachad-bot.service gigachad-bot-genai-host.service
    curl --fail --show-error http://127.0.0.1:8002/healthz
    ```
 
@@ -161,36 +161,36 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 
 - Runs `run-backend.sh --prod`: loads credentials/config, starts or reuses production PostgreSQL, serves loopback Uvicorn without reload.
 - Keep restart handling and stop timeout.
-- Runs the factory CLI per call (`src/lib/factory_cli.py`), so the unit has pi-host's `PATH` (`~/.local/bin/factory`, mise shims for `pi`, linuxbrew for `bun`; `run-backend.sh` adds the venv in front) and, like pi-host's unit, no `NoNewPrivileges`, `PrivateTmp` or `UMask`: the runners it starts inherit them and `systemd-run --scope` does not undo them.
+- Runs the factory CLI per call (`src/lib/factory_cli.py`), so the unit has genai-host's `PATH` (`~/.local/bin/factory`, mise shims for `pi`, linuxbrew for `bun`; `run-backend.sh` adds the venv in front) and, like genai-host's unit, no `NoNewPrivileges`, `PrivateTmp` or `UMask`: the runners it starts inherit them and `systemd-run --scope` does not undo them.
 - The CLI and its runners get the backend's environment without its database and service variables (`BACKEND_ONLY_ENV`).
 - A backend restart (deploy, crash, dev reload) loses a factory call in flight: the caller gets no answer, the CLI is killed with the unit (a dev reload leaves it to finish unanswered). Runners already started live on in their own systemd scope; one started without a scope (no user manager reachable) sits in the backend's cgroup and dies with it.
 - **Never bind FastAPI to a LAN, Tailnet or wildcard address.**
-- Starts after `gigachad-bot-pi-host.service`, reaching it via `GIGACHAD_PI_HOST_URL=http://127.0.0.1:8301`, set in its unit, **not** in `$ENV`: development's pi-host holds the default `127.0.0.1:8300`.
+- Starts after `gigachad-bot-genai-host.service`, reaching it via `GIGACHAD_GENAI_HOST_URL=http://127.0.0.1:8301`, set in its unit, **not** in `$ENV`: development's genai-host holds the default `127.0.0.1:8300`.
 - Starts the stateless LikeC4 service, points `C4_SERVICE_URL` at it, stops it on exit; `npm ci` against its lockfile on each start. If unavailable, architecture routes return 503, everything else works.
 
 Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not parse credentials).
 
-`gigachad-bot-pi-host.service`:
+`gigachad-bot-genai-host.service`:
 
-- Runner: `deploy/run-production-pi-host.sh` → `run-pi-host.sh`, `PI_HOST_PORT=8301` from the unit.
-- Development's pi-host (`run.sh`) restarts by itself once a commit in the main checkout changed `pi-host/`, `packages/` or `bun.lock`. For an uncommitted edit, `kill` the process listening on 8300: `run.sh` starts it again.
+- Runner: `deploy/run-production-genai-host.sh` → `run-genai-host.sh`, `GENAI_HOST_PORT=8301` from the unit.
+- Development's genai-host (`run.sh`) restarts by itself once a commit in the main checkout changed `genai-host/`, `packages/` or `bun.lock`. For an uncommitted edit, `kill` the process listening on 8300: `run.sh` starts it again.
 - Unit `PATH` includes mise shims (`pi`) and linuxbrew (`bun`).
-- Loads `~/.secrets` (gateway API-key providers) and `$ENV`; installs `pi-host/`'s locked dependencies when missing or older than its manifest or lockfile.
+- Loads `~/.secrets` (gateway API-key providers) and `$ENV`; installs `genai-host/`'s locked dependencies when missing or older than its manifest or lockfile.
 - Serves the completion gateway, the engine bridge to the Pi engine (with the moved and frozen threads of the threads store, below), the MCP tool server and auth; it runs no Pi session (threads run in the Pi engine's own unit) and no factory action (the backend runs the factory CLI).
-- Ordered after `gigachad-bot-pi-engine.service` (`Wants`, `After`), so the Pi engine's service answers before pi-host connects.
-- pi-host depends on completion-bridge, harness-bridge and memory-store as `workspace:*` (`packages/`): their changes land and deploy as gigachad's own.
-- Runs whatever `pi` is installed (no pin, mise updates Pi): `run-pi-host.sh` installs the Pi SDK of `pi --version` at start, and `GET /health` answers `{ok, piVersion}`.
-- Development and production pi-hosts share the token file `~/.local/state/gigachad-bot/pi-host.token` (`PI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, models), like `$ENV` and `~/.secrets`. `src/lib/host_access.py` hides that path.
+- Ordered after `gigachad-bot-pi-engine.service` (`Wants`, `After`), so the Pi engine's service answers before genai-host connects.
+- genai-host depends on completion-bridge, harness-bridge and memory-store as `workspace:*` (`packages/`): their changes land and deploy as gigachad's own.
+- Runs whatever `pi` is installed (no pin, mise updates Pi): `run-genai-host.sh` installs the Pi SDK of `pi --version` at start, and `GET /health` answers `{ok, piVersion}`.
+- Development and production genai-hosts share the token file `~/.local/state/gigachad-bot/genai-host.token` (`GENAI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, models), like `$ENV` and `~/.secrets`. `src/lib/host_access.py` hides that path.
 
-Tool server (MCP server `gigachad` inside pi-host, `pi-host/src/tools/`: the tools role files list as `serverTools`):
+Tool server (MCP server `gigachad` inside genai-host, `genai-host/src/tools/`: the tools role files list as `serverTools`):
 
-- Each pi-host runs its own, loopback only: development `127.0.0.1:8320` (`run-pi-host.sh` default), production `127.0.0.1:8321` (`GIGACHAD_TOOLS_PORT` in the unit).
-- Each calls its own backend's `/api/internal/tools/*` with pi-host's token: `GIGACHAD_BACKEND_URL`, development `http://127.0.0.1:8001`, production `http://127.0.0.1:8002` (unit). Unit values win over `$ENV`: never set either there.
-- Terminal token: `GIGACHAD_TOOLS_TOKEN` (role `supervisor`, every tool), as `export GIGACHAD_TOOLS_TOKEN=<random>` in `~/.secrets` (e.g. `openssl rand -hex 32`, or a command substitution reading the secret store). Both pi-hosts load it at start; unset or empty means no fixed token. Restart pi-host after a change.
-- Terminal Pi needs the same value in its own environment; its `~/.pi/agent/mcp.json` entry and the `tool-server-wake.ts` user extension target development's pi-host (`:8320`): see `pi-extensions/README.md`.
-- `terminal` needs `tmux`, `mkfifo`, `bash` and `cat` on pi-host's `PATH` (the unit's for production).
-- `web_search` reads `$PI_CODING_AGENT_DIR/web-search.json`, else `~/.pi/agent/web-search.json`: `searchRouting` required, `!command` and `$VAR` key sources refused. Providers' API keys must be in pi-host's environment (`~/.secrets` or `$ENV`), else every provider is unavailable.
-- `web_fetch` refuses only non-http(s) URLs: no SSRF guard (pi-host's own routes still need their tokens).
+- Each genai-host runs its own, loopback only: development `127.0.0.1:8320` (`run-genai-host.sh` default), production `127.0.0.1:8321` (`GIGACHAD_TOOLS_PORT` in the unit).
+- Each calls its own backend's `/api/internal/tools/*` with genai-host's token: `GIGACHAD_BACKEND_URL`, development `http://127.0.0.1:8001`, production `http://127.0.0.1:8002` (unit). Unit values win over `$ENV`: never set either there.
+- Terminal token: `GIGACHAD_TOOLS_TOKEN` (role `supervisor`, every tool), as `export GIGACHAD_TOOLS_TOKEN=<random>` in `~/.secrets` (e.g. `openssl rand -hex 32`, or a command substitution reading the secret store). Both genai-hosts load it at start; unset or empty means no fixed token. Restart genai-host after a change.
+- Terminal Pi needs the same value in its own environment; its `~/.pi/agent/mcp.json` entry and the `tool-server-wake.ts` user extension target development's genai-host (`:8320`): see `pi-extensions/README.md`.
+- `terminal` needs `tmux`, `mkfifo`, `bash` and `cat` on genai-host's `PATH` (the unit's for production).
+- `web_search` reads `$PI_CODING_AGENT_DIR/web-search.json`, else `~/.pi/agent/web-search.json`: `searchRouting` required, `!command` and `$VAR` key sources refused. Providers' API keys must be in genai-host's environment (`~/.secrets` or `$ENV`), else every provider is unavailable.
+- `web_fetch` refuses only non-http(s) URLs: no SSRF guard (genai-host's own routes still need their tokens).
 - Each keeps its own tool state in `GIGACHAD_TOOLS_STATE_DIR` (`tool-server.json`: bound thread tokens; `terminal/`: runs, tmux socket): development `~/.local/state/gigachad-bot/` (unset), production `~/.local/state/gigachad-bot/prod-tools/` (unit). A shared one would make each instance overwrite the other's tokens.
 
 Secret allow list (names agents may use through `terminal` `start` `secrets` and `list_secrets`):
@@ -201,57 +201,57 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
 - Role restriction: a sidecar `roles/<role>.secrets` lists the names that role may use, one per line; no sidecar means every allow-listed name. Terminal Pi (role `supervisor`) is never restricted.
 - Masking: `terminal` replaces every injected value in its logs, results, wake lines, exit reports and notices. It guards against accidental leakage only, not an agent that encodes a value on purpose or reads the allow-list file with its own shell.
 
-`gigachad-bot-pi-engine.service` (the Pi engine, the only engine of development and production: harness-bridge's Pi service, holding the Pi processes of every thread pi-host's engine bridge drives):
+`gigachad-bot-pi-engine.service` (the Pi engine, the only engine of development and production: harness-bridge's Pi service, holding the Pi processes of every thread genai-host's engine bridge drives):
 
-- How it starts: only as harness-bridge documents it (its README, "Pi engine"): `connectPi()` starts the service detached when none serves the state dir, with the caller's environment, and replaces an older idle one. The service lives in the cgroup of whoever called it, so the unit calls it first: `run-pi-engine.sh` installs the workspace when stale, exports the gateway variables (its Pi processes reach production pi-host's gateway) and runs pi-host's keeper `pi-host/src/engine/piService.ts`.
-- The keeper calls `connectPi()` on its defaults (agent dir `PI_CODING_AGENT_DIR`, may come from `$ENV`, else `~/.pi/agent`; state dir `<agent dir>/harness-bridge`), the same pi-host uses, then again every 15 s. It never exits on a failed connect (it logs and retries).
-- `Type=notify`: the unit is active once the keeper has reached a service; pi-host's unit starts after it (`Wants`, `After`), so pi-host connects to the unit's service instead of starting one.
+- How it starts: only as harness-bridge documents it (its README, "Pi engine"): `connectPi()` starts the service detached when none serves the state dir, with the caller's environment, and replaces an older idle one. The service lives in the cgroup of whoever called it, so the unit calls it first: `run-pi-engine.sh` installs the workspace when stale, exports the gateway variables (its Pi processes reach production genai-host's gateway) and runs genai-host's keeper `genai-host/src/engine/piService.ts`.
+- The keeper calls `connectPi()` on its defaults (agent dir `PI_CODING_AGENT_DIR`, may come from `$ENV`, else `~/.pi/agent`; state dir `<agent dir>/harness-bridge`), the same genai-host uses, then again every 15 s. It never exits on a failed connect (it logs and retries).
+- `Type=notify`: the unit is active once the keeper has reached a service; genai-host's unit starts after it (`Wants`, `After`), so genai-host connects to the unit's service instead of starting one.
 - `KillMode=process`: stopping or restarting the unit ends only the keeper; the service, its Pi processes and their turns keep running, and the next keeper connects to them. Ending the service itself ends every running turn (with an error): `systemctl --user kill gigachad-bot-pi-engine.service`, only by hand, when idle.
 - One service for development and production (they share `~/.pi/agent`): `run.sh` always starts it, the unit when installed (never stops it; a unit that does not start ends the run), else the script itself.
 - Who owns the service (the cgroup it lives in):
-  - pi-host restart or redeploy: the unit's service keeps running and stays the unit's.
-  - Service crash: the keeper starts a new one within 15 s. pi-host starts one itself when it needs the service first; that one lives in pi-host's cgroup and is ended by pi-host's next restart, until the next deploy (below) or a crash hands it back.
-  - harness-bridge update: the deferred pi-host job restarts the keeper right before pi-host (`ran pi engine: keeper restarted`). The new keeper replaces the older service once it is idle, from the unit, before pi-host can. A service running a turn refuses and stays: the keeper retries every 15 s, but pi-host, restarted meanwhile, may replace it first once idle (when the new harness-bridge serves a method the old one lacks); that one is pi-host's again.
-- Never restarts the service on a deploy or landing: full and landed master runs start the unit only when it is not active (`ran` / `skipped pi engine`); the pi-host job restarts only the keeper.
+  - genai-host restart or redeploy: the unit's service keeps running and stays the unit's.
+  - Service crash: the keeper starts a new one within 15 s. genai-host starts one itself when it needs the service first; that one lives in genai-host's cgroup and is ended by genai-host's next restart, until the next deploy (below) or a crash hands it back.
+  - harness-bridge update: the deferred genai-host job restarts the keeper right before genai-host (`ran pi engine: keeper restarted`). The new keeper replaces the older service once it is idle, from the unit, before genai-host can. A service running a turn refuses and stays: the keeper retries every 15 s, but genai-host, restarted meanwhile, may replace it first once idle (when the new harness-bridge serves a method the old one lacks); that one is genai-host's again.
+- Never restarts the service on a deploy or landing: full and landed master runs start the unit only when it is not active (`ran` / `skipped pi engine`); the genai-host job restarts only the keeper.
 - A unit that is not installed or does not come up: `failed pi engine` (a deploy failure).
 - Logs: the keeper to the journal; the service to `service.log` in the state dir.
 
-Threads store (old threads the Pi engine serves under their old ids; contract and module `pi-host/src/engine/threadsStore.ts`):
+Threads store (old threads the Pi engine serves under their old ids; contract and module `genai-host/src/engine/threadsStore.ts`):
 
-- One store for every pi-host of the host: `~/.local/state/gigachad-bot/threads` (`moved-threads.json`, `frozen-threads/`). pi-host only reads it; nothing writes it at runtime.
+- One store for every genai-host of the host: `~/.local/state/gigachad-bot/threads` (`moved-threads.json`, `frozen-threads/`). genai-host only reads it; nothing writes it at runtime.
 - Moved thread: an old thread a Pi session continues. It keeps its old id as an alias of the Pi session id and is served by Pi like a native Pi thread (history, title, marks, sending, steering, models).
 - Frozen thread: an old thread of a harness Pi does not serve (e.g. `claude-bare`) or without a Pi session. Listed, searchable by title, transcript and images readable; every change is refused as read-only.
 - Thread ids stay: links, owners, thread settings and tool grants keep working.
-- pi-host reads the store at start and after its engine bridge reconnects.
-- Frozen part missing or unreadable: pi-host starts, Pi threads work, frozen threads answer `unavailable`. A broken `moved-threads.json` makes every engine call answer `unavailable`.
-- Thread setup versions live in pi-host's `thread-config-versions.pi.json`: every moved thread gets its setup at its first turn on Pi.
+- genai-host reads the store at start and after its engine bridge reconnects.
+- Frozen part missing or unreadable: genai-host starts, Pi threads work, frozen threads answer `unavailable`. A broken `moved-threads.json` makes every engine call answer `unavailable`.
+- Thread setup versions live in genai-host's `thread-config-versions.pi.json`: every moved thread gets its setup at its first turn on Pi.
 
 A moved supervisor thread gets no factory notices:
 
 - Cause: its factory grant was bound under its old id; it gets a new grant, bound to its Pi session, at its first turn on Pi.
 - Fix: send the thread one message; the turn's setup refresh binds the new grant and notices arrive from then on.
-- Check: `~/.pi/agent/factory/supervisors/<thread id>.json` and pi-host's `factory-grants.json` (in the tool state dir) name the thread's Pi session as `engineSession`.
+- Check: `~/.pi/agent/factory/supervisors/<thread id>.json` and genai-host's `factory-grants.json` (in the tool state dir) name the thread's Pi session as `engineSession`.
 
-`redeploy.sh` and pi-host:
+`redeploy.sh` and genai-host:
 
 - Full deploy (`redeploy.sh`, no arguments, also started by `POST /api/deploy/redeploy`): every area; each run writes a report (below). Usage error exits 2, a failed step 1.
-- pi-host restart for a pi-host change is deferred: the backend restarts first and never waits for pi-host.
-  - Requested when `pi-host/` changed, the installed `pi --version` differs from `/health`'s, or pi-host is down.
-  - Request = `systemd-run --user --unit=gigachad-bot-pi-host-restart bash redeploy.sh restart-pi-host <report file>`; one job at a time (an active unit reports `deferred pi-host: already pending`).
-  - The job first restarts the Pi engine unit's keeper (no turn ends, see above), then restarts pi-host at once (it holds no agent runs: threads run in the Pi engine's unit, factory runners are the backend's) and waits up to 5 min for it to answer.
+- genai-host restart for a genai-host change is deferred: the backend restarts first and never waits for genai-host.
+  - Requested when `genai-host/` changed, the installed `pi --version` differs from `/health`'s, or genai-host is down.
+  - Request = `systemd-run --user --unit=gigachad-bot-genai-host-restart bash redeploy.sh restart-genai-host <report file>`; one job at a time (an active unit reports `deferred genai-host: already pending`).
+  - The job first restarts the Pi engine unit's keeper (no turn ends, see above), then restarts genai-host at once (it holds no agent runs: threads run in the Pi engine's unit, factory runners are the backend's) and waits up to 5 min for it to answer.
   - One pending job satisfies later requests. Without `pi` on `PATH` it fails at once.
 - A factory update restarts nothing: the backend runs the factory CLI once per call, so every call uses the release current at its start.
 - `redeploy.sh landed <gigachad|factory> <repo dir> <branch> <commit>`: deploys a landed plan (called by the factory's hook).
   - Refuses (exit 1) unless `<commit>` is an ancestor of `<branch>` in `<repo dir>`; pushes only `<commit>:refs/heads/<branch>` to `origin`.
   - Production follows `master`: another branch is pushed and the deploy skipped.
   - Range = what production runs (prod HEAD) .. `origin/master` after a fetch, so earlier pushed commits go out too.
-  - Areas of a gigachad range, first match per path: nothing, push alone (`src/frontend/`, `.docs/`, `tests/`, `factory/`, `factory.yaml`, top-level `*.md`) · pi-host (`pi-host/`) · backend (everything else). Factory kind: the factory update below.
-  - Any of backend/pi-host first updates the production clone (rebase, `uv sync`, `npm ci` on changed lockfiles).
-- Production never installs dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `src/c4/node_modules`, `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. A commit whose lockfiles differ from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. pi-host still installs on start.
+  - Areas of a gigachad range, first match per path: nothing, push alone (`src/frontend/`, `.docs/`, `tests/`, `factory/`, `factory.yaml`, top-level `*.md`) · genai-host (`genai-host/`) · backend (everything else). Factory kind: the factory update below.
+  - Any of backend/genai-host first updates the production clone (rebase, `uv sync`, `npm ci` on changed lockfiles).
+- Production never installs dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `src/c4/node_modules`, `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. A commit whose lockfiles differ from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. genai-host still installs on start.
   - The `agent-venv` overlay holds no console scripts: the main venv's are added to it, shebang pointed at the overlay's python.
   - After the switch production checks `.venv/bin/uvicorn --version`; when one fails it installs its own (`uv sync --frozen`) and reports it, and fails the run before any restart when that fails too.
-- Every mode takes `~/.local/state/gigachad-bot/deploy.lock` (waits), except `restart-pi-host`.
-- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, pi-host, pi engine). The deferred job appends its lines.
+- Every mode takes `~/.local/state/gigachad-bot/deploy.lock` (waits), except `restart-genai-host`.
+- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, genai-host, pi engine). The deferred job appends its lines.
 - The factory runs as a promoted release, not from a checkout. The running factory is `~/.pi/agent/factory/releases/current`, moved by `bun run promote` in `packages/agent-factory` (`rollback`, `release-status` beside it; `src/release.ts`). A landing that changes the package promotes it.
   - `~/.local/bin/factory` and `factory-mcp` point into `current`, and the backend runs the factory CLI per call (above), so a promotion reaches the next call without a restart.
   - One-time scripts are the promotion's: gigachad's own deploy runs none.
@@ -263,8 +263,8 @@ A moved supervisor thread gets no factory notices:
 | FastAPI | `127.0.0.1:8001` | `127.0.0.1:8002` |
 | LikeC4 | `127.0.0.1:8011` | `127.0.0.1:8012` |
 | PostgreSQL | `gigachad-dev` container/volume | `gigachad-prod` container/volume |
-| pi-host (completion gateway, usage, engine bridge) | `127.0.0.1:8300` (`run.sh`) | `127.0.0.1:8301`, same token file and `~/.pi/agent` |
-| pi-host's tool server (MCP) | `127.0.0.1:8320` | `127.0.0.1:8321` |
+| genai-host (completion gateway, usage, engine bridge) | `127.0.0.1:8300` (`run.sh`) | `127.0.0.1:8301`, same token file and `~/.pi/agent` |
+| genai-host's tool server (MCP) | `127.0.0.1:8320` | `127.0.0.1:8321` |
 | Pi engine | Socket in `~/.pi/agent/harness-bridge`, one service for both (the unit when installed) | Same |
 | Factory preview gate | `127.0.0.1:30185` | Same default, one instance per machine, behind Serve `:8445` |
 
@@ -272,7 +272,7 @@ On failure, read the logs; do not expose another listener:
 
 ```bash
 journalctl --user -u gigachad-bot.service -n 100 --no-pager
-journalctl --user -u gigachad-bot-pi-host.service -n 100 --no-pager
+journalctl --user -u gigachad-bot-genai-host.service -n 100 --no-pager
 journalctl --user -u gigachad-bot-pi-engine.service -n 100 --no-pager
 ```
 
@@ -460,7 +460,7 @@ systemctl --user restart gigachad-bot.service
 
 1. Update the production worktree and install locked dependencies.
 2. Confirm nonsecret `$ENV` and separate `~/.secrets`. `GIGACHAD_BASE_DIR` unset; `MINERU_SERVER_URL` unset when using local OCR.
-3. Provision sandbox/pi-host/factory services; pass sandbox doctor.
+3. Provision sandbox/genai-host/factory services; pass sandbox doctor.
 4. Start or restart the backend; verify loopback health.
 5. Publish private Serve ingress; verify from another permitted device.
 6. Deploy the frontend with the matching API base and authorized origin.
@@ -489,10 +489,10 @@ From a permitted Tailnet device:
 3. Send a disposable chat; verify `/api/chat` SSE streams and completes (health checks do not prove streaming).
 4. Refresh and reopen that chat (persistence), then delete it.
 5. Confirm `sudo ss -ltnp '( sport = :8002 or sport = :8301 or sport = :8321 )'` shows loopback only and `tailscale serve status` shows private ingress. **Never test with Funnel.**
-6. Check pi-host with its token (no `Origin` header: it refuses one); it answers the installed Pi version:
+6. Check genai-host with its token (no `Origin` header: it refuses one); it answers the installed Pi version:
 
    ```bash
-   curl --fail --show-error -H "Authorization: Bearer $(cat ~/.local/state/gigachad-bot/pi-host.token)" \
+   curl --fail --show-error -H "Authorization: Bearer $(cat ~/.local/state/gigachad-bot/genai-host.token)" \
      http://127.0.0.1:8301/health
    ```
 
@@ -502,7 +502,7 @@ From a permitted Tailnet device:
 
 Keep the private hostname and loopback port stable.
 
-1. `systemctl --user stop gigachad-bot.service`. If the rollback crosses a `pi-host/` change, also stop `gigachad-bot-pi-host.service` (it holds no agent runs: threads run in the Pi engine's unit).
+1. `systemctl --user stop gigachad-bot.service`. If the rollback crosses a `genai-host/` change, also stop `gigachad-bot-genai-host.service` (it holds no agent runs: threads run in the Pi engine's unit).
 2. Restore a known-good code revision in `$PROD` and its matching locked dependencies.
    - Restore configuration only if changed.
    - Restore database or mirror backups only when reverting data is necessary. **Do not overwrite newer user data merely to roll back code.**
@@ -510,13 +510,13 @@ Keep the private hostname and loopback port stable.
 3. Start the services and repeat loopback/Tailnet health checks:
 
    ```bash
-   systemctl --user start gigachad-bot-pi-host.service gigachad-bot.service
+   systemctl --user start gigachad-bot-genai-host.service gigachad-bot.service
    curl --fail --show-error http://127.0.0.1:8002/healthz
    ```
 
 4. Restore the matching frontend deployment, keeping its private API base and exact CORS origin. Restart the backend if its origin configuration changes.
 5. To withdraw ingress immediately: `tailscale serve off`. Restore it with the section 2 helper, **never by exposing the backend directly**.
-6. pi-host refuses a `pi` other than its revision's pin (`pi-host/package.json`): install that version (mise) before starting it. Its dependencies reinstall on start from the restored lockfile. A revision from before pi-host runs the OMP model source instead: reinstall that revision's units with its `deploy/install-systemd-service.sh` and disable `gigachad-bot-pi-host.service`.
+6. genai-host refuses a `pi` other than its revision's pin (`genai-host/package.json`): install that version (mise) before starting it. Its dependencies reinstall on start from the restored lockfile. A revision from before genai-host runs the OMP model source instead: reinstall that revision's units with its `deploy/install-systemd-service.sh` and disable `gigachad-bot-genai-host.service`.
 7. A revision from before the omp-web removal serves omp tabs through omp-web: reinstall that revision's units with its `deploy/install-systemd-service.sh`, start `gigachad-bot-omp-web.service`, `gigachad-bot-omp-web-host.service` and `gigachad-bot-omp-web-gate.service`, and restore Serve with its `deploy/tailscale-serve.sh 30179 8443`.
 
 Schema and sync after a code rollback:

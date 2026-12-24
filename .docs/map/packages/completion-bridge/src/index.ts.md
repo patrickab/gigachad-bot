@@ -1,6 +1,6 @@
 # `packages/completion-bridge/src/index.ts`
 
-completion-bridge: the seam between pi-host and whatever runs its chat completions. This entry (`completion-bridge`)…
+completion-bridge: the seam between genai-host and whatever runs its chat completions. This entry (`completion-bridge`)…
 
 ## Directory
 

@@ -23,8 +23,8 @@ Provides:
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/lib/factory_cli.py`](../../lib/factory_cli.py.md)
+- [`src/lib/genai_host.py`](../../lib/genai_host.py.md)
 - [`src/lib/git.py`](../../lib/git.py.md)
-- [`src/lib/pi_host.py`](../../lib/pi_host.py.md)
 - [`src/lib/plugin_service.py`](../../lib/plugin_service.py.md)
 - [`src/lib/plugins.py`](../../lib/plugins.py.md)
 - [`src/lib/postgres_pool.py`](../../lib/postgres_pool.py.md)
@@ -83,7 +83,7 @@ Provides:
 | [`post_ui_part`](#interface-post_ui_part) | function | ×0 | ×0 | Store a tool call's output for people in the thread; its subscribed sockets hear `ui_parts_changed`. | `src/backend/routes/tool_server.py:162-166` |
 | [`post_workspace_merge`](#interface-post_workspace_merge) | function | ×0 | ×0 | Merge the workspace without review and gates once the agent's running turn ended. | `src/backend/routes/tool_server.py:219-222` |
 | [`post_workspace_review`](#interface-post_workspace_review) | function | ×0 | ×0 | Start the review; its result reaches the agent and the merge follows by themselves (`lib.workspace_follow_ups`). | `src/backend/routes/tool_server.py:211-215` |
-| [`require_pi_host_token`](#interface-require_pi_host_token) | function | ×0 | ×0 | 401 unless the request carries pi-host's full bearer token; without a token file nobody is let in. | `src/backend/routes/tool_server.py:57-64` |
+| [`require_genai_host_token`](#interface-require_genai_host_token) | function | ×0 | ×0 | 401 unless the request carries genai-host's full bearer token; without a token file nobody is let in. | `src/backend/routes/tool_server.py:57-64` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:67` |
 
 <a id="interface-CommandAction"></a>
@@ -420,15 +420,15 @@ async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> St
 
 Start the review; its result reaches the agent and the merge follows by themselves (`lib.workspace_follow_ups`).
 
-<a id="interface-require_pi_host_token"></a>
+<a id="interface-require_genai_host_token"></a>
 
-**`require_pi_host_token`** · `src/backend/routes/tool_server.py:57-64` · function · ×0 files · ×0 uses
+**`require_genai_host_token`** · `src/backend/routes/tool_server.py:57-64` · function · ×0 files · ×0 uses
 
 ```python
-def require_pi_host_token(authorization: Annotated[str | None, Header()] = None) -> None
+def require_genai_host_token(authorization: Annotated[str | None, Header()] = None) -> None
 ```
 
-401 unless the request carries pi-host's full bearer token; without a token file nobody is let in.
+401 unless the request carries genai-host's full bearer token; without a token file nobody is let in.
 
 <a id="interface-router"></a>
 

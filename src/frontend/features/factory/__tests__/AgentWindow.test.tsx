@@ -110,10 +110,10 @@ const CASES: { name: string; handle: string; arrange: () => void; overview: RegE
     name: "a scout: its concern and report",
     handle: "scout:sc1",
     arrange: () => {
-      core.scout = { id: "sc1", concern: "Where do sessions live?", questions: [], state: "done", error: null, report: "In pi-host.", caller: { kind: "session", id: "p1" }, plan: null }
+      core.scout = { id: "sc1", concern: "Where do sessions live?", questions: [], state: "done", error: null, report: "In genai-host.", caller: { kind: "session", id: "p1" }, plan: null }
       core.waveList = waveList({})
     },
-    overview: /## Report\s+In pi-host\./,
+    overview: /## Report\s+In genai-host\./,
     sessionIds: [],
   },
 ]

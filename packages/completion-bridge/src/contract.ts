@@ -135,7 +135,7 @@ export type UsageLimit = { window: UsageWindow; label?: string; usedPercent: num
 export type UsageReport = { provider: string; limits?: UsageLimit[]; error?: { message: string; status: number } };
 export type UsageBody = { fetchedAt: string; reports: UsageReport[] };
 
-/** Completions plus the catalogue and the quota: what pi-host holds. */
+/** Completions plus the catalogue and the quota: what genai-host holds. */
 export interface CompletionBridge extends Completer {
   /** The models with a usable login. */
   models(): Promise<CompletionModel[]>;

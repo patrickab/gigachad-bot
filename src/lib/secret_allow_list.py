@@ -1,4 +1,4 @@
-"""The owner's allow list of secrets pi-host's tools may use by name, without asking (contract gigachad-tool-server).
+"""The owner's allow list of secrets genai-host's tools may use by name, without asking (contract gigachad-tool-server).
 
 - File `${GIGACHAD_SECRETS_FILE:-~/.config/gigachad/secrets.env}`, outside every repository; missing = empty list;
   re-read on every use, so an edit applies at once
@@ -6,7 +6,7 @@
   fetched at use through `lib.thread_secrets.fetch_reference`, anything else is the literal value
 - A file group or others may read or write, a malformed line or a repeated name refuses the whole file
   (`AllowListRefused`); its message names the file and the line number or mode, never a line's text (it may hold a value)
-- Role restrictions are pi-host's: this module knows every allow-listed name
+- Role restrictions are genai-host's: this module knows every allow-listed name
 """
 
 from __future__ import annotations
