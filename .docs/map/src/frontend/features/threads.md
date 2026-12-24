@@ -2,7 +2,9 @@
 
 Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
 
-An agent thread is a conversation with a coding agent, run by one of several harnesses (agent programs). This directory holds what all views of a thread share, such as status dots, usage, workspace state and secret requests, so that desktop and phone behave alike and no view needs to know a particular harness. A view holds a thread live while it is mounted; actions go to the backend as requests, and their effect comes back as live events on the thread. Messages written while the agent works wait in a queue in the browser and go out one per ended turn, even after the user switches tabs, but are lost on a page reload. A message whose send got no answer is repeated only after the backend shows that it did not arrive.
+An agent thread is a conversation with a coding agent, run by one of several harnesses (agent programs). This directory holds what all views of a thread share, such as status dots, usage, workspace state and secret requests, so that desktop and phone behave alike and no view needs to know a particular harness.
+
+A view holds a thread live while it is mounted; actions go to the backend as requests, and their effect comes back as live events on the thread. Removing turns is the exception: the engine announces no removed items, so the action reads the thread again. Messages the agent has not read yet wait in the engine's own queue and are listed above the message box. Only a message sent while the engine had to be replaced first is held in the browser: it goes out once a turn has ended, one per turn, even after the user switches tabs, but is lost on a page reload. A held message whose send got no answer is repeated only after the thread's items show that it did not arrive.
 
 ## Boundaries
 
@@ -12,10 +14,11 @@ An agent thread is a conversation with a coding agent, run by one of several har
 
 ## Where to change
 
-- Add a user action on a thread, such as another way to rewind or fork: `src/frontend/features/threads/useThread.ts`
+- Add a user action on a thread, such as another way to fork it or remove turns: `src/frontend/features/threads/useThread.ts`
 - Change what a session's status dot means or which one a group shows: `src/frontend/features/threads/threadSessions.ts`
 - Let a feature draw its own kind of transcript item: `src/frontend/features/threads/renderers.ts`
-- Change when held messages are sent, repeated or taken back: `src/frontend/features/threads/useThreadFollowUps.ts`
+- Change how unread messages are listed, edited or sent at once: `src/frontend/features/threads/PendingMessages.tsx`
+- Change when messages the engine could not take are sent, repeated or taken back: `src/frontend/features/threads/useThreadFollowUps.ts`
 
 ## Parent
 
@@ -23,27 +26,25 @@ An agent thread is a conversation with a coding agent, run by one of several har
 
 ## Contents
 
-| Name                                                          | Description |
-| ------------------------------------------------------------- | --- |
-| [`PendingMessages.tsx`](threads/PendingMessages.tsx.md)       | The messages an agent has not read yet, above a composer: the steers it takes next as one block, then the follow-ups in… |
-| [`SecretRequestCard.tsx`](threads/SecretRequestCard.tsx.md)   | The card in which a user answers or declines an agent's request for a secret such as a password or token. |
-| [`ThreadActivityLine.tsx`](threads/ThreadActivityLine.tsx.md) | What a thread's agent does right now, as one line above a composer: thinking, writing, the call it runs, a provider's… |
-| [`renderers.ts`](threads/renderers.ts.md)                     | The registry through which features add their own rendering for special items in an agent thread's transcript. |
-| [`skillText.ts`](threads/skillText.ts.md)                     | The skill block a sent message opens with (`thread_sends._expanded_skill`), split off and shown as the call the user… |
-| [`threadLists.ts`](threads/threadLists.ts.md)                 | Gives components the catalogue of available agent engines and their models. |
-| [`threadSessions.ts`](threads/threadSessions.ts.md)           | Gives components the live session lists and works out each session's status dot, including unread and cache state. |
-| [`threadUsage.ts`](threads/threadUsage.ts.md)                 | Gives components an agent thread's token and cost totals, kept current while the thread is shown. |
-| [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)         | Gives components the state of an agent thread's workspace and its preview, kept up to date by polling while in view. |
-| [`useThread.ts`](threads/useThread.ts.md)                     | Connects a view to one agent thread: its live transcript and status, and every action a user can take on it. |
-| [`useThreadFollowUps.ts`](threads/useThreadFollowUps.ts.md)   | Queues messages written while an agent is still working and sends them one by one as its turns end. |
-| [`useThreadSecrets.ts`](threads/useThreadSecrets.ts.md)       | Keeps the list of secrets an agent thread is asking for and sends the user's answers. |
-| [`useThreadShell.ts`](threads/useThreadShell.ts.md)           | Runs a shell command the user typed with `!` or `!!` in an agent thread's folder. |
+| Name                                                        | Description |
+| ----------------------------------------------------------- | --- |
+| [`PendingMessages.tsx`](threads/PendingMessages.tsx.md)     | The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now. |
+| [`SecretRequestCard.tsx`](threads/SecretRequestCard.tsx.md) | The card in which a user answers or declines an agent's request for a secret such as a password or token. |
+| [`renderers.ts`](threads/renderers.ts.md)                   | The registry through which features add their own rendering for special items in an agent thread's transcript. |
+| [`skillText.ts`](threads/skillText.ts.md)                   | Recognises the skill text a sent message starts with and shows it as the short `/skill:` call the user typed. |
+| [`threadLists.ts`](threads/threadLists.ts.md)               | Gives components the catalogue of available agent engines and their models. |
+| [`threadSessions.ts`](threads/threadSessions.ts.md)         | Gives components the live session lists and works out each session's status dot, including unread and cache state. |
+| [`threadUsage.ts`](threads/threadUsage.ts.md)               | Gives components an agent thread's token and cost totals, kept current while the thread is shown. |
+| [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)       | Gives components the state of an agent thread's workspace and its preview, kept up to date by polling while in view. |
+| [`useThread.ts`](threads/useThread.ts.md)                   | Connects a view to one agent thread: its live transcript and status, and the actions a user can take on it. |
+| [`useThreadFollowUps.ts`](threads/useThreadFollowUps.ts.md) | Holds messages the agent engine could not take in the browser and sends them one by one as the agent's turns end. |
+| [`useThreadSecrets.ts`](threads/useThreadSecrets.ts.md)     | Keeps the list of secrets an agent thread is asking for and sends the user's answers. |
+| [`useThreadShell.ts`](threads/useThreadShell.ts.md)         | Runs a shell command the user typed with `!` or `!!` in an agent thread's folder. |
 
 ## Imports from
 
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/contexts/`](../contexts.md)
-- [`src/frontend/features/conversation/tools/`](conversation/tools.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)
@@ -68,7 +69,6 @@ An agent thread is a conversation with a coding agent, run by one of several har
 | [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×4 | ×4 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:13-25` |
 | [`HarnessItem`](threads/renderers.ts.md#interface-HarnessItem) | type | ×2 | ×3 |  | `src/frontend/features/threads/renderers.ts:10` |
 | [`PendingMessages`](threads/PendingMessages.tsx.md#interface-PendingMessages) | function | ×2 | ×2 |  | `src/frontend/features/threads/PendingMessages.tsx:29-93` |
-| [`ThreadActivityLine`](threads/ThreadActivityLine.tsx.md#interface-ThreadActivityLine) | function | ×2 | ×2 |  | `src/frontend/features/threads/ThreadActivityLine.tsx:52-66` |
 | [`isEngineOutdated`](threads/useThreadFollowUps.ts.md#interface-isEngineOutdated) | function | ×2 | ×2 | Whether a send failed only because the engine must be replaced first: hold the message, it goes out afterwards. | `src/frontend/features/threads/useThreadFollowUps.ts:25-27` |
 | [`registerItemRenderer`](threads/renderers.ts.md#interface-registerItemRenderer) | function | ×2 | ×2 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
 | [`registerUiPartRenderer`](threads/renderers.ts.md#interface-registerUiPartRenderer) | function | ×2 | ×4 | Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool. | `src/frontend/features/threads/renderers.ts:41-43` |
@@ -145,12 +145,6 @@ export type HarnessItem
 
 ```tsx
 export function PendingMessages({ threadId, held = [], onEdit, touch = false }: PendingMessagesProps)
-```
-
-**`ThreadActivityLine`** · `src/frontend/features/threads/ThreadActivityLine.tsx:52-66` · function · ×2 files · ×2 uses
-
-```tsx
-export function ThreadActivityLine({ threadId, className }: { threadId: string; className?: string })
 ```
 
 **`isEngineOutdated`** · `src/frontend/features/threads/useThreadFollowUps.ts:25-27` · function · ×2 files · ×2 uses

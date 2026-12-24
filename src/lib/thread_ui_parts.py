@@ -4,7 +4,7 @@
 - Stored as the tool produced them, secrets already masked; never transcript items of the engine
   - Except NUL characters, which jsonb refuses: each is stored as U+FFFD
 - The only reader and writer of `thread_ui_parts`; rows go with their thread (`agent_threads`, `lib.thread_owners`)
-- Production runs several backend workers: every added part is a Postgres NOTIFY on `CHANNEL` (payload: the thread
+- Production runs several backend workers: every added or restored part is a Postgres NOTIFY on `CHANNEL` (payload: the thread
   id), which `changes()` listens to; `backend.routes.threads` relays it to sockets as `ui_parts_changed`
 - A part whose content object holds `contextPending: true` (`lib.thread_shell`'s `!` runs) waits for the thread's
   next send: `take_pending_context` clears the mark in one UPDATE, so of several workers only one gets each part
@@ -140,14 +140,26 @@ class ThreadUiParts:
         oldest_first = sorted(rows, key=lambda row: (row[0], row[1]))
         return [UiPart(call_id, tool, tool_call_id, at, content) for at, _, call_id, tool, tool_call_id, content in oldest_first]
 
+    def told_context(self, thread_id: str) -> list[UiPart]:
+        """The parts that went to the agent with a send, newest first."""
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                "SELECT call_id, tool, tool_call_id, at, content FROM thread_ui_parts"
+                " WHERE thread_id = %s AND content @> %s AND NOT content @> %s ORDER BY at DESC, seq DESC",
+                # A `!!` run is never sent: its `context` is false.
+                (thread_id, Jsonb({PENDING_CONTEXT_KEY: False}), Jsonb({"context": False})),
+            ).fetchall()
+        return [UiPart(*row) for row in rows]
+
     def restore_pending_context(self, thread_id: str, call_ids: list[str]) -> None:
-        """Mark taken parts pending again, for a send that failed."""
+        """Mark taken parts pending again, for a send that failed or was taken back."""
         with self._pool.connection() as connection, connection.transaction():
             connection.execute(
                 "UPDATE thread_ui_parts SET content = jsonb_set(content, %s, 'true')"
                 " WHERE thread_id = %s AND call_id = ANY(%s)",
                 ([PENDING_CONTEXT_KEY], thread_id, call_ids),
             )
+            connection.execute("SELECT pg_notify(%s, %s)", (CHANNEL, thread_id))
 
     @asynccontextmanager
     async def changes(self) -> AsyncIterator[AsyncIterator[str]]:

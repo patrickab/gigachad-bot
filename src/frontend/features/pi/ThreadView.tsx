@@ -15,7 +15,7 @@
 // - A Pi `/files` pick arriving live opens in the tab's file panel (`openFile.tsx`)
 // - The composer shows the thread's live state on every harness: its status lines (`agent-proc` stays `PiComposer`'s inline
 //   running control), its live notices after the view's own (an action runs a harness command or opens a link), and the
-//   messages the agent has not read yet (`PendingMessages`) under its activity (`ThreadActivityLine`). `editorText` stays null: no harness-neutral source
+//   messages the agent has not read yet (`PendingMessages`). `editorText` stays null: no harness-neutral source
 // - Data only through `features/threads`, except the command list (`fetchThreadCommands`), for which it has no hook yet
 "use client"
 
@@ -42,7 +42,6 @@ import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
 import { PendingMessages } from "@/features/threads/PendingMessages"
-import { ThreadActivityLine } from "@/features/threads/ThreadActivityLine"
 import { isEngineOutdated } from "@/features/threads/useThreadFollowUps"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
 import { isBtwCommand, parseSideQuestion } from "./btw"
@@ -503,7 +502,6 @@ export function ThreadView({
             disabled={!isLoaded}
             commands={readCommands ?? NO_COMMANDS}
             dialog={composerDialog(dialog)}
-            activity={<ThreadActivityLine threadId={threadId} />}
             pending={<PendingMessages threadId={threadId} held={followUps?.texts} onEdit={editTakenBack} />}
             notices={notices}
             statusLines={statusLines}

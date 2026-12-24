@@ -85,7 +85,7 @@ describe("memory rows", () => {
     expect(screen.getByText("list · gigachad-bot")).toBeTruthy()
     open(/list · gigachad-bot/)
     fireEvent.click(screen.getByRole("button", { name: "Result" }))
-    expect(screen.getByText("plans/ 2 memories")).toBeTruthy()
+    expect(document.querySelector(".pi-tool-call-output")?.textContent).toBe("plans/ 2 memories")
     expect(screen.queryByTestId("markdown")).toBeNull()
   })
 

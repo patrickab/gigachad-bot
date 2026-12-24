@@ -1,8 +1,8 @@
 # `genai-host/src/engine/ownThreads.ts`
 
-Keeps a preview copy of the app from changing the user's real threads: it may change only threads it created.
+Keeps a workspace's live preview from changing the user's real threads: it may change only threads it created.
 
-A preview of a factory change runs against the same agent engine as the real app, so it sees the owner's threads. This guard stands before every engine call of the preview: reading stays possible, a change to a foreign thread is refused in plain words.
+A live preview of a factory workspace runs against the same agent engine as the real app, so it sees the owner's threads. This guard stands before the engine calls of the preview's call route and tool server: reading stays possible, a change to a foreign thread is refused in plain words.
 
 Consumes:
 - The file GIGACHAD_OWN_THREADS_FILE names, a JSON list of thread ids

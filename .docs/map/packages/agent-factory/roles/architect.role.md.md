@@ -2,7 +2,7 @@
 
 Prompt, tools and answer format of the architect, the agent that defines the interfaces between a plan's parts.
 
-A plan consists of specifications, each built by its own wave (a set of tasks on one branch). The architect runs before those waves are orchestrated and writes contracts, the agreed interfaces between them, so that all can be built in parallel. It ends with its decisions and, per specification, which contracts it provides and consumes.
+A plan consists of specifications, each built by its own wave (a set of tasks on one branch). Where the plan's record asks for an architect, which is off by default, it runs before those waves are orchestrated and writes contracts, the agreed interfaces between them, so that all can be built in parallel. It ends with its decisions and, per specification, which contracts it provides and consumes.
 
 Consumes:
 - Model and thinking level from the factory at each run

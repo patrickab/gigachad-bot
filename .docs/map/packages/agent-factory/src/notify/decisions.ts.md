@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/notify/decisions.ts`
 
-Keeps the log of a supervisor's decisions and finds which open notice each one answers.
+Logs the decisions of a supervisor and its waves' orchestrators and finds the open notice each one answers.
 
 When a supervisor retries a wave or answers a coder, that settles a notice shown earlier. This file works out that notice from the current state, so clients can tie the answer to the question. The log also holds decisions the supervisor took on the owner's behalf.
 
@@ -13,7 +13,7 @@ Provides:
 - A session's decisions in the order they were taken
 
 Invariants:
-- Keys come from the notification code itself, never rebuilt here, so an answer names exactly the notice sent
+- Keys come from the notification code itself, never rebuilt here, but the answered key can be one never sent: a coder's question in an orchestrated wave or a block grouped with others reaches the supervisor under another key
 - The stored shape changes only by additions: gigachad-bot reads it
 - A task whose wave is no longer building answers its wave's notice, since the wave speaks for it then
 

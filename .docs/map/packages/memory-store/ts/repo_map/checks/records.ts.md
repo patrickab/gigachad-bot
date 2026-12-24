@@ -1,6 +1,31 @@
 # `packages/memory-store/ts/repo_map/checks/records.ts`
 
-What the map's store remembers about checks of its pages: the memory-store Log `checks.jsonl`, one item per checking…
+Remembers which pages of the repository map were checked, with which text and source, and which checks are still open.
+
+Without this memory a check run would check unchanged pages again and lose what an aborted run had started. A page is a file's note or a directory's overview.
+
+Consumes:
+- Stored notes and overviews and the content hashes of the map's files
+- The repository's map store, read and prepared through its shared log helpers
+
+Provides:
+- Whether a page counts as checked with the text and source it has now
+- Open and settled checks in the order they were started
+
+Invariants:
+- A check counts for exactly the text and source it was made on
+- A scout's checked pages, corrections and wrong documentation are stored in one append, together or not at all
+- A scout is recorded once; settling one without an open check throws
+- The log is read before each append, so a malformed log fails the write and is not rewritten
+
+State:
+- `checks.jsonl` in the repository's store directory, one item per checking scout, open while its settlement is null
+
+Facts:
+- Changing what a digest is computed from makes the stored checks count no longer
+- An overview's source digest covers the files of the map at any depth below the directory, so one changed file unchecks the overviews of all directories above it
+- Digests hold no version, author or time, so confirming a page keeps it checked
+- A noted file that is missing on disk is left out, as there is no source to compare with
 
 ## Directory
 

@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/pool/borrowed-folder.ts`
 
-A prepared folder (dependencies installed as for a coder) borrowed for one call, for the reading roles, whose own…
+Lends agents that only read a work folder with installed dependencies, for one command or one preview.
+
+Reading agents work in bare folders without dependencies, so they could not run a test or start the app there. This lends them a coder's kind of folder (a pi-slot) for the length of one call. It serves the `factory borrow` command and the preview app of a wave's final review.
+
+Consumes:
+- The pi-slot pool, leased as a child so that the borrow never queues
+- The core budget, in which a borrowed command is booked as an agent's probe
+- A callback from the caller that saves the work of a dead coder whose slot the borrow lands on
+
+Provides:
+- A folder at exactly the given commit, released when the call ends, also after an error
+- For a command: the same relative directory and the same `.deps` links as the caller's folder, and the command's exit code
+
+Invariants:
+- The lease is a child's: a borrower whose parent holds a slot could otherwise wait for that slot
+
+Facts:
+- Only the HEAD commit is there: uncommitted changes of the caller's folder are not tested
+- The folder is borrowed first and held while the command waits for its cores
+- At a full pool with no free slot to evict, the borrowed folder lies above the cap
 
 ## Directory
 

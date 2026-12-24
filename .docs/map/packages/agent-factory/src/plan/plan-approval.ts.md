@@ -2,7 +2,7 @@
 
 Turns an approved plan into work once its turn comes: its stores, a wave per specification and changed goals.
 
-Approving a plan in the brainstorm means: start when its turn comes. This step is safe to repeat and runs after every write of a plan or specification, after the architect, after each finished plan wave and after a landing; each run starts whatever has become possible since and completes a start that was cut off. It also carries out the user's own brainstorm edits.
+Approving a plan in the brainstorm means: start when its turn comes. This step is safe to repeat and runs after the user or the supervisor adds or edits a plan or specification, after the architect, after each finished plan wave and after a landing; each run starts whatever has become possible since and completes a start that was cut off. It also carries out the user's own brainstorm edits.
 
 Consumes:
 - The approved plan record and its specifications; their `from` links within the plan are the build order
@@ -17,11 +17,11 @@ Provides:
 - What an approved plan waits for, when its links hold it back
 - The refusal of an edit to a specification whose wave is reviewing, merging or merged
 - The refusal of changes to another brainstorm session's records, except parking, unparking or purging ideas
-- A single note to the supervisor when a plan can go no further
+- One note to the supervisor per stuck state, when specifications can get no wave and nothing of the plan runs; none while the plan has no wave or an architect is pending
 
 Invariants:
 - The plan record names its stores before any store, branch or wave of the start exists; every plan-level refusal comes before that
-- From reading the plan record to naming its stores the plan records lock is held; inside it only `factory_plans` may be written, since the lock is not reentrant
+- From reading the plan record to naming its stores the plan records lock is held; inside it no plan may be added and neither links nor approval written, since the lock is not reentrant
 - A wave's dependency commits are fixed when it is declared
 - Goals are rendered by one function at declaration and update: any difference between the two would change open waves' goals for no reason
 - One approval of a plan at a time, across processes
@@ -36,7 +36,7 @@ Facts:
 - A refusal of the plan's own is raised even when the plan would have to wait
 - Within a repository a dependent wave is declared at once and ordered by `after`; across repositories it waits until the other wave has merged
 - A cancelled wave still counts as its specification's wave: the specification gets no new one here
-- A brainstorm write is kept even when the plan then fails to start; the error says so
+- A brainstorm write is kept even when the plan then fails to start; `brainstorm.call` says so when the failure is a `FactoryError` and passes any other error on as it is
 - A failure to measure the input facts is logged as a tool failure and never fails the approval
 
 ## Directory

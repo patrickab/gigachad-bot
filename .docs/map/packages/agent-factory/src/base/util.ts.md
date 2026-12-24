@@ -14,7 +14,7 @@ Provides:
 
 Invariants:
 - Only Node built-ins, memory-store and pi-schema are imported, so every module can import this one
-- An unknown cost stays unknown and is never turned into zero
+- An unknown cost stays unknown when it is turned into cents or text; a cost missing in Pi's usage is read as zero
 
 Facts:
 - Pi's usage fields that are missing or not finite count as 0

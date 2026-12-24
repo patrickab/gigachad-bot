@@ -7,6 +7,7 @@ A workspace is a separate worktree an agent edits in. Selecting one starts the p
 Consumes:
 - The `preview` section of the workspace folder's `factory.yaml`, in its live variant
 - The ports, lock, process handling and state folder of `lib.factory_preview`, including many of its private helpers
+- The machine's `warmPreviews` setting, read at each selection before the lock is taken
 - The development database, copied when the section says `database: copy`
 
 Provides:
@@ -15,7 +16,7 @@ Provides:
 
 Invariants:
 - Ports, the agent's address and an empty-made database stay from the first selection until the preview is forgotten, also while it is stopped
-- At most two previews per repository run; a selection stops only the least recently selected others of its own repository
+- A selection leaves at most `warmPreviews` previews of its repository running, but always the selected one, and stops only the least recently selected others of that repository
 - Every start except a restart after a crash gets a fresh database copy; a stop or a failed start drops the copy
 - State is changed only under the lock shared with task previews
 
@@ -24,6 +25,7 @@ State:
 - One throwaway database per preview, `gigachad_preview_<key>` when it is a copy
 
 Facts:
+- A selection whose machine settings cannot be read fails before anything is started or stopped
 - The database copy runs outside the lock in its own process, this module started with `python -m`, which then starts the preview's processes: selecting does not wait for it
 - The copying process turns SIGTERM into an interrupt, so that a stop also cancels a running `CREATE DATABASE`
 - After a preview was ready, a process that runs but does not answer counts as reloading; only an ended process is a crash, and the next status call or selection restarts it

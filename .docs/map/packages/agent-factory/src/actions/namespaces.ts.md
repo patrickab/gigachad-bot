@@ -3,7 +3,7 @@
 Collects all factory actions into one table and runs any of them by name after checking its parameters
 Entry: Every factory action, called by name with JSON parameters
 
-This is the single door to the factory's commands: the command line, the agents' tool and other programs all go through it. A new group of actions becomes available by being listed here.
+This is the single door to the factory's actions: the command line, the agents' tool and other programs all go through it; the command line's `slot` and `borrow`, which run a shell command, are no actions and do not. A new group of actions becomes available by being listed here.
 
 Consumes:
 - The namespace value of each action module in this directory
@@ -24,7 +24,7 @@ Facts:
 - The order of the list is visible: it orders the action list, the tool description and the notices
 - A null parameter counts as absent, and a required repository left out becomes the caller's directory
 - An unknown field is refused with the valid ones named, so a caller can correct itself
-- Processes an action starts inherit the environment given by the caller; a host passes one without its secrets, and leaving it out hands on the whole process environment
+- Processes an action starts inherit the environment given by the caller, or the whole process environment without one; the `factory` command gives none, so gigachad's backend strips its secrets from the environment of the command itself; an architect gets the process environment either way
 
 ## Directory
 

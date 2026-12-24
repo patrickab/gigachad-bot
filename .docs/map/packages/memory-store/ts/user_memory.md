@@ -2,9 +2,9 @@
 
 Long-term memory about the user: a tree of topics with lasting facts that agents read and edit through tools.
 
-It gives agents lasting facts about the user, and gives people the same facts as markdown pages. Other packages import it through its own library entry; the package's main entry does not include it.
+It gives agents lasting facts about the user. Other packages import it through its own library entry; the package's main entry does not include it.
 
-Each topic is an append-only log of facts, and replaying the log gives the topic's current state (`topics.ts`). A thread's prompt receives the rules for remembering, every pinned topic in full and an index of all topics (`prompt.ts`), so the agent knows what it can look up. Its tool calls go through `tools.ts` to the editor (`edit.ts`), which checks all edits in memory before it writes under a lock: a topic with a failing edit is left untouched, and every edit is answered with one result line. The markdown pages are rendered only on request and do not follow edits by themselves.
+Each topic is an append-only log of facts, and replaying the log gives the topic's current state (`topics.ts`). A thread's prompt receives the rules for remembering, every pinned topic in full and an index of all topics (`prompt.ts`), so the agent knows what it can look up. Its tool calls go through `tools.ts` to the editor (`edit.ts`), which checks all edits in memory before it writes under a lock: a topic with a failing edit is left untouched, and every edit is answered with one result line.
 
 ## Boundaries
 
@@ -28,7 +28,7 @@ Each topic is an append-only log of facts, and replaying the log gives the topic
 | Name                                    | Description |
 | --------------------------------------- | --- |
 | [`edit.ts`](user_memory/edit.ts.md)     | Applies every change to the user's memory topics: adding, changing, moving, removing and purging facts and topics. |
-| [`index.ts`](user_memory/index.ts.md)   | Library entry of the user memory: the reads, edits, agent tools, prompt block and pages other packages may import. |
+| [`index.ts`](user_memory/index.ts.md)   | Library entry of the user memory: the reads, edits, agent tools and prompt block other packages may import. |
 | [`lines.ts`](user_memory/lines.ts.md)   | Formats what agents see of the user memory: the topic tree, a topic's facts and the result line of each edit. |
 | [`pages.ts`](user_memory/pages.ts.md)   | Renders the user memory as markdown pages for a person to read, one page per topic, and syncs them to a folder. |
 | [`prompt.ts`](user_memory/prompt.ts.md) | Holds the rules telling agents when and how to remember, and builds the memory part of a thread's prompt. |

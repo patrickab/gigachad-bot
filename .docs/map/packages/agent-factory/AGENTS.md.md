@@ -16,20 +16,20 @@ Provides:
 - The test policy: few tests, through the surface users rely on, faking only boundaries the factory does not own
 
 Invariants:
-- Nothing reaches a branch but one commit rebased onto its target that passed the gates on exactly that tree
+- Its rule that a branch gets nothing but one rebased commit gated on exactly that tree has exceptions in the code: a workspace landing with `skipGates` runs no gate, a plan's landing keeps all commits and merges a moved target in, and the rendered map and changelog join a landing after its gates
 - Whoever approves a change did not write it
 - The import order written here agrees with the tier table that `src/area-order.test.ts` enforces
 
 Facts:
-- Landed code runs nowhere until a release is promoted, so a reader of the previous release must still read what the new one writes, or rollback is lost
+- New runners start from the promoted release, not from landed code, so a reader of the previous release must still read what the new one writes, or rollback is lost
 - After a rollback a newer chat calls an older release, so the interfaces between releases must hold in both directions
-- A runner's command line is the only record of the release a wave runs on: spawning it through the `current` link would lose that and the release's protection from deletion
+- The factory reads the release a wave runs on from its runner's command line, which also protects that release from deletion: spawning the runner through the `current` link would lose both
 - A failed one-time format script is never run again: the old release stays current and the supervisor repairs by hand
 - A break in the brainstorm answer also raises the version of the waves listing, which nests it
 - Tests, test kits, scenarios and `scripts/` are exempt from the import order check
 - Plain `bun test` output is rewritten to a wrong summary by an output filter on some machines: single files are run with `env bun test <file>`
 - A module that imports a further function of Pi's library as a value must list it in `src/pi/test-preload.ts`, or tests fail on a missing export
-- An app preview with scratch state names its own variables in `FACTORY_SANDBOX_ENV`; its calls answer from recorded state and start no catch-up work
+- An app preview with scratch state names its own variables in `FACTORY_SANDBOX_ENV`; its reads answer from recorded state and start no catch-up work, while a landing or task it asks for runs for real
 
 ## Directory
 

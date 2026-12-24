@@ -2,7 +2,7 @@
 
 Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan.
 
-It covers either every finished wave (one batch of tasks each) or a single wave, which may still run. A thin reading part gathers records, facts and failure logs; a pure core turns them into the answer and hands the special sections to the neighbouring files.
+It covers either every finished wave with a kept record (one batch of tasks each) or a single wave, which may still run. A thin reading part gathers records, facts and failure logs; a pure core turns them into the answer and hands the special sections to the neighbouring files.
 
 Consumes:
 - Kept records of finished waves; a wave without one is computed now from its live state
@@ -14,7 +14,7 @@ Provides:
 - A core free of file access that also builds the answer's sample
 
 Invariants:
-- Null means unknown, never 0
+- An unknown cost or time is null, never 0, but a role's token, turn, failed-call and probe sums count a row without figures as 0; `lanes`, `trend` and `specifications` are null when they do not belong to the scope
 - Over all waves only kept records are used and no session file is read: this keeps the answer fast over the whole history
 - The machine samples read are those of exactly the window the answer names
 

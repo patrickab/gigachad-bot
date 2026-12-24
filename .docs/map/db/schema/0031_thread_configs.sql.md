@@ -8,7 +8,7 @@ Consumes:
 - The owner row of 0022_agent_threads.sql
 
 Provides:
-- The role and deviations the agent host resolves before every turn
+- The role and deviations the agent host resolves before it starts a turn; when that fails, the turn runs on the thread's previous setup
 
 Invariants:
 - An empty record follows the defaults in everything

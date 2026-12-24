@@ -19,7 +19,6 @@ Invariants:
 - This file reads the owner's instructions file and does not write, move or delete it
 
 Facts:
-- The writer texts are part of a tool description that agents pay for in context: keep them to short rules
 - Owner instructions over 2,000 characters after trimming fail with invalid_instructions instead of being cut
 - The owner's instructions are appended to the note guidance, not to the overview guidance
 - A missing or blank instructions file counts as no instructions

@@ -1,11 +1,11 @@
 # `src/frontend/lib/retryImport.ts`
 
-Retries loading a lazy code chunk, so a rebuild or deploy does not break a page that is open
+Retries loading a lazy code chunk, so a rebuild or deploy does not break a page that is open.
 
 While the dev server recompiles or a deploy swaps files, a chunk request can fail once and succeed moments later.
 
 Consumes:
-- Webpack's behaviour of forgetting a failed chunk, so calling the import again fetches it anew
+- Turbopack's behaviour of forgetting a failed chunk, so calling the import again fetches it anew
 
 Provides:
 - The loaded module, or the last error after five attempts with doubling pauses from 300 ms

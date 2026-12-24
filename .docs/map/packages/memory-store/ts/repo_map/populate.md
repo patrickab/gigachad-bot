@@ -33,11 +33,11 @@ A run first finds the files that need a note, measures their size and divides th
 | [`overview-views.ts`](populate/overview-views.ts.md) | Decides which directories need an overview and prepares the text a scout reads to write one. |
 | [`pack.ts`](populate/pack.ts.md)                     | Packs the source of a group of files into text parts small enough for an agent to read one per call. |
 | [`populate.ts`](populate/populate.ts.md)             | Runs `repo-map populate`: has a map's pages written and checked, the code explored on request, and the map rendered. |
-| [`report-block.ts`](populate/report-block.ts.md)     | The JSON block a scout ends its report with: the rules that ask for it, and the readers of the block and its values. |
+| [`report-block.ts`](populate/report-block.ts.md)     | Asks agents to end their report with a JSON block, and reads that block with errors that name the faulty place. |
 | [`report.ts`](populate/report.ts.md)                 | Formats what `repo-map populate` prints: the preview of a dry run and the final report of a run. |
 | [`scout-rounds.ts`](populate/scout-rounds.ts.md)     | Starts scouts (read-only agents) through the factory, awaits and checks them, and retries once what they missed. |
 | [`split.ts`](populate/split.ts.md)                   | Divides the files of a populate run into groups of related files, each about the size one scout can handle. |
-| [`test-support.ts`](populate/test-support.ts.md)     | Shared test helpers of populate: a fake `factory` command, and the notes and overviews its fake scouts write. |
+| [`test-support.ts`](populate/test-support.ts.md)     | Test helpers that replace the agent factory with a fake command and play the agents that write and check a map. |
 | [`types.ts`](populate/types.ts.md)                   | The data shapes the steps of a populate run hand to each other: sizes, groups, packs and scout outcomes. |
 
 ## Imports from

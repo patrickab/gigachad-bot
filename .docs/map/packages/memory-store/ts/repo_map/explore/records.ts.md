@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/repo_map/explore/records.ts`
 
-What the map's store remembers about exploring scouts: the memory-store Log `exploration-scouts.jsonl`, one item per…
+Remembers which agent explored what in a repository, so later runs skip finished work and collect open work.
+
+Consumes:
+- The repository's map store, read and prepared through its shared log helpers
+
+Provides:
+- Open and settled scouts of one exploration, in the order they were started
+- Whether a scout is known to any exploration of the repository
+
+Invariants:
+- A scout id is unique over the whole log, across explorations; recording it twice throws
+- A scout is open until its settlement is filled in one append; settling one that is not open throws
+- The log is read before each append, so a malformed log fails the write and is not rewritten
+
+State:
+- `exploration-scouts.jsonl` in the repository's store directory, one item per scout, shared by the repository's explorations
+
+Facts:
+- It holds which scout worked on what, and the workflow lists they made; findings, ranks and statuses live in the exploration itself
 
 ## Directory
 

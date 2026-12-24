@@ -50,7 +50,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`factory_revert.py`](lib/factory_revert.py.md)                 | Reverts a merged factory task's commit in its repository, so deleting the task also removes its code. |
 | [`factory_sessions.py`](lib/factory_sessions.py.md)             | Background job that turns agent sessions started in the terminal into the owner's threads in the app. |
 | [`factory_task_code.py`](lib/factory_task_code.py.md)           | Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree. |
-| [`file_roots.py`](lib/file_roots.py.md)                         | Guards and serves every access to the folders a user has mounted: listing, reading, writing and renaming their files. |
+| [`file_roots.py`](lib/file_roots.py.md)                         | Guards and serves access to the folders a user has mounted: listing, reading, writing and renaming their files. |
 | [`file_roots_repository.py`](lib/file_roots_repository.py.md)   | Stores which folders a user has mounted, as database rows per user. |
 | [`file_walk.py`](lib/file_walk.py.md)                           | Lists the files of a folder for the file tree and picker, leaving out git-ignored files, build output and app internals. |
 | [`file_watch.py`](lib/file_watch.py.md)                         | Watches a changeable set of files and folders on disk and reports each changed path live. |
@@ -81,8 +81,8 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`pi_models.py`](lib/pi_models.py.md)                           | Lists the models Pi can serve and translates the app's stored model names into the gateway's names |
 | [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Safely edits the provider list in Pi's model configuration file, `models.json` |
 | [`pi_pastes.py`](lib/pi_pastes.py.md)                           | Stores videos pasted into an agent chat inside the session's folder so the agent can look at them |
-| [`pi_session_files.py`](lib/pi_session_files.py.md)             | Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app |
-| [`plan_starts.py`](lib/plan_starts.py.md)                       | Approved plans whose start was missed (machine off, process died) start without any chat or client open: a background… |
+| [`pi_session_files.py`](lib/pi_session_files.py.md)             | Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app. |
+| [`plan_starts.py`](lib/plan_starts.py.md)                       | Background job that has the agent factory start approved plans whose start was missed. |
 | [`plugin_runner.py`](lib/plugin_runner.py.md)                   | Runs a plugin's server code in its project's own Python, and checks a plugin from the command line |
 | [`plugin_service.py`](lib/plugin_service.py.md)                 | Connects each backend worker to the one shared service that runs the project plugins |
 | [`plugins.py`](lib/plugins.py.md)                               | Finds the plugins of each project and starts, watches and stops the processes behind them |
@@ -299,7 +299,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`StatusLine`](lib/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/thread_tool_status.py:41-45` |
 | [`ThreadSecrets`](lib/thread_secrets.py.md#interface-ThreadSecrets) | class | ×1 | ×3 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:85-234` |
 | [`ThreadToolStatus`](lib/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×1 | ×3 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/thread_tool_status.py:60-109` |
-| [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:69-159` |
+| [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:69-171` |
 | [`ThreadWorkspace`](lib/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×2 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:372-392` |
 | [`ToolContext`](lib/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:31-44` |
 | [`ToolOptions`](lib/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:16-27` |
@@ -1514,7 +1514,7 @@ class ThreadToolStatus
 
 Every thread's tool-server status lines and notices; callers check thread ownership themselves.
 
-**`ThreadUiParts`** · `src/lib/thread_ui_parts.py:69-159` · class · ×1 files · ×3 uses
+**`ThreadUiParts`** · `src/lib/thread_ui_parts.py:69-171` · class · ×1 files · ×3 uses
 
 ```python
 class ThreadUiParts

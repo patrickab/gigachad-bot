@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/plan/plan-standing.ts`
 
-The standing of a brainstorm's plans: whether each is a draft, waits, may start, runs, landed, was cancelled or is…
+Decides where each plan stands: draft, waiting, ready, running, landed, cancelled or stuck, and why
+
+The start of plans, the notes to sessions and the answers shown to people all need the same judgement of a plan, so it is made in this one place. It combines the plan's approval, its links to other plans, its waves, its landings and its architect's turns, over all repositories the plan touches.
+
+Consumes:
+- The brainstorm's plan and specification records
+- The waves of every store the plan records name, read beforehand by the caller
+- Each store's recorded landing or failed landing, and the log of its architect, the agent that writes the contracts between its specifications
+- The same checks that refuse an approved plan's start
+
+Provides:
+- The standing of every plan of a brainstorm, with its links and whether each is fulfilled
+- A plan's coarse status from its stores and their waves
+
+Invariants:
+- Writes nothing
+- A plan has started once its record names a store; from then on its links no longer decide its state
+- Plan links form no loop: with one, the standings would wait for each other and never settle
+
+Facts:
+- A link is fulfilled once every store of the linked plan recorded a landing, also when a later wave reopened that plan; the plan's own `done` needs no wave declared since
+- A failed landing counts only while no wave of the plan ended after it, since a later end lands the plan again
+- A specification without any wave does not make a plan stuck: its wave may still be declared after another landing
+- A store without waves whose latest architect turn failed makes the plan stuck, unless another wave of the plan is open
+- A link to a deleted plan makes an approved plan stuck and is missing from the listed links
+- Judging a plan that may start checks its repositories with git, not only the records
 
 ## Directory
 

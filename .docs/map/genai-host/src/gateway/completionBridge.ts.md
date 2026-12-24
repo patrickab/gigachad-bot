@@ -1,6 +1,6 @@
 # `genai-host/src/gateway/completionBridge.ts`
 
-Chooses which coding harness runs model completions here: Anthropic through OMP when installed, the rest through Pi.
+Chooses which coding harness runs model completions here: Anthropic via OMP if set up and enabled, the rest via Pi.
 
 genai-host shares this one completion backend between its HTTP routes, the check of the preview model and its shutdown. OMP and Pi are the two agent harnesses the completion-bridge package has adapters for.
 

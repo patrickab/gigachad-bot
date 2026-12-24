@@ -48,7 +48,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`shareLinks.ts`](api/shareLinks.ts.md)           | Backend calls to create, check, revoke and open share links for documents and canvases. |
 | [`system.ts`](api/system.ts.md)                   | Backend calls for app config, user settings, provider usage, text recognition, dictation and redeploy. |
 | [`threadWorkspace.ts`](api/threadWorkspace.ts.md) | Backend calls to review, land, rename, preview and diff the code workspace of an agent thread. |
-| [`threads.ts`](api/threads.ts.md)                 | Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests. |
+| [`threads.ts`](api/threads.ts.md)                 | Backend calls for agent threads: start, send, interrupt, remove turns, fork, read transcripts and answer requests. |
 | [`uploads.ts`](api/uploads.ts.md)                 | Uploads, parses and deletes chat attachments, and keeps recent media in memory to avoid downloading it again. |
 | [`workbench.ts`](api/workbench.ts.md)             | Backend calls that prepare a file for the workbench editor and open the agent chat attached to it. |
 

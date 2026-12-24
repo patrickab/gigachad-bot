@@ -31,7 +31,7 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | ---------------------------------------------------------------- | --- |
 | [`card.ts`](base/card.ts.md)                                     | Defines the card: the one data shape in which every factory event is shown to people and clients. |
 | [`config.ts`](base/config.ts.md)                                 | Reads and checks a repository's factory.yaml and its role prompts, the rules a factory task is held to. |
-| [`control-group.ts`](base/control-group.ts.md)                   | The one reader of control groups (cgroup v2) and pressure files, and the one home of the factory's slice names. |
+| [`control-group.ts`](base/control-group.ts.md)                   | Reads from Linux control groups how much CPU and memory the factory's processes use, and names those groups |
 | [`decision-ask.ts`](base/decision-ask.ts.md)                     | Defines how an agent asks its supervisor for a decision: the fields, their validation and the plain-text form. |
 | [`dependency-checkouts.ts`](base/dependency-checkouts.ts.md)     | Gives a wave's worktrees read-only checkouts of the other repositories its plan depends on. |
 | [`draft.ts`](base/draft.ts.md)                                   | Drafts a first factory.yaml for a repository from the shipped template. |
@@ -40,12 +40,12 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`git.ts`](base/git.ts.md)                                       | The factory's git layer: reads branches, diffs and task state, snapshots work and removes worktrees. |
 | [`job.ts`](base/job.ts.md)                                       | The shared lifecycle of detached background jobs: start, state, listing, stop and the runner's end. |
 | [`lock.ts`](base/lock.ts.md)                                     | Pid locks of the factory's background runners and the one way such a runner is started. |
-| [`machine-sampler-runner.ts`](base/machine-sampler-runner.ts.md) | The machine sampler's process: `bun machine-sampler-runner.ts &lt;SamplerWatch as JSON>`, started by `startMachineSampler`… |
-| [`machine-sampler.ts`](base/machine-sampler.ts.md)               | The machine sampler: what one reading of the machine holds, the sample two successive readings make, and the start of… |
-| [`machine-usage.ts`](base/machine-usage.ts.md)                   | `runMeasured`, the one way to run a heavy command: the result of `runCommand`, and one `command` fact of what it cost. |
+| [`machine-sampler-runner.ts`](base/machine-sampler-runner.ts.md) | Background process that records the machine's load at a fixed interval while the factory works |
+| [`machine-sampler.ts`](base/machine-sampler.ts.md)               | Defines what a sample of the machine's load holds and starts the one background process that takes them |
+| [`machine-usage.ts`](base/machine-usage.ts.md)                   | Runs a heavy command such as a test run and records how much CPU time and memory it used |
 | [`models.ts`](base/models.ts.md)                                 | Keeps the user's list of models the factory may use, and the /factory models command that edits it. |
-| [`release-call.ts`](base/release-call.ts.md)                     | The one step into the CLI of a factory root (contract release-starts): a fresh process with that root's code. |
-| [`release-users.ts`](base/release-users.ts.md)                   | Marks of the processes that loaded the plugin from a release: a Pi session does not name the release in its command… |
+| [`release-call.ts`](base/release-call.ts.md)                     | Runs a factory action in a fresh process with the code of a chosen factory release |
+| [`release-users.ts`](base/release-users.ts.md)                   | Tracks which running processes use which published release of the factory, so none in use is deleted |
 | [`run-facts.ts`](base/run-facts.ts.md)                           | Records and reads the measurements of factory runs: launches, prompts, gates, waits, merges and machine use. |
 | [`run.ts`](base/run.ts.md)                                       | Runs the factory's external commands (gates, hooks, git) with timeouts, cancelling and a clean environment. |
 | [`session-move.ts`](base/session-move.ts.md)                     | Lets a Pi agent session resume in another work folder without losing its prompt cache. |
@@ -54,6 +54,10 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`store-test-kit.ts`](base/store-test-kit.ts.md)                 | Test helper that fills and reads memory stores directly on disk. |
 | [`store.ts`](base/store.ts.md)                                   | The factory's access to memory stores, where plans, briefs and their facts are kept. |
 | [`util.ts`](base/util.ts.md)                                     | Small helpers shared by the whole factory: its error type, id lookup, text formatting and usage sums. |
+
+## Entry points
+
+- [`packages/agent-factory/src/base/machine-sampler-runner.ts`](base/machine-sampler-runner.ts.md) — Process of the machine sampler, started with bun by the factory itself
 
 ## Imports from
 

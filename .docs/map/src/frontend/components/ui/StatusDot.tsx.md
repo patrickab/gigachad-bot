@@ -36,19 +36,18 @@ Facts:
 - [`src/frontend/features/pi/ThreadView.tsx`](../../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../../features/pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../../features/pi/usePiSidebar.tsx.md)
-- [`src/frontend/features/threads/ThreadActivityLine.tsx`](../../features/threads/ThreadActivityLine.tsx.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../features/threads/threadSessions.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusDot`](#interface-StatusDot) | function | ×15 | ×18 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
+| [`StatusDot`](#interface-StatusDot) | function | ×14 | ×17 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
 | [`StatusTone`](#interface-StatusTone) | type | ×8 | ×11 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
 
 <a id="interface-StatusDot"></a>
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:24-26` · function · ×15 files · ×18 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:24-26` · function · ×14 files · ×17 uses
 
 ```tsx
 export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?: boolean })

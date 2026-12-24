@@ -13,7 +13,7 @@ Provides:
 - The time in which no agent of the wave worked
 
 Invariants:
-- A task is free from its declaration and the completion of all its predecessors until it is done or cancelled
+- A task is free from its declaration and the completion of all its predecessors until it is done or cancelled, at the latest until the building window ends
 - A task whose predecessor never completes, or names no task, is never free and appears in no figure of free tasks
 - Coder figures are cut to the building window, idle time to the whole wave
 

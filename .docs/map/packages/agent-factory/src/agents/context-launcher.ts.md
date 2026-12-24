@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - System prompt, first message and the record of each part, for any launch context
-- A thread briefing: the system parts an engine thread's role file does not hold, sent in its first turn so a role's system prompt stays the same in every repository
+- A thread briefing: the system parts an engine thread's role file does not hold, sent in its first turn so that they do not make a role's system prompt differ between repositories; a repository's place file still can
 - The kind of each part (map, contracts, system prompt, brief, other) for the run facts
 
 Invariants:

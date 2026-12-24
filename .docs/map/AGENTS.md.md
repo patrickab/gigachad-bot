@@ -3,7 +3,7 @@
 The rules every coding agent follows here: dev server, testing, packages, and which document to read when.
 Entry: Working rules and documentation index for agents
 
-Agent threads of any role get this file as context, so it holds only what applies to every task and points to the runbooks under `.docs/` for the rest. It is also the index of the maintained documentation.
+Agent threads of any role get this file as context, so it keeps to working rules and points to the runbooks under `.docs/` for the rest. It is also the index of the maintained documentation.
 
 Consumes:
 - factory/gates.sh as the one check pipeline whose commands it documents
@@ -14,7 +14,7 @@ Provides:
 - The documentation index the README links to
 
 Invariants:
-- Every maintained document is listed in its table with what to read it for
+- Its table names the documents to read by topic; `.docs/database-setup.md` and `.docs/adr/` are missing from it
 
 Facts:
 - Exit status 75 of factory/gates.sh means a broken environment, not a failed test

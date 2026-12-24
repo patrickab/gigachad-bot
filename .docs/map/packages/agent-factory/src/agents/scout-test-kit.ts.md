@@ -1,6 +1,22 @@
 # `packages/agent-factory/src/agents/scout-test-kit.ts`
 
-Scouts without a run, for tests of what others make of a scout's record: a real one starts a runner, a pi-slot's host…
+Test helper that fakes scouts, the factory's read-only exploring agents, without starting a real agent
+
+A real scout starts several processes and costs about 2 s of CPU time. Tests of code that only reads a scout's record use this instead: the scout stays queued until the test ends it with a report of its choice.
+
+Consumes:
+- The replaceable runner path of the scout job
+- The shared test kit's scratch folder and polling
+
+Provides:
+- Scouts whose runner holds its lock and does nothing
+- A scout ended as done with a given report, as a real runner would leave it
+
+Invariants:
+- The undo that starting idle scouts answers must be called, else each later scout of the process gets the idle runner
+
+Facts:
+- Reporting waits for the scout's record first: its starter may not have written it yet
 
 ## Directory
 

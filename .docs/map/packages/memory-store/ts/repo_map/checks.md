@@ -23,10 +23,10 @@ A check first collects the agents an aborted run left open, then skips each page
 
 | Name                                       | Description |
 | ------------------------------------------ | --- |
-| [`check-pass.ts`](checks/check-pass.ts.md) | The check pass: scouts that did not write a page compare it with the source, correct it and answer verdicts. |
-| [`records.ts`](checks/records.ts.md)       | What the map's store remembers about checks of its pages: the memory-store Log `checks.jsonl`, one item per checking… |
-| [`types.ts`](checks/types.ts.md)           | Shapes shared by the check of a map's pages: records, verdicts and the check pass (no behaviour). |
-| [`verdicts.ts`](checks/verdicts.ts.md)     | Reads the verdicts of a checking scout: the last fenced `json` block of its report, as typed values. |
+| [`check-pass.ts`](checks/check-pass.ts.md) | Has agents that did not write the map's notes and overviews check them against the source and correct them. |
+| [`records.ts`](checks/records.ts.md)       | Remembers which pages of the repository map were checked, with which text and source, and which checks are still open. |
+| [`types.ts`](checks/types.ts.md)           | Shared data shapes for checking the repository map's pages: page states, verdicts, corrections, options and outcomes. |
+| [`verdicts.ts`](checks/verdicts.ts.md)     | Reads a checking agent's report on map pages into typed verdicts and refuses a malformed one. |
 
 ## Imports from
 

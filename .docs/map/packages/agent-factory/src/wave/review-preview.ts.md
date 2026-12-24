@@ -8,21 +8,23 @@ Consumes:
 - The review_preview declaration: start and stop commands, a ready timeout and globs of user-visible paths
 - The start command's contract: exit 0 and an http(s) URL as the last non-empty line of its stdout
 - A prepared folder borrowed at the reviewed commit, where both commands run
-- The caller's command executor, for start, browser close and stop alike
+- Two command executors of the caller: a cancellable one for start, and one a cancel neither prevents nor kills for browser close and stop
 
 Provides:
-- A wrapper that runs the review with the preview up and cleans up afterwards
+- A wrapper that runs the review with the preview up and cleans up afterwards, also after a cancel
 - The rule whether a wave's UI check is due
 - The reviewer's instructions on the preview, and the UI checks to record with the verdict
 
 Invariants:
-- Stop is asked for after every start, also a failed or timed-out one, and the review's browser is closed before it
-- The borrowed folder is given back only after stop; a review without a due UI check borrows none
+- Stop runs after every start, also a failed, timed-out or cancelled one
+- The borrowed folder is given back only after both stop and the browser close ended; a review without a due UI check borrows none
+- Stop and browser close start together: a stopped wave runner is killed after 10 s, and a stop queued behind a slow browser close would then never start
 - The reviewer gets the browser values only when the preview is ready
-- A due UI check is never silently skipped: a preview that did not come up, or a verdict without checks, is recorded as not checked with the reason
+- Unless the review is cancelled, a due UI check is never silently skipped: a preview that did not come up, or a verdict without checks, is recorded as not checked with the reason
 
 Facts:
-- The wave runner passes its cancellable executor: once the review is cancelled, browser close and stop are not started and report as killed, so the preview is left running in a folder that is given back
+- A cancel before the review began ends the request to the preview's URL, skips the review and answers null, so the clean-up starts within the runner's 10 s
+- A cancel does not cut short the borrow of the folder or the refresh of its packages before start
 - The commands get the wave's id as FACTORY_TASK_ID: a repository's script may rely only on it being unique to the reviewed checkout
 - Ready also requires one request to the URL to answer below 500; redirects are not followed and count as an answer
 - The folder's packages are refreshed before the start; a failing borrow or refresh fails the review instead of marking the preview not ready

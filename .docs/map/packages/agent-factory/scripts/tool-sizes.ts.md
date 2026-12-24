@@ -7,14 +7,14 @@ It loads the factory's real Pi extensions into a stand-in for Pi, once for the a
 
 Consumes:
 - The role table and the factory's Pi extensions for agents and for the supervisor
-- The launch values each role needs, written out in this script
+- The launch values of the roles, written out in this script for each role but the committer
 
 Provides:
 - A size in characters per tool and a total per role, counting name, description and parameters
 
 Invariants:
 - The home and agent directory variables are set before any factory module is imported, as some read the home at import
-- The stand-in defines every Pi member the extensions call: the type cast hides a missing one
+- The stand-in has to define the Pi members the extensions call while loading and at session start: it lacks `registerEntryRenderer`, so the script stops with a TypeError and prints no report, and the type cast hides that
 
 State:
 - A temporary home, agent directory and git repository, removed at the end
@@ -22,7 +22,7 @@ State:
 Facts:
 - A role added to the role table makes the script fail until its launch values are added here
 - The brainstorm tool is left out, as it registers only with a brainstorm store or a marked session
-- A tool shown as not measured is visible to the role but registered by Pi or another extension
+- Tools that Pi or another extension registers do not appear in the report: a role's tools are filtered to those the factory's extensions registered in the stand-in
 - Sizes are characters, not tokens
 
 ## Directory

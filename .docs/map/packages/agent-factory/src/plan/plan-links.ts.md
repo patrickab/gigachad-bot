@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/plan/plan-links.ts`
 
-The links between plans: how a plan record's `after` names the plans it waits for, and which written `after` is refused…
+Reads and checks the links by which one plan waits for others to land before it starts
+
+A plan's record can name other plans it must wait for, each with an optional reason. This file defines how such a link is written and refuses links that could never be fulfilled, before they are stored.
+
+Consumes:
+- The `after` lines of a plan record: `<plan record id>` or `<plan record id>: <reason>`
+
+Provides:
+- The links of a stored plan record, in stored order
+- The refusal of a malformed link, one to the plan itself, a repeated one, one to no live plan, and a loop of waiting plans, which it names
+
+Invariants:
+- Links form no loop: judging a plan's standing walks along them and relies on it
+- Imports nothing of the brainstorm or plan store code, because the brainstorm checks each written link here
+
+Facts:
+- A stored link can still name a plan deleted later; only a newly written list must name live plans
+- Reading a stored link that is malformed throws as well
 
 ## Directory
 

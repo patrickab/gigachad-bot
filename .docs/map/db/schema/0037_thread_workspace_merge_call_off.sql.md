@@ -1,17 +1,11 @@
 # `db/schema/0037_thread_workspace_merge_call_off.sql`
 
-Remembers that a user's message called off a merge and the thread's agent has not been told yet.
+Unused column for a merge the user called off before the thread's agent was told of it.
 
-The agent was told that the merge starts by itself. Without this mark it would go on believing that after the user stopped it.
+No code reads or sets the mark: when the user objects to a merge, the agent holds it with a tool of its own, which drops the pending step of 0034_thread_workspace_follow_ups.sql or marks the hold in it.
 
 Consumes:
 - The table of 0032_thread_workspaces.sql
-
-Provides:
-- A mark that stays set until a message with the notice reached the agent
-
-Invariants:
-- Written only by the thread workspaces library
 
 ## Directory
 

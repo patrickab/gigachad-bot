@@ -1,11 +1,11 @@
 # `packages/agent-factory/src/views/view-fixtures.ts`
 
-Test fixtures of the factory's views, the published sample answers and the check data for their shape.
+Ready-made example data for the factory's tests, and the sample answers that guard its published answer format.
 
-Tests take ready-made tasks, waves, plans, agents and workspaces from here. The same fixtures make one full sample answer per published action, from which the shape file is derived that catches a breaking change of an answer whose version was not raised.
+Tests take tasks, waves, plans, agents, proofs and workspaces from here. The same fixtures make one full sample answer per published action. From these a shape file is derived that catches a breaking change of an answer whose version was not raised.
 
 Consumes:
-- The factory's own pure builders (tree, agents table, brainstorm graph, insights), so samples match real answers
+- The factory's own pure builders (tree, agents table, brainstorm and work graphs, insights), so samples match real answers
 - The answer versions
 
 Provides:
@@ -15,12 +15,12 @@ Provides:
 
 Invariants:
 - Samples are deterministic (fixed ids and clock) and JSON-safe
-- With an unchanged version the committed key paths and types stay, so a removed or retyped path keeps failing; only a raised version replaces them, a lowered one is refused
+- With an unchanged version the committed key paths and types stay and new ones are added, so a removed or retyped path keeps failing; only a raised version replaces them, a lowered one is refused
 
 Facts:
 - After a change here run `scripts/answer-samples.ts`: it writes the samples to `answer-samples.ts`
 - Sample values fix the committed types: a workspace's `releasesAt` is a string here although the factory answers null
-- Each agent role launched in the insights sample needs a reading with known figures: a figure sampled only as null is committed as null, and a number there later counts as a retyped path
+- Agents, commands and optional objects in the samples carry known figures on purpose: a path sampled only as null is committed as null, and a value there later counts as retyped
 - Only the first wave of the insights sample has run facts, machine facts and kept task times; the second shows how a wave kept before them reads
 - The tree sample leaves workspace rows out on purpose, since the shape of the `now` rows is taken from wave rows
 - A single workspace answer carries no version field; its version is taken from the version table

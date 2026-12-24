@@ -11,24 +11,29 @@ Consumes:
 
 Provides:
 - One observable state per thread, shared by all its views
-- A re-read on request, which a caller needs after a rewind because the engine announces no removed items
-- A revision that counts loads and ended turns, on which derived reads such as usage are read again
+- A re-read on request, which a caller needs after removing turns because the engine announces no removed items
+- A revision that counts loads and ended turns, on which derived reads such as the context breakdown are read again
+- The thread's usage sums are told of each ended turn, each later load and each reconnect
 
 Invariants:
 - Events that arrive during a reload are held and applied after it, so none is lost or doubled
 - Each kind of read has a generation counter, and an outdated answer is dropped
+- An ended turn is counted into the usage sums when it arrives, not with its batch, so it is never added to sums read after it
 
 State:
 - A module-level registry of threads; entries stay registered after release, with their state reset
 
 Facts:
-- An open dialog is not among the reads of a reload: a view opened or reloaded while an extension waits for an answer shows the status `waiting` without the question
+- An open dialog is neither read nor kept by a reload: only a dialog event sets it again
+- After a failed reload the thread stays unloaded and holds its events until another reload succeeds
+- A summary read clears `error` only after a socket error; the error of any other failed read stays until a reload succeeds
 - Events are applied in one batch per display frame, so a burst of deltas renders once
 - 409 from checkpoints or pending messages means the harness lacks them and reads as none; a failed context-usage read is ignored
 - Notices show for 6 s and come only from live events, so a reload never repeats them
 - An imported thread's earlier history is read again on every summary change, which only follows the display: continuing the thread uses the engine's copy from the import
 - A new or forked thread is seeded with its summary, so its first view is not empty while the subscription reads
 - UI parts and tool status are kept across reloads and placed again, so they do not wait for their re-read
+- The agent's activity is cleared while the connection is not open; the next subscription brings the current one
 
 ## Directory
 
@@ -56,7 +61,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×18 | ×41 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
+| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×17 | ×39 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
 | [`liveThread`](#interface-liveThread) | function | ×10 | ×11 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:84-91` |
 | [`LiveNotice`](#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:45-50` |
 | [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:65-71` |
@@ -66,7 +71,7 @@ Facts:
 
 <a id="interface-LiveThreadState"></a>
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×18 files · ×41 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×17 files · ×39 uses
 
 ```ts
 export interface LiveThreadState

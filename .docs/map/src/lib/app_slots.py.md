@@ -8,6 +8,7 @@ Starting a full app for every agent that wants to look at its change is slow and
 Consumes:
 - The `preview` section of the claiming worktree's `factory.yaml`: which processes an app runs, its sync rules, `on_claim` commands and version URL
 - `lib.factory_preview` for ports, databases, process handling, readiness and the global lock, private helpers included
+- The machine's `app...Mb` settings: what a starting app takes and below which free memory unused apps are compressed or ended
 - git worktrees and `commit-tree` for the checkout and the snapshot of uncommitted files
 - A systemd user manager for one slice per slot; without it processes run as plain children and are never frozen
 - `/proc/meminfo` and `/proc/pressure/cpu` to decide whether another app may start cold
@@ -19,6 +20,7 @@ Provides:
 
 Invariants:
 - Whoever needs both locks takes the slot's lock file before the global one, and nothing slow runs under the global one
+- The machine's settings are read once at the start of a claim or upkeep run, before a lock is taken or a slot touched
 - A slot's path never changes, because a dev server's build state is tied to it
 - The claimant's branch, index and files stay untouched: the snapshot uses a copy of its index
 - A holder name is good for one claim: a release without an app marks it released and ends any claim of it still running
@@ -29,13 +31,13 @@ State:
 - A `<key>.lock` file per slot beside its directory, and `released-<hash>` marks kept for a day
 
 Facts:
+- While the machine's settings cannot be read, every claim fails and upkeep does nothing; refresh, visit and release still work
 - A failed switch keeps the claim; the packages, fresh data or `on_claim` it left undone are recorded and made up by the next switch
 - A claim lapses after 30 minutes without use or when its recorded holder process is gone
 - Snapshot commits have fixed dates, so a refresh without edits yields the same commit and switches nothing
 - A slot must be thawed before anything starts in its slice, else the start hangs
 - A warm app that never serves the new commit is restarted cold once before the claim fails
 - A cold start beside an app in use waits up to two minutes for memory and CPU; the first app of a pool always starts
-- The memory thresholds were measured on this app, 7 to 8 GB while starting
 
 ## Directory
 

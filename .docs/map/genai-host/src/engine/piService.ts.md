@@ -3,24 +3,25 @@
 Small keeper process that starts the shared agent engine and brings it back when it crashed or is outdated.
 Entry: Pi engine keeper process
 
-The engine belongs to the service unit of the process that starts it. If genai-host did that, its next restart would end running agent turns. So this keeper, in a unit of its own, starts the engine first and connects again every 15 seconds.
+The engine belongs to the service unit of the process that starts it. If genai-host did that, its next restart would end running agent turns. So genai-host leaves starting and replacing the engine to this keeper, which runs in a unit of its own, or under `run.sh` where that unit is not installed, and connects again every 2 seconds to see that the engine is there.
 
 Consumes:
 - harness-bridge's connect function, which starts, finds or replaces the engine service
-- Its own environment, with the gateway address and token, which the engine inherits
+- Its own environment, with the gateway variables the launcher exports, which the engine inherits
 
 Provides:
-- A running engine for genai-host to connect to, brought back on the next round after it ended
-- The ready signal to systemd after the first successful connection
+- A running engine for genai-host to connect to, brought back on a later round after it ended
+- The ready signal to systemd after the first successful connection, so units ordered after it find the engine up
 
 Invariants:
 - It connects with the same default directories as genai-host, so both reach the one engine
+- The interval stays well below the time genai-host's calls wait for an engine (8 seconds in `index.ts`), so a call made after a crash is delayed and does not fail; a call under way when the engine crashes fails
 - A failed connection is logged and tried again, never a reason to exit
 - The systemd notify socket is removed from its environment before the engine starts, so the engine does not inherit it
 
 Facts:
-- Ending this process leaves the engine running
-- After a harness-bridge update an older engine is replaced only once it is idle, on a later round
+- Ending this process leaves the engine running, which relies on `KillMode=process` in its unit
+- After a harness-bridge update a restarted keeper replaces the running engine only when that has a lower protocol version or lacks a method, and only once it is idle: a busy one refuses until a later round
 
 ## Directory
 

@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/stats/insights-runtime.ts`
 
-Splits each wave's elapsed time into what it was spent on: agents, queues, checks, reviews, answers and landing.
+Splits each wave's elapsed time into agents, checks, landing, and the waits in queues, for reviews and for answers.
 
 Many things overlap while a wave (one batch of tasks) runs, so every moment is given to exactly one activity by a fixed precedence. The result answers where the time of a wave went, next to the raw durations of its checks and their steps.
 

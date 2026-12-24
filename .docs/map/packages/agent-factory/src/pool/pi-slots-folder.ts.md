@@ -13,7 +13,7 @@ Consumes:
 Provides:
 - A folder at exactly the checkout, whether new or reused; a failed step is named in the error
 - A bare variant without `.venv`, `node_modules`, hook or packages record
-- A refresh of outdated package installs for a gate run or a preview start, which does nothing in a bare folder or one that is no slot
+- A refresh of outdated package installs for a gate run, a preview start or a workspace's sync, which does nothing in a bare folder or one that is no slot
 
 Invariants:
 - The caller holds the folder's lease while it is prepared or removed
@@ -29,9 +29,9 @@ Facts:
 - Submodule files are copied only into a new folder; a reset leaves them as they are
 - The after-create hook runs after any clone, when a package directory was dropped, when a lockfile differs from the cloned install, and in a new folder where nothing was cloned
 - The hook must repair relative `link:` symlinks, which break when a snapshot was cloned from another directory depth
-- When the main checkout no longer has a `node_modules` in a package directory, the slot's is removed as well
-- Only the top of the worktree is refreshed: a directory inside it shares the git directory and is refused
-- Package directories are searched only 4 levels deep, as agent-worktree does
+- When the main checkout no longer has a `node_modules` in a package directory, the next refresh removes the slot's as well; preparing a reused slot leaves it in place
+- Only the top of the worktree is refreshed: a directory inside it shares the git directory and is left as it is, without an error
+- A `node_modules` is searched only down to 4 levels below the main checkout, so a package directory more than 3 levels deep is not found
 
 ## Directory
 

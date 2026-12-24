@@ -6,7 +6,7 @@ Entry: The agent factory package: its command, library exports and Pi extension
 It connects the factory to those who use it: a command line program, a library for other packages, and an extension that the Pi coding agent loads. Its scripts are also how a release is promoted or rolled back.
 
 Consumes:
-- The sibling workspace packages `harness-bridge` and `memory-store`
+- The sibling workspace packages `harness-bridge`, `machine-settings` and `memory-store`
 - The Pi packages under `@earendil-works`, at any version
 
 Provides:
@@ -17,7 +17,7 @@ Provides:
 - The type check that the repository's check pipeline (`factory/gates.sh`) runs
 
 Invariants:
-- Other packages reach the factory only through the three listed exports
+- An import by package name reaches the three listed exports and nothing else; genai-host and the Python backend call the `factory` command, and `redeploy.sh` and `scripts/sync-factory-answers.sh` use files of `src/` by path
 - The `scenarios` script runs with the same `bun test` options as the release check (`passesScenarios` in `src/release.ts`), so a run by hand shows what the release check would
 
 Facts:

@@ -6,12 +6,14 @@ from typing import Any
 from urllib.parse import quote
 from uuid import UUID
 
+import psycopg
 import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
 from lib import engine, thread_sends
 from lib.thread_owners import ThreadOwners
+from lib.thread_ui_parts import ThreadUiParts
 from tests.conftest import create_user
 from tests.support.routes import route_client
 
@@ -465,5 +467,24 @@ def test_an_event_stream_that_just_ends_is_an_error_the_subscriber_can_retry(fak
         socket.send_json({"type": "subscribe", "threadId": "mine"})
 
         assert socket.receive_json()["type"] == "event"
+        frame = socket.receive_json()
+        assert (frame["type"], frame["threadId"], frame["status"]) == ("error", "mine", 503)
+
+
+def test_a_database_failure_while_reading_the_waiting_messages_is_an_error_the_subscriber_can_retry(fake, alice, monkeypatch):
+    def fail(*_args: object) -> None:
+        raise psycopg.OperationalError("connection lost")
+
+    monkeypatch.setattr(ThreadUiParts, "told_context", fail)
+    messages = [{"id": "p1", "delivery": "queue", "at": "2026-11-19T10:06:00Z", "text": text} for text in ("later", "Ran `ls`")]
+    # Only the second may hold `!` output, so only that one needs the database.
+    fake.event_frames = [
+        {"cursor": "c1", "session": "mine", "type": "pending.updated", "pending": [message]} for message in messages
+    ]
+
+    with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        socket.send_json({"type": "subscribe", "threadId": "mine"})
+
+        assert socket.receive_json()["event"]["pending"] == [messages[0]]
         frame = socket.receive_json()
         assert (frame["type"], frame["threadId"], frame["status"]) == ("error", "mine", 503)

@@ -1,6 +1,30 @@
 # `src/frontend/features/pi/planGraph/planGraphModel.ts`
 
-The plan graph's model: what of the factory's `work` graph (lib/domain/workGraph.ts) is drawn, and what belongs to a…
+The rules of the plan graph: which plans, waves and tasks are shown, what connects them, and how states are worded.
+
+Keeps the decisions about the factory's work graph (its plans, waves and tasks with their dependencies) apart from the drawing. The graph's surface, cards and details strip only show what is answered here.
+
+Consumes:
+- The factory's work graph; parents, dependencies and states are taken from it as given
+
+Provides:
+- The visible cards and connections, each parent before its children
+- The chain to highlight for a card: what it waits for and what waits for it, transitively, with their holders and contents
+- A node's direct links both ways, also to plans not shown
+- The plans a plan may still link to without closing a loop, and the link lines the factory accepts
+- Words and a tone for each state
+
+Invariants:
+- A brainstorm can hold thousands of nodes: each function indexes once and stays linear in nodes and links
+- The parent-before-child order of the cards is relied on by the layout and by the chain's single pass
+
+Facts:
+- Finished and cancelled plans are hidden by default, except those a shown plan still to start links to directly
+- The count of ended plans is the same whether they are shown or hidden
+- A connection is drawn only when both of its cards are visible, and counts as moving while its source runs
+- Links to nodes missing from the work graph are left out of a node's relations
+- A state unknown to this version is shown as its own text in a quiet tone
+- A link's reason is collapsed to one line, since each link is one line `<id>: <reason>`
 
 ## Directory
 

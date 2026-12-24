@@ -10,6 +10,7 @@ Consumes:
 Provides:
 - The draft survives a failed send
 - Texts handed back on stop, i.e. held follow-ups, are put in front of the draft
+- Places for the session view's own controls and for content above the field, which can add text to the draft
 
 Invariants:
 - A session that does not allow sending into a run cannot send until the run ends
@@ -19,7 +20,8 @@ State:
 
 Facts:
 - Enter writes a new line on purpose, as on a phone keyboard; only the button sends
-- "Take back" on a stuck follow-up runs the same handler as Stop
+- The field stays editable while a message is being sent, and a successful send empties it: text typed in between is lost
+- "Take back" on a stuck follow-up runs the same handler as Stop, and is off while a queued message is being sent
 
 ## Directory
 

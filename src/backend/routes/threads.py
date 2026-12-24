@@ -84,6 +84,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.routing import APIRoute
+import psycopg
 from psycopg_pool import ConnectionPool
 from pydantic import Base64Bytes, JsonValue, SecretStr, TypeAdapter, ValidationError, model_validator
 from starlette import status
@@ -367,8 +368,11 @@ class ShellAnswer(ContractModel):
 class _ThreadConnection:
     """One browser socket: its subscriptions and the outbox every frame goes through, so only one task writes."""
 
-    def __init__(self, websocket: WebSocket, owners: ThreadOwners, imports: ThreadImports, user_id: UUID) -> None:
+    def __init__(
+        self, websocket: WebSocket, pool: ConnectionPool, owners: ThreadOwners, imports: ThreadImports, user_id: UUID
+    ) -> None:
         self.websocket = websocket
+        self.pool = pool
         self.owners = owners
         self.imports = imports
         self.user_id = user_id
@@ -414,7 +418,7 @@ class _ThreadConnection:
             async for event in engine.events(thread_id, cursor):
                 last_event_type = event.get("type")
                 if last_event_type == "pending.updated":
-                    event = _without_notes(event)
+                    event = await _with_typed_texts(self.pool, thread_id, event)
                 self.post({"type": "event", "threadId": thread_id, "event": event})
                 if last_event_type in SUMMARY_EVENT_TYPES:
                     announce_changed(self.user_id, thread_id)
@@ -428,6 +432,9 @@ class _ThreadConnection:
                 self.post(_error_frame(thread_id, exc.status, str(exc)))
         except engine.ThreadNotFound:
             self.post(_error_frame(thread_id, 404, THREAD_NOT_FOUND))
+        except psycopg.Error as exc:
+            log.warning("events of thread %s failed: %s", thread_id, exc)
+            self.post(_error_frame(thread_id, 503, "The database is unavailable"))
         except (UpstreamUnavailable, UpstreamContractError, UpstreamRequestFailed) as exc:
             log.warning("events of thread %s failed: %s", thread_id, exc)
             failure_status = 502 if isinstance(exc, UpstreamContractError) else 503
@@ -437,10 +444,11 @@ class _ThreadConnection:
                 del self.subscriptions[thread_id]
 
 
-def _without_notes(event: engine.Event) -> engine.Event:
+async def _with_typed_texts(pool: ConnectionPool, thread_id: str, event: engine.Event) -> engine.Event:
     """A `pending.updated` event with the waiting messages as the user typed them."""
     pending = cast("list[dict[str, str]]", event["pending"])
-    return event | {"pending": [message | {"text": thread_sends.without_notes(message["text"])} for message in pending]}
+    texts = await thread_sends.typed_texts(pool, thread_id, [message["text"] for message in pending])
+    return event | {"pending": [message | {"text": text} for message, text in zip(pending, texts, strict=True)]}
 
 
 class SubscribeFrame(ContractModel):
@@ -1088,12 +1096,11 @@ async def get_context_breakdown(thread_id: EngineThread) -> engine.ContextBreakd
 
 
 @http_router.get("/{thread_id}/pending")
-async def get_pending(thread_id: EngineThread) -> list[engine.PendingMessage]:
+async def get_pending(thread_id: EngineThread, pool: Pool) -> list[engine.PendingMessage]:
     """The messages waiting for delivery, oldest first, as the user typed them."""
-    return [
-        message.model_copy(update={"text": thread_sends.without_notes(message.text)})
-        for message in await engine.pending_messages(thread_id)
-    ]
+    pending = await engine.pending_messages(thread_id)
+    texts = await thread_sends.typed_texts(pool, thread_id, [message.text for message in pending])
+    return [message.model_copy(update={"text": text}) for message, text in zip(pending, texts, strict=True)]
 
 
 @http_router.post("/{thread_id}/pending/{message_id}/take-back", dependencies=[changes_thread])
@@ -1284,7 +1291,7 @@ async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentit
     if not is_allowed_websocket(websocket, identity):
         await websocket.close(code=POLICY_VIOLATION)
         return
-    connection = _ThreadConnection(websocket, get_thread_owners(identity), get_thread_imports(), identity.user_id)
+    connection = _ThreadConnection(websocket, get_pool(), get_thread_owners(identity), get_thread_imports(), identity.user_id)
     await _serve(connection)
 
 

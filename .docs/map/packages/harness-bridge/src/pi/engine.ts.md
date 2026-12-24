@@ -14,12 +14,14 @@ Provides:
 - Event streams of one session that reject `not_found` for an unknown session and end right after its deletion
 
 Invariants:
-- A session's event subscription is opened without waiting for the session check, so the check delays no event
+- A session's event subscription is opened without waiting for the session check, so the check delays no subscription
 
 Facts:
 - A handoff has no service method: it is a side question (`btw`) with a schema and, unless the caller gives one, a default request to hand off the work
 - An operation an older, still busy service lacks rejects `outdated`, raised by the client
+- A read-only move calls a service method of its own, so a service that does not know read-only rejects `outdated` instead of moving the session writable
 - The deletion end of a session stream is made here because the wire protocol has no frame that ends one subscription
+- A session check that fails for another reason than `not_found` is ignored: the event iteration reports a lost connection itself
 - Capabilities come from this code, not from the running service, so an older service can lack a declared one
 - Messages and side questions join their text parts with line breaks and pass images apart, so the order of text and images is lost
 - A message without text and images is refused here, before the service is asked

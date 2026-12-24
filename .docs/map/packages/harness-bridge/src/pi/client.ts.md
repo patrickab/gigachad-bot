@@ -2,7 +2,7 @@
 
 Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events.
 
-Pi sessions run in a long-lived service process per state dir, so they outlive the program that started them. Every engine connection goes through this client, which starts the service when none runs and swaps an outdated one for a new one as soon as it is idle.
+Pi sessions run in a long-lived service process per state dir, so they outlive the program that started them. Every engine connection goes through this client, which starts the service when none runs and swaps an outdated one for a new one as soon as it is idle. A client can also be told to use only a service that another process starts.
 
 Consumes:
 - The service's frame protocol, socket path and entry script
@@ -16,6 +16,7 @@ Provides:
 Invariants:
 - A service counts as older when its protocol version is lower or it lacks a method this client serves
 - A busy older service is used as it is; calls to a method it lacks reject `outdated` until it runs no turn
+- A client with `runningServiceOnly` starts and replaces no service, also at a reconnect: it waits for one, then fails `unavailable`, and uses an older one as it is
 - A service serving another agent dir is refused `invalid_input`
 - A start settles only once the spawned process serves or is gone, else a start race loser could take over the socket later
 - An iteration its consumer left is done at once and drops the events that had already arrived; one that ends otherwise yields them first
@@ -24,15 +25,18 @@ State:
 - One socket connection with its pending calls and open event iterations; one refresh attempt at a time shared by waiting calls
 
 Facts:
+- A service lives in the cgroup of the process that started it, so a process that must not own it has to connect with `runningServiceOnly`
+- With `runningServiceOnly`, a method the older service lacks stays `outdated` until another process replaces that service
 - Closing the connection from this side ends every open event iteration as done, a lost connection rejects them `unavailable`: a consumer sharing the connection cannot tell the first from a regular end
 - A busy service with only a lower protocol version, and no missing method, is called without any error or log line, also where a method changed shape
-- A service with a higher protocol version is accepted without a check
-- Only method calls reconnect a closed connection; events use the current one and fail `unavailable`
+- A service with a higher protocol version is accepted as long as it has every method this client serves
+- Method calls reconnect a closed connection, unless this client was closed; events use the current one and fail `unavailable`
 - Replacing a service ends open event iterations `unavailable`; the consumer resumes them from its cursor
 - Events without a cursor subscribe at the call, not at the first read; an unread subscription stays open on the service until ended or the connection closes
 - Events wait in an unbounded queue until the consumer reads them
+- A frame that is no JSON closes the connection, with the same effect as losing it
 - A started service keeps the environment and Pi command of the client that started it
-- The service's output goes to `service.log` in the state dir; start failures name that file
+- The service's output goes to `service.log` in the state dir; an error for a service that failed to start or to listen in time names that file
 
 ## Directory
 

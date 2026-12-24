@@ -15,7 +15,7 @@ Provides:
 Invariants:
 - Any single structured field makes the whole ask structured, and then every rule applies
 - A structured ask has a one-line question, at least two uniquely labelled options and exactly one recommended
-- `default` must equal one option's label
+- `default` is optional in a structured ask too; when given, it must equal one option's label
 
 Facts:
 - The rules between fields are enforced only by the validator, not by the schema: all structured fields are optional there

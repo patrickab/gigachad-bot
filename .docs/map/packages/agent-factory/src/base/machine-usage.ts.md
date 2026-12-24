@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/base/machine-usage.ts`
 
-`runMeasured`, the one way to run a heavy command: the result of `runCommand`, and one `command` fact of what it cost.
+Runs a heavy command such as a test run and records how much CPU time and memory it used
+
+The factory shares a machine's cores among many agents and needs to know what their commands really cost. Each command runs in a systemd scope, a control group of its own, optionally with a limit on its cores, while its result stays that of a plain run.
+
+Consumes:
+- A systemd user manager and `systemd-run`; without them the command runs plainly and unmeasured
+- The calling process's `PI_SESSION_ID`, to find the agent the cost belongs to when no subject is given
+
+Provides:
+- The command's result with its usage, and one `command` fact, also when running it threw
+- The name commands are grouped by and the average cores a recorded one used
+
+Invariants:
+- Exit code, signals and process group are those of a plain run: `systemd-run` and the wrapper shell both exec
+- A holder process keeps the group alive until its figures are read; it is counted out of the process peak
+- Callers do not use it inside a command that is measured already
+
+Facts:
+- What the command left running gets 5 s to end, then the kernel kills it; without a scope it stays
+- That grace delays the answer but is in neither the figures nor the recorded end
+- A scope that did not start is told by the missing mark of the wrapper: only then does the command run again plainly
+- A core limit holds only where the group has the kernel's CPU controller; the fact's `limited` tells
+- A custom `exec` that ignores `spawnAs` leaves the command unmeasured
+- Work handed to a service manager or container daemon runs outside the group, unseen
 
 ## Directory
 

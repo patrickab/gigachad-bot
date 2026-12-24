@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/PiComposer.tsx`
 
-The message box of agent threads: sends prompts, shell commands and attachments, and answers the agent's questions
+The message box of agent threads: sends prompts, shell commands and attachments, and answers the agent's questions.
 
 It adapts the chat's general input to a running coding agent. While the agent works, a message can steer the current run or wait as a follow-up, and Escape stops the run. Questions the agent asks are answered in the same box, and queued messages, notices and extension status lines sit above it.
 
@@ -12,7 +12,7 @@ Consumes:
 Provides:
 - One submit per send: the action, its images with the attachments they came from, and how it queues during a run
 - Insertion of quoted text, chips, files or stored attachments from outside, each applied once by its id
-- The insertion that puts a message that failed elsewhere back into a composer
+- The insertions that put a message back into a composer: one that failed elsewhere, or one taken off the queue to be changed
 - Conversion of an image attachment into the image block the agent expects
 
 Invariants:
@@ -26,10 +26,10 @@ State:
 - The refusal shown and the counts of attached video names, per mounted composer
 
 Facts:
-- Uploads go under the draft key with its slashes replaced: a launcher's key holds the repository's path, and the backend fails an upload whose conversation holds a slash
+- Uploads go under the draft key with its slashes replaced: a launcher's key holds the repository's path, and the backend refuses slashes in an upload's conversation
 - Escape during a run is caught before the input sees it; open menus and dialogs still get it first through their own escape layers
-- Stopping a run puts the queued messages back in front of the draft
-- A shell command does not use staged chips: they are staged again in a microtask, because the input clears them after every send
+- Stopping a run puts the queued messages it hands back in front of the draft
+- A shell command does not use staged chips: they are staged again in a microtask, because the input clears them right after the send
 - While a text question is open, the next send is its answer and not a prompt; choice questions use the completion menu
 - Only images and videos are accepted; a video is sent as an `@path` mention, which the user's own Pi extension turns into frames
 - Two status keys of the background-process extension render inside the box as buttons that open the agent terminal; all others show above it
@@ -69,7 +69,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PiInsertion`](#interface-PiInsertion) | interface | ×6 | ×8 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:103-109` |
 | [`Notice`](#interface-Notice) | interface | ×2 | ×7 |  | `src/frontend/features/pi/PiComposer.tsx:23-29` |
-| [`PiComposer`](#interface-PiComposer) | function | ×2 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:196-333` |
+| [`PiComposer`](#interface-PiComposer) | function | ×2 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:194-330` |
 | [`PiSubmit`](#interface-PiSubmit) | interface | ×2 | ×9 | One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter… | `src/frontend/features/pi/PiComposer.tsx:48-52` |
 | [`returnedMessage`](#interface-returnedMessage) | function | ×2 | ×2 | A message that could not be sent, as the insertion that puts it back into a composer: its text and its images as chips. | `src/frontend/features/pi/PiComposer.tsx:119-121` |
 | [`imageOf`](#interface-imageOf) | function | ×1 | ×1 | `attachment` (an image) as a Pi image block. | `src/frontend/features/pi/PiComposer.tsx:78-87` |
@@ -103,10 +103,10 @@ export interface Notice
 
 <a id="interface-PiComposer"></a>
 
-**`PiComposer`** · `src/frontend/features/pi/PiComposer.tsx:196-333` · function · ×2 files · ×2 uses
+**`PiComposer`** · `src/frontend/features/pi/PiComposer.tsx:194-330` · function · ×2 files · ×2 uses
 
 ```tsx
-export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, activity, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps)
+export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps)
 ```
 
 <a id="interface-PiSubmit"></a>

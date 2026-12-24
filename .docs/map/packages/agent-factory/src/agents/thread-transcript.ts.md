@@ -14,11 +14,11 @@ Provides:
 - An answer from a session's last thread outside its conversation, or null so that the caller asks in a turn instead
 
 Invariants:
-- This is the one reader of a session's entries: reading only the file misses everything done in threads
+- This is the one reader that covers a session's threads: reading only the file, as the task flow does for the factory's own entries, misses everything done in threads
 - A turn's usage sits on its first assistant message only, so sums count each turn once
-- The last turn of a running thread is not awaited, so a view never blocks
+- The last turn of a thread that reads as running is not awaited, so a view does not wait for it; a turn that starts between the status read and the transcript read is awaited
 - A failed turn ends with an assistant error message, which the rate-limit check relies on
-- Every question asked outside a turn must have its usage recorded here, since no transcript holds that cost
+- Every question asked outside a turn of a factory session must have its usage recorded here, since no transcript holds that cost; a workspace's landing asks its thread by itself and records the cost on the workspace
 
 State:
 - `<session id>.btw.jsonl` in the session's folder: the usage of questions asked outside turns, append only

@@ -2,7 +2,7 @@
 
 The agent tool by which agent sessions message each other: list, send, ask and wait, reply, read.
 
-It lets sessions of any harness talk, including a Pi running in a terminal. The recipient is woken with one line holding the message, or a pointer to read it when it is too long.
+It lets sessions of any harness talk, including a Pi running in a terminal. The recipient is woken with one line holding the message, or a pointer to read it when it is too long or has several lines.
 
 Consumes:
 - The engine's session list and the wake line to a session, which holds at most 500 characters
@@ -22,7 +22,7 @@ Facts:
 - Listing, sending and asking each read the engine's whole session list
 - A terminal session the engine does not know can be reached only after it called this tool once
 - A recipient is matched by exact id, then title, then id prefix; the asker in a reply only by id prefix, not by title
-- A reply after the ask timed out is refused; the session has to send a message instead
+- A reply after the ask timed out is refused when no other ask waits for that session, which then has to send a message instead; while exactly one other waits, a reply that names no asker goes to that one
 - Asks wait 10 minutes by default and at most one hour
 
 ## Directory

@@ -8,7 +8,7 @@ Consumes:
 - The tab's shown item and settings from the tab context
 - The chat, already rendered, from the tab's content
 - The platform's features, which say whether LaTeX and notebooks can be hosted
-- The user's host access, which decides between a Pi chat and the PDF's local assistant
+- The user's host access, which decides whether a canvas has a chat, and between a Pi chat and the PDF's local assistant
 - The table of item kinds, for the input that marks a tab as worked in
 - The layout of the main area, the tab's root and the tab stack (`data-tab-stack`) around it, to run a canvas under the sidebars
 
@@ -28,12 +28,13 @@ State:
 - Which side chats are open, the bar's fit and the open agent window, in component state
 
 Facts:
-- The sidebar insets are not custom properties: an inherited one restyles every element of the tab on each frame of a sidebar drag
+- The sidebar insets are not custom properties: an inherited one restyles every element of the surface on each frame of a sidebar drag
 - The insets are written once in a layout effect before any resize event, because the canvas places its camera by the width it finds on mount
 - When the bar's controls cover the chat column it becomes a card and the conversation starts below it; otherwise the conversation runs under the bar
 - A LaTeX item opens as a plain document where the platform hosts no LaTeX workbench, and a notebook likewise without Jupyter
 - A notebook is a document item yet opens in the notebook workbench, without the prepare step LaTeX and Markdown items go through
 - A canvas screenshot opens the canvas chat and lands in its draft; the scratch canvas has no chat
+- The architecture view shares the canvas's bar but starts below it and does not run under the sidebars
 - The chat and the harness choice share one model dropdown, so switching the harness inside it keeps it open
 
 ## Directory
